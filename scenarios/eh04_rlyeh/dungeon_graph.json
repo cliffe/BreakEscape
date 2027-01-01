@@ -237,14 +237,14 @@
       "optional": false
     },
     {
-      "id": "weak_bridge_pc_remote_shared_login",
-      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium",
+      "id": "weak_camera_recorder_admin_maker_login",
+      "label": "Camera recorder<br/>Recorder admin page :80<br/>default_creds / high",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_camera_recorder_admin_maker_login",
-      "label": "Camera recorder<br/>Recorder admin page :80<br/>default_creds / high",
+      "id": "weak_camera_recorder_admin_watch_login",
+      "label": "Camera recorder<br/>Recorder admin page :80<br/>weak_auth / medium",
       "kind": "lock",
       "optional": false
     },
@@ -668,13 +668,13 @@
     },
     {
       "from": "net_ship_wifi",
-      "to": "weak_bridge_pc_remote_shared_login",
+      "to": "weak_camera_recorder_admin_maker_login",
       "soft": false,
-      "label": "remote"
+      "label": "admin"
     },
     {
       "from": "net_ship_wifi",
-      "to": "weak_camera_recorder_admin_maker_login",
+      "to": "weak_camera_recorder_admin_watch_login",
       "soft": false,
       "label": "admin"
     },
@@ -789,7 +789,7 @@
     },
     {
       "from": "tech_shared_accounts",
-      "to": "weak_bridge_pc_remote_shared_login",
+      "to": "weak_camera_recorder_admin_watch_login",
       "soft": false
     },
     {
@@ -825,6 +825,12 @@
     },
     {
       "from": "weak_camera_recorder_admin_maker_login",
+      "to": "lock_camera_recorder",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_camera_recorder_admin_watch_login",
       "to": "lock_camera_recorder",
       "soft": false,
       "label": "grants session"
