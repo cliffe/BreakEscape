@@ -1,0 +1,13 @@
+{
+  "key": "d4ae4f733f8232b53ec7b51ba889913d",
+  "npc": "kit",
+  "text": "You've knocked them out! What for?",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:40:31Z"
+}

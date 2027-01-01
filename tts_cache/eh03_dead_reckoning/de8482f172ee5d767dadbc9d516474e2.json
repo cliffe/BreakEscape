@@ -1,0 +1,13 @@
+{
+  "key": "de8482f172ee5d767dadbc9d516474e2",
+  "npc": "conor",
+  "text": "Grand. It's the Radio page on the scanner PC.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:01Z"
+}

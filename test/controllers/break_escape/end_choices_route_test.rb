@@ -82,7 +82,7 @@ module BreakEscape
       assert_equal true, body['available']
       assert_equal 'reset', body['playAgain'], 'standalone offers the page\'s own new case'
       mission = break_escape_missions(:secgen_vm_lab)
-      assert_equal({ 'title' => mission.display_name, 'url' => mission_path(mission) }, body['next'])
+      assert_equal({ 'title' => mission.display_name, 'url' => mission_path(mission, next: 1) }, body['next'])
     end
 
     test 'playAgain false turns Play again off' do

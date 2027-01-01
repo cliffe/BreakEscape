@@ -1,0 +1,13 @@
+{
+  "key": "2636c816c2541170587de318c70d1635",
+  "npc": "brooks",
+  "text": "If you spot the bell from a drowned chapel, grab it for me.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:07Z"
+}

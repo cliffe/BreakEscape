@@ -1,0 +1,13 @@
+{
+  "key": "904006e82969460002e76a31f2f36ab5",
+  "npc": "brooks",
+  "text": "Fuse first, then I'll take it. The box with the green light.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:30Z"
+}

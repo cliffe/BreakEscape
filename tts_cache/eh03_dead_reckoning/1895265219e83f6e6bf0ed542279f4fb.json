@@ -1,0 +1,13 @@
+{
+  "key": "1895265219e83f6e6bf0ed542279f4fb",
+  "npc": "beatrix",
+  "text": "A boat with no lights, following us? I'm taking that post down, dear. Right now.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:54Z"
+}

@@ -1,0 +1,7 @@
+{
+  "display_name": "Outdoor Load-Ahead Test",
+  "description": "Technical test for outdoorLoadAhead: outdoor rooms load one open join further ahead of the player.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

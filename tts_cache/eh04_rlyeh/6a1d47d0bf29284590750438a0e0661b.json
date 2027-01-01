@@ -1,0 +1,13 @@
+{
+  "key": "6a1d47d0bf29284590750438a0e0661b",
+  "npc": "captain",
+  "text": "The sea floor came up under us in the dark. I fell down the bridge ladder when she hit.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:20Z"
+}

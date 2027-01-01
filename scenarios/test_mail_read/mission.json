@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: mail reading",
+  "description": "Test of people being seen reading the emails you send them: a buzz, five seconds of reading, then any reply. Everything is invented.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "mail_read",
+  "test_objective": "The read looks and sounds the same for every linked person whether or not the email works; no read for someone with no phone or no link"
+}

@@ -8,7 +8,7 @@
   {"notOffered": ["Remind me how this works"]},
   {"choiceCount": 4},
   {"talk": "handler", "knot": "start", "picks": ["What am I looking for"]},
-  {"says": ["Here's how you know a cultist. Anyone with a pale-gold pendant.", "Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.", "Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Find them before the muster."]},
+  {"says": ["Here's how you know a cultist. Anyone with a green stone idol.", "Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.", "Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Find them before the muster."]},
   {"expect": {"hx_key_told": true}},
   {"offered": ["Remind me how this works"]},
   {"notOffered": ["What am I looking for"]},

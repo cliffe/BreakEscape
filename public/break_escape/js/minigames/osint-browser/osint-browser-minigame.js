@@ -34,7 +34,7 @@ import { grantFact, readyToastText, readyToastTitle } from '../../systems/social
 import { formatAddress } from './address-bar.js';
 import { createConceptCard } from './concept-card.js';
 import {
-    STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
+    STATE_KEY, TOOLS_KEY, toolsAllowed, entryShown, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
     FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView
 } from './osint-model.js';
@@ -485,7 +485,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         }
         const page = pages.find((p) => p.id === pageId);
         if (!page) {
-            wrap.appendChild(h('p', { class: 'ob-empty', text: 'This site has no pages yet.' }));
+            wrap.appendChild(h('p', { class: 'ob-empty', text: pages.length ? 'This page is not available.' : 'This site has no pages yet.' }));
             return wrap;
         }
         wrap.appendChild(h('h3', { class: 'ob-page-title', tabindex: '-1', text: page.title || page.id }));
@@ -502,7 +502,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const wrap = h('article', { class: 'ob-page ob-social', 'data-site': site.id });
         wrap.appendChild(this._siteHeader(site));
         const pages = visiblePages(site, this.globals);
-        if (!personId) {
+        const profile = pages.find((p) => p.id === personId)?.profile;
+        // No profile asked for, or the open one has just been hidden (hideIf): the list
+        if (!profile) {
             wrap.appendChild(h('h3', { class: 'ob-page-title', tabindex: '-1', text: 'People' }));
             const ul = h('ul', { class: 'ob-profiles', 'aria-label': 'Profiles' });
             for (const pg of pages) ul.appendChild(h('li', { class: 'ob-profile-item' }, this._profileLink(pg.profile)));
@@ -510,7 +512,6 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             wrap.appendChild(ul);
             return wrap;
         }
-        const profile = pages.find((p) => p.id === personId)?.profile;
         wrap.appendChild(h('p', { class: 'ob-back' }, this._link('All profiles', site.id)));
         wrap.appendChild(this._profileHeader(profile));
         const body = h('div', { class: 'ob-blocks' });
@@ -520,6 +521,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // C3 (plan 4): each own post's thread under it, oldest first; a reply to a colleague is
         // listed on its replier's profile with a "Replied to" line and no thread
         for (const post of this._feedPosts(site.id, profile.person)) {
+            // A hidden post goes with its reactions and thread
+            if (!entryShown(post, this.globals)) continue;
+            // So does a reply on its replier's profile, while the post it answers is hidden
+            const parent = this._feedPost(post.replyTo);
+            if (parent && !entryShown(parent, this.globals)) continue;
             heard(post);
             if (typeof post.replyTo === 'string') {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
@@ -528,15 +534,16 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this._addBlock(body, { kind: 'post', author: profile.person, ...post, fromFeed: true }, site);
             const row = this._reactionRow(post.id);
             if (row) body.appendChild(row);
-            const replies = this._feedReplies(post.id);
+            const replies = this._feedReplies(post.id).filter((r) => entryShown(r.post, this.globals));
             if (replies.length) {
                 const thread = h('div', { class: 'ob-thread', 'aria-label': 'Replies' });
                 for (const r of replies) { heard(r.post); thread.appendChild(this._replyEntry(r, false)); }
                 body.appendChild(thread);
             }
         }
-        for (const post of profile.posts || []) { heard(post); this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site); }
-        for (const b of profile.blocks || []) { heard(b); this._addBlock(body, b, site); }
+        const heardIfShown = (b) => { if (entryShown(b, this.globals)) heard(b); };
+        for (const post of profile.posts || []) { heardIfShown(post); this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site); }
+        for (const b of profile.blocks || []) { heardIfShown(b); this._addBlock(body, b, site); }
         wrap.appendChild(body);
         return wrap;
     }
@@ -545,6 +552,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _feedPosts(siteId, personId) {
         const feed = this.params.feed || (typeof window !== 'undefined' ? window.socialFeed : null);
         return typeof feed?.postsFor === 'function' ? feed.postsFor(siteId, personId) : [];
+    }
+
+    /** One revealed feed post by id (systems/social-feed.js postById); not stored: null. */
+    _feedPost(postId) {
+        const feed = this.params.feed || (typeof window !== 'undefined' ? window.socialFeed : null);
+        return typeof postId === 'string' && typeof feed?.postById === 'function' ? feed.postById(postId) : null;
     }
 
     /** C3: the thread under one feed post (systems/social-feed.js repliesFor), oldest first; none: []. */
@@ -1101,7 +1114,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     _addBlock(parent, block, site) {
-        if (!block || !showIfHolds(block.showIf, this.globals)) return;
+        if (!block || !entryShown(block, this.globals)) return;
         if (block.id) this._drawn?.push(block);
         const wait = this._dealtWaitLine(block);
         if (wait) {

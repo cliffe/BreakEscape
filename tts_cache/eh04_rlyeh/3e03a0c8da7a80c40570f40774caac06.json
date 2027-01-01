@@ -1,0 +1,13 @@
+{
+  "key": "3e03a0c8da7a80c40570f40774caac06",
+  "npc": "ito",
+  "text": "If you see a print of a drowned town, I'd be grateful.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:18:16Z"
+}

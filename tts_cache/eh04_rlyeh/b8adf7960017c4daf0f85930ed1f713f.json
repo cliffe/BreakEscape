@@ -1,0 +1,13 @@
+{
+  "key": "b8adf7960017c4daf0f85930ed1f713f",
+  "npc": "solheim",
+  "text": "Jun's down. Put that gun away, now.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:40:05Z"
+}
