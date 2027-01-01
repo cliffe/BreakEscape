@@ -836,7 +836,7 @@ export class TerminalRenderer {
         // A use sent from the msf prompt without -z lands in the session it opens
         const mode = rest[0] ?? this.mode;
         let finding = null;
-        if (!local && offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
+        if (offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
             const id = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding;
             const rowId = findFinding(this.view, id)?.row.id;
             if (rowId) {
