@@ -185,5 +185,38 @@ module BreakEscape
       assert_equal({ 'mythos_tokens' => 1400 }, tokens.dig('onPickup', 'addGlobal'))
       assert_equal true, tokens['takeable']
     end
+
+    def favour_aim
+      @data['objectives'].last
+    end
+
+    test 'each favour is an optional unscored task with a reward, and closes on a knock-out or a no' do
+      assert_equal ['s_favours', 'locked', true, false], favour_aim.values_at('aimId', 'status', 'optional', 'scored')
+      assert_equal PEOPLE.map { |p| "s_favour_#{p}" }, favour_aim['tasks'].map { |t| t['taskId'] }
+      PEOPLE.zip(favour_aim['tasks']).each do |person, task|
+        assert_equal ['manual', 'locked', true, false, false],
+                     task.values_at('type', 'status', 'optional', 'scored', 'endingCheck'), person
+        assert_operator task['title'].length, :<=, 40, person
+        assert_operator task['reward'].length, :<=, 60, person
+        assert_equal person, task['lostWhenKO'], person
+        assert_equal({ "s_fav_#{person}_refused" => 'You said no', "pq_#{person}_lost" => 'Too late',
+                       'pq_finale' => 'Too late' }, task['lostWhenGlobal'], person)
+
+        ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
+        assert_equal 1, ink.scan("#unlock_task:#{task['taskId']}").size, "#{person}: opened by the yes"
+        gives = ink.lines.grep(/#give_item:/).grep_v(/conor_toolbox_key/)
+        assert(gives.all? { |line| line.include?("#complete_task:#{task['taskId']}") }, "#{person}: every gift ticks it")
+        refute_includes ink, '#unlock_aim', person
+      end
+    end
+
+    test 'the favour tasks do not change the possible score' do
+      totals = [@data, @data.merge('objectives' => @data['objectives'][0...-1])].map do |data|
+        game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                            scenario_data: data.deep_dup)
+        [game.total_tasks, game.total_aims]
+      end
+      assert_equal totals.last, totals.first
+    end
   end
 end
