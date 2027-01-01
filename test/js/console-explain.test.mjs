@@ -151,6 +151,7 @@ const SKIP = {
 "Find out why it is switched off, then scan it again."
 "Select a module first: use <module>"
 "none set: set RHOSTS <address>"
+"none set: set SESSION <number>"
 "Type search on its own to list them all."
 "Your attacks are listed here once a check finds a vulnerability they match: db_nmap -sV --script vuln -p <port> <host>"
 "You have no attacks yet. Techniques you learn in the mission are listed here."

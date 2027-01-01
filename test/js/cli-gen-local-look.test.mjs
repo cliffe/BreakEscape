@@ -1,5 +1,5 @@
 // The harmless files of looking round: a clean PC and one with each kind of mistake hold the same kinds of file and
-// post the same looks for the same commands.  Run with: node test/js/cli-gen-local-look.test.mjs
+// answer alike until a mistake's own line is printed.  Run with: node test/js/cli-gen-local-look.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +17,6 @@ const PLANTED = {
         clean: null,
         sudo_rule: { via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *', help: ['Usage: dbctl <command>'] },
         root_job: { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job: '*/5 * * * * root /opt/rota/sync.sh', script: '/opt/rota/sync.sh', mode: '-rwxrwxrwx root root' },
-        service_perms: { via: 'perms', shape: 'service_perms', service: 'BookingSync (runs as root)', path: '/opt/deskbook/sync/syncd', acl: '' },
         settings: { via: 'config', shape: 'settings', file: '/etc/deskbook/deskbook.conf' }
     },
     windows: {
@@ -29,7 +28,7 @@ const PLANTED = {
     }
 };
 const SYSTEMS = Object.keys(PLANTED);
-const KINDS = Object.keys(PLANTED.linux);
+const KINDS = { linux: Object.keys(PLANTED.linux), windows: Object.keys(PLANTED.windows) };
 
 const rowFor = (system, id = 'fd-desk-01') => ({ id, kind: 'pc', name: system === 'windows' ? 'Windows PC' : 'Linux PC',
     session: { username: 'sam', displayName: 'Sam' } });
@@ -43,34 +42,42 @@ const printed = (system, kind, line) => run(system, kind, line, [...LL.VIAS]).li
 const harmless = (system) => LL.harmlessFor(system, FS.hostSeed(rowFor(system)));
 const parent = (p) => p.slice(0, p.lastIndexOf(p.includes('\\') ? '\\' : '/'));
 
-/** Each command and the looks it posts, the same on every machine. */
+/** The kinds a command says are fine on the screen it printed. */
+const saidFine = (system, kind, line) => (run(system, kind, line).look?.fine ?? []).map(f => f.via);
+
+/** Each command, the kinds a clean PC says are fine after it, and the looks it posts on a PC with a mistake. */
 const COMMANDS = {
     linux: (h) => [
-        ['sudo -l', ['sudo']], ['crontab -l', ['cron']], ['ls /etc/cron.d', ['cron']], [`cat ${h.job.file}`, ['cron']],
-        [`ls -l ${parent(h.job.script)}`, ['perms']], [`ls -l ${h.program.path}`, ['perms']], ['ls -l /etc', []], ['ls /opt', []],
-        ['find / -writable', ['cron', 'perms']], ['find / -perm -u=s', ['cron', 'perms']], ['find /opt -perm -o+w', ['perms']],
-        ['find /tmp -writable', []], ['find /etc -writable', ['cron']],
-        [`cat ${h.settings.file}`, ['config']], ['cat /etc/passwd', []], ['cat /etc/hosts', []], ['ps aux', []]
+        ['sudo -l', ['sudo'], { sudo_rule: ['sudo'] }], ['crontab -l', []], ['ls /etc/cron.d', []], ['ls -l /etc/cron.d', []],
+        ['cat /etc/crontab', []], [`cat ${h.job.file}`, ['cron']], [`cat ${h.job.file} > /dev/null`, []], [`head -1 ${h.job.file}`, []],
+        ['cat /etc/cron.d/*', ['cron'], { root_job: ['cron'] }], ['grep -r root /etc/cron.d', ['cron'], { root_job: ['cron'] }],
+        [`ls -l ${parent(h.job.script)}`, ['perms']], [`ls ${parent(h.job.script)}`, []], [`ls -l ${h.program.path}`, ['perms']], ['ls -l /etc', []], ['ls /opt', []],
+        ['find / -writable', ['perms'], { root_job: ['perms'] }], ['find / -perm -u=s', []], ['find /opt -perm -o+w', [], { root_job: ['perms'] }],
+        ['find /tmp -writable', []], ['find /etc -writable', []], ['find / -writable > /dev/null', []],
+        [`cat ${h.settings.file}`, ['config']], [`wc ${h.settings.file}`, []], ['cat /etc/passwd', []], ['cat /etc/hosts', []], ['ps aux', []]
     ],
     windows: (h) => [
-        ['schtasks', ['cron']], [`icacls ${h.job.script}`, ['perms']], [`icacls ${h.program.path}`, ['perms']],
+        ['schtasks', ['cron'], { root_job: ['cron'] }], [`icacls ${h.job.script}`, ['perms']], [`icacls ${h.program.path}`, ['perms']],
         [`icacls ${parent(h.program.path)}`, []], ['icacls C:\\Windows\\win.ini', []],
-        [`sc qc ${h.program.name}`, ['perms']], ['sc qc NoSuchService', []],
+        [`sc qc ${h.program.name}`, []], ['sc qc NoSuchService', []],
         [`type ${h.settings.file}`, ['config']], ['type C:\\Windows\\win.ini', []], ['tasklist', []]
     ]
 };
 
 for (const system of SYSTEMS) {
-    test(`${system}: the same commands post the same looks on a clean PC and on each kind of mistake`, () => {
-        for (const [line, via] of COMMANDS[system](harmless(system))) {
-            for (const kind of KINDS) assert.deepEqual(posted(system, kind, line), via, `${kind}: ${line}`);
+    test(`${system}: a clean PC posts nothing and says what it showed is fine; a faulty one posts only for its own mistake`, () => {
+        for (const [line, fine, found = {}] of COMMANDS[system](harmless(system))) {
+            for (const kind of KINDS[system]) {
+                assert.deepEqual(posted(system, kind, line), found[kind] ?? [], `${kind}: ${line}`);
+                if (!found[kind]) assert.deepEqual(saidFine(system, kind, line), fine, `${kind}: ${line}`);
+            }
         }
     });
 
     test(`${system}: every PC has the harmless job, admin program and settings file, and they read the same`, () => {
         const h = harmless(system);
         const win = system === 'windows';
-        for (const kind of KINDS) {
+        for (const kind of KINDS[system]) {
             assert.match(printed(system, kind, win ? 'schtasks' : `cat ${h.job.file}`), new RegExp(win ? 'tidy\\.cmd' : '\\* \\* \\* root /opt/'), kind);
             const listing = printed(system, kind, win ? `icacls ${h.job.script}` : `ls -l ${h.job.script}`);
             if (win) assert.match(listing, /Users:\(RX\)/, kind); else assert.match(listing, /^-rwxr-xr-x\s+1\s+root\s+root/m, kind);
@@ -83,12 +90,11 @@ for (const system of SYSTEMS) {
         }
     });
 
-    test(`${system}: a planted program, script or settings file posts its look beside the harmless ones`, () => {
+    test(`${system}: a planted job, script, program or settings file posts its look beside the harmless ones`, () => {
         const own = system === 'windows'
-            ? { root_job: ['icacls C:\\Rota\\sync.cmd', ['perms']], service_perms: ['sc qc BookingSync', ['perms']],
+            ? { root_job: ['icacls C:\\Rota\\sync.cmd', ['perms']], service_perms: ['icacls C:\\Deskbook\\Sync\\sync.exe', ['perms']],
                 settings: ['type C:\\ProgramData\\Deskbook\\deskbook.ini', ['config']] }
-            : { sudo_rule: ['ls -l /opt/deskbook/bin', ['perms']], root_job: ['ls -l /opt/rota', ['perms']],
-                service_perms: ['ls -l /opt/deskbook/sync', ['perms']], settings: ['cat /etc/deskbook/deskbook.conf', ['config']] };
+            : { sudo_rule: ['ls -l /opt/deskbook/bin', []], root_job: ['ls -l /opt/rota', ['perms']], settings: ['cat /etc/deskbook/deskbook.conf', ['config']] };
         for (const [kind, [line, via]] of Object.entries(own)) assert.deepEqual(posted(system, kind, line), via, line);
         // and the harmless ones are still there with it
         assert.ok(printed(system, 'settings', `${system === 'windows' ? 'type' : 'cat'} ${harmless(system).settings.file}`).includes('workers'));
@@ -102,7 +108,7 @@ for (const system of SYSTEMS) {
             return FS.fsFor(rowFor(system), null, o);
         };
         const clean = JSON.stringify(plain('clean'));
-        for (const kind of KINDS) assert.equal(JSON.stringify(plain(kind)), clean, kind);
+        for (const kind of KINDS[system]) assert.equal(JSON.stringify(plain(kind)), clean, kind);
         for (const path of [h.job.script, h.program.path, h.settings.file]) {
             assert.ok(FS.resolvePath(plain('clean'), [], path).error, path);
             assert.ok(FS.resolvePath(FS.fsFor(rowFor(system), null, optsFor(system, 'clean')), [], path).node, path);
@@ -173,11 +179,10 @@ test('linux: a planted settings file has the size of a harmless one until it is 
             assert.equal(shown('linux', kind, `find ${path} -empty`, id), '', `find -empty, ${id} ${kind}`);
             assert.match(shown('linux', kind, `file ${path}`, id), /: ASCII text$/, `file, ${id} ${kind}`);
         }
-        // Reading it, by name or by redirection, is a look: nothing is printed until it has been sent
-        for (const line of [`wc -c ${file}`, `wc -c < ${file}`, `cat ${file}`]) {
-            const r = SH.run(line, {}, rowFor('linux', id), null, optsFor('linux', 'settings', []));
-            assert.deepEqual([r.request?.via, r.lines], [['config'], []], line);
-        }
+        // Printing its password is a look: nothing is printed until it has been sent. Counting its bytes is not
+        const ask = (line) => SH.run(line, {}, rowFor('linux', id), null, optsFor('linux', 'settings', []));
+        for (const line of [`cat ${file}`, `cat < ${file}`]) assert.deepEqual([ask(line).request?.via, ask(line).lines], [['config'], []], line);
+        for (const line of [`wc -c ${file}`, `head -1 ${file}`, `cat ${file} > /dev/null`]) assert.equal(ask(line).request, undefined, line);
         // Once read, ls -l and wc -c still give that size, not that of its own lines
         const read = (line) => textOf(SH.run(line, {}, rowFor('linux', id), null,
             { ...optsFor('linux', 'settings', ['config']), localLines: ['a = 1', 'b = 2'] }));
@@ -202,18 +207,19 @@ test('windows: dir shows a planted settings file with the size of a harmless one
     }
 });
 
-test('windows: findstr /s reading a settings file is a look, as type is', () => {
+test('windows: findstr /s is a look when it prints the password line', () => {
+    const at = (file) => `${parent(file)}\\*`;
     const file = PLANTED.windows.settings.file;
-    for (const kind of ['settings', 'clean']) {
-        assert.deepEqual(posted('windows', kind, `findstr /s = ${parent(kind === 'settings' ? file : harmless('windows').settings.file)}\\*`), ['config'], kind);
-    }
+    assert.deepEqual(posted('windows', 'settings', `findstr /s = ${at(file)}`), ['config']);
+    assert.deepEqual(posted('windows', 'settings', `findstr /s workers ${at(file)}`), []);
+    assert.deepEqual(posted('windows', 'clean', `findstr /s = ${at(harmless('windows').settings.file)}`), []);
 });
 
 // ---------------------------------------------------------------------------------------------
 // Every sign-in PC of a mission lists the same; only a look tells a faulty one from a clean one
 // ---------------------------------------------------------------------------------------------
 
-const kindsOf = (system) => KINDS.filter(k => k !== 'clean' && !(system === 'windows' && k === 'sudo_rule'));
+const kindsOf = (system) => KINDS[system].filter(k => k !== 'clean' && !(system === 'windows' && k === 'sudo_rule'));
 const setsOf = (system) => { const k = kindsOf(system); return [...k.map(x => [x]), ...k.flatMap((a, i) => k.slice(i + 1).map(b => [a, b]))]; };
 const SEEDS = Array.from({ length: 40 }, (_, n) => `desk-${n}`);
 
@@ -259,12 +265,32 @@ function commandsOf(system, id, paths) {
     if (system === 'windows') {
         return ['dir C:\\', 'dir /s C:\\', 'dir C:\\ProgramData', 'dir /s C:\\ProgramData', 'tree C:\\', 'tree C:\\ /f',
             'tree C:\\ProgramData /f', 'tasklist', 'help', 'schtasks', ...services.map(n => `sc qc ${n}`),
-            ...folders.flatMap(f => [`dir ${f}`, `icacls ${f}`]), ...files.flatMap(f => [`type ${f}`, `icacls ${f}`]), ...programs];
+            ...folders.flatMap(f => [`dir ${f}`, `icacls ${f}`]), ...files.flatMap(f => [`type ${f}`, `icacls ${f}`, `type ${f} > nul`, `findstr = ${f}`, `findstr zzz ${f}`, `type ${f} & cls`]),
+            'findstr /s = C:\\ProgramData\\*', 'schtasks > nul', 'schtasks | findstr Rota', 'schtasks | findstr tidy', ...programs];
     }
     return [...['ls', 'ls -l', 'ls -R', 'ls -lR', 'find'].flatMap(c => ['/opt', '/etc', '/'].map(f => `${c} ${f}`)),
-        'ps', 'ps aux', 'help', 'sudo -l', 'crontab -l',
+        'ps', 'ps aux', 'help', 'sudo -l', 'crontab -l', 'cat /etc/crontab', 'cat /etc/cron.d/*', 'grep -r root /etc', 'grep -r = /etc', 'grep -rl root /etc',
+        'grep -rc root /etc', 'grep -r /opt /etc', 'find / -writable', 'find /opt -writable', 'find / -perm -o+w', 'find / -perm -002 -type f', 'find / -perm /222',
+        'find / -perm -u=s', 'find / -writable | tail -3', 'find / -name sync.sh; find /tmp -writable', 'ls -lR / | grep rota',
         ...folders.flatMap(f => [`ls ${f}`, `ls -l ${f}`, `ls -a ${f}`]),
-        ...files.flatMap(f => [`ls -l ${f}`, `file ${f}`, `wc -c ${f}`, `cat ${f}`]), ...programs];
+        ...files.flatMap(f => [`ls -l ${f}`, `file ${f}`, `wc -c ${f}`, `cat ${f}`, `head -1 ${f}`, `tail -1 ${f}`,
+            `grep root ${f}`, `grep zzz ${f}`, `grep pass ${f}`, `cat ${f} > /dev/null`, `cat ${f}; clear`]), ...programs];
+}
+
+const PASSWORD = 'admin_password = made-up-value';
+/** Whether some output holds the line that shows a mistake: the rule, the job, the rights or the password. */
+function evidence(system, look, via, out) {
+    const rows = out.split('\n');
+    if (via === 'sudo') return look.shape === 'sudo_rule' && out.includes(look.rule);
+    if (via === 'config') return look.shape === 'settings' && out.includes(PASSWORD);
+    // A job is found by its line or by its script's rights, under either kind
+    if (look.shape === 'root_job' && out.includes(system === 'windows' ? look.job.slice(0, 40) : look.job)) return true;
+    const path = look.script ?? look.path;
+    if (!path) return false;
+    const name = path.split(/[\\/]/).pop();
+    if (system === 'windows') return rows[0].startsWith(path.slice(0, path.length - name.length - 1)) && /BUILTIN\\Users:\S*\(M\)/.test(out);
+    // `ls -l` shows the rights, `find` by rights prints the path
+    return rows.some(x => x.endsWith(name) && (x.startsWith(look.mode.split(' ')[0]) || x === path));
 }
 
 const tabsOf = (system, id, paths) => {
@@ -299,10 +325,12 @@ test('windows: a service path that names a folder is a folder on the faulty PC a
     assert.match(textOf(runOn(faulty, 'icacls C:\\Deskbook\\Sync')), /BUILTIN\\Users:\(OI\)\(CI\)\(M\)/);
     assert.match(textOf(runOn(faulty, 'icacls C:\\Deskbook\\Sync\\BookingSync.exe')), /BUILTIN\\Users:\(M\)/);
     assert.match(textOf(runOn(clean, 'icacls C:\\Deskbook\\Sync')), /BUILTIN\\Users:\(OI\)\(CI\)\(RX\)/);
-    // and checking either one counts as the same look before anything is known
-    for (const line of ['icacls C:\\Deskbook\\Sync', 'icacls C:\\Deskbook\\Sync\\BookingSync.exe', 'sc qc BookingSync']) {
-        for (const looks of [[look], []]) assert.deepEqual(viaOf(runOn(pcOf('windows', 'desk-1', paths, looks), line)), ['perms'], line);
+    // and the rights of either one are the mistake's own line; the service's entry only says where the program is
+    const via = (line, looks) => viaOf(runOn(pcOf('windows', 'desk-1', paths, looks), line));
+    for (const line of ['icacls C:\\Deskbook\\Sync', 'icacls C:\\Deskbook\\Sync\\BookingSync.exe']) {
+        assert.deepEqual([via(line, [look]), via(line, [])], [['perms'], null], line);
     }
+    assert.deepEqual([via('sc qc BookingSync', [look]), via('sc qc BookingSync', [])], [null, null]);
 });
 
 test('a path no other PC could have a copy of is not planted, so no listing gives the PC away', () => {
@@ -342,8 +370,10 @@ test('more than eight planted paths of a kind all have copies', () => {
 });
 
 for (const system of SYSTEMS) {
-    test(`${system}: a PC with any mistake, or two, prints what a clean one prints until a look, on every seed`, () => {
+    test(`${system}: a PC with any mistake, or two, prints what a clean one prints until a mistake's own line is on the screen`, () => {
         const differences = new Set();
+        const unproved = new Set();
+        const proved = new Set();
         let compared = 0;
         for (const id of SEEDS) {
             for (const set of setsOf(system)) {
@@ -354,8 +384,16 @@ for (const system of SYSTEMS) {
                 for (const line of commandsOf(system, id, paths)) {
                     const a = runOn(clean, line);
                     const b = runOn(faulty, line);
-                    const same = viaOf(a) || viaOf(b) ? String(viaOf(a)) === String(viaOf(b)) : textOf(a) === textOf(b);
-                    if (!same) differences.add(`${set}: ${line} [${viaOf(a)}|${viaOf(b)}]`);
+                    const via = viaOf(b);
+                    const fine = (r) => (r.look?.fine ?? []).map(f => f.text).join();
+                    if (viaOf(a)) differences.add(`clean: ${line} [${viaOf(a)}]`);
+                    if (!via && (textOf(a) !== textOf(b) || fine(a) !== fine(b))) differences.add(`${set}: ${line}`);
+                    if (via) {
+                        // Run again as the Console does, with the look sent: what it prints must hold the mistake
+                        const out = textOf(runOn(pcOf(system, id, paths, looks, via, { localLines: [PASSWORD] }), line));
+                        const on = via.every(v => looks.some(l => evidence(system, l, v, out)));
+                        (on ? proved : unproved).add(`${set}: ${line} [${via}]`);
+                    }
                     compared += 1;
                 }
                 for (const line of tabsOf(system, id, paths)) {
@@ -366,6 +404,9 @@ for (const system of SYSTEMS) {
         }
         assert.ok(compared > 1000);
         assert.deepEqual([...differences].slice(0, 30), [], `${differences.size} differences`);
+        assert.deepEqual([...unproved].slice(0, 30), [], `${unproved.size} noted with nothing on the screen`);
+        // Every kind was found by something, so the check above had work to do
+        for (const k of kindsOf(system)) assert.ok([...proved].some(x => x.startsWith(`${k}: `)), k);
     });
 
     test(`${system}: running an admin program by its path reads alike on a faulty and a clean PC`, () => {
