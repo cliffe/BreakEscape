@@ -1,0 +1,13 @@
+{
+  "key": "b0f489fb10d979ea41bf4c4deb455d1d",
+  "npc": "bell",
+  "text": "So they do. Careless of me. I'll turn the syncing off.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:07Z"
+}

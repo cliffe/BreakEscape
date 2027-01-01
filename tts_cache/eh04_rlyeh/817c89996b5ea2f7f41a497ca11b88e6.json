@@ -1,0 +1,13 @@
+{
+  "key": "817c89996b5ea2f7f41a497ca11b88e6",
+  "npc": "brooks",
+  "text": "Fine. I was going to trip your engine by hand the moment you needed it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:54Z"
+}

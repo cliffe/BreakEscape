@@ -233,3 +233,14 @@ test('hosts and services keep rows shown earlier in this game, listing only, wit
     assert.doesNotMatch(txt(F.hosts(onlyA, { game: 'another-game' })), /10\.0\.0\.2|earlier scan/);
     assert.doesNotMatch(txt(F.hosts(onlyA)), /10\.0\.0\.2|earlier scan/, 'no game id, nothing kept');
 });
+
+test('five sessions opened one by one keep their numbers after a reload that lists them in another order', (t) => {
+    inGame(t, 'g_reload');
+    const order = ['till', 'nas', 'door', 'web', 'office'];
+    for (let n = 1; n <= 5; n++) numbers(view(order.map((id, i) => pc(id, i + 1, i < n ? undefined : null))));
+    TA._resetAddressMemory();
+    // Before the port is reopened the page shows no machines at all
+    numbers(view([]));
+    const after = numbers(view(['door', 'nas', 'office', 'till', 'web'].map((id) => pc(id, order.indexOf(id) + 1))));
+    assert.deepEqual(after, { till: 1, nas: 2, door: 3, web: 4, office: 5 });
+});

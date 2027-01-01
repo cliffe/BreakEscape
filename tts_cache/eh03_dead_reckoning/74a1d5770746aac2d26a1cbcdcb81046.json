@@ -1,0 +1,13 @@
+{
+  "key": "74a1d5770746aac2d26a1cbcdcb81046",
+  "npc": "luis",
+  "text": "Then anyone could buy their dinner on me. The note goes in my head, flour or no flour.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:50Z"
+}

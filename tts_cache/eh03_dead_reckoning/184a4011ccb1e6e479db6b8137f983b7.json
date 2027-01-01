@@ -1,0 +1,13 @@
+{
+  "key": "184a4011ccb1e6e479db6b8137f983b7",
+  "npc": "dev",
+  "text": "You never set my course. I'll set it myself once the captain's asleep.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:39:19Z"
+}

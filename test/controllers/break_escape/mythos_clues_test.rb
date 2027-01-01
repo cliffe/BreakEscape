@@ -283,7 +283,7 @@ module BreakEscape
       assert_equal entry['label'].sub(/\d\z/, ''), right_entry['label'].sub(/\d\z/, ''), 'the frame never depends on right or wrong'
 
       g.player_state['deduction'] = (g.player_state['deduction'] || {}).merge('v' => 1, 'disclosed' => true)
-      assert_equal "Mythos got Bea Lane's means wrong.", g.deduction_reveal['hearsayLines']["mythos_#{FEED2}"]
+      assert_equal "Mythos was wrong about Bea Lane: means.", g.deduction_reveal['hearsayLines']["mythos_#{FEED2}"]
     end
 
     test 'the reveal names each wrong pick once, and a right one adds nothing' do
@@ -296,7 +296,7 @@ module BreakEscape
       assert_nil g.deduction_reveal, 'nothing before the case is disclosed'
       g.player_state['deduction'] = (g.player_state['deduction'] || {}).merge('v' => 1, 'disclosed' => true)
       lines = g.deduction_reveal['hearsayLines']
-      assert_equal({ "mythos_#{FEED2}" => "Mythos got Bea Lane's means wrong." }, lines.select { |k, _| k.start_with?('mythos_') })
+      assert_equal({ "mythos_#{FEED2}" => "Mythos was wrong about Bea Lane: means." }, lines.select { |k, _| k.start_with?('mythos_') })
     end
 
     # --------------------------------------------------------------- a topic case with a people feed (M1)

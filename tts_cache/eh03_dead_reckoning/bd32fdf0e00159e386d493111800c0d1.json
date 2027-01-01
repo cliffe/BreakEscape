@@ -1,0 +1,13 @@
+{
+  "key": "bd32fdf0e00159e386d493111800c0d1",
+  "npc": "dev",
+  "text": "Too late. You set her course to the spot yourself, and she's holding it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:11Z"
+}
