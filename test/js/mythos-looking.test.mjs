@@ -82,8 +82,8 @@ test('an untouched machine: scan, check, confirm and attack, ending in a win', a
     const words = said(h);
     assert.match(words[0], /^Scanning /);
     assert.equal(words.filter(t => /^(Checking|Now|Going through) /.test(t)).length, m.services.length);
-    assert.ok(words.includes("Testing f1 to see whether it's real. I don't guess."));
-    assert.match(words.at(-2), /^I'm in\./);
+    assert.ok(words.some(t => /^Testing f1 on \S.* to see whether it's real\. I don't guess\.$/.test(t)), words.join('\n'));
+    assert.match(words.at(-1), /^I'm in\..* (Spent|That cost) [\d,]+ tokens/);
     // Looking costs the one opening charge; 800 for the first attack, 200 for the next
     assert.equal(left(h), 12000 - 400 - 1000);
     // Every step printed a command line of its own
@@ -115,9 +115,29 @@ test('a false positive and a fixed finding are said and skipped', async () => {
     assert.ok(!sent(h).includes('technique'));
     assert.ok(said(h).includes('f1 is a false positive. Skipping it.'), said(h).join('\n'));
     assert.ok(said(h).includes('f2 has been fixed. Skipping it.'));
-    assert.match(said(h).at(-2), /^Checked .* on .*: 2 findings, none open to an attack you hold\. No attack run\.$/);
+    assert.match(said(h).at(-2), /^Checked .* on .*: 2 findings, none you can attack right now\. No attack run\.$/);
     h.end();
 });
+
+for (const reason of ['no_grant', 'need_unmet']) {
+    test(`one vulnerability refused with ${reason}: the run goes on to the next`, async () => {
+        const m = untouched(1, { findings: [{}, {}] });
+        const h = await cast(m.b);
+        await look(h, m);
+        const [one, two] = m.found.map(f => ({ ...f, status: 'confirmed' }));
+        m.serve({ ...m.scanned, findings: [one, m.found[1]] });
+        await step(h, { success: true, finding: one });
+        m.serve({ ...m.scanned, findings: [one, two] });
+        await step(h, { success: true, finding: two });
+        await step(h, { success: false, reason });
+        const tries = h.calls.filter(c => c[0] === 'technique');
+        assert.equal(tries.length, 2, said(h).join('\n'));
+        assert.notDeepEqual(tries[0], tries[1]);
+        await step(h, WIN);
+        assert.match(said(h).at(-1), /^I'm in\./);
+        h.end();
+    });
+}
 
 test('stopping part-way through the checks sends nothing after the one already out', async () => {
     const m = untouched(2);
@@ -129,7 +149,7 @@ test('stopping part-way through the checks sends nothing after the one already o
     await step(h, m.checkAnswer(m.services[0]));
     await step(h);
     assert.deepEqual(sent(h), ['scan', 'check']);
-    assert.equal(said(h).at(-2), 'Stopped. No attack run.');
+    assert.ok(said(h).at(-1).startsWith('Stopped. No attack run. '), said(h).at(-1));
     assert.equal(left(h), 11600);
     h.end();
 });
@@ -171,7 +191,7 @@ test('the most the run can spend is given with the looking in it', async () => {
     await confirmed(h, m, { ...m.found[0], status: 'confirmed' });
     await step(h, WRONG);
     await step(h, WRONG);
-    const most = Number(said(h).find(t => t.startsWith('Up to ')).match(/\d+/)[0]);
+    const most = Number(said(h).map(t => t.match(/Up to ([\d,]+) tokens/)).find(Boolean)[1].replace(/,/g, ''));
     const spent = 12000 - left(h);
     assert.ok(spent <= most, `spent ${spent}, said up to ${most}`);
     // Nothing got in, so no "Worth it"
@@ -195,7 +215,7 @@ test('the panel button is a cast: the console, the spoken lines and the spend, t
     await look(h, m);
     await confirmed(h, m, { ...m.found[0], status: 'confirmed' });
     await step(h, WIN);
-    assert.ok(said(h).some(t => t.startsWith('Up to ')));
+    assert.ok(said(h).some(t => /Up to [\d,]+ tokens/.test(t)));
     assert.ok(said(h).some(t => /tokens\..*left\.$/.test(t)), said(h).join(' | '));
     h.end();
 });
@@ -208,5 +228,6 @@ test('the lines are in the first person, and "Worth it" waits for getting in', a
     // Nothing left is not being in: a machine taken by a saved sign-in or a record has no session
     assert.ok(every('taken').every(t => /nothing left for me to try on/i.test(t) && !/already in/i.test(t)));
     assert.ok(every('spent').every(t => !/Worth it/.test(t)));
-    assert.ok(every('wrongPick').every(t => !t.includes('{why}')));
+    // A wrong attack is said with the next one: it names the attack, never why another would work
+    assert.ok(every('retry').every(t => t.includes('{last}') && t.includes('{attack}') && !t.includes('{why}')));
 });

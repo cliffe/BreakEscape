@@ -346,11 +346,20 @@ export class MapRenderer extends PanelsRenderer {
             this.back();
             return;
         }
+        const shut = t?.closest?.('[data-assistant-help-close]');
+        if (shut && game.contains(shut)) {
+            e.preventDefault?.();
+            this.closeAssistantHelp();
+            return;
+        }
         const about = t?.closest?.('[data-assistant-help]');
         if (about && game.contains(about)) {
             e.preventDefault?.();
-            this._assistantHelpOpen = !this._assistantHelpOpen;
+            if (this._assistantHelpOpen) return void this.closeAssistantHelp();
+            this._assistantHelpOpen = true;
             this.fillAssistant();
+            // Focus goes into the help beside the "?" pressed
+            about.closest?.('.nv-runbar')?.querySelector?.('[data-assistant-about-box]')?.focus?.();
             return;
         }
         const hail = t?.closest?.('[data-hail]');
@@ -611,8 +620,11 @@ export class MapRenderer extends PanelsRenderer {
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
             + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
-                + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
-                + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
+                + `<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false" aria-controls="${helpId}-about">?</button>`
+                // The help opens over the attack list, with its own X (Esc closes it too, and only it)
+                + `<div class="nv-hail-about-box" id="${helpId}-about" data-assistant-about-box role="region" tabindex="-1" hidden>`
+                + '<span class="nv-hail-about" data-assistant-about hidden></span>'
+                + '<button type="button" class="nv-hail-about-close" data-assistant-help-close aria-label="Close help">&times;</button></div>' : '');
         if (!offered && !running) return { button: '', lines };
         const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
         const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
@@ -638,13 +650,31 @@ export class MapRenderer extends PanelsRenderer {
             el.title = fillLine('helpButton', { name: a.name });
         });
         this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about-box]').forEach(el => { el.hidden = !open; });
+    }
+
+    /**
+     * Close the assistant's help, and give the focus back to its "?" when the focus was in the help
+     * (or `focus` is true). False when it was not open, so Esc goes on to close the screen as usual.
+     */
+    closeAssistantHelp({ focus = null } = {}) {
+        if (this._assistantHelpOpen !== true) return false;
+        const active = this.game?.ownerDocument?.activeElement || null;
+        const box = active?.closest?.('[data-assistant-about-box]') || null;
+        const from = active?.closest?.('.nv-runbar') || null;
+        this._assistantHelpOpen = false;
+        this.fillAssistant();
+        if (focus === true || (focus === null && (box || active?.matches?.('[data-assistant-help]')))) {
+            (from || this.game)?.querySelector?.('[data-assistant-help]')?.focus?.();
+        }
+        return true;
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
     lockForHail() {
         if (!this.hailRunning()) return;
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
-            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help')) b.disabled = true;
+            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help') && !b.hasAttribute('data-assistant-help-close')) b.disabled = true;
         }
         for (const card of this.game.querySelectorAll?.('[draggable]') || []) card.removeAttribute('draggable');
     }
