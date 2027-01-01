@@ -395,7 +395,7 @@
      "type": "",
      "visible": true,
      "gid": 6002,
-     "x": 292,
+     "x": 280,
      "y": 134,
      "width": 28,
      "height": 42
@@ -407,7 +407,7 @@
      "type": "",
      "visible": true,
      "gid": 6003,
-     "x": 297,
+     "x": 292,
      "y": 90,
      "width": 16,
      "height": 38
@@ -418,9 +418,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6006,
+     "gid": 6005,
      "x": 100,
-     "y": 182,
+     "y": 178,
      "width": 16,
      "height": 30
     },
@@ -430,9 +430,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6006,
+     "gid": 6005,
      "x": 116,
-     "y": 182,
+     "y": 178,
      "width": 16,
      "height": 30
     },
@@ -442,9 +442,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6006,
+     "gid": 6005,
      "x": 132,
-     "y": 182,
+     "y": 178,
      "width": 16,
      "height": 30
     },
@@ -454,9 +454,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6006,
+     "gid": 6005,
      "x": 148,
-     "y": 182,
+     "y": 178,
      "width": 16,
      "height": 30
     },
@@ -466,7 +466,7 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6005,
+     "gid": 6004,
      "x": 112,
      "y": 146,
      "width": 40,
@@ -490,9 +490,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6007,
+     "gid": 6006,
      "x": 176,
-     "y": 186,
+     "y": 175,
      "width": 30,
      "height": 28
     },
@@ -504,33 +504,9 @@
      "visible": true,
      "gid": 6001,
      "x": 210,
-     "y": 180,
+     "y": 172,
      "width": 42,
      "height": 43
-    },
-    {
-     "id": 34,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6004,
-     "x": 34,
-     "y": 186,
-     "width": 28,
-     "height": 48
-    },
-    {
-     "id": 36,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6004,
-     "x": 260,
-     "y": 188,
-     "width": 28,
-     "height": 48
     }
    ],
    "opacity": 1,
@@ -633,7 +609,7 @@
      "type": "collision",
      "visible": true,
      "x": 102,
-     "y": 174,
+     "y": 170,
      "width": 12,
      "height": 8
     },
@@ -644,7 +620,7 @@
      "type": "collision",
      "visible": true,
      "x": 118,
-     "y": 174,
+     "y": 170,
      "width": 12,
      "height": 8
     },
@@ -655,7 +631,7 @@
      "type": "collision",
      "visible": true,
      "x": 134,
-     "y": 174,
+     "y": 170,
      "width": 12,
      "height": 8
     },
@@ -666,7 +642,7 @@
      "type": "collision",
      "visible": true,
      "x": 150,
-     "y": 174,
+     "y": 170,
      "width": 12,
      "height": 8
     },
@@ -688,7 +664,7 @@
      "type": "collision",
      "visible": true,
      "x": 178,
-     "y": 176,
+     "y": 165,
      "width": 26,
      "height": 10
     },
@@ -699,31 +675,9 @@
      "type": "collision",
      "visible": true,
      "x": 212,
-     "y": 168,
+     "y": 160,
      "width": 38,
      "height": 12
-    },
-    {
-     "id": 35,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 36,
-     "y": 176,
-     "width": 24,
-     "height": 10
-    },
-    {
-     "id": 37,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 262,
-     "y": 178,
-     "width": 24,
-     "height": 10
     }
    ],
    "opacity": 1,
@@ -734,7 +688,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 38,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3874,8 +3828,8 @@
    "margin": 0,
    "name": "objects/camp_t",
    "spacing": 0,
-   "tilecount": 8,
-   "tileheight": 48,
+   "tilecount": 7,
+   "tileheight": 46,
    "tiles": [
     {
      "id": 0,
@@ -3903,24 +3857,18 @@
     },
     {
      "id": 4,
-     "image": "../art_holding/camp_t/objects/camp_t_plant.png",
-     "imagewidth": 28,
-     "imageheight": 48
-    },
-    {
-     "id": 5,
      "image": "../art_holding/camp_t/objects/camp_t_table.png",
      "imagewidth": 40,
      "imageheight": 36
     },
     {
-     "id": 6,
+     "id": 5,
      "image": "../objects/hospital_chair_north.png",
      "imagewidth": 16,
      "imageheight": 30
     },
     {
-     "id": 7,
+     "id": 6,
      "image": "../objects/toy_box1.png",
      "imagewidth": 30,
      "imageheight": 28

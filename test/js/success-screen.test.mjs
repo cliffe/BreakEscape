@@ -271,3 +271,24 @@ test('game shell: a refused return link gets no "Debrief" label and is not follo
     }
     assert.equal(window.__pwned, undefined);
 });
+
+test('a held Enter or Space presses nothing on the end screen or EXIT MISSION until released', () => {
+    S.showSuccessScreen({}, syncDeps());
+    const exit = document.body.appendChild(document.createElement('button'));
+    exit.className = 'bv-exit-btn';
+    const ret = document.getElementById('success-screen-return');
+    const stopped = (el, type, k, repeat = false) => {
+        const e = new window.KeyboardEvent(type, { key: k, repeat, bubbles: true, cancelable: true });
+        el.dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    for (const k of ['Enter', ' ']) {
+        assert.equal(stopped(exit, 'keydown', k), false);        // the press itself
+        assert.equal(stopped(exit, 'keydown', k, true), true);
+        assert.equal(stopped(ret, 'keydown', k, true), true);    // still held when the screen arrives
+        assert.equal(stopped(ret, 'keyup', k), true);            // Space clicks on release: not this one
+        assert.equal(stopped(ret, 'keydown', k), false);         // released, pressed again: works
+        assert.equal(stopped(ret, 'keyup', k), false);
+    }
+    exit.remove();
+});

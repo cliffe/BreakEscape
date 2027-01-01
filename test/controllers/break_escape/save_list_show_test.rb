@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 # games#show's resume screen lists the player's other saves for the mission (Game::SaveList): each
 # one's number, a line saying what it is and a <time>, nothing else from the game, and never anybody
@@ -8,6 +9,8 @@ module BreakEscape
     include Engine.routes.url_helpers
 
     setup do
+      # The saves below are dated 1 December 2026, and the list adds the year to a date in another year.
+      travel_to Time.utc(2026, 12, 20, 12, 0, 0)
       @mission = break_escape_missions(:ceo_exfil)
       @player = break_escape_demo_users(:test_user)
       @pref = PlayerPreference.find_or_create_by!(player: @player) do |p|

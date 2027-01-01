@@ -147,7 +147,22 @@ module BreakEscape
       assert_equal 'Your laptop has no printer it can use.', refused('cannot_print', 'print')['error']
 
       build('inventory' => [{ 'id' => 'other', 'type' => 'notes', 'name' => 'Other' }])
-      refused('no_blank')
+      assert_equal 'You have no blank card.', refused('no_blank')['error']
+    end
+
+    test 'the no-blank refusal uses the name the scenario gives the blank' do
+      scenario = BlankCardsScenario.data
+      name_blanks = lambda do |node|
+        case node
+        when Hash
+          node['name'] = 'QR code scam' if node['type'] == 'blank_card'
+          node.each_value { |v| name_blanks.call(v) }
+        when Array then node.each { |v| name_blanks.call(v) }
+        end
+      end
+      name_blanks.call(scenario)
+      build({ 'inventory' => [{ 'id' => 'other', 'type' => 'notes', 'name' => 'Other' }] }, scenario)
+      assert_equal 'You have no QR code scams left.', refused('no_blank')['error']
     end
 
     test 'a card lying unscanned cannot be made again' do
