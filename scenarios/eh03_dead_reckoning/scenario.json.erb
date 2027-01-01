@@ -219,7 +219,6 @@ v_gifts = {
   ],
   "globalVariables": {
 <% %w[satlink_terminal autopilot_pc galley_tablet].each do |pc| %>    "lap_<%= pc %>_warned": false,
-    "lap_<%= pc %>_shut": false,
 <% end %>    "lap_joan_laptop_warned": false,
     "cap_range_told": false,
     "kit_asked_cabins": false,
@@ -485,16 +484,16 @@ v_tc = {
 }
 # SB3: clues lying about (topicClues.objectTexts). One table, one loop (v_ot_rows below; the objects are placed in C2).
 # Each person's things sit where their day takes them, one cell each, two first-hand routes per cell gated apart:
-# location (boots in the cabin; a jotted note at work), interests 0 (cabin shelf; the post orders), interests 1
+# location (boots in the cabin; a jotted note at work), interests 0 (books by the bunk; the post orders), interests 1
 # (footlocker; a magazine at work), belongings 0 (a snapshot at work; the camera stills), belongings 1 (the bunk drawer,
 # the gold rule; the break-in at work). The phrase sets are shared, so no object's form gives its clue away.
 v_ot_sets = {
   'boots' => {
-    'key_tide' => 'Sea boots by the door, soaked with salt spray off the stern rail.',
-    'loc_below' => 'Sea boots by the door, black with grease off the hold ladder.',
-    'loc_high' => 'Sea boots by the door, flecked with rust off the foremast rungs.',
-    'loc_hall' => 'Sea boots by the door, dry, with dayroom biscuit crumbs on them.',
-    'loc_quarters' => 'Sea boots by the door, dry, kicked off early for a night in.'
+    'key_tide' => 'Sea boots in the cabin, soaked with salt spray off the stern rail.',
+    'loc_below' => 'Sea boots in the cabin, black with grease off the hold ladder.',
+    'loc_high' => 'Sea boots in the cabin, flecked with rust off the foremast rungs.',
+    'loc_hall' => 'Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.',
+    'loc_quarters' => 'Sea boots in the cabin, dry, kicked off early for a night in.'
   },
   'jotted' => {
     'key_tide' => 'Jotted down: out at the stern rail tonight, watching the wake.',
@@ -504,14 +503,14 @@ v_ot_sets = {
     'loc_quarters' => 'Jotted down: in my cabin tonight, door shut, early to bed.'
   },
   'shelf' => {
-    'key_bells' => 'Over the bunk, a shelf of worn books on bells that ring under the sea.',
-    'key_towns' => 'Over the bunk, a shelf of worn books on villages the sea has taken.',
-    'int_diving' => 'Over the bunk, a shelf of wreck-diving guides and an old dive log.',
-    'int_songs' => 'Over the bunk, a shelf of old coast songbooks, all well thumbed.',
-    'int_finds' => 'Over the bunk, a shelf of catalogues of clay pots off the seabed.',
-    'int_bottles' => 'Over the bunk, a shelf of ships in bottles, and one half built.',
-    'int_lighthouses' => 'Over the bunk, a shelf of photo albums, all of old lighthouses.',
-    'int_charts' => 'Over the bunk, a shelf of old sea charts, rolled and tied.'
+    'key_bells' => 'By the bunk, a pile of worn books on bells that ring under the sea.',
+    'key_towns' => 'By the bunk, a pile of worn books on villages the sea has taken.',
+    'int_diving' => 'By the bunk, a pile of wreck-diving guides and an old dive log.',
+    'int_songs' => 'By the bunk, a pile of old coast songbooks, all well thumbed.',
+    'int_finds' => 'By the bunk, a pile of catalogues of clay pots off the seabed.',
+    'int_bottles' => 'By the bunk, a pile of books on ships in bottles.',
+    'int_lighthouses' => 'By the bunk, a pile of photo albums, all of old lighthouses.',
+    'int_charts' => 'By the bunk, a pile of books on old sea charts.'
   },
   'footlocker' => {
     'key_bells' => 'Inside, on top: a recording of bells said to ring under the sea.',
@@ -577,7 +576,7 @@ v_ot_rows = v_s.flat_map do |s|
   jot = v_ot_jotted.fetch(s)
   [["boots_#{s}", "tc_#{s}_location_0", 'boots', 'observations', "#{f}'s sea boots", true],
    [jot, "tc_#{s}_location_0", 'jotted', jot == 'galley_note_watch' ? 'text' : 'observations', "#{f}'s own note", false],
-   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s bunk shelf", true],
+   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s books by the bunk", true],
    ["locker_top_#{s}", "tc_#{s}_interests_1", 'footlocker', 'text', "#{f}'s footlocker", false],
    ["magazine_#{s}", "tc_#{s}_interests_1", 'magazine', 'observations', "#{f}'s magazine", true],
    ["snapshot_#{s}", "tc_#{s}_belongings_0", 'snapshot', 'observations', "#{f}'s snapshot", true],
@@ -782,7 +781,7 @@ end
 v_weak = lambda do |pc, account, id, cls, summary, family = nil|
   { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
     .merge('severity' => 'medium', 'summary' => summary,
-           'grants' => { 'session' => { 'account' => account, 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
+           'grants' => { 'session' => { 'account' => account, 'access' => 'user' } })
 end
 v_decoy = ->(id, summary, false_because) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => false_because } }
 v_satlink_lock = v_laptop_target.call('ship_watch', 'radio-satlink', [
@@ -802,8 +801,8 @@ v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
 ])
 # Slice 5 (CS10D): the galley tablet. Luis's galley account, owned by him, with the sign-in written down (habits.writesDown
 # on Luis), so the server serves the sticky note at the tablet's keyboard only, never with the room or over the network.
-# Over the crew Wi-Fi it opens with No password set (Innsmouth's colin_finder shape). Two wrong cards close the remote
-# way (fixedIf); the counter stays open.
+# Over the crew Wi-Fi it opens with No password set (Innsmouth's colin_finder shape). A wrong card only gets a text
+# from the handler; it never closes the remote way.
 v_galley_lock = { 'lockType' => 'login', 'access' => { 'people' => ['luis'] }, 'owner' => 'luis',
                   'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'mess-galley-tablet', 'services' => [
   { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Galleymate Share', 'version' => '2.1',
@@ -818,8 +817,7 @@ v_joan_lock = { 'lockType' => 'login', 'access' => { 'people' => ['engine_laptop
                 'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'engine-laptop', 'services' => [
   { 'name' => 'files', 'label' => 'File sharing', 'port' => 445, 'product' => 'Bilgeport Share', 'version' => '1.3',
     'weaknesses' => [v_weak.call('joan_laptop', 'engine_laptop', 'old_share', 'unpatched',
-                                 "The scan found the laptop's file sharing on an old version with a known flaw. The maker fixed it years ago.")
-                       .reject { |k, _| k == 'fixedIf' }] },
+                                 "The scan found the laptop's file sharing on an old version with a known flaw. The maker fixed it years ago.")] },
   { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Bilgeport View', 'version' => '6.0',
     'decoys' => [v_decoy.call('laptop_screen', "The laptop's remote screen may send what is on it over the Wi-Fi where anyone can see it.",
                               'The remote screen was switched off, so nothing was crossing the Wi-Fi.')] }
@@ -1046,30 +1044,52 @@ v_objs = {
   'foredeck' => []
 }
 # One footlocker per cabin, over the painted sea chest where the cabin has one. No lock (clue slice 3).
-# SB3: each cabin also has sea boots, a shelf over the bunk and a bunk drawer (topicClues.objectTexts, v_ot_rows); each
-# workplace has the person's snapshot and magazine. Positions are first guesses: check them in a render.
-v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
+# SB3: each cabin also has sea boots, a pile of books by the bunk (id shelf_<s>) and a bunk drawer (topicClues.objectTexts,
+# v_ot_rows); each workplace has the person's snapshot and magazine.
+# CB4: the books and boots are floor props with a place of their own in each cabin (the cabins are mirrored): inside the
+# walls, off the bunk, clear of the way in, and a tile or more from anything else a player can tap.
+# Footlocker and drawer are kept well apart (centres over 1.75 tiles) so a tap or E on one never opens the other.
+v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [3.0, 4.5] }
+v_drawer_at = { 'dev' => [1.06, 3.6], 'joan' => [1.06, 3.35], 'conor' => [3.2, 3.5], 'luis' => [2.95, 4.2], 'beatrix' => [1.3, 4.3] }
+v_books_at = { 'dev' => [2.0, 2.66], 'joan' => [2.0, 3.75], 'conor' => [2.06, 3.75], 'luis' => [2.1, 3.6], 'beatrix' => [2.5, 3.58] }
+v_boots_at = { 'dev' => [2.12, 3.8], 'joan' => [2.75, 2.88], 'conor' => [1.0, 2.84], 'luis' => [2.0, 2.56], 'beatrix' => [2.0, 2.66] }
+# CB2: two cabins open their own way, the same whoever is guilty. Joan never locks her bunk drawer (no key at all);
+# Conor keeps his drawer key in a key box on the side wall (id key_hooks_conor), not in the footlocker. The other three
+# keep the footlocker key.
+v_drawer_open = %w[joan]
+v_key_hooks_at = { 'conor' => [4.1, 4.45] }
+v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand cleaner.' }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
   f = v_first[s]
-  bx = x > 2 ? x - 1.2 : x + 1.2
+  bx, by = v_drawer_at.fetch(s)
   pins = v_pins.call
+  drawer_key = v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")
+  in_locker = !v_drawer_open.include?(s) && !v_key_hooks_at.key?(s)
   v_objs["cabin_#{s}"] = [
-    # Not locked: the interests clue is on the note on top; the bunk drawer's key is underneath.
-    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y, "A footlocker. The name card says #{v_full[s]}. It is not locked.",
+    # Not locked: the interests clue is on the note on top; in three cabins the bunk drawer's key is underneath.
+    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y,
+               "A footlocker. The name card says #{v_full[s]}. It is not locked.#{v_locker_extra[s]}",
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
-                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' },
-                v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")]),
-    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
-    v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
-    # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
-    # no one thing shuts it and the break-in at work together.
-    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, y, 'A drawer under the bunk, with a small key lock.',
+                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' }] +
+               (in_locker ? [drawer_key] : [])),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
+    v_look.call("shelf_#{s}", "#{f}'s books by the bunk", 'lodge_book_stack1', *v_books_at.fetch(s), 'A pile of books on the floor beside the bunk.'),
+    # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
+    # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is in his key box.
+    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by,
+               v_drawer_open.include?(s) ? "A drawer at the foot of the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : 'A drawer at the foot of the bunk, with a small key lock.',
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
                   'text' => 'Something wrapped in a cloth.' }],
-               v_key_lock.call("drawer_key_#{s}", pins))
+               v_drawer_open.include?(s) ? {} : v_key_lock.call("drawer_key_#{s}", pins))
   ]
+  next unless v_key_hooks_at.key?(s)
+
+  # CB2: the drawer key hangs by the bunk, in plain sight. CB4: a small key box on the side wall, by the drawer.
+  hx, hy = v_key_hooks_at.fetch(s)
+  v_objs["cabin_#{s}"] << v_box.call('safe', "key_hooks_#{s}", "#{f}'s key box", 'key_cabinet2', hx, hy,
+                                     "A small key box on the wall by the bunk drawer. #{f} keeps his keys in it, each with a paper tag.", [drawer_key])
 end
 # SB4: Dev's break-in (the phone) has no written code, so his gold rule gets a second small job: a document case
 # whose key sits with the drawer key in his footlocker. One shut key or lock never closes both.
@@ -1117,6 +1137,7 @@ end
     "bridge": {
       "type": "room_eh03_bridge", "door_sign": "Bridge",
       "connections": { "west": "captain_cabin", "east": "radio_room", "south": "mess" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#6c7294", "darkAmbient": "#424a6c", "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}], "glow": [{"x": 3.56, "y": 1.75, "color": "#5cff9a", "radius": 18, "intensity": 0.6, "effect": "breathe"}, {"x": 6.4, "y": 1.75, "color": "#ffb060", "radius": 16, "intensity": 0.45}, {"x": 4.53, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 1.75, "y": 5.05, "color": "#ffd9a0", "radius": 30, "intensity": 0.25}, {"x": 3.0, "y": 1.7, "color": "#e8a860", "radius": 20, "intensity": 0.3}], "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[1.45, 0.68, 7.1, 0.65]]},
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#636988", "darkAmbient": "#3d4463", "fog": {"color": "#7890a8", "alpha": 0.3, "speed": 10, "direction": 170, "rects": [[1.45, 0.68, 7.1, 0.65]]}, "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}]},
@@ -1182,31 +1203,30 @@ end
                   { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 300, 'message' => text } }.to_json }.join(",\n            ") %>,
             { "eventPattern": "global_variable_changed:s_mess_pc_captured", "condition": "value === true", "onceOnly": true,
               "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger on the mess PC caught Beatrix's sign-in." } ] },
-<%# Laptop slice: a wrong technique on a target's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
-            <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal', 'The sat-link terminal now locks out repeated guesses.'],
-                  'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC', 'The autopilot PC now refuses the account it shipped with.'] }.flat_map { |pc, (finding, the_pc, now_shut)|
+<%# Laptop slice: a wrong technique on a target's real weakness gets a text, then a second one. Nothing closes: the right technique still works afterwards. Second-text row first, so one attempt never sends both. %>
+            <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal'],
+                  'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC'] }.flat_map { |pc, (finding, the_pc)|
                   base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
-                  [["#{base} === true", "lap_#{pc}_shut", "That technique doesn't fit either. #{now_shut} You can still sign in at its keyboard."],
-                   ["#{base} !== true", "lap_#{pc}_warned", "That technique doesn't fit. #{the_pc} has logged a failed attempt. One more and it will close this way in."]].map do |cond, flag, msg|
+                  [["#{base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
+                   ["#{base} !== true", "lap_#{pc}_warned", "That technique doesn't fit. #{the_pc} has logged a failed attempt."]].map do |cond, flag, msg|
                     { 'eventPattern' => "network_technique_refused:#{finding}", 'condition' => cond, 'onceOnly' => true,
-                      'setGlobal' => { flag => true },
-                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
+                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
+                      .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json
                   end }.join(",\n            ") %>,
 <%# Kits, last in the list: who is knocked out, for the mess pair's shot barks (v_crew). %>
             { "eventPattern": "npc_ko:beatrix", "onceOnly": true, "setGlobal": { "s_down_beatrix": true } },
             { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } },
 <%# Kits: the copy of Kit's card counts only once it is saved (a cancelled copy screen leaves the choice). %>
             { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } },
-<%# Slice 5 (CS10D), appended last (check_mapping_index_drift): wrong techniques on the two break-in machines. The galley
-    tablet warns, then closes its remote way (the counter stays open). Joan's laptop has no keyboard and is her only way in,
-    so its row only warns and never threatens to close. %>
-            <%= [['galley_tablet', 'screen.tablet_screen', "That technique doesn't fit either. The galley tablet now asks for a password on its remote screen. You can still use it at the counter.",
-                  "That technique doesn't fit. The galley tablet has logged a failed attempt. One more and it will close this way in."]].flat_map { |pc, finding, shut_text, warn_text|
+<%# Slice 5 (CS10D), appended last (check_mapping_index_drift): wrong techniques on the two break-in machines. Neither
+    machine ever closes: the galley tablet has two texts, Joan's laptop one. %>
+            <%= [['galley_tablet', 'screen.tablet_screen', "That technique doesn't fit either. Check the scan report against what each one needs.",
+                  "That technique doesn't fit. The galley tablet has logged a failed attempt."]].flat_map { |pc, finding, second_text, warn_text|
                   base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
-                  [["#{base} === true", "lap_#{pc}_shut", shut_text], ["#{base} !== true", "lap_#{pc}_warned", warn_text]].map do |cond, flag, msg|
+                  [["#{base} === true", nil, second_text], ["#{base} !== true", "lap_#{pc}_warned", warn_text]].map do |cond, flag, msg|
                     { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => cond, 'onceOnly' => true,
-                      'setGlobal' => { flag => true },
-                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
+                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
+                      .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json
                   end }.join(",\n            ") %>,
             <%= { 'eventPattern' => 'network_technique_refused:joan_laptop.files.old_share',
                   'condition' => "data.reason && data.reason.includes('wrong_') && globalVars.lap_joan_laptop_warned !== true", 'onceOnly' => true,
@@ -1277,6 +1297,7 @@ end
     "captain_cabin": {
       "type": "room_eh03a_captain_cabin", "door_sign": "Captain",
       "connections": { "east": "bridge" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#666a86", "darkAmbient": "#424864", "lights": [{"x": 2.3, "y": 3.3, "color": "#ffc078", "radius": 105, "intensity": 0.85, "switched": true}, {"x": 5.0, "y": 2.3, "color": "#ffd9a0", "radius": 90, "intensity": 0.7, "switched": true}, {"x": 3.6, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 6.4, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 8.3, "y": 6.6, "color": "#ff9a60", "radius": 85, "intensity": 0.5, "switched": true}, {"x": 4.0, "y": 8.0, "color": "#8ca4d8", "radius": 130, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.6, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 6.4, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5.0, "y": 4.7 },
@@ -1298,6 +1319,7 @@ end
     "radio_room": {
       "type": "room_eh03a_radio_room", "door_sign": "Radio Room",
       "connections": { "west": "bridge" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
 <%# Start screens: the toolbox key he hands a Con Artist who asks in the captain's name (s_conor.ink), not gated. %>
@@ -1315,7 +1337,10 @@ end
     "mess": {
       "type": "room_eh03e_mess", "door_sign": "Mess",
       "connections": { "north": "bridge", "south": "crew_corridor", "east": "open_deck" },
-      "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}],
+      "chatBackground": [ { "x": [0.34, 0.70], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png" },
+                          { "x": [0, 0.34], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png" },
+                          { "x": [0.70, 1], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png" } ],
+      "lighting":{"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}],
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
           {"condition": "globalVars.s_sea_fog === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
@@ -1352,6 +1377,7 @@ end
     },
     "engine_control": {
       "type": "room_eh03c_engine", "door_sign": "Engine Control",
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png",
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>, <%= v_steward_card.to_json %>],
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},

@@ -754,6 +754,64 @@ function trayFreeSnap(container, free) {
     if ((container.style.scrollPaddingLeft || '') !== pad) container.style.scrollPaddingLeft = pad;
 }
 
+// News on an item: the count a tray rule gives its slot, or a phone's unread count. (A tray
+// `mark` is a written card's initial, which is always there, so it is not news.)
+const TRAY_NEWS_SELECTOR = ':scope > .tray-badge, :scope > .phone-badge';
+const TRAY_NEWS_MARK_CLASS = 'inventory-more-news';
+
+/** Free scrolling: the slot with news whose badge is out of view and nearest, with which way it lies. */
+function trayNewsOutOfView(container, arrow) {
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const edge = rect.left + trayPinnedRight(container) * z;
+    const end = Math.min(rect.left + (container.clientLeft + container.clientWidth) * z,
+        arrow.getBoundingClientRect().left);
+    let best = null;
+    for (const slot of trayVisibleSlots(container)) {
+        const badge = slot.querySelector(TRAY_NEWS_SELECTOR);
+        if (!badge) continue;
+        const s = slot.getBoundingClientRect();
+        const b = badge.getBoundingClientRect();
+        const x = b.left + b.width / 2;
+        if (x <= end && Math.min(s.right, end) - Math.max(s.left, edge) >= s.width * 2 / 3) continue;
+        const left = s.left < edge;
+        const away = left ? edge - s.left : s.right - end;
+        if (!best || away < best.away) best = { slot, dir: left ? -1 : 1, away };
+    }
+    return best;
+}
+
+/** The marked arrow's tap: scroll by whole slots until the nearest item with news shows. */
+function trayGoToNews(container, arrow) {
+    const news = trayNewsOutOfView(container, arrow);
+    const fit = trayFreeMeasure(container, trayBasePinned(container).length);
+    if (!news || !fit?.overflow) return false;
+    // measured from where it is now: the first rest is not always at scrollLeft 0
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const atEdge = (news.slot.getBoundingClientRect().left - rect.left) / z - trayPinnedRight(container) - trayPinBox(news.slot).mL;
+    const back = news.dir > 0 ? (Math.max(1, fit.k) - 1) * fit.pitch : 0;   // going right it arrives last
+    const max = Math.max(0, container.scrollWidth - container.clientWidth);
+    container.scrollLeft = Math.max(0, Math.min(max, container.scrollLeft + atEdge - back));
+    updateTrayOverflow();
+    return true;
+}
+
+/** The small mark on the arrow while something out of view has news; it then points that way. */
+function trayMarkArrow(container, el) {
+    const news = trayNewsOutOfView(container, el);
+    el.dataset.news = news ? '1' : '';
+    const right = news ? news.dir > 0 : el.dataset.side === 'right';
+    el.textContent = right ? '\u25B6' : '\u25C0';
+    el.setAttribute('aria-label', news ? 'More items, something new'
+        : right ? 'More items' : 'Back to the first items');
+    if (!news) return;
+    const mark = document.createElement('span');
+    mark.className = TRAY_NEWS_MARK_CLASS;
+    mark.setAttribute('aria-hidden', 'true');
+    el.appendChild(mark);
+}
+
 const TRAY_ARROW_ID = 'inventory-more-arrow';
 
 /** The arrow's tap: forward by the whole slots that show, or from the end all the way back to the start. */
@@ -787,7 +845,7 @@ function trayPlaceArrow(container, side) {
         el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
         el.addEventListener('click', (e) => {
             stop(e);
-            trayPage(container, el.dataset.side === 'left' ? -1 : 1);
+            if (!(el.dataset.news && trayGoToNews(container, el))) trayPage(container, el.dataset.side === 'left' ? -1 : 1);
         });
         container.parentNode.insertBefore(el, container.nextSibling);
     }
@@ -807,13 +865,12 @@ function trayPlaceArrow(container, side) {
     const h = Math.max(44, s?.height || 0);
     const mid = s?.height ? s.top + s.height / 2 : r.top + r.height / 2;
     el.dataset.side = side;
-    el.textContent = side === 'right' ? '\u25B6' : '\u25C0';
-    el.setAttribute('aria-label', side === 'right' ? 'More items' : 'Back to the first items');
     el.style.left = `${Math.round(right - w)}px`;
     el.style.top = `${Math.round(mid - h / 2)}px`;
     el.style.width = `${Math.round(w)}px`;
     el.style.height = `${Math.round(h)}px`;
     el.hidden = false;
+    trayMarkArrow(container, el);   // once placed: what is out of view depends on where it sits
 }
 
 /** Measure the strip and work out its snapped layout (null where there is no layout to read). */

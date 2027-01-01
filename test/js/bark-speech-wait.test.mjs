@@ -170,7 +170,8 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['portrait', 390, 844]]) {
     await r.say(LINE);
     await r.say(LINE);
     assert.equal(r.cards().filter(c => c.classList.contains('speech-waiting') || c._autoClosePaused).length, 0);
-    assert.equal(document.getElementById('npc-speech-container').dataset.waits, undefined);
+    // The wide screen's top stack does set the flag, so no card is closed early to make room
+    assert.equal(document.getElementById('npc-speech-container').dataset.waits, w > 1000 ? '1' : undefined);
   });
 }
 
@@ -415,4 +416,250 @@ test('sideways: cards hidden behind a line over a minigame stay paused', async (
   await r.settle();
   assert.equal(hidden[0]._autoClosePaused, false);
   assert.ok(seen(hidden[0]));
+});
+
+// Wide screens (speech at the top centre, two lines at a time): a third line waits; none is closed early
+const full = (el) => barkLifetimeMs(el.querySelector('.npc-bark-text').textContent);
+
+test('wide: a third line waits its turn, then has its whole reading time', async (t) => {
+  const r = await rig(t, 1280, 800);
+  await r.say(LINE);
+  await r.say(`${LINE} Again.`);
+  await r.say(`${LINE} And a third time.`);
+  const [first, second, third] = r.cards();
+  assert.ok(third, 'three cards, none closed early');
+  assert.ok(seen(first) && seen(second));
+  assert.ok(!first._removing);
+  assert.equal(third.classList.contains('speech-waiting'), true);
+  assert.equal(third._autoClosePaused, true);
+  await r.pass(full(second) + 1000);
+  await r.pass(300);
+  assert.equal(first.isConnected, false);
+  assert.ok(seen(third), 'shown once a place is free');
+  await r.pass(full(third) - 2000);
+  assert.ok(third.isConnected && !third._removing);
+  await r.pass(3000);
+  await r.pass(300);
+  assert.equal(third.isConnected, false);
+});
+
+// Two voice-held cards hold both places, so the rest wait
+async function heldPair(r) {
+  await r.say(`${LINE} 1`);
+  await r.say(`${LINE} 2`);
+  const pair = r.cards();
+  for (const el of pair) { el._voiceHold = true; clearTimeout(el._autoCloseTimer); }
+  return async () => { for (const el of pair) { el._voiceHold = false; r.sys._removeBark(el); } await r.pass(300); };
+}
+
+for (const [what, extra, shown] of [['chatter is closed', {}, false], ['a hint is shown', { hintOnly: true }, true]]) {
+  test(`wide: past 30 s, never seen, waiting ${what}`, async (t) => {
+    const r = await rig(t, 1280, 800);
+    const free = await heldPair(r);
+    await r.say(`${LINE} third`, extra);
+    const third = r.cards()[2];
+    await r.pass(40000);
+    await free();
+    assert.equal(third.isConnected && seen(third), shown);
+  });
+}
+
+test('wide: waiting chatter has the card limit, so phone texts are not stalled; kept lines all stay', async (t) => {
+  const r = await rig(t, 1280, 800);
+  await heldPair(r);
+  for (const n of [3, 4, 5, 6, 7]) await r.say(`${LINE} #${n}`);
+  await r.pass(300);
+  assert.deepEqual(r.cards().slice(2).map(numberOf), [7]);
+  assert.ok(r.sys.activeBarkCount < r.sys.maxSimultaneousBarks);
+  for (const n of [1, 2, 3, 4]) await r.say(`${LINE} #${n}`, { hintOnly: true });
+  await r.pass(300);
+  assert.deepEqual(r.cards().slice(2).map(numberOf), [1, 2, 3, 4], 'every hint kept, the chatter gave way');
+});
+
+test('wide: a waiting line goes with its speaker', async (t) => {
+  const r = await rig(t, 1280, 800);
+  for (const n of [1, 2, 3]) await r.say(`${LINE} ${n}`);
+  r.sys.dismissBarksFrom('boss');
+  await r.pass(300);
+  assert.equal(r.cards().length, 0);
+});
+
+// A voiced line is never hidden while its voice plays: the audio starts when the card is drawn
+test('wide: a voiced third line shows at once, even past a waiting one, and stays shown', async (t) => {
+  const r = await rig(t, 1280, 800);
+  await r.say(`${LINE} 1`);
+  await r.say(`${LINE} 2`);
+  await r.say(`${LINE} 3`, { hintOnly: true });   // kept, so the card limit leaves it waiting
+  let loaded;
+  r.sys._speakBark = () => new Promise((res) => { loaded = res; });
+  r.sys.ttsManagers.set('boss', { playing: true, audio: { paused: false, ended: false, addEventListener() {}, removeEventListener() {} } });
+  r.sys._renderBark({ npcId: 'boss', npcName: 'Boss', message: `${LINE} 4`, useTTS: true });
+  await r.settle();
+  const [, , third, voiced] = r.cards();
+  assert.ok(seen(voiced), 'shown while the audio loads');
+  assert.ok(r.cards().slice(0, 2).every(seen), 'the two on screen are not taken back');
+  assert.ok(!voiced._autoClosePaused);
+  assert.equal(third.classList.contains('speech-waiting'), true);
+  loaded(5000);
+  await r.settle();
+  r.lanes.relayout();
+  await r.settle();
+  assert.ok(voiced._voiceHold && seen(voiced), 'shown while it plays');
+  voiced._voiceHold = false;
+  r.lanes.relayout();
+  await r.settle();
+  assert.ok(seen(voiced), 'not taken back half read');
+});
+
+test('wide: opening a panel does not let waiting lines out behind it', async (t) => {
+  const r = await rig(t, 1280, 800);
+  const free = await heldPair(r);
+  await r.say(`${LINE} third`, { hintOnly: true });
+  const third = r.cards()[2];
+  const panel = async (open) => { win.MinigameFramework = { currentMinigame: open ? {} : null }; r.lanes.relayout(); await r.settle(); };
+  await panel(true);
+  assert.equal(third.classList.contains('speech-waiting'), true);
+  assert.equal(third._autoClosePaused, true);
+  await free();                          // places free behind the panel
+  await r.pass(40000);
+  assert.equal(third.classList.contains('speech-waiting'), true, 'still waiting');
+  await panel(false);
+  assert.ok(seen(third), 'shown once the panel closes (a hint: no age limit)');
+});
+
+
+// R3 M1: lines the minigame's CSS hides take no place, and the line over it never waits
+for (const voiced of [false, true]) {
+  test(`wide: a ${voiced ? 'kept ' : ''}warning over a minigame shows with two lines hidden and one waiting`, async (t) => {
+    const r = await rig(t, 1280, 800);
+    await r.say(`${LINE} 1`);
+    await r.say(`${LINE} 2`);
+    await r.say(`${LINE} 3`, { hintOnly: true });
+    win.MinigameFramework = { currentMinigame: {} };
+    r.lanes.relayout();
+    await r.settle();
+    const under = r.cards();
+    // What css/npc-barks.css does while the over-minigame line is up
+    under.forEach(c => { c.style.display = 'none'; });
+    await r.say('He is coming back.', { overMinigame: true, hintOnly: voiced });
+    const warning = r.cards()[3];
+    assert.ok(seen(warning), 'shown over the minigame');
+    assert.ok(!warning._autoClosePaused);
+  });
+}
+
+// R3 m1: only a line shown in the top stack counts as already on screen there
+test('wide: lines seen while the window was narrow do not all stay on return', async (t) => {
+  const r = await rig(t, 390, 844);
+  for (const n of [1, 2, 3]) await r.say(`${LINE} ${n}`);
+  assert.ok(r.cards().every(seen));
+  size(1280, 800);
+  win.dispatchEvent(new win.Event('resize'));
+  await r.settle();
+  assert.deepEqual(r.cards().map(seen), [true, true, false]);
+});
+
+test('wide: lines drawn behind a panel do not all stay when it closes, the two on screen do', async (t) => {
+  const r = await rig(t, 1280, 800);
+  await r.say(`${LINE} 1`);
+  await r.say(`${LINE} 2`);
+  const panel = async (open) => { win.MinigameFramework = { currentMinigame: open ? {} : null }; r.lanes.relayout(); await r.settle(); };
+  await panel(true);
+  await r.say(`${LINE} 3`);
+  await panel(false);
+  assert.deepEqual(r.cards().map(seen), [true, true, false]);
+});
+
+// R3 m2: a line does not close while its voice loads (5 s at most), and a closed line's voice is not played
+function slowVoice(r) {
+  const audio = new win.EventTarget();
+  Object.assign(audio, { paused: true, ended: false });
+  const voice = { played: 0, load: null };
+  r.sys.ttsManagers.set('boss', {
+    audio, playSeq: 0, playing: false, stop() {},
+    play(npcId, text, { cancelled = null } = {}) {
+      this.playSeq++;
+      return new Promise((res) => {
+        voice.load = () => {
+          if (cancelled && cancelled()) return res(null);
+          voice.played++;
+          this.playing = true;
+          audio.paused = false;
+          res(4000);
+        };
+      });
+    },
+  });
+  voice.end = () => { audio.ended = true; audio.dispatchEvent(new win.Event('ended')); };
+  return voice;
+}
+const SHORT = 'On my way.';   // the shortest reading time, 5 s
+async function voicedLine(t, w, h) {
+  const r = await rig(t, w, h);
+  let beeps = 0;
+  const voice = slowVoice(r);
+  r.sys.playBarkSound = () => { beeps++; };
+  r.sys._renderBark({ npcId: 'boss', npcName: 'Boss', message: SHORT, useTTS: true });
+  await r.settle();
+  const [card] = r.cards();
+  return { r, voice, card, beeps: () => beeps };
+}
+
+for (const [name, w, h] of [['desktop', 1280, 800], ['sideways', 844, 390]]) {
+  test(`${name}: a line whose voice loads slowly is still up when it plays`, async (t) => {
+    const { r, voice, card } = await voicedLine(t, w, h);
+    await r.pass(4900);
+    await r.pass(200);   // past the reading time
+    await r.pass(400);
+    assert.ok(card.isConnected && !card._removing, 'open while the voice loads');
+    voice.load();
+    await r.settle();
+    assert.equal(voice.played, 1);
+    voice.end();
+    await r.pass(barkLifetimeMs(card.querySelector('.npc-bark-text').textContent));
+    await r.pass(300);
+    assert.equal(card.isConnected, false, 'and closes after it');
+  });
+}
+
+test('a voice that never arrives holds a line for 5 s and no longer, and then is not played', async (t) => {
+  const { r, voice, card, beeps } = await voicedLine(t, 1280, 800);
+  const life = barkLifetimeMs(card.querySelector('.npc-bark-text').textContent);
+  await r.pass(5000);
+  await r.pass(life - 500);
+  assert.ok(card.isConnected && !card._removing, 'its reading time starts after the hold');
+  await r.pass(600);
+  await r.pass(300);
+  assert.equal(card.isConnected, false);
+  voice.load();
+  await r.settle();
+  assert.equal(voice.played, 0);
+  assert.equal(beeps(), 0);
+});
+
+test('a line closed while its voice loads is not played', async (t) => {
+  const { r, voice, card, beeps } = await voicedLine(t, 1280, 800);
+  r.sys._removeBark(card);
+  voice.load();
+  await r.settle();
+  assert.equal(voice.played, 0);
+  assert.equal(beeps(), 0);
+});
+
+test('the rest of a bubble line, closed as a card while the voice loads, is not played', async (t) => {
+  const r = await rig(t, 1280, 800);
+  const voice = slowVoice(r);
+  win.npcWorldBubbles = { say: () => ({ setAudioMs() {} }) };
+  t.after(() => { delete win.npcWorldBubbles; });
+  r.sys._routeFor = () => 'bubble';
+  let carried;
+  const track = r.sys._voiceTracker.bind(r.sys);
+  r.sys._voiceTracker = (...args) => (carried = track(...args));
+  r.sys._renderBark({ npcId: 'boss', npcName: 'Boss', message: SHORT, useTTS: true });
+  await r.settle();
+  await r.say('The rest.', { forceToast: true, continuation: true, continuationVoice: carried });
+  r.sys._removeBark(r.cards()[0]);
+  voice.load();
+  await r.settle();
+  assert.equal(voice.played, 0);
 });

@@ -79,12 +79,12 @@ module BreakEscape
 
     test 'only some words set: the rest keep the default' do
       game = game_with('guilty' => 'Cultist', 'clear' => 'Innocent', 'outcome' => { 'clear' => 'Not a Cultist.', 'gotAway' => 'Not every Cultist was stopped.' })
-      assert_equal 'In the Cultist. Stopped.', reason(game, :member_stopped)
+      assert_equal 'In the Cultists. Stopped.', reason(game, :member_stopped)
       assert_equal 'Not a Cultist. Left alone.', reason(game, :clear_left)
-      assert_equal 'Nobody in the Cultist was stopped.', game.send(:topic_outcome_nobody_line, 'Cultist')
+      assert_equal 'Nobody in the Cultists was stopped.', game.send(:topic_outcome_nobody_line, 'Cultists')
       assert_equal 'Not every Cultist was stopped.', game.send(:topic_outcome_all_reason, :got_away)
-      assert_equal 'You knocked out someone outside the Cultist.', game.send(:topic_outcome_all_reason, :knocked_out)
-      assert_equal 'You ran an errand for the Cultist.', game.send(:topic_outcome_all_reason, :errand)
+      assert_equal 'You knocked out someone outside the Cultists.', game.send(:topic_outcome_all_reason, :knocked_out)
+      assert_equal 'You ran an errand for the Cultists.', game.send(:topic_outcome_all_reason, :errand)
     end
 
     test 'blank or wrong-type words fall back to the default' do
@@ -113,7 +113,7 @@ module BreakEscape
       assert_equal ['A Cultist. Got away.', 'Not a Cultist. Left alone. No Cultist was stopped.'], rows.map { |r| r['reason'] }
 
       plain = concluded(game_with('guilty' => 'Cultist', 'clear' => 'Innocent')).topic_case_outcome_for_client
-      assert_equal ['In the Cultist. Got away.', 'Not in the Cultist. Left alone. Nobody in the Cultist was stopped.'],
+      assert_equal ['In the Cultists. Got away.', 'Not in the Cultists. Left alone. Nobody in the Cultists was stopped.'],
                    plain.map { |r| r['reason'] }
 
       assert_nil concluded(game_with(vn), concluded: false).topic_case_outcome_for_client
