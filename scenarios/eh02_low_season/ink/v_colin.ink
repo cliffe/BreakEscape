@@ -395,7 +395,7 @@ Colin Thwaite: Tonight I was to lead the Homecoming, down the slipway to Father 
     Colin Thwaite: You wouldn't send Zadok home. So he'll sit at his window and watch the boat go out, and he can't stop it.
 }
 {v_sq_colin_no and zadok_gone():
-    Colin Thwaite: You wouldn't send Zadok home. The storm did it for you, and nobody's watching the slipway now.
+    Colin Thwaite: You wouldn't send Zadok home. He's gone home anyway, and nobody's watching the slipway now.
 }
 {not v_sq_colin_no and not v_sq_colin_done and zadok_gone():
     Colin Thwaite: The storm sent Zadok home for me. Nobody's watching the slipway now.
