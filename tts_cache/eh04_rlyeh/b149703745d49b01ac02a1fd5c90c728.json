@@ -1,0 +1,13 @@
+{
+  "key": "b149703745d49b01ac02a1fd5c90c728",
+  "npc": "captain",
+  "text": "If Ingrid says so. I'll lie down here. Knock if you need me.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:58Z"
+}

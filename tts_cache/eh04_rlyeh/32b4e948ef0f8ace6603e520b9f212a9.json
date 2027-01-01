@@ -1,0 +1,13 @@
+{
+  "key": "32b4e948ef0f8ace6603e520b9f212a9",
+  "npc": "bell",
+  "text": "I'm logging the hum from the Door. I'd love to know if something old from these waters changes it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:49Z"
+}

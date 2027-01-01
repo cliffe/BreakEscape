@@ -1,0 +1,13 @@
+{
+  "key": "2a758a15c05fe6f7f13f435e3645dd81",
+  "npc": "brooks",
+  "text": "Oh, and the engine fuse has tripped. I can't leave this stove. Reset it for me? The box is at the far end of the engine room.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:40Z"
+}

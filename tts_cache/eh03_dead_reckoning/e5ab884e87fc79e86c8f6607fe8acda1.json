@@ -1,0 +1,13 @@
+{
+  "key": "e5ab884e87fc79e86c8f6607fe8acda1",
+  "npc": "kit",
+  "text": "That boat's still astern. No lights, and it's matching our speed.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:46Z"
+}

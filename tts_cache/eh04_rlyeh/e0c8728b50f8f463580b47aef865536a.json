@@ -1,0 +1,13 @@
+{
+  "key": "e0c8728b50f8f463580b47aef865536a",
+  "npc": "ito",
+  "text": "You sent the Skerry away. Nobody else is coming now.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:36Z"
+}

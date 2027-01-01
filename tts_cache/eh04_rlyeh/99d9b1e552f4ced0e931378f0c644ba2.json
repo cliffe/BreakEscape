@@ -1,0 +1,13 @@
+{
+  "key": "99d9b1e552f4ced0e931378f0c644ba2",
+  "npc": "karimi",
+  "text": "I want the old brass diving helmet.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:44Z"
+}

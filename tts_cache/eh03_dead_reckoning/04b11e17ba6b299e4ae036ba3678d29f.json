@@ -1,0 +1,13 @@
+{
+  "key": "04b11e17ba6b299e4ae036ba3678d29f",
+  "npc": "captain",
+  "text": "So the log's signed. Good luck out there.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:35Z"
+}

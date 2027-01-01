@@ -1,0 +1,13 @@
+{
+  "key": "b76e990bbf4b7c0cd8d7d460913585b6",
+  "npc": "bell",
+  "text": "There's the password. Look for yourself, and then go away.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:35Z"
+}

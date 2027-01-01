@@ -1,0 +1,13 @@
+{
+  "key": "38fa4e8af8120dbccc805ac6231d7dd6",
+  "npc": "kit",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:24Z"
+}

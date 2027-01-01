@@ -1,0 +1,13 @@
+{
+  "key": "5f3d073631249f7406351b4af719e377",
+  "npc": "ito",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:13Z"
+}
