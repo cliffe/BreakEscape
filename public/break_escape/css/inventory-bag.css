@@ -104,6 +104,13 @@
         --bag-side: 220px;
         right: calc(var(--bag-side) + var(--bag-size) + 10px);
     }
+    /* Three buttons with Mythos, or Mythos alone (hud.css) */
+    body:has(#hud-mythos-button) #inventory-container:has(> .bag-button) {
+        --bag-side: 312px;
+    }
+    body:has(#hud-mythos-button:only-child) #inventory-container:has(> .bag-button) {
+        --bag-side: 128px;
+    }
 }
 
 #inventory-container:has(> .bag-button)::after {
