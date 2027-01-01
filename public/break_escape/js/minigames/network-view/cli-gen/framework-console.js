@@ -61,6 +61,8 @@ const OPTIONS_HINT_TEXT = 'View the full module info with the info, or info -d c
 const INFO_HINT_TEXT = 'View the full module info with the info -d command.';
 // Our block's target line for a module loaded with RHOSTS unset (a path several targets share)
 const TARGET_UNSET_TEXT = 'none set: set RHOSTS <address>';
+// The same for a module that runs inside a session: the session picks the machine
+const TARGET_SESSION_UNSET_TEXT = 'none set: set SESSION <number>';
 const LICENSE_TEXT = 'Metasploit Framework License (BSD)';
 const INFO_HEADS = Object.freeze({
     name: 'Name:', module: 'Module:', license: 'License:', rank: 'Rank:', disclosed: 'Disclosed:',
@@ -136,7 +138,7 @@ const INFO_LABELS = Object.freeze({
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    SELECT_FIRST_TEXT, TARGET_UNSET_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NO_MATCH_YET_TEXT, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
+    SELECT_FIRST_TEXT, TARGET_UNSET_TEXT, TARGET_SESSION_UNSET_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NO_MATCH_YET_TEXT, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
     SEARCH_TITLE, SEARCH_HINT_TEXT, ...Object.values(RANK_WORDS), OPTIONS_TITLE_TEXT, OPTIONS_HINT_TEXT, INFO_HINT_TEXT, LICENSE_TEXT, ...Object.values(INFO_HEADS),
     JOBS_TITLE, NO_JOBS_TEXT, ...VERSION_LINES, MORE_ONE_TEXT, MORE_MANY_TEXT, NO_SESSIONS_TEXT, SESSIONS_TITLE, ...Object.values(SESSION_TYPES), SESSION_INFO_TEXT, SESSION_KEPT_NOTE, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
@@ -301,9 +303,11 @@ export function info(view, mode) {
     if (m.advisory) lines.push([span(REFERENCES_TEXT, 'head')], [span(`  ${m.advisory}`)], [span('')]);
     lines.push([span(INFO_HEADS.finding, 'head')]);
     if (m.attack?.defence) lines.push(lineOf(span(`  ${DEFENCE_LABEL} `, 'head'), span(m.attack.defence)));
-    // RHOSTS unset: no target, so nothing about any one finding
-    if (moduleOptions(m, mode).some(o => o.name === 'RHOSTS' && o.value === '')) {
-        lines.push(findingLine('target', TARGET_UNSET_TEXT), [span('')], [span('')], [span(INFO_HINT_TEXT)], [span('')]);
+    // RHOSTS unset: no target, so nothing about any one finding. A module that runs inside a session keeps no RHOSTS
+    // row, and its SESSION picks the machine
+    const inSession = isStepUp(f, m.entry);
+    if (inSession ? mode?.opts?.RHOSTS === '' : moduleOptions(m, mode).some(o => o.name === 'RHOSTS' && o.value === '')) {
+        lines.push(findingLine('target', inSession ? TARGET_SESSION_UNSET_TEXT : TARGET_UNSET_TEXT), [span('')], [span('')], [span(INFO_HINT_TEXT)], [span('')]);
         return lines;
     }
     lines.push(
@@ -322,14 +326,14 @@ export function info(view, mode) {
 /** The number of the session held on `row`, '' with none. */
 const heldNumber = (view, row) => (row?.session ? String(sessionNumber(view, row)) : '');
 
-/** The options of a module as rows: LHOST is the player's own address, and SESSION the session its need rests on (left blank for an attack on the machine itself), unless they set one. */
+/** The options of a module as rows: LHOST is the player's own address, and SESSION the session its need rests on (left blank for a module that runs inside a session), unless they set one. */
 function optionRows(view, m, mode) {
     const value = (o) => {
         if (o.value !== '') return o.value;
         if (o.name === 'LHOST') return localHost(view);
-        // An attack on the machine itself: the player picks the session, as in the real tool
-        if (o.name !== 'SESSION' || m.finding?.local === true) return o.value;
-        return sessionForNeed(view, m) || (isStepUp(m.finding, m.entry) ? heldNumber(view, m.row) : '');
+        // A module that runs inside a session: the player picks the session, as in the real tool
+        if (o.name !== 'SESSION' || isStepUp(m.finding, m.entry)) return o.value;
+        return sessionForNeed(view, m);
     };
     return moduleOptions(m, mode).map(o => [o.name, value(o), o.required, o.description]);
 }
