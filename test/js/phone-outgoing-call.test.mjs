@@ -1059,7 +1059,7 @@ test('a refused call says why in one line, and "try again" only for someone who 
             return lines[0].textContent;
         };
         assert.equal(said('fighting'), "You're in the middle of a fight. Call once it's over.");
-        assert.equal(said('angry'), "Nadia is angry with you and won't pick up. Try again once things have calmed down.");
+        assert.equal(said('angry'), "Nadia is angry with you and won't pick up. Keep away from them for a while, then try again.");
         assert.equal(said('angryForGood'), "Nadia is angry with you and won't pick up. Try somebody else.");
     } finally { cleanSuspect(t); }
 });
