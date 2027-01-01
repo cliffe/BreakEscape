@@ -8637,6 +8637,7 @@
       "properties": {
         "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "maxLength": 40, "description": "The service's id on its host: unique on the host, at most 40 characters." },
         "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Optional display words; the name is shown when absent." },
+        "local": { "type": "boolean", "enum": [true], "description": "Looking round a machine from inside: this service is the sign-in PC itself. Never listed or scanned. It has no port, product, version or decoys, and each of its weaknesses names `foundBy` and `look`. At most one per PC. Any other service needs port, product and version (the validator checks)." },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Display only." },
         "product": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Plain text, an invented product name." },
         "version": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Plain text." },
@@ -8656,7 +8657,7 @@
         "decoys": { "type": "array", "maxItems": 4, "items": { "$ref": "#/definitions/decoy" }, "description": "Ops core S2 (OPS_CORE_PLAN.md 4.2): a finding that looks real until the player confirms it, then shows its falseBecause. At most 4. Read through NetworkModel.decoys; never sent before a check." },
         "_comment": { "type": "string" }
       },
-      "required": ["name", "port", "product", "version"]
+      "required": ["name"]
     },
     "weakness": {
       "type": "object",
@@ -8670,6 +8671,25 @@
         "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "EH1 knack: the technique family this finding belongs to, inside its class (two kinds of misconfiguration, say). A card fits it only when its worksOn.families lists the family. A built-in family (NetworkModel::FAMILY_NAMES) or one declared in the top-level techniqueFamilies (the validator checks). Never sent to the browser." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what is wrong, never how to exploit it. With none the view shows a line per class from an engine table." },
         "unconfirmed": { "type": "string", "minLength": 1, "maxLength": 159, "description": "EH1: what the finding says until the player has confirmed it; `summary` is not sent before then. Give it to every finding of a host or to none (the validator warns), so it does not mark out the decoy." },
+        "foundBy": { "type": "string", "enum": ["sudo", "cron", "perms", "config"], "description": "Only on a weakness of a `local` service: the look that finds it. sudo_rule: sudo; root_job: cron or perms; service_perms: perms; no family: config." },
+        "look": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": { "^_": {} },
+          "description": "Only on a weakness of a `local` service: the made-up text the machine prints. Which keys it takes depends on the family (the validator checks).",
+          "properties": {
+            "rule": { "type": "string", "minLength": 1, "maxLength": 120, "description": "sudo_rule: the made-up rule as the machine prints it." },
+            "help": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "maxLength": 120 }, "description": "sudo_rule: the admin tool's own help lines." },
+            "file": { "type": "string", "minLength": 1, "maxLength": 120, "description": "root_job: the /etc/cron.d file. settings: the settings file." },
+            "job": { "type": "string", "minLength": 1, "maxLength": 120, "description": "root_job: the job's line in that file." },
+            "script": { "type": "string", "minLength": 1, "maxLength": 120, "description": "root_job: the script the job runs." },
+            "mode": { "type": "string", "minLength": 1, "maxLength": 120, "description": "root_job: the script's permissions and owner, as listed." },
+            "service": { "type": "string", "minLength": 1, "maxLength": 120, "description": "service_perms: the service name." },
+            "path": { "type": "string", "minLength": 1, "maxLength": 120, "description": "service_perms: the file or folder it runs." },
+            "acl": { "type": "string", "minLength": 1, "maxLength": 120, "description": "service_perms: who may change it, as listed." },
+            "lines": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "maxLength": 120 }, "description": "settings: the file's text, with the password in it." }
+          }
+        },
         "needs": { "$ref": "#/definitions/opsNeeds" },
         "grants": { "$ref": "#/definitions/opsGrants" },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding. Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },

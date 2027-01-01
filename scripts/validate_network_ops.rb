@@ -39,6 +39,15 @@ NETWORK_OPS_MAX_FINDINGS = 128
 NETWORK_OPS_MAX_TECHNIQUES = 32
 NETWORK_OPS_MAX_FAMILIES = 16
 NETWORK_OPS_MAX_ABOUT = 80
+# Looking round a machine from inside (`local: true` services): the looks that find each family (nil: a
+# password left in a settings file, no card), and the `look` keys each shape takes.
+NETWORK_OPS_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms], nil => %w[config] }.freeze
+NETWORK_OPS_LOOK_KEYS = { 'sudo_rule' => %w[rule help], 'root_job' => %w[file job script mode],
+                          'service_perms' => %w[service path acl], nil => %w[file lines] }.freeze
+NETWORK_OPS_LOOK_LISTS = %w[help lines].freeze
+NETWORK_OPS_LOOK_MAX_LINES = 8
+NETWORK_OPS_LOOK_MAX_TEXT = 120
+NETWORK_OPS_LOCAL_HOSTS_WARN = 2
 # Game::SERVER_OWNED_GLOBAL_NAMES (game.rb), the fixed list of globals only the server writes.
 NETWORK_OPS_TELLTALE = /(?:\A|_)(?:decoy|fake|false|real|true|bait)s?(?:_|\z)/.freeze
 # A summary that reads as a procedure: a path, a flag, a pipe, a backtick or a command substitution.
@@ -163,7 +172,7 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
       err.call("#{label}: service name '#{name.to_s[0, 40]}' is longer than #{NETWORK_OPS_MAX_ID} characters") if name.is_a?(String) && name.length > NETWORK_OPS_MAX_ID
       network_ops_service_stage_checks(svc, label, built, err)
     end
-    next if list.empty?
+    next if list.empty? || list.all? { |svc| svc.is_a?(Hash) && svc['local'] == true }
     next unless network.is_a?(String) && networks.key?(network) && !nm.discovery?(json_data, network)
     next if list.any? { |svc| svc.is_a?(Hash) && (Array(svc['weaknesses']).any? || Array(svc['decoys']).any?) }
 
@@ -186,6 +195,9 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
 
   # ---- Findings: weaknesses and decoys (S2) ----
   network_ops_check_findings(json_data, carriers, err, warn) if built['N14']
+
+  # ---- Looking round a machine: `local` services ----
+  network_ops_check_local(json_data, carriers, err, warn)
 
   # ---- Technique cards, grants and their credentials (S3) ----
   network_ops_check_techniques(json_data, err, warn) if built['N15']
@@ -337,7 +349,8 @@ def network_ops_check_findings(json_data, carriers, err, warn)
         network_ops_check_fixed_if(json_data, weakness, label, sname, declared, known_globals, path, err) do
           other_names ||= network_ops_other_strings(json_data)
         end
-        if network.is_a?(String) && nm.networks(json_data).key?(network) && !foothold_networks.include?(network)
+        # A local weakness is reached by a session at the PC, not over the network.
+        if svc['local'] != true && network.is_a?(String) && nm.networks(json_data).key?(network) && !foothold_networks.include?(network)
           err.call("#{label} service '#{sname}': weakness '#{weakness['id'].to_s[0, 40]}' sits on network '#{network}', which no foothold can reach (no jack, Wi-Fi block, implantable PC or link leads there)")
         end
       end
@@ -355,6 +368,119 @@ def network_ops_check_findings(json_data, carriers, err, warn)
     network_ops_check_typed_ids(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
+end
+
+# `local: true` services (looking round a machine from inside). A scenario with none gets no line from
+# here except for a network service missing a field the schema used to require.
+def network_ops_check_local(json_data, carriers, err, warn)
+  shares = BreakEscape::NetworkModel.resources(json_data).values.grep(Hash).select { |res| res['kind'] == 'file_share' }
+  ways_up = []
+  carriers.each do |label, _path, host, network, device|
+    services = Array(host['services']).grep(Hash)
+    services.each do |svc|
+      where = "#{label} service '#{svc['name'].to_s[0, 40]}'"
+      next network_ops_check_network_service(svc, where, err) unless svc.key?('local')
+      next err.call("#{where}: `local` must be true (or left out)") unless svc['local'] == true
+
+      err.call("#{where}: `local` is only for a sign-in PC (lockType \"login\"), not a `hosts` entry") if device
+      names = [host['host'], host['name']].grep(String)
+      if !device && shares.any? { |res| names.include?(res['host']) || (res['object'] && res['object'] == host['id']) }
+        err.call("#{where}: a file server takes no `local` service; admin there would reach many people's files")
+      end
+      if !device && !network.is_a?(String)
+        err.call("#{where}: a PC with a `local` service needs a network (its own or its room's)")
+      end
+      %w[port product version cli].each do |key|
+        err.call("#{where}: a `local` service has no `#{key}`") if svc.key?(key)
+      end
+      err.call("#{where}: a `local` service takes no decoys") if svc.key?('decoys')
+      weaknesses = Array(svc['weaknesses']).grep(Hash)
+      ways_up << host unless weaknesses.empty?
+      weaknesses.each do |weakness|
+        network_ops_check_local_weakness(json_data, host, svc, weakness, "#{where} weakness '#{weakness['id'].to_s[0, 40]}'", err)
+      end
+    end
+    err.call("#{label}: at most one `local` service on a PC") if services.count { |svc| svc['local'] == true } > 1
+  end
+  count = ways_up.uniq(&:object_id).length
+  return unless count > NETWORK_OPS_LOCAL_HOSTS_WARN
+
+  warn.call("#{count} PCs have a local way up; more than #{NETWORK_OPS_LOCAL_HOSTS_WARN} turns looking round into a chore")
+end
+
+# A network service: the fields a `local` one does without, and none of the local ones.
+def network_ops_check_network_service(svc, where, err)
+  %w[port product version].each do |key|
+    err.call("#{where}: needs `#{key}` (only a `local` service does without)") unless svc.key?(key)
+  end
+  Array(svc['weaknesses']).grep(Hash).each do |weakness|
+    %w[foundBy look].each do |key|
+      err.call("#{where} weakness '#{weakness['id'].to_s[0, 40]}': `#{key}` is only for a `local` service") if weakness.key?(key)
+    end
+  end
+end
+
+def network_ops_check_local_weakness(json_data, host, svc, weakness, where, err)
+  family = weakness['family']
+  unless NETWORK_OPS_FOUND_BY.key?(family)
+    err.call("#{where}: a `local` weakness has family sudo_rule, root_job or service_perms, or none for a password in a settings file")
+    return
+  end
+  unless NETWORK_OPS_FOUND_BY[family].include?(weakness['foundBy'])
+    err.call("#{where}: `foundBy` must be #{NETWORK_OPS_FOUND_BY[family].join(' or ')} for #{family || 'a weakness with no family'}")
+  end
+  network_ops_check_look(weakness['look'], NETWORK_OPS_LOOK_KEYS[family], where, err)
+  grants = weakness['grants'].is_a?(Hash) ? weakness['grants'] : {}
+  if family
+    err.call("#{where}: a local weakness with a family is of class \"misconfig\"") unless weakness['class'] == 'misconfig'
+    unless weakness['needs'].is_a?(Hash) && weakness['needs']['session'] == 'user'
+      err.call("#{where}: needs `needs.session: \"user\"`")
+    end
+    session = grants['session']
+    unless session.is_a?(Hash) && session['access'] == 'admin'
+      err.call("#{where}: needs `grants.session` with access \"admin\"")
+      return
+    end
+    network_ops_check_local_admin(json_data, host, session['account'], "#{where}: grants.session.account", err)
+  else
+    err.call("#{where}: a password in a settings file takes no `needs`") if weakness.key?('needs')
+    cid = grants['credential']
+    entry = cid.is_a?(String) && json_data['credentials'].is_a?(Hash) ? json_data['credentials'][cid] : nil
+    unless entry.is_a?(Hash) && entry['kind'] == 'password'
+      err.call("#{where}: needs `grants.credential` naming a credential of kind password")
+      return
+    end
+    network_ops_check_local_admin(json_data, host, entry['account'], "#{where}: credential account", err)
+  end
+end
+
+# The way up ends in an administrator account with no person behind it that exists on this PC.
+def network_ops_check_local_admin(json_data, host, account, where, err)
+  npc = BreakEscape::CredentialModel.account_npc(json_data, account)
+  creds = npc && npc['creds'].is_a?(Hash) ? npc['creds'] : {}
+  return if npc && npc['accountOnly'] == true && creds['admin'] == true && Array(creds['localTo']).include?(host['id'])
+
+  err.call("#{where} '#{account.to_s[0, 40]}' must be an accountOnly administrator whose creds.localTo lists this PC")
+end
+
+def network_ops_check_look(look, keys, where, err)
+  unless look.is_a?(Hash)
+    err.call("#{where}: needs `look` with #{keys.join(', ')}")
+    return
+  end
+  extra = look.keys.reject { |key| key.to_s.start_with?('_') } - keys
+  err.call("#{where}: `look` takes only #{keys.join(', ')}, not #{extra.join(', ')[0, 60]}") unless extra.empty?
+  short = ->(text) { text.is_a?(String) && text.length <= NETWORK_OPS_LOOK_MAX_TEXT }
+  keys.each do |key|
+    value = look[key]
+    if NETWORK_OPS_LOOK_LISTS.include?(key)
+      next if value.is_a?(Array) && value.length.between?(1, NETWORK_OPS_LOOK_MAX_LINES) && value.all?(&short)
+
+      err.call("#{where}: `look.#{key}` must be a list of 1 to #{NETWORK_OPS_LOOK_MAX_LINES} strings of at most #{NETWORK_OPS_LOOK_MAX_TEXT} characters")
+    elsif !(short.call(value) && !value.strip.empty?)
+      err.call("#{where}: `look.#{key}` must be a string of 1 to #{NETWORK_OPS_LOOK_MAX_TEXT} characters")
+    end
+  end
 end
 
 # The console makes up an address for every host a mission gives none, always one ending .100 to .199
@@ -715,6 +841,8 @@ def network_ops_check_weakness_grants(json_data, rec, registry, credentials, gra
   where = "host '#{rec[:host_id].to_s[0, 40]}' service '#{rec[:service_name].to_s[0, 40]}' weakness '#{rec[:id].to_s[0, 40]}'"
   grants = weakness['grants']
   needs = weakness['needs'].is_a?(Hash) ? weakness['needs'] : {}
+  # A password left in a local settings file: network_ops_check_local judges its credential.
+  settings = rec[:service]['local'] == true && !weakness.key?('family')
   if grants.is_a?(Hash)
     if grants['session'].is_a?(Hash)
       network_ops_check_session_grant(json_data, rec, where, grants['session'], needs, err, warn)
@@ -731,14 +859,14 @@ def network_ops_check_weakness_grants(json_data, rec, registry, credentials, gra
         unless proof.is_a?(Hash) && proof['technique_card'] == rec[:finding_id]
           err.call("#{where}: credential '#{cid[0, 40]}' must have proof { \"technique_card\": \"#{fid}\" } so that the two name each other")
         end
-        err.call("#{where}: credential '#{cid[0, 40]}' is of kind '#{entry['kind'].to_s[0, 40]}'; a granted credential must be of kind saved_connection or hash") unless %w[saved_connection hash].include?(entry['kind'])
-        network_ops_check_granted_use(json_data, where, cid, entry, err) unless entry['kind'] == 'hash'
+        err.call("#{where}: credential '#{cid[0, 40]}' is of kind '#{entry['kind'].to_s[0, 40]}'; a granted credential must be of kind saved_connection or hash") unless settings || %w[saved_connection hash].include?(entry['kind'])
+        network_ops_check_granted_use(json_data, where, cid, entry, err) unless settings || entry['kind'] == 'hash'
       end
     end
     if weakness.key?('fixedIf') && needs.empty?
       warn.call("#{where}: `fixedIf` is the only thing before the grant, and globals are client-synced, so it is a soft gate; add an item or credential need beside it where the grant matters")
     end
-    unless registry.values.any? { |tech| BreakEscape::NetworkModel.technique_matches?(tech, rec[:service], weakness) }
+    unless settings || registry.values.any? { |tech| BreakEscape::NetworkModel.technique_matches?(tech, rec[:service], weakness) }
       err.call("#{where}: has `grants` but no technique card registry entry matches it (class, product and version), so it could never be used")
     end
   else
