@@ -99,6 +99,25 @@ test('the confirm names the errand only when one was taken and not handed over',
     }
 });
 
+test('somebody who already showed their side is not asked about: a plain line, no question, nothing posted', async () => {
+    const t = setup();
+    Object.assign(window.gameState.globalVariables, { pq_ded_x_taken: true, pq_ded_x_handed: true, pq_ded_x_revealed: true });
+    const asked = confirmWith([true]);
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'revealed' });
+    await settle();
+    assert.equal(asked.length, 0);
+    assert.equal(t.log.length, 0);
+    assert.equal(t.toasts.length, 1);
+    assert.match(String(t.toasts[0][0]), /^[^<>]+ has already shown you who they are\./);
+    t.rt.uninstall();
+    // handed in and nothing shown (an innocent, or the speech still to come): the question as before, nothing given away
+    const h = setup();
+    Object.assign(window.gameState.globalVariables, { pq_ded_x_taken: true, pq_ded_x_handed: true });
+    const again = confirmWith([false]);
+    assert.equal((await h.rt.startFight('ded_x')).reason, 'not yet');
+    assert.equal(again.length, 1);
+    h.rt.uninstall();
+});
 test('a blank accuseConfirm override counts as unset', async () => {
     const { rt } = setup({ strings: { accuseConfirm: '   ' } });
     const asked = confirmWith([false]);
