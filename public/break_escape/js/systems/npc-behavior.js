@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, FIGHT_TIP_SEEN_MS, wakeAggroDistanceSq, hurtBelowStart, followKeepsChase, playerOutsideTether, shouldShowFightTip, bossLostFight, latchBossLost, fightTipShown, latchFightTipShown, doorWaitPoint, FIGHT_LIVE_MS, FOLLOW_RETRY_MS, takeRespawnGrace, RESPAWN_GRACE_MS } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, floorRoomAt, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, FIGHT_TIP_SEEN_MS, wakeAggroDistanceSq, hurtBelowStart, followKeepsChase, playerOutsideTether, shouldShowFightTip, bossLostFight, latchBossLost, fightTipShown, latchFightTipShown, doorWaitPoint, FIGHT_LIVE_MS, FOLLOW_RETRY_MS, takeRespawnGrace, RESPAWN_GRACE_MS } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1751,13 +1751,17 @@ export class NPCBehavior {
     /**
      * Where the chase leash is measured from (7.1a): a stationary NPC's home
      * spot in its own room; for a patroller, where it was when the chase began.
-     * A walker that turned hostile mid walk (npc-walk.js) has its home where the
-     * fight started, which may be another room: homePosition.roomId names it.
+     * Its home may be in another room than the scenario's: where a walk ended
+     * (_triggerGoToStayArrival) or a walker turned hostile (npc-walk.js).
+     * homePosition.roomId names that room; a home with none is in homeRoomId.
+     * A "stay" fighter keeps the room it turned hostile in, as _tetherHome does, even
+     * if a script walks it elsewhere mid fight: no blow lands from outside that room.
      */
     _chasePost() {
         const stationary = !this.config.patrol.enabled || this.returningHome;
         if (stationary && this.homePosition) {
-            return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homePosition.roomId || this.homeRoomId };
+            const tethered = this.config.hostile?.roomTether === 'stay' ? this._tetherRoomId : null;
+            return { x: this.homePosition.x, y: this.homePosition.y, roomId: tethered || this.homePosition.roomId || this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
         // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
@@ -1767,6 +1771,14 @@ export class NPCBehavior {
             if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
         }
         return { x, y, roomId: this.roomId };
+    }
+
+    /** The room the NPC stands in, judged as the player's is; its tracked room in a doorway. */
+    _floorRoom() {
+        const body = this.sprite.body;
+        const { x, y } = this.npcBodyPos();
+        const bounds = (this.pathfindingManager || window.pathfindingManager)?.roomBounds;
+        return floorRoomAt(bounds, x, Number.isFinite(body?.bottom) ? body.bottom : y, window.roomOwnsPoint) || this.roomId;
     }
 
     /** The player landed a punch on this NPC (player-combat landPunch): restarts the calm-after-leash wait. */
@@ -4853,7 +4865,8 @@ export class NPCBehavior {
         this.isMoving = false;
         this.playAnimation('idle', this.direction);
         const arrivedPos = this.npcBodyPos();
-        this.homePosition = { x: arrivedPos.x, y: arrivedPos.y };
+        // With its room: a fight that starts here is leashed here (_chasePost), not to the scenario's room
+        this.homePosition = { x: arrivedPos.x, y: arrivedPos.y, roomId: this._floorRoom() };
         console.log(`🏥 [${this.npcId}] Arrived (goToAndStay) within tolerance, stopping patrol`);
 
         // Arrival hook: fire a per-NPC event the moment a scripted goToAndStay move

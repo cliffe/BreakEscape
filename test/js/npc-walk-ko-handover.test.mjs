@@ -129,7 +129,7 @@ test('attacked mid walk-out (real behaviour): the leash is where he stands, in t
         // After the fight the leash post is rebuilt from home: still here, in the dock, not his desk in the hall
         b._chaseAnchor = null;
         assert.deepEqual(b._chasePost(), { x: 352, y: 160, roomId: 'dock' });
-        // A later home without a room (an arrival, a walk) goes back to his scenario room
+        // A later home without a room (set by a walk, in his scenario room) is in his scenario room
         b.homePosition = { x: 160, y: 160 };
         assert.equal(b._chasePost().roomId, 'hall');
     } finally {

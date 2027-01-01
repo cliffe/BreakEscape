@@ -37,6 +37,29 @@ export function hostileMayChase({ playerPos, playerRoomId, anchor, chaseRange, a
   return true;
 }
 
+/** Wall rows at the top of every room sheet; they lie over the last floor rows of a room to the north. */
+const WALL_INSET_PX = 64;
+
+/**
+ * The room whose floor a pair of feet is on, worked out as the player's is (core/rooms.js updatePlayerRoom), so a
+ * post's room can be compared with window.currentPlayerRoom. An NPC's own roomId cannot: in the rows two stacked
+ * rooms share it names whichever room loaded first.
+ * @param {Iterable<[string, {worldX:number,worldY:number,mapWidth:number,mapHeight:number}]>|null} roomBounds
+ * @param {number} x - px, body centre
+ * @param {number} feetY - px, body bottom
+ * @param {((id:string, x:number, y:number) => boolean)|null} [owns] - window.roomOwnsPoint (shared wall columns)
+ * @returns {string|null} null in a doorway, or with no loaded room there
+ */
+export function floorRoomAt(roomBounds, x, feetY, owns = null) {
+  if (!roomBounds || !Number.isFinite(x) || !Number.isFinite(feetY)) return null;
+  for (const [id, b] of roomBounds) {
+    if (x < b.worldX || x > b.worldX + b.mapWidth * 32) continue;
+    if (feetY < b.worldY + WALL_INSET_PX || feetY > b.worldY + b.mapHeight * 32) continue;
+    if (typeof owns !== 'function' || owns(id, x, feetY)) return id;
+  }
+  return null;
+}
+
 /** A patroller that has not chased for this long takes a fresh post when the next chase starts. */
 export const ANCHOR_REFRESH_AFTER_MS = 1500;
 
