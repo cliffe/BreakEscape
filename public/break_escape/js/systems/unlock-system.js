@@ -1763,7 +1763,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 passwordHint: lockable.passwordHint || lockable.scenarioData?.passwordHint || pwDoor.passwordHint || '',
                 showHint: lockable.showHint || lockable.scenarioData?.showHint || pwDoor.showHint || false,
                 showKeyboard: lockable.showKeyboard || lockable.scenarioData?.showKeyboard || pwDoor.showKeyboard || false,
-                maxAttempts: lockable.maxAttempts || lockable.scenarioData?.maxAttempts || pwDoor.maxAttempts || 3,
+                maxAttempts: lockable.maxAttempts ?? lockable.scenarioData?.maxAttempts ?? pwDoor.maxAttempts,
                 lockoutSeconds: lockable.lockoutSeconds || lockable.scenarioData?.lockoutSeconds || pwDoor.lockoutSeconds || 0,
                 postitNote: lockable.postitNote || lockable.scenarioData?.postitNote || pwDoor.postitNote || '',
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
