@@ -80,7 +80,7 @@ export const SHARE_LOCKED_TEXT = "Needs an account with access. It opens from th
 // Terminal skin (Ops S6 unit 06): shared texts both skins may use
 export const SCAN_BAR_TEXT = 'Scanning';
 export const REQUEST_FAILED_TEXT = 'No reply came back. Nothing finished.';
-export const SKIN_LABELS = Object.freeze({ gui: 'Panels', cli: 'Terminal' });
+export const SKIN_LABELS = Object.freeze({ gui: 'Panels', cli: 'Console' });
 
 export const TRY_TECHNIQUE_TEXT = 'Try a technique';
 export const HINT_BUTTON_TEXT = 'Need a hint?';

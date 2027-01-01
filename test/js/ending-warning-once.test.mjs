@@ -25,7 +25,7 @@ window.gameState = { globalVariables: {} };
 
 const dir = mkdtempSync(join(tmpdir(), 'ending-once-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js']) {
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

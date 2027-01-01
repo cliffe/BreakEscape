@@ -5,10 +5,14 @@ import { escapeHtml } from '../../utils/escape-html.js';
 // the organisation in its own span, which phones under 600px wide hide so the console's own
 // name shows; the text content, and the bar's title attribute, stay whole.
 function consoleTitleHtml(text) {
+    // A short hyphenated word ("Wi-Fi") stays on one line: a narrow bar broke it at the hyphen.
+    // A long one may still break, or it would be cut off.
+    const words = (part) => part.split(/(\s+)/).map(w => w.length <= 16 && /\w-\w/.test(w)
+        ? `<span class="console-title-word">${escapeHtml(w)}</span>` : escapeHtml(w)).join('');
     const t = String(text || '');
     const m = t.match(/^(.+?)( \/\/ | - | \u2014 )(.+)$/);
-    if (!m) return escapeHtml(t);
-    return `<span class="console-title-org">${escapeHtml(m[1] + m[2])}</span>${escapeHtml(m[3])}`;
+    if (!m) return words(t);
+    return `<span class="console-title-org">${escapeHtml(m[1] + m[2])}</span>${words(m[3])}`;
 }
 
 // Opens the text of a chat scene whose head was cut (see getTestState). Same string as

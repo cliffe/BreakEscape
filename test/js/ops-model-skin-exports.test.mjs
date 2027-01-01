@@ -16,8 +16,8 @@ const saved = (name) => new JSDOM(readFileSync(join(FIXTURE_DIR, 'panels-before'
 const rowsOf = (answer) => (answer.footholds || [answer]).flatMap(view => [...(view.hosts || []), ...(view.networks || []).flatMap(b => b.hosts || [])]);
 const text = (el) => el.textContent.trim();
 
-test('the module still imports nothing', () => {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /^\s*import\s/m);
+test('the module still imports only the pure word tables', () => {
+    assert.deepEqual([...readFileSync(file, 'utf8').matchAll(/^\s*import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]), ['./attack-words.js']);
 });
 
 test('findingLabel, needMark and needLine match every finding the scene drew', () => {

@@ -1,0 +1,213 @@
+{
+  "_comment": "Side quest test. Mara's lockpicks are gated on holding her stock sheet and drop on a knock-out (koDrop). Devan's print powder is not gated. The token file on the front desk PC counts once.",
+  "scenario_brief": "Late shift at Quill & Co.\n\nTwo people are still in the building, and each of them wants a small favour. Both are offering something for it.",
+  "endGoal": "Look round, and help out if you like.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 1400,
+      "tokensGlobal": "sq_tokens",
+      "cry": "Mythos!"
+    }
+  },
+  "globalVariables": {
+    "sq_tokens": 1400,
+    "sq_mara_asked": false,
+    "sq_sheet_found": false,
+    "sq_mara_paid": false,
+    "sq_devan_asked": false,
+    "sq_stick_found": false,
+    "sq_devan_paid": false
+  },
+  "objectives": [
+    {
+      "aimId": "sq_aim_mara",
+      "title": "A favour for Mara",
+      "status": "locked",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        {
+          "taskId": "sq_task_mara",
+          "title": "Find Mara's stock sheet in the back room",
+          "type": "manual",
+          "status": "active",
+          "optional": true,
+          "reward": "Lockpick set",
+          "lostWhenKO": "sq_mara"
+        }
+      ]
+    },
+    {
+      "aimId": "sq_aim_devan",
+      "title": "A favour for Devan",
+      "status": "locked",
+      "order": 1,
+      "optional": true,
+      "tasks": [
+        {
+          "taskId": "sq_task_devan",
+          "title": "Find Devan's memory stick in the back room",
+          "type": "manual",
+          "status": "active",
+          "optional": true,
+          "reward": "Fingerprint kit",
+          "lostWhenKO": "sq_devan"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "back_room"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sq_pc",
+          "name": "Front desk PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "takeable": false,
+          "locked": false,
+          "observations": "The front desk PC. Somebody has left it signed in.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "sq_token_file",
+              "name": "mythos_credit.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "Spare Mythos credit from last month's audit: 1,400 tokens. Take the file and the tokens go on your own account.",
+              "observations": "A short file with a credit code in it.",
+              "onPickup": {
+                "addGlobal": {
+                  "sq_tokens": 1400
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sq_mara",
+          "displayName": "Mara Quill",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_side_quests/ink/mara.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "lockpick",
+              "id": "sq_mara_picks",
+              "name": "Lockpick set",
+              "takeable": true,
+              "observations": "Mara's old set of lockpicks, rolled up in cloth.",
+              "giveRequires": {
+                "holding": "sq_stock_sheet"
+              },
+              "koDrop": true,
+              "onPickup": {
+                "setVariable": {
+                  "sq_mara_paid": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "back_room": {
+      "type": "room_servers",
+      "door_sign": "Back Room",
+      "connections": {
+        "south": "office"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sq_stock_sheet",
+          "name": "Stock sheet",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": true,
+          "readable": true,
+          "text": "Stock count, shelf B: toner 4, labels 11, cable ties 2 bags.",
+          "observations": "A stock sheet with Mara's initials on it.",
+          "onPickup": {
+            "setVariable": {
+              "sq_sheet_found": true
+            }
+          }
+        },
+        {
+          "type": "usb",
+          "id": "sq_memory_stick",
+          "name": "Memory stick",
+          "sprite": "usb_bowl1",
+          "position": {
+            "x": 4.7,
+            "y": 5.4
+          },
+          "takeable": true,
+          "observations": "A memory stick with a DEVAN label round it.",
+          "onPickup": {
+            "setVariable": {
+              "sq_stick_found": true
+            }
+          }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sq_devan",
+          "displayName": "Devan Rao",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_side_quests/ink/devan.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "fingerprint_kit",
+              "id": "sq_devan_kit",
+              "name": "Fingerprint kit",
+              "takeable": true,
+              "observations": "A small tin of powder, a brush and some tape.",
+              "onPickup": {
+                "setVariable": {
+                  "sq_devan_paid": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
