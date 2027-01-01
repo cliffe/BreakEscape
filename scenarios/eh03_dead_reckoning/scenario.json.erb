@@ -1441,7 +1441,8 @@ v_objs = {
     # No keyboard way in (headless): the laptop's Networks app reaches it from anywhere the crew Wi-Fi does, so the
     # engine-control door is no bar.
     v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 5.45, 1.95,
-               "Joan's laptop, on the console beside the engine PC. It is on the crew Wi-Fi.", [], v_joan_lock),
+               "Joan's laptop, on the console beside the engine PC. It is on the crew Wi-Fi.", [], v_joan_lock)
+         .then { |pc| pc.merge('position' => pc['position'].merge('elevation' => 10)) }, # the console is drawn over it otherwise
     # Office life: Joan's own kettle and bench.
     v_at.call({ 'type' => 'kettle1', 'id' => 'engine_kettle', 'name' => 'Engine room kettle', 'takeable' => false, 'private' => true, 'owner' => 'joan',
                 'affordance' => { 'satisfies' => 'thirst', 'restores' => 50, 'useSeconds' => 35, 'capacity' => 1,
