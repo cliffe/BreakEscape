@@ -62,11 +62,12 @@ module BreakEscape
       out
     end
 
+    # Text only: a code is always served as text, and a position, size or delay can hold the same four digits by chance.
     def strings_in(node, out = [])
       case node
       when Hash then node.each_value { |v| strings_in(v, out) }
       when Array then node.each { |v| strings_in(v, out) }
-      else out << node.to_s
+      when String then out << node
       end
       out
     end
