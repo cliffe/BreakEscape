@@ -7,7 +7,7 @@
  * method as the Run button.
  */
 
-import { rowFindings, canTryOn, workedOn, isTechniqueSession, findTechnique, findingNeeds, isWrongPick, findingClassWord } from './ops-model.js';
+import { rowFindings, canTryOn, workedOn, isTechniqueSession, findTechnique, findingNeeds, isWrongPick } from './ops-model.js';
 import { orderedAttacks } from './attack-order.js';
 
 /** Whether a weak spot is still to be won: not false or fixed, nothing missing that it needs, and not already worked (a lost session may be won again). */
@@ -23,19 +23,6 @@ export function everyAttack(view, row, finding, kindShown = null) {
     return [...shown, ...more];
 }
 
-/**
- * Whether the screen already shows that a card is for another kind of vulnerability, as the server
- * would answer: another class, or another family. False while the kind is hidden: a run would find out.
- */
-export function wrongKindShown(view, finding, id, kindShown = null) {
-    if (!finding?.class || !findingClassWord(view, finding, kindShown) || finding.fits?.includes?.(id)) return false;
-    const card = view?.techniques?.[id];
-    const cls = card?.worksOn?.class;
-    if (typeof cls === 'string' && cls !== finding.class) return true;
-    const family = finding.family?.id;
-    return typeof family === 'string' && Array.isArray(card?.families) && !card.families.some(f => f?.id === family);
-}
-
 /** Whether every matching attack held has been tried on a finding and did not fit (`failed`: finding id to card ids). */
 export function allHeldTried(view, row, finding, failed, kindShown = null) {
     const tried = failed?.get(finding.id);
@@ -46,15 +33,14 @@ export function allHeldTried(view, row, finding, failed, kindShown = null) {
 
 /**
  * The runs for a machine, in order: `[{ findingId, attackId }]`. The best attack of every open weak
- * spot first, then every second best, and so on. A card with no item cannot be run and is left out,
- * and so is one shown to be for another kind.
+ * spot first, then every second best, and so on. A card with no item cannot be run and is left out.
  */
 export function hailMaryRuns(view, row, { workedBy = null, kindShown = null } = {}) {
     const lists = rowFindings(row)
         .filter(f => stillOpen(view, row, f, workedBy))
         .map(f => ({
             findingId: f.id,
-            ids: everyAttack(view, row, f, kindShown).filter(id => findTechnique(view, id)?.itemId && !wrongKindShown(view, f, id, kindShown))
+            ids: everyAttack(view, row, f, kindShown).filter(id => findTechnique(view, id)?.itemId)
         }));
     const out = [];
     for (let i = 0; lists.some(l => i < l.ids.length); i++) {

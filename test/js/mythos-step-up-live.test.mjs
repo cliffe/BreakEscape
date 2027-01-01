@@ -260,6 +260,39 @@ test('(c) the card picked up: the PC glows once Mythos is armed, and a failed an
     assert.deepEqual(p.said, [NO_TRY, `[opened ${PC}]`]);
 });
 
+// Cards held, none for this mistake (BE0's live play, 2 Jan). Once the Test has shown the kind, the cast says so
+// and asks nothing; while it is hidden only a run can tell, so it is still offered.
+const OTHER = { default_login: { itemId: 'card_default_login', name: 'Default login', worksOn: { class: 'default_creds' } } };
+
+test('(d) only cards for another kind held: refused free once the Test has shown the kind, over the PC window', async () => {
+    const s = server();
+    s.body.techniques = clone(OTHER);
+    const p = await page(s);
+    await lookRound(p);
+    assert.ok(hailButton(p), 'kind hidden: still offered');
+    await testInView(p);
+    assert.equal(hailButton(p), null, 'kind shown: no button');
+    const types = [];
+    p.closeView();
+    window.gameAlert = (text, type) => { p.said.push(String(text)); types.push(type); };
+    p.said.length = 0;
+    await p.castInRoom();
+    assert.deepEqual(p.said, [NO_TRY, `[opened ${PC}]`]);
+    assert.deepEqual(types, ['warning'], 'a warning shows over the PC window, an info waits for it to close');
+    assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+});
+
+test('(d) the right card among others: only that one is run', async () => {
+    const s = server();
+    s.body.techniques = { ...clone(OTHER), ...clone(CARD) };
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    await p.castInRoom();
+    assert.equal(s.runs.length, 1);
+    assert.equal(s.row.session.access, 'admin');
+});
+
 test('a machine with no mistake: the cast is the same before and after Look round', async () => {
     const said = [];
     for (const cards of [true, false]) {

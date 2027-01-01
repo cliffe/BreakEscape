@@ -772,9 +772,12 @@ test('a compromised machine is marked Compromised, and Admin once its session is
         const body = loadFixture('techniques');
         const row = body.footholds[0].hosts[0];
         row.session = { npcId: null, via: 'technique', ...(access ? { access } : {}) };
-        const h = await mount(body);
-        const badge = root(h).querySelector('.nv-node .nv-badge-in');
-        assert.equal(badge?.textContent, word);
-        h.end();
+        for (const params of [{ assistant: { tokens: 1000 } }, {}]) {
+            const h = await mount(body, { params });
+            const badge = root(h).querySelector('.nv-node .nv-badge-in');
+            // Without the assistant, other missions' maps keep the word they had
+            assert.equal(badge?.textContent, params.assistant ? word : 'Compromised');
+            h.end();
+        }
     }
 });
