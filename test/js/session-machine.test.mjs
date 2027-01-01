@@ -11,6 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const NV = join(here, '../../public/break_escape/js/minigames/network-view');
 const FS = await import(pathToFileURL(join(NV, 'cli-gen/session-fs.js')));
 const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
+const ROOT = join(here, '../..');
 
 const ENV = { env: { when: '2026-12-31 22:02 GMT' } };
 
@@ -577,6 +578,55 @@ test('systemOf: a pc is Windows unless its visible words or a clear Linux servic
     assert.equal(FS.fsFor(pc, null, { ...ENV, system: 'linux' }).system, 'linux');
     assert.equal(FS.fsFor({ ...pc, label: 'Linux' }, null, { ...ENV, system: 'windows' }).system, 'windows');
     assert.equal(FS.fsFor(pc, null, { ...ENV, system: 'beos' }).system, 'windows');
+});
+
+test('systemOf: a `system` set on the row wins over the words and a scan; a single-system kind still wins', () => {
+    const pc = { id: 'zq_s3', kind: 'pc', host: 'DESK-5' };
+    const ssh = { scanned: true, services: [{ name: 'ssh', port: 22 }] };
+    const rdp = { scanned: true, services: [{ name: 'rdp', port: 3389 }] };
+    assert.equal(FS.systemOf({ ...pc, system: 'linux' }), 'linux');
+    assert.equal(FS.systemOf({ ...pc, system: 'linux', name: 'Windows PC', ...rdp }), 'linux');
+    assert.equal(FS.systemOf({ ...pc, system: 'windows', label: 'Ubuntu desktop', ...ssh }), 'windows');
+    for (const system of ['beos', 'Linux', '', null, 1, ['linux']]) {
+        assert.equal(FS.systemOf({ ...pc, system }), 'windows', String(system));
+        assert.equal(FS.systemOf({ ...pc, system, label: 'Ubuntu desktop' }), 'linux', String(system));
+    }
+    assert.equal(FS.systemOf({ ...pc, system: 'windows', machineKind: 'till' }), 'linux');
+    assert.equal(FS.systemOf({ ...pc, system: 'linux', machineKind: 'office_pc' }), 'linux');
+    assert.equal(FS.fsFor({ ...pc, system: 'linux' }, null, ENV).system, 'linux');
+});
+
+test('the client list of systems is the one in the schema and in NetworkModel', () => {
+    const schema = JSON.parse(readFileSync(join(ROOT, 'scripts/scenario-schema.json'), 'utf8'));
+    const enums = [];
+    (function walk(n) {
+        if (!n || typeof n !== 'object') return;
+        if (n.properties?.system?.enum) enums.push(n.properties.system.enum);
+        Object.values(n).forEach(walk);
+    })(schema);
+    assert.deepEqual(enums, [[...FS.SYSTEMS]]);
+    const ruby = /\n\s*SYSTEMS = %w\[([^\]]*)\]/.exec(readFileSync(join(ROOT, 'lib/break_escape/network_model.rb'), 'utf8'));
+    assert.deepEqual(ruby[1].trim().split(/\s+/), [...FS.SYSTEMS]);
+});
+
+test('on a PC set to linux, a planted sudo rule and cron job are there to be found in the shell', () => {
+    const row = { id: 'zq_s4', kind: 'pc', name: 'Front desk PC', system: 'linux', session: { username: 'sam', displayName: 'Sam' } };
+    const rule = '(root) NOPASSWD: /opt/deskbook/bin/dbctl *';
+    const job = '*/5 * * * * root /opt/rota/sync.sh';
+    const look = [{ via: 'sudo', shape: 'sudo_rule', rule, help: ['Usage: dbctl <command>'] },
+        { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job, script: '/opt/rota/sync.sh', mode: '-rwxrwxr-x root frontdesk' }];
+    // The first pass posts the look; with it recorded, the same line prints
+    const run = (line) => {
+        const pass = (looked) => SH.run(line, {}, row, null, { ...ENV, session: { opened: 'signin' }, look, looked });
+        const text = pass(['sudo', 'cron']).lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
+        return { text, via: pass([]).request?.via };
+    };
+    const sudo = run('sudo -l');
+    assert.ok(sudo.text.includes(rule), sudo.text);
+    assert.deepEqual(sudo.via, ['sudo']);
+    const cron = run('cat /etc/cron.d/rota');
+    assert.ok(cron.text.includes(job), cron.text);
+    assert.deepEqual(cron.via, ['cron']);
 });
 
 test('the kind reads only the visible name, label, type and host; print is a whole word', () => {
