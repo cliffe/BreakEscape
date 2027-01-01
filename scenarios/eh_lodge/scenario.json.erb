@@ -393,6 +393,7 @@
   "writableCards": {
     "_comment": "The five raffle cards exist only once written or printed. needsTag: the member takes a dropped card to the drum.",
     "blankItem": "lodge_blank_card",
+    "extraBlanks": ["lodge_blank_menon_a", "lodge_blank_menon_b", "lodge_blank_quayle_a", "lodge_blank_quayle_b", "lodge_blank_quayle_c", "lodge_blank_quayle_d"],
     "noBlankLine": "You can print more QR code scams once a technique has worked on the raffle printer.",
     "printHost": "raffle01",
     "giver": { "npcId": "ded_l_steward", "requires": "met" },
@@ -2248,7 +2249,16 @@
               "droppable": true,
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
             },
-            { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true }
+            { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
+            { "type": "rfid_cloner", "id": "lodge_copier_menon", "name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
+              "observations": "Ravi Menon's card copier, the one he enrols the hatch cards with. Reads a staff badge held close for a few seconds.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
+            { "type": "blank_card", "id": "lodge_blank_menon_a", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
+            { "type": "blank_card", "id": "lodge_blank_menon_b", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true }
           ],
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -2464,6 +2474,23 @@
             { "type": "complete_task", "taskId": "tide_lights_fixed", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved" },
             { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights come back on.", "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" },
             { "type": "set_global", "key": "tide_lights_reset", "value": true, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
+          ]
+        },
+        <%# Favours v4 (Oduya): the flood alarm panel by the vestry stair, the lodge's way down to the cellars. Lit while
+            listening, dark while lodge_fav_alarm_off. Look only for now; Oduya's doing and the switch-back rows follow. %>
+        {
+          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 6.6, "y": 0.4 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "The flood alarm panel. The amber lights are dark. It won't sound." }
+          ],
+          "spriteVariants": [
+            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "alarm_panel2_off" }
+          ],
+          "triggerOnInteract": [
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off" },
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. The amber lights are dark. It won't sound.", "condition": "globalVars.lodge_fav_alarm_off" }
           ]
         },
         {
@@ -3144,7 +3171,13 @@
               "name": "Dealer's catalogue",
               "takeable": true,
               "observations": "Oduya Books' spring catalogue, with her card tucked inside."
-            }
+            },
+            { "type": "fingerprint_kit", "id": "lodge_prints_oduya", "name": "Fingerprint kit", "sprite": "fingerprint_kit", "takeable": true,
+              "observations": "Delphine Oduya's kit, for checking provenance. Powder, brush and lifting tape. Lifts a print from glass or china.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_oduya_handed" }, "koDrop": true },
+            { "type": "first_aid_tin", "id": "lodge_firstaid_oduya", "name": "First-aid tin", "sprite": "first_aid_kit1", "takeable": true, "healAmount": 40,
+              "observations": "Delphine Oduya's first-aid tin: plasters, a bandage and antiseptic.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_oduya_handed" }, "koDrop": true }
           ],
           "feed": {
             "site": "lodge_tidings",
@@ -3333,7 +3366,14 @@
               "giveRequires": { "serverGlobal": "pq_ded_l_wrona_handed" },
               "koDrop": true,
               "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. It was Tomasz Wrona's."
-            }
+            },
+            { "type": "lockpick", "id": "lodge_picks_wrona", "name": "Lock picks", "sprite": "lockpick_set", "takeable": true,
+              "puzzle_graph_unlocks": ["lodge_cloakroom", "lodge_menon_bag", "lodge_oduya_briefcase", "lodge_wrona_duffel", "lodge_quayle_handbag", "lodge_hargreaves_tote", "lodge_menon_flightcase", "lodge_library_drawer", "wrona_tablet_case", "lodge_relay_cabinet", "lectern_laptop"],
+              "observations": "Tomasz Wrona's old set: a tension wrench and five picks. Fine for luggage locks.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_wrona_handed" }, "koDrop": true },
+            { "type": "drink_can_hip_flask", "id": "lodge_flask_wrona", "name": "Hip flask", "sprite": "eh_hip_flask", "takeable": true, "healAmount": 30,
+              "observations": "Tomasz Wrona's battered hip flask. Something warming inside.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_wrona_handed" }, "koDrop": true }
           ],
           "needsHome": "lodge_wrona_duffel",
           "phone": false,
@@ -4341,7 +4381,19 @@
               "sprite": "eh_lodge_tie_clip",
               "takeable": true,
               "observations": "An enamel Athenaeum tie clip, an anchor on a blue ground."
-            }
+            },
+            { "type": "blank_card", "id": "lodge_blank_quayle_a", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_quayle_handed" }, "koDrop": true },
+            { "type": "blank_card", "id": "lodge_blank_quayle_b", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_quayle_handed" }, "koDrop": true },
+            { "type": "blank_card", "id": "lodge_blank_quayle_c", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_quayle_handed" }, "koDrop": true },
+            { "type": "blank_card", "id": "lodge_blank_quayle_d", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+              "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_quayle_handed" }, "koDrop": true }
           ],
           "needsHome": "lodge_quayle_handbag",
           "needsMinHomeS": 45,
@@ -4516,7 +4568,13 @@
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             { "type": "phone_friendface", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." },
-            { "type": "key", "id": "lodge_key_hargreaves_tote", "name": "Hargreaves's tote key", "opens_lock": "lodge_hargreaves_tote_lock", "keyPins": [42, 31, 33, 43], "takeable": true, "giveRequires": { "serverGlobal": "pq_ded_l_hargreaves_handed" }, "koDrop": true, "observations": "A small key on a library lanyard. It opens Mei Lin's tote." }
+            { "type": "key", "id": "lodge_key_hargreaves_tote", "name": "Hargreaves's tote key", "opens_lock": "lodge_hargreaves_tote_lock", "keyPins": [42, 31, 33, 43], "takeable": true, "giveRequires": { "serverGlobal": "pq_ded_l_hargreaves_handed" }, "koDrop": true, "observations": "A small key on a library lanyard. It opens Mei Lin's tote." },
+            { "type": "pin-cracker", "id": "lodge_cracker_hargreaves", "name": "PIN cracker", "sprite": "pin-cracker", "onePerType": true, "takeable": true,
+              "observations": "Mei Lin's PIN cracker. Clips onto a keypad. After each wrong try, its lights show how many digits were right, and how many were in the right place.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_hargreaves_handed" }, "koDrop": true },
+            { "type": "drink_can_brandy", "id": "lodge_brandy_hargreaves", "name": "Flask of brandy", "sprite": "eh_lodge_thermos", "takeable": true, "healAmount": 30,
+              "observations": "Mei Lin's little flask of brandy, for the cold.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_hargreaves_handed" }, "koDrop": true }
           ],
           "feed": {
             "site": "lodge_tidings",
@@ -4773,6 +4831,18 @@
               "text": "The Athenaeum's list mail, newest first, with the sent folder under it."
             }
           ]
+        },
+        {
+          "type": "notes",
+          "id": "lodge_lectern_kept_page", "noticeStyle": "paper",
+          "_why": "Favours v4: the rite page on the library lectern. Names what each piece does, never who keeps it.",
+          "name": "Kept for the night",
+          "takeable": false,
+          "readable": true,
+          "addToNotes": true,
+          "position": { "x": 1.2, "y": 1.6 },
+          "observations": "An old page laid open on the lectern, in a careful hand.",
+          "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns."
         },
         {
           "type": "notes",
@@ -9478,7 +9548,35 @@ CREDITS
     "lodge_deep_b_seen": false,
     "lodge_ko_deep_b": false,
     "lodge_laptop_opened": false,
-    "lodge_laptop_nudge": false
+    "lodge_laptop_nudge": false,
+    "lodge_fav_menon_yes": false,
+    "lodge_fav_menon_no": false,
+    "lodge_fav_menon_done": false,
+    "lodge_fav_menon_tool": false,
+    "lodge_fav_quayle_yes": false,
+    "lodge_fav_quayle_no": false,
+    "lodge_fav_quayle_done": false,
+    "lodge_fav_quayle_tool": false,
+    "lodge_fav_wrona_yes": false,
+    "lodge_fav_wrona_no": false,
+    "lodge_fav_wrona_done": false,
+    "lodge_fav_wrona_tool": false,
+    "lodge_fav_hargreaves_yes": false,
+    "lodge_fav_hargreaves_no": false,
+    "lodge_fav_hargreaves_done": false,
+    "lodge_fav_hargreaves_tool": false,
+    "lodge_fav_oduya_yes": false,
+    "lodge_fav_oduya_no": false,
+    "lodge_fav_oduya_done": false,
+    "lodge_fav_oduya_tool": false,
+    "lodge_fav_door_open": false,
+    "lodge_fav_alarm_off": false,
+    "lodge_fav_kwame_wet": false,
+    "lodge_fav_kwame_lied": false,
+    "lodge_fav_pump_off": false,
+    "lodge_fav_till_pw": false,
+    "lodge_fav_mail_open": false,
+    "lodge_fav_mail_left": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {

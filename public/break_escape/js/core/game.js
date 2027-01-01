@@ -1355,6 +1355,7 @@ export function preload() {
     this.load.image('lecture_ledge1', 'objects/lecture_ledge1.png');
     this.load.image('lecture_ledge2', 'objects/lecture_ledge2.png');
     this.load.image('alarm_panel2', 'objects/alarm_panel2.png');
+    this.load.image('alarm_panel2_off', 'objects/alarm_panel2_off.png');
     this.load.image('pegboard_tools1', 'objects/pegboard_tools1.png');
     this.load.image('lectern1', 'objects/lectern1.png');
     this.load.image('book_trolley1', 'objects/book_trolley1.png');
