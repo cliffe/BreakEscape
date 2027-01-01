@@ -208,11 +208,11 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 <%# Last entry whose global holds wins: by the log once signed off, then the foredeck once the player has been out there. %>
   "resumeSpawn": [
     { "room": "bridge", "x": 3.6, "y": 4.2, "whenGlobal": "pq_finale" },
-    { "room": "foredeck", "x": 3.0, "y": 3.2, "whenGlobal": "s_on_foredeck" }
+    { "room": "foredeck", "x": 4.2, "y": 15.6, "whenGlobal": "s_on_foredeck" }
   ],
   "combat": { "respawnCheckpoint": [
     { "room": "bridge", "x": 3.6, "y": 4.2, "whenGlobal": "pq_finale" },
-    { "room": "foredeck", "x": 3.0, "y": 3.2, "whenGlobal": "s_on_foredeck" }
+    { "room": "foredeck", "x": 4.2, "y": 15.6, "whenGlobal": "s_on_foredeck" }
   ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
 <%# Office life: preset affordances, and what gets said at the urn. %>
@@ -2324,7 +2324,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "lighting": <%= v_fore_lighting.to_json %>,
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
-      "lockedHint": "No key or card opens this door. Sign off the night's log, the book beside the chart table on the bridge, then press GO FORWARD.Signed it already? Message your Handler for GO FORWARD.",
+      "lockedHint": "No key or card opens this door. Sign off the night's log, the book beside the chart table on the bridge, then press GO FORWARD. Signed it already? Message your Handler for GO FORWARD.",
       "connections": { "south": "bridge" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
