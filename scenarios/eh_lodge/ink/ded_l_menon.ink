@@ -256,11 +256,12 @@ Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if the photo was never taken.
 === menon_reveal ===
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+-> menon_catch_up ->
 { not lodge_fav_menon_done:
     Ravi Menon: Honestly, you've been a star.
 }
-// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> menon_catch_up ->
 { lodge_fav_menon_done:
     Ravi Menon: You held it up beautifully.
 }
@@ -337,17 +338,17 @@ Ravi Menon: Who are you thinking of?
 === menon_where ===
 {
 - pq_ded_l_menon_wants == "key_bells":
-    Ravi Menon: Last I heard, it was in the display case in the Great Hall.
+    Ravi Menon: Last I heard, it was in the Great Hall.
 - pq_ded_l_menon_wants == "key_towns" or pq_ded_l_menon_wants == "int_diving":
-    Ravi Menon: Last I heard, it was in the collection store, in the foyer.
+    Ravi Menon: Last I heard, it was in the foyer.
 - pq_ded_l_menon_wants == "int_charts":
-    Ravi Menon: Last I heard, Gwen had it in her desk, in the foyer.
+    Ravi Menon: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_menon_wants == "int_songs" or pq_ded_l_menon_wants == "int_finds":
-    Ravi Menon: Last I heard, it was in the chest in the vestry, with the robes.
+    Ravi Menon: Last I heard, it was in the vestry.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: Last I heard, it was with the unclaimed things in the cloakroom.
+    Ravi Menon: Last I heard, it was in the cloakroom.
 - pq_ded_l_menon_wants == "int_lighthouses":
-    Ravi Menon: Last I heard, Siobhan had it in her desk, in the office.
+    Ravi Menon: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_menon_wants)}
 -> hub.topics
@@ -454,13 +455,17 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the case key, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the case key and the tool, both on the first
+// line shown (the key's tag sits alone, as at the hand-in). Once each, no guilt.
 === menon_catch_up ===
 { not menon_gift_given:
     ~ menon_gift_given = true
-    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there. #give_item:key:lodge_key_menon_case
+    #give_item:key:lodge_key_menon_case
+    -> menon_fav_tool_line ->
+    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there.
+- else:
+    -> menon_fav_tool_line ->
 }
--> menon_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).

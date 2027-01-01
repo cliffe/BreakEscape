@@ -204,17 +204,17 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 === hargreaves_where ===
 {
 - pq_ded_l_hargreaves_wants == "key_bells":
-    Mei Lin Hargreaves: Last I heard, it was in the display case in the Great Hall.
+    Mei Lin Hargreaves: Last I heard, it was in the Great Hall.
 - pq_ded_l_hargreaves_wants == "key_towns" or pq_ded_l_hargreaves_wants == "int_diving":
-    Mei Lin Hargreaves: Last I heard, it was in the collection store, in the foyer.
+    Mei Lin Hargreaves: Last I heard, it was in the foyer.
 - pq_ded_l_hargreaves_wants == "int_charts":
-    Mei Lin Hargreaves: Last I heard, Gwen had it in her desk, in the foyer.
+    Mei Lin Hargreaves: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_hargreaves_wants == "int_songs" or pq_ded_l_hargreaves_wants == "int_finds":
-    Mei Lin Hargreaves: Last I heard, it was in the chest in the vestry, with the robes.
+    Mei Lin Hargreaves: Last I heard, it was in the vestry.
 - pq_ded_l_hargreaves_wants == "int_bottles":
-    Mei Lin Hargreaves: Last I heard, it was with the unclaimed things in the cloakroom.
+    Mei Lin Hargreaves: Last I heard, it was in the cloakroom.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
-    Mei Lin Hargreaves: Last I heard, Siobhan had it in her desk, in the office.
+    Mei Lin Hargreaves: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_hargreaves_wants)}
 -> hub.topics
@@ -271,11 +271,21 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if Kwame never fetched the notebook.
 === hargreaves_reveal ===
-{ not lodge_fav_hargreaves_done:
-    Mei Lin Hargreaves: You've no idea what this means.
-}
 // The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> hargreaves_catch_up ->
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+// With no tool due, "You've no idea what this means." opens the speech, and a key still owed lands with it.
+{
+- not hargreaves_gift_given and not lodge_fav_hargreaves_done:
+    ~ hargreaves_gift_given = true
+    #give_item:key:lodge_key_hargreaves_tote
+    Mei Lin Hargreaves: You've no idea what this means.
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes.
+- else:
+    -> hargreaves_catch_up ->
+    { not lodge_fav_hargreaves_done:
+        Mei Lin Hargreaves: You've no idea what this means.
+    }
+}
 { lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: The sea wanted someone who isn't one of us. And you sent him.
 }
@@ -446,13 +456,17 @@ Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the tote key, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the tote key and the tool, both on the first
+// line shown (the key's tag sits alone, as at the hand-in). Once each, no guilt.
 === hargreaves_catch_up ===
 { not hargreaves_gift_given:
     ~ hargreaves_gift_given = true
-    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes. #give_item:key:lodge_key_hargreaves_tote
+    #give_item:key:lodge_key_hargreaves_tote
+    -> hargreaves_fav_tool_line ->
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes.
+- else:
+    -> hargreaves_fav_tool_line ->
 }
--> hargreaves_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).

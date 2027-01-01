@@ -282,7 +282,9 @@ module BreakEscape
       ensure
         Rails.logger = old
       end
-      log = io.string
+      # The log also prints the game's number and the time, which can match a test code by chance.
+      log = io.string.gsub(%r{/games/\d+/}, '/games/N/').gsub(/ for \S+ at .*$/, '')
+      assert_includes log, '/games/N/captured_passwords'
       ALL_VALUES.each { |v| refute_includes log, v }
       refute_includes log, 'validate_unlock', 'the per-value probe is not logged as an attempt'
     end

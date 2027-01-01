@@ -407,6 +407,12 @@ function setupKeyboardInput() {
             event.preventDefault();
             return;
         }
+        // T switches the phone torch in a dark room (ui/torch-button.js); nothing where the room is lit
+        if (key === 't' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            if (!event.repeat) window.playerTorchSwitch?.toggle();
+            event.preventDefault();
+            return;
+        }
 
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {

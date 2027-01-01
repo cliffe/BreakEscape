@@ -228,17 +228,17 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 === wrona_where ===
 {
 - pq_ded_l_wrona_wants == "key_bells":
-    Tomasz Wrona: Last I heard, it was in the display case in the Great Hall.
+    Tomasz Wrona: Last I heard, it was in the Great Hall.
 - pq_ded_l_wrona_wants == "key_towns" or pq_ded_l_wrona_wants == "int_diving":
-    Tomasz Wrona: Last I heard, it was in the collection store, in the foyer.
+    Tomasz Wrona: Last I heard, it was in the foyer.
 - pq_ded_l_wrona_wants == "int_charts":
-    Tomasz Wrona: Last I heard, Gwen had it in her desk, in the foyer.
+    Tomasz Wrona: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_wrona_wants == "int_songs" or pq_ded_l_wrona_wants == "int_finds":
-    Tomasz Wrona: Last I heard, it was in the chest in the vestry, with the robes.
+    Tomasz Wrona: Last I heard, it was in the vestry.
 - pq_ded_l_wrona_wants == "int_bottles":
-    Tomasz Wrona: Last I heard, it was with the unclaimed things in the cloakroom.
+    Tomasz Wrona: Last I heard, it was in the cloakroom.
 - pq_ded_l_wrona_wants == "int_lighthouses":
-    Tomasz Wrona: Last I heard, Siobhan had it in her desk, in the office.
+    Tomasz Wrona: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_wrona_wants)}
 -> hub.topics
@@ -387,11 +387,22 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if the bar was never freed.
 === wrona_reveal ===
-{ not lodge_fav_wrona_done:
-    Tomasz Wrona: So. You brought it.
-}
 // The gift and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> wrona_catch_up ->
+// First, so both land on the speech's first line: a close during a replay can't lose either. With no tool due,
+// "So. You brought it." opens the speech, and a lamp still owed lands with it.
+{
+- not wrona_gift_given and not lodge_fav_wrona_done:
+    ~ wrona_gift_given = true
+    #give_item:lamp:lodge_harbour_lamp
+    Tomasz Wrona: So. You brought it.
+    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
+    Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+- else:
+    -> wrona_catch_up ->
+    { not lodge_fav_wrona_done:
+        Tomasz Wrona: So. You brought it.
+    }
+}
 -> wrona_piece_line ->
 { lodge_fav_wrona_done:
     Tomasz Wrona: He comes in on the water, and you have opened the door.
@@ -568,14 +579,18 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the lamp and the door line, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the lamp and the tool, both on the first line
+// shown (the lamp's tag sits alone, as at the hand-in), then the door line. Once each, no guilt.
 === wrona_catch_up ===
 { not wrona_gift_given:
     ~ wrona_gift_given = true
-    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me. #give_item:lamp:lodge_harbour_lamp
+    #give_item:lamp:lodge_harbour_lamp
+    -> wrona_fav_tool_line ->
+    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
     Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+- else:
+    -> wrona_fav_tool_line ->
 }
--> wrona_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).

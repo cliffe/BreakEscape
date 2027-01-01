@@ -994,7 +994,9 @@
               {"_why": "Favours v4 (Quayle): the world answers her speech. pq_ded_l_quayle_seen is set only on its last line. A knock under the floor, harder than the three at the lectern; the lights dip. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_quayle_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "hit_impact"},
                 {"type": "lighting_dip"}
-              ]}
+              ]},
+              {"_why": "The Deep One sends people out (tide_maps). A toast says so at once: the handler's text above waits for an idle player, so a fight can hold it until the creature is down, and then it is dropped. Appended last.", "eventPattern": "global_variable_changed:tide_deep_in", "condition": "value === true && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "A deep one has got inside. People have run for cover."}]},
+              {"_why": "And when it is beaten they walk back. Appended last.", "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true && globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "People are coming back out."}]}
           ]
         },
         {
@@ -3180,7 +3182,7 @@
               "sprite": "keylogger_flat",
               "takeable": true,
               "giveRequires": { "anyOf": [ { "serverGlobal": "pq_ded_l_barman_handed" }, { "serverGlobal": "tech_cover_story_held" } ] },
-              "observations": "The little plug Saltgate's engineer left on Kwame's till. Clips between a keyboard and its computer and catches what's typed. You can take it back later."
+              "observations": "The little plug Saltgate's engineer left on Kwame's till. Clips between a keyboard lead and a shared PC, and catches what's typed. You can take it back later."
             },
             { "type": "drop_box", "id": "lodge_kwame_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
               "_why": "Kwame's errand reward for every role but The Hacker, who starts with kit_dropbox (ded_l_barman.ink kwame_hand_over checks player_role).",
@@ -3754,7 +3756,8 @@
           "takeable": false, "interactable": true, "active": true,
           "observations": "The till's admin screen. Cellar pump: ON.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." }
+            { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." },
+            { "condition": "!globalVars.lodge_fav_till_in", "value": "The till's admin screen. It stays locked until the till drawer is opened. Cellar pump: ON." }
           ],
           "_comment": "Favours v4 K6. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
@@ -6621,7 +6624,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it."<% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000 }<% end %>
             }
@@ -6647,7 +6650,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
               "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %> },
@@ -6658,7 +6661,7 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "You woke me. Now you stay.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_waking'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6678,7 +6681,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
               "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %> },
@@ -6690,8 +6693,8 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "The sea has broken better than you.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Enough. Come down with me.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_risen'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6713,7 +6716,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %> },
@@ -6742,7 +6745,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "roomTether": "follow", "followsBoss": "ded_l_manifest_stands", "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]
@@ -7105,6 +7108,7 @@ CREDITS
       }<% end %>
     ]
   },
+  "endChoices": { "nextMission": "eh02_low_season" },
   "logSources": {
     "forum_signins": {
       "title": "Forum sign-in log",
@@ -9368,14 +9372,14 @@ CREDITS
 <%# Favour task rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> on the
     yes, and the task's titleWhenGlobal picks the row from it. Before that the plain title shows. %>
 <% fav_rows = {
-     "key_bells" => "Find the Saltings bell: Great Hall display case",
-     "key_towns" => "Find the map of Old Ravensey: collection store, foyer",
-     "int_diving" => "Find the helmet faceplate: collection store, foyer",
-     "int_charts" => "Find the 1801 chart: Gwen's desk, foyer",
-     "int_songs" => "Find the concertina: robing chest, vestry",
-     "int_finds" => "Find the clay jar handle: robing chest, vestry",
-     "int_bottles" => "Find the ship in the bottle: unclaimed box, cloakroom",
-     "int_lighthouses" => "Find the lighthouse album: Siobhan's desk, office"
+     "key_bells" => "Find the Saltings bell: Great Hall",
+     "key_towns" => "Find the map of Old Ravensey: foyer",
+     "int_diving" => "Find the helmet faceplate: foyer",
+     "int_charts" => "Find the 1801 chart: foyer",
+     "int_songs" => "Find the concertina: vestry",
+     "int_finds" => "Find the clay jar handle: vestry",
+     "int_bottles" => "Find the ship in the bottle: cloakroom",
+     "int_lighthouses" => "Find the lighthouse album: office"
    }
    fav_titles = ->(guest) { fav_rows.to_h { |clue, row| ["lodge_fav_#{guest}_w_#{clue}", row] }.to_json } %>
   "globalVariables": {
@@ -10157,7 +10161,7 @@ CREDITS
     { "aimId": "lodge_fav_kwame_aim", "title": "Kwame's till", "description": "Get Kwame back into the till's admin screen.", "status": "locked", "order": 12, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_barman_taken" },
       "tasks": [ { "taskId": "lodge_fav_kwame_task", "title": "Get Kwame back into the till's admin screen", "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool" } ] }
+        "reward": "The alarm engineer's kit" } ] }
   ],
   "triggers": [
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,

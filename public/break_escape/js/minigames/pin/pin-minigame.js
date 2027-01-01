@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE, resolveAttemptLimit } from '../../utils/lock-scope-refusal.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // The line for a check that got no answer about the code
@@ -125,7 +125,7 @@ export class PinMinigame extends MinigameScene {
         this.dustButtonElement = null;
         this.maxAttempts = this.hasPinCracker
             ? Infinity
-            : (params.maxAttempts || DEFAULT_PIN_MAX_ATTEMPTS);
+            : resolveAttemptLimit(params.maxAttempts, DEFAULT_PIN_MAX_ATTEMPTS);
 
         // Game state
         this.currentInput = '';
@@ -1171,7 +1171,7 @@ export class PinMinigame extends MinigameScene {
     }
 
     /**
-     * The line for a wrong code with attempts left (Infinity: the PIN cracker's wording), as
+     * The line for a wrong code with attempts left (Infinity: no count is said), as
      * { verdict, hint }. An authored wrongPinHint on the keypad (opt-in, its own field;
      * lockedHint is not used here) follows the verdict, so a wrong PIN can point at where codes
      * come from. With a hint the cracker's verdict is short: its panel already explains the
@@ -1187,7 +1187,9 @@ export class PinMinigame extends MinigameScene {
         if (Number.isFinite(remaining)) {
             return { verdict: `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`, hint };
         }
-        return { verdict: hint ? 'Incorrect PIN.' : lightsOff ? PIN_TRY_AGAIN_LINE : PIN_LIGHTS_LINE, hint };
+        // A lock with no try limit can say this with no cracker held, so no lights to read
+        const next = this.hasPinCracker && !lightsOff ? PIN_LIGHTS_LINE : PIN_TRY_AGAIN_LINE;
+        return { verdict: hint ? 'Incorrect PIN.' : next, hint };
     }
 
     /**

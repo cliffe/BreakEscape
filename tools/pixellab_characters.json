@@ -327,8 +327,9 @@
       "width": 128,
       "height": 128
     },
-    "imported": "2026-12-09",
+    "imported": "2026-12-31",
     "anim_map": {
+      "custom-heavy ground stomp attack: rea": "stomp",
       "v3:idle breathing": "breathing-idle"
     },
     "anim_crop": {
@@ -337,6 +338,15 @@
         "shift": {
           "west": [
             6,
+            0
+          ]
+        }
+      },
+      "stomp": {
+        "cell": 144,
+        "shift": {
+          "west": [
+            -3,
             0
           ]
         }

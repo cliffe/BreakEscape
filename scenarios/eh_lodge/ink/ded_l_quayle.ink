@@ -226,17 +226,17 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 === quayle_where ===
 {
 - pq_ded_l_quayle_wants == "key_bells":
-    Prof. Harriet Quayle: Last I heard, it was in the display case in the Great Hall.
+    Prof. Harriet Quayle: Last I heard, it was in the Great Hall.
 - pq_ded_l_quayle_wants == "key_towns" or pq_ded_l_quayle_wants == "int_diving":
-    Prof. Harriet Quayle: Last I heard, it was in the collection store, in the foyer.
+    Prof. Harriet Quayle: Last I heard, it was in the foyer.
 - pq_ded_l_quayle_wants == "int_charts":
-    Prof. Harriet Quayle: Last I heard, Gwen had it in her desk, in the foyer.
+    Prof. Harriet Quayle: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_quayle_wants == "int_songs" or pq_ded_l_quayle_wants == "int_finds":
-    Prof. Harriet Quayle: Last I heard, it was in the chest in the vestry, with the robes.
+    Prof. Harriet Quayle: Last I heard, it was in the vestry.
 - pq_ded_l_quayle_wants == "int_bottles":
-    Prof. Harriet Quayle: Last I heard, it was with the unclaimed things in the cloakroom.
+    Prof. Harriet Quayle: Last I heard, it was in the cloakroom.
 - pq_ded_l_quayle_wants == "int_lighthouses":
-    Prof. Harriet Quayle: Last I heard, Siobhan had it in her desk, in the office.
+    Prof. Harriet Quayle: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_quayle_wants)}
 -> hub.topics
