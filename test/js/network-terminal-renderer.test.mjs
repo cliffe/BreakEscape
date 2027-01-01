@@ -1393,3 +1393,21 @@ test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere
         assert.equal(change, null, 'the watch goes with the console');
     } finally { window.matchMedia = real; }
 });
+
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const mark = () => t.root.querySelector('.network-term-mark').textContent;
+    const home = mark();
+    for (const typed of ['cd /etc', 'exit', 'desktop', 'clear', 'background', 'msfconsole', 'hostname', 'yes please; ls']) {
+        t.enter('background');
+        t.calls.length = 0;
+        const before = lineTexts(t);
+        t.enter(typed);
+        assert.equal(inShell(t), 1, typed);
+        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        assert.deepEqual(lineTexts(t), [...before, 'Background session 1? [y/N]'], `${typed}: only the question is logged`);
+        assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+    }
+});
