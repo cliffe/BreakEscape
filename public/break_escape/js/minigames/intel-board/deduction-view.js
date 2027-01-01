@@ -1135,7 +1135,7 @@ export class DeductionBoard {
     /** The book: the cue stands on top of the footer (its fold background reaches 6px above it), clear of its words and buttons. */
     _liftMoreCue() {
         const cue = this.moreCue, root = this.scene.root;
-        const foot = this.body.querySelector('.ded-book-foot');
+        const foot = this.body.querySelector('.ded-book-foot:not(.is-inpage)');
         if (!cue.style) return;
         const f = foot?.getBoundingClientRect?.(), r = root?.getBoundingClientRect?.();
         cue.style.bottom = f && r && f.height > 0 ? `${Math.ceil(r.bottom - f.top) + 8}px` : '';

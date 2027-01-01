@@ -115,7 +115,8 @@ function faults(minText) {
     }
     // the "more" cue, shown whether or not this case overflows: above the footer's background (6px over its top), off its words and buttons
     const cue = rootEl.querySelector('.ded-more-cue'), foot = rootEl.querySelector('.ded-book-foot');
-    if (cue && foot && shown(foot)) {
+    // (a sideways phone's footer is inside the scrolling page: the cue goes when the scroll reaches it)
+    if (cue && foot && shown(foot) && !foot.classList.contains('is-inpage')) {
         const was = cue.hidden;
         cue.hidden = false;
         window.scene._deduction._liftMoreCue();
@@ -180,6 +181,25 @@ for (const [w, h] of SIZES) {
         assert.deepEqual(errors, [], 'no page errors');
         assert.deepEqual(Object.keys(found), ['everyone', 'key', 'person', 'closed everyone', 'closed key', 'closed person', 'outcome']);
         assert.deepEqual(Object.fromEntries(Object.entries(found).filter(([, bad]) => bad.length)), {}, `faults at ${w}x${h}`);
+    });
+}
+
+for (const [w, h] of [[667, 375], [844, 390]]) {
+    test(`book at ${w}x${h}: five suspect rows show, the footer ends the scroll and the tabs are whole`, { skip }, async () => {
+        const { errors, extra } = await walk(w, h, { only: () => {
+            const ledger = document.querySelector('.ded-book-ledger');
+            for (let i = ledger.children.length; i < 8; i += 1) ledger.appendChild(ledger.firstElementChild.cloneNode(true));
+            const page = document.querySelector('.ded-book-page').getBoundingClientRect();
+            const rows = [...document.querySelectorAll('.ded-book-row')].map((e) => e.getBoundingClientRect());
+            const cover = document.querySelector('.ded-book-cover').getBoundingClientRect();
+            const tabs = [...document.querySelectorAll('.ded-book-tab')].map((e) => e.getBoundingClientRect());
+            return { full: rows.filter((r) => r.top >= page.top && r.bottom <= page.bottom).length, inPage: !!document.querySelector('.ded-book-page > .ded-book-foot'),
+                tabs: tabs.every((r) => r.height >= 44 && r.top >= cover.top && r.bottom <= cover.bottom && r.right <= innerWidth) };
+        } });
+        assert.deepEqual(errors, [], 'no page errors');
+        assert.ok(extra.full >= 5, `rows in full: ${extra.full}`);
+        assert.equal(extra.inPage, true, 'footer inside the page');
+        assert.equal(extra.tabs, true, 'tabs whole and 44px or more');
     });
 }
 

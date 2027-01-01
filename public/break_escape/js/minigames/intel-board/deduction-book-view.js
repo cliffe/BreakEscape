@@ -20,7 +20,7 @@
 
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
-import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
+import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch, SHORT_BOARD_QUERY } from './deduction-icon-view.js';
 import { bookRows, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
 export { ledgerPlaces };
 
@@ -30,6 +30,8 @@ const BIG_FACE = { scaled: true };
 /** The fold: a phone, or a short landscape screen, gets one page. */
 export const BOOK_NARROW_QUERY = '(max-width: 1000px), (max-height: 560px)';
 const narrowNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BOOK_NARROW_QUERY).matches;
+/** A phone held sideways: the footer's words end the page's scroll, so the list gets the height. */
+const shortNow = () => narrowNow() && !!window.matchMedia?.(SHORT_BOARD_QUERY).matches;
 
 /** The small type icon of a topic: location, interest or belongings, read from the topic's id; null when none fits. */
 export function topicType(id) {
@@ -745,8 +747,9 @@ function tabEl(word, on, attrs, onClick) {
 function watch(root, st, rerender) {
     if (root._bookWatch) return;
     let narrow = narrowNow();
+    let short = shortNow();
     const onResize = () => {
-        if (narrowNow() !== narrow) { narrow = narrowNow(); rerender(); return; }
+        if (narrowNow() !== narrow || shortNow() !== short) { narrow = narrowNow(); short = shortNow(); rerender(); return; }
         const tip = root.querySelector('.ded-cluetip:not([hidden])');
         const anchor = tip && root.querySelector(`[data-tip="${tip.dataset.for}"]`);
         if (tip && anchor) placeTip(tip, anchor);
@@ -864,7 +867,8 @@ export function renderBookBoard(root, model, handlers, st) {
     const deb = narrow ? debriefBtn(model, handlers) : null;
     if (deb) { const pg = phonePage === 'all' ? left : right; pg.insertBefore(h('div', { class: 'ded-book-act' }, deb), pg.firstChild); }
     const foot = footEl(model, handlers, narrow);
-    if (foot) wrap.appendChild(foot);
+    if (foot && shortNow()) { foot.classList.add('is-inpage'); (phonePage === 'all' ? left : right).appendChild(foot); }
+    else if (foot) wrap.appendChild(foot);
     root.appendChild(wrap);
     if (keepTip) keepTip.remove();
 
