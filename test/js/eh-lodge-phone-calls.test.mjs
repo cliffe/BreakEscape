@@ -2,7 +2,8 @@
 // (i) each declares only allowlisted variables, none about guilt, role, deal or reveal; (ii) every path reads the same
 // whatever the ink cannot see, and beaten alone reads the same as wronged alone; (iii) yielders give a note, refusers
 // give none or a refusal note only; (iv) tags are add_note, set_global (lodge_hargreaves_going_private only),
-// exit_conversation and needs*; (v) every path ends on the goodbye and a second dial offers every topic again.
+// exit_conversation and needs*; (v) every path ends on the goodbye and a second dial offers every topic again,
+// except a pretext that failed.
 // Plain node: node test/js/eh-lodge-phone-calls.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -147,7 +148,10 @@ test('(iv) only add_note, set_global (going private), exit_conversation and need
     }
 });
 
-test('(v) every path ends on the goodbye, and a second dial offers every topic again', () => {
+// Pretexts that fail stay spent; everything else is offered again.
+const SPENT = { wrona: /harbour office/, quayle: /lodge office|speaker's asking/, barman: /committee/ };
+
+test('(v) every path ends on the goodbye, and a second dial offers every topic again but a failed pretext', () => {
     for (const [p, { knot }] of Object.entries(PEOPLE)) {
         for (const w of WORLDS) {
             const first = paths(withGlobals(p, w), knot);
@@ -167,7 +171,7 @@ test('(v) every path ends on the goodbye, and a second dial offers every topic a
             const s = withGlobals(p, after);
             s.ChoosePathString(knot);
             run(s, []);
-            const offered = s.currentChoices.map((c) => c.text);
+            const offered = s.currentChoices.map((c) => c.text).filter((t) => !SPENT[p]?.test(t));
             again.ChoosePathString(knot);
             run(again, []);
             assert.deepEqual(again.currentChoices.map((c) => c.text), offered, `${p}: second dial offers a different menu`);
