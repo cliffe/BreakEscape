@@ -105,7 +105,7 @@ export const DEFAULT_STRINGS = Object.freeze({
   brandPass: '✓ Brand: this is the service {firstName} actually uses.',
   brandFail: 'x Brand: {firstName} doesn’t use that service.',
   brandUnset: 'x Brand: no service chosen yet. Pick the one {firstName} uses.',
-  purposePass: '✓ Page: a payslip notice is what the email promised.',
+  purposePass: '✓ Page: this matches what the email promised.',
   purposePartial: '~ Page: a plain sign-in is believable but isn’t what the email promised.',
   purposeFail: 'x Page: this isn’t what the email said would be here.',
   domainTier3: '✓ Address: very close to the real one. You would need to look twice.',

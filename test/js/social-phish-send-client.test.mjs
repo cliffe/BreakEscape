@@ -41,7 +41,7 @@ function fakeBuildFetch(answers) {
         calls.push({ url, body: JSON.parse(opts.body) });
         const next = answers.shift();
         if (next === 'reject') throw new Error('offline');
-        return { ok: next === true };
+        return typeof next === 'number' ? { ok: false, status: next } : { ok: next === true };
     };
     return { fetchFn, calls };
 }
@@ -357,4 +357,53 @@ test('a wrong-person send (page built for somebody else) is answered once, not r
     assert.equal(calls[0].body.linkInfo.wrongPerson, true, 'the bounded linkInfo rides as sent');
     assert.equal(res.landed, false);
     assert.equal(_phishSendQueueSize(), 0, 'an ordinary miss is not queued');
+});
+
+test('build queue: a page the server refused is not queued or sent again', async () => {
+    for (const status of [400, 422]) {
+        resetAll();
+        const f = fakeBuildFetch([status, true]);
+        const deps = { window: WINDOW, fetch: f.fetchFn };
+        const res = await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'x' } }, deps);
+        assert.equal(res.ok, false);
+        assert.equal(_buildQueueSize(), 0);
+        await drainPhishQueues(deps);
+        assert.equal(f.calls.length, 1, `${status} is posted once`);
+    }
+});
+
+test('build queue: a server error is still queued, and dropped if the server later refuses the page', async () => {
+    resetAll();
+    const f = fakeBuildFetch([500, 422, true]);
+    const deps = { window: WINDOW, fetch: f.fetchFn };
+    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: {} }, deps);
+    assert.equal(_buildQueueSize(), 1);
+    await drainBuildQueue(deps);
+    assert.equal(_buildQueueSize(), 0);
+    await drainBuildQueue(deps);
+    assert.equal(f.calls.length, 2);
+});
+
+test('build queue: a newer build replaces a waiting older one, which never lands on top of it', async () => {
+    resetAll();
+    const f = fakeBuildFetch(['reject', true, true]);
+    const deps = { window: WINDOW, fetch: f.fetchFn };
+    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'old' } }, deps);
+    assert.equal(_buildQueueSize(), 1);
+    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'new' } }, deps);
+    assert.equal(_buildQueueSize(), 0);
+    await drainBuildQueue(deps);
+    assert.deepEqual(f.calls.map((c) => c.body.choices.brand), ['old', 'new']);
+});
+
+test('build queue: an older build that fails after a newer one was sent is not queued', async () => {
+    resetAll();
+    let failOld;
+    const answers = [new Promise((_, rej) => { failOld = rej; }), Promise.resolve({ ok: true })];
+    const deps = { window: WINDOW, fetch: () => answers.shift() };
+    const old = recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'old' } }, deps);
+    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'new' } }, deps);
+    failOld(new Error('offline'));
+    await old;
+    assert.equal(_buildQueueSize(), 0);
 });

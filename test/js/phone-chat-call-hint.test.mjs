@@ -103,13 +103,23 @@ test('UI: an empty callable thread shows one hint row first, and the choice list
     const hint = hints(ui)[0];
     assert.equal(box.firstChild, hint);
     assert.equal(hint.querySelector('.phone-call-hint-text').textContent, 'Call to talk');
-    assert.equal(hint.getAttribute('role'), 'note');
+    assert.equal(hint.tagName, 'BUTTON');
     const buttons = box.querySelectorAll('.choice-button');
     assert.equal(buttons.length, 1);
     assert.equal(buttons[0].textContent, '1. (Close.)');
     ui.setCallButton({ label: 'Call back', kind: 'callback' }, () => {});
     assert.equal(hints(ui).length, 1, 'replaced, not stacked');
     assert.equal(hints(ui)[0].querySelector('.phone-call-hint-text').textContent, 'Call back to talk');
+});
+
+test('UI: pressing the hint makes the same call as the header button', () => {
+    const ui = makeUi();
+    let calls = 0;
+    ui.setCallButton({ label: 'Call', ariaLabel: 'Call Patricia' }, () => { calls += 1; });
+    ui.addChoices(stub);
+    ui.setHomeStubMenu(true);
+    hints(ui)[0].click();
+    assert.equal(calls, 1);
 });
 
 test('UI: the hint text is set with textContent, never parsed as markup', () => {
