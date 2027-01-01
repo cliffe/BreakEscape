@@ -59,7 +59,7 @@
   {"note":"karimi"},
   {"talk":"karimi","knot":"start"},
   {"set":{"pq_karimi_wants":"int_charts","pq_karimi_ready":true}},
-  {"talk":"karimi","knot":"ask_relic","picks":["I'll keep the lookout. Be quick."]},
+  {"talk":"karimi","knot":"ask_relic","picks":["I'll light it and keep watch."]},
   {"offered":["Here's the old chart of these waters."]},
   {"set":{"karimi_doing_done":true}},
   {"answer":{"pq_karimi_handed":true}},

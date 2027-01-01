@@ -114,7 +114,7 @@
   {"set":{"pq_karimi_wants":"int_charts","pq_karimi_ready":true,"karimi_doing_no":true}},
   {"talk":"karimi"},
   {"choiceCount":5},
-  {"offered":["Here's the old chart of these waters.","I'll keep the lookout. Be quick.","I'll leave you to it."]},
+  {"offered":["Here's the old chart of these waters.","I'll light it and keep watch.","I'll leave you to it."]},
   {"note":"handler at the last bell with everything open: within six"},
   {"set":{"pq_last_bell":true,"se_intel_solheim_p":false,"cap_login_given":false,"kit_pick_lent":false,"se_intel_solheim_c":false,"se_intel_brooks_c":false,"se_intel_bell_c":false,"se_intel_ito_c":false,"se_intel_karimi_c":false}},
   {"talk":"handler"},
