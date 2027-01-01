@@ -471,7 +471,7 @@ async function mailRun(run, state) {
             state.spent += cost;
             state.drafts += 1;
         }
-        if (target.serverJudge === true) show(`Filled in a draft to ${name}. Mythos can't test it: the server judges it.`);
+        if (target.serverJudge === true) show(`Filled in a draft to ${name}. Mythos can't test this one.`);
         else {
             const r = client.judgeDraft(composer.buildMessage());
             const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
