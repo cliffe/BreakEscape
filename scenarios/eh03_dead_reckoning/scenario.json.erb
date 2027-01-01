@@ -159,7 +159,11 @@ v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'obser
 v_rogue_ap = { 'type' => 'rogue_ap', 'sprite' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'takeable' => true,
                'droppable' => false,
                'observations' => "A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. " \
-                                 'Tuck it out of sight in the mess, then set it up from its console.' }
+                                 'Tuck it out of sight in the mess, then set it up from its console.',
+               # Hidden only on the galley counter; a tap on the tucked box opens its console (planted_rogue_ap).
+               'hideable' => { 'rooms' => ['mess'], 'spots' => ['galley_counter'], 'device' => 'planted_rogue_ap',
+                               'overlay' => { 'sprite' => 'rogue_ap_tucked' },
+                               'confirm' => 'Tuck the pocket rogue AP behind the mugs on the galley counter?' } }
 # Start screens: the Hacker's extra laptop technique, and the Con Artist's extra talk technique.
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
@@ -251,7 +255,10 @@ v_gifts = {
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
     "s_mess_pc_log_taken": false,
-    "s_down_beatrix": false,
+<%# Approaches (PAGE_eh03 change 1): the rogue AP's copy of the crew Wi-Fi, its sign-in page, the timed Log lines and the two catches. %>
+<% %w[s_ap_twin_crew s_ap_portal_signin s_ap_join_beatrix s_ap_join_luis s_ap_conor_left s_ap_kit_idle s_ap_miss_dev s_ap_miss_joan
+      s_ap_due_beatrix s_ap_due_luis s_ap_redo_beatrix s_ap_redo_luis s_ap_caught_beatrix s_ap_caught_luis].each do |g| %>    "<%= g %>": false,
+<% end %>    "s_down_beatrix": false,
     "s_down_luis": false,
     "s_down_dev": false,
     "s_down_joan": false,
@@ -655,6 +662,8 @@ v_case = {
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }],
   'intelFacts' => v_facts,
+  # Approaches (change 1): the rogue AP's two catches serve the typed password once the AP is hidden (captureProof).
+  'captures' => { 'revealSecret' => true },
   # The laptop's web search opens on Beatrix's booking (the only passenger). The fixed copy names no clue; her post
   # claims the opening cell when the page opens and shows the dealt clue (topicClues.postTexts).
   'osint' => {
@@ -958,7 +967,9 @@ v_objs = {
   ],
   'mess' => [
     # SH32 (owner point 25): scenery, so no text and no empty container to open.
+    # Approaches (change 1): also the one hiding spot for the pocket rogue AP, tucked behind the mugs.
     v_on.call(v_at.call({ 'type' => 'mugs_tray', 'id' => 'galley_counter', 'name' => 'Galley counter', 'sprite' => 'mugs_tray1', 'takeable' => false,
+                          'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 },
                           'affordance' => { 'satisfies' => 'thirst', 'restores' => 50, 'useSeconds' => 35, 'capacity' => 1,
                                             'useFrom' => { 'dx' => 0, 'dy' => 1 } } }, 4.0, 1.9)),
     v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
@@ -1044,7 +1055,45 @@ v_objs = {
     v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
                'A small cash tin with a keypad, on the galley counter. Luis keeps the galley float in it.',
                [], { 'lockType' => 'pin', 'requires' => v_tin_pin, 'codeFoundIn' => ['galley_note_float'],
-                     'lockedHint' => "A four-digit keypad. Luis isn't one to remember numbers; he writes things down." }))
+                     'lockedHint' => "A four-digit keypad. Luis isn't one to remember numbers; he writes things down." })),
+    # Approaches (change 1): the console of the pocket rogue AP, drawn only as the tucked box on the galley counter.
+    # No secret in any field here: the browser gets them all. The two catches are captures on Luis and Beatrix.
+    { 'type' => 'pc', 'id' => 'planted_rogue_ap', 'name' => 'Planted rogue AP', 'sprite' => 'rogue_ap_planted',
+      'hiddenWith' => 'kit_rogue_ap', 'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
+      'observations' => 'Your pocket rogue AP, behind the mugs on the galley counter. Tap the counter to open its console.',
+      'apScan' => [
+        { 'ssid' => 'Orme Crew', 'security' => 'Open', 'signal' => 4, 'clients' => 8, 'inScope' => true,
+          'cloneGlobals' => { 's_ap_twin_crew' => true },
+          'cloneLog' => 'Copy of Orme Crew up in the mess, showing a crew Wi-Fi sign-in page. Phones in here will pick the stronger signal.',
+          'knownClients' => [{ 'npcId' => 'conor', 'label' => 'Phone (C. Devlin)' }, { 'npcId' => 'luis', 'label' => 'Phone (L. Ferreira)' },
+                             { 'npcId' => 'beatrix', 'label' => 'Phone (B. Lund)' }, { 'npcId' => 'kit', 'label' => 'Phone (K. Barlow)' }] },
+        { 'ssid' => 'Kestrel-Crew', 'security' => 'WPA2', 'signal' => 1, 'clients' => 3, 'inScope' => false,
+          'refusal' => "Out of scope. Kestrel-Crew is another ship's network, passing to the south." }
+      ],
+      'apPortal' => { 'templates' => [
+        { 'id' => 'crew_signin', 'label' => 'Sign-in page', 'setGlobals' => { 's_ap_portal_signin' => true },
+          'page' => {
+            'brands' => [{ 'id' => 'orme', 'name' => 'Orme Crew Wi-Fi', 'look' => 'generic', 'realDomain' => 'ormeline.example',
+                           'domains' => [{ 'id' => 'd_wifi', 'domain' => 'wifi-login.example', 'trick' => 'unrelated', 'tier' => 0 }] }],
+            'purposes' => [{ 'id' => 'wifi', 'label' => 'Sign in', 'button' => 'Sign in' }],
+            'wordings' => [{ 'id' => 'w_signin', 'match' => true, 'text' => 'Orme Crew: the Wi-Fi now needs a sign-in. Use the user name and password you use on board.' }],
+            'fields' => %w[email password],
+            'fieldLabels' => { 'email' => 'User name' },
+            'choices' => { 'brand' => 'orme', 'purpose' => 'wifi', 'domainId' => 'd_wifi', 'wording' => 'w_signin', 'fields' => %w[email password],
+                           'logo' => true, 'padlock' => false }
+          } }
+      ] },
+      # Read back from globals: the handler's timed rows and the two catches set these. Nobody's "no" closes anything.
+      'apCaptureLog' => [
+        { 'global' => 's_ap_join_beatrix', 'text' => "B. Lund's phone joined the copy.", 'npcId' => 'beatrix' },
+        { 'global' => 's_ap_join_luis', 'text' => "L. Ferreira's phone joined the copy.", 'npcId' => 'luis' },
+        { 'global' => 's_ap_conor_left', 'text' => "C. Devlin's phone joined, saw a sign-in page, and left.", 'npcId' => 'conor' },
+        { 'global' => 's_ap_kit_idle', 'text' => "K. Barlow's phone joined the copy and sat there. Nothing typed.", 'npcId' => 'kit' },
+        { 'global' => 's_ap_miss_dev', 'text' => "Dev came through. His phone wasn't with him.", 'npcId' => 'dev' },
+        { 'global' => 's_ap_miss_joan', 'text' => 'Joan came through. No phone on her.', 'npcId' => 'joan' },
+        { 'global' => 's_ap_caught_beatrix', 'text' => 'B. Lund typed a user name and password into the sign-in page.', 'npcId' => 'beatrix' },
+        { 'global' => 's_ap_caught_luis', 'text' => 'L. Ferreira typed a user name and password into the sign-in page.', 'npcId' => 'luis' }
+      ] }
   ],
   # Relics: a gear chest on the open deck, not locked.
   'open_deck' => [
@@ -1243,6 +1292,23 @@ v_routine = lambda do |npc, home|
   h.to_json
 end
 
+# Approaches (change 1): the rogue AP's catch, one row per person (one route per targetId), appended last. It fires when the
+# handler sets s_ap_due_<id>; the handler pulses that again on entering the mess or a reload if the catch was missed.
+v_ap_catch = lambda do |npc, user, host|
+  h = JSON.parse(npc)
+  id = h['id']
+  h['captureProof'] = (h['captureProof'] || []) + [{ 'planted' => 'kit_rogue_ap' }]
+  h['eventMappings'] += [
+    { 'eventPattern' => "global_variable_changed:s_ap_due_#{id}",
+      'condition' => "value === true && globalVars.s_ap_twin_crew === true && globalVars.s_ap_portal_signin === true && globalVars.s_ap_caught_#{id} !== true",
+      'onceOnly' => true,
+      'addCapture' => { 'targetId' => "#{id}_wifi_copy", 'roleLabel' => 'Patience Orme, mess', 'kind' => 'credential', 'address' => user,
+                        'host' => 'Orme Crew, your copy in the mess', 'note' => "Typed into your copy's crew Wi-Fi sign-in page (proof: planted). Try it on #{host}." },
+      'setGlobal' => { "s_ap_caught_#{id}" => true } }
+  ]
+  h.to_json
+end
+
 # A painted bunk in each cabin: an unseen spot on the floor beside it, in the middle column, at y 2.8. On the bunk itself
 # the spot sits within click range of the shelf, the boots or the footlocker.
 %w[dev joan conor luis beatrix].each do |s|
@@ -1394,7 +1460,25 @@ end
             <%= ['pq_last_bell', 'pq_finale'].map { |g|
                   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
                     'setGlobal' => { 's_all_hands' => true }.merge(%w[dev joan conor luis beatrix kit].map { |s| ["needs_hold_#{s}", true] }.to_h) }.to_json
-                }.join(",\n            ") %>
+                }.join(",\n            ") %>,
+<%# Approaches (change 1), appended last (check_mapping_index_drift): the rogue AP's wait, one Log line at a time once the copy
+    runs with its sign-in page. The phone is always loaded, so the lines come wherever the player is. Each row has a game_loaded
+    twin that starts its wait again after a reload (no onceOnly there). s_ap_due_* let the catches on Luis and Beatrix land. %>
+            <%= v_ap_on = 'globalVars.s_ap_twin_crew === true && globalVars.s_ap_portal_signin === true'
+                [['s_ap_join_beatrix', 8000], ['s_ap_join_luis', 18000], ['s_ap_conor_left', 28000], ['s_ap_kit_idle', 32000],
+                 ['s_ap_miss_dev', 35000], ['s_ap_miss_joan', 38000], ['s_ap_due_beatrix', 41000], ['s_ap_due_luis', 45000]].flat_map { |g, ms|
+                  cond = "#{v_ap_on} && globalVars.#{g} !== true"
+                  [{ 'eventPattern' => 'global_variable_changed:s_ap_twin_crew', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
+                   { 'eventPattern' => 'global_variable_changed:s_ap_portal_signin', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
+                   { 'eventPattern' => 'game_loaded', 'condition' => cond, 'delayMs' => ms, 'setGlobal' => { g => true } }]
+                }.+(%w[beatrix luis].flat_map { |s|
+                  missed = "globalVars.s_ap_due_#{s} === true && globalVars.s_ap_caught_#{s} !== true"
+                  # A catch missed while the mess was not loaded: pulse s_ap_due_<s> off and on once the mess is in play.
+                  [{ 'eventPattern' => 'room_entered:mess', 'condition' => missed, 'setGlobal' => { "s_ap_due_#{s}" => false, "s_ap_redo_#{s}" => true } },
+                   { 'eventPattern' => 'game_loaded', 'condition' => missed, 'delayMs' => 3000, 'setGlobal' => { "s_ap_due_#{s}" => false, "s_ap_redo_#{s}" => true } },
+                   { 'eventPattern' => "global_variable_changed:s_ap_redo_#{s}", 'condition' => 'value === true', 'delayMs' => 1500,
+                     'setGlobal' => { "s_ap_redo_#{s}" => false, "s_ap_due_#{s}" => true } }]
+                }).map(&:to_json).join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1480,8 +1564,10 @@ end
     the server sends that note only at the tablet's keyboard. %>
         <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
-                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess') %>,
-        <%= v_routine.call(v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix'])), 'mess') %>,
+                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n| v_ap_catch.call(n, 'galley', 'his galley tablet') } %>,
+<%# Approaches (change 1): Beatrix's mess PC sign-in is her account, so the rogue AP's catch of it is served once the AP is hidden. %>
+        <%= v_routine.call(v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+              n.merge('creds' => (n['creds'] || {}).merge('username' => 'blund', 'password' => v_beatrix_login)) }), 'mess').then { |n| v_ap_catch.call(n, 'blund', 'the mess PC') } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
