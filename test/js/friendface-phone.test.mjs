@@ -413,3 +413,21 @@ test('postRunQuiet: true in a fight, a knockout, the ending check, a concluded m
     assert.equal(postRunQuiet(page({ endingCheck: { isCa: () => true, caEnded: () => false } })), false, 'CA running');
     assert.equal(postRunQuiet(page({ playerInFight: () => { throw new Error('x'); } })), false, 'a broken check never hides a post');
 });
+
+test('with the real feed: a post hidden on arrival (or a reply to one) neither counts on the badge nor vibrates', () => {
+    const { phones, log } = harness([OWN]);
+    const w = { gameState: { globalVariables: { gone: true } } };
+    const live = liveDeps({}, w);
+    const feed = new SocialFeed({
+        send: () => Promise.resolve(null), hasFeed: () => true, profileShown: () => false, postShown: live.postShown,
+        emit: (name, data) => { if (name.startsWith('npc_posted:')) phones.onPosted(data); }
+    });
+    const post = (index, id, extra) => feed.apply('jake', { index, site: 'friendface', person: 'jake', post: { id, text: id, ...extra } });
+    post(0, 'p1', { hideIf: 'gone' });
+    post(1, 'p2', { replyTo: 'p1' });
+    assert.equal(phones.badgeFor(OWN), 0);
+    assert.equal(log.filter((e) => e === 'play').length, 0);
+    post(2, 'p3', { hideIf: ['gone', 'never'] });
+    assert.equal(phones.badgeFor(OWN), 1);
+    assert.equal(log.filter((e) => e === 'play').length, 1);
+});

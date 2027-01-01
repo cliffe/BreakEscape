@@ -513,3 +513,25 @@ test('schema: triesLeftGlobal is a known desk key', { skip }, () => {
     const schema = JSON.parse(spawnSync('cat', [join(root, 'scripts/scenario-schema.json')], { encoding: 'utf8' }).stdout);
     assert.equal(schema.properties.helpdesks.additionalProperties.properties.triesLeftGlobal.type, 'string');
 });
+
+const CLOSES = "this desk closes for good after wrong answers; drop onFailGlobal; the desk then stops for stopSeconds (default 300) and the player can try again";
+const burning = (theme) => {
+    const sc = base();
+    if (theme) sc.creditsTheme = theme;
+    sc.globalVariables = { desk_burnt: false };
+    desk(sc).onFailGlobal = 'desk_burnt';
+    return sc;
+};
+
+test('an Eldritch Hacker mission (creditsTheme eldritch) is warned about a desk with onFailGlobal', { skip }, () => {
+    const out = issues(burning('eldritch'));
+    assertHas(warnings(out), `helpdesk 'it_desk': ${CLOSES}`);
+    assert.ok(!has(errors(out), CLOSES));
+    const open = burning('eldritch');
+    delete desk(open).onFailGlobal;
+    assert.ok(!has(issues(open), CLOSES));
+});
+
+test('a desk with onFailGlobal in another kind of mission stays quiet', { skip }, () => {
+    for (const theme of [null, 'safetynet', 'cyber']) assert.ok(!has(issues(burning(theme)), CLOSES), String(theme));
+});

@@ -7428,12 +7428,24 @@ CREDITS
               "name": "Mei Lin Hargreaves",
               "handle": "@meilin_folk",
               "bio": "Folklore, cats, tea.",
+              "blocks": [
+                {
+                  "id": "lodge_tid_limited",
+                  "text": "Mei Lin has limited who can see some posts, so strangers can't read them.",
+                  "showIf": "lodge_hargreaves_going_private"
+                }
+              ],
               "posts": [
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
                   "date": "<%= dc_hargreaves_day %> March",
-                  "fact": "lodge_hargreaves_date"
+                  "fact": "lodge_hargreaves_date",
+                  "hideIf": ["lodge_hargreaves_going_private", "se_intel_lodge_hargreaves_date"]
+                },
+                {
+                  "id": "lodge_tid_tea",
+                  "text": "Tea, footnotes, more tea."
                 }
               ]
             }
