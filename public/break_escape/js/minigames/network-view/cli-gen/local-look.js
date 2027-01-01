@@ -99,6 +99,24 @@ function put(system, root, path, lines, owner = 'root', group = owner, mode = '-
     return file;
 }
 
+/** A service's name as typed: a note after it, such as "(runs as ...)", is not part of it. */
+const serviceName = (service) => service.replace(/\s+\(.*$/, '');
+
+/**
+ * The program file of a service: its own path, or, when a Windows path names the service's folder (no file ending on
+ * its last part), a program in that folder named after the service.
+ */
+function serviceProgram(system, path, service) {
+    const last = partsOf(path).pop() ?? '';
+    if (system !== 'windows' || !last || /\.[A-Za-z0-9]{1,4}$/.test(last)) return path;
+    return `${path.replace(/[\\/]+$/, '')}\\${serviceName(service).replace(/[^\w.-]/g, '') || last}.exe`;
+}
+
+/** The node at a path in the tree being built, or null. */
+function nodeAt(system, root, path) {
+    return partsOf(path).reduce((node, name) => node?.children?.find(c => same(system, c.name, name)) ?? null, root);
+}
+
 /** The tool a sudo rule names: its path and name. */
 function toolOf(rule) {
     const path = /(?:^|[\s:,])(\/[^\s,]+)/.exec(rule)?.[1] ?? null;
@@ -194,7 +212,7 @@ function productOf(system, parts) {
 function graftCopies(system, root, next, seed, t, looks, paths) {
     const win = system === 'windows';
     const key = (p) => { const k = partsOf(p).join('/'); return win ? k.toLowerCase() : k; };
-    const planted = new Set(looks.flatMap(l => [l.file, l.script, l.path, toolOf(l.rule ?? '')?.path]).filter(Boolean).map(key));
+    const planted = new Set(looks.flatMap(l => [l.file, l.script, l.path && serviceProgram(system, l.path, l.service), toolOf(l.rule ?? '')?.path]).filter(Boolean).map(key));
     const program = (path, lines) => {
         if (planted.has(key(path))) return null;
         const node = put(system, root, path, [...lines], 'root', 'root', '-rwxr-xr-x');
@@ -211,9 +229,11 @@ function graftCopies(system, root, next, seed, t, looks, paths) {
             put(system, root, job.file, ['SHELL=/bin/sh', `${when} * * * root ${job.script}`]);
         }
     }
-    for (const { path, service } of paths.services) {
+    for (const { path: at, service } of paths.services) {
+        const path = serviceProgram(system, at, service);
         if (!program(path, PROGRAM)) continue;
-        const name = service.replace(/\s+\(.*$/, '') || partsOf(path).pop().replace(/\.[^.]*$/, '');
+        if (path !== at) t.admin.add(nodeAt(system, root, at));
+        const name = serviceName(service) || partsOf(path).pop().replace(/\.[^.]*$/, '');
         if (!t.services.some(s => s.name.toLowerCase() === name.toLowerCase())) t.services.push({ name, path, acl: null });
     }
     for (const path of paths.settings) {
@@ -283,11 +303,14 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
             if (system === 'windows') next.cron = Object.freeze([...(next.cron || []), l.job]);
             else put(system, root, l.file, ['SHELL=/bin/sh', l.job]);
         } else if (l.shape === 'service_perms') {
-            const program = put(system, root, l.path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x');
-            runs(program, l.path);
-            if (program) t.rights.set(program, l.acl);
-            // The name alone: a note after it, such as "(runs as ...)", is not part of what is typed
-            t.services.push({ name: l.service.replace(/\s+\(.*$/, ''), path: l.path, acl: l.acl });
+            const path = serviceProgram(system, l.path, l.service);
+            const program = put(system, root, path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x');
+            runs(program, path);
+            // Rights given on the folder reach the program in it
+            if (program) t.rights.set(program, path === l.path ? l.acl : l.acl.replace(/\((?:OI|CI)\)/g, ''));
+            const folder = program && path !== l.path ? nodeAt(system, root, l.path) : null;
+            if (folder) { t.admin.add(folder); t.rights.set(folder, l.acl); }
+            t.services.push({ name: serviceName(l.service), path, acl: l.acl });
         } else if (l.shape === 'settings') {
             const config = put(system, root, l.file, textList(opts.localLines));
             if (config) t.configs.add(config);
@@ -385,8 +408,10 @@ export function lookCommand(fs, cmd, args, resolve) {
         if (!hit || hit.error || !hit.node) return null;
         if (t.admin.has(hit.node)) sawLook(fs, 'perms');
         const path = windowsPath(hit.path);
-        const acl = ['NT AUTHORITY\\SYSTEM:(F)', 'BUILTIN\\Administrators:(F)',
-            t.rights.get(hit.node) ?? 'BUILTIN\\Users:(RX)'];
+        // A folder's rights are passed on to what is in it
+        const on = hit.node.dir ? '(OI)(CI)' : '';
+        const acl = [`NT AUTHORITY\\SYSTEM:${on}(F)`, `BUILTIN\\Administrators:${on}(F)`,
+            t.rights.get(hit.node) ?? `BUILTIN\\Users:${on}(RX)`];
         const pad = ' '.repeat(path.length + 1);
         return { lines: [`${path} ${acl[2]}`, `${pad}${acl[0]}`, `${pad}${acl[1]}`, '', 'Successfully processed 1 files; Failed processing 0 files'], code: 0 };
     }

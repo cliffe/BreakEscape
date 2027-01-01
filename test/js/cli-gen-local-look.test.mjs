@@ -284,6 +284,27 @@ test('windows: a job script and a service program on one PC each show their own 
     }
 });
 
+test('windows: a service path that names a folder is a folder on the faulty PC and on a clean one', () => {
+    const look = { ...PLANTED.windows.service_perms, path: 'C:\\Deskbook\\Sync' };
+    const paths = lookPathsOf('windows', [look]);
+    const faulty = pcOf('windows', 'desk-1', paths, [look], ['perms']);
+    const clean = pcOf('windows', 'desk-1', paths, [], ['perms']);
+    for (const line of ['dir C:\\', 'dir C:\\Deskbook', 'dir C:\\Deskbook\\Sync', 'dir /s C:\\', 'tree C:\\ /f', 'cd C:\\Deskbook\\Sync', 'sc qc BookingSync',
+        'type C:\\Deskbook\\Sync\\BookingSync.exe', 'icacls C:\\Deskbook']) {
+        assert.equal(textOf(runOn(faulty, line)), textOf(runOn(clean, line)), line);
+        assert.doesNotMatch(textOf(runOn(faulty, line)), /directory name is invalid|File Not Found/, line);
+    }
+    assert.match(textOf(runOn(faulty, 'dir C:\\Deskbook')), /<DIR>\s+Sync/);
+    assert.match(textOf(runOn(faulty, 'sc qc BookingSync')), /C:\\Deskbook\\Sync\\BookingSync\.exe/);
+    assert.match(textOf(runOn(faulty, 'icacls C:\\Deskbook\\Sync')), /BUILTIN\\Users:\(OI\)\(CI\)\(M\)/);
+    assert.match(textOf(runOn(faulty, 'icacls C:\\Deskbook\\Sync\\BookingSync.exe')), /BUILTIN\\Users:\(M\)/);
+    assert.match(textOf(runOn(clean, 'icacls C:\\Deskbook\\Sync')), /BUILTIN\\Users:\(OI\)\(CI\)\(RX\)/);
+    // and checking either one counts as the same look before anything is known
+    for (const line of ['icacls C:\\Deskbook\\Sync', 'icacls C:\\Deskbook\\Sync\\BookingSync.exe', 'sc qc BookingSync']) {
+        for (const looks of [[look], []]) assert.deepEqual(viaOf(runOn(pcOf('windows', 'desk-1', paths, looks), line)), ['perms'], line);
+    }
+});
+
 test('a path no other PC could have a copy of is not planted, so no listing gives the PC away', () => {
     const odd = {
         linux: [{ ...PLANTED.linux.root_job, script: 'opt/acme/run.sh' }, { ...PLANTED.linux.root_job, script: 'C:\\Acme\\run.cmd' },
