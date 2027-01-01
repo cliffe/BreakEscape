@@ -871,7 +871,7 @@ module BreakEscape
       # nothing, so it is never named there. A down block keeps naming it (the right hint).
       live_hosts = session_hosts.reject { |h| host_service_off?(h[:pc]) }
       blocks = reach.to_a.sort.map do |net|
-        { 'id' => net, 'name' => network_name(net), 'via' => (net == own ? nil : via_for(net, live_hosts, reach)),
+        { 'id' => net, 'name' => network_name(net), 'via' => (net == own ? nil : via_for(net, live_hosts, reach, own)),
           'hosts' => network_rows(net, foothold_id), 'route' => 'up' }.merge(ops_block_fields(net))
       end
       blocks + down_blocks(foothold_id, reach, session_hosts)
@@ -883,6 +883,7 @@ module BreakEscape
     # in sub-slice K (no outages), but O reuses this.
     def down_blocks(foothold_id, reach, session_hosts)
       structural = structural_reach(foothold_id)
+      own = network_footholds[foothold_id]['network']
       nets = session_hosts.map { |h| h[:net] }.uniq.reject { |net| reach.include?(net) }
       nets.select { |net| structural.include?(net) }.sort.map do |net|
         # A down block advertises no action the server would refuse: no sign-in, no session
@@ -893,7 +894,7 @@ module BreakEscape
           row = full.except('remoteSignIn', 'session', 'responding', 'heldAs')
           held_as.present? ? row.merge('heldAs' => held_as) : row
         end
-        { 'id' => net, 'name' => network_name(net), 'via' => via_for(net, session_hosts, structural),
+        { 'id' => net, 'name' => network_name(net), 'via' => via_for(net, session_hosts, structural, own),
           'hosts' => rows, 'route' => 'down' }.merge(ops_block_fields(net, with_ops: false))
       end
     end
@@ -923,9 +924,13 @@ module BreakEscape
     # network linked to it and itself reached; when several bridge, the one with the lowest
     # session seq, then by host id, so the label is deterministic (plan 5.1). nil when none
     # (the own network, via null). `displayName` is the bridging session's account.
-    def via_for(network, session_hosts, reach)
+    # Only a host nearer the plugged-in network `own` than `network` is counted: one that is
+    # itself reached through `network` is never the way into it. This chooses the label only.
+    def via_for(network, session_hosts, reach, own)
       linked = NetworkModel.linked_networks(scenario_data, network)
       candidates = session_hosts.select { |h| linked.include?(h[:net]) && reach.include?(h[:net]) }
+      steps = network_steps(own, session_hosts, reach)
+      candidates.select! { |h| steps[h[:net]] && steps[h[:net]] < steps[network] } if steps[network]
       return nil if candidates.empty?
 
       best = candidates.min_by { |h| [h[:seq].to_i, h[:host_id].to_s] }
@@ -938,6 +943,25 @@ module BreakEscape
       # already dropped it, so nothing on the far network opens without the password).
       via['locked'] = true if session_locked?(session)
       via
+    end
+
+    # How many pivots each reached network is from `own`: a link is crossed only from a network
+    # with a held session host on it.
+    def network_steps(own, session_hosts, reach)
+      held = session_hosts.to_set { |h| h[:net] }
+      steps = { own => 0 }
+      queue = [own]
+      queue.each do |net|
+        next unless held.include?(net)
+
+        NetworkModel.linked_networks(scenario_data, net).each do |other|
+          next if steps.key?(other) || !reach.include?(other)
+
+          steps[other] = steps[net] + 1
+          queue << other
+        end
+      end
+      steps
     end
 
     # The rows of a network's view: each sign-in host, then each resource, each sorted by id.
@@ -1147,6 +1171,8 @@ module BreakEscape
           held['locked'] = true if session_locked?(session)
           held['access'] = 'admin' if client_access_level(pc['id']) == 'admin'
           held['openHere'] = true if open_here
+          # The finding whose attack opened this session, so the view credits only that one
+          held['finding'] = session['technique'] if session['via'] == 'technique'
         end
       end
       # A host whose service is off offers nothing: no sign-in and no session to open (5.2).

@@ -1,0 +1,5 @@
+[note|[*]] print01:80 (Second floor printer) - Factory login not changed
+[ok|[+]] print01:80 (Second floor printer) - Signed in with the factory login
+[ok|[+]] print01:80 (Second floor printer) - Command shell session 1 opened
+[ok|[+]] You now hold a session on Second floor printer as Sam.
+[note|Type open print01 to look around.]

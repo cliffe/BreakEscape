@@ -1,4 +1,4 @@
-[prompt|msf > ]use training/filehold/update_lag; check
-[note|[*]] Checking 10.20.0.10:445
-[ok|[+]] 10.20.0.10:445 - The target appears to be vulnerable.
-  f1  Confirmed
+[prompt|msf > ]use 1; check
+[note|[*]] 10.20.0.10:445 (File server) - Checking whether f1 is real
+[ok|[+]] 10.20.0.10:445 (File server) - f1 is real.
+[note|In this console, check tests the finding; a real module's check looks for its own flaw.]

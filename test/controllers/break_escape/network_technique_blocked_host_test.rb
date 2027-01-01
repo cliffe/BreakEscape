@@ -189,6 +189,15 @@ module BreakEscape
       assert_nil other['heldAs']
     end
 
+    test 'the row names the finding whose attack opened the session, and a signed-in session names none' do
+      blocked_game(policy: nil)
+      grant!
+      assert_equal 'sam_pc.web.factory_login', sam_row['session']['finding']
+      seed_session('id' => 'sam', 'via' => 'password')
+      assert_equal 'password', sam_row['session']['via']
+      refute sam_row['session'].key?('finding')
+    end
+
     test 'on a host that allows remote sign-in no row carries openHere and the session is listed everywhere' do
       blocked_game(second: true, policy: nil)
       grant!

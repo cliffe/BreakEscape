@@ -113,6 +113,10 @@ async function press(scene, skin, path, offer) {
     if (!hit) fail('the finding is not listed');
     const tech = offer.ids.techniqueId;
     if (skin === 'gui') {
+        // An attack past the first three sits behind "Show N more"
+        const under = root.querySelector(`[data-host-id="${hit.hostId}"] [data-finding="${hit.alias}"]`);
+        const more = under && !under.querySelector(`[data-technique="${tech}"]`) && under.querySelector('[data-more]');
+        if (more) { clickElement(more); await sleepFrames(1); }
         const card = pressable(pick(root, `[data-technique="${tech}"] [data-action="select-technique"]`, () => true), 'technique card');
         if (card.getAttribute('aria-pressed') !== 'true') clickElement(card);
         const sel = pressable(pick(root, `[data-host-id="${hit.hostId}"] [data-finding="${hit.alias}"] [data-action="select-finding"]`, () => true), 'finding select');

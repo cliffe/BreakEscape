@@ -46,7 +46,7 @@ for (const rel of ['utils/display-dashes.js', 'utils/read-action.js', 'utils/esc
     'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js',
     'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'utils/sync-before-fetch.js', 'minigames/container/container-item-image.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js',
-    'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
+    'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
     'systems/forced-minigame-guard.js', 'systems/consumables.js',
     'minigames/helpers/breakin-picker.js', 'minigames/helpers/choice-kinds.js', 'minigames/helpers/choice-gate.js',
     'systems/deduction-strings.js', 'systems/deduction-runtime.js', 'systems/body-search.js', 'systems/social-deduction.js',
