@@ -1024,7 +1024,9 @@ v_objs = {
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_dev_done', 'value' => true },
                                       { 'type' => 'play_sound', 'sound' => 'hit_impact' },
                                       { 'type' => 'screen_shake', 'strength' => 2 },
-                                      { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans as the ship comes round.' }] }] }],
+                                      { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans as the ship comes round.' }] },
+                    { 'type' => 'hint', 'condition' => 'globalVars.s_fav_dev_agreed !== true && globalVars.s_fav_dev_done !== true',
+                      'title' => 'Autopilot', 'message' => "This is the autopilot's course setting, and the ship is steering by it now." }] }],
                v_autopilot_lock.merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Slice 6: Dev's story mark is the phone's lock-screen setting, read once the phone is open.
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
@@ -1114,7 +1116,9 @@ v_objs = {
                       'confirmLabel' => 'Move it', 'cancelLabel' => 'Leave it on sixteen',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_conor_done', 'value' => true },
                                       { 'type' => 'hint', 'title' => 'Radio room',
-                                        'message' => 'A low tone hums out of the speaker, then stops.' }] }] }],
+                                        'message' => 'A low tone hums out of the speaker, then stops.' }] },
+                    { 'type' => 'hint', 'condition' => 'globalVars.s_fav_conor_agreed !== true && globalVars.s_fav_conor_done !== true',
+                      'title' => 'Radio', 'message' => "This is the radio's channel switch, and the set is listening on sixteen." }] }],
                v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
@@ -1374,7 +1378,9 @@ v_objs = {
                       'confirmLabel' => 'Take it off', 'cancelLabel' => 'Leave it on',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_joan_done', 'value' => true },
                                       { 'type' => 'hint', 'title' => 'Engine control',
-                                        'message' => "A low thrum comes up through the deck. It doesn't stop." }] }] }],
+                                        'message' => "A low thrum comes up through the deck. It doesn't stop." }] },
+                    { 'type' => 'hint', 'condition' => 'globalVars.s_fav_joan_agreed !== true && globalVars.s_fav_joan_done !== true',
+                      'title' => 'Governor', 'message' => "This is the engine governor's switch, and the governor is running." }] }],
                v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
     # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
