@@ -11,6 +11,12 @@
  *   node playtest-session.js --url <game-url> [--speed fast|human] [--headless]
  *                            [--vw 1400] [--vh 1000]     (or env VW / VH)
  *                            [--storage-state FILE]      (signed-in browser state from tools/video/capture/login.mjs)
+ *                            [--difficulty NAME]         (Difficulty page, before the game: easy, normal, tough)
+ *                            [--role NAME|ID]            (role page; without either, the page's default is taken
+ *                                                         and reported; an unknown name lists those offered)
+ *                            (env BE_SPRITE=KEY: choose and save this sprite if the configuration form shows;
+ *                                                         unset, a saved sprite and name are never changed;
+ *                                                         with no saved sprite the first offered is taken)
  *                            [--skip-tutorial]           (preset localStorage tutorial_declined: no tutorial prompt)
  *                            [--throttle-fps N]          (headless physics-timed proofs: run the loop at N steps/s
  *                                                         via window.__test.throttleFps; reply carries before/after)
@@ -86,7 +92,8 @@ const { lockOutcome, padGone, attemptSnapshot, awaitAttempt } = require('./lock-
 const { redactTyped, isFlagTyped, stateSecrets, scrub } = require('./typed-redact');
 const { createVmSteps } = require('./vm-steps');
 const { takeBrowserSlot } = require('./browser-slot');
-const { completeConfiguration } = require('./config-gate');
+const { completeConfiguration, isConfigurationUrl } = require('./config-gate');
+const { parseStartOptions, passStartPages } = require('./start-pages');
 const { isGameConfirm, pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
 const { installToastCapture } = require('./toast-capture');
 const { createResponseCapture } = require('./response-capture');
@@ -191,6 +198,8 @@ const vmSteps = createVmSteps({
 
 (async () => {
   if (!argv.url) { emit({ ok: false, error: 'missing --url' }); process.exit(1); }
+  let startOptions;
+  try { startOptions = parseStartOptions(argv); } catch (err) { emit({ ok: false, error: err.message }); process.exit(1); }
 
   // Headed by default: the point is that a person can watch the playtest.
   // Viewport defaults to 1400x1000; --vw/--vh or VW/VH override it (e.g. 600
@@ -278,9 +287,18 @@ const vmSteps = createVmSteps({
   // game and its test bridge load. Complete it once, then return to the play
   // URL. An already-configured game never lands here, so this is a no-op.
   try {
-    await completeConfiguration({ page, gotoUrl, emit });
+    await completeConfiguration({ page, gotoUrl, sprite: process.env.BE_SPRITE || undefined, emit });
   } catch (err) {
     emit({ ok: false, error: 'character configuration could not be completed: ' + String(err && err.message || err) });
+    await browser.close(); process.exit(1);
+  }
+
+  // Some missions then ask for a difficulty and a role (start-pages.js).
+  try {
+    await passStartPages({ page, gotoUrl, options: startOptions, emit });
+    if (isConfigurationUrl(page.url())) throw new Error('the game still asks for a character: the saved sprite is not offered here. Nothing was changed; set BE_SPRITE, or make the game with tools/playtest/new-game.rb');
+  } catch (err) {
+    emit({ ok: false, error: String(err && err.message || err) });
     await browser.close(); process.exit(1);
   }
 

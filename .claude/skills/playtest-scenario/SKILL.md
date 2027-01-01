@@ -389,6 +389,10 @@ it falls back to the process id and `cmd.sh <game id>` finds no session. The
 harness adds `?skip_resume=1` itself. `cmd.sh` sends one JSON command and prints the reply.
 `session-stop.sh` syncs before quitting and removes the scratch.
 
+Difficulty and role pages before the game: pass `--difficulty <name>` and `--role <name or id>` to `session-start.sh`.
+Without them the page's default is taken and reported (`start-page` line); an unknown name fails, listing those offered.
+The driver never changes a saved sprite or name unless `BE_SPRITE=<key>` is set (with no saved sprite it takes the first offered and says so); if it cannot get in without that, it stops.
+
 Its working files — `tools/playtest/pipes-<tag>/` and `<tag>.pid` — are
 gitignored and belong to that run alone. Do not write a per-run copy of these
 scripts; that is how `cmd1047.sh`, `cmd1048.sh` and friends accumulated. What is

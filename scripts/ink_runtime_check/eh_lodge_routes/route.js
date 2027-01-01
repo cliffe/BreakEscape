@@ -22,6 +22,7 @@
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines and choices since the last check
+//   {"gave": {"<item id>": count}}           exactly these #give_item tags, no others, since the last gave check
 //   {"facts": [...]} / {"noFacts": [...]}     #grant_fact:<id> tags seen since the last facts check
 //   {"factWith": {"<fact>": {"global": value, ...}}}
 //                                            the globals as they stood when that fact's #grant_fact tag was seen (the
@@ -56,6 +57,7 @@ function fail() { stats.fails++; }
 
 const IMPORTED = new Set();
 let answers = {}; let facts = []; const factAt = {};
+let gave = {}; // #give_item ids seen since the last "gave" check
 
 function setGlobal(k, v) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
@@ -93,6 +95,12 @@ for (const step of route.steps) {
     continue;
   }
   if (step.set) { out(`   {set ${JSON.stringify(step.set)}}`); for (const [k, v] of Object.entries(step.set)) setGlobal(k, v); continue; }
+  if (step.gave) {
+    const show = o => JSON.stringify(Object.fromEntries(Object.entries(o).sort()));
+    const ok = show(gave) === show(step.gave); if (!ok) fail();
+    console.log(`   [${ok ? 'PASS' : 'FAIL'}] gave exactly ${show(step.gave)}${ok ? '' : ', got ' + show(gave)}`);
+    gave = {}; continue;
+  }
   if (step.said || step.notSaid) {
     const text = heard.join('\n').toLowerCase();
     for (const x of step.said || []) { const ok = text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] said: "${x}"`); }
@@ -123,6 +131,7 @@ for (const step of route.steps) {
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
+        if (tg.startsWith('give_item:')) { const p = tg.split(':'); const id = p[2] || p[1]; gave[id] = (gave[id] || 0) + 1; out(`      [give_item ${id}]`); }
         if (tg.startsWith('grant_fact:')) { facts.push(tg.slice(11)); factAt[tg.slice(11)] = Object.assign({}, G); out(`      [grant_fact ${tg.slice(11)}]`); }
         if (tg.startsWith('helpdesk_request:')) {
           const id = tg.slice(17); const r = answers.helpdesk;
