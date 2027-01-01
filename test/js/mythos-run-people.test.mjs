@@ -194,4 +194,8 @@ test('pronounWords: authored forms only', () => {
     assert.deepEqual(M.pronounWords('he'), { theyd: "he'd", them: 'him', their: 'his' });
     assert.deepEqual(M.pronounWords(undefined), { theyd: "they'd", them: 'them', their: 'their' });
     assert.deepEqual(M.pronounWords('<b>/x'), { theyd: "they'd", them: 'them', their: 'their' }, 'nothing but letters');
+    const they = { theyd: "they'd", them: 'them', their: 'their' };
+    for (const mixed of ['she/they', 'they/she', 'He/They', 'they/he', ['she', 'they']]) assert.deepEqual(M.pronounWords(mixed), they, `mixed: ${mixed}`);
+    assert.equal(M.fillLine('onlyMachines', M.pronounWords('she/they')).includes(' they '), false, 'never "to they"');
+    assert.deepEqual(M.pronounWords('they/them'), they);
 });

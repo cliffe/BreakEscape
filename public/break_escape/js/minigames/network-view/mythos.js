@@ -232,11 +232,13 @@ export const MYTHOS_VARIANTS = Object.freeze({
 
 /**
  * A person's pronouns as the lines use them, from the authored `pronouns` ("she/her", "xe/xem/xyr" or a list).
- * Never guessed from a name or a sprite: with none authored, "they'd", "them" and "their".
+ * Never guessed from a name or a sprite: with none authored, or a mixed set, "they'd", "them" and "their".
  */
 export function pronounWords(pronouns) {
     const parts = (Array.isArray(pronouns) ? pronouns : (typeof pronouns === 'string' ? pronouns.split('/') : []))
         .map((w) => (typeof w === 'string' ? w.trim().toLowerCase() : '')).filter((w) => /^[a-z]+$/.test(w));
+    // Mixed sets ("she/they", "they/he"): the second part is another subject, so one set is used: they/them/their
+    if (['they', 'she', 'he'].includes(parts[1])) return { theyd: "they'd", them: 'them', their: 'their' };
     const subject = parts[0] || '';
     const object = parts[1] || { she: 'her', he: 'him', they: 'them' }[subject] || '';
     const their = parts[2] || { she: 'her', he: 'his', they: 'their' }[subject] || '';
