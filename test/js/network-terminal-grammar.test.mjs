@@ -1169,6 +1169,14 @@ test('H1: help takes a topic by its start, as bash does, when only one fits', ()
     }
 });
 
+test('H1: help says vulnerability, not weakness', () => {
+    for (const mode of [SHELL, MSF]) {
+        const all = [null, 'check'].flatMap(v => G.helpFor(v, mode)).join('\n');
+        assert.doesNotMatch(all, /weakness/i);
+        assert.match(all, /vulnerabilit/);
+    }
+});
+
 test('H1: help lists the game verbs under Game Commands, and help game lists only them', () => {
     const shell = G.helpFor(null, SHELL);
     const at = shell.findIndex(l => l.startsWith('Game Commands'));
