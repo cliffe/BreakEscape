@@ -19,6 +19,10 @@
  *     offers "Use the PC" (or "Use the <its name>") with "Fit the <item>" while the player holds what the
  *     lead takes, or "Take the <item> back" while a device of ours is fitted there. Both run
  *     the lead's own normal interaction, so its confirm, refusals and records are unchanged.
+ *   - Built-in: a hiding place (plant-hiding.js) that also has a job of its own offers "Use the
+ *     <name>" (the tap as it is with no device) and then "Hide the <device> here", "Take the
+ *     <device> back" or "Open the <device>", which runs plantHiding.interact. A hiding place
+ *     with no job of its own shows no menu.
  *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
  *     block offers its `spoil` entry while it works and, if `mend.by` includes "player", its
  *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
@@ -241,11 +245,73 @@ export function objectActions(sprite) {
         if (!hasNormal) {
             const b = breakEntry.breakable;
             actions.unshift({ label: (typeof b.useLabel === 'string' && b.useLabel) || data.name || 'Use it', onSelect: () => runDefaultInteraction(sprite) });
+            hasNormal = true;
         }
         actions.push(breakEntry.entry);
     }
 
+    // Built-in: a hiding place. The choice joins a menu the object already has, or makes one
+    // when the object has a job of its own; otherwise the tap goes straight to plant hiding
+    const hiding = isCarried(sprite) ? null : hidingAction(sprite);
+    if (hiding) {
+        const job = hasOwnJob(sprite);
+        if (job || actions.length >= 2) {
+            if (job && !hasNormal) {
+                const name = text(data.name);
+                actions.unshift({ label: name ? `Use ${inSentence(name)}` : 'Use it', onSelect: () => runDefaultInteraction(sprite) });
+            }
+            actions.push(hiding);
+        }
+    }
+
     return actions;
+}
+
+/** What plant hiding offers on this sprite now, as a menu entry, or null. */
+function hidingAction(sprite) {
+    const hiding = typeof window !== 'undefined' ? window.plantHiding : null;
+    if (!hiding?.claims?.(sprite)) return null;
+    const onSelect = () => { hiding.interact(sprite); };
+    const entry = hiding.hostedEntry(sprite);
+    if (entry) {
+        const def = hiding.hideables.get(entry.item);
+        const overlay = window.rooms?.[entry.room]?.objects?.[def?.device];
+        const name = inSentence(text(overlay?.scenarioData?.name) || itemName(entry.item));
+        if (overlay?._plantOverlay && overlay.scenarioData?.wifiTwin === true) return { label: `Open ${name}`, onSelect };
+        if (def?.retrievable) return { label: `Take ${name} back`, icon: takeIcon(), onSelect };
+    }
+    // The device interact() would take: the first in the tray that fits here. With one already
+    // hidden here, its refusal says so
+    const fits = hiding.spotsFor(sprite);
+    const held = hiding.heldHideable();
+    const item = (window.inventory?.items || []).find(it => held.includes(it?.scenarioData?.id) && fits.includes(it.scenarioData.id));
+    return item ? { label: `Hide ${inSentence(text(item.scenarioData.name) || 'device')} here`, onSelect } : null;
+}
+
+/** Objects interactions.js picks out by id. */
+const JOB_IDS = new Set(['ehr_terminal', 'claims_management_system', 'warranty_checklist', 'sis_config_panel']);
+
+/**
+ * True when a tap on the object would do something with no device in the bag, beyond showing its
+ * description. A lock already opened with nothing inside, and a spoiled use, count as nothing.
+ */
+function hasOwnJob(sprite) {
+    const d = sprite.scenarioData || {};
+    const spentLock = d.locked === false && d.lockType !== 'login';
+    if (tapOpensMore(spentLock ? { ...d, lockType: undefined } : d)) return true;
+    const sys = window.npcNeedsSystem;
+    if (sys?.spoilInfo?.(d.id || sprite.objectId)?.spoiled) return false;
+    if (d.triggerOnInteract?.length || d.onInteract || d.wifiTwin || d.wearable || d.postitNoteVariants) return true;
+    if (d.minigameData || d.interactionType || d.opensScreen || JOB_IDS.has(d.id)) return true;
+    return !!(window.inertObject?.handlesType?.(d.type) || window.dispensers?.claims?.(sprite));
+}
+
+/**
+ * True for a claimed spot where plant hiding has nothing to offer (a device that can neither be
+ * opened nor taken back, and none in the bag): the tap is the object's own.
+ */
+export function hidingPassesThrough(sprite) {
+    return !hidingAction(sprite) && hasOwnJob(sprite);
 }
 
 /** A label or line from the scenario, or null when it is missing or blank. */
@@ -323,12 +389,15 @@ function breakableAction(sprite, data) {
  * contents, take it or read it. A spoiled object keeps all of those (and mending).
  */
 function tapDoesMore(sprite) {
-    const d = sprite.scenarioData || {};
+    return tapOpensMore(sprite.scenarioData || {}) || !!window.plantHiding?.claims?.(sprite);
+}
+
+/** tapDoesMore's tests on the object's own data, plant hiding aside. */
+function tapOpensMore(d) {
     if (d.requiresItem || d.locked === true || d.lockType || d.takeable === true) return true;
     if (d.contents || d.hasContents || ['suitcase', 'briefcase', 'bag1', 'bin1'].includes(d.type)) return true;
     if (d.readable === true || d.text || d.clueText || d.hasFingerprint) return true;
-    if (d.networkJack || d.wifiAp || d.wifiTwin || d.panelPorts) return true;
-    return !!window.plantHiding?.claims?.(sprite);
+    return !!(d.networkJack || d.wifiAp || d.wifiTwin || d.panelPorts);
 }
 
 /** The tap's own refusal: only when using the object is all it would do. */
@@ -387,5 +456,6 @@ if (typeof window !== 'undefined') {
     window.objectActions = objectActions;
     window.spoiledRefusal = spoiledRefusal;
     window.spoiledUseRefusal = spoiledUseRefusal;
+    window.hidingPassesThrough = hidingPassesThrough;
     window.maybeShowObjectActionMenu = maybeShowObjectActionMenu;
 }

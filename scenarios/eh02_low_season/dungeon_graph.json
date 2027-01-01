@@ -81,8 +81,8 @@
       "optional": false
     },
     {
-      "id": "pick_set_forensic_examiner_only",
-      "label": "Pick set (Forensic examiner only)",
+      "id": "pick_set_the_forensic_examiner_only",
+      "label": "Pick set (The Forensic Examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -316,37 +316,43 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default_logins_found",
+      "label": "Technique: Default account sign-in",
+      "kind": "item",
       "optional": false
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in (The Hacker only)",
       "kind": "item",
       "optional": false
     },
     {
-      "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "id": "tech_borrowed_authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "cred_src_card_shared_accounts",
-      "label": "Technique: Shared accounts",
+      "id": "cred_src_card_borrowed_authority",
+      "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
     },
     {
-      "id": "tech_missing_updates",
-      "label": "Missing updates",
+      "id": "tech_favour",
+      "label": "Favour for a favour",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "cred_src_card_missing_updates",
-      "label": "Technique: Missing updates",
+      "id": "cred_src_card_favour",
+      "label": "Technique: Favour for a favour",
       "kind": "item",
       "optional": false
     }
@@ -384,21 +390,21 @@
     },
     {
       "from": "lobby",
-      "to": "pick_set_forensic_examiner_only",
+      "to": "pick_set_the_forensic_examiner_only",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_tackle_box",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_kitchen_hatch",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "door_staff_room",
       "soft": false
     },
@@ -648,6 +654,11 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_default_logins_found",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_default_logins",
       "to": "tech_default_logins",
       "soft": false
@@ -663,13 +674,13 @@
       "soft": false
     },
     {
-      "from": "cred_src_card_shared_accounts",
-      "to": "tech_shared_accounts",
+      "from": "cred_src_card_borrowed_authority",
+      "to": "tech_borrowed_authority",
       "soft": false
     },
     {
-      "from": "cred_src_card_missing_updates",
-      "to": "tech_missing_updates",
+      "from": "cred_src_card_favour",
+      "to": "tech_favour",
       "soft": false
     },
     {

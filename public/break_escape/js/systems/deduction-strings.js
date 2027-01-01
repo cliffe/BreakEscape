@@ -544,6 +544,13 @@ export function groupNoun(noun) {
     return /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`;
 }
 
+// A hand-in answered after its chat closed (not overridable). The gift's own toast names the item, so the
+// landed line says only that it went and where the thanks are. The failed line replaces the reach warning.
+export const QUEST_AWAY_STRINGS = Object.freeze({
+    landed: '<name> has it now. Talk to them again.',
+    failed: 'The hand-over to <name> did not go through. Talk to them to try again.',
+});
+
 export function fillString(template, vars) {
     const v = vars || {};
     return String(template).replace(/<([^<>]+)>/g, (whole, key, at, line) => {

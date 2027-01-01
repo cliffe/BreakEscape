@@ -12,10 +12,23 @@ module BreakEscape
     # witness => the crewmate whose shooting they speak up about, from the same room
     WITNESSES = { 'ito' => 'solheim', 'solheim' => 'ito', 'bell' => 'brooks', 'brooks' => 'bell' }.freeze
     ROLES = {
-      'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['Technician', %w[keylogger keylogger]],
-      'con_artist' => ['Con artist', %w[rfid_cloner]],
-      'private_eye' => ['Private eye', %w[revolver fingerprint_kit]]
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
+      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
+      'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
+    }.freeze
+    ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+              'private_eye' => 'role_private_eye' }.freeze
+    # Technique cards: the shared start cards, and each role's own.
+    SHARED_CARDS = %w[default_logins favour no_password shared_accounts].freeze
+    ROLE_CARDS = { 'examiner' => [], 'technician' => %w[missing_updates], 'con_artist' => %w[borrowed_authority],
+                   'private_eye' => [] }.freeze
+    # The role card's "++" per group, worked out by the server from the kits.
+    BOOSTS = {
+      'examiner' => { 'hacking' => false, 'social' => false },
+      'technician' => { 'hacking' => true, 'social' => false },
+      'con_artist' => { 'hacking' => false, 'social' => true },
+      'private_eye' => { 'hacking' => false, 'social' => false }
     }.freeze
 
     def data
@@ -100,6 +113,61 @@ module BreakEscape
       end
     end
 
+    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+      assert_equal true, data['startScreens']
+      shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+      assert_equal SHARED_CARDS, shared.sort
+      data['playerRoles'].each do |role|
+        assert_equal ICONS.fetch(role['id']), role['icon'], role['id']
+        cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+        assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
+        crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
+        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+      end
+      # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
+      (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
+        tech = data['techniques'].fetch(id)
+        assert_includes %w[hacking social], tech['group'], id
+        assert_operator tech['sentence'].to_s.length, :<=, 160, id
+        assert_not tech['sentence'].to_s.strip.empty?, id
+      end
+    end
+
+    test 'only the Hacker gets hacking ++ and only the Con Artist social ++' do
+      game = new_game
+      data['playerRoles'].each do |role|
+        assert_equal BOOSTS.fetch(role['id']), game.role_technique_view(role)['boost'], role['id']
+      end
+    end
+
+    test 'only the Con Artist carries Authority impersonation,and no copy lies anywhere to be found' do
+      holders = data['playerRoles'].select do |role|
+        role['items'].any? { |i| i['technique_card'] == 'borrowed_authority' }
+      end
+      assert_equal %w[con_artist], holders.map { |r| r['id'] }
+      assert_not(data['startItemsInInventory'].any? { |i| i['technique_card'] == 'borrowed_authority' })
+      assert_empty(placed.select { |item, _| item['technique_card'] == 'borrowed_authority' }.map { |item, _| item['id'] })
+    end
+
+    test 'every role can find Remote exploit:the Hacker starts with it, the rest find it loose on the bridge' do
+      found = placed.select { |item, _| item['id'] == 'card_missing_updates_found' }
+      assert_equal [['missing_updates', nil]], found.map { |item, where| [item['technique_card'], where] }
+      assert_equal 'technique_card', found.first.first['type']
+      assert(data.dig('rooms', 'bridge', 'objects').any? { |o| o['id'] == 'card_missing_updates_found' }, 'not on the bridge')
+    end
+
+    # The Con Artist's "captain wants me on the bridge computer" con hands Ingrid's login over before her favour is done.
+    test "Ingrid's login is refused to the other roles before her favour, and given to the Con Artist" do
+      gate = object('solheim_watch_login')['giveRequires']
+      assert_equal false, data['globalVariables']['pq_solheim_handed']
+      ROLES.each_key do |role|
+        met = ServerEvidence.met?(game_as(role), gate)
+        assert_equal role == 'con_artist', met, role
+      end
+      assert_ink(/^\* \{r_role_con_artist and [^}]*not pq_finale\} \[[^\]]+#kind:trick\] -> con_login$/, ink('r_solheim'))
+      assert_ink(/=== con_login ===\n~ solheim_gift_taken = true\n[^\n]*#give_item:notes:solheim_watch_login\n/, ink('r_solheim'))
+    end
+
     test 'choosing a role adds exactly its kit to the shared items' do
       shared = new_game.reload.player_state['inventory'].to_a.size
       ROLES.each do |role, (_name, kit)|
@@ -160,7 +228,11 @@ module BreakEscape
     # Marcus, Jun and Hamid also hold an ungated note or key, so only one item has to be the thank-you.
     test 'each of the five holds a thank-you refused until their own hand-in' do
       SUSPECTS.each do |id|
-        gated = npc(id)['itemsHeld'].to_a.select { |i| i['giveRequires'] == { 'serverGlobal' => "pq_#{id}_handed" } }
+        # Ingrid's login also goes to the Con Artist's con, so her gate is anyOf her hand-in or the con's card.
+        own = { 'serverGlobal' => "pq_#{id}_handed" }
+        gated = npc(id)['itemsHeld'].to_a.select do |i|
+          i['giveRequires'] == own || Array(i['giveRequires'].is_a?(Hash) && i['giveRequires']['anyOf']).include?(own)
+        end
         assert_not_empty gated, id
         assert_equal false, data['globalVariables']["pq_#{id}_handed"], id
       end
@@ -371,7 +443,9 @@ module BreakEscape
               %w[cthulhu_lost game_loaded global_variable_changed:r_cast_off game_loaded] +
               %w[global_variable_changed:pq_finale] * 6 +
               # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
-              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
+              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown] +
+              # Office life: the saved holds at the muster and at the full Door.
+              %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full]
       assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
       older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +

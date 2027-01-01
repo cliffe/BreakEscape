@@ -17,6 +17,8 @@ const STOOD_TICKS = 3;
 /** Every fixed line this module puts on screen. {name} is the setting's name; the cry is the setting's. */
 export const MYTHOS_ROOM_LINES = Object.freeze({
     noRoute: "I can't reach it. Get onto its network first.",
+    // A sign-in PC that names no machine of the map (no `networkHost`): it may be there under another id
+    notOnMap: "I can't find it on any network you've joined. If it's on your network map, start me from there.",
     noRouteNamed: "I can't reach it. No route to {network} from your links: get onto it first.",
     cantReach: "I can't get to it from here.",
     noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
@@ -57,9 +59,17 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const later = fx.later || ((fn, ms) => w.setTimeout(fn, ms));
 
     const say = (key, vars) => {
-        const name = api.mythosConfig()?.name;
+        const config = api.mythosConfig();
+        const name = config?.name;
+        const text = line(key, name, vars);
+        if (!name) return;
+        // Too few tokens is a long sentence with figures in it: shown whole on a phone, and for longer
+        if (key === 'fewTokens' || key === 'noTokens') {
+            w.gameAlert?.([text, config.more].filter(Boolean).join(' '), 'info', name, 8000, { whole: true });
+            return;
+        }
         // 'already' comes as the device opens: a warning is not held until its screen closes
-        if (name) w.gameAlert?.(line(key, name, vars), key === 'already' ? 'warning' : 'info', name, 4000);
+        w.gameAlert?.(text, key === 'already' ? 'warning' : 'info', name, 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -191,7 +201,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             takeDown();
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
-            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : 'noRoute'), { left: reach?.left, need: reach?.need, network: reach?.network }); return; }
+            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : obj.scenarioData.networkHost ? 'noRoute' : 'notOnMap'), { left: reach?.left, need: reach?.need, network: reach?.network }); return; }
             // Already broken into: the device opens as it usually would
             if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console

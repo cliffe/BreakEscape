@@ -108,7 +108,7 @@ test('3/9: the meter and the question give one figure, with thousands marked', {
     forgetAssistantMemory();
     confirmer();
     const h = await open(body(3));
-    assert.equal(meter(h), '12,000 tokens. A run here costs up to 1,200.');
+    assert.equal(meter(h), 'You have 12,000 tokens. A run here costs up to 1,200.');
     q(h, HAIL).click();
     await settle();
     assert.equal(asked[0].text, 'Use Mythos on Web gateway? Up to 1,200 tokens. You have 12,000.');
@@ -118,14 +118,14 @@ test('3/9: the meter and the question give one figure, with thousands marked', {
     delete window.gameConfirm;
 });
 
-test('3: with the most at or above the balance the meter shows the balance alone', { timeout: 15000 }, async () => {
+test('3: with the most at or above the balance the meter shows the balance alone, the question the price of each step', { timeout: 15000 }, async () => {
     forgetAssistantMemory();
     confirmer();
     const h = await open(body(3), 900);
-    assert.equal(meter(h), '900 tokens');
+    assert.equal(meter(h), 'You have 900 tokens');
     q(h, HAIL).click();
     await settle();
-    assert.equal(asked[0].text, 'Use Mythos on Web gateway? It may spend up to all 900 tokens you have.');
+    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 800 tokens for the first attack, then 200 for each one after. It stops as soon as one works. You have 900.');
     asked[0].resolve(false);
     await tick();
     h.end();

@@ -1027,7 +1027,10 @@ export function tapWhenFree(sprite, tries = 40) {
         if (tries > 0) setTimeout(() => tapWhenFree(sprite, tries - 1), 150);
         return;
     }
-    handleObjectInteraction(sprite);
+    // The second half of a tap already chosen: no menu and no hiding question this time
+    const bypass = sprite._beActionMenuBypass;
+    sprite._beActionMenuBypass = true;
+    try { handleObjectInteraction(sprite); } finally { sprite._beActionMenuBypass = bypass; }
 }
 
 // Review R1 M3: the wifiCardsSeen record lives in utils/read-action.js (the console's shell runs it too).
@@ -1219,7 +1222,8 @@ export function handleObjectInteraction(sprite) {
 
     // A plant that hosts a hidden device, or could take the one the player holds (plant
     // hiding plan, section 5): its click is plant-hiding.js's. Anything else falls through.
-    if (window.plantHiding?.claims?.(sprite)) {
+    // One with a job of its own got the action menu above; its "Use" (the bypass) skips this.
+    if (!sprite._beActionMenuBypass && window.plantHiding?.claims?.(sprite) && !window.hidingPassesThrough?.(sprite)) {
         window.plantHiding.interact(sprite);
         return;
     }

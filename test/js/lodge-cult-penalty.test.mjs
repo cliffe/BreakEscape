@@ -194,7 +194,7 @@ const FAV_STAKE = /^\s*Narrator: If (Quayle|Menon|Oduya|Wrona|Hargreaves)('s| is
 const FAV_WIND_UP = {
     quayle: 'Narrator: She takes her recorder back and deletes the recording while you watch.',
     menon: 'Narrator: He zooms in on the photo, goes quiet, and puts his phone away.',
-    oduya: 'Narrator: She goes to the panel by the vestry door and switches the alarm back on. #set_global:lodge_fav_alarm_off:false',
+    oduya: 'Narrator: She goes to the panel by the hall window and switches the alarm back on. #set_global:lodge_fav_alarm_off:false',
     wrona: "Narrator: He's gone a minute. When he comes back, the sea door is barred. #set_global:lodge_fav_door_open:false",
 };
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
