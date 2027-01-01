@@ -949,6 +949,13 @@
               {"_why": "Favours v4 (Oduya, O5): the world answers her speech. pq_ded_l_oduya_seen is set only on its last line. A rattle from the bar and the lights dip. No glass sound exists, so the plain interact sound. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_oduya_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "item_interact_1"},
                 {"type": "lighting_dip"}
+              ]},
+              {"_why": "Favours v4 K2: Kwame comes back soaked from Hargreaves's errand (his ink sets lodge_fav_kwame_wet on the 'back, soaked' line). The porch door bangs; the mop bucket and wet-floor sign by his bar spot show (revealOnGlobal). Nothing here moves the tide or blocks a route. Appended last.", "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "play_sound", "sound": "hit_impact"}
+              ]},
+              {"_why": "Favours v4 K2: put right (his ink sets lodge_fav_kwame_wet false at 'Go and get dry'), the bucket and sign go for good. The done test keeps the declared false from counting. Appended last.", "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === false && globalVars.lodge_fav_hargreaves_done === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "remove_world_item", "item": "lodge_kwame_mop_bucket", "roomId": "lodge_bar"},
+                {"type": "remove_world_item", "item": "lodge_kwame_wet_sign", "roomId": "lodge_bar"}
               ]}
           ]
         },
@@ -1509,7 +1516,9 @@
              { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             <%# Favours v4 O3: the flood alarm silenced for Oduya is noticed. Said once, when the player next walks into the foyer while it is still off. Appended last. %>
-            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.lodge_fav_alarm_off === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "The flood alarm lights are out. They're never out on a night like this." }
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.lodge_fav_alarm_off === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "The flood alarm lights are out. They're never out on a night like this." },
+            <%# Favours v4 K4: Kwame back soaked from Hargreaves's errand is noticed, once. Appended last. %>
+            { "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "Kwame, you're dripping on the floor. Go and get dry, love." }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -3102,7 +3111,9 @@
              { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "_comment": "Favours v4 (Wrona, W3): once, when the player walks into the bar while the sea steps door stands open. Every deal alike. Appended last.", "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_door_open === true", "onceOnly": true, "cooldown": 0, "bark": "Someone's left the sea door open. There's spray all over my floor." }
+             { "_comment": "Favours v4 (Wrona, W3): once, when the player walks into the bar while the sea steps door stands open. Every deal alike. Appended last.", "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_door_open === true", "onceOnly": true, "cooldown": 0, "bark": "Someone's left the sea door open. There's spray all over my floor." },
+            <%# Favours v4 K2 (BE0: the soaking shows until put right): once, when the player walks into the bar while he is still wet. Appended last. %>
+             { "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_kwame_wet === true", "onceOnly": true, "cooldown": 0, "bark": "Mind the floor. I'm still drying off." }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3728,6 +3739,18 @@
           "takeable": true,
           "position": { "x": 5.6, "y": 4.3 },
           "observations": "Tonight's tabs, left by the till. R. Menon, AV desk: coffee, black, never spirits. On the house account."
+        },
+        <%# Favours v4 K2/K3: Kwame's soaking shows beside his bar spot (2.9, 3.9) from his return until 'Go and get dry' (the handler's remove_world_item rows). Props have no collision body, so neither blocks a route. %>
+        {
+          "type": "notes", "id": "lodge_kwame_mop_bucket", "noticeStyle": "panel", "name": "Mop bucket", "sprite": "mop_bucket1",
+          "takeable": false, "droppable": true, "position": { "x": 2.3, "y": 4.2 }, "revealOnGlobal": "lodge_fav_kwame_wet",
+          "_why": "droppable only so the validator lets remove_world_item take it away; it is not takeable, so the player never holds it.",
+          "observations": "A mop bucket of sea water, and a yellow wet-floor sign. Somebody came in wet."
+        },
+        {
+          "type": "notes", "id": "lodge_kwame_wet_sign", "noticeStyle": "panel", "name": "Wet-floor sign", "sprite": "wet_floor_sign1",
+          "takeable": false, "droppable": true, "position": { "x": 3.5, "y": 4.3 }, "revealOnGlobal": "lodge_fav_kwame_wet",
+          "observations": "A yellow wet-floor sign. Kwame's boots have left wet prints all along the bar."
         },
         {
           "type": "undercounter_fridge",
