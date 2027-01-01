@@ -318,7 +318,7 @@ test('lodge_open_way is a required active task placed before the go-below task',
     const t = aim.tasks[ids.indexOf(OPEN_WAY)];
     assert.equal(t.status, 'active');
     assert.notEqual(t.optional, true);
-    assert.equal(t.title, 'Open the way down (no card or key opens it): ask your handler');
+    assert.equal(t.title, 'Find the way below the lodge. Ask your handler about it.');
 });
 
 // Owner, 29 Dec: the undercroft door looked like a card reader, so players hunted for a card. It is a story lock: its message says
