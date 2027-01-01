@@ -115,8 +115,8 @@ const DESK_NOTED = new Set();
 // After `help` in an administrator session: the same line on every one, so it never tells which machine holds any
 export const SHELL_ADMIN_HELP_TEXT = 'This is an administrator session: the machine\'s desktop (type desktop) also has the saved accounts screen.';
 export const SHELL_KEPT_TEXT = 'Session <n> is not responding (its link is down), so you are back at the msf prompt. sessions -i <n> returns to the same place once it answers.';
-// The desktop list a shell asked for did not come (no answer, an error, a body that is no list): one plain line of ours
-export const DESK_FAILED_TEXT = 'The desktop list did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
+// An answer a shell line asked for did not come (desktop list or look: no answer, an error, a wrong body): one plain line of ours
+export const DESK_FAILED_TEXT = 'The answer did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
 // The machine refused the desktop list: the framework's closing line, then ours with the reason
 export const DESK_CLOSED_LINE = '[*] <address> - Command shell session <n> closed.  Reason: Died';
 export const DESK_CLOSED_TEXTS = Object.freeze({
