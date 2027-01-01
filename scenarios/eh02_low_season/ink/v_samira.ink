@@ -140,7 +140,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
 // Keepsake held and the round still on: the hand-in choice says the nudge, so the status does not.
 - pq_v_samira_ready:
-    Samira Haddad: Is that my {relic_name()} you've got there, love?
+    Samira Haddad: Oh, is that the one I asked for, love?
 - v_sq_samira_yes and not favour_done():
     Samira Haddad: Have you had a word with the housekeeper yet, love?
 // The round struck off and the thing she asked for not yet found.
@@ -232,7 +232,7 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 }
 // Already in the bag: she says so, not where she last saw it.
 {pq_v_samira_ready:
-    Samira Haddad: Is that my {relic_name()} you've got there, love?
+    Samira Haddad: That's never it in your bag already, love?
 - else:
     -> relic_where ->
 }

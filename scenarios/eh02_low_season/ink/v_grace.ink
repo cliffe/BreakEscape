@@ -138,7 +138,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 - v_sq_grace_yes and not grace_earned():
     Grace Adeyemi: Have you asked Lorna for the water list yet?
 - pq_v_grace_ready:
-    Grace Adeyemi: Is that my {relic_name()} you've got there?
+    Grace Adeyemi: Is that the one I asked you for?
 - pq_v_grace_wants != "":
     Grace Adeyemi: Have you found it?
 - else:
@@ -217,7 +217,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 }
 // Already in the bag: she says so, not where she last saw it.
 {pq_v_grace_ready:
-    Grace Adeyemi: Is that my {relic_name()} you've got there?
+    Grace Adeyemi: Oh. You already have it with you.
 - else:
     -> relic_where ->
 }

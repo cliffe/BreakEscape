@@ -144,11 +144,11 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
     Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
 // Keepsake held and Zadok still in: the hand-in choice says the nudge, so the status does not.
 - pq_v_colin_ready:
-    Colin Thwaite: Is that my {relic_name()} you've got there?
+    Colin Thwaite: Is that what I asked for, in your bag?
 - v_sq_colin_yes and not favour_done():
     Colin Thwaite: Zadok's still in the kitchen, by the window.
 - pq_v_colin_wants != "":
-    Colin Thwaite: Found my {relic_name()} yet?
+    Colin Thwaite: Found it yet?
 - else:
     Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
 }
@@ -225,7 +225,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 }
 // Already in the bag: he says so, not where he last saw it.
 {pq_v_colin_ready:
-    Colin Thwaite: Is that my {relic_name()} you've got there?
+    Colin Thwaite: Hang on. That's it in your bag.
 - else:
     -> relic_where ->
 }
