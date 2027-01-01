@@ -16,17 +16,20 @@
 
 import { PEOPLE_COSTS, tokensText } from '../minigames/network-view/mythos.js';
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
+import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
+import { buildMailOptions } from './mythos-mail-options.js';
 import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text. */
-export const PEOPLE_PACE = { postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100 };
+export const PEOPLE_PACE = { postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, tryMs: 1200 };
 
 const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
 // Posts read by Mythos in this game, in memory and (with a game id) in this browser's storage. The key starts
 // like hail-runner.js paidKey, `mythos-looked:<gameId>:`, so a Restart forgets these too (session-restart-confirm.js).
 const READ = new Set();
+const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
 const readKey = (settings, person, blockId) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:read:${blockId}`;
@@ -44,7 +47,7 @@ function markReadByMythos(settings, person, blockId) {
 }
 
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { READ.clear(); }
+export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
@@ -94,7 +97,8 @@ function buildStrip(doc, settings, { onStop, onSkip }) {
     skip.setAttribute('aria-label', 'Skip, read the rest now');
     const stop = el('button', 'minigame-button ob-mythos-stop', 'Stop');
     stop.type = 'button';
-    skip.addEventListener('click', (e) => { e.preventDefault?.(); onSkip(); });
+    if (typeof onSkip === 'function') skip.addEventListener('click', (e) => { e.preventDefault?.(); onSkip(); });
+    else skip.hidden = true; // the mail half has no Skip: each try is one step the player watches
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
@@ -118,19 +122,12 @@ function buildStrip(doc, settings, { onStop, onSkip }) {
  * @returns {Promise<{ posts: number, drafts: number, spent: number, ended: string }>}
  */
 export async function runOnPerson(run) {
-    const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '' };
+    const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false };
     const settings = run?.settings;
     if (!settings) { state.ended = 'no-assistant'; return state; }
     await readFeed(run, state);
     if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
     return state;
-}
-
-/**
- * THE MAIL HALF (not built yet): opens the mail program on the person and tries drafts, one part at a time.
- * Called after the feed half ends on its own (not after Stop, a close or running out of tokens).
- */
-export async function workOnMail(run, state) { // eslint-disable-line no-unused-vars
 }
 
 /** The feed half. Fills `state` ({ posts, spent, ended, line }); never throws. */
@@ -248,4 +245,382 @@ async function readFeed(run, state) {
     const tail = passed ? ` ${postsWord(passed)} would not load: nothing spent on ${passed === 1 ? 'it' : 'them'}.` : '';
     show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}`);
     strip.done();
+}
+
+// ── the mail half ─────────────────────────────────────────────────────────────
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const numberWord = (n) => NUMBER_WORDS[n] || String(n);
+const STEP_WORD = { sender: 'sender', greeting: 'greeting', pretext: 'reason', ask: 'request' };
+const STEP_PLURAL = { sender: 'senders', greeting: 'greetings', pretext: 'reasons', ask: 'requests' };
+const OWNER = { senderTrust: 'sender', senderAuth: 'sender', addressedTo: 'greeting', pretextRelevant: 'pretext',
+    attachmentPlausible: 'ask', urgencyCalibrated: 'ask', linkCredible: 'ask' };
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+// Marks of tries Mythos has made and been paid for, one JSON per person: { [comboKey]: { keys, verdict } },
+// plus `_sent` (it has sent one) and `_s7` (the one paid try on a person it can't work on). The key starts like
+// hail-runner.js paidKey, so a Restart forgets these too.
+const mailKey = (settings, person) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:mail`;
+function readMarks(settings, person) {
+    const k = mailKey(settings, person);
+    let v = null;
+    try { const raw = stored()?.getItem(k); if (raw) v = JSON.parse(raw); } catch (e) { v = null; }
+    if (!isObj(v)) v = MARKS.get(k) || null;
+    return isObj(v) ? { ...v } : {};
+}
+function writeMarks(settings, person, marks) {
+    const k = mailKey(settings, person);
+    MARKS.set(k, { ...marks });
+    try { stored()?.setItem(k, JSON.stringify(marks)); } catch (e) { /* this page still knows */ }
+}
+
+function pronounsOf(person) {
+    const p = typeof person?.pronouns === 'string' ? person.pronouns.trim().toLowerCase() : '';
+    if (/^she\b/.test(p)) return { theyd: "she'd", them: 'her', their: 'her' };
+    if (/^he\b/.test(p)) return { theyd: "he'd", them: 'him', their: 'his' };
+    return { theyd: "they'd", them: 'them', their: 'their' };
+}
+
+/** Plain lines for one person, taken in turn where there are two wordings. */
+function mailLines(name, P) {
+    const turns = new Map();
+    const turn = (key, list) => { const n = turns.get(key) || 0; turns.set(key, n + 1); return list[n % list.length]; };
+    const fail = (f) => {
+        if (!f) return `${name} wouldn't open it`;
+        switch (f.id) {
+        case 'senderTrust':
+            if (f.detail === 'address') return "the address doesn't match the name";
+            if (f.detail === 'name') return "the name doesn't match the address";
+            return turn('s-', [`not someone ${name} knows`, `${name} doesn't know this sender`]);
+        case 'senderAuth': return 'the sender checks would fail';
+        case 'addressedTo': return turn('g-', [`doesn't use ${name}'s name`, `not addressed to ${name} by name`]);
+        case 'pretextRelevant': return turn('p-', [`not something ${name} is expecting`, `no reason for ${name} to read on`]);
+        case 'urgencyCalibrated': return turn('u-', [`too pushy for ${name}`, `too rushed for ${name}`]);
+        case 'linkCredible': return "the link doesn't look right";
+        case 'attachmentPlausible':
+            if (f.state === 'missing') return "it mentions a file that isn't attached";
+            if (f.state === 'pretext-mismatch') return 'nothing in it explains running a program';
+            return 'the wrong kind of file for the story';
+        default: return `it doesn't convince ${name}`;
+        }
+    };
+    const pass = (step, v) => {
+        if (step === 'sender') {
+            return v.sender === 'strong'
+                ? turn('s+', [`someone ${name} knows. ${upper(P.theyd)} open this`, `a name ${name} trusts. ${upper(P.theyd)} open it`])
+                : `not someone ${name} knows, so the subject has to get it opened`;
+        }
+        if (step === 'greeting') return turn('g+', [`uses ${name}'s name`, `addressed to ${name}`]);
+        if (step === 'pretext') return turn('p+', [`a reason that fits ${name}`, `something ${name} would expect`]);
+        return turn('a+', ['a fair request', 'nothing odd in the request']);
+    };
+    return { fail, pass };
+}
+
+function labelOf(step, opt) {
+    const text = typeof opt?.label === 'string' ? opt.label : '';
+    if (step === 'sender') return `From ${text || 'this account'}`;
+    const word = { greeting: 'Greeting', pretext: 'Reason', ask: 'Request' }[step];
+    return text ? `${word} "${text}"` : word;
+}
+
+/**
+ * The mail half: opens the mail program on the person and tries drafts, one part at a time, then sends the
+ * one that fits. Called after the feed half ends on its own (not after Stop, a close or running out of tokens).
+ * Fills `state` ({ drafts, spent, ended, line, sent }); never throws out.
+ */
+export async function workOnMail(run, state) {
+    const settings = run?.settings;
+    if (!settings || typeof run.targetId !== 'string' || !run.targetId) return; // a feed-only person
+    try { await mailRun(run, state); } catch (err) {
+        console.error('Mythos mail run failed:', err);
+        state.ended = state.ended || 'failed';
+    }
+}
+
+async function mailRun(run, state) {
+    const settings = run.settings;
+    const win = window;
+    const name = cleanName(run.name);
+    const person = typeof run.person === 'string' ? run.person : '';
+    const social = win.gameScenario?.social || {};
+    const target = arr(social.phishTargets).find((t) => t && t.id === run.targetId) || null;
+    const say = (ended, line) => { state.ended = ended; state.line = line; win.gameAlert?.(line, 'info', settings.name, 4000); };
+    if (!target || !run.mail || typeof win.startMailClientMinigame !== 'function') { say('no-mail', 'You need a computer with their feed and your mail.'); return; }
+    const marks = readMarks(settings, person);
+    if (marks._sent === true) { say('already-sent', `Mythos has already sent ${name} a message in this game. Nothing spent.`); return; }
+
+    const fw = win.MinigameFramework;
+    win.startMailClientMinigame(run.mail);
+    const client = fw?.currentMinigame;
+    if (!client || typeof client.judgeDraft !== 'function' || typeof client.contacts !== 'function') { state.ended = 'no-mail'; return; }
+
+    const P = pronounsOf(arr(social.people).find((p) => p && p.id === person));
+    const L = mailLines(name, P);
+    const wallet = assistantWallet(settings);
+    let stopped = false;
+    let opened = false;
+    let sent = false;
+    let plan = null;
+    const strip = buildStrip(client.root?.ownerDocument || document, settings, { onStop: () => { stopped = true; } });
+    client.mountFoot?.(strip.root);
+    const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
+    const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen);
+    const wait = async (ms) => {
+        const until = Date.now() + ms;
+        while (!over() && Date.now() < until) {
+            await new Promise((r) => setTimeout(r, Math.min(PEOPLE_PACE.sliceMs, Math.max(0, until - Date.now()))));
+        }
+    };
+
+    // The player's own drafts: Mythos's tries are never saved over them (reload-safe), and this copy puts them
+    // back when the run ends with nothing settled and nothing sent.
+    const origAccount = client.account?.id || null;
+    const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
+    const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
+    const sentAtStart = sentCount();
+    client._onDraftChange = () => {};
+    const restoreOwn = () => {
+        const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
+        for (const id of ids) {
+            const d = savedDrafts[id] || null;
+            if (client.scheduler?.setDraft) client.scheduler.setDraft(id, d);
+            else if (client.mailState) {
+                const ds = client.mailState.drafts || (client.mailState.drafts = {});
+                if (d) ds[id] = d; else delete ds[id];
+            }
+        }
+        if (!opened || client._gone === true || fw.currentMinigame !== client) return;
+        if (client.composeOpen) client.closeCompose(false);
+        if (origAccount && client.account?.id !== origAccount) client.switchAccount(origAccount);
+        client.openCompose();
+    };
+    const end = (ended, line) => {
+        state.ended = ended;
+        delete client._onDraftChange;
+        const byHand = sentCount() !== sentAtStart && !sent; // the player sent one themselves meanwhile
+        if (!sent && !byHand) {
+            const settled = plan ? plan.settled() : [];
+            if (settled.length && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
+            else restoreOwn();
+        }
+        if (line) show(line);
+        strip.done();
+    };
+    const cost = PEOPLE_COSTS.draft;
+
+    const can = typeof client.canSend === 'function' ? client.canSend({ targetId: target.id }) : { ok: true };
+    if (!can.ok) { end('refused', `${can.why || 'No mail can be sent from here.'} Nothing spent.`); return; }
+    const contactOn = () => client.contacts().find((c) => c && c.targetId === target.id) || null;
+    const contact = contactOn();
+    if (!contact) { end('no-contact', `${name} isn't in this mail program's contacts. Nothing spent.`); return; }
+    if (client.composeOpen) client.closeCompose(false);
+    client.openCompose({ presetContactId: contact.id });
+    let composer = client.composer;
+    if (!client.composeOpen || !composer) { end('no-compose', 'The mail program has no room for a new message. Nothing spent.'); return; }
+    opened = true;
+    if (!composer.useJudgedForm()) { end('ink', `${name} only answers plain replies: write to ${P.them} yourself. Nothing spent.`); return; }
+
+    const intel = isObj(social.intelFacts) ? social.intelFacts : {};
+    const options = buildMailOptions({
+        target,
+        templates: social.templates,
+        accounts: [client.account, ...arr(client.accounts).filter((a) => a && a.id !== client.account?.id)].filter((a) => a && !composer.isBurned(a)),
+        optionsFor: (slot) => composer.optionsFor(slot),
+        heldIds: composer.heldIds,
+        payloadKit: client.config?.payloadKit,
+        aboutValue: (v) => arr(composer.entries).some((e) => e && e.value === v && intel[e.factId]?.subject === person)
+    });
+
+    // Fill one combination into the real composer. False when its sender can't write to this person.
+    const apply = (parts) => {
+        const s = parts.sender || {};
+        if (s.account && client.account?.id !== s.account) {
+            const r = client.switchAccount(s.account);
+            composer = client.composer;
+            if (!r || !composer || !client.composeOpen) return false;
+        }
+        const c = contactOn();
+        if (!c) return false;
+        if (composer.contactId !== c.id) composer.selectContact(c.id);
+        if (!composer.useJudgedForm()) return false;
+        const fromId = s.from || composer.templateSet('from')[0];
+        if (fromId) composer.chooseTemplate('from', fromId);
+        for (const st of ['greeting', 'pretext', 'ask']) if (parts[st]?.template) composer.chooseTemplate(st, parts[st].template);
+        // Blanks after every wording, since choosing a wording drops the blanks of the one it replaced
+        for (const st of STEPS) for (const [id, v] of Object.entries(parts[st]?.slots || {})) composer.setSlot(id, v);
+        if (parts.pretext?.subject) composer.setSubject(parts.pretext.subject);
+        composer.setAttachment(parts.ask?.attachment || null);
+        return true;
+    };
+    const keysOf = (parts) => Object.fromEntries(STEPS.map((s) => [s, parts[s]?.key]).filter(([, k]) => typeof k === 'string'));
+
+    // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
+    const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');
+    if (needsMore) {
+        const line7 = `An email to ${name} needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
+        plan = createMailPlan(options, { maxTries: 1 });
+        const step = plan.next();
+        const paid = marks._s7 === true;
+        if (step.kind !== 'try') { end('needs-more', line7); return; }
+        if (!paid && wallet.left() < cost) { end('tokens', `Out of tokens. Nothing sent.`); return; }
+        if (!apply(step.parts)) { end('needs-more', line7); return; }
+        if (!paid) {
+            writeMarks(settings, person, { ...readMarks(settings, person), _s7: true });
+            wallet.charge(cost);
+            state.spent += cost;
+            state.drafts += 1;
+        }
+        if (target.serverJudge === true) show(`Filled in a draft to ${name}. Mythos can't test it: the server judges it.`);
+        else {
+            const r = client.judgeDraft(composer.buildMessage());
+            const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
+            show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
+        }
+        await wait(PEOPLE_PACE.tryMs);
+        end('needs-more', line7);
+        return;
+    }
+
+    const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
+        .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
+    plan = createMailPlan(options, { known, maxTries: PEOPLE_COSTS.maxDrafts });
+    const bad = { sender: new Set(), greeting: new Set(), pretext: new Set() };
+    const announced = new Set();
+    const isBad = { sender: (v) => v.sender === 'bad', greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
+    const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
+    const stopLine = (why, settled) => {
+        if (why === 'cap') {
+            const found = settled.map((s) => STEP_WORD[s]);
+            const next = STEP_WORD[STEPS[Math.min(settled.length, 3)]];
+            const mid = found.length ? `${upper(andList(found))} found; the ${next} still isn't right.` : `The ${next} still isn't right.`;
+            return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Cast again to carry on.`;
+        }
+        if (why === 'unopened') return `${name} wouldn't open anything you can send from what you hold. Nothing sent.`;
+        return `Nothing you hold makes this convincing to ${name}. Nothing sent.`;
+    };
+    const stoppedLine = () => {
+        const kept = plan.settled().length ? 'The draft is kept.' : 'Your own draft is back.';
+        return `Stopped after ${state.drafts === 1 ? '1 try' : `${state.drafts} tries`}. Nothing sent. ${kept}`;
+    };
+    show(`Writing to ${name}.`);
+    let prev = null;
+
+    for (;;) {
+        if (over()) { end(stopped ? 'stopped' : 'closed', stoppedLine()); return; }
+        const step = plan.next();
+        if (step.kind === 'stop') {
+            const fresh = !plan.tries && known.length && step.why !== 'cap';
+            end(step.why, fresh ? `Nothing new to try on ${name}. ${stopLine(step.why, step.settled)}` : stopLine(step.why, step.settled));
+            return;
+        }
+        if (step.kind === 'send') { await sendIt(step.parts); return; }
+        if (wallet.left() < cost) {
+            end('tokens', plan.settled().length ? 'Out of tokens. The draft is kept.' : 'Out of tokens. Your own draft is back.');
+            return;
+        }
+        if (!apply(step.parts)) {
+            plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
+            continue;
+        }
+        if (over()) continue;
+        const result = client.judgeDraft(composer.buildMessage());
+        const v = verdictOf(result);
+        if (!v) { end('failed', 'The mail program could not judge this draft. Nothing sent.'); return; }
+        // Marked first, then charged: a reload between the two never charges this try twice
+        const m = readMarks(settings, person);
+        m[step.key] = { keys: keysOf(step.parts), verdict: v };
+        writeMarks(settings, person, m);
+        wallet.charge(cost);
+        state.spent += cost;
+        state.drafts += 1;
+        plan.record(step.parts, v);
+        show(tryLine(step.parts, result, v));
+        prev = step.parts;
+        await wait(PEOPLE_PACE.tryMs);
+    }
+
+    function tryLine(parts, result, v) {
+        for (const s of Object.keys(bad)) {
+            if (parts[s] && isBad[s](v)) bad[s].add(parts[s].key);
+            const n = options[s].length;
+            if (n > 1 && bad[s].size >= n && !announced.has(s)) {
+                announced.add(s);
+                return `${numberWord(n)} ${STEP_PLURAL[s]} tried: none ${noneIs[s]}.`;
+            }
+        }
+        const focus = STEPS.find((s) => !prev || prev[s]?.key !== parts[s]?.key) || 'ask';
+        const fails = arr(result.factors).filter((f) => f && f.mode === 'required' && !f.pass);
+        const quote = (f) => (f && isObj(target.factorStrings?.[f.id]) && typeof f.reply === 'string' && f.reply ? ` "${f.reply}"` : '');
+        let own = fails.find((f) => OWNER[f.id] === focus) || null;
+        if (!own && focus === 'sender' && !v.opened && v.sender !== 'weak') own = fails.find((f) => OWNER[f.id] === 'sender') || { id: 'senderTrust' };
+        if (!own && focus === 'pretext' && !v.opened) own = { id: '_open' };
+        let text;
+        if (own && own.id === '_open') text = `${labelOf(focus, parts[focus])}: that subject wouldn't get ${name} to open it.`;
+        else if (own) text = `${labelOf(focus, parts[focus])}: ${L.fail(own)}.${quote(own)}`;
+        else {
+            text = `${labelOf(focus, parts[focus])}: ${L.pass(focus, v)}.`;
+            if (v.landed) text += ` That would convince ${name}.`;
+            else {
+                const other = fails[0] || (!v.opened ? null : undefined);
+                if (other !== undefined) text += ` Not yet: ${L.fail(other)}.${quote(other)}`;
+            }
+        }
+        return text;
+    }
+
+    async function sendIt(parts) {
+        if (!apply(parts)) { end('unconvincing', stopLine('unconvincing', [])); return; }
+        const message = composer.buildMessage();
+        const result = client.judgeDraft(message);
+        const gate = composer.evaluateGate();
+        const ok = typeof client.canSend === 'function' ? client.canSend(message) : { ok: true };
+        if (!gate.ok || !result || result.landed !== true) { end('changed', `Something changed: the draft no longer convinces ${name}. Nothing sent.`); return; }
+        if (!ok.ok) { end('refused', `${ok.why || 'No mail can be sent from here.'} Nothing sent.`); return; }
+        const m = readMarks(settings, person);
+        if (m._sent === true || sentCount() !== sentAtStart) { end('already-sent', `A message to ${name} has already gone. Nothing more sent.`); return; }
+        // Marked before the send: a reload straight after can never send it again
+        writeMarks(settings, person, { ...m, _sent: true });
+        let info = null;
+        const hook = client.params.onSend;
+        client.params.onSend = (...a) => { info = a[3] || null; if (typeof hook === 'function') return hook(...a); return undefined; };
+        try { composer.send(); } finally { client.params.onSend = hook; }
+        if (!info || info.lockedOut || sentCount() === sentAtStart) {
+            if (sentCount() === sentAtStart) writeMarks(settings, person, { ...readMarks(settings, person), _sent: false });
+            end('not-sent', `Not sent: ${gate.line || 'the mail program refused it.'}`.replace(/\.?$/, '.'));
+            return;
+        }
+        sent = true;
+        state.sent = true;
+        const waits = !!target.character || client.checklistTiming?.() === 'withReply';
+        if (waits && typeof info.record?.id === 'string') {
+            show(`Sent. ${name}'s reply will tell you.`);
+            await client._whenReplyDelivered(info.record.id);
+        }
+        if (target.character) {
+            const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
+            const g = globalsNow();
+            const keys = Object.keys(want);
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${name}'s reply is in the inbox.`); return; }
+        }
+        end('sent', learning(parts, result));
+    }
+
+    function learning(parts, r) {
+        const passed = (id) => arr(r.factors).some((f) => f && f.id === id && f.pass && f.mode === 'required');
+        const bits = [];
+        if (r.open?.via === 'sender') bits.push(`came from someone ${name} knows`);
+        else if (r.open?.via === 'subject') bits.push(`had a subject ${name} would open`);
+        if (passed('addressedTo')) bits.push(`used ${name}'s name`);
+        const named = arr(parts.pretext?.aboutLabels);
+        if (named.length) bits.push(`named ${andList(named)}`);
+        else if (passed('pretextRelevant')) bits.push(`gave ${name} a reason that fits`);
+        if (parts.ask?.attachment && passed('attachmentPlausible')) bits.push('carried a file that fits the story');
+        const about = STEPS.some((s) => parts[s]?.about);
+        const why = bits.length ? `It worked because it ${andList(bits)}.` : `It worked: the draft fitted ${name}.`;
+        return `Sent. ${why}${about ? ` The details came from what you found out about ${P.them}.` : ''}`;
+    }
 }
