@@ -73,7 +73,11 @@ module BreakEscape
   # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
   class LodgeFavourRowsTest < ActiveSupport::TestCase
     ROW_GUESTS = {
-      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'A useful tool']
+      'menon' => ['Ravi Menon', 'With the piece, pose for his photo: terrace rail', 'A useful tool'],
+      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards'],
+      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'A useful tool'],
+      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'A useful tool'],
+      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: vestry door', 'A useful tool']
     }.freeze
 
     def data
