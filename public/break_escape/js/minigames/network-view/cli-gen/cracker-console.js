@@ -137,17 +137,26 @@ const own = (obj, k) => (isObj(obj) && Object.hasOwn(obj, k) ? obj[k] : undefine
 
 const hashRows = (rows) => (Array.isArray(rows) ? rows : []).filter(r => isObj(r) && isStr(r.id) && r.kind === 'hash');
 
+const FINISHED = Object.freeze(['cracked', 'nomatch', 'needMoreFacts', 'infeasible']);
+
+/** When a run finished (epoch ms), set once. Starting the hash again clears it. */
+const withEnded = (ended, hashId, ms) => (Number.isFinite(own(ended, hashId)) ? ended : { ...ended, [hashId]: ms });
+
+/** Returns { runs, ended }: a hash that finished elsewhere finished at the old run's deadline. */
 function syncRuns(state, rows, crackFacts, intelFacts, nowMs) {
+    let ended = state.ended;
     // fromEntries, so an id such as __proto__ becomes an own key
-    return Object.fromEntries(rows.map((row) => {
+    const runs = Object.fromEntries(rows.map((row) => {
         const old = own(state.runs, row.id);
         // A wait whose time is over, on a row that no longer says running, was settled elsewhere
         const stale = old && !CM.isBusy(old) && CM.statusOf(old) === 'running' && Number.isFinite(old.deadline)
             && old.deadline <= nowMs && isStr(row.status) && row.status !== 'running';
+        if (stale && FINISHED.includes(row.status)) ended = withEnded(ended, row.id, old.deadline);
         const base = stale ? { ...old, intelFacts, answer: null, refusal: null, deadline: null, autoPosted: false }
             : old ? { ...old, intelFacts } : CM.initialState({ row, crackFacts, intelFacts });
         return [row.id, CM.adoptRow(base, row, crackFacts, nowMs)];
     }));
+    return { runs, ended };
 }
 
 export function createState({ rows = [], crackFacts = [], intelFacts = {}, home = '/home/kali', tzOffsetMin = 0 } = {}, nowMs = 0) {
@@ -160,11 +169,12 @@ export function createState({ rows = [], crackFacts = [], intelFacts = {}, home 
         lists: {},
         runs: {},
         started: {},
+        ended: {},
         fg: null,
         restorable: null,
         finishedAway: [] // hashes that finished out of the foreground and have not been noted on screen
     };
-    s.runs = syncRuns(s, s.rows, s.crackFacts, s.intelFacts, nowMs);
+    Object.assign(s, syncRuns(s, s.rows, s.crackFacts, s.intelFacts, nowMs));
     return s;
 }
 
@@ -176,7 +186,7 @@ export function adopt(state, { rows, crackFacts, intelFacts } = {}, nowMs = 0) {
         crackFacts: Array.isArray(crackFacts) ? crackFacts.filter(isStr) : state.crackFacts,
         intelFacts: isObj(intelFacts) ? intelFacts : state.intelFacts
     };
-    next.runs = syncRuns(next, next.rows, next.crackFacts, next.intelFacts, nowMs);
+    Object.assign(next, syncRuns(next, next.rows, next.crackFacts, next.intelFacts, nowMs));
     if (next.fg && !own(next.runs, next.fg.hashId)) next.fg = null;
     if (next.restorable && !own(next.runs, next.restorable)) next.restorable = null;
     return next;
@@ -482,11 +492,15 @@ export function statusLines(state, nowMs) {
     return [span(fill(TEXT.STATUS, { g: '0', time, pct, eta: clockText(state, nowMs + left * 1000) }))];
 }
 
-function doneLines(state, hashId, nowMs, cracked, user) {
-    const time = elapsedText(sinceStart(state, hashId, nowMs));
+/** John's closing lines. The DONE line is left out when the finish time is not known. */
+function doneLines(state, hashId, cracked, user) {
+    const end = own(state.ended, hashId);
     const lines = [];
     if (cracked) lines.push(span(fill(TEXT.CRACKED_LINE, { mask: MASK.padEnd(16), user })));
-    lines.push(span(fill(TEXT.DONE, { g: cracked ? '1' : '0', time, date: dateText(state, nowMs) })));
+    if (Number.isFinite(end)) {
+        const time = elapsedText(sinceStart(state, hashId, end));
+        lines.push(span(fill(TEXT.DONE, { g: cracked ? '1' : '0', time, date: dateText(state, end) })));
+    }
     if (cracked) lines.push(span(TEXT.USE_SHOW));
     lines.push(span(TEXT.COMPLETED));
     return lines;
@@ -543,13 +557,16 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     const user = usernameOf(file.row);
     const st = CM.statusOf(run);
     if (st === 'cracked') return result(state, [...head, span(TEXT.NONE_LEFT), note(TEXT.N_IN_KEYRING)]);
-    let started = state.started;
-    if (!(resume && Number.isFinite(own(started, hashId)))) started = { ...started, [hashId]: nowMs };
-    let next = { ...state, started, fg: { hashId, user }, restorable: state.restorable === hashId ? null : state.restorable };
+    const restorable = state.restorable === hashId ? null : state.restorable;
     if (st === 'infeasible') {
-        // nothing runs, so a run another console holds stays in front
-        return result({ ...next, fg: state.fg }, [...head, ...press, ...doneLines(next, hashId, nowMs, false, user), ...outcomeNotes(run)]);
+        // nothing runs: a run another console holds stays in front, and the old finish time stands
+        return result({ ...state, restorable }, [...head, ...press, ...doneLines(state, hashId, false, user), ...outcomeNotes(run)]);
     }
+    // a run that is picked up keeps the time it started
+    let started = state.started;
+    if (!((resume || st === 'running') && Number.isFinite(own(started, hashId)))) started = { ...started, [hashId]: nowMs };
+    const { [hashId]: gone, ...ended } = state.ended;
+    let next = { ...state, started, ended, fg: { hashId, user }, restorable };
     if (CM.isBusy(run)) return { state: next, lines: [...head, ...press, note(TEXT.N_BUSY)], post: null, wait: CM.secondsLeft(run, nowMs) };
     if (st === 'running') {
         const left = CM.secondsLeft(run, nowMs);
@@ -579,7 +596,7 @@ function john(state, args, nowMs) {
         if (over && ['cracked', 'nomatch', 'needMoreFacts', 'infeasible'].includes(CM.statusOf(over))) {
             const file = hashFiles(state).find(h => h.row.id === id);
             return result({ ...state, restorable: null },
-                [...doneLines(state, id, nowMs, CM.statusOf(over) === 'cracked', usernameOf(file.row)), ...outcomeNotes(over)]);
+                [...doneLines(state, id, CM.statusOf(over) === 'cracked', usernameOf(file.row)), ...outcomeNotes(over)]);
         }
         const f = id && hashFiles(state).find(h => h.row.id === id);
         if (!f) return result(state, [bad(fill(TEXT.RESTORE_MISSING, { home: state.home })), note(TEXT.N_NO_RESTORE)]);
@@ -667,6 +684,9 @@ export function answer(state, hashId, seq, body, nowMs = 0) {
         if (!fg) return { state: next, lines: [], wait: left, done: false };
         return { state: next, lines: left > 0 ? [note(fill(TEXT.N_WAIT, { s: String(left) }))] : [], wait: left, done: false };
     }
+    // finished: at the end of a wait that is over, else now (run still holds the deadline the answer clears)
+    const endMs = Number.isFinite(run.deadline) && run.deadline <= nowMs ? run.deadline : nowMs;
+    next = { ...next, ended: withEnded(next.ended, hashId, endMs) };
     // away from the prompt: one note, and --restore can still show the run
     if (!fg) {
         const away = { ...next, finishedAway: [...state.finishedAway.filter(id => id !== hashId), hashId] };
@@ -674,7 +694,7 @@ export function answer(state, hashId, seq, body, nowMs = 0) {
     }
     if (state.restorable === hashId) next = { ...next, restorable: null };
     const user = state.fg.user;
-    const lines = [...doneLines(state, hashId, nowMs, st === 'cracked', user), ...outcomeNotes(took)];
+    const lines = [...doneLines(next, hashId, st === 'cracked', user), ...outcomeNotes(took)];
     return { state: { ...next, fg: null }, lines, wait: null, done: true };
 }
 

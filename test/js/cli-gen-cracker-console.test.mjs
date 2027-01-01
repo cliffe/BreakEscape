@@ -230,7 +230,7 @@ test('salted: the server\'s wait drives the status line, one automatic post, the
     assert.deepEqual(ap.post, { hashId: 'h2', seq: 2, body: { hash_id: 'h2', facts: [] } });
     assert.equal(C.autoPost(ap.state, 'h2', T0 + 21000), null, 'only once');
     r = C.answer(ap.state, 'h2', 2, { ...ANSWERS.cracked, why: 'common' }, T0 + 21000);
-    assert.equal(text(r.lines).split('\n')[1], '1g 0:00:00:21 DONE (2027-01-02 10:19)');
+    assert.equal(text(r.lines).split('\n')[1], '1g 0:00:00:20 DONE (2027-01-02 10:19)', 'the wait\'s end, not the reply');
     assert.deepEqual(notes(r.lines), [CM.CRACKED_WHY.common, C.TEXT.N_KEYRING]);
     assert.ok(!JSON.stringify(r.state).includes(PLANTED));
     // the time zone is passed in, never read
@@ -354,4 +354,63 @@ test('a redirect needs no space before the >', () => {
     const r = run(mk(), 'head -n 2 intel.txt>s.txt');
     assert.deepEqual(r.lines, run(mk(), 'head -n 2 intel.txt > s.txt').lines);
     assert.equal(text(run(r.state, 'cat s.txt').lines), 'Biscuit\n1998');
+});
+
+// The DONE line says when the crack finished, not when it was looked at
+const doneLine = (lines) => text(lines).split('\n').find(l => l.includes(' DONE ('));
+const LATE = T0 + 630000; // ten minutes after a 30s wait ends
+const waiting = (s = mk()) => {
+    const st = run(s, 'john dchen.hash');
+    return C.answer(st.state, 'h2', st.post.seq, { success: true, status: 'running', readyInSeconds: 30 }, T0).state;
+};
+
+test('DONE: looked at ten minutes after the wait ended', () => {
+    const away = C.abort(waiting(), T0 + 5000).state;
+    const ap = C.autoPost(away, 'h2', LATE);
+    const got = C.answer(ap.state, 'h2', ap.post.seq, ANSWERS.cracked, LATE);
+    assert.equal(doneLine(run(got.state, 'john --restore', LATE + 60000).lines), '1g 0:00:00:30 DONE (2027-01-02 10:19)');
+    // still at the prompt when the late answer comes
+    const front = C.autoPost(waiting(), 'h2', LATE);
+    assert.equal(doneLine(C.answer(front.state, 'h2', front.post.seq, ANSWERS.nomatch, LATE).lines), '0g 0:00:00:30 DONE (2027-01-02 10:19)');
+    // john typed again after a lost reply picks the same run up: its start stays
+    const lost = C.answer(front.state, 'h2', front.post.seq, null, LATE).state;
+    const again = run(lost, 'john dchen.hash', LATE + 1000);
+    assert.equal(doneLine(C.answer(again.state, 'h2', again.post.seq, ANSWERS.cracked, LATE + 1000).lines), '1g 0:00:00:30 DONE (2027-01-02 10:19)');
+});
+
+test('DONE: answered at once with no wait, and the time stays when shown later', () => {
+    const st = run(mk(), 'john rmorgan.hash');
+    const away = C.abort(st.state, T0 + 1000).state;
+    const got = C.answer(away, 'h1', 1, ANSWERS.nomatch, T0 + 2000);
+    assert.equal(got.state.ended.h1, T0 + 2000);
+    const shown = run({ ...got.state, restorable: 'h1' }, 'john --restore', LATE);
+    assert.equal(doneLine(shown.lines), '0g 0:00:00:02 DONE (2027-01-02 10:19)');
+});
+
+test('DONE: finished elsewhere takes the old run\'s deadline', () => {
+    const away = C.abort(waiting(), T0 + 5000).state;
+    const s = C.adopt(away, { rows: [FAST, { ...SALTED, status: 'cracked' }] }, LATE);
+    assert.equal(doneLine(run(s, 'john --restore', LATE + 60000).lines), '1g 0:00:00:30 DONE (2027-01-02 10:19)');
+});
+
+test('DONE: a hash done before the console opened has no DONE line, and keeps the others', () => {
+    const s = mk({ rows: [{ ...FAST, status: 'cracked' }, { ...SALTED, status: 'infeasible' }] });
+    const inf = run(s, 'john dchen.hash', LATE);
+    assert.equal(doneLine(inf.lines), undefined);
+    assert.ok(text(inf.lines).includes(`${C.TEXT.BUILTIN}\n${C.TEXT.COMPLETED}\n${CM.STATUS_TEXT.infeasible}`));
+    const shown = run({ ...s, restorable: 'h1' }, 'john --restore', LATE);
+    assert.deepEqual(text(shown.lines).split('\n'), ['********         (rmorgan)', C.TEXT.USE_SHOW, C.TEXT.COMPLETED,
+        CM.STATUS_TEXT.cracked, C.TEXT.N_KEYRING]);
+    // one this page saw finish keeps its time when started again
+    const st = run(mk(), 'john rmorgan.hash');
+    const done = C.answer(st.state, 'h1', 1, ANSWERS.infeasible, T0 + 2000).state;
+    assert.equal(doneLine(run(done, 'john rmorgan.hash', LATE).lines), '0g 0:00:00:02 DONE (2027-01-02 10:19)');
+});
+
+test('DONE: starting a hash again clears the old finish time', () => {
+    const st = run(mk(), 'john rmorgan.hash');
+    const first = C.answer(st.state, 'h1', 1, ANSWERS.nomatch, T0 + 2000).state;
+    const next = run(first, 'john rmorgan.hash', LATE);
+    assert.equal(next.state.ended.h1, undefined);
+    assert.equal(doneLine(C.answer(next.state, 'h1', next.post.seq, ANSWERS.cracked, LATE + 4000).lines), '1g 0:00:00:04 DONE (2027-01-02 10:29)');
 });
