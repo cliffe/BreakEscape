@@ -2829,7 +2829,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 0-5-0-3. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 1-0-9-5. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -4352,6 +4352,8 @@
             "codeFoundIn": [
               "lodge_desk_signin_card"
             ],
+            "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+            "showPostit": true,
             "services": [
               {
                 "name": "this_machine",
@@ -4391,7 +4393,7 @@
                 "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it."
               }
             ],
-            "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer beside the PC. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
+            "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer, at the other end of the counter so one tap can't mean both. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
             "contents": [
               {
                 "type": "text_file",
@@ -4399,7 +4401,7 @@
                 "name": "Close the mail",
                 "takeable": false,
                 "readable": true,
-                "text": "You close the mail window.",
+                "text": "The office mail is closed now. The next person at the desk won't see it.",
                 "onRead": {
                   "setVariable": {
                     "lodge_fav_mail_open": false
@@ -4475,7 +4477,7 @@
                 "name": "Desk notes",
                 "takeable": false,
                 "readable": true,
-                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong."
+                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too."
               }
             ]
           },
@@ -4487,7 +4489,7 @@
             "takeable": false,
             "locked": false,
             "position": {
-              "x": 3.875,
+              "x": 5.6,
               "y": 3.0
             },
             "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
@@ -5979,8 +5981,8 @@
             "network": "office_lan",
             "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "A spare network port. Something small with a lead would fit.",
-            "observations": "A spare network port in the skirting, behind the signing table."
+            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
           },
           {
             "type": "pc",
@@ -7045,7 +7047,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "chocolate3"
+              "password": "dolphin3"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9067,7 +9069,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "chocolate3",
+            "requires": "dolphin3",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -13127,7 +13129,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "lanternrose"
+              "password": "velvetview"
             },
             "captureProof": [
               {
@@ -13626,7 +13628,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "lanternrose",
+            "requires": "velvetview",
             "contents": [
               {
                 "type": "notes",
@@ -13753,7 +13755,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: lanternrose"
+                "text": "PC: velvetview"
               },
               {
                 "type": "notes",
@@ -13828,7 +13830,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: lanternrose"
+            "text": "S. Doyle. PC: velvetview"
           },
           {
             "type": "ops_log_terminal",
@@ -28243,7 +28245,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "chocolate3",
+        "password": "dolphin3",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28262,7 +28264,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28281,7 +28283,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28370,7 +28372,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "chocolate3",
+        "password": "dolphin3",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28389,7 +28391,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28408,7 +28410,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28498,7 +28500,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "chocolate3",
+        "password": "dolphin3",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28517,7 +28519,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28536,7 +28538,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "lanternrose",
+        "password": "velvetview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -43011,6 +43013,8 @@
                   "elevation": 20
                 },
                 "takeable": false,
+                "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+                "showPostit": true,
                 "loginPicker": "accounts",
                 "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
                 "observationVariants": [
@@ -43066,7 +43070,7 @@
                   }
                 ],
                 "position": {
-                  "x": 3.875,
+                  "x": 5.6,
                   "y": 3.0
                 },
                 "takeable": false,
@@ -44436,9 +44440,9 @@
                 "takeable": false,
                 "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here.",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "A spare network port. Something small with a lead would fit.",
+                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here.",
                 "jackPlanted": false
               },
               {
@@ -51373,7 +51377,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: lanternrose",
+                    "text": "PC: velvetview",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51448,7 +51452,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: lanternrose",
+                "text": "S. Doyle. PC: velvetview",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -53704,7 +53708,7 @@
             {
               "id": "lodge_desk_lock_screen",
               "name": "Close the mail",
-              "text": "You close the mail window.",
+              "text": "The office mail is closed now. The next person at the desk won't see it.",
               "type": "text_file",
               "onRead": {
                 "setVariable": {
@@ -53779,7 +53783,7 @@
             {
               "id": "lodge_desk_pc_notes",
               "name": "Desk notes",
-              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.",
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too.",
               "type": "text_file",
               "readable": true,
               "takeable": false
