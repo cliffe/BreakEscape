@@ -352,7 +352,7 @@
         { "type": "usb", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
-          "observations": "Plug it into a network socket and it lets your laptop in." },
+          "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
         { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
@@ -3646,7 +3646,7 @@
           "contents": [
             {
               "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
-              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service left on (port 9090) so we can change the nightly job from the van. The job runs as the controller's admin.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 9090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
               "observations": "A job sheet the alarm engineer saved on the bar PC."
             }
           ]
@@ -3694,7 +3694,7 @@
           "name": "Sherry glass",
           "takeable": false,
           "position": {
-            "x": 3.8,
+            "x": 3.5,
             "y": 3.3125
           },
           "observations": "A sherry glass, left on the bar.",
@@ -8921,15 +8921,15 @@ CREDITS
     },
     {
       "id": "lodge_maint_job",
-      "prompt": "The engineer changes the controller's nightly job from the van, using an ordinary maintenance login. What does that tell you?",
+      "prompt": "The sheet gives you an ordinary login and a service that runs a nightly job. Where would you look for a way to admin?",
       "evidence": [ { "kind": "held", "id": "lodge_saltgate_visit_sheet" } ],
       "options": [
-        { "id": "van", "label": "Only the engineer's van can reach the controller.", "reply": "The sheet says they reached it from the bar PC. Nothing ties it to the van." },
-        { "id": "editable", "label": "Any ordinary user can change a job that runs with full control.", "reply": "Yes. If a plain login can edit the job, whoever signs in can make that job do anything the admin can." },
-        { "id": "broken", "label": "The nightly job has stopped working.", "reply": "Nothing on the sheet says it failed. Look at who is allowed to change it." }
+        { "id": "firmware", "label": "The old firmware: it means the ordinary login on the sheet already counts as admin.", "reply": "The sheet says the firmware is old, and still calls that login an ordinary user, not admin." },
+        { "id": "editable", "label": "The job itself: it may run as admin and still let an ordinary login change it.", "reply": "Yes. A job that runs as admin does whatever it says, so whoever can edit it has admin." },
+        { "id": "port", "label": "The open port: 9090 answers on the office network, so whoever reaches it is admin.", "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all." }
       ],
       "answer": "editable",
-      "lookAgain": "Read the sheet's lines about the login and the jobs service: what kind of login does the engineer use, and what does the job they change run as?",
+      "lookAgain": "What kind of login does the sheet give, and what might the jobs service let that login do? Testing the controller's findings tells you more.",
       "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "editable_admin_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
@@ -8995,7 +8995,7 @@ CREDITS
       "group": "hacking",
       "picture": "m09_door_controller1",
       "sentence": "Edits a job that runs as admin, where any signed-in user is allowed to change it.",
-      "summary": "A job that runs as admin must only be editable by admins. Lock it down, and remove logins left by contractors.",
+      "summary": "Changes a job that runs as admin, so it hands you admin. Works where any signed-in user can edit the job.",
       "worksOn": { "class": "misconfig", "families": ["maint_job"] }
     },
     "urgency": {
