@@ -252,7 +252,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 === menon_after ===
 ~ menon_after_said = true
 Ravi Menon: Fine, apart from a list of passwords to change when I get home.
-Ravi Menon: The forum one opens half my other accounts. Bit daft, now I think about it.
+Ravi Menon: The forum one. And anywhere else I've used it, which could be a few places.
 -> hub.topics
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:

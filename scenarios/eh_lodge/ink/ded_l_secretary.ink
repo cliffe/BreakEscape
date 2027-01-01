@@ -191,8 +191,8 @@ Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door
 // After the badge copy: what she noticed, nothing more. No influence, no grant, no global. Voiced: needs TTS.
 === siobhan_noticed ===
 ~ siobhan_noticed_said = true
-Siobhan Doyle: Getting there. I was reading on my break that door cards like mine can be copied in a second, just by holding something close to them.
-Siobhan Doyle: So mine's going in a shielded sleeve, and I'm done handing it across the desk for anyone's reader.
+Siobhan Doyle: Getting there. I read on my break that cards like mine can be copied in a second, just by holding something close.
+Siobhan Doyle: So mine's going in a shielded sleeve, and it stays on me.
 -> hub.topics
 
 === siobhan_reuse ===

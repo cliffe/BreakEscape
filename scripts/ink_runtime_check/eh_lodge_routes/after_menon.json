@@ -9,7 +9,7 @@
  {"said":["[choice] Good night so far?"],"notSaid":["[choice] How's the lecture going"]},
  {"note":"(c) asked: what he noticed, then the small talk comes back"},
  {"talk":"menon","knot":"hub","picks":["Good night so far"]},
- {"said":["list of passwords to change","opens half my other accounts","[choice] How's the lecture going"]},
+ {"said":["list of passwords to change","anywhere else I've used it","[choice] How's the lecture going"]},
  {"note":"(d) asked once: gone, after a reload too"},
  {"talk":"menon","knot":"start","reload":true,"picks":[]},
  {"said":["[choice] How's the lecture going"],"notSaid":["[choice] Good night so far?"]},

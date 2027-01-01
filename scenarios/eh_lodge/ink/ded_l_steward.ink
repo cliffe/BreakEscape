@@ -708,9 +708,9 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
 // Once Mei Lin has said she'll make her page private (her rapport): Gwen mentions it, once. Same words in every deal.
-{ lodge_hargreaves_going_private and not gwen_private_said:
+{ lodge_hargreaves_going_private and not gwen_private_said and not (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten):
     ~ gwen_private_said = true
-    Gwen Pryce: She was asking me earlier how you make a web page private. I told her Ravi's the one for that.
+    Gwen Pryce: Mei Lin asked me how you make a web page private. I told her Ravi's the one for that.
 }
 -> gwen_lp_more
 

@@ -9,7 +9,7 @@
  {"said":["[choice] Settling in all right tonight?"],"notSaid":["[choice] What are you studying?"]},
  {"note":"(c) asked: what she noticed, then the small talk comes back"},
  {"talk":"hargreaves","knot":"hub","picks":["Settling in all right"]},
- {"said":["log in with my portal password first","changed that password straight after","[choice] What are you studying?"]},
+ {"said":["log in with my portal password first","changing that password the minute I get home","[choice] What are you studying?"]},
  {"note":"(d) asked once: gone, after a reload too"},
  {"talk":"hargreaves","knot":"start","reload":true,"picks":[]},
  {"said":["[choice] What are you studying?"],"notSaid":["[choice] Settling in all right tonight?"]},

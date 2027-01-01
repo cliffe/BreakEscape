@@ -240,7 +240,7 @@ Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it
 === hargreaves_noticed ===
 ~ hargreaves_noticed_said = true
 Mei Lin Hargreaves: Mostly! My phone hopped onto the lodge Wi-Fi and made me log in with my portal password first. It felt a bit off.
-Mei Lin Hargreaves: So I changed that password straight after. Takes a minute, and then it doesn't matter where the old one went.
+Mei Lin Hargreaves: I'm changing that password the minute I get home. If it went somewhere odd, that's the end of it.
 -> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.

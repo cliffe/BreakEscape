@@ -11,5 +11,17 @@
  {"said":["Another bookplate","make a web page private"]},
  {"note":"(d) said once: gone"},
  {"talk":"steward","knot":"gwen_lp_ask_hargreaves","picks":[]},
- {"said":["That's the lot of Mei Lin's"],"notSaid":["make a web page private"]}
+ {"said":["That's the lot of Mei Lin's"],"notSaid":["make a web page private"]},
+ {"note":"(e) Mei Lin beaten: no Gwen line, even if not said yet"},
+ {"set":{"pq_ded_l_hargreaves_beaten":true}},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","reload":"wipe","picks":[]},
+ {"said":["A bookplate with Mei Lin's name on"],"notSaid":["make a web page private"]},
+ {"note":"(f) Mei Lin wronged: no Gwen line"},
+ {"set":{"pq_ded_l_hargreaves_beaten":false,"pq_ded_l_hargreaves_wronged":true}},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","reload":"wipe","picks":[]},
+ {"said":["A bookplate with Mei Lin's name on"],"notSaid":["make a web page private"]},
+ {"note":"(g) control: neither, and the same fresh talk has the line"},
+ {"set":{"pq_ded_l_hargreaves_wronged":false}},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","reload":"wipe","picks":[]},
+ {"said":["make a web page private"]}
 ]}
