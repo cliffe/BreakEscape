@@ -198,7 +198,7 @@ export const MYTHOS_LINES = Object.freeze({
     onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
     askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free, and so are posts it has already read. You have {left}.',
     // Someone with a feed and no mail contact
-    askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free. You have {left}.",
+    askFeed: "Have {name} read {persons} feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
@@ -317,6 +317,9 @@ export function usesLine({ name, start, uses }) {
     return fillLine(key, { name, start: tokensText(start) });
 }
 
+/** A name's possessive: one ending in s takes only the apostrophe. */
+export const possessive = (nm) => `${nm}${/s$/i.test(nm) ? "'" : "'s"}`;
+
 /** The most a run on a person can cost. `mail`: the player has a mail contact for them. */
 export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
     + (mail ? PEOPLE_COSTS.maxDrafts * PEOPLE_COSTS.draft + PEOPLE_COSTS.send : 0);
@@ -327,7 +330,7 @@ export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
  */
 export function personQuestion({ name, person, left, mail }) {
     const vars = {
-        name, person: person || 'them', left: tokensText(left), most: tokensText(peopleMost(mail)),
+        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail)),
         post: tokensText(PEOPLE_COSTS.post), posts: PEOPLE_COSTS.maxPosts,
         draft: tokensText(PEOPLE_COSTS.draft), drafts: PEOPLE_COSTS.maxDrafts
     };

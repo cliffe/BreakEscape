@@ -321,6 +321,10 @@ export class MailComposer {
         this._restoreDraft(opts.draft);
         this._selectDefaultContact();
         this._pruneStaleDraft();
+        // A fresh message with no stored draft takes up what was kept for its recipient
+        const fresh = !this._draftRestored && !isObject(opts.carryDraft) && !opts.forceTargetId
+            && !opts.presetContactId && !Number.isInteger(opts.inkChoice);
+        if (fresh) this._takeKept(this.contactId);
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
@@ -527,6 +531,43 @@ export class MailComposer {
             return;
         }
         this.selectContact(first.id, false);
+    }
+
+    /**
+     * The player picked someone else in "To". The draft for the person left behind is kept (in
+     * opts.keptDrafts, page memory only) and comes back when they are picked again; anyone new
+     * starts as selectContact leaves them.
+     */
+    changeContact(id) {
+        if (id === this.contactId) return;
+        this._keepForContact();
+        this.selectContact(id, false);
+        this._takeKept(id);
+        this._emitChange();
+        this.render();
+        this._startInk();
+    }
+
+    _keepForContact() {
+        const kept = this.opts.keptDrafts;
+        if (!kept || !this.contactId || this.opts.forceTargetId || this._inkActive()) return;
+        // Only what the player wrote here may replace a kept draft: not one a program filled in
+        if (!this.edited && (kept.has(this.contactId) || !(this._draftRestored || this.carriedFrom))) return;
+        kept.set(this.contactId, this.draft());
+    }
+
+    _takeKept(id) {
+        const draft = id && !this.opts.forceTargetId ? this.opts.keptDrafts?.get(id) : null;
+        if (!draft) return false;
+        this._restoreDraft(draft);
+        this._pruneStaleDraft();
+        // The account may have changed since: a part no longer offered takes its usual default
+        for (const part of PARTS) {
+            if (this.choice[part] || this._deliberate(part)) continue;
+            const set = this.templateSet(part);
+            if (set.length) this.choice[part] = this._defaultTemplate(set);
+        }
+        return true;
     }
 
     selectContact(id, rerender = true) {
@@ -1397,7 +1438,7 @@ export class MailComposer {
             if (c.id === this.contactId) opt.selected = true;
             select.appendChild(opt);
         }
-        select.addEventListener('change', () => this.selectContact(select.value));
+        select.addEventListener('change', () => this.changeContact(select.value));
         row.append(label, wholeChoice(select));
         this.root.appendChild(row);
         this._renderBackToResearch();
