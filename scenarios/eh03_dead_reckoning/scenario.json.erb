@@ -1457,7 +1457,7 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' }] +
                (in_locker ? [drawer_key] : [])),
-    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_ship_sea_boots_close', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_ship_sea_boots', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
     v_look.call("shelf_#{s}", "#{f}'s books by the bunk", 'lodge_book_stack1', *v_books_at.fetch(s), 'A pile of books on the floor beside the bunk.'),
     # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
     # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is in his key box.
