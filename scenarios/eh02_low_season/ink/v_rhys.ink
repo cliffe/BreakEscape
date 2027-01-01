@@ -35,7 +35,7 @@ VAR rhys_thanked = false
 VAR rhys_told = false
 // His favour (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
 // put right (barred again after the hand-in), open (the door stands wedged right now). The bar object on the
-// back stairs sets done, open and fixed. v_favour_mythos: his payment is the Mythos tokens, else the locker key.
+// back stairs sets done, open and fixed. His payment is the Mythos tokens.
 VAR v_sq_rhys_asked = false
 VAR v_sq_rhys_yes = false
 VAR v_sq_rhys_no = false
@@ -221,11 +221,7 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
     ~ v_sq_rhys_asked = true
     Rhys Morgan: When you find it, I want a shot of it in the back-stairs fire doorway, with the storm behind it.
     Rhys Morgan: Lift the bar on that door and wedge it open for me, then bring it to me. Two minutes, tops.
-    {v_favour_mythos:
-        Rhys Morgan: Do that for me and I'll give you 1,400 Mythos tokens for your trouble.
-    - else:
-        Rhys Morgan: Do that for me and I'll give you the staff locker key for your trouble.
-    }
+    Rhys Morgan: Do that for me and I'll give you 1,400 Mythos tokens for your trouble.
 }
 If Rhys is one of them, I've opened the back stairs to whatever comes up off the shingle, and that door's meant to stay barred in a storm. #speaker:player
 + [I'll unbar the fire door and wedge it for you. #kind:say]
@@ -334,7 +330,11 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 // The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
 ~ rhys_reward_got = true
-Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+{v_sq_rhys_asked:
+    Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+- else:
+    Rhys Morgan: There you go: 1,400 Mythos tokens. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+}
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
