@@ -135,8 +135,8 @@ test('no route: a device that names its machine says to get onto its network, on
 
 for (const [reason, want, tokens] of [
     ['no_route', "I can't find it on any network you've joined. If it's on your network map, start me from there."],
-    ['no_tokens', 'Not enough Mythos tokens for this: 900 left, 1200 needed. You can still attack it yourself.'],
-    ['no_tokens', 'Out of Mythos tokens: 0 left, 1200 needed. You can still attack it yourself.', 0]
+    ['no_tokens', 'Not enough Mythos tokens for this: 900 left, 1,200 needed. You can still attack it yourself.'],
+    ['no_tokens', 'Out of Mythos tokens: 0 left, 1,200 needed. You can still attack it yourself.', 0]
 ]) {
     test(`${reason}${tokens === 0 ? ', none left' : ''}: a failing signal, the line, and no view`, async () => {
         const t = setup({ reach: { ok: false, reason, ...(reason === 'no_tokens' ? { left: tokens ?? 900, need: 1200 } : {}) }, tokens });
@@ -507,4 +507,13 @@ test('a screen opening while the question is up: nothing opens', async () => {
     answer(true);
     await flush();
     assert.deepEqual(t.s.opened, []);
+});
+
+test('the network view\'s out-of-reach line names a network only when the map shows it, in the room\'s words', async () => {
+    const { MYTHOS_LINES, noReachLine } = await import(new URL('../../public/break_escape/js/minigames/network-view/mythos.js', import.meta.url).href);
+    const { MYTHOS_ROOM_LINES } = await import(new URL('../../public/break_escape/js/systems/mythos-cast.js', import.meta.url).href);
+    assert.equal(MYTHOS_LINES.noReach, MYTHOS_ROOM_LINES.noRoute);
+    assert.equal(MYTHOS_LINES.noReachNamed, MYTHOS_ROOM_LINES.noRouteNamed);
+    assert.equal(noReachLine('Server network'), "I can't reach it. No route to Server network from your links: get onto it first.");
+    for (const none of [null, undefined, '', '  ']) assert.equal(noReachLine(none), "I can't reach it. Get onto its network first.");
 });

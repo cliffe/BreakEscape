@@ -18,7 +18,7 @@ test('only topUps: true turns the words on', () => {
         assert.ok(!outLine(s, { left: 5, need: 1200 }).includes(MORE));
     }
     const s = assistantSettings({ topUps: true });
-    assert.equal(outLine(s, { left: 5, need: 1200 }), `Not enough Mythos tokens for this: 5 left, 1200 needed. You can still attack it yourself. ${MORE}`);
+    assert.equal(outLine(s, { left: 5, need: 1200 }), `Not enough Mythos tokens for this: 5 left, 1,200 needed. You can still attack it yourself. ${MORE}`);
     assert.ok(outLine(s, { left: 0, need: 1200 }).startsWith('Out of Mythos tokens'));
     assert.equal(withTopUps(s, ''), '', 'nothing said: nothing added');
 });

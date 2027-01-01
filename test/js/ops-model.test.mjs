@@ -254,7 +254,7 @@ test('use targets: an object, an array and a card|finding string parse alike, an
 });
 
 test('refusalLine: words from REFUSAL_TEXT; need_unmet adds the need label only when sent; no body is no_answer', () => {
-    const wrongClass = `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`;
+    const wrongClass = `This finding is real. ${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`;
     const needUnmet = M.REFUSAL_TEXT.need_unmet;
     assert.equal(M.refusalLine({ reason: 'wrong_class' }), wrongClass);
     assert.equal(M.refusalLine({ reason: 'need_unmet', need: { kind: 'item', label: 'A key' } }), `${needUnmet} Missing: A key. Get that first, then try again.`);
@@ -274,12 +274,12 @@ test('wrong_class names what the attack is for and what the scan found, else say
     const say = (view) => M.refusalLine({ reason: 'wrong_class' }, view, 'c|x');
     const next = 'Read the finding again, then pick another attack.';
     assert.equal(say(refusalView({ class: 'misconfig' }, [], SHARE)),
-        `This attack is for “Unsafe setting”. The vulnerability on Brackley ShareServe is another kind. ${next}`);
+        `This finding is real. This attack is for “Unsafe setting”. The vulnerability on Brackley ShareServe is another kind. ${next}`);
     assert.equal(say(refusalView({ class: 'misconfig' }, [], { ...SHARE, product: '' })),
-        `This attack is for “Unsafe setting”. The vulnerability on File share is another kind. ${next}`);
+        `This finding is real. This attack is for “Unsafe setting”. The vulnerability on File share is another kind. ${next}`);
     for (const view of [refusalView({}, [], SHARE), refusalView({ class: 'misconfig' }, [], null),
         refusalView({ class: 'misconfig' }, [], { ...SHARE, product: 'A'.repeat(80) }), null]) {
-        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_class} ${next}`);
+        assert.equal(say(view), `This finding is real. ${M.REFUSAL_TEXT.wrong_class} ${next}`);
     }
     assert.ok(M.REFUSAL_TEXT.wrong_class.length <= 110);
 });
@@ -289,9 +289,14 @@ test('wrong_family names the variant the attack is for and what the scan found, 
     const next = 'Pick an attack made for this variant.';
     const families = [{ id: 'a', name: 'Shared accounts' }];
     assert.equal(say(refusalView({ class: 'weak_auth' }, families, SHARE)),
-        `This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
+        `This finding is real. This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
     for (const view of [refusalView({}, [], SHARE), refusalView({}, families, null), null]) {
-        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_family} ${next}`);
+        assert.equal(say(view), `This finding is real. ${M.REFUSAL_TEXT.wrong_family} ${next}`);
     }
     assert.ok(M.REFUSAL_TEXT.wrong_family.length <= 110);
+});
+
+test('no_grant and fixed take no lead about the finding being real', () => {
+    assert.equal(M.refusalLine({ reason: 'no_grant' }), 'This finding gives nothing to use. Try another finding.');
+    assert.equal(M.refusalLine({ reason: 'fixed' }), 'That vulnerability has been fixed. Look for another way in.');
 });

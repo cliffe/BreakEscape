@@ -1,0 +1,14 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"barman quest: not right now, twice, then yes from the hub offer; the offer goes once accepted"},
+ {"talk":"barman","picks":["Not right now"]},
+ {"said":["[choice] About getting you back into the till"]},
+ {"talk":"barman","picks":["About getting you back into the till","Not right now"]},
+ {"said":["[choice] About getting you back into the till"]},
+ {"talk":"barman","picks":["About getting you back into the till","I'll have a go"]},
+ {"said":["Shout if you need anything"]},
+ {"expect":{"pq_ded_l_barman_taken":true}},
+ {"talk":"barman","picks":[]},
+ {"notSaid":["[choice] About getting you back into the till"]},
+ {"maxRun":9}
+]}
