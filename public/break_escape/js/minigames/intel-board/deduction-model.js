@@ -127,7 +127,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
         const fact = intel[item.fact] || {};
         const p = people[item.source];
         const sourceName = (p && p.name) || sourceWord(item.source, S);
-        const state = HEARSAY_VIEW[D.hearsayState(item, ctx)];
+        const state = HEARSAY_VIEW[D.mythosUnchecked(item, held) ? 'U' : D.hearsayState(item, ctx)];
         const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
         const heard = fillString(S.hearsayHeard, { source: sourceName });
         const text = typeof fact.text === 'string' ? fact.text : '';

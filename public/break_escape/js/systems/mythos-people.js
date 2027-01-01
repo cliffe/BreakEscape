@@ -19,7 +19,7 @@ import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
-import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX } from '../minigames/osint-browser/osint-model.js';
+import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -36,7 +36,7 @@ export const PEOPLE_PACE = {
 };
 
 /** Said once a game, after the first hearsay note Mythos files. */
-export const HEARSAY_TEACH = "Mythos got this one itself, so it's hearsay. Check it another way before you rely on it.";
+export const HEARSAY_TEACH = "Mythos read this, not you, so treat it as hearsay. Check it another way before you rely on it.";
 
 /** How long a result line stays: long enough to read it. */
 export function readMs(text) {
@@ -46,25 +46,14 @@ export function readMs(text) {
 
 const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
-// Posts read by Mythos in this game, in memory and (with a game id) in this browser's storage. The key starts
-// like hail-runner.js paidKey, `mythos-looked:<gameId>:`, so a Restart forgets these too (session-restart-confirm.js).
-const READ = new Set();
 const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
 const LEFT = new Map(); // the draft Mythos last left in the composer, by storage key, as this page's copy
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
-const readKey = (settings, person, blockId) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:read:${blockId}`;
 
 /** Has Mythos read (and been paid for) this post in this game? */
 export function postReadByMythos(settings, person, blockId) {
-    const k = readKey(settings, person, blockId);
-    try { return READ.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return READ.has(k); }
-}
-
-function markReadByMythos(settings, person, blockId) {
-    const k = readKey(settings, person, blockId);
-    READ.add(k);
-    try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+    return postMarkedRead(settings.name, person, blockId);
 }
 
 const TAUGHT = new Set(); // games whose player has seen HEARSAY_TEACH, as this page's copy
@@ -80,7 +69,7 @@ export function markHearsayTaught(settings) {
 }
 
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); LEFT.clear(); TAUGHT.clear(); }
+export function forgetPeopleMemory() { MYTHOS_READ.clear(); MARKS.clear(); LEFT.clear(); TAUGHT.clear(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
@@ -346,7 +335,7 @@ async function readFeed(run, state) {
         strip.done();
     };
     const charge = (id) => {
-        markReadByMythos(settings, person, id);
+        markPostRead(settings.name, person, id);
         wallet.charge(PEOPLE_COSTS.post);
         state.spent += PEOPLE_COSTS.post;
         state.posts += 1;
@@ -448,13 +437,19 @@ async function fileHearsay(win, person, postId, launcher) {
 
 /**
  * Files a hearsay answer's `facts` the way a feed clue is filed: the notes' text joined, or '' when there is
- * nothing to file (no entries, one without text, or no applyActions). Shared by the feed run and the mailbox run.
+ * nothing to file (no entries, one without text, or no applyActions). A grant that throws part-way may still have
+ * filed them: then they are shown like any other. Shared by the feed run and the mailbox run.
  */
 export async function fileHearsayFacts(win, facts) {
     if (!isObj(facts) || typeof win?.applyActions !== 'function') return '';
     const entries = Object.entries(facts);
     if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
-    await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+    try {
+        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+    } catch (e) {
+        console.warn('Mythos: filing a note failed', e);
+        if (!entries.every(([fact]) => isHeld(globalsNow(), fact))) return '';
+    }
     return entries.map(([, e]) => e.text).join(' ');
 }
 

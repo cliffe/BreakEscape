@@ -9,22 +9,23 @@ module BreakEscape
     SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
     SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
     GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
-    # Guest => [reward item id, type] they hand over after their relic is brought to them.
+    # Guest => [reward item id, type] they hand over after their relic is brought to them: the gift first, then what a
+    # role that can't use it gets (Samira's capture log comes with her box).
     REWARDS = {
-      'v_colin' => %w[v_reward_pick lockpick],
-      'v_grace' => %w[v_reward_prints fingerprint_kit],
-      'v_samira' => %w[v_reward_logger keylogger],
-      'v_lorna' => %w[v_reward_master_key key],
-      'v_rhys' => %w[v_reward_locker_key key]
+      'v_samira' => [%w[kit_rogue_ap rogue_ap], %w[v_reward_capture_log capture_log], %w[v_reward_cake cake1]],
+      'v_rhys' => [%w[v_reward_mythos notes]],
+      'v_grace' => [%w[v_reward_prints fingerprint_kit], %w[v_reward_first_aid first_aid_kit]],
+      'v_colin' => [%w[v_reward_pick lockpick], %w[drink_can_flask drink_can_flask]],
+      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper pizza_boxes1]]
     }.freeze
-    # These two also hold a keylogger, for a role that already carries the tool they would give.
-    SPARE_GIVERS = %w[v_colin v_grace].freeze
+    # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets the stand-in.
+    GATED_GIFTS = { 'v_colin' => %w[has_picks lockpick], 'v_grace' => %w[has_kit fingerprint_kit] }.freeze
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
     ROLES = {
-      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
-      'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
+      'technician' => ['The Hacker', %w[keylogger keylogger technique_card capture_log rogue_ap]],
+      'con_artist' => ['The Con Artist', %w[lockpick technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
     ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
@@ -99,13 +100,14 @@ module BreakEscape
         assert_equal name, role['name']
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "v_role_#{role['id']}" => true }
-        expected['v_has_copier'] = true if role['id'] == 'con_artist'
+        # The Hacker alone starts with more Mythos tokens
+        expected['mythos_tokens'] = 6000 if role['id'] == 'technician'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
       end
     end
 
-    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+    test 'start screens on, each role has its icon, its cards, and only the Forensic Examiner has the PIN cracker' do
       assert_equal true, data['startScreens']
       shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
       assert_equal SHARED_CARDS, shared.sort
@@ -114,7 +116,7 @@ module BreakEscape
         cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
         assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
         crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
-        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+        assert_equal(role['id'] == 'examiner' ? 1 : 0, crackers, role['id'])
       end
       # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
       (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
@@ -164,20 +166,35 @@ module BreakEscape
     end
 
     test 'each tool reward is held by its own giver, behind that giver being handed the relic, and nowhere else' do
-      REWARDS.each do |giver, (id, type)|
-        found = placed.select { |item, _| item['id'] == id }
-        assert_equal [giver], found.map(&:last), id
-        item = found.first.first
-        assert_equal type, item['type'], id
-        assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+      REWARDS.each do |giver, gifts|
+        gifts.each do |id, type|
+          found = placed.select { |item, _| item['id'] == id }
+          assert_equal [giver], found.map(&:last), id
+          item = found.first.first
+          assert_equal type, item['type'], id
+          assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+        end
       end
-      # Apart from the rewards, the only tool a suspect holds is the spare keylogger, behind the same hand-over.
-      tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
+      # Apart from the rewards, a suspect holds no tool at all: no keylogger, no spare.
+      tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner pin-cracker]
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.fetch(id).first }
-        extra = held.select { |i| tools.include?(i['type']) }
-        assert_equal (SPARE_GIVERS.include?(id) ? %w[keylogger] : []), extra.map { |i| i['type'] }, id
-        extra.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], id) }
+        held = (npc(id)['itemsHeld'] || []).reject { |i| REWARDS.fetch(id).map(&:first).include?(i['id']) }
+        assert_equal [], held.select { |i| tools.include?(i['type']) }.map { |i| i['type'] }, id
+        assert_not ink(id).include?('#give_item:keylogger'), "#{id}: the ink gives a keylogger"
+      end
+      # The one keylogger anyone in the hotel holds is the housekeeper's favour.
+      loggers = npcs.flat_map { |n| (n['itemsHeld'] || []).select { |i| i['type'] == 'keylogger' }.map { |i| [i['id'], n['id']] } }
+      assert_equal [%w[v_hk_logger v_housekeeper]], loggers
+      assert_ink(/#give_item:keylogger:v_hk_logger/, ink('v_housekeeper'))
+      # Colin's picks and Grace's print kit go only to a role whose kit lacks that tool.
+      GATED_GIFTS.each do |giver, (fn, type)|
+        src = ink(giver)
+        owners = ROLES.select { |_, (_, kit)| kit.include?(type) }.keys.map { |r| "v_role_#{r}" }
+        gate = src[/=== function #{fn}\(\) ===\n~ return ([^\n]+)/, 1].to_s.split(' or ')
+        assert_equal owners.sort, gate.sort, giver
+        (tool, _), (spare, spare_type) = REWARDS.fetch(giver)
+        assert_ink(/\{#{fn}\(\):\n\s+[^\n]*#give_item:#{spare_type}:#{spare}\b[^\n]*\n- else:\n\s+[^\n]*#give_item:#{type}:#{tool}\b[^\n]*\n\}/, src)
+        assert_equal 2, src.scan(/#give_item:/).size, "#{giver}: the gift line and its stand-in only"
       end
     end
 
@@ -300,7 +317,8 @@ module BreakEscape
       assert_equal [%w[v_samira_mail_bugged true]], sets.map { |a| [a['key'], a['value'].to_s] }
       assert_equal 'login', object('samira_mail')['lockType']
       assert_nil object('samira_mail_bug')['lockType']
-      assert_equal 'v_samira_mail_captured', object('samira_mail_capture')['revealOnGlobal']
+      catches = npc('v_samira')['eventMappings'].select { |m| m.dig('addCapture', 'targetId') == 'samira_mail' }
+      assert_equal ['global_variable_changed:v_samira_mail_captured'], catches.map { |m| m['eventPattern'] }
       samira = ink('v_samira')
       assert_ink(/\{v_samira_mail_bugged and not v_samira_mail_captured[^}]*\} \[[^\]]+\]\n\s+-> check_mail/, samira)
       assert_ink(/=== check_mail ===\n~ v_samira_mail_captured = true/, samira)
@@ -324,7 +342,8 @@ module BreakEscape
       assert_equal false, close['once']
       assert_includes close['condition'], 'v_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => false }], close['actions']
-      assert_empty handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      # The handler's own game_loaded rows (the rogue AP's reload twins) never touch the hold
+      assert_empty(handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && m['setGlobal'].to_h.key?('v_fight_hold') })
       loads = npc('v_handler_here')['eventMappings'].select { |m| m['eventPattern'] == 'game_loaded' }
       assert_equal 2, loads.size
       assert_equal [%w[v_call_answered], %w[v_briefing_done]], loads.map { |m| m['condition'].scan(/v_call_answered|v_briefing_done/) }

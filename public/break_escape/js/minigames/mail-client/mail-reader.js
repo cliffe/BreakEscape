@@ -127,6 +127,17 @@ function fromLine(rec) {
     return { name, address };
 }
 
+/** The message's shown highlights that a text selection covers: the whole phrase, or at least 60% of it. */
+export function highlightsCovered(selected, rec) {
+    const flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+    const picked = flat(selected);
+    if (!picked) return [];
+    return markHighlights(rec?.body, rec?.highlights).map((run) => run.highlight).filter(Boolean).filter((h) => {
+        const phrase = flat(h.text);
+        return phrase && (picked.includes(phrase) || (phrase.includes(picked) && picked.length >= phrase.length * 0.6));
+    });
+}
+
 /**
  * Split `text` into plain runs and highlighted runs (01 N16, 00 §10a "Highlights
  * and saved evidence"). Each highlight's `text` is an exact substring of the body
@@ -495,7 +506,7 @@ export class MailReader {
         this.linkStatus = status;
 
         // "Add selection to notepad" (01 N16): offered whenever the host wired it.
-        if (typeof this.opts.onSaveSelection === 'function') pane.appendChild(this._selectionControl());
+        if (typeof this.opts.onSaveSelection === 'function') pane.appendChild(this._selectionControl(rec));
 
         if (this.folder === 'sent') pane.appendChild(this._sentNote(rec));
         if (this.opts.afterBody) this.opts.afterBody(rec, pane);
@@ -592,6 +603,7 @@ export class MailReader {
             mark.setAttribute('aria-label', `Highlighted: ${run.text}. Save as evidence.`);
             mark.addEventListener('click', () => {
                 try { this.opts.onHighlight(run.highlight, rec); } catch (e) { console.error('mail onHighlight failed:', e); }
+                this._showNotice('Noted.'); // saving is silent otherwise, so a tap looked like it did nothing
             });
             container.appendChild(mark);
         }
@@ -625,16 +637,23 @@ export class MailReader {
     }
 
     /** "Add selection to notepad" (01 N16): sends the current text selection to the notes API. */
-    _selectionControl() {
+    _selectionControl(rec) {
         const btn = el('button', 'mail-save-selection minigame-button', 'Add selection to notepad');
         btn.type = 'button';
         btn.addEventListener('click', () => {
             let text = '';
             try { text = (typeof window !== 'undefined' && window.getSelection) ? String(window.getSelection() || '').trim() : ''; }
             catch (e) { text = ''; }
-            if (!text) { this._showLink('Select some text in the message first.'); return; }
+            if (!text) { this._showNotice('Select some text in the message first.'); return; }
             try { this.opts.onSaveSelection(text); } catch (e) { console.error('mail onSaveSelection failed:', e); }
-            this._showLink('Saved to your notepad.');
+            // Selecting a marked phrase counts as tapping it (a phrase that grants nothing is only a note, saved above)
+            if (typeof this.opts.onHighlight === 'function') {
+                for (const h of highlightsCovered(text, rec)) {
+                    if (!h.grants) continue;
+                    try { this.opts.onHighlight(h, rec); } catch (e) { console.error('mail onHighlight failed:', e); }
+                }
+            }
+            this._showNotice('Saved to your notepad.');
         });
         return btn;
     }
@@ -644,7 +663,12 @@ export class MailReader {
     }
 
     _showLink(dest) {
-        this.linkNote = `${this._linkPrefix()}${dest}`;
+        this._showNotice(`${this._linkPrefix()}${dest}`);
+    }
+
+    /** The pinned line under the message, without the link lead: what a save button just did. */
+    _showNotice(text) {
+        this.linkNote = text;
         if (this.linkStatus) this.linkStatus.textContent = this.linkNote;
     }
 

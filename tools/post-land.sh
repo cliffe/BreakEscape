@@ -22,7 +22,9 @@
 #      of origin/main, or gh reports a MERGED PR for that head. A branch whose
 #      tip is exactly origin/main is treated as landed only when a merged PR
 #      exists or origin still has that branch, so a freshly created local
-#      branch is left alone. For each landed branch:
+#      branch is left alone. So is any local branch made in the last day with
+#      no commit made on it since (a worktree someone has just set up), unless
+#      a merged PR has its name. For each landed branch:
 #        - if it has a worktree, refuse to remove the worktree when
 #          git status --porcelain --ignored lists anything outside the
 #          regenerable paths wt-clean.sh already treats as safe (node_modules,
@@ -213,6 +215,17 @@ is_ancestor_of_main() {
 
 # Landed: merged PR, or tip is an ancestor of origin/main. Tip equal to
 # origin/main counts only with a merged PR or a remaining origin branch.
+# True for a local branch made in the last day that has never moved since: its
+# tip is on main only because nothing has been committed on it yet.
+just_started() {
+  local b=$1 log
+  log=$(git -C "$MAIN" log -g --format=%gd --date=unix "refs/heads/$b" -- 2>/dev/null) || return 1
+  [ -n "$log" ] && [ "$(printf '%s\n' "$log" | wc -l)" = 1 ] || return 1
+  log=${log##*@\{}
+  log=${log%\}}
+  [[ $log =~ ^[0-9]+$ ]] && [ $(($(date +%s) - log)) -lt 86400 ]
+}
+
 branch_landed() {
   local b=$1 tip=$2 main_tip
   protected_branch "$b" && return 1
@@ -220,6 +233,7 @@ branch_landed() {
   git -C "$MAIN" rev-parse -q --verify origin/main >/dev/null || return 1
   if pr_merged "$b"; then return 0; fi
   is_ancestor_of_main "$tip" || return 1
+  just_started "$b" && return 1
   main_tip=$(git -C "$MAIN" rev-parse origin/main)
   if [ "$tip" = "$main_tip" ]; then
     remote_tip "$b" >/dev/null && return 0

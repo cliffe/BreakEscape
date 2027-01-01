@@ -1,0 +1,57 @@
+{
+  "scenario": "test_phish_two_pages",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_tp_signin_pc",
+      "label": "Shared office PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ava",
+      "label": "Ava Vance sign-in<br/>(avance)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_ben",
+      "label": "Ben Osei sign-in<br/>(bosei)",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_tp_signin_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_ava",
+      "soft": false
+    },
+    {
+      "from": "signin_ava",
+      "to": "lock_tp_signin_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_ben",
+      "soft": false
+    },
+    {
+      "from": "signin_ben",
+      "to": "lock_tp_signin_pc",
+      "soft": false
+    }
+  ]
+}

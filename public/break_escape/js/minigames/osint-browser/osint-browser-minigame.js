@@ -37,7 +37,7 @@ import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
     FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView,
-    MYTHOS_FACT_PREFIX, cellOfBlock
+    MYTHOS_FACT_PREFIX, cellOfBlock, assistantName, postMarkedRead
 } from './osint-model.js';
 
 // A clue post Mythos has read (the player may open it), and one it has not reached while a run is on the profile
@@ -423,8 +423,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (window.gameScenario?.networkView?.assistant?.people !== true) return null;
         const cell = cellOfBlock(block, this.social);
         if (!cell || isHeld(this.globals, cell) || UNFOLDED.has(unfoldKey(block.id))) return null;
-        // Mythos never reads a live feed post, so one is never shown as read by it
-        if (!block.fromFeed && isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)) return 'note';
+        // 'note' only for a post Mythos itself read (its mark in this browser). It never reads a live feed post.
+        if (!block.fromFeed && isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)
+            && postMarkedRead(assistantName(window.gameScenario.networkView.assistant), this._profilePerson, block.id)) return 'note';
         return this._mythosReading && this._mythosReading === this.place.pageId ? 'reading' : null;
     }
 
@@ -571,6 +572,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const profile = pages.find((p) => p.id === personId)?.profile;
         wrap.appendChild(h('p', { class: 'ob-back' }, this._link('All profiles', site.id)));
         wrap.appendChild(this._profileHeader(profile));
+        this._profilePerson = profile.person; // whose page a Mythos read mark is filed under
         const body = h('div', { class: 'ob-blocks' });
         // Heard-of techniques: every post drawn on this profile has been read past
         const heard = (post) => (typeof window !== 'undefined' ? window.heardTechniques : null)?.mentioned(post);

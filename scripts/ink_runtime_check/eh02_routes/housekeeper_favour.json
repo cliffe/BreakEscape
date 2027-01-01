@@ -1,0 +1,19 @@
+{ "steps": [
+  {"note":"housekeeper's favour: she asks for the back stairs fire door to be checked; her room_entered:landing_3 mapping sets v_hk_door_checked; then one keylogger, never two, and it holds over a reload"},
+  {"talk":"housekeeper","picks":["Anything I can do for you"]},
+  {"expect":{"v_hk_door_asked":true,"v_hk_door_checked":false,"v_hk_logger_given":false}},
+  {"talk":"housekeeper"},
+  {"offered":["Which door was it"]},
+  {"notOffered":["Anything I can do for you","fire door's shut"]},
+  {"tags":{"give_item:keylogger:v_hk_logger":0}},
+  {"set":{"v_hk_door_checked":true}},
+  {"talk":"housekeeper","reload":"page"},
+  {"offered":["fire door's shut"]},
+  {"notOffered":["Which door was it","Anything I can do for you"]},
+  {"talk":"housekeeper","picks":["fire door's shut"]},
+  {"tags":{"give_item:keylogger:v_hk_logger":1}},
+  {"expect":{"v_hk_logger_given":true}},
+  {"talk":"housekeeper","reload":"page"},
+  {"notOffered":["fire door's shut","Which door was it","Anything I can do for you"]},
+  {"tags":{"give_item:keylogger:v_hk_logger":1}}
+] }

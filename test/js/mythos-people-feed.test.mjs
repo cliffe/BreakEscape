@@ -676,3 +676,42 @@ test('CSS: the folded post has a 2 px border, no radius, 16 px text and the 44 p
     assert.ok(!/border-radius: [1-9]/.test(fold));
     assert.match(css, /\.ob-block \{[^}]*min-height: 44px/);
 });
+
+const noFold = (id, text) => {
+    assert.ok(item(id).textContent.includes(text), id);
+    assert.ok(!item(id).classList.contains('ob-folded-item'), id);
+};
+
+test('folding: only the very post Mythos read, not a second one with the same clue, on that profile or another', async () => {
+    clueSetup({ posts: [{ id: 'p_10k_again', kind: 'post', text: 'Still training.', fact: 'ruth_10k' }] });
+    window.gameScenario.social.osint.sites[1].profiles[1].posts.push({ id: 'p_sam', kind: 'post', text: 'Ruth is running.', fact: 'ruth_10k' });
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.ok(!calls.some((c) => c[1] === 'p_10k_again'), 'Mythos never read it');
+    close();
+    for (const reload of [false, true]) {
+        if (reload) { forgetPeopleMemory(); forgetUnfolded(); }
+        openProfile();
+        assert.equal(item('p_10k').querySelector('button').textContent, FOLD_OPEN);
+        noFold('p_10k_again', 'Still training.');
+        mg().go('ff.sam');
+        noFold('p_sam', 'Ruth is running.');
+        close();
+    }
+});
+
+test('folding: a note that did not come from this feed folds nothing', () => {
+    clueSetup({ held: ['ruth_held', 'mythos_ruth_10k'] });
+    openProfile();
+    noFold('p_10k', 'Training for the charity');
+    close();
+});
+
+test('a grant that throws after filing the note still charges and shows it', async () => {
+    clueSetup();
+    window.applyActions = async (...args) => { await applyActions(...args); throw new Error('later step'); };
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(out.posts, 3);
+    assert.equal(g()[TOKENS], 6100);
+    assert.ok(postReadByMythos(settings, 'ruth', 'p_10k'));
+    close();
+});
