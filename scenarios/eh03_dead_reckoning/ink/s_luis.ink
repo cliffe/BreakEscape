@@ -169,7 +169,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     ~ s_fav_luis_refused = false
     -> luis_yes
 // After the nudge: giving the keepsake with the pail still full counts as a no (no reward).
-+ {luis_nudged and pq_luis_ready and s_fav_luis_agreed and not s_fav_luis_done and not s_fav_luis_refused and luis_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {luis_nudged and pq_luis_ready and s_fav_luis_agreed and not s_fav_luis_done and not s_fav_luis_refused and luis_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_luis_refused:true
     ~ s_fav_luis_refused = true
     -> hand_over

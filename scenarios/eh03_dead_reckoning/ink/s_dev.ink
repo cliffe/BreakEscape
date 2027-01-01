@@ -155,7 +155,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
     ~ s_fav_dev_refused = false
     -> dev_yes
 // After the nudge: giving the keepsake without the course counts as a no (no gift).
-+ {dev_nudged and pq_dev_ready and s_fav_dev_agreed and not s_fav_dev_done and not s_fav_dev_refused and dev_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {dev_nudged and pq_dev_ready and s_fav_dev_agreed and not s_fav_dev_done and not s_fav_dev_refused and dev_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_dev_refused:true
     ~ s_fav_dev_refused = true
     -> hand_over
