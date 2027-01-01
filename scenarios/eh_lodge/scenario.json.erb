@@ -1573,11 +1573,11 @@
           },
           "interactable": true,
           "active": true,
-          "observations": "The Members' portal PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observations": "The Members' portal PC's keyboard lead, plugged in at the back. A keylogger would clip in here, and you can take it back later.",
           "observationVariants": [
             {
               "condition": "globalVars.lodge_portal_pc_set === true",
-              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC. Tap the lead to take it back."
             }
           ],
           "requiresItem": [
@@ -1585,7 +1585,9 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "lodge_portal_pc_set" },
+          "requiresItemHint": "You need a keylogger in hand.",
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.lodge_portal_pc_set === true",
@@ -1602,33 +1604,17 @@
           },
           "triggerOnInteract": [
             {
-              "type": "confirm_action",
-              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
-              "confirmLabel": "Fit it",
-              "cancelLabel": "Leave it",
-              "onConfirm": [
-                {
-                  "type": "remove_item",
-                  "item": [
-                    "lodge_keylogger_a",
-                    "lodge_keylogger_b",
-                    "lodge_kwame_keylogger"
-                  ]
-                },
-                {
-                  "type": "set_global",
-                  "key": "lodge_portal_pc_set",
-                  "value": true
-                },
-                {
-                  "type": "hint",
-                  "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it."
-                }
-              ]
+              "type": "set_global",
+              "key": "lodge_portal_pc_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger fitted",
+              "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it. Tap the lead to take it back."
             }
           ],
-          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+          "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_portal_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
         },
         {
           "type": "pc",
@@ -2626,7 +2612,7 @@
             "x": 5.69,
             "y": 4.02, "elevation": 17
           },
-          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
+          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it. A keylogger would clip in behind it, and you can take it back later.",
           "sprite": "keyboard1",
           "workstation": true,
           "owner": "ded_l_menon",
@@ -2638,53 +2624,24 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "lodge_av_dock_set" },
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
           "triggerOnInteract": [
             {
-              "type": "confirm_action",
-              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
-              "confirmLabel": "Fit it",
-              "cancelLabel": "Leave it",
-              "onConfirm": [
-                {
-                  "type": "remove_item",
-                  "item": [
-                    "lodge_keylogger_a",
-                    "lodge_keylogger_b",
-                    "lodge_kwame_keylogger"
-                  ],
-                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
-                },
-                {
-                  "type": "set_global",
-                  "key": "lodge_av_dock_set",
-                  "value": true,
-                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
-                },
-                {
-                  "type": "hint",
-                  "title": "Keylogger planted",
-                  "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed.",
-                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
-                },
-                {
-                  "type": "hint",
-                  "title": "Not now",
-                  "condition": "!globalVars.lodge_av_dock_owner_away",
-                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
-                },
-                {
-                  "type": "hint",
-                  "title": "Not now",
-                  "condition": "globalVars.lodge_av_dock_owner_away && !globalVars.lodge_away_ded_l_menon",
-                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
-                }
-              ]
+              "type": "set_global",
+              "key": "lodge_av_dock_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger planted",
+              "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed. Tap the keyboard to take it back."
             }
           ],
-          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
+          "_comment": "Slice 3A, devices build: requiresItemCondition refuses while the owner is at the desk, checked at the tap, so the fit needs no confirm or per-step re-check. consumesItem records the plant; takeBack gives it back and clears lodge_av_dock_set."
         },
         {
           "type": "suitcase",
@@ -3521,11 +3478,11 @@
           },
           "interactable": true,
           "active": true,
-          "observations": "The Taproom PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observations": "The Taproom PC's keyboard lead, plugged in at the back. A keylogger would clip in here, and you can take it back later.",
           "observationVariants": [
             {
               "condition": "globalVars.lodge_bar_pc_set === true",
-              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC. Tap the lead to take it back."
             }
           ],
           "requiresItem": [
@@ -3533,7 +3490,9 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "lodge_bar_pc_set" },
+          "requiresItemHint": "You need a keylogger in hand.",
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.lodge_bar_pc_set === true",
@@ -3550,33 +3509,17 @@
           },
           "triggerOnInteract": [
             {
-              "type": "confirm_action",
-              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
-              "confirmLabel": "Fit it",
-              "cancelLabel": "Leave it",
-              "onConfirm": [
-                {
-                  "type": "remove_item",
-                  "item": [
-                    "lodge_keylogger_a",
-                    "lodge_keylogger_b",
-                    "lodge_kwame_keylogger"
-                  ]
-                },
-                {
-                  "type": "set_global",
-                  "key": "lodge_bar_pc_set",
-                  "value": true
-                },
-                {
-                  "type": "hint",
-                  "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC."
-                }
-              ]
+              "type": "set_global",
+              "key": "lodge_bar_pc_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger fitted",
+              "message": "It will record each sign-in on this PC. Tap the lead to take it back."
             }
           ],
-          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+          "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_bar_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
         },
         {
           "type": "pc",
@@ -4765,11 +4708,11 @@
           },
           "interactable": true,
           "active": true,
-          "observations": "The Catalogue PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observations": "The Catalogue PC's keyboard lead, plugged in at the back. A keylogger would clip in here, and you can take it back later.",
           "observationVariants": [
             {
               "condition": "globalVars.lodge_catalogue_pc_set === true",
-              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC. Tap the lead to take it back."
             }
           ],
           "requiresItem": [
@@ -4777,7 +4720,9 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "lodge_catalogue_pc_set" },
+          "requiresItemHint": "You need a keylogger in hand.",
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.lodge_catalogue_pc_set === true",
@@ -4794,33 +4739,17 @@
           },
           "triggerOnInteract": [
             {
-              "type": "confirm_action",
-              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
-              "confirmLabel": "Fit it",
-              "cancelLabel": "Leave it",
-              "onConfirm": [
-                {
-                  "type": "remove_item",
-                  "item": [
-                    "lodge_keylogger_a",
-                    "lodge_keylogger_b",
-                    "lodge_kwame_keylogger"
-                  ]
-                },
-                {
-                  "type": "set_global",
-                  "key": "lodge_catalogue_pc_set",
-                  "value": true
-                },
-                {
-                  "type": "hint",
-                  "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC."
-                }
-              ]
+              "type": "set_global",
+              "key": "lodge_catalogue_pc_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger fitted",
+              "message": "It will record each sign-in on this PC. Tap the lead to take it back."
             }
           ],
-          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+          "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_catalogue_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
         },
         {
           "type": "osint-workstation",
@@ -5433,7 +5362,7 @@
             "y": 2.4375,
             "elevation": 14
           },
-          "observations": "Siobhan's keyboard. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
+          "observations": "Siobhan's keyboard. A keylogger would clip in behind it, and you can take it back later.",
           "sprite": "keyboard2",
           "workstation": true,
           "owner": "ded_l_secretary",
@@ -5445,53 +5374,24 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "lodge_siobhan_dock_set" },
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
-          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back.",
+          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
           "triggerOnInteract": [
             {
-              "type": "confirm_action",
-              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
-              "confirmLabel": "Fit it",
-              "cancelLabel": "Leave it",
-              "onConfirm": [
-                {
-                  "type": "remove_item",
-                  "item": [
-                    "lodge_keylogger_a",
-                    "lodge_keylogger_b",
-                    "lodge_kwame_keylogger"
-                  ],
-                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
-                },
-                {
-                  "type": "set_global",
-                  "key": "lodge_siobhan_dock_set",
-                  "value": true,
-                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
-                },
-                {
-                  "type": "hint",
-                  "title": "Keylogger planted",
-                  "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed.",
-                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
-                },
-                {
-                  "type": "hint",
-                  "title": "Not now",
-                  "condition": "!globalVars.lodge_siobhan_dock_owner_away",
-                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
-                },
-                {
-                  "type": "hint",
-                  "title": "Not now",
-                  "condition": "globalVars.lodge_siobhan_dock_owner_away && !globalVars.lodge_away_ded_l_secretary",
-                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
-                }
-              ]
+              "type": "set_global",
+              "key": "lodge_siobhan_dock_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger planted",
+              "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed. Tap the keyboard to take it back."
             }
           ],
-          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
+          "_comment": "Slice 3A, devices build: requiresItemCondition refuses while the owner is at the desk, checked at the tap, so the fit needs no confirm or per-step re-check. consumesItem records the plant; takeBack gives it back and clears lodge_siobhan_dock_set."
         },
         {
           "type": "safe",
