@@ -64,7 +64,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
         const v = structuredClone(states);
         // The fixture shows the finding in the flat list and again under its network
         for (const r of [...v.hosts, ...v.networks.flatMap(b => b.hosts)]) {
-            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', label: 'Desk PC', met: true, ...need }];
+            // An admin-session need: the module does not run inside that session, so its SESSION is filled in
+            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', level: 'admin', label: 'Desk PC', met: true, ...need }];
         }
         for (const [i, name] of rows.entries()) v.hosts.push({ id: `desk_${i}`, kind: 'pc', name, host: `DESK-${i}`, session: { username: 'kim', access: 'user', via: 'technique' } });
         return v;
@@ -76,6 +77,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
     assert.match(sessionRow(build({ label: 'the desk' }, ['Desk PC', 'Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({ met: false }, ['Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({}, ['Desk PC', 'Other PC']), { ...mode('f1'), session: '2' }), /SESSION +2 +yes/);
+    // A user-session need runs inside that session (a step-up): blank until the player sets it
+    assert.match(sessionRow(build({ level: undefined }, ['Other PC', 'Desk PC']), mode('f1')), /SESSION +yes/);
 });
 
 test('an account whose name says administrator takes no second admin tag', () => {

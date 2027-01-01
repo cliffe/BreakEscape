@@ -320,9 +320,9 @@ flowchart TD
   rc_fd_desk_3{"Front desk PC"}
   rc_office_pc_4{"Office PC"}
   rc_sign_start_5{"Sign: Start here"}
-  rc_keyboard_note_6{"Note under the keyboard"}
-  rc_case_file_7{"Case file"}
-  rc_office_cabinet_8[["Filing cabinet"]]
+  rc_case_file_6{"Case file"}
+  rc_office_cabinet_7[["Filing cabinet"]]
+  rc_signin_slip_8{"Sign-in slip"}
   rc_card_local_misconfig_9{"Local misconfiguration"}
   rc_card_defaults_10{"Default account sign-in"}
   rc_npc_ines_moreau_11("Ines Moreau")
@@ -345,11 +345,11 @@ flowchart TD
   front_office --> rc_fd_desk_3
   front_office --> rc_office_pc_4
   front_office --> rc_sign_start_5
-  front_office --> rc_keyboard_note_6
-  front_office --> rc_case_file_7
-  front_office --> rc_office_cabinet_8
-  rc_office_cabinet_8 --> rc_card_local_misconfig_9
-  rc_office_cabinet_8 --> rc_card_defaults_10
+  front_office --> rc_case_file_6
+  front_office --> rc_office_cabinet_7
+  rc_office_cabinet_7 --> rc_signin_slip_8
+  rc_office_cabinet_7 --> rc_card_local_misconfig_9
+  rc_office_cabinet_7 --> rc_card_defaults_10
   front_office --> rc_npc_ines_moreau_11
   front_office --> rc_npc_desk_administrator_12
   front_office --> rc_npc_office_administrator_13
@@ -365,8 +365,8 @@ flowchart TD
   lounge --> rc_npc_mr_boateng_23
 
   class front_office,lounge room
-  class rc_laptop_kit_1,rc_office_port_2,rc_fd_desk_3,rc_office_pc_4,rc_sign_start_5,rc_keyboard_note_6,rc_case_file_7,rc_card_local_misconfig_9,rc_card_defaults_10,rc_pryce_paper_14,rc_haddad_book_15,rc_boateng_magazine_16,rc_pryce_bag_17,rc_haddad_bag_18,rc_boateng_case_19,rc_lounge_pc_20 item
-  class rc_office_cabinet_8 container
+  class rc_laptop_kit_1,rc_office_port_2,rc_fd_desk_3,rc_office_pc_4,rc_sign_start_5,rc_case_file_6,rc_signin_slip_8,rc_card_local_misconfig_9,rc_card_defaults_10,rc_pryce_paper_14,rc_haddad_book_15,rc_boateng_magazine_16,rc_pryce_bag_17,rc_haddad_bag_18,rc_boateng_case_19,rc_lounge_pc_20 item
+  class rc_office_cabinet_7 container
   class rc_npc_ines_moreau_11,rc_npc_desk_administrator_12,rc_npc_office_administrator_13,rc_npc_mr_pryce_21,rc_npc_ms_haddad_22,rc_npc_mr_boateng_23 npc
   class node_start start
 ```
