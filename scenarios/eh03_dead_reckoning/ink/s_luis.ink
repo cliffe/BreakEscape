@@ -360,7 +360,7 @@ Luis Ferreira: You found it? #quest:luis
 === luis_gift ===
 ~ luis_gift_taken = true
 { s_favour_mythos:
-    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:mythos_token1:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 }
