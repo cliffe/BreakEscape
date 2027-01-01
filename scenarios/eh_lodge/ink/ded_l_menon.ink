@@ -167,7 +167,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     { pq_ded_l_menon_ready:
         Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
     - else:
-        Ravi Menon: Great photo, that. Now bring me the piece and{player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
     }
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:

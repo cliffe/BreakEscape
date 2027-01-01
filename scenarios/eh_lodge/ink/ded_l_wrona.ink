@@ -185,7 +185,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     { pq_ded_l_wrona_ready:
         Tomasz Wrona: The storm bar moves again. Thank you. Give me the piece now, and {player_role == "examiner":the flask is yours|the picks are yours}.
     - else:
-        Tomasz Wrona: The storm bar moves again. Thank you. Bring me the piece, and{player_role == "examiner":the flask is yours|the picks are yours}.
+        Tomasz Wrona: The storm bar moves again. Thank you. Bring me the piece, and {player_role == "examiner":the flask is yours|the picks are yours}.
     }
 - ded_l_wrona_wary and ded_l_wrona_influence < -10:
     { not wrona_cool_noted:

@@ -180,7 +180,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     { pq_ded_l_quayle_ready:
         Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now hand me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
     - else:
-        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me the piece and{player_role == "con_artist":the whole strip's yours|the cards are yours}.
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
     }
 - ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:

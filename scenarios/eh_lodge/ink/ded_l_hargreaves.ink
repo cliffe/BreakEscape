@@ -159,7 +159,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
     { pq_ded_l_hargreaves_ready:
         Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Hand me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
     - else:
-        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me the piece and{player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
     }
 - ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
