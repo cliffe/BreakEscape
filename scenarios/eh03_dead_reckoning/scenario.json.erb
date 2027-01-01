@@ -991,12 +991,14 @@ v_objs = {
       .merge('private' => true, 'owner' => 'beatrix',
              'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
-    # ink), the keylogger shows what she typed.
+    # ink), the keylogger shows what she typed. A second tap takes it back (takeBack clears s_mess_pc_bugged, so her ink
+    # catches nothing after that); what it already caught stays readable.
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The mess PC's keyboard lead, plugged in round the back.",
                 'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged === true',
-                                            'value' => 'Your keylogger is on the lead, out of sight.' }],
+                                            'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'takeBack' => { 'clearGlobal' => 's_mess_pc_bugged' },
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemCondition' => 'globalVars.s_mess_pc_bugged !== true',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
@@ -1007,7 +1009,10 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
                 'revealOnGlobal' => 's_mess_pc_captured',
                 'observations' => 'Your keylogger, on the mess PC lead. It has caught a sign-in.',
-                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_log_taken === true',
+                # First match wins: once taken back, the keylogger is no longer on the lead.
+                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged !== true',
+                                            'value' => 'What your keylogger caught on the mess PC, before you took it back.' },
+                                          { 'condition' => 'globalVars.s_mess_pc_log_taken === true',
                                             'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
                 'triggerOnInteract' => [
                   { 'type' => 'give_item', 'condition' => '!globalVars.s_mess_pc_log_taken',

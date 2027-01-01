@@ -293,8 +293,11 @@ Beatrix Lund: Oh, my little posts? My grandchildren like to know where Gran's go
     -> topics
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
+// The catch needs the keylogger still on the lead: one taken back before she signs in catches nothing.
 === check_posts ===
-~ s_mess_pc_captured = true
+{ s_mess_pc_bugged:
+    ~ s_mess_pc_captured = true
+}
 Beatrix Lund: Of course, dear. There, I'm in.
 Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 -> hub.topics
