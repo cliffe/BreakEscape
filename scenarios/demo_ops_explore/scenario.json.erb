@@ -1,0 +1,483 @@
+{
+  "scenario_brief": "Ops demo: from the front desk to the plant room. Harrowfield Cold Store's front desk PC, a jump box and the plant room's storage box share a building. Plug a drop box into the office network, get a session on the front desk PC, step up to administrator there, then reach the comms room network from that PC, take the jump box there, cross to the plant network through it and sign in to the plant NAS. Authorised practice in a fictional building; nothing to break and no combat.",
+  "endGoal": "Demo only: get from a wall port to the plant NAS, one session at a time.",
+  "startRoom": "reception",
+  "startPosition": { "x": 6, "y": 6 },
+  "npcNeedsSeed": "demo_ops_explore",
+  "npcWindupMs": 700,
+  "disableAttacks": true,
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "gameClock": { "start": "Wed 09:10", "rate": 1 },
+
+  "networkView": { "defaultSkin": "cli" },
+  "techniqueHints": "show",
+
+  "defaultPolicy": "desk",
+
+  "policies": {
+    "desk": { "maxAttempts": null, "remote": "allowed" }
+  },
+
+  "networks": {
+    "office_lan": {
+      "name": "Office network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.40.0.0/24",
+        "hosts": {
+          "frontdesk_pc": { "address": "10.40.0.21" }
+        }
+      }
+    },
+    "comms_net": {
+      "name": "Comms room network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.50.0.0/24",
+        "hosts": {
+          "jump_box": { "address": "10.50.0.5" }
+        }
+      }
+    },
+    "plant_net": {
+      "name": "Plant network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.60.0.0/24",
+        "hosts": {
+          "chiller_ctl": { "address": "10.60.0.20" },
+          "ops_nas": { "address": "10.60.0.30" }
+        }
+      }
+    }
+  },
+
+  "networkLinks": [
+    ["office_lan", "comms_net"],
+    ["comms_net", "plant_net"]
+  ],
+
+  "hosts": {
+    "chiller_ctl": {
+      "name": "Chiller controller",
+      "network": "plant_net",
+      "sprite": "m09_door_controller1",
+      "services": [
+        {
+          "name": "control", "port": 502, "product": "Coldwater ChillNet", "version": "2.1",
+          "cli": { "protocol": "tcp", "service": "chillnet", "banner": "Coldwater ChillNet 2.1 controller ready" }
+        }
+      ]
+    }
+  },
+
+  "techniques": {
+    "update_gap": {
+      "name": "Known update gap",
+      "summary": "For a service that has fallen behind its published fixes.",
+      "worksOn": { "class": "unpatched", "product": "Ledgerline Books", "versions": ["5.2"] }
+    },
+    "open_settings": {
+      "name": "Left-open settings",
+      "summary": "For a setting somebody left open by mistake.",
+      "worksOn": { "class": "misconfig" }
+    }
+  },
+
+  "credentials": {
+    "wendell_jump_key": {
+      "kind": "saved_connection",
+      "account": "wendell_briggs",
+      "connectsTo": "jump_box",
+      "label": "Jump box saved key",
+      "proof": { "held": "jump_key_file" }
+    }
+  },
+
+  "accountProfiles": {
+    "noor_files": {
+      "for": { "people": ["noor_haddad"] },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "noor_desk_notes",
+          "name": "Front desk notes.txt",
+          "takeable": false,
+          "readable": true,
+          "text": "Front desk notes: visitors sign in at the desk. Deliveries for the plant room go to Wendell. The chiller alarm goes to his phone, not ours.",
+          "observations": "Noor's own notes."
+        }
+      ]
+    },
+    "ledger_admin_files": {
+      "for": { "people": ["ledger_admin"] },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "nightly_backup_note",
+          "name": "Nightly backup.txt",
+          "takeable": false,
+          "readable": true,
+          "text": "Ledgerline nightly backup\nTarget: the plant NAS (OPS-NAS), 10.60.0.30\nAccount: ledgerbackup\nPassword: Saltmarsh-Ledger-4471\nThe NAS had the space, so Wendell let us use it.",
+          "observations": "The backup job's settings, kept by the Ledgerline administrator account."
+        }
+      ]
+    }
+  },
+
+  "globalVariables": {
+    "noor_greeted": false,
+    "plug_in_done": false,
+    "sweep_office_done": false,
+    "user_session_done": false,
+    "admin_session_done": false,
+    "jump_session_done": false,
+    "sweep_plant_done": false,
+    "nas_done": false,
+    "unplug_done": false,
+    "retake_done": false,
+    "sweep_comms_done": false,
+    "jump_key_given": false
+  },
+
+  "startItemsInInventory": [
+    {
+      "type": "pc",
+      "id": "kit_dropbox",
+      "name": "Network drop box",
+      "sprite": "network_dropbox",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+    }
+  ],
+
+  "objectives": [
+    {
+      "aimId": "front_desk",
+      "title": "The front desk PC",
+      "description": "Get onto the office network, then onto the front desk PC as an administrator.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "plug_in", "title": "Plug the drop box into the wall port", "type": "custom", "status": "active" },
+        { "taskId": "sweep_office", "title": "Sweep the office network", "type": "custom", "status": "active" },
+        { "taskId": "user_session", "title": "Get a session on the front desk PC", "type": "custom", "status": "active" },
+        { "taskId": "admin_session", "title": "Step up to administrator on the front desk PC", "type": "custom", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "plant",
+      "title": "The plant network",
+      "description": "The plant room's machines sit on a network of their own. The jump box, on the comms room network, is the only way across.",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        { "taskId": "sweep_comms", "title": "Sweep the comms room network", "type": "custom", "status": "active" },
+        { "taskId": "jump_session", "title": "Get a session on the jump box", "type": "custom", "status": "active" },
+        { "taskId": "sweep_plant", "title": "Sweep the plant network", "type": "custom", "status": "active" },
+        { "taskId": "reach_nas", "title": "Sign in to the plant NAS", "type": "custom", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "cut_off",
+      "title": "Optional: cut off and come back",
+      "description": "See what a defender's pull of the plug does, then get back in.",
+      "status": "active",
+      "order": 2,
+      "optional": true,
+      "tasks": [
+        { "taskId": "unplug", "title": "Once you're on the plant NAS, unplug the drop box", "type": "custom", "status": "active" },
+        { "taskId": "retake", "title": "Get back to the plant NAS", "type": "custom", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Tell Wendell what you found. That ends the demo.",
+      "status": "active",
+      "order": 3,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": { "type": "success", "title": "Demo complete", "body": "You went from a wall port to the plant NAS, one session at a time." },
+      "tasks": [
+        { "taskId": "debrief", "title": "Tell Wendell what you found", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "reception": {
+      "type": "room_reception",
+      "door_sign": "Reception",
+      "network": "office_lan",
+      "connections": { "north": "comms_room" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "frontdesk_pc",
+          "owner": "noor_haddad",
+          "name": "Front desk PC",
+          "host": "FRONTDESK-PC",
+          "sprite": "pc_desktop",
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "access": { "people": ["noor_haddad", "mo_lindqvist", "ledger_admin"] },
+          "policy": "desk",
+          "observations": "The front desk PC. It runs the bookkeeping software as well as the visitor list.",
+          "services": [
+            {
+              "name": "ledgerline", "port": 8080, "product": "Ledgerline Books", "version": "5.2",
+              "cli": { "protocol": "tcp", "service": "http", "banner": "Ledgerline Books 5.2" },
+              "weaknesses": [
+                {
+                  "id": "books_gap", "class": "unpatched", "severity": "high",
+                  "summary": "The bookkeeping web service is behind its published fixes.",
+                  "grants": { "session": { "account": "mo_lindqvist", "access": "user" } }
+                }
+              ]
+            },
+            {
+              "name": "reports", "port": 8091, "product": "Ledgerline Report", "version": "3.1",
+              "cli": { "protocol": "tcp", "service": "ledger-report", "banner": "Ledgerline Report 3.1 job runner" },
+              "weaknesses": [
+                {
+                  "id": "runs_as_admin", "class": "misconfig", "severity": "medium",
+                  "summary": "The report runner starts jobs as the administrator for anyone signed in to the PC.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "ledger_admin", "access": "admin" } }
+                }
+              ]
+            }
+          ],
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "ledger_admin_note",
+              "name": "ledgerline-setup.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Ledgerline set-up, for whoever does the year end\nAdministrator account: ledgeradmin\nPassword: Brinefield-Ledger-2290",
+              "observations": "A set-up note left on the desktop."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "office_jack",
+          "name": "Wall network port",
+          "sprite": "network_rack1",
+          "network": "office_lan",
+          "position": { "x": 8.5, "y": 2.3 },
+          "takeable": false,
+          "networkJack": true,
+          "affordance": false,
+          "linkName": "Drop box: reception",
+          "jackConfirm": "Plug the drop box into the wall port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A live network port in the wall. You need the drop box in hand to plug it in.",
+          "observations": "A live network port in the wall behind the visitor chairs."
+        },
+        {
+          "type": "filing_cabinet_steel1",
+          "id": "desk_drawer",
+          "name": "Front desk filing cabinet",
+          "position": { "x": 1.0, "y": 3.2 },
+          "takeable": false,
+          "locked": false,
+          "observations": "The front desk's filing cabinet, against the wall: visitor forms, a stapler and a couple of folded cards.",
+          "contents": [
+            {
+              "type": "technique_card",
+              "id": "card_update_gap",
+              "name": "Technique card: known update gap",
+              "technique_card": "update_gap",
+              "takeable": true,
+              "observations": "A card about a service that has fallen behind its published fixes."
+            },
+            {
+              "type": "technique_card",
+              "id": "card_open_settings",
+              "name": "Technique card: left-open settings",
+              "technique_card": "open_settings",
+              "takeable": true,
+              "observations": "A card about settings somebody left open."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "noor_haddad",
+          "displayName": "Noor Haddad",
+          "npcType": "person",
+          "position": { "x": 3, "y": 5 },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+          "storyPath": "scenarios/demo_ops_explore/ink/noor_haddad.json",
+          "currentKnot": "start",
+          "reopenRefreshesHub": true,
+          "voice": { "name": "Leda", "style": "Front desk manager at a cold store, in her late 20s, quick and friendly, used to juggling visitors and phones. Speak with a consistent Manchester accent throughout — do not shift to any other accent.", "language": "en-GB" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96, "immovable": true },
+          "role": "staff",
+          "creds": { "username": "nhaddad", "password": "Wharfside-Noor-8153" },
+          "eventMappings": [
+            { "eventPattern": "game_loaded", "condition": "globalVars.noor_greeted !== true && globalVars.plug_in_done !== true", "onceOnly": true, "cooldown": 0, "applyOnShow": true, "setGlobal": { "noor_greeted": true }, "bark": "You're the tester? The wall port's in the rack on the right-hand wall. Wendell left you some cards in the filing cabinet. Give me a shout if you need anything." },
+
+            { "eventPattern": "network_foothold_gained:office_jack", "condition": "globalVars.plug_in_done !== true", "cooldown": 0, "completeTask": "plug_in", "setGlobal": { "plug_in_done": true } },
+            { "eventPattern": "network_swept:office_lan", "condition": "globalVars.sweep_office_done !== true", "cooldown": 0, "completeTask": "sweep_office", "setGlobal": { "sweep_office_done": true } },
+            { "eventPattern": "pc_signed_in:frontdesk_pc", "condition": "data.npcId === 'mo_lindqvist' && globalVars.user_session_done !== true", "cooldown": 0, "completeTask": "user_session", "setGlobal": { "user_session_done": true } },
+            { "eventPattern": "pc_signed_in:frontdesk_pc", "condition": "data.npcId === 'mo_lindqvist'", "onceOnly": true, "cooldown": 0, "bark": "That's Mo's account. They do our books on Thursdays. They can't change much on that PC, mind." },
+            { "eventPattern": "pc_signed_in:frontdesk_pc", "condition": "data.npcId === 'ledger_admin' && globalVars.admin_session_done !== true", "cooldown": 0, "completeTask": "admin_session", "setGlobal": { "admin_session_done": true } },
+            { "eventPattern": "pc_signed_in:frontdesk_pc", "condition": "data.npcId === 'ledger_admin'", "onceOnly": true, "cooldown": 0, "bark": "Administrator on my PC. So you can see my files now. I'd rather you didn't read my notes, but fair enough." },
+
+            { "eventPattern": "pc_signed_in:jump_box", "condition": "globalVars.jump_session_done !== true", "cooldown": 0, "completeTask": "jump_session", "setGlobal": { "jump_session_done": true } },
+            { "eventPattern": "network_swept:plant_net", "condition": "globalVars.sweep_plant_done !== true", "cooldown": 0, "completeTask": "sweep_plant", "setGlobal": { "sweep_plant_done": true } },
+            { "eventPattern": "pc_signed_in:ops_nas", "condition": "globalVars.nas_done !== true", "cooldown": 0, "completeTask": "reach_nas", "setGlobal": { "nas_done": true } },
+
+            { "eventPattern": "network_device_unplugged:office_jack", "condition": "globalVars.nas_done === true && globalVars.unplug_done !== true", "cooldown": 0, "completeTask": "unplug", "setGlobal": { "unplug_done": true } },
+            { "eventPattern": "pc_signed_in:ops_nas", "condition": "globalVars.unplug_done === true && globalVars.retake_done !== true", "cooldown": 0, "completeTask": "retake", "setGlobal": { "retake_done": true } },
+            { "eventPattern": "network_swept:comms_net", "condition": "globalVars.sweep_comms_done !== true", "cooldown": 0, "completeTask": "sweep_comms", "setGlobal": { "sweep_comms_done": true } },
+            { "eventPattern": "pc_signed_in:jump_box", "condition": "globalVars.sweep_comms_done !== true", "cooldown": 0, "completeTask": "sweep_comms", "setGlobal": { "sweep_comms_done": true } },
+            { "eventPattern": "pc_signed_in:ops_nas", "condition": "globalVars.sweep_plant_done !== true", "cooldown": 0, "completeTask": "sweep_plant", "setGlobal": { "sweep_plant_done": true } }
+          ]
+        },
+        {
+          "id": "mo_lindqvist",
+          "displayName": "Mo Lindqvist",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": { "username": "mlindqvist", "password": "Kestrel-Mo-6018" }
+        },
+        {
+          "id": "ledger_admin",
+          "displayName": "Ledgerline administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": { "username": "ledgeradmin", "password": "Brinefield-Ledger-2290", "admin": true, "accountKind": "local", "localTo": ["frontdesk_pc"] }
+        }
+      ]
+    },
+
+    "comms_room": {
+      "type": "room_servers",
+      "door_sign": "Comms room",
+      "network": "office_lan",
+      "connections": { "south": "reception" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "jump_box",
+          "name": "Jump box",
+          "host": "JUMP01",
+          "sprite": "pc_desktop",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "network": "comms_net",
+          "access": { "people": ["wendell_briggs"] },
+          "policy": "desk",
+          "observations": "A small server with no screen or keyboard. One cable goes to the comms room switch, which the office can reach. The other goes into the plant network.",
+          "services": [
+            {
+              "name": "shell", "port": 22, "product": "Harrowgate Shell", "version": "8.1",
+              "cli": { "protocol": "tcp", "service": "ssh", "banner": "Harrowgate Shell 8.1" },
+              "weaknesses": [
+                {
+                  "id": "support_login", "class": "misconfig", "severity": "high",
+                  "summary": "The remote shell still lets anyone sign in as Wendell without his key.",
+                  "grants": { "session": { "account": "wendell_briggs", "access": "user" } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "ops_nas",
+          "name": "Plant NAS",
+          "host": "OPS-NAS",
+          "sprite": "pc_desktop",
+          "network": "plant_net",
+          "position": { "x": 7, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "access": { "people": ["ledger_backup", "wendell_briggs"] },
+          "policy": "desk",
+          "observations": "The plant room's storage box. It only has a cable into the plant network.",
+          "services": [
+            {
+              "name": "files", "port": 445, "product": "Brackwater Vault", "version": "3.0",
+              "cli": { "protocol": "tcp", "service": "vault-files", "banner": "Brackwater Vault 3.0 file service" }
+            }
+          ],
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "chiller_handover",
+              "name": "chiller-handover.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Chiller handover, from Wendell\nThe chiller controller (10.60.0.20) takes set points from anything on the plant network. No sign-in. The maker says that's normal for this model.\nThat was fine when only the plant room was on this network. Now the jump box joins it to the comms room network, which the office can reach, and the books back up to this NAS, so it isn't.\nTicket raised: take the jump box's second cable out, or firewall that side so it reaches only the chiller. Move the backup off this box.",
+              "observations": "Wendell's handover note about the chiller."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "wendell_briggs",
+          "displayName": "Wendell Briggs",
+          "npcType": "person",
+          "position": { "x": 5, "y": 6 },
+          "spriteSheet": "wendell_briggs",
+          "spriteTalk": "assets/characters/wendell_briggs_talk.png",
+          "spriteVisemes": "assets/characters/wendell_briggs_visemes.png",
+          "storyPath": "scenarios/demo_ops_explore/ink/wendell_briggs.json",
+          "currentKnot": "start",
+          "reopenRefreshesHub": true,
+          "voice": { "name": "Algenib", "style": "Plant engineer at a cold store, in his 60s, unhurried and dry, thirty years on refrigeration kit. Speak with a consistent Bristol accent throughout — do not shift to any other accent.", "language": "en-GB" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96, "immovable": true },
+          "role": "it",
+          "creds": { "username": "wbriggs", "password": "Coldharbour-Wen-3306" },
+          "itemsHeld": [
+            {
+              "type": "text_file",
+              "id": "jump_key_file",
+              "name": "Jump box key",
+              "takeable": true,
+              "droppable": false,
+              "credential": "wendell_jump_key",
+              "text": "Wendell's saved key for the jump box. Open it from your inventory and choose Connect.",
+              "observations": "A saved sign-in key for the jump box."
+            }
+          ],
+          "eventMappings": [
+            { "eventPattern": "pc_signed_in:ops_nas", "condition": "globalVars.retake_done !== true", "onceOnly": true, "cooldown": 0, "bark": "You're on the NAS? Have a look at my handover note while you're there. That's the bit I want in your report. Come and find me when you're done." }
+          ]
+        },
+        {
+          "id": "ledger_backup",
+          "displayName": "Ledgerline backup",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": { "username": "ledgerbackup", "password": "Saltmarsh-Ledger-4471" }
+        }
+      ]
+    }
+  }
+}

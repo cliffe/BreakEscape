@@ -1,0 +1,9 @@
+{
+  "display_name": "Demo 11: Ops from the front desk to the plant room",
+  "description": "Plug a drop box into the office network, get a session on the front desk PC and step up to administrator either of two ways, then reach the jump box on the comms room network, cross to the plant network through it and sign in to the plant NAS. Optional: unplug, and get it all back.",
+  "difficulty_level": 2,
+  "collection": "feature_demos",
+  "estimated_duration_minutes": 10,
+  "test_type": "ops_demo",
+  "test_objective": "Show a user session from a service, a step up to administrator by a second service or by a password in a file, the administrator seeing the owner's and its own files, a two-hop pivot (the front desk PC reaches the comms room network, only the jump box reaches the plant network), and the far network going and coming back with the bridge session."
+}
