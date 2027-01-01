@@ -40,6 +40,30 @@ for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'sys
     'systems/phish-rules.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
     'systems/mail-ink.js', 'systems/se-lure-send-client.js', 'systems/captures.js',
     'minigames/landing-page-builder/landing-page-model.js']) copy(f);
+// The ink runner stands in for systems/mail-runner.js (its ink engine is out of scope here): like the real one it
+// queues a character's reply as a scheduler job on the sent record, and the reply, when it runs, sets the
+// target's landed global as the authored ink does on a landed send.
+put('systems/mail-runner.js', `
+const installed = new WeakSet();
+export function installMailRunner({ scheduler }) {
+    if (scheduler && !installed.has(scheduler)) {
+        installed.add(scheduler);
+        scheduler.registerKind('ink', (job) => {
+            for (const [k, v] of Object.entries(job.sets || {})) scheduler.writeGlobal(k, v);
+            return true;
+        });
+    }
+    return {};
+}
+export function getMailRunner() { return null; }
+export function scheduleChoiceReply() { return null; }
+export function scheduleInkReply(scheduler, { target, message, result } = {}) {
+    if (!scheduler || !target || typeof target.character !== 'string') return null;
+    installMailRunner({ scheduler });
+    const sets = result && result.landed && target.outcome && typeof target.outcome.setGlobal === 'object' ? target.outcome.setGlobal : {};
+    return scheduler.addJob({ kind: 'ink', targetId: target.id, msgId: message && message.id, sets }, 1000);
+}
+`);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
 globalThis.window = dom.window;
@@ -420,15 +444,15 @@ test('character target: the strip waits for the reply before the learning line',
     let done = false;
     p.then(() => { done = true; });
     await new Promise((r) => setTimeout(r, 20));
-    const queued = (scheduler.state.jobs || []).length;
-    if (queued) {
-        assert.equal(done, false, 'waits while the reply is queued');
-        scheduler.tick(10 ** 9);
-    }
+    assert.equal(scheduler.state.jobs.filter((j) => j.kind === 'ink').length, 1, 'the reply is queued');
+    assert.equal(done, false, 'waits while the reply is queued');
+    assert.equal(g().phish_ruth_landed, undefined);
+    scheduler.tick(10 ** 9);
     const out = await p;
     assert.equal(out.ended, 'sent');
     assert.equal(sentCount(), 1);
-    assert.match(stripText(), /^Sent\. (It worked because|Ruth's reply is in the inbox\.)/);
+    assert.equal(g().phish_ruth_landed, true, 'the reply set the landed global');
+    assert.match(stripText(), /^Sent\. It worked because/);
     close();
 });
 
@@ -466,7 +490,9 @@ test('options module: shared slots, subjects per pretext, attachments by need, p
     assert.deepEqual(o.sender.map((x) => x.key), ['a:guest|from_own|', 'a:freemail'], 'a From with an empty blank is left out');
     assert.equal(o.pretext[0].slots.event, 'office_party', 'facts about the person first');
     assert.deepEqual(o.pretext[0].aboutLabels, ['the office party']);
-    assert.deepEqual(o.pretext.map((x) => x.subject), ['s_a', 's_a']);
+    // As the composer shows them: s_a only with its pretext, s_b (no requiresTemplate) always
+    assert.deepEqual(o.pretext.map((x) => x.subject), ['s_a', 's_b', 's_a', 's_b']);
+    assert.deepEqual(subjectsFor(t, [], 'other').map((s) => s.id), ['s_b'], 'a subject bound to another pretext is left out');
     assert.deepEqual(o.ask.map((x) => x.attachment), [null, 'kit_sheet', 'kit_sheet'], 'no link kit; needsAttachment only its kind');
     assert.deepEqual(subjectsFor({ subjects: [{ id: 'x', requiresTemplate: 'other' }] }, [], 'p').map((s) => s.id), ['x'], 'falls back to all');
 });
