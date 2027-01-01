@@ -42,6 +42,10 @@ VAR grace_reward_got = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR grace_reward_told = false
 VAR grace_lost_seen =false
+// The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
+// rest back.
+VAR grace_thanked = false
+VAR grace_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -79,8 +83,16 @@ VAR pq_v_lorna_wronged = false
 }
 ~ return "keepsake"
 
+// A hand-in speech still to finish. A save from before the told mark counts as told if its speech had run.
+=== function speech_owed() ===
+{pq_v_grace_handed and (v_sq_grace_fixed or grace_speech_done or grace_found_done):
+    ~ grace_told = true
+}
+~ return pq_v_grace_handed and not grace_told
+
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> hub}
 {not grace_met: -> first_meeting}
@@ -108,6 +120,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
 {pq_v_grace_handed and grace_earned() and not grace_reward_got and not grace_reward_told: -> reward_again}
@@ -251,25 +264,39 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
 ~ return v_sq_grace_done or (v_sq_grace_yes and lorna_gone())
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and her gift are the same whatever her role (print kit, or her first-aid kit for a role with a kit);
+// Her gift and then the thanks, the same whatever her role (print kit, or her first-aid kit for a role with a kit);
 // then any reveal, or her innocent words (and, if she has the list, her stopping the bottles). "kept" means she wasn't handed it.
 === quest_give ===
 Grace Adeyemi: Really? Show me. #quest:v_grace
 {
 - pq_v_grace_handed:
-    -> quest_thanks ->
-    {pq_v_grace_revealed: -> quest_revealed}
-    {v_sq_grace_done:
-        Grace Adeyemi: Then nobody else gets that list. It stays in my head, and this stays locked in my case.
-        ~ v_sq_grace_fixed = true
-        Grace Adeyemi: I've told Lorna to stop putting bottles in the rooms until my results are back.
-    - else:
-        Grace Adeyemi: This stays locked in my case tonight. Nobody else gets near it.
-    }
+    -> handed_over
 - pq_v_grace_refused == "kept":
     Grace Adeyemi: Very well, I can wait.
 - else:
     -> quest_refused
+}
+-> hub
+
+// After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
+=== handed_over ===
+~ back = 0
+{grace_earned() and not grace_reward_got:
+    -> grace_gift ->
+}
+{not grace_thanked:
+    ~ grace_thanked = true
+    -> quest_thanks ->
+}
+{pq_v_grace_revealed: -> quest_revealed}
+{v_sq_grace_done:
+    Grace Adeyemi: Then nobody else gets that list. It stays in my head, and this stays locked in my case.
+    ~ v_sq_grace_fixed = true
+    ~ grace_told = true
+    Grace Adeyemi: I've told Lorna to stop putting bottles in the rooms until my results are back.
+- else:
+    ~ grace_told = true
+    Grace Adeyemi: This stays locked in my case tonight. Nobody else gets near it.
 }
 -> hub
 
@@ -294,9 +321,6 @@ Grace Adeyemi: Not after that. Keep it.
 - pq_v_grace_wants == "key_towns": Grace Adeyemi: The village map; thank you, that's it.
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: The concertina; thank you very much.
 - else: Grace Adeyemi: Thank you.
-}
-{grace_earned():
-    -> grace_gift ->
 }
 ->->
 
@@ -330,10 +354,8 @@ Grace Adeyemi: I didn't thank you properly for finding it. I've something for yo
 ->->
 
 === quest_revealed ===
-{not grace_speech_done:
-    ~ grace_speech_done = true
-    -> quest_speech ->
-}
+-> quest_speech ->
+~ grace_told = true
 -> found_out_lines
 
 === found_out ===
