@@ -185,15 +185,37 @@ module BreakEscape
       assert apps.first.dig('minigameData', 'accountIds') == ['lodge_player'], 'the app shows the player account only'
     end
 
-    test 'a landed mail opens four guests to Ask about and Quayle has no opener' do
+    test 'no top-level trigger tries to grant an opener' do
       opens = Array(data['triggers']).select { |t| t['on'].to_s.match?(/:lodge_mythos_\w+_landed\z/) }
-      assert opens.size == 4, 'four openers'
+      assert opens.empty?, 'a trigger cannot grant a talk fact, so there is none'
+    end
+
+    test 'the guest who checks first has no Gwen choice' do
+      story = Engine.root.join('scenarios/eh_lodge/ink/ded_l_quayle.ink').read
+      assert !story.include?('Did Gwen mention me?'), 'no choice for the guest who sees through the mail'
+    end
+
+    test 'an opener claimed the way a conversation does is held for each of the four' do
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: JSON.parse(self.class.rendered))
+      game.deal_topic_clues!(seed: 1, strict: true)
       PERSUADED.each do |s|
-        row = opens.find { |t| t['on'] == "global_variable_changed:lodge_mythos_#{s}_landed" }
-        assert row && row['once'] == true && row['where'] == { 'value' => true }, "#{s}: fires once on landed"
-        assert row['actions'] == [{ 'type' => 'grant_fact', 'fact' => "lodge_ask_ded_l_#{s}" }], "#{s}: the talk fact only"
+        npc = "ded_l_#{s}"
+        game.player_state['encounteredNPCs'] = Array(game.player_state['encounteredNPCs']) | [npc]
+        game.save!
+        assert !game.topic_opener_held?(npc), "#{s}: not open before"
+        res = game.claim_deduction_fact!('via' => 'npc', 'id' => npc, 'fact' => "lodge_ask_ded_l_#{s}")
+        assert res[:body][:granted] == true, "#{s}: granted from the guest's own story"
+        assert game.topic_opener_held?(npc), "#{s}: open after"
+        assert game.send(:topic_ask_refusal, npc, 'talk') != 'no_opener', "#{s}: a question is not refused for an opener"
       end
-      assert data['triggers'].last(4) == opens, 'the openers are last'
+    end
+
+    test 'the refusal line is the guest\'s own, the same for the four' do
+      lines = GUESTS.to_h { |s| [s, target(s)['factorStrings']] }
+      lines.each { |s, f| assert f.is_a?(Hash) && f.keys == ['pretextRelevant'] && f['pretextRelevant'].keys == ['fail'], "#{s}: one reason line" }
+      PERSUADED.each { |s| assert lines[s] == lines['menon'], "#{s}: the same line" }
+      assert lines['quayle'] != lines['menon'], 'quayle names the checking habit'
     end
 
     test 'Mythos works on people, and every top-up adds 1400' do

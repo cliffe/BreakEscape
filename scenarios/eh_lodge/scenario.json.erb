@@ -7902,7 +7902,7 @@ CREDITS
         "provides": [
           { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
           { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
-          { "type": "document", "value": "doc_wrona", "label": "your lift home", "kind": "distinctive" },
+          { "type": "document", "value": "doc_wrona", "label": "your lift home booking", "kind": "distinctive" },
           { "type": "name", "about": "recipient", "value": "ded_l_wrona_first", "label": "Tomasz", "kind": "generic" }
         ]
       },
@@ -8813,10 +8813,10 @@ CREDITS
           "targetId": "lodge_lure_collector"
         },
         { "id": "lodge_c_mythos_quayle", "person": "ded_l_quayle", "name": "Prof. Harriet Quayle", "addresses": ["h.quayle@athenaeum-maritime.example"], "role": "Chair of the Athenaeum", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_quayle" },
-        { "id": "lodge_c_mythos_menon", "person": "ded_l_menon", "name": "Ravi Menon", "addresses": ["r.menon@athenaeum-maritime.example"], "role": "Member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_menon" },
-        { "id": "lodge_c_mythos_oduya", "person": "ded_l_oduya", "name": "Delphine Oduya", "addresses": ["d.oduya@athenaeum-maritime.example"], "role": "Member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_oduya" },
-        { "id": "lodge_c_mythos_wrona", "person": "ded_l_wrona", "name": "Tomasz Wrona", "addresses": ["t.wrona@athenaeum-maritime.example"], "role": "Member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_wrona" },
-        { "id": "lodge_c_mythos_hargreaves", "person": "ded_l_hargreaves", "name": "Mei Lin Hargreaves", "addresses": ["m.hargreaves@athenaeum-maritime.example"], "role": "Member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_hargreaves" }
+        { "id": "lodge_c_mythos_menon", "person": "ded_l_menon", "name": "Ravi Menon", "addresses": ["r.menon@athenaeum-maritime.example"], "role": "Webmaster", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_menon" },
+        { "id": "lodge_c_mythos_oduya", "person": "ded_l_oduya", "name": "Delphine Oduya", "addresses": ["d.oduya@athenaeum-maritime.example"], "role": "Antiquarian bookseller", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_oduya" },
+        { "id": "lodge_c_mythos_wrona", "person": "ded_l_wrona", "name": "Tomasz Wrona", "addresses": ["t.wrona@athenaeum-maritime.example"], "role": "Harbour pilot", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_wrona" },
+        { "id": "lodge_c_mythos_hargreaves", "person": "ded_l_hargreaves", "name": "Mei Lin Hargreaves", "addresses": ["m.hargreaves@athenaeum-maritime.example"], "role": "New member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_hargreaves" }
       ],
       "seededMessages": [
         {
@@ -8967,7 +8967,7 @@ CREDITS
           "from": { "name": "Mythos", "address": "mythos@assistant.example" },
           "to": "visitor@athenaeum-maritime.example",
           "subject": "People",
-          "body": "New: I can read a guest's Tidings posts and draft a mail to them. Tap a guest, then choose me.",
+          "body": "New: if your Mythos works with people, it can read a guest's Tidings posts and draft a mail to them. Tap a guest, then choose me.",
           "time": "20:00",
           "unread": true,
           "folder": "inbox"
@@ -9279,6 +9279,7 @@ CREDITS
           "landed": "Thanks, Gwen. I'll keep an eye out for them.",
           "missed": "I rang Gwen, and she didn't send this. Please don't write to me again."
         },
+        "factorStrings": { "pretextRelevant": { "fail": "I'd ring Gwen to check she sent it first. I always do." } },
         "outcome": { "setGlobal": { "lodge_mythos_quayle_landed": true } }
       },
       {
@@ -9305,6 +9306,7 @@ CREDITS
           "landed": "Thanks, Gwen. I'll keep an eye out for them.",
           "missed": "That doesn't sound like Gwen to me. I'll leave it."
         },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
         "outcome": { "setGlobal": { "lodge_mythos_menon_landed": true } }
       },
       {
@@ -9331,6 +9333,7 @@ CREDITS
           "landed": "Thanks, Gwen. I'll keep an eye out for them.",
           "missed": "That doesn't sound like Gwen to me. I'll leave it."
         },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
         "outcome": { "setGlobal": { "lodge_mythos_oduya_landed": true } }
       },
       {
@@ -9357,6 +9360,7 @@ CREDITS
           "landed": "Thanks, Gwen. I'll keep an eye out for them.",
           "missed": "That doesn't sound like Gwen to me. I'll leave it."
         },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
         "outcome": { "setGlobal": { "lodge_mythos_wrona_landed": true } }
       },
       {
@@ -9383,6 +9387,7 @@ CREDITS
           "landed": "Thanks, Gwen. I'll keep an eye out for them.",
           "missed": "That doesn't sound like Gwen to me. I'll leave it."
         },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
         "outcome": { "setGlobal": { "lodge_mythos_hargreaves_landed": true } }
       }
     ]
@@ -12339,12 +12344,7 @@ CREDITS
 <% end %>    {"id": "t_lodge_fav_gwen_paid", "on": "global_variable_changed:lodge_fav_gwen_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_steward_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
     {"id": "t_lodge_fav_kwame_paid", "on": "global_variable_changed:pq_ded_l_barman_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]},
     {"id": "t_lodge_fav_gwen_paid_taken", "_why": "FIX7 item 4: the tool came before the quest was taken (or in the same batch): tick it when _taken lands.", "on": "global_variable_changed:pq_ded_l_steward_taken", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_gwen_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
-    {"id": "t_lodge_fav_kwame_paid_taken", "on": "global_variable_changed:pq_ded_l_barman_taken", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]},
-    <%# EH1: a landed Gwen mail opens that guest to Ask about (the talk fact only). Quayle checks with the office, so Quayle has no row. %>
-    {"id": "t_lodge_mythos_menon_opener", "on": "global_variable_changed:lodge_mythos_menon_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_menon"}]},
-    {"id": "t_lodge_mythos_oduya_opener", "on": "global_variable_changed:lodge_mythos_oduya_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_oduya"}]},
-    {"id": "t_lodge_mythos_wrona_opener", "on": "global_variable_changed:lodge_mythos_wrona_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_wrona"}]},
-    {"id": "t_lodge_mythos_hargreaves_opener", "on": "global_variable_changed:lodge_mythos_hargreaves_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_hargreaves"}]}
+    {"id": "t_lodge_fav_kwame_paid_taken", "on": "global_variable_changed:pq_ded_l_barman_taken", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]}
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
