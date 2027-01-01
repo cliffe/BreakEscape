@@ -95,18 +95,25 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet } from './hail-runner.js';
+import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
+import { startDay } from './terminal-addresses.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
 
 /** The wait between two Hail Mary runs (ms). */
 export const HAIL_GAP_MS = 400;
+
+/** How many captured password hashes the player holds and has not cracked: a count only, for the console's `creds`. */
+export function countHeldHashes() {
+    const held = window.keyring?.latest;
+    return (Array.isArray(held) ? held : []).filter(e => e && e.kind === 'hash' && e.status !== 'cracked').length;
+}
 
 /**
  * `creds` in the Terminal: the request a computer sign-in screen's Captured passwords list makes (GET
@@ -249,6 +256,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.hailMary = params?.hailMary === true;
         this.hailGapMs = Number.isFinite(params?.hailGapMs) ? params.hailGapMs : HAIL_GAP_MS;
         this.hail = null;
+        // The mission's own sentence under a hint that finds no held attack fits (`networkView.learnHint`)
+        this.learnHint = typeof params?.learnHint === 'string' ? params.learnHint.trim() : '';
         // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
         this.assistant = assistantSettings(params?.assistant);
         nameHosts(!!this.assistant);
@@ -288,7 +297,7 @@ export class NetworkViewMinigame extends MinigameScene {
         this.skinCapable = SKINS.includes(params?.skin);
         this.skin = this.skinCapable ? params.skin : 'gui';
         this._logChecked = false;
-        this.onSent = (offer, echo) => this.logSent(offer, echo);
+        this.onSent = (offer, echo, mode) => this.logSent(offer, echo, mode);
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
@@ -304,7 +313,7 @@ export class NetworkViewMinigame extends MinigameScene {
     rendererCtx({ defer = false } = {}) {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
-            perform: (offer, echo) => this.dispatch(offer, echo),
+            perform: (offer, echo, mode) => this.dispatch(offer, echo, { mode }),
             // "Nothing was found" is about one machine: it goes when another is chosen
             noticeFor: (hostId) => {
                 if (this.notice === NO_FINDINGS_TEXT && this.noticeRowId !== hostId) { this.notice = null; this.noticeRowId = null; this.noticeKey = null; }
@@ -349,6 +358,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this.container?.classList) this.container.classList.add('network-view-minigame');
         this.buildFrame();
         this.gameContainer.innerHTML = '<div class="network-view"><div class="network-view-loading">Connecting...</div></div>';
+        // The day this game's advisory ids are dated from: saved whichever view opens first
+        this._safely('startDay', () => startDay());
         this.renderer.mount(this.gameContainer, this.rendererCtx());
         // Unplug is there from the start: it does not wait for the link to answer
         this.showHeader();
@@ -741,6 +752,7 @@ export class NetworkViewMinigame extends MinigameScene {
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
             ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
+            ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
             ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left() }, hail: this.hail } : {}),
@@ -791,10 +803,11 @@ export class NetworkViewMinigame extends MinigameScene {
         return logFor(key, { create });
     }
 
-    logSent(offer, echo) {
+    logSent(offer, echo, sendMode = null) {
         const log = this.opsLog(true);
-        // The options as they were when this was sent: the answer is written with these, not later ones
-        const mode = this.renderer?.mode;
+        // The options as they were when this was sent: the answer is written with these, not later ones.
+        // sendMode: options typed on the run line itself, for this request only
+        const mode = sendMode ?? this.renderer?.mode;
         (this.sentModes ??= new Map()).set(pendingKey(offer?.action, offer?.target), mode ? { ...mode, opts: { ...(mode.opts || {}) } } : mode);
         if (log) recordSent(log, offer, echo, this.terminalView(), mode);
     }
@@ -831,8 +844,8 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
-            recordEarlier(this.opsLog(true), this.terminalView());
-            this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords });
+            recordEarlier(this.opsLog(true), this.terminalView(), this.workedBy);
+            this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords, heldHashes: countHeldHashes });
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
             this.renderer = this.newPanels();
@@ -902,6 +915,8 @@ export class NetworkViewMinigame extends MinigameScene {
         const linkDown = downState(v);
         this.setConsoleTitle(`${title}${linkDown.tag ? ` ${linkDown.tag}` : ''}`, viewSubtitle(v) || '');
         this.syncSkin();
+        // What hosts and services have shown stays listed after a cut or unplug, in either skin (listing only)
+        rememberListed(this.terminalView());
         this.renderer.render(this.view, this.currentOffers(), this.sceneState());
     }
 
@@ -967,7 +982,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `null` when the request threw or gave no reply. It writes no DOM: the renderer draws the
      * pending state (`redraw`) and the result (`showResult`).
      */
-    async perform(offer, { echo, hail = false } = {}) {
+    async perform(offer, { echo, hail = false, mode = null } = {}) {
         const action = offer?.action;
         const target = offer?.target;
         const key = pendingKey(action, target);
@@ -982,7 +997,7 @@ export class NetworkViewMinigame extends MinigameScene {
         let answer = null;
         try {
             this._opsEpoch++;
-            this._runHook('onSent', offer, echo);
+            this._runHook('onSent', offer, echo, mode);
             this._safely('redraw', () => this.redraw());
             try {
                 answer = (await this._request(action, target)) ?? null;
@@ -1139,6 +1154,8 @@ export class NetworkViewMinigame extends MinigameScene {
                 this.noticeKey = null;
             }
             if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
+            // Looked at, whoever checked it: the assistant does not price or check it again (hail-runner.js whatLeft)
+            if (action === 'check' && this.assistant) noteChecked(this.assistant, target, answer);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
             if (action === 'use') { this.noteGrant(hostId, answer); this.noteWorked(target, answer); }
             if (action === 'check') this.noteKnack(answer);
@@ -1279,7 +1296,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `perform` for sweep, scan, check, confirm and use; `unplugBox` for unplug; `act` for a row's
      * sign-in, open and look, which are not guarded. Resolves like `perform` for the guarded ones.
      */
-    dispatch(offer, echo, { halted = null } = {}) {
+    dispatch(offer, echo, { halted = null, mode = null } = {}) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
         // A Hail Mary's own moves carry `halted`; nothing else is started while one runs
@@ -1294,7 +1311,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
             const send = (o, i) => (i > 0 && halted?.()
                 ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted }));
+                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode }));
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1304,7 +1321,7 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         if (OPS_ACTIONS.includes(action)) {
             this.noteActivity();
-            return this.perform(offer, { echo, hail: !!halted });
+            return this.perform(offer, { echo, hail: !!halted, mode });
         }
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;
@@ -1322,8 +1339,28 @@ export class NetworkViewMinigame extends MinigameScene {
 
     // ----- the runner (hail-runner.js, shared by both views) -----
 
-    /** The friendly view's button: start on this machine, or stop the one running. */
+    /**
+     * The friendly view's button: start on this machine, or stop the one running. With the assistant,
+     * a press that would spend tokens asks once first (hail-runner.js askPrice); a second press while
+     * the question is open does nothing, and a no sends and spends nothing. A yes starts a run that
+     * never spends more than the figure asked about, whatever the price has become since.
+     */
     hailPress(rowId) {
+        if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
+        if (this._askingPrice) return;
+        const price = scenePrice(this, rowId);
+        if (!price) { this.startHailPress(rowId); return; }
+        this._askingPrice = true;
+        Promise.resolve()
+            .then(() => askPrice(this.assistant, { machine: machineName(this.allRows().find(r => r.id === rowId)), price }))
+            .finally(() => { this._askingPrice = false; })
+            .then(yes => {
+                if (yes && !this._reported && !this._ending && this.gameState?.isActive && !this.hail?.running) this.startHailPress(rowId, { cap: price.most });
+            }, (e) => console.warn('[network-view] the price question failed', e));
+    }
+
+    /** The press itself, once any question is answered. `cap` is the most the player agreed to spend. */
+    startHailPress(rowId, { cap = null } = {}) {
         // The assistant's button is a cast: the console at that machine, its lines and its spend.
         // The player's saved choice of view is left as it is (pressSkin remembers; this does not)
         if (this.assistant && !this.hail?.running && this.mounted === 'gui' && this.canSwitch('cli') && this.status === 'ready') {
@@ -1331,7 +1368,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.skin = 'cli';
             this.render();
         }
-        hailPress(this, rowId);
+        hailPress(this, rowId, { cap });
     }
 
     /** No run after this one. The one already out still gets its answer. */
@@ -1341,7 +1378,7 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId) { return runHail(this, rowId); }
+    runHail(rowId, opts) { return runHail(this, rowId, opts); }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {
@@ -1351,14 +1388,15 @@ export class NetworkViewMinigame extends MinigameScene {
         this.openMachine = target;
         if (this.mounted === 'gui') this.renderer.chosen = target;
         this.castOthers = Array.isArray(this.params?.castOthers) ? this.params.castOthers : [];
-        this.castRun = this.runHail(target).then(why => { if (why === 'absent') this.castOnNext(target); return why; });
+        this.castCap = Number.isFinite(this.params?.castCap) ? this.params.castCap : null;
+        this.castRun = this.runHail(target, { cap: this.castCap }).then(why => { if (why === 'absent') this.castOnNext(target); return why; });
     }
 
     /** The machine was not behind this link: the cast goes on at the next one the player holds. */
     castOnNext(target) {
         const [footholdId, ...others] = this.castOthers;
         if (!footholdId || this._reported || this._ending || !this.gameState?.isActive) return;
-        queueCast({ footholdId, hostId: target, others });
+        queueCast({ footholdId, hostId: target, others, cap: this.castCap });
         // The next view replaces this one on its own new trip: this one's cleanup must not end it
         this.exitReason = 'handover';
         window.networkLinks?.open?.(footholdId);
@@ -1687,7 +1725,8 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
         skin: cast ? 'cli' : startingSkin(),
         hailMary: window.gameScenario?.networkView?.hailMary === true,
         assistant: window.gameScenario?.networkView?.assistant ?? null,
-        ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [] } : {})
+        learnHint: window.gameScenario?.networkView?.learnHint,
+        ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [], castCap: cast.cap ?? null } : {})
     });
 }
 

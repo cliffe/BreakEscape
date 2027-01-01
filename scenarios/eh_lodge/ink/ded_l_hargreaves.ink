@@ -67,8 +67,10 @@ VAR lodge_fav_hargreaves_yes = false // the player agreed to ask Kwame
 VAR lodge_fav_hargreaves_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_hargreaves_done = false // Kwame came back with the notebook (set in Kwame's ink, only before the hand-in)
 VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give line)
+VAR lodge_fav_hargreaves_forfeit = false // the piece went in with no notebook: no tool, for good
 VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR hargreaves_gift_given = false // NPC-local: the tote key's give has run (the hub catches up after an early close)
+VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -152,6 +154,14 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
+- lodge_fav_hargreaves_yes and lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not pq_finale and not lodge_fav_hargreaves_off and not hargreaves_done_noted:
+    ~ hargreaves_done_noted = true
+    { pq_ded_l_hargreaves_ready:
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Hand me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+    - else:
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+    }
 - ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
         ~ hargreaves_cool_noted = true
@@ -194,7 +204,8 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [Where should I look for it? #kind:ask] -> hargreaves_where
-+ {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_no and not lodge_fav_hargreaves_yes} [About that job: I'll do it after all. #kind:help] -> hargreaves_fav_yes
++ {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool and not lodge_fav_hargreaves_forfeit} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
 + {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
@@ -363,6 +374,28 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
     Mei Lin Hargreaves: You already did! I'm still taking photos of it.
     -> hub.topics
 }
+// FIX7: said yes, notebook not fetched yet: say so plainly before anything is handed over. Sticky choices, so
+// the same two are there every time the player comes back without it. Same words in every deal.
+{ lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done:
+    -> hargreaves_fav_undone
+}
+-> hargreaves_relic_hand
+
+=== hargreaves_fav_undone ===
+{ player_role == "examiner":
+    Mei Lin Hargreaves: Kwame hasn't fetched my notebook from the quay steps yet. Ask him, and the brandy's yours.
+- else:
+    Mei Lin Hargreaves: Kwame hasn't fetched my notebook from the quay steps yet. Ask him, and the PIN cracker's yours.
+}
++ [I'll do that first. #kind:say]
+    Mei Lin Hargreaves: Okay! I'll be here. #exit_conversation
+    -> hub.topics
++ {player_role == "examiner"} [Just take this. Keep the brandy. #kind:show]
+    -> hargreaves_relic_hand
++ {player_role != "examiner"} [Just take this. Keep the PIN cracker. #kind:show]
+    -> hargreaves_relic_hand
+
+=== hargreaves_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_refused != "":
     -> hargreaves_relic_refused
@@ -371,6 +404,11 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_handed:
     ~ hargreaves_gift_given = true
     #give_item:key:lodge_key_hargreaves_tote
+}
+// Handed in with no notebook: the tool is gone for good (a scenario trigger sets this too, after an early close).
+{ pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_done:
+    ~ lodge_fav_hargreaves_forfeit = true
+    #set_global:lodge_fav_hargreaves_forfeit:true
 }
 // The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
 { pq_ded_l_hargreaves_handed:
@@ -411,13 +449,13 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === hargreaves_fav_offer ===
 ~ hargreaves_fav_heard = true
-{ player_role == "examiner":
-    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Then bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and have my brandy.
-- else:
-    Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
-}
-Mei Lin Hargreaves: Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
+Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)}. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
+{ player_role == "examiner":
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that, bring me the piece, and have my brandy.
+- else:
+    Mei Lin Hargreaves: Do that, bring me the piece, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
+}
 -> hargreaves_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About your field notebook."
@@ -428,15 +466,22 @@ Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea f
 
 === hargreaves_fav_choices ===
 * [I'll ask Kwame for you. #kind:help]
-    ~ lodge_fav_hargreaves_yes = true
-    -> fav_row_hargreaves(pq_ded_l_hargreaves_wants) ->
-    Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true
+    -> hargreaves_fav_yes
 * [No, leave Kwame out of it. #kind:say]
     ~ lodge_fav_hargreaves_no = true
+    -> fav_row_hargreaves(pq_ded_l_hargreaves_wants) ->
     Mei Lin Hargreaves: No, you're right, forget the notebook. I do still want the piece, though! #set_global:lodge_fav_hargreaves_no:true
 + [Let me think about it. #kind:say]
     Mei Lin Hargreaves: Okay! I'll be in the library. Not on the quay.
 - -> hub.topics
+
+// Yes, at the offer or later from the hub after a no (until the piece is handed in).
+=== hargreaves_fav_yes ===
+~ lodge_fav_hargreaves_yes = true
+~ lodge_fav_hargreaves_no = false
+-> fav_row_hargreaves(pq_ded_l_hargreaves_wants) ->
+Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true #set_global:lodge_fav_hargreaves_no:false
+-> hub.topics
 
 === hargreaves_fav_back ===
 { not hargreaves_fav_heard: -> hargreaves_fav_offer }
@@ -446,7 +491,7 @@ Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
 // The tool line (A: PIN cracker, B: the Examiner's brandy). Only if Kwame fetched the notebook before the hand-in;
 // once only. The give tag and the global sit on the one line, so an early close after it keeps the gift.
 === hargreaves_fav_tool_line ===
-{ lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool:
+{ lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool and not lodge_fav_hargreaves_forfeit:
     ~ lodge_fav_hargreaves_tool = true
     { player_role == "examiner":
         Mei Lin Hargreaves: Here, the brandy. You'll want it. #give_item:drink_can_brandy:lodge_brandy_hargreaves #set_global:lodge_fav_hargreaves_tool:true

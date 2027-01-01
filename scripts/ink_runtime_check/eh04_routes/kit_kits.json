@@ -1,0 +1,136 @@
+{
+ "steps": [
+  {
+   "note": "Kits: Kit's picks wait on the captain; the card copy does not, and needs a copier"
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "any tools"
+   ]
+  },
+  {
+   "expect": {
+    "kit_asked_tools": true
+   }
+  },
+  {
+   "offered": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "notOffered": [
+    "engine room card"
+   ]
+  },
+  {
+   "note": "before the captain: a plain refusal that names her cabin, no pick"
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "says": [
+    "captain",
+    "cabin"
+   ]
+  },
+  {
+   "expect": {
+    "kit_pick_lent": false
+   }
+  },
+  {
+   "tags": {
+    "give_item:lockpick:kit_lockpick": 0
+   }
+  },
+  {
+   "offered": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "note": "after the captain's rules: the loan"
+  },
+  {
+   "set": {
+    "cap_rules_told": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "expect": {
+    "kit_pick_lent": true
+   }
+  },
+  {
+   "tags": {
+    "give_item:lockpick:kit_lockpick": 1
+   }
+  },
+  {
+   "notOffered": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "note": "with a copier (con artist, or the one in the captain's safe): one copy of Kit's card"
+  },
+  {
+   "set": {
+    "r_has_copier": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "engine room card"
+   ]
+  },
+  {
+   "expect": {
+    "kit_card_copied": false
+   }
+  },
+  {
+   "note": "the copy counts only once the copier saves it (handler card_cloned mapping); a cancelled read keeps the choice"
+  },
+  {
+   "talk": "kit",
+   "knot": "start"
+  },
+  {
+   "offered": [
+    "engine room card"
+   ]
+  },
+  {
+   "set": {
+    "kit_card_copied": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "start"
+  },
+  {
+   "notOffered": [
+    "engine room card"
+   ]
+  }
+ ]
+}

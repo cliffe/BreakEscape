@@ -7963,6 +7963,24 @@ def check_recurring_bugs(json_data, repo_root)
     end
   end
 
+  # Room cameraLook (systems/camera-look.js): the schema checks the keys and ranges; here the global and its steps.
+  rooms.each do |rid, room|
+    next unless room.is_a?(Hash) && room['cameraLook'].is_a?(Hash)
+
+    look = room['cameraLook']
+    gv = look['global']
+    steps = look['steps']
+    if gv && !(json_data['globalVariables'] || {}).key?(gv)
+      issues << "⚠️ WARNING: 'rooms/#{rid}' cameraLook global '#{gv}' is not in globalVariables, so the look plays on arrival only."
+    end
+    if steps && gv.nil?
+      issues << "⚠️ WARNING: 'rooms/#{rid}' cameraLook has steps but no global, so the steps never replay it."
+    end
+    if gv && !(steps.is_a?(Array) && !steps.empty? && steps.all?(Numeric))
+      issues << "⚠️ WARNING: 'rooms/#{rid}' cameraLook steps should be a list of numbers (values of '#{gv}'), such as [35, 55, 80, 100]."
+    end
+  end
+
   # NPC chatBackground: the NPC's own person-chat background (beats the room's), e.g. a bedside view.
   rooms.each do |rid, room|
     next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)

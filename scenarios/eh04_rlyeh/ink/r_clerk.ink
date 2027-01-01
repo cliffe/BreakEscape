@@ -1,74 +1,73 @@
 // Radio clerk: the radio clerk on the camp's supply ship, heard on the bridge radio. Bored,
-// pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card` in the
-// chart-table locker). It gives the hut key box code and nothing else. Keep the conditions and
+// pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card`, the Skerry's
+// papers lying on the bridge chart table). It gives the hut key box code and nothing else. Keep the conditions and
 // tags on `con` and `code`.
 
 VAR clerk_con_won = false
 VAR clerk_code_given = false
-VAR clerk_left = false
+VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens with a return line
 
 === start ===
-{ clerk_left: -> hub }
-{ clerk_code_given:
-    Radio clerk: You again. You've had your code.
-    -> hub
+{ back == 0:
+    { clerk_code_given:
+        Radio clerk: You again. You've had your code.
+    - else:
+        Radio clerk: Supply ship, radio room. Go ahead.
+    }
 }
-Radio clerk: Supply ship, radio room. Go ahead.
 -> hub
 
 === hub ===
-{ clerk_left:
-    ~ clerk_left = false
-    Radio clerk: Radio room. Go ahead.
+{
+- back == 2:
+    ~ back = 0
+    Radio clerk: {&Radio room. Go ahead.|Supply ship. Make it quick.|Radio room, still here. What is it?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
 = topics
-+ {not clerk_con_won} [Supply ship, come in.] -> who
-+ {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
-+ [Over and out.]
-    ~ clerk_left = true
-    #exit_conversation
-    Radio clerk: Out.
-    -> hub.topics
++ {not clerk_con_won} [Supply ship, come in. #kind:say] -> who
+* {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut? #kind:ask] -> code
++ [Over and out. #kind:leave]
+    ~ back = 2
+    Radio clerk: Out. #exit_conversation
+    -> hub
 
 === who ===
-+ [This is the Patience Orme.]
-    ~ clerk_left = true
-    #exit_conversation
-    Radio clerk: The Orme? We don't talk to the Orme. Out.
-    -> hub.topics
-+ [This is the Skerry.]
++ [This is the Orme. #kind:say]
+    ~ back = 2
+    Radio clerk: The Orme? We don't talk to the Orme. Out. #exit_conversation
+    -> hub
++ [This is the Skerry. #kind:trick]
     Radio clerk: Is it. Call sign?
     -> call_sign
-+ [This is the charterer.]
-    ~ clerk_left = true
-    #exit_conversation
-    Radio clerk: We don't talk to the charterer. Out.
-    -> hub.topics
++ [This is the charterer. #kind:trick]
+    ~ back = 2
+    Radio clerk: We don't talk to the charterer. Out. #exit_conversation
+    -> hub
 
 === call_sign ===
-+ [Two Sierra Kilo Yankee.] -> wrong_sign
-+ [Two Sierra Romeo Kilo.] -> wrong_sign
-+ [Two Sierra Kilo Romeo.] -> con
-+ [I don't have it to hand.]
-    ~ clerk_left = true
-    #exit_conversation
-    Radio clerk: Then you're not the Skerry, are you. Out.
-    -> hub.topics
++ [Two Sierra Kilo Yankee. #kind:trick] -> wrong_sign
++ [Two Sierra Romeo Kilo. #kind:trick] -> wrong_sign
++ [Two Sierra Kilo Romeo. #kind:trick] -> con
++ [I don't have it to hand. #kind:leave]
+    ~ back = 2
+    Radio clerk: Then you're not the Skerry, are you. Out. #exit_conversation
+    -> hub
 
-// One choice after the refusal, so it can be read before the call closes.
+// One choice after the refusal, so it can be read before the call closes. The hang-up is wordless.
 === wrong_sign ===
-~ clerk_left = true
-Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
-+ [(Hang up.)]
+Radio clerk: That's not the Skerry's call sign. Check it and try again. Out.
++ [(Hang up.) #kind:leave]
+    ~ back = 1
     #exit_conversation
-    -> hub.topics
+    -> hub
 
 === con ===
 #set_global:clerk_con_won:true
 ~ clerk_con_won = true
-~ clerk_left = false
 Radio clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 -> hub
 

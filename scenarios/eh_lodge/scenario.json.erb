@@ -350,9 +350,9 @@
       "startGlobals": { "mythos_tokens": 6000 },
       "items": [
         { "type": "usb", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
-          "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
+          "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
         { "type": "usb", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
-          "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
+          "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
@@ -965,19 +965,19 @@
               ]},
               {"_why": "Favours v4 K6: opening the bar till by its PIN signs the till's admin screen in (lodge_till_screen reads lodge_fav_till_in). item_unlocked is emitted bare, hence the itemId test. Appended last.", "eventPattern": "item_unlocked", "condition": "data.itemId === 'lodge_till'", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_till_in": true}},
               {"_why": "Favours item 10: picking up what a guest asked for says so. The server writes pq_<s>_ready true only while the favour is asked, not handed in, and the relic is held (RelicQuests#sync_relic_ready_globals!, on the add answer's serverGlobals), so a pick-up before the ask says nothing until the ask. delayMs re-checks ready after any open chat closes, so a hand-in in the same chat drops it. Once a game per guest. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_quayle_ready", "condition": "value === true && globalVars.pq_ded_l_quayle_ready === true && !globalVars.pq_finale && !globalVars.pq_ded_l_quayle_beaten && !globalVars.pq_ded_l_quayle_wronged", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
-                {"type": "hint", "title": "Keepsake found", "message": "You have Prof. Quayle's keepsake. Take it back to Prof. Quayle."}
+                {"type": "hint", "title": "Keepsake found", "message": "You have Prof. Quayle's keepsake. Take it back to Prof. Quayle when you're ready."}
               ]},
               {"eventPattern": "global_variable_changed:pq_ded_l_menon_ready", "condition": "value === true && globalVars.pq_ded_l_menon_ready === true && !globalVars.pq_finale && !globalVars.pq_ded_l_menon_beaten && !globalVars.pq_ded_l_menon_wronged", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
-                {"type": "hint", "title": "Keepsake found", "message": "You have Ravi Menon's keepsake. Take it back to Ravi Menon."}
+                {"type": "hint", "title": "Keepsake found", "message": "You have Ravi Menon's keepsake. Take it back to Ravi Menon when you're ready."}
               ]},
               {"eventPattern": "global_variable_changed:pq_ded_l_oduya_ready", "condition": "value === true && globalVars.pq_ded_l_oduya_ready === true && !globalVars.pq_finale && !globalVars.pq_ded_l_oduya_beaten && !globalVars.pq_ded_l_oduya_wronged", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
-                {"type": "hint", "title": "Keepsake found", "message": "You have Delphine Oduya's keepsake. Take it back to Delphine Oduya."}
+                {"type": "hint", "title": "Keepsake found", "message": "You have Delphine Oduya's keepsake. Take it back to Delphine Oduya when you're ready."}
               ]},
               {"eventPattern": "global_variable_changed:pq_ded_l_wrona_ready", "condition": "value === true && globalVars.pq_ded_l_wrona_ready === true && !globalVars.pq_finale && !globalVars.pq_ded_l_wrona_beaten && !globalVars.pq_ded_l_wrona_wronged", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
-                {"type": "hint", "title": "Keepsake found", "message": "You have Tomasz Wrona's keepsake. Take it back to Tomasz Wrona."}
+                {"type": "hint", "title": "Keepsake found", "message": "You have Tomasz Wrona's keepsake. Take it back to Tomasz Wrona when you're ready."}
               ]},
               {"eventPattern": "global_variable_changed:pq_ded_l_hargreaves_ready", "condition": "value === true && globalVars.pq_ded_l_hargreaves_ready === true && !globalVars.pq_finale && !globalVars.pq_ded_l_hargreaves_beaten && !globalVars.pq_ded_l_hargreaves_wronged", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
-                {"type": "hint", "title": "Keepsake found", "message": "You have Mei Lin Hargreaves's keepsake. Take it back to Mei Lin Hargreaves."}
+                {"type": "hint", "title": "Keepsake found", "message": "You have Mei Lin Hargreaves's keepsake. Take it back to Mei Lin Hargreaves when you're ready."}
               ]},
               {"_why": "Favours item 11: the first guest knocked out sets lodge_fav_ko_said (saved), and Gwen's row on its change says one plain line, the same for every guest. Here because the handler is always loaded. Five rows: a mapping condition takes no ||. Appended last.", "eventPattern": "npc_ko:ded_l_quayle", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
               {"eventPattern": "npc_ko:ded_l_menon", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
@@ -996,8 +996,17 @@
                 {"type": "lighting_dip"}
               ]},
               {"_why": "The Deep One sends people out (tide_maps). A toast says so at once: the handler's text above waits for an idle player, so a fight can hold it until the creature is down, and then it is dropped. Appended last.", "eventPattern": "global_variable_changed:tide_deep_in", "condition": "value === true && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "A deep one has got inside. People have run for cover."}]},
-              {"_why": "And when it is beaten they walk back. Appended last.", "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true && globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "People are coming back out."}]}
-          ]
+              {"_why": "And when it is beaten they walk back. Appended last.", "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true && globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "People are coming back out."}]},
+<% fav_row_guests = %w[menon quayle wrona hargreaves oduya];fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX7 favour rows: a yes opens the errand row (lodge_fav_<%= s %>_job). The game_loaded twin repeats it after a reload (no-op once open). A hand-in with the errand undone skips the row quietly as not done. Appended last.", "eventPattern": "global_variable_changed:lodge_fav_<%= s %>_yes", "condition": "value === true", "onceOnly": true, "cooldown": 0, "unlockTask": "lodge_fav_<%= s %>_job"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_fav_<%= s %>_job"},
+              {"eventPattern": "global_variable_changed:pq_ded_l_<%= s %>_handed", "condition": "value === true && globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done !== true", "onceOnly": true, "cooldown": 0, "skipTask": "lodge_fav_<%= s %>_job"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done !== true", "onceOnly": false, "cooldown": 0, "skipTask": "lodge_fav_<%= s %>_job"},
+<% end %>              {"_why": "FIX7 item 4: Gwen's and Kwame's tasks complete on their tool global with the quest taken. If the tool lands first, or in the same batch as _taken, the trigger can miss it; a reload ticks it here (the scenario triggers' _taken twins cover the live case). Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_steward_taken === true && globalVars.lodge_fav_gwen_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_gwen_task"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_barman_taken === true && globalVars.pq_ded_l_barman_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_kwame_task"},
+<% fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX8: a reload ticks the favour rows a trigger missed. The errand row needs yes and done with the tool not forfeited; the piece row needs the hand-in after a yes or a no. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done === true && globalVars.lodge_fav_<%= s %>_forfeit !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_job"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"}<%= i == fav_row_guests.size - 1 ? '' : ',' %>
+<% end %>          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -2127,6 +2136,7 @@
           "locked": true,
           "lockType": "pin", "codeFoundIn": ["lodge_printer_jobs", "lodge_note_store_code"],
           "requires": "<%= lodge_store_pin %>",
+          "lockedHint": "Gwen looks after this store.",
           "wrongPinHint": "Gwen looks after the collection store.",
           "contents": [
             {
@@ -2334,8 +2344,14 @@
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
             },
             { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
-            { "type": "rfid_cloner", "id": "lodge_copier_menon", "name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
+            { "type": "text_file", "id": "lodge_mythos_menon", "name": "mythos_tokens.txt", "sprite": "text_file", "takeable": true, "readable": true, "addToNotes": false,
+              "observations": "Ravi Menon's spare Mythos tokens.",
+              "text": "Mythos tokens: 1,400.\nThey buy Mythos's help on the network screens.\nSpare from the lodge website. Please use them. Ravi",
+              "onPickup": { "addGlobal": { "mythos_tokens": 1400 } },
+              "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
+            { "type": "rfid_cloner", "id": "lodge_copier_menon","name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
               "observations": "Ravi Menon's card copier, the one he enrols the hatch cards with. Reads a staff badge held close for a few seconds.",
+              "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
               "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
             { "type": "blank_card", "id": "lodge_blank_menon_a", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
               "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
@@ -2561,10 +2577,10 @@
             { "type": "set_global", "key": "tide_lights_reset", "value": true, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
           ]
         },
-        <%# Favours v4 (Oduya): the flood alarm panel by the vestry stair, the lodge's way down to the cellars. Lit while
-            listening, dark while lodge_fav_alarm_off. Look only for now; Oduya's doing and the switch-back rows follow. %>
+        <%# Favours v4 (Oduya): the flood alarm panel on the hall's back wall, right of the sea window. Lit while
+            listening, dark while lodge_fav_alarm_off. %>
         {
-          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 6.6, "y": 0.4 },
+          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 5.75, "y": 0.75 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
           "observationVariants": [
@@ -8397,6 +8413,7 @@ CREDITS
       "witnesses": ["ded_l_barman"],
       "strings": {
         "searchNothing": "Nothing on <name> about the case.",
+        "lastMistakeEnds": "ends the evening",
         "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
         "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
         "logPickFound": "Where <name> was: <found>.",
@@ -9329,6 +9346,7 @@ CREDITS
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
       "maxTries": 3,
+      "stopSeconds": 30,
       "triesLeftGlobal": "lodge_reset_tries_left",
       "_retired_lastTryWarning":"Last chance. Get it wrong again and I'll flag this account.",
       "resets": ["password"],
@@ -9369,8 +9387,10 @@ CREDITS
     "lodge_keylogger_held": { "id": ["lodge_keylogger_a", "lodge_keylogger_b", "lodge_kwame_keylogger"] },
     "lodge_blank_held": { "id": "lodge_blank_card" }
   },
-<%# Favour task rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> on the
-    yes, and the task's titleWhenGlobal picks the row from it. Before that the plain title shows. %>
+<%# Favour piece rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> when they ask,
+    and the piece task's titleWhenGlobal picks the row from it; once the piece is held or handed in, the row reads
+    "Take what you found to <Name>" (fav_task_titles, by the favour aims). Before that the plain title shows.
+    lodge_fav_<guest>_asked opens the favour aim after a yes or a no. %>
 <% fav_rows = {
      "key_bells" => "Find the Saltings bell: Great Hall",
      "key_towns" => "Find the map of Old Ravensey: foyer",
@@ -9383,7 +9403,7 @@ CREDITS
    }
    fav_titles = ->(guest) { fav_rows.to_h { |clue, row| ["lodge_fav_#{guest}_w_#{clue}", row] }.to_json } %>
   "globalVariables": {
-<% %w[menon quayle wrona hargreaves oduya].each do |guest| %>    <%= fav_rows.keys.map { |clue| %Q("lodge_fav_#{guest}_w_#{clue}": false) }.join(', ') %>,
+<% %w[menon quayle wrona hargreaves oduya].each do |guest| %>    <%= fav_rows.keys.map { |clue| %Q("lodge_fav_#{guest}_w_#{clue}": false) }.join(', ') %>, "lodge_fav_<%= guest %>_asked": false, "lodge_fav_<%= guest %>_forfeit": false,
 <% end %>    "eh_lodge_t_default_logins": false, "eh_lodge_t_missing_updates": false, "eh_lodge_t_guessable_passwords": false,
     "eh_lodge_t_shared_accounts": false, "eh_lodge_t_leftover_accounts": false, "eh_lodge_t_read_in_clear": false,
     "eh_lodge_t_urgency": false, "eh_lodge_t_cover_story": false, "eh_lodge_t_borrowed_authority": false, "eh_lodge_t_fake_page": false,
@@ -10126,33 +10146,58 @@ CREDITS
         { "taskId": "tide_sleeper_fixed", "requireServerGlobal": "tide_sleeper_due", "title": "Sleepwalker home", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
     },
-    <%# Favours (side quests): one optional, unscored aim per favour, opened by the player's yes and completed by the trigger that
-        fires when the thank-you is really given (t_lodge_fav_*_paid, last in the triggers). A guest's task closes as no longer needed
-        if they are knocked out, leave (revealed), or are fought and beaten. Gwen and Kwame cannot be knocked out. %>
-    { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's keepsake", "description": "Ravi Menon wants something back.", "status": "locked", "order": 6, "optional": true, "scored": false,
-      "unlockCondition": { "globalVariable": "lodge_fav_menon_yes" },
-      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon wants something back", "titleWhenGlobal": <%= fav_titles.call('menon') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool", "lostWhenKO": "ded_l_menon",
+    <%# Favours (side quests): one optional, unscored aim per guest favour, opened once the player has answered the guest
+        (lodge_fav_<s>_asked, set by t_lodge_fav_<s>_asked_yes/_no). Two rows: the piece row (lodge_fav_<s>_task, first so a reload
+        opens it) ticks at the hand-in whether the player said yes or no (t_lodge_fav_<s>_paid); the errand row (lodge_fav_<s>_job)
+        opens only on yes (ded_l_handler unlockTask), ticks on lodge_fav_<s>_done before the hand-in (t_lodge_fav_<s>_job_done*),
+        and is skipped quietly as "not done" if the piece is handed in first (ded_l_handler skipTask). The tool reward comes at the
+        hand-in; a hand-in with the errand undone forfeits it for good (lodge_fav_<s>_forfeit, t_lodge_fav_<s>_forfeit).
+        Both rows close as no longer needed if the guest is knocked out, leaves (revealed), or is fought and beaten.
+        fav_task_titles puts the hand-in titles (keys shorter than the w_<clue> keys, so they win live) before fav_titles.
+        Gwen and Kwame cannot be knocked out. %>
+    <% fav_task_titles = lambda do |s, name|
+         take = "Take what you found to #{name}"
+         { "pq_ded_l_#{s}_ready" => take, "pq_ded_l_#{s}_handed" => take }.merge(JSON.parse(fav_titles.call(s))).to_json
+       end %>
+    { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's favour", "description": "Ravi Menon wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_menon_asked" },
+      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "A thank-you", "lostWhenKO": "ded_l_menon",
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } },
+        { "taskId": "lodge_fav_menon_job", "title": "Hold it up for his photo: terrace rail", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail", "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail", "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail", "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail", "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail", "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail", "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail", "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "His gift, when you hand it over","skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
         "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } } ] },
-    { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's keepsake", "description": "Prof. Quayle wants something back.", "status": "locked", "order": 7, "optional": true, "scored": false,
-      "unlockCondition": { "globalVariable": "lodge_fav_quayle_yes" },
-      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle wants something back", "titleWhenGlobal": <%= fav_titles.call('quayle') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "Raffle cards", "lostWhenKO": "ded_l_quayle",
+    { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's favour", "description": "Prof. Quayle wants something back. If you do her job as well, you get the raffle cards she promised when you hand the piece over.", "status": "locked", "order": 7, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_quayle_asked" },
+      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "A thank-you", "lostWhenKO": "ded_l_quayle",
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } },
+        { "taskId": "lodge_fav_quayle_job", "title": "Read the old words aloud: library lectern", "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "Raffle cards, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_quayle",
         "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } } ] },
-    { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's keepsake", "description": "Tomasz Wrona wants something back.", "status": "locked", "order": 8, "optional": true, "scored": false,
-      "unlockCondition": { "globalVariable": "lodge_fav_wrona_yes" },
-      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona wants something back", "titleWhenGlobal": <%= fav_titles.call('wrona') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool", "lostWhenKO": "ded_l_wrona",
+    { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's favour", "description": "Tomasz Wrona wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 8, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_wrona_asked" },
+      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "A thank-you", "lostWhenKO": "ded_l_wrona",
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } },
+        { "taskId": "lodge_fav_wrona_job", "title": "Free the storm bar: sea steps door", "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "What he promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_wrona",
         "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } } ] },
-    { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's keepsake", "description": "Mei Lin Hargreaves wants something back.", "status": "locked", "order": 9, "optional": true, "scored": false,
-      "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_yes" },
-      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves wants something back", "titleWhenGlobal": <%= fav_titles.call('hargreaves') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool", "lostWhenKO": "ded_l_hargreaves",
+    { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's favour", "description": "Mei Lin Hargreaves wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 9, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_asked" },
+      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "A thank-you", "lostWhenKO": "ded_l_hargreaves",
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } },
+        { "taskId": "lodge_fav_hargreaves_job", "title": "Ask Kwame to fetch her field notebook: bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_hargreaves",
         "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } } ] },
-    { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's keepsake", "description": "Delphine Oduya wants something back.", "status": "locked", "order": 10, "optional": true, "scored": false,
-      "unlockCondition": { "globalVariable": "lodge_fav_oduya_yes" },
-      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya wants something back", "titleWhenGlobal": <%= fav_titles.call('oduya') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool", "lostWhenKO": "ded_l_oduya",
+    { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's favour", "description": "Delphine Oduya wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 10, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_oduya_asked" },
+      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "A thank-you", "lostWhenKO": "ded_l_oduya",
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } },
+        { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: Great Hall", "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_oduya",
         "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } } ] },
     { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_steward_taken" },
@@ -11762,13 +11807,19 @@ CREDITS
     {"id": "t_lodge_vestry_log_opened", "_why": "A1: the vestry reader is unlocked, so a tap opens the door log. lodge_vestry_log_done and lodge_door_log_done keep meaning the log has been opened.", "on": "object_interacted", "where": {"objectId": "lodge_vestry_reader"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_vestry_log_done", "value": true}, {"type": "set_global", "key": "lodge_door_log_done", "value": true}]},
     {"id": "t_lodge_office_log_opened", "_why": "A1: the office panel opens on the badge it reads, so its unlock is the open. The door controller copy (lodge_doorctl_log) has no open event: see S4_REPORT engine obstacles.", "on": "item_unlocked", "where": {"itemId": "lodge_door_log"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_door_log_done", "value": true}]},
     <%# Favours: the thank-you really given completes the favour's task (lodge_fav_*_aim). Kwame's is the quest reward's own global. %>
-    {"id": "t_lodge_fav_menon_paid", "on": "global_variable_changed:lodge_fav_menon_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_menon_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_menon_task"}]},
-    {"id": "t_lodge_fav_quayle_paid", "on": "global_variable_changed:lodge_fav_quayle_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_quayle_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_quayle_task"}]},
-    {"id": "t_lodge_fav_wrona_paid", "on": "global_variable_changed:lodge_fav_wrona_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_wrona_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_wrona_task"}]},
-    {"id": "t_lodge_fav_hargreaves_paid", "on": "global_variable_changed:lodge_fav_hargreaves_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_hargreaves_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_hargreaves_task"}]},
-    {"id": "t_lodge_fav_oduya_paid", "on": "global_variable_changed:lodge_fav_oduya_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_oduya_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_oduya_task"}]},
-    {"id": "t_lodge_fav_gwen_paid", "on": "global_variable_changed:lodge_fav_gwen_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_steward_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
-    {"id": "t_lodge_fav_kwame_paid", "on": "global_variable_changed:pq_ded_l_barman_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]}
+    <%# FIX7 favour rows. The piece row ticks at the hand-in after a yes or a no (_paid). _asked opens the favour aim on a yes
+        or a no. The errand row ticks when the errand is done before the hand-in (the _yes twin covers an errand done before
+        the ask); a hand-in first leaves it to ded_l_handler's quiet skip. %>
+<% %w[menon quayle wrona hargreaves oduya].each do |s| %>    {"id": "t_lodge_fav_<%= s %>_forfeit", "on": "global_variable_changed:pq_ded_l_<%= s %>_handed", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_<%= s %>_done !== true", "actions": [{"type": "set_global", "key": "lodge_fav_<%= s %>_forfeit", "value": true}]},
+    {"id": "t_lodge_fav_<%= s %>_paid", "on": "global_variable_changed:pq_ded_l_<%= s %>_handed", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_<%= s %>_yes === true || globalVars.lodge_fav_<%= s %>_no === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_<%= s %>_task"}]},
+    {"id": "t_lodge_fav_<%= s %>_asked_yes", "on": "global_variable_changed:lodge_fav_<%= s %>_yes", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_fav_<%= s %>_asked", "value": true}]},
+    {"id": "t_lodge_fav_<%= s %>_asked_no", "on": "global_variable_changed:lodge_fav_<%= s %>_no", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_fav_<%= s %>_asked", "value": true}]},
+    {"id": "t_lodge_fav_<%= s %>_job_done", "on": "global_variable_changed:lodge_fav_<%= s %>_done", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.pq_ded_l_<%= s %>_handed !== true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_<%= s %>_job"}]},
+    {"id": "t_lodge_fav_<%= s %>_job_done_yes", "on": "global_variable_changed:lodge_fav_<%= s %>_yes", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_<%= s %>_done === true && globalVars.pq_ded_l_<%= s %>_handed !== true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_<%= s %>_job"}]},
+<% end %>    {"id": "t_lodge_fav_gwen_paid", "on": "global_variable_changed:lodge_fav_gwen_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_steward_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
+    {"id": "t_lodge_fav_kwame_paid", "on": "global_variable_changed:pq_ded_l_barman_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]},
+    {"id": "t_lodge_fav_gwen_paid_taken", "_why": "FIX7 item 4: the tool came before the quest was taken (or in the same batch): tick it when _taken lands.", "on": "global_variable_changed:pq_ded_l_steward_taken", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_gwen_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
+    {"id": "t_lodge_fav_kwame_paid_taken", "on": "global_variable_changed:pq_ded_l_barman_taken", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]}
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).

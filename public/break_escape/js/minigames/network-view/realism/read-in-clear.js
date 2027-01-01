@@ -7,7 +7,7 @@ export default Object.freeze({
     rank: 'normal',
     options: [
         { name: 'INTERFACE', value: '{iface}', required: 'yes', description: 'Adapter to listen with' },
-        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
+        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html' },
         { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' }
     ],
     checking: [
@@ -20,8 +20,7 @@ export default Object.freeze({
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Signed in with the captured login of {user}',
-            '[+] {host}:{port} - Command shell session {session} opened'
+            '[+] {host}:{port} - Signed in with the captured login of {user}'
         ],
         credential: [
             '[+] {host}:{port} - Captured the sign-in of {user}',

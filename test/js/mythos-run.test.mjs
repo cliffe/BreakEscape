@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount, loadFixture, settle, imp } from './support/network-view-harness.mjs';
 
-const { mythosConfig, mythosReach, mythosOpen } = await imp('systems/mythos-run.js');
+const { mythosConfig, mythosReach, mythosOpen, mythosGlance } = await imp('systems/mythos-run.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 const { readPick, writePick } = await imp('minigames/network-view/skin-choice.js');
 const { ASSISTANT_DEFAULTS } = await imp('minigames/network-view/mythos.js');
@@ -53,22 +53,60 @@ test('the config: name, cry and the tokens left now', async () => {
 
 test('reach: a machine on a held link; not there; too few tokens; spends nothing and sends no move', async () => {
     const h = await page(body());
-    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a' });
+    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', price: { most: 800, left: 12000 } });
     assert.deepEqual(await mythosReach('elsewhere'), { ok: false, reason: 'no_route' });
     assert.ok(h.calls.every(c => c[0] === 'network'), 'only reads');
     window.gameScenario = { networkView: { assistant: { tokens: 100 } } };
-    assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'no_tokens' });
+    assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'no_tokens', left: 100, need: 800 });
     assert.equal(mythosConfig().tokens, 100);
 });
 
 test('reach: an unswept network the player holds may hold it', async () => {
     await page(body({ swept: false }));
-    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', unseen: true });
+    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', unseen: true, price: { most: 12000, left: 12000 } });
 });
 
 test('reach: a machine already broken into is in reach with no tokens', async () => {
     await page(body({ session: { pcId: 'web', via: 'technique' } }), { tokens: 0 });
     assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', session: true });
+});
+
+test('glance: from the views already fetched, with no request', async () => {
+    const h = await page(body());
+    assert.equal(mythosGlance('web'), 'reach');
+    assert.equal(mythosGlance('elsewhere'), 'none');
+    assert.equal(h.calls.length, 0, 'nothing sent');
+});
+
+test('glance: an unswept network may hold it', async () => {
+    await page(body({ swept: false }));
+    assert.equal(mythosGlance('web'), 'maybe');
+});
+
+test('glance: a machine with a session open is taken', async () => {
+    await page(body({ session: { pcId: 'web', via: 'technique' } }));
+    assert.equal(mythosGlance('web'), 'taken');
+});
+
+test('glance: no setting, nothing glows', async () => {
+    await page(body(), null);
+    assert.equal(mythosGlance('web'), 'none');
+});
+
+test('reach: a machine only on a network that is down names that network; one never seen names none', async () => {
+    const b = body();
+    // `web` only on the first further network, and that network down
+    const entry = b.footholds[0];
+    const web = [...entry.hosts, ...entry.networks.flatMap(n => n.hosts)].find(r => r.id === 'web');
+    entry.hosts = entry.hosts.filter(r => r.id !== 'web');
+    for (const n of entry.networks) n.hosts = n.hosts.filter(r => r.id !== 'web');
+    const down = entry.networks[0];
+    down.hosts.push(web);
+    down.route = 'down';
+    await page(b);
+    assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'no_route', network: down.name });
+    assert.equal(mythosGlance('web'), 'none');
+    assert.deepEqual(await mythosReach('elsewhere'), { ok: false, reason: 'no_route' });
 });
 
 test('open: the full console at that machine, running; the saved choice of view is unchanged', async () => {
@@ -112,7 +150,7 @@ test('reach: one sync, every view together, and every link that could sweep it i
         view: async (id, o) => { log.push(`${id} ${o.sync}`); return { ok: true, view }; }
     };
     try {
-        assert.deepEqual(await mythosReach('ghost'), { ok: true, footholdId: 'one', unseen: true, others: ['two'] });
+        assert.deepEqual(await mythosReach('ghost'), { ok: true, footholdId: 'one', unseen: true, price: { most: 12000, left: 12000 }, others: ['two'] });
         assert.deepEqual(log, ['sync', 'one false', 'two false']);
     } finally { window.networkLinks = real; }
 });

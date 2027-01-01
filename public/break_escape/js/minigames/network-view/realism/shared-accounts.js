@@ -6,7 +6,7 @@ export default Object.freeze({
     title: '{product} team account sign-in',
     rank: 'normal',
     options: [
-        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
+        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html' },
         { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' },
         { name: 'USERNAME', value: '{user}', required: 'yes', description: 'Account to sign in as' }
     ],
@@ -20,8 +20,7 @@ export default Object.freeze({
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Signed in with the shared password',
-            '[+] {host}:{port} - Command shell session {session} opened'
+            '[+] {host}:{port} - Signed in with the shared password'
         ],
         credential: [
             '[+] {host}:{port} - Team sign-in works for {user}',

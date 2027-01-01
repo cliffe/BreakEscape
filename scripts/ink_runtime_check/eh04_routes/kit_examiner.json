@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Kits: the examiner has their own picks, so Kit never offers his; a stale copy ask gets a plain line"
+  },
+  {
+   "set": {
+    "r_role_examiner": true,
+    "cap_rules_told": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "any tools"
+   ]
+  },
+  {
+   "notOffered": [
+    "borrow your picks"
+   ]
+  },
+  {
+   "set": {
+    "r_has_copier": true,
+    "kit_card_copied": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "copy_card"
+  },
+  {
+   "says": [
+    "already copied"
+   ]
+  }
+ ]
+}

@@ -17,7 +17,7 @@ export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
-    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmNoErrand', 'accuseConfirmYes', 'debriefNamedByFight',
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmNoErrand', 'accuseKnown', 'accuseConfirmYes', 'debriefNamedByFight',
     // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
     'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
@@ -70,7 +70,11 @@ export const OVERRIDABLE_KEYS = [
     // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
     'bookWhyNo', 'bookWhyNoClue', 'bookHeadingTold',
     // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
-    'originIn', 'originPhone', 'originEmail'
+    'originIn', 'originPhone', 'originEmail',
+    // the rite screen's last-mistake warning: how it ends the mission, e.g. "ends the evening"
+    'lastMistakeEnds',
+    // searchBody: said once, when the first body is there to search
+    'searchTip'
 ];
 
 // A mission's own reasons for `#needs_reason:<key>` (choice-gate.js): any key that starts with `needs_`.
@@ -184,6 +188,8 @@ const TABLE = {
     accuseConfirm: "Accuse <name> to their face? They'll fight, and their errand is off either way. If they're innocent, you'll have beaten an honest person.",
     // no errand open with this person: the same question without the errand
     accuseConfirmNoErrand: "Accuse <name> to their face? They'll fight. If they're innocent, you'll have beaten an honest person.",
+    // somebody who already showed their side when their favour was done: shown in place of the question
+    accuseKnown: '<name> has already shown you who they are. There is nothing left to accuse them of.',
     accuseConfirmYes: 'Accuse',
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',
@@ -251,6 +257,7 @@ const TABLE = {
     searchNothing: 'Nothing on <name>.',
     searchPockets: "You went through <name>'s pockets on the way out.",
     searchKnown: 'You already have everything on <name>.',
+    searchTip: 'Search <name> before you move on.',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
@@ -345,7 +352,7 @@ const TABLE = {
     // relic quests: a suspect's request is hearsay (origin how 'request'); the hand-in's errand origin names the relic.
     // <item> is the relic's authored name ("the brass compass"); the casebook puts "Certain." before the errand line
     originRequest: '<name> asked you for <item>.',
-    originErrandItem: '<name> was delighted when you brought back <item>.',
+    originErrandItem: '<name> told you when you brought back <item>.',
     // mistakes-cost plan 8 (slice I): the casebook's mood pip, out-of-reach cells, held leads and the debrief's reach line
     // the suspects' band words are the chat influence bar's (wary, cold, burned), so one band has one name
     moodFriendly: 'Friendly', moodCool: 'Wary', moodCold: 'Cold', moodBurned: 'Burned',
@@ -374,6 +381,8 @@ const TABLE = {
     viewDebrief: 'View the debrief',
     finish: 'Finish',
     finishEndsLine: 'Finish ends the mission.',
+    // the rite screen's last-mistake warning: "One more mistake, here or below, <this>."
+    lastMistakeEnds: 'ends the mission',
     finishGoesOnLine: 'Finish closes the case file. The mission goes on.',
     // retry
     retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',
@@ -534,6 +543,13 @@ export function groupNoun(noun) {
     if (/s$/i.test(n)) return n;
     return /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`;
 }
+
+// A hand-in answered after its chat closed (not overridable). The gift's own toast names the item, so the
+// landed line says only that it went and where the thanks are. The failed line replaces the reach warning.
+export const QUEST_AWAY_STRINGS = Object.freeze({
+    landed: '<name> has it now. Talk to them again.',
+    failed: 'The hand-over to <name> did not go through. Talk to them to try again.',
+});
 
 export function fillString(template, vars) {
     const v = vars || {};

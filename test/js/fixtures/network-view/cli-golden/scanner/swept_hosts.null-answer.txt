@@ -1,2 +1,2 @@
-[head|Starting Nmap against print01]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
 [bad|No reply came back. Nothing finished.]

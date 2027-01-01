@@ -76,7 +76,9 @@ VAR lodge_fav_quayle_yes = false // the player agreed to read the old words alou
 VAR lodge_fav_quayle_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_quayle_done = false // the words were read (scenario, at the lectern, only before the hand-in)
 VAR lodge_fav_quayle_tool = false // her raffle cards were given (set on the give line)
+VAR lodge_fav_quayle_forfeit = false // the piece went in with no reading: no cards, for good
 VAR quayle_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR quayle_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -173,6 +175,14 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the cards come with it).
+- lodge_fav_quayle_yes and lodge_fav_quayle_done and not pq_ded_l_quayle_handed and not pq_finale and not lodge_fav_quayle_off and not quayle_done_noted:
+    ~ quayle_done_noted = true
+    { pq_ded_l_quayle_ready:
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now hand me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
+    - else:
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me {fav_piece_name(pq_ded_l_quayle_wants)} and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
+    }
 - ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:
         ~ quayle_cool_noted = true
@@ -214,8 +224,8 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
-+ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [Where should I look for it? #kind:ask] -> quayle_where
-+ {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool} [Did you have something for me? #kind:ask] -> quayle_fav_tool
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [{lodge_fav_quayle_no and not lodge_fav_quayle_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> quayle_where
++ {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool and not lodge_fav_quayle_forfeit} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
@@ -239,7 +249,13 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     Prof. Harriet Quayle: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_quayle_wants)}
+{ lodge_fav_quayle_no and not lodge_fav_quayle_yes: -> quayle_after_all }
 -> hub.topics
+
+// Said no to the job earlier: the way back to it sits here, so the hub stays at six choices.
+=== quayle_after_all ===
++ [About that job: I'll do it after all. #kind:help] -> quayle_fav_yes
++ [Thanks. I'll keep looking. #kind:say] -> hub.topics
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -457,9 +473,36 @@ Prof. Harriet Quayle: Who did you have in mind?
     Prof. Harriet Quayle: You've already brought it. Thank you again.
     -> hub.topics
 }
+// FIX7: said yes, words not read yet: say so plainly before anything is handed over. Sticky choices, so the same
+// two are there every time the player comes back without the reading. Same words in every deal.
+{ (lodge_fav_quayle_yes or lodge_fav_quayle_no) and not lodge_fav_quayle_done:
+    -> quayle_fav_undone
+}
+-> quayle_relic_hand
+
+=== quayle_fav_undone ===
+{ player_role == "con_artist":
+    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the whole strip is yours.
+- else:
+    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the cards are yours.
+}
++ [I'll do that first. #kind:say]
+    // After an earlier no, this is the yes.
+    { lodge_fav_quayle_no and not lodge_fav_quayle_yes: -> quayle_fav_yes }
+    Prof. Harriet Quayle: Good. I'll be right here. #exit_conversation
+    -> hub.topics
++ [Just take this. Keep the cards. #kind:show]
+    -> quayle_relic_hand
+
+=== quayle_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_quayle
 { pq_ded_l_quayle_refused != "":
     -> quayle_relic_refused
+}
+// Handed in with no reading: the cards are gone for good (a scenario trigger sets this too, after an early close).
+{ pq_ded_l_quayle_handed and not lodge_fav_quayle_done:
+    ~ lodge_fav_quayle_forfeit = true
+    #set_global:lodge_fav_quayle_forfeit:true
 }
 // The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
 { pq_ded_l_quayle_handed:
@@ -501,13 +544,13 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === quayle_fav_offer ===
 ~ quayle_fav_heard = true
-{ player_role == "con_artist":
-    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my whole unsold strip. More cards than you've got.
-- else:
-    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my raffle cards. Blank cards, really, the kind a card copier writes to. Nobody's buying them tonight.
-}
-Prof. Harriet Quayle: And one thing more. Read the old words on the library lectern aloud, so I can record them for the archive.
+Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
 Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
+{ player_role == "con_artist":
+    Prof. Harriet Quayle: Do that, and when you bring me the piece, my whole unsold strip of raffle cards is yours. More cards than you've got.
+- else:
+    Prof. Harriet Quayle: Do that, and when you bring me the piece, my raffle cards are yours. Blank cards, really, the kind a card copier writes to.
+}
 -> quayle_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
@@ -518,15 +561,22 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 
 === quayle_fav_choices ===
 * [I'll read them for you. #kind:help]
-    ~ lodge_fav_quayle_yes = true
-    -> fav_row_quayle(pq_ded_l_quayle_wants) ->
-    Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true
+    -> quayle_fav_yes
 * [No, I'd rather not. #kind:say]
     ~ lodge_fav_quayle_no = true
+    -> fav_row_quayle(pq_ded_l_quayle_wants) ->
     Prof. Harriet Quayle: Perfectly fair. Bring the piece anyway, if you find it. #set_global:lodge_fav_quayle_no:true
 + [Let me think about it. #kind:say]
     Prof. Harriet Quayle: Of course. My knees will keep me in this chair.
 - -> hub.topics
+
+// Yes, at the offer or later from the hub after a no (until the piece is handed in).
+=== quayle_fav_yes ===
+~ lodge_fav_quayle_yes = true
+~ lodge_fav_quayle_no = false
+-> fav_row_quayle(pq_ded_l_quayle_wants) ->
+Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true #set_global:lodge_fav_quayle_no:false
+-> hub.topics
 
 === quayle_fav_back ===
 { not quayle_fav_heard: -> quayle_fav_offer }
@@ -536,7 +586,7 @@ Prof. Harriet Quayle: Changed your mind, dear? Just the old words, read aloud at
 // The tool line (A: two raffle cards, B: the Con Artist's whole strip of four). Only if the words were read before
 // the hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.
 === quayle_fav_tool_line ===
-{ lodge_fav_quayle_done and not lodge_fav_quayle_tool:
+{ lodge_fav_quayle_done and not lodge_fav_quayle_tool and not lodge_fav_quayle_forfeit:
     ~ lodge_fav_quayle_tool = true
     { player_role == "con_artist":
         Prof. Harriet Quayle: The whole strip, dear. Every last card. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #give_item:blank_card:lodge_blank_quayle_c #give_item:blank_card:lodge_blank_quayle_d #set_global:lodge_fav_quayle_tool:true

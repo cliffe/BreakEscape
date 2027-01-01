@@ -82,6 +82,24 @@ test('confirm, then the POST names the object; the item returns and the global c
     assert.equal((await tb.offerFor(LEAD)).action, 'none', 'nothing left to take');
 });
 
+test('the confirm names the PC its lead belongs to; the lead when that PC is not loaded', async () => {
+    const w = world({ confirm: false });
+    const tb = new TakeBack();
+    const lead = { ...LEAD, name: 'Keyboard lead', affordance: { busyBlocksFitting: { of: 'cat_pc' } } };
+    tb.noteFitted(lead, 'kit_logger', 'Hardware keylogger');
+    globalThis.rooms = { library: { objects: { a: { scenarioData: { id: 'cat_pc', name: 'Catalogue PC' } } } } };
+    if (globalThis.window && globalThis.window !== globalThis) globalThis.window.rooms = globalThis.rooms;
+    try {
+        await tb.offerFor(lead);
+        assert.equal(w.asked[0][0], 'Take back: Hardware keylogger?\nFitted to: Catalogue PC');
+        globalThis.window.rooms = {};
+        await tb.offerFor(lead);
+        assert.equal(w.asked[1][0], 'Take back: Hardware keylogger?\nFitted to: Keyboard lead');
+    } finally {
+        delete globalThis.window.rooms;
+    }
+});
+
 test('the confirm names the item noted at the fit, with no article before either name', async () => {
     const w = world({ confirm: false });
     const tb = new TakeBack();
@@ -140,4 +158,48 @@ test('interactions.js offers the take-back before the requiresItem hint and note
     assert.ok(offer > 0 && offer < hint);
     assert.equal(src.split('window.takeBack?.noteFitted?.(').length - 1, 2, 'plain and gated fits');
     assert.match(readFileSync(join(js, 'core/game.js'), 'utf8'), /takeBack\.load\(gameScenario\.takeBackFitted/);
+});
+
+test('a fitted keylogger is remembered, on any object, until it is taken back', async () => {
+    world();
+    const noted = [];
+    globalThis.laptopBadges = { noteLogger: (on, fitted) => noted.push([on, fitted]) };
+    try {
+        const tb = new TakeBack();
+        tb.noteFitted({ id: 'plain_keyboard' }, 'kit_logger', 'Hardware keylogger');
+        tb.noteFitted({ id: 'wall_port' }, 'kit_box', 'Drop box');
+        tb.noteFitted({ id: 'desk' }, 'k2', 'Kit', { sprite: 'eh_keylogger' });
+        assert.deepEqual(noted, [['plain_keyboard', true], ['desk', true]]);
+        assert.equal(tb.keyloggerFitted(), false, 'plain objects are not in the take-back list');
+        tb.load([{ item: 'kit_logger', on: 'rowan_keyboard', name: 'Hardware keylogger' }]);
+        assert.equal(tb.keyloggerFitted(), true);
+        noted.length = 0;
+        await tb.retrieve(LEAD);
+        assert.deepEqual(noted, [['rowan_keyboard', false]]);
+        assert.equal(tb.keyloggerFitted(), false);
+    } finally {
+        delete globalThis.laptopBadges;
+    }
+});
+
+test('a take-back says so at the end, and says it is waiting only when the answer is slow', async () => {
+    const quick = world();
+    const a = new TakeBack();
+    a.noteFitted(LEAD, 'kit_logger', 'Hardware keylogger');
+    assert.equal((await a.retrieve(LEAD)).action, 'retrieved');
+    assert.deepEqual(quick.toasts.map((x) => x[0]), ['Back in your bag: Hardware keylogger']);
+
+    const slow = world();
+    const answer = globalThis.fetch;
+    globalThis.fetch = async (...args) => { await new Promise((ok) => setTimeout(ok, 900)); return answer(...args); };
+    const b = new TakeBack();
+    b.noteFitted(LEAD, 'kit_logger', 'Hardware keylogger');
+    assert.equal((await b.retrieve(LEAD)).action, 'retrieved');
+    assert.deepEqual(slow.toasts.map((x) => x[0]), ['Taking it back...', 'Back in your bag: Hardware keylogger']);
+
+    const refused = world({ status: 422, body: { success: false, reason: 'busy', message: 'Not now.' } });
+    const c = new TakeBack();
+    c.noteFitted(LEAD, 'kit_logger', 'Hardware keylogger');
+    await c.retrieve(LEAD);
+    assert.deepEqual(refused.toasts.map((x) => x[0]), ['Not now.'], 'a refusal never says it is back');
 });

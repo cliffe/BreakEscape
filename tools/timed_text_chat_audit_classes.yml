@@ -141,6 +141,41 @@
   "map:handler:62": a
   "map:handler:66": a
 
+"eh04_rlyeh":
+  "map:handler:8": c
+  "map:handler:9": c
+  "map:handler:12": a
+  "map:handler:14": a
+  "map:handler:15": { class: a, reason: "reports a shot already fired; no clock" }
+  "map:handler:16": a
+  "map:handler:17": a
+  "map:handler:18": a
+  "map:handler:19": a
+  "map:handler:20": a
+  "map:handler:21": a
+  "map:handler:22": a
+  "map:handler:23": a
+  "map:handler:24": a
+  "map:handler:25": a
+  "map:handler:26": a
+  "map:handler:27": a
+  "map:handler:28": a
+  "map:handler:29": a
+  "map:handler:30": a
+  "map:handler:35": c
+  "map:handler:36": c
+  "map:handler:37": c
+  "map:handler:38": c
+  "map:handler:39": c
+  "map:handler:40": a
+  "map:handler:41": a
+  "map:handler:42": a
+  "map:handler:43": a
+  "map:handler:45": a
+  "map:handler:47": a
+  "map:handler:49": { class: a, reason: "Door mark; waits until idle by design, the bar on screen already shows it" }
+  "map:handler:51": a
+  "map:handler:67": a
 "eh_lodge":
   "map:ded_l_handler:0": a
   "map:ded_l_handler:1": a

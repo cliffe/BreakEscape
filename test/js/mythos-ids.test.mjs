@@ -25,18 +25,24 @@ const pc = { id: 'tm_pc_lab', host: 'LAB01', name: 'Lab PC', kind: 'pc', service
 test('the sweep line, a scan report and the line after a session name things, not ids', () => {
     nameHosts(true);
     const sweep = { action: 'sweep', target: 'tm_lab', ids: { networkId: 'tm_lab' } };
-    assert.equal(commandFor(sweep, lab()), 'nmap -sn Lab-network');
-    assert.equal(scanner.started(sweep, lab())[0][0].text, 'Starting Nmap against Lab-network');
+    // A network goes by its range, which the map shows beside it; never its id
+    const range = commandFor(sweep, lab()).replace(/^nmap -sn /, '');
+    assert.match(range, /^\d+\.\d+\.\d+\.\d+\/\d+$/);
+    const started = scanner.started(sweep, lab()).map(l => l.map(x => x.text).join('')).join('\n');
+    assert.ok(!/tm_|Lab.network/.test(started), started);
     const view = lab();
     view.networks[0].hosts = [pc];
     const scan = scanner.result({ action: 'scan', ids: { hostId: pc.id } }, { success: true, host: pc }, view);
     const text = scan.map(l => l.map(s => s.text).join('')).join('\n');
     assert.ok(!/tm_|remote_desk/.test(text), text);
-    assert.equal(framework.hostName(pc), 'LAB01');
-    // The names typed back are understood
-    assert.equal(commandFor({ action: 'open', ids: { hostId: pc.id } }, view), 'open LAB01');
+    // A machine goes by its DNS name and address, never its row id
+    const shown = framework.hostName(pc, view);
+    assert.ok(shown && !shown.includes('_'), shown);
+    // The word typed back is the one shown
+    const open = commandFor({ action: 'open', ids: { hostId: pc.id } }, view);
+    assert.ok(!open.includes('_') && shown.includes(open.replace(/^open /, '')), `${open} / ${shown}`);
     nameHosts(false);
-    assert.equal(commandFor(sweep, lab()), 'nmap -sn tm_lab', 'a mission with no assistant is as it was');
+    assert.ok(!commandFor(sweep, lab()).includes('tm_lab'), 'a mission with no assistant shows no id either');
 });
 
 test('a cast on a machine behind an unswept network prints no id at all', async () => {
@@ -51,6 +57,8 @@ test('a cast on a machine behind an unswept network prints no id at all', async 
     const host = [...e.hosts, ...e.networks.flatMap(x => x.hosts)].find(x => x.id === 'tm_pc_web');
     for (const f of host.findings) Object.assign(f, { status: 'confirmed', needs: [] });
     delete host.address;
+    // Behind an unswept network: the map has not named that network, so neither may the console
+    for (const n of e.networks) n.swept = false;
     assert.ok(entry);
     forgetAssistantMemory();
     const h = await mount(made, { hold: true, params: { assistant: { tokens: 12000 }, hailGapMs: 0, skin: 'cli' } });
@@ -59,8 +67,8 @@ test('a cast on a machine behind an unswept network prints no id at all', async 
     await settle();
     await step(h, { success: true, grant: 'session', session: { pcId: 'tm_pc_web', username: 'sam' }, finding: null });
     const all = printed(h).join('\n');
-    assert.ok(/to look around/.test(all), all);
-    assert.ok(!all.includes('tm_pc_web'), all);
+    assert.ok(/Type open \S+ to use it\./.test(all), all);
+    for (const hidden of ['tm_pc_web', 'lab_net', 'Lab network']) assert.ok(!all.includes(hidden), `${hidden}: ${all}`);
     h.end();
 });
 

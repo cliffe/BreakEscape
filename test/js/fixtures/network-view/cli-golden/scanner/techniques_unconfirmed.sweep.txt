@@ -1,5 +1,5 @@
-[head|Starting Nmap against lab_net]
-[head|Nmap scan report for ][head|print01]
-[ok|Host is up.]
-[note|  Name: ]Second floor printer
-Nmap done: 1 host up
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|second-floor-printer.lab.lan][head| (10.221.42.123)]
+[ok|Host is up (][ok|0.000095s][ok| latency).]
+MAC Address: 02:00:51:6B:0E:C6 (Unknown)
+Nmap done: 256 IP addresses (1 host up) scanned

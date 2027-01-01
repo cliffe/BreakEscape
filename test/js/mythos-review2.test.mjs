@@ -87,6 +87,22 @@ test('console: any other line during a run is kept, with one note', async () => 
     }
 });
 
+test('a quick command tapped during a run says the same note, and does nothing else', async () => {
+    const h = await running({ assistant: { tokens: 12000 } });
+    const chips = () => [...h.view().container.querySelectorAll('.network-term-quick:not([disabled]):not([data-unplug])')];
+    const count = chips().length;
+    assert.ok(count > 0, 'there is a chip to tap');
+    const calls = h.calls.length;
+    for (let i = 0; i < count; i++) {
+        chips()[i].click();
+        assert.equal(lines(h).at(-1), runningNote(NAME), `chip ${i} says she is still working`);
+    }
+    assert.equal(lines(h).filter(t => t === runningNote(NAME)).length, 1);
+    assert.equal(input(h).value, '', 'nothing typed for the player');
+    assert.equal(h.calls.length, calls, 'nothing sent');
+    h.end();
+});
+
 test('going on to the next link leaves its trip running', async () => {
     forgetAssistantMemory();
     const b = body();
@@ -121,6 +137,6 @@ test('a slow server is no answer yet, not out of reach', async () => {
         assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'slow' });
         const open = { ok: true, view: { hosts: [], networks: [{ route: 'up', swept: false, hosts: [] }] } };
         window.networkLinks = fake({ list: () => [{ id: 'one' }, { id: 'two' }], view: (id) => (id === 'one' ? never() : Promise.resolve(open)) });
-        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'] });
+        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'], price: { most: 12000, left: 12000 } });
     } finally { window.networkLinks = real; }
 });

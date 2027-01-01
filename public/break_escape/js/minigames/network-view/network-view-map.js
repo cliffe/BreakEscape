@@ -33,9 +33,9 @@ import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
-import { hailMaryRuns, everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey } from './mythos.js';
-import { owesLooking, seenMachine } from './hail-runner.js';
+import { everyAttack } from './hail-mary.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey, tokensText } from './mythos.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -103,6 +103,9 @@ export const ZAP_MS = 500;
 /** How often a flicker still owed is looked for on screen. */
 const ZAP_LOOK_MS = 200;
 
+/** After the player moves the map, how long it is left where they put it. */
+export const MAP_HELD_MS = 3000;
+
 // What the player has seen of each machine, kept while the game page is open, so a screen opened again
 // knows: 'no' (not compromised), 'owed' (compromised, its flicker not yet seen) or 'seen'
 const OWNED = new WeakMap();
@@ -152,8 +155,37 @@ export function badgeOf(row, block, workedBy = null, view = null) {
 }
 
 /**
+ * Whether the assistant is offered on a machine, as `{ offer, left }`, from the one rule
+ * (hail-runner.js whatLeft): not offered when a session is held there or nothing is left (all known,
+ * every service looked at by anyone, nothing open with an attack held), whoever won what. This gives
+ * the glow, the panel's button and the tap's reply. A Compromised machine that is offered says what
+ * is left: `{ open: n }` confirmed vulnerabilities still open with an attack held, else `{ unknown }`
+ * ('scan', 'service' or 'untested'). `seen` is seenMachine's masked `{ view, row }`, so only what the
+ * player's screen shows is counted.
+ */
+export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
+    if (!settings || !row) return { offer: true, left: null };
+    if (row.session) return { offer: false, left: null };
+    const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
+    // Waiting on a need: as nothing left, with the need for the tap's reply
+    if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
+    if (badgeOf(row, null, workedBy, view) !== 'in') return { offer: true, left: null };
+    return { offer: true, left: now.open ? { open: now.open } : { unknown: now.unknown || 'untested' } };
+}
+
+const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', untested: 'leftUntested' });
+
+/** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
+export function offerLeftLine(left) {
+    if (!left) return '';
+    if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
+    return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
+}
+
+/**
  * The next step for the chosen machine, in plain words. Never names an attack or a finding's kind.
- * `checked(service)` says whether that service has been looked at this visit.
+ * `checked(service)` says whether that service has been looked at.
  */
 export function nextStep(view, row, block, { checked = () => false, workedBy = null } = {}) {
     if (!row) return MAP_TEXT.chooseHint;
@@ -223,7 +255,7 @@ export class MapRenderer extends PanelsRenderer {
         this.panelOpen = false;
         // What a Run left under each finding (finding id -> { ok, lines }), kept until the next Run on it
         this.results = new Map();
-        // Ask mode: the fits the player asked for, by finding id
+        // Ask mode: the fits the player asked for and the attacks held then, by finding id (read with askedFits)
         this.hintFitsBy = new Map();
         this.hintAsking = new Set();
         // A hint that got no reply, by finding id: said by the attacks until it is asked again
@@ -241,6 +273,10 @@ export class MapRenderer extends PanelsRenderer {
         this.owned = ownedMemory();
         this.zappedAt = new Map();
         this.zapTimer = null;
+        // The networks already drawn (null before the first view), the new ones still to be shown, and when the player last moved the map
+        this.netsSeen = null;
+        this.netsOwed = new Set();
+        this.mapMovedAt = -Infinity;
     }
 
     mount(root, ctx) {
@@ -250,12 +286,29 @@ export class MapRenderer extends PanelsRenderer {
         this.live = this.buildLive('nv-said');
         // A held Enter repeats: the second would land on the Stop that has just taken the focus
         this._on(root, 'keydown', (e) => { if (e.repeat && e.target?.closest?.('[data-hail]')) e.preventDefault?.(); });
+        // Passive: watching the map move never slows the scrolling
+        const moved = (e) => { if (e.target?.closest?.('.nv-map')) this.mapMovedAt = Date.now(); };
+        for (const type of ['wheel', 'touchmove', 'keydown']) {
+            root.addEventListener(type, moved, { passive: type !== 'keydown' });
+            this._listeners.push([root, type, moved]);
+        }
+        // The map scrolling while it is pressed is a drag of its scrollbar (a redraw scrolls it too, with nothing pressed).
+        // A scrollbar may send no release, so a move with no button down counts as one
+        this.mapPressed = false;
+        this._on(root, 'pointerdown', (e) => { this.mapPressed = !!e.target?.closest?.('.nv-map'); moved(e); });
+        for (const type of ['pointerup', 'pointercancel']) this._on(root, type, () => { this.mapPressed = false; });
+        this._on(root, 'pointermove', (e) => { if (!e.buttons) this.mapPressed = false; });
+        this.mapScrolled = (e) => { if (this.mapPressed) moved(e); };
+        this.scrollRoot = root;
+        root.addEventListener('scroll', this.mapScrolled, { capture: true, passive: true });
         this.buildDetails();
     }
 
     unmount() {
         clearTimeout(this.zapTimer);
         this.zapTimer = null;
+        this.scrollRoot?.removeEventListener?.('scroll', this.mapScrolled, true);
+        this.scrollRoot = null;
         this.hailLive?.remove?.();
         this.hailLive = null;
         this.live?.remove?.();
@@ -537,18 +590,21 @@ export class MapRenderer extends PanelsRenderer {
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
-        const runs = seen?.row ? hailMaryRuns(seen.view, seen.row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length : 0;
-        const owes = owesLooking(a, row.id, row);
+        // A machine already taken is not offered; one Compromised with something left says what
+        const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        if (offer && !offer.offer) offered = false;
+        const owes = owesLooking(a, row.id, seen?.row || row);
         const paid = canStart(a.tokens, { looking: owes });
-        // A figure only when the run cannot turn up more to attack than is counted here
-        const counted = !owes || (row.scanned === true && rowServices(row).every(s => rowFindings(row, s.name).length));
+        // The figure is the question's own (runPrice), shown only when it is below the balance
+        const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name }) : '');
+        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
-            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${counted && runs > 0 && !running ? largestCost(runs, { started: !owes }) : ''}"></span>`
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };
@@ -565,8 +621,9 @@ export class MapRenderer extends PanelsRenderer {
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
-            const most = el.getAttribute('data-assistant-meter');
-            set(el, fillLine('meter', { left: a.tokens }) + (most ? ` ${fillLine('largest', { tokens: most })}` : ''));
+            const most = Number(el.getAttribute('data-assistant-meter') || NaN);
+            const left = tokensText(a.tokens);
+            set(el, most < a.tokens ? fillLine('meterMost', { left, most: tokensText(most) }) : fillLine('meter', { left }));
         });
         const open = this._assistantHelpOpen === true;
         this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
@@ -590,24 +647,35 @@ export class MapRenderer extends PanelsRenderer {
     listedAttacks(row, f) {
         const { shown, more } = orderedAttacks(this.view, row, f, { kindShown: this.scene?.kindShown });
         // The player opened the list, or a hint names an attack that is behind the button
-        const hinted = this.hintFitsBy.get(f.id);
+        const hinted = this.askedFits(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
         if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
         return { shown, more };
     }
 
+    /**
+     * The fits a hint brought for a finding, or null where none was asked. "None fits" stands only for
+     * the attacks held when it was said: once another is learnt, the hint can be asked again.
+     */
+    askedFits(id) {
+        const said = this.hintFitsBy.get(id);
+        if (!said) return null;
+        return !said.fits.length && techniqueList(this.view).some(t => !said.held.includes(t.id)) ? null : said.fits;
+    }
+
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
     async askHintFor(alias) {
         if (this.hailRunning()) return;
         const id = findFinding(this.view, alias)?.finding.id;
-        if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
+        if (!id || this.askedFits(id) || this.hintAsking.has(id)) return;
         this.hintAsking.add(id);
         this.hintError.delete(id);
+        const held = techniqueList(this.view).map(t => t.id);
         const fits = await this.ctx?.hintFits?.(id);
         this.hintAsking.delete(id);
         if (fits) {
-            this.hintFitsBy.set(id, fits);
+            this.hintFitsBy.set(id, { fits, held });
             this.ctx?.showKind?.(id);
         } else {
             this.hintError.set(id, refusalText('no_answer'));
@@ -683,6 +751,7 @@ export class MapRenderer extends PanelsRenderer {
                 </div>
             </div>`;
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
+        this.showNewNets(blocks);
         this.paintBolts();
         this.placeUnplug();
         this.lockForHail();
@@ -690,6 +759,30 @@ export class MapRenderer extends PanelsRenderer {
         this.applyPendingStep();
         this.updateDetails();
         this.lookForZaps();
+    }
+
+    /**
+     * A network just reached can be drawn below the map column's fold: scroll it into view once. Never under the
+     * player's finger: it waits while they are moving the map or have an attack picked and not yet run.
+     */
+    showNewNets(blocks) {
+        const ids = blocks.filter(m => m.block && !m.down).map(m => m.block.id);
+        // No view yet: the first one drawn is where the player starts, not something new
+        if (!ids.length && !blocks.some(m => m.rows.length)) return;
+        if (this.netsSeen) for (const id of ids) if (!this.netsSeen.has(id)) this.netsOwed.add(id);
+        this.netsSeen = new Set([...(this.netsSeen || []), ...ids]);
+        // An attack that has worked stays picked, with nothing left to run: that is not choosing
+        const hit = this.selectedTechnique && this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
+        const choosing = !!hit && this.offersAttacks(hit.row, hit.finding);
+        if (!this.netsOwed.size || choosing || Date.now() - this.mapMovedAt < MAP_HELD_MS) return;
+        const box = this.game.querySelector?.('.nv-map');
+        const nets = [...(box?.querySelectorAll?.('.nv-net') || [])].filter((el, i) => this.netsOwed.has(blocks[i]?.block?.id));
+        this.netsOwed.clear();
+        if (!nets.length) return;
+        const view = box.getBoundingClientRect();
+        const over = nets[nets.length - 1].getBoundingClientRect().bottom - view.bottom;
+        // Down until the last new one shows, never past the first one's name
+        if (over > 0) box.scrollTop += Math.min(over, Math.max(0, nets[0].getBoundingClientRect().top - view.top));
     }
 
     /** How far each of the two columns is scrolled. */
@@ -922,7 +1015,8 @@ export class MapRenderer extends PanelsRenderer {
         const chosen = row.id === this.chosen;
         const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
         const next = nextStep(this.view, row, block, {
-            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`),
+            // Looked at this visit, or saved as looked at (a reload, or the assistant's own check)
+            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`) || lookedAt(this.scene?.assistant, row.id, svc),
             workedBy: this.scene?.workedBy
         });
         const runbar = this.runbarHtml(row);
@@ -980,7 +1074,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!this.offersAttacks(row, f)) return '';
         const mode = hintMode(this.view);
         const show = mode === 'show';
-        const asked = this.hintFitsBy.get(f.id) || null;
+        const asked = this.askedFits(f.id);
         const fits = show ? fitsOf(this.view, f).map(t => t.id) : (asked || []);
         const held = techniqueList(this.view);
         const listed = this.listedAttacks(row, f);
@@ -1009,16 +1103,22 @@ export class MapRenderer extends PanelsRenderer {
                 + progress(t.id)
                 + '</li>';
         }).join('');
+        // In a mission with hints the heading claims a match only once one is known: the same words before a hint
+        // whether or not an attack fits
+        const matches = (!mode || fits.length > 0) && kindMatched(this.view, row, f, this.scene?.kindShown);
+        // The mission's sentence on learning more waits for a confirmed finding (an unconfirmed one may be nothing)
+        const noneFits = !!asked && !asked.length;
+        const learn = f.status === 'confirmed' && this.scene?.learnHint ? ` ${escapeHtml(this.scene.learnHint)}` : '';
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
             : !cards.length ? `<p class="network-ask-none">${MAP_TEXT.noMatch}</p>`
-            : (asked && !asked.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
+            : (noneFits ? `<p class="network-ask-none">${HINT_NONE_TEXT}${learn}</p>` : '');
         const moreBtn = listed.more.length
             ? `<button type="button" class="minigame-button network-row-action nv-more" data-more>${MAP_TEXT.more(listed.more.length)}</button>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${kindMatched(this.view, row, f, this.scene?.kindShown) ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 

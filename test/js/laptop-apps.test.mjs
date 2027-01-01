@@ -28,7 +28,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'minigames/container/container-item-image.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
-    'minigames/text-file/text-file-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js',
+    'minigames/text-file/text-file-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js', 'utils/desktop-answer.js', 'utils/container-read.js',
     'minigames/container/laptop-apps.js', 'minigames/container/laptop-home.js']) copy(rel);
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 put('systems/inventory.js',
@@ -627,4 +627,35 @@ test('laptop_desktop_opened: opening the laptop desktop sends it with the laptop
     window.eventDispatcher.on('laptop_desktop_opened', (d) => none.push(d));
     await open(plainPc(), { contents: [] });
     assert.deepEqual(none, [], 'a PC that is not a laptop desktop sends nothing');
+});
+
+// A fitted keylogger lists the capture log before its first catch (systems/take-back.js, laptop-badges.js)
+const LOGGER_APP = { id: 'app_catches', type: 'notes', name: 'Catches', laptopApp: { kind: 'capture-log', target: 'my_laptop', showWhen: { hasContent: true } } };
+
+test('a capture log waiting on content shows while a keylogger is fitted, and is not marked new', async () => {
+    base();
+    let fitted = false;
+    const news = [];
+    window.laptopBadges = { loggerFitted: () => fitted, hadContent: () => false, noteContent: () => [],
+        shownApps: () => [], saveShownApps: () => {}, addNews: (k) => news.push(k), newsFor: () => null };
+    window.inventory.items = [{ scenarioData: { id: 'my_laptop', holds: { captures: true } } }];
+    window.captureLog = { rows: () => 0, open: () => true };
+    try {
+        apps.resetShown();
+        assert.equal(apps.visible(LOGGER_APP), false, 'nothing fitted, nothing caught');
+        fitted = true;
+        assert.equal(apps.visible(LOGGER_APP), true, 'fitted');
+        assert.equal(apps.visible({ ...LOGGER_APP, laptopApp: { ...LOGGER_APP.laptopApp, showWhen: { arrived: 'captures' } } }), true);
+        assert.equal(apps.visible({ ...LOGGER_APP, laptopApp: { ...LOGGER_APP.laptopApp, showWhen: { global: 'unset' } } }), false,
+            'an authored global still decides');
+        await open(laptop(), { contents: [WIFI, LOGGER_APP], isTakeable: false });
+        assert.ok(icon('capture-log'), 'on the desktop');
+        assert.ok(!/NEW/.test(icon('capture-log').textContent), 'no NEW tag');
+        assert.deepEqual(news.filter((k) => k === 'app:app_catches'), [], 'no news for an empty app');
+        window.takeBack = { keyloggerFitted: () => true };
+        fitted = false;
+        assert.equal(apps.visible(LOGGER_APP), true, 'the server list, after a reload');
+    } finally {
+        delete window.laptopBadges; delete window.takeBack; delete window.captureLog;
+    }
 });

@@ -37,7 +37,7 @@ import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachD
 import { refuseTalkIfClosed } from './talk-closed.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
-import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
+import { firePendingRead, interactionWarningKey, recordWifiCardSeen } from '../utils/read-action.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -1022,19 +1022,8 @@ export function tapWhenFree(sprite, tries = 40) {
     handleObjectInteraction(sprite);
 }
 
-// Review R1 M3: the wifiCardsSeen record for a fixed text read in place (see the call site).
-// The server keeps an id only for such an object holding a Wi-Fi key that it has served.
-export function recordWifiCardSeen(data, resolvedText) {
-    if (!data || !resolvedText || data.takeable === true || !window.gameState) return;
-    if (!(data.readable || data.type === 'text_file')) return;
-    if (!(data.addToNotes === false || data.type === 'text_file')) return;
-    if (typeof data.id !== 'string' || !data.id) return;
-    const seen = (window.gameState.wifiCardsSeen ||= {});
-    if (seen[data.id] === true) return;
-    seen[data.id] = true;
-    // The capture log asks for the found keys a moment later (its tray badge)
-    window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
-}
+// Review R1 M3: the wifiCardsSeen record lives in utils/read-action.js (the console's shell runs it too).
+export { recordWifiCardSeen };
 
 // Review R1 m4: the saved ids come back into gameState on load, so the next card read does not
 // send each saved id as removed (null) beside the new one.
@@ -1393,7 +1382,7 @@ export function handleObjectInteraction(sprite) {
                     try {
                         window.removeFromInventory?.(held);
                         const id = held?.scenarioData?.id;
-                        window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name);
+                        window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name, held.scenarioData);
                         window.spotChanged?.(sprite);
                         // used_on names this object, so the server records the plant (capture
                         // proofs, engine plan section 6); awaited with one retry in apply-actions.js
@@ -1411,7 +1400,7 @@ export function handleObjectInteraction(sprite) {
                 try { window.removeFromInventory?.(held); } catch (err) {
                     console.warn('[Interaction] Could not consume kit item:', err);
                 }
-                window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name);
+                window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name, held.scenarioData);
                 firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
                 window.spotChanged?.(sprite);

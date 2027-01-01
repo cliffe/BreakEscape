@@ -54,6 +54,8 @@ copy('systems/pc-sessions.js');
 copy('systems/mfa-client.js');
 copy('systems/helpdesk-client.js');
 copy('utils/sync-before-fetch.js');
+copy('utils/desktop-answer.js');
+copy('utils/container-read.js');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;

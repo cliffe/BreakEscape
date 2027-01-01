@@ -1,12 +1,9 @@
 [prompt|$ ]nmap -sn 10.20.0.0/24
-[head|Starting Nmap against 10.20.0.0/24]
-[head|Nmap scan report for ][head|files01][head| (10.20.0.10)]
-[ok|Host is up.]
-[note|  Name: ]File server
-[note|  Hostname: ]FILES01
-[head|Nmap scan report for ][head|records01]
-[ok|Host is up.]
-[note|  Name: ]Records server
-[note|  Hostname: ]RECORDS01
-[note|  Status: ]Remote sign-in off
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|files01.office.lan][head| (10.20.0.10)]
+[ok|Host is up (][ok|0.0061s][ok| latency).]
+MAC Address: 02:00:A6:2B:F0:EE (Unknown)
+[head|Nmap scan report for ][head|records01.office.lan][head| (10.20.0.123)]
+[ok|Host is up (][ok|0.000050s][ok| latency).]
+MAC Address: 02:41:1A:EC:14:13 (Unknown)
 Nmap done: 256 IP addresses (2 hosts up) scanned

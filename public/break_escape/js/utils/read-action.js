@@ -104,3 +104,20 @@ export function firePendingRead(sprite) {
     fn();
     return true;
 }
+
+/**
+ * The wifiCardsSeen record for a fixed text read in place (review R1 M3): a card with addToNotes false, or any fixed
+ * text file, whose id the server keeps only for such an object holding a Wi-Fi key that it has served. interactions.js
+ * runs it on every tap that shows the text; the console's session shell runs it when `cat` prints a desktop file.
+ */
+export function recordWifiCardSeen(data, resolvedText, win = defaultWin()) {
+    if (!data || !resolvedText || data.takeable === true || !win?.gameState) return;
+    if (!(data.readable || data.type === 'text_file')) return;
+    if (!(data.addToNotes === false || data.type === 'text_file')) return;
+    if (typeof data.id !== 'string' || !data.id) return;
+    const seen = (win.gameState.wifiCardsSeen ||= {});
+    if (seen[data.id] === true) return;
+    seen[data.id] = true;
+    // The capture log asks for the found keys a moment later (its tray badge)
+    win.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
+}

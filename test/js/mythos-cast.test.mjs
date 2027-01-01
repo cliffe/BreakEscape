@@ -13,7 +13,7 @@ const F = await imp('systems/mythos-cast-fx.js');
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, tokens = 900, scene = null } = {}) {
+function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, tokens = 900, scene = null, ask = null, glance = null } = {}) {
     const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
     const w = dom.window;
     const s = { opened: [], reached: [], cries: [], signals: [], lines: [], sounds: [], down: 0, walks: [], hold: null, cleared: 0 };
@@ -34,7 +34,9 @@ function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, toke
     const api = {
         mythosConfig: () => ({ name: 'Mythos', cry: 'Mythos!', tokens }),
         mythosReach: async (id) => { s.reached.push(id); return reach; },
-        mythosOpen: async (o) => { s.opened.push(o); }
+        mythosOpen: async (o) => { s.opened.push(o); },
+        ...(ask ? { mythosAsk: async (q) => { (s.asked ||= []).push(q); return ask(q); } } : {}),
+        ...(glance ? { mythosGlance: (id) => { (s.glanced ||= []).push(id); return glance(id); } } : {})
     };
     const fx = {
         later: () => {},
@@ -65,6 +67,38 @@ test('armed: sign-in PCs and networkHost things are outlined; hidden and unclick
     assert.equal(t.pc.glows.length + t.printer.glows.length, 0);
 });
 
+test('only what Mythos could work on glows: not out of reach, not taken; unknown still glows', () => {
+    const state = { pc1: 'reach', 'ops-printer': 'none' };
+    const t = setup({ glance: (id) => state[id] });
+    t.cast.arm();
+    assert.equal(t.pc.glows.length, 1);
+    assert.equal(t.printer.glows.length, 0);
+    // The views change (a link plugged in, a machine taken): the next tick follows them
+    Object.assign(state, { pc1: 'taken', 'ops-printer': 'maybe' });
+    t.s.tick();
+    assert.equal(t.pc.glows.length, 0);
+    assert.equal(t.printer.glows.length, 1);
+    t.cast.disarm();
+    assert.equal(t.pc.glows.length + t.printer.glows.length, 0);
+});
+
+test('a tap on a machine that does not glow still casts and says why', async () => {
+    const t = setup({ glance: () => 'none', reach: { ok: false, reason: 'no_route' } });
+    t.cast.arm();
+    assert.equal(t.tap(t.pc), true);
+    await flush();
+    assert.deepEqual(t.s.lines, ["I can't reach it. Get onto its network first."]);
+});
+
+test('no route to a network the player\'s view shows: the refusal names it', async () => {
+    const t = setup({ reach: { ok: false, reason: 'no_route', network: 'Server network' } });
+    t.cast.arm();
+    t.tap(t.pc);
+    await flush();
+    assert.deepEqual(t.s.lines, ["I can't reach it. No route to Server network from your links: get onto it first."]);
+    assert.deepEqual(t.s.opened, []);
+});
+
 // ---- casting ----
 
 test('a tap in reach: cry, sound, signal, then the view, and back to the hand', async () => {
@@ -90,11 +124,11 @@ test('a device is reached by its networkHost id', async () => {
 
 for (const [reason, want, tokens] of [
     ['no_route', "I can't reach it. Get onto its network first."],
-    ['no_tokens', 'Not enough Mythos tokens for this. You can still attack it yourself.'],
-    ['no_tokens', 'Out of Mythos tokens. You can still attack it yourself.', 0]
+    ['no_tokens', 'Not enough Mythos tokens for this: 900 left, 1200 needed. You can still attack it yourself.'],
+    ['no_tokens', 'Out of Mythos tokens: 0 left, 1200 needed. You can still attack it yourself.', 0]
 ]) {
     test(`${reason}${tokens === 0 ? ', none left' : ''}: a failing signal, the line, and no view`, async () => {
-        const t = setup({ reach: { ok: false, reason }, tokens });
+        const t = setup({ reach: { ok: false, reason, ...(reason === 'no_tokens' ? { left: tokens ?? 900, need: 1200 } : {}) }, tokens });
         t.cast.arm();
         t.tap(t.pc);
         await flush();
@@ -403,4 +437,54 @@ test('casting at a machine already broken into says so and buys nothing', async 
     // The device opens over it: an info toast would be held until that closes, a warning is not
     assert.deepEqual(t.s.types, ['warning']);
     assert.deepEqual([clicked.length, t.s.opened.length], [1, 0]);
+});
+
+// ---- the price question ----
+
+const PRICED = { ok: true, footholdId: 'wifi', price: { most: 1600, left: 6000 } };
+
+test('a cast that costs tokens asks once; yes opens the view', async () => {
+    const t = setup({ reach: PRICED, ask: () => true });
+    t.printer.scenarioData.name = 'Raffle printer';
+    t.cast.arm();
+    t.tap(t.printer);
+    await flush(); await flush();
+    assert.deepEqual(t.s.asked, [{ machine: 'Raffle printer', price: { most: 1600, left: 6000 } }]);
+    assert.deepEqual(t.s.opened, [{ hostId: 'ops-printer', footholdId: 'wifi', cap: 1600 }], 'the run is capped at the figure asked');
+});
+
+test('a no: nothing opens or is sent, Mythos mode is left, and a new tap is an ordinary one', async () => {
+    const t = setup({ reach: PRICED, ask: () => false });
+    t.cast.arm();
+    t.tap(t.printer);
+    await flush(); await flush();
+    assert.equal(t.s.asked.length, 1);
+    assert.deepEqual(t.s.opened, []);
+    assert.equal(t.cast.armed(), false);
+    assert.equal(t.cast.casting(), false);
+    assert.equal(t.w.document.body.classList.contains(C.ARMED_CLASS), false);
+    assert.equal(t.printer.glows.length, 0);
+    assert.equal(t.tap(t.printer), false, 'disarmed: the tap goes on as today');
+    assert.deepEqual(t.s.lines, []);
+});
+
+test('a cast that costs nothing (no price) asks nothing', async () => {
+    const t = setup({ reach: { ok: true, footholdId: 'wifi', price: null }, ask: () => false });
+    t.cast.arm();
+    t.tap(t.printer);
+    await flush(); await flush();
+    assert.equal(t.s.asked, undefined);
+    assert.equal(t.s.opened.length, 1);
+});
+
+test('a screen opening while the question is up: nothing opens', async () => {
+    let answer;
+    const t = setup({ reach: PRICED, ask: () => new Promise(r => { answer = r; }) });
+    t.cast.arm();
+    t.tap(t.printer);
+    await flush(); await flush();
+    t.w.MinigameFramework = { currentMinigame: {} };
+    answer(true);
+    await flush();
+    assert.deepEqual(t.s.opened, []);
 });

@@ -20,7 +20,7 @@ const browser = await chromium.launch({ headless: true });
 test.after(() => browser.close());
 
 const LONG = 'Passwords left as the maker set them';
-async function openLaptop(w, h, cardCount, third = LONG) {
+async function openLaptop(w, h, cardCount, third = LONG, joined = null) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     await page.route('http://laptop.test/**', (route) => {
         let path = join(root, new URL(route.request().url()).pathname);
@@ -28,7 +28,7 @@ async function openLaptop(w, h, cardCount, third = LONG) {
         route.fulfill({ contentType: types[extname(path)] || 'application/octet-stream', body: readFileSync(path) });
     });
     await page.goto('http://laptop.test/');
-    await page.evaluate(async ({ cardCount, third }) => {
+    await page.evaluate(async ({ cardCount, third, joined }) => {
         window.breakEscapeConfig = { gameId: 1, assetsPath: '/break_escape/assets' };
         const { mountPcMonitor } = await import('/break_escape/js/utils/pc-monitor.js');
         const home = await import('/break_escape/js/minigames/container/laptop-home.js');
@@ -37,12 +37,12 @@ async function openLaptop(w, h, cardCount, third = LONG) {
             app('pages', 'Page maker', 'page-builder'), app('people', 'People', 'osint-browser'),
             app('book', 'Notebook', 'notebook', 'techniques')];
         const held = [['urgency', 'Urgency', 'notes1'], ['factory', 'Factory accounts', 'notes2'], ['default', third, 'notes3']]
-            .slice(0, cardCount).map(([id, name]) => ({ type: 'technique_card', id, name: `Technique: ${name}` }));
+            .slice(0, joined ? cardCount - 1 : cardCount).map(([id, name]) => ({ type: 'technique_card', id, name: `Technique: ${name}` }));
         window.inventory = { items: held.map(scenarioData => ({ scenarioData })) };
         window.laptopApps = { isApp: (a) => !!a.laptopApp };
         window.laptopNotebook = { heldTechniques: () => held.map(card => ({ card })) };
         window.laptopBadges = {
-            newsFor: () => null, arrivedAt: () => 1, unread: () => held.map(c => c.id),
+            newsFor: (key) => (key === 'join' && joined ? { seq: 9, name: joined } : null), arrivedAt: () => 1, unread: () => held.map(c => c.id),
             count: (s) => (s === 'techniques' ? held.length : 0),
         };
         const container = document.body.appendChild(document.createElement('div'));
@@ -70,7 +70,7 @@ async function openLaptop(w, h, cardCount, third = LONG) {
         monitor.update();
         await document.fonts.ready;
         await Promise.all([...document.images].map(i => i.complete || new Promise(r => { i.onload = i.onerror = r; })));
-    }, { cardCount, third });
+    }, { cardCount, third, joined });
     await page.waitForTimeout(150);
     return page;
 }
@@ -153,4 +153,91 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
             await page.close();
         });
     }
+}
+
+// The apps as the player sees them: how much of each is above the foot of the desktop
+const apps = (page) => page.evaluate(() => {
+    const view = document.querySelector('.desktop-background');
+    const V = view.getBoundingClientRect();
+    const zoom = V.width / view.offsetWidth;
+    const scrolls = view.scrollHeight > view.clientHeight + 1;
+    // the "More below" bar (22px) takes the foot of the desktop when it scrolls
+    const foot = V.bottom - (scrolls ? 22 * zoom : 0);
+    const icons = [...document.querySelectorAll('.desktop-icon:not([hidden])')];
+    const pad = document.querySelector('.laptop-pad').getBoundingClientRect();
+    const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    return {
+        scrolls,
+        icons: icons.map((icon) => {
+            const I = icon.getBoundingClientRect();
+            const img = icon.querySelector('img').getBoundingClientRect();
+            const label = icon.querySelector('.desktop-icon-label');
+            const L = label.getBoundingClientRect();
+            return {
+                name: label.textContent,
+                full: I.bottom <= foot + 0.5 && I.right <= V.right + 0.5,
+                nameShown: L.bottom <= foot + 0.5 && label.scrollWidth <= label.clientWidth,
+                picture: Math.max(0, Math.min(img.bottom, foot) - img.top) / img.height,
+                overPad: over(I, pad),
+            };
+        }),
+        padSide: pad.right <= V.right + 0.5 && pad.left >= V.left,
+        padShown: pad.bottom <= foot + 0.5,
+    };
+});
+
+for (const [w, h] of [[1280, 800], [1280, 720], [1366, 768], [1440, 900]]) {
+    for (const n of [1, 2, 3]) {
+        test(`${w}x${h}, ${n} card(s): all four apps on the first screen beside the notebook`, async () => {
+            const page = await openLaptop(w, h, n);
+            const m = await apps(page);
+            if (process.env.SHOW) console.log(w, h, n, JSON.stringify(m));
+            assert.equal(m.icons.length, 4);
+            assert.ok(m.padSide, 'notebook inside the screen');
+            for (const i of m.icons) {
+                assert.ok(!i.overPad, `${i.name} under the notebook`);
+                if (n < 3) assert.ok(i.full, `${i.name} in full`);
+                else assert.ok(i.nameShown && i.picture >= 0.75, `${i.name}: name and most of the picture ${JSON.stringify(i)}`);
+            }
+            if (n < 3) assert.ok(!m.scrolls && m.padShown, 'nothing below the fold');
+            await page.close();
+        });
+    }
+}
+
+test('1920x1080, 3 cards: every caption is clear of the foot of the desktop', async () => {
+    const page = await openLaptop(1920, 1080, 3);
+    const m = await apps(page);
+    assert.ok(m.icons.every(i => i.full) && !m.scrolls, JSON.stringify(m));
+    await page.close();
+});
+
+test('844x390, 3 cards: a long network name is shown whole', async () => {
+    const page = await openLaptop(844, 390, 3, 'Default logins', 'CryptoLodge Staff Guest');
+    const name = await page.evaluate(() => {
+        const el = document.querySelector('.laptop-card-join .laptop-card-name');
+        const clip = el.closest('.laptop-card-text').getBoundingClientRect();
+        return { text: el.textContent, out: Math.max(...[...el.getClientRects()].map(r => r.bottom - clip.bottom)) };
+    });
+    assert.equal(name.text, 'CryptoLodge Staff Guest');
+    assert.ok(name.out <= 1, `cut by ${name.out}px`);
+    assert.deepEqual((await measure(page)).bad, []);
+    const m = await apps(page);
+    assert.ok(m.icons.every(i => i.full) && !m.scrolls, JSON.stringify(m));
+    await page.close();
+});
+
+// The Wi-Fi picture is 11x8: four times in the 44px box, twice in the 32px one on a short screen
+for (const [w, h, size] of [[1280, 800, [44, 32]], [1920, 1080, [44, 32]], [390, 844, [44, 32]], [844, 390, [22, 16]]]) {
+    test(`${w}x${h}: the Wi-Fi card's picture fills its box at a whole-number scale`, async () => {
+        const page = await openLaptop(w, h, 2, 'Default logins', 'Guest');
+        const drawn = await page.evaluate(() => {
+            const img = document.querySelector('.laptop-card-join .laptop-card-art');
+            const s = getComputedStyle(img);
+            const inner = (a, b, c, d, e) => img[a] - parseFloat(s[b]) - parseFloat(s[c]);
+            return { fit: s.objectFit, size: [inner('clientWidth', 'paddingLeft', 'paddingRight'), inner('clientHeight', 'paddingTop', 'paddingBottom')] };
+        });
+        assert.deepEqual(drawn, { fit: 'fill', size });
+        await page.close();
+    });
 }

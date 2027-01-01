@@ -204,6 +204,43 @@ const CAPTURES = {
 await settle();
 assert.equal(typeof registry.starters.capture_log?.start, 'function', 'the capture_log type is registered');
 
+test('an empty log with a keylogger fitted says nothing has been caught yet', async () => {
+    reset();
+    await add(HOLDER);
+    await openDevice();
+    assert.match(device().root.textContent, /Nothing recorded yet\./);
+    reset();
+    window.laptopApps = { keyloggerFitted: () => true };
+    try {
+        await add(HOLDER);
+        await openDevice();
+        assert.deepEqual([...device().root.querySelectorAll('.capture-log-empty')].map(n => n.textContent),
+            ['Nothing caught yet.', 'Your keylogger will list sign-ins here as people type them.']);
+    } finally {
+        delete window.laptopApps;
+        while (MF.currentMinigame) MF.endMinigame(false, null);
+    }
+});
+
+test('with other rows listed, a fitted keylogger still shows as at work', async () => {
+    reset({ globals: { se_captures: structuredClone(CAPTURES) } });
+    await add(HOLDER);
+    await openDevice();
+    assert.equal(device().root.querySelector('.capture-log-logger'), null, 'none fitted');
+    reset({ globals: { se_captures: structuredClone(CAPTURES) } });
+    window.laptopApps = { keyloggerFitted: () => true };
+    try {
+        await add(HOLDER);
+        await openDevice();
+        assert.equal(device().root.firstElementChild.textContent, 'Your keylogger is fitted. It lists sign-ins here as people type them.');
+        assert.equal(device().root.querySelector('.capture-log-empty'), null);
+        assert.ok(keysIn('captures').length > 0, 'the rows are still listed');
+    } finally {
+        delete window.laptopApps;
+        while (MF.currentMinigame) MF.endMinigame(false, null);
+    }
+});
+
 test('the three sections from a fixture inventory and se_captures', async () => {
     reset({ globals: { se_captures: structuredClone(CAPTURES) } });
     await add(HOLDER); await add(FINDING); await add(SESSION_ITEM);

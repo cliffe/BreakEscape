@@ -1,3 +1,11 @@
-[head|Name ][head|Current Setting ][head|Required ][head|Description]
-RHOSTS 10.40.0.4 yes The target host
-RPORT 554 yes The target port
+
+[head|Module options (exploit/multi/rtsp/tarnwick_viewline_settings_review):]
+
+   [head|Name    ][head|Current Setting  ][head|Required  ][head|Description]
+   ----    ---------------  --------  -----------
+   RHOSTS  10.40.0.4        yes       The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+   RPORT   554              yes       The target port
+
+
+View the full module info with the info, or info -d command.
+

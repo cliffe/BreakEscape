@@ -91,7 +91,7 @@ test('tokens running out part-way: it stops before the attack it cannot pay for,
     assert.equal(uses(h).length, 2);
     assert.equal(left(settingsOf(h)), 100);
     const lines = said(h);
-    assert.equal(lines.at(-2), `Not enough ${NAME} tokens for this. You can still attack it yourself.`);
+    assert.equal(lines.at(-2), `Not enough ${NAME} tokens for this: 100 left, 200 needed. You can still attack it yourself.`);
     h.end();
 });
 
@@ -100,7 +100,7 @@ test('too few tokens to begin: nothing is sent, nothing spent', async () => {
     const h = await cast(b, { assistant: SETTINGS({ tokens: 400 }) });
     assert.equal(sent(h).length, 0);
     assert.equal(left(settingsOf(h)), 400);
-    assert.deepEqual(said(h), [`Not enough ${NAME} tokens for this. You can still attack it yourself.`]);
+    assert.deepEqual(said(h), [`Not enough ${NAME} tokens for this: 400 left, 800 needed. You can still attack it yourself.`]);
     h.end();
 });
 
@@ -111,7 +111,7 @@ test('the last token spent part-way: the "Out of" words', async () => {
     await step(h, WRONG);
     await step(h, WRONG);
     assert.equal(left(settingsOf(h)), 0);
-    assert.equal(said(h).at(-2), `Out of ${NAME} tokens. Your attacks still work: pick one and press Run.`);
+    assert.equal(said(h).at(-2), `Out of ${NAME} tokens: 0 left, 200 needed. Your attacks still work: pick one and press Run.`);
     h.end();
 });
 
@@ -189,7 +189,7 @@ test('a machine that is not there after the sweep costs nothing', async () => {
     const h = await cast(b, { target: 'nowhere' });
     await step(h, { success: true, network: { id: 'lab_net', swept: true, hosts: [] } });
     assert.equal(uses(h).length, 0);
-    assert.equal(said(h).at(-1), 'That machine is not on any network you hold. Nothing spent.');
+    assert.equal(said(h).at(-1), 'Not found on any network you can reach. Nothing spent.');
     assert.equal(left(settingsOf(h)), 12000);
     h.end();
 });

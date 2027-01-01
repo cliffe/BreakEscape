@@ -10,7 +10,7 @@
   { "set": { "pq_karimi_lost": true } },
   { "talk": "karimi" },
   { "lines": { "Narrator": 1 } },
-  { "notOffered": ["Is there anything you need?"] },
+  { "notOffered": ["Anything I can find for you?"] },
 
   { "note": "lost while holding the item: no errand choice at all" },
   { "set": { "pq_brooks_taken": true, "pq_brooks_ready": true, "pq_brooks_lost": true } },
@@ -25,15 +25,16 @@
   { "visits": { "after_beaten": 1 } },
 
   { "note": "the server refuses the hand-over because of an accusation" },
-  { "set": { "pq_ito_taken": true, "pq_ito_ready": true } },
+  { "set": { "pq_ito_wants": "int_charts", "pq_ito_ready": true } },
   { "answer": { "pq_ito_refused": "accused" } },
-  { "talk": "ito", "picks": ["Here's your handset."] },
-  { "lines": { "Narrator": 2 } },
-  { "visits": { "refused": 0 } },
+  { "talk": "ito", "picks": ["Here's the old chart of these waters."] },
+  { "lines": { "Narrator": 1 } },
+  { "says": ["After that fight, Jun won't take anything from you."] },
+  { "visits": { "errand_done": 0 } },
 
   { "note": "no hand-over once the muster is called" },
   { "set": { "pq_finale": true } },
   { "talk": "ito" },
-  { "notOffered": ["Here's your handset."] }
+  { "notOffered": ["Here's the old chart of these waters."] }
  ]
 }

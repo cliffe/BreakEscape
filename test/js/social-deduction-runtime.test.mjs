@@ -2194,6 +2194,162 @@ test('questConfirm: steps unknown (no answer) still asks; a stale open tick is a
     t.rt.uninstall();
 });
 
+// ---- hand-in and chat close (be0/handin-close) ----------------------------------------------------------------------
+/** questSetup with a gameConfirm that honours options.signal (an abort resolves null) and a gated quest POST. */
+function closeSetup({ say = true, fail = null } = {}) {
+    const t = questSetup({ say });
+    const popups = [];
+    window.gameConfirm = (...a) => {
+        t.asked.push(a);
+        const signal = a[3]?.signal;
+        if (signal?.aborted) return Promise.resolve(null);
+        const d = deferred();
+        popups.push(d);
+        signal?.addEventListener('abort', () => d.resolve(null), { once: true });
+        return d.p;
+    };
+    const gate = deferred();
+    const origPost = t.api.post;
+    t.api.post = async (endpoint, body) => {
+        if (endpoint === '/deduction/quest') { t.posts.push([endpoint, clone(body)]); await gate.p; if (fail) throw fail; return { facts: [], effects: [] }; }
+        return origPost(endpoint, body);
+    };
+    return { ...t, popups, release: () => gate.resolve() };
+}
+const QUEST_AWAY = (await import(stringsUrl)).QUEST_AWAY_STRINGS;
+
+test('handin-close: a chat closed before the popup opens sends nothing and answers closed (no refusal code)', async () => {
+    const t = closeSetup();
+    const c = new AbortController();
+    c.abort();
+    assert.deepEqual(await t.rt.doQuest('ded_x', { signal: c.signal }), { ok: false, error: 'closed' });
+    assert.equal(t.posts.length, 0);
+    assert.equal(t.rt.questHandInSent('ded_x'), false);
+    t.rt.uninstall();
+});
+
+test('handin-close: closing the chat under the popup closes it with no answer; nothing sent; the next try asks again', async () => {
+    const t = closeSetup();
+    const c = new AbortController();
+    const run = t.rt.doQuest('ded_x', { signal: c.signal });
+    await settle();
+    assert.equal(t.popups.length, 1, 'the popup is up');
+    assert.equal(t.asked[0][3].signal, c.signal, 'the popup carries the chat\'s close signal');
+    c.abort();
+    assert.deepEqual(await run, { ok: false, error: 'closed' });
+    assert.equal(t.posts.length, 0);
+    const again = t.rt.doQuest('ded_x', { signal: new AbortController().signal });
+    await settle();
+    assert.equal(t.popups.length, 2, 'the offer is there again');
+    t.popups[1].resolve(true);
+    await settle();
+    t.release();
+    assert.equal((await again).ok, true);
+    assert.equal(t.posts.length, 1);
+    t.rt.uninstall();
+});
+
+test('handin-close: a reopened chat takes over a running hand-in; the old chat\'s close no longer counts', async () => {
+    const t = closeSetup();
+    const first = new AbortController();
+    const second = new AbortController();
+    const gateSteps = deferred();
+    const post = t.api.post;
+    t.api.post = async (e, b) => { if (e === '/deduction/quest_steps') await gateSteps.p; return post(e, b); };
+    t.ticks(null); // steps unknown: the popup waits for quest_steps
+    const run = t.rt.doQuest('ded_x', { signal: first.signal });
+    await settle();
+    first.abort();
+    const again = t.rt.doQuest('ded_x', { signal: second.signal });
+    assert.equal(again, run, 'the same run');
+    gateSteps.resolve();
+    await settle();
+    assert.equal(t.popups.length, 1, 'asked under the new chat');
+    assert.equal(t.asked[0][3].signal, second.signal);
+    t.popups[0].resolve(true);
+    await settle();
+    t.release();
+    assert.equal((await run).ok, true);
+    assert.equal(t.posts.length, 1);
+    t.rt.uninstall();
+});
+
+test('handin-close: after the yes the request goes on; landing with no chat open gives one plain toast', async () => {
+    const t = closeSetup();
+    const c = new AbortController();
+    const run = t.rt.doQuest('ded_x', { signal: c.signal });
+    await settle();
+    t.popups[0].resolve(true);
+    await settle();
+    assert.equal(t.posts.length, 1, 'sent');
+    assert.equal(t.rt.questHandInSent('ded_x'), true);
+    c.abort();
+    window.currentConversationNPCId = null;
+    t.release();
+    assert.equal((await run).ok, true);
+    assert.equal(t.rt.questHandInSent('ded_x'), false);
+    const landed = QUEST_AWAY.landed.replace('<name>', 'Ada Okafor');
+    assert.equal(t.toasts.filter((x) => x[0] === landed).length, 1, JSON.stringify(t.toasts));
+    t.rt.uninstall();
+});
+
+test('handin-close: an answer that lands in the same chat, or with the chat reopened, adds no toast', async () => {
+    for (const reopened of [false, true]) {
+        const t = closeSetup();
+        const c = new AbortController();
+        const run = t.rt.doQuest('ded_x', { signal: c.signal });
+        await settle();
+        t.popups[0].resolve(true);
+        await settle();
+        if (reopened) { c.abort(); window.currentConversationNPCId = 'ded_x'; }
+        t.release();
+        assert.equal((await run).ok, true);
+        assert.ok(!t.toasts.some((x) => x[0] === QUEST_AWAY.landed.replace('<name>', 'Ada Okafor')), String(reopened));
+        window.currentConversationNPCId = null;
+        t.rt.uninstall();
+    }
+});
+
+test('handin-close: a failed request after the chat closed says so once (no reach warning as well); try again works', async () => {
+    const t = closeSetup({ fail: new Error('offline') });
+    const c = new AbortController();
+    const run = t.rt.doQuest('ded_x', { signal: c.signal });
+    await settle();
+    t.popups[0].resolve(true);
+    await settle();
+    c.abort();
+    window.currentConversationNPCId = null;
+    t.release();
+    assert.deepEqual(await run, { ok: false, error: 'request' });
+    const failed = QUEST_AWAY.failed.replace('<name>', 'Ada Okafor');
+    assert.equal(t.toasts.filter((x) => x[0] === failed).length, 1, JSON.stringify(t.toasts));
+    assert.ok(!t.toasts.some((x) => x[0] === S.reachFailed));
+    assert.ok(!t.rt.questHandInSent('ded_x'));
+    t.rt.uninstall();
+});
+
+test('handin-close: clues by topic, closed while the thing is being shown: no popup, and a failed show says nothing', async () => {
+    for (const fail of [null, new Error('offline')]) {
+        const t = closeSetup();
+        window.gameScenario.social = { ...(window.gameScenario.social || {}), deduction: { ...(window.gameScenario.social?.deduction || {}), topicClues: { tiles: {}, asked: [] } } };
+        const gate = deferred();
+        const sent = [];
+        t.api.post = async (endpoint, body) => { sent.push([endpoint, clone(body)]); await gate.p; if (fail) throw fail; return { shown: true }; };
+        const c = new AbortController();
+        const run = t.rt.doQuest('ded_x', { signal: c.signal });
+        await settle();
+        assert.deepEqual(sent.map((x) => x[1].show), [true], 'the show is out');
+        c.abort();
+        window.currentConversationNPCId = null;
+        gate.resolve();
+        assert.deepEqual(await run, { ok: false, error: 'closed' });
+        assert.equal(t.asked.length, 0, 'no popup over the map');
+        assert.equal(sent.length, 1, 'nothing handed over');
+        assert.equal(t.toasts.length, 0, JSON.stringify(t.toasts));
+        t.rt.uninstall();
+    }
+});
+
 // ---- clues by topic: deductionRuntime.ask (ENGINE_PLAN_B.md 3.2, builder 2E) -----------------------------
 /** A transport answering deduction/ask from `replies` in order (a function gets the body); logs every call. */
 function askApi(replies) {
