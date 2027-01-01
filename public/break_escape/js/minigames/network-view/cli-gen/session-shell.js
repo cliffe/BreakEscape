@@ -154,6 +154,20 @@ const HELP = Object.freeze({
     ])
 });
 
+/** Listed only with looking round on, and `records` only once the desktop answer has offered them. */
+const LOOK_HELP = Object.freeze({
+    linux: Object.freeze([['find PATH -perm -u=s', 'list files with the setuid bit'], ['find PATH -writable', 'list files you can write to']]),
+    windows: Object.freeze([['icacls PATH', 'show who can change a file or folder'], ['sc qc NAME', 'show how a service is set up']])
+});
+const RECORDS_HELP = Object.freeze(['records', 'open the staff records on this desk (admin)']);
+
+function helpList(fs, opts) {
+    const list = [...HELP[fs.system]];
+    const extra = [...(fs.look ? LOOK_HELP[fs.system] : []), ...(opts?.desktop?.records ? [RECORDS_HELP] : [])];
+    list.splice(list.findIndex(([c]) => c === 'desktop'), 0, ...extra);
+    return list;
+}
+
 /** The shell's own commands; the tools of session-tools.js come on top. */
 const BUILTINS = Object.freeze({
     linux: Object.freeze(['whoami', 'hostname', 'pwd', 'cd', 'uname', 'echo', 'true', 'false', 'help', 'history', 'clear', 'desktop',
@@ -180,7 +194,8 @@ export const TEMPLATES = Object.freeze([
     DIR_ATTRS, ...Object.values(L), ...Object.values(W),
     '<cmd>: <description>', '<user>@<host>:<path>$', '<user>@<host>:<path>#', '<path>>', '<n>  <line>', 'Linux',
     'Linux <host> <release> <version> x86_64 GNU/Linux', KERNEL, 'unknown', 'GNU/Linux', `PRETTY_NAME="${OS_NAME} <version>"`,
-    'The syntax of the command is incorrect.', 'x86_64', ...HELP.linux.flat(), ...HELP.windows.flat()
+    'The syntax of the command is incorrect.', 'x86_64', ...HELP.linux.flat(), ...HELP.windows.flat(),
+    ...LOOK_HELP.linux.flat(), ...LOOK_HELP.windows.flat(), ...RECORDS_HELP
 ]);
 
 const span = (text, cls) => (cls ? { text: String(text), cls } : { text: String(text) });
@@ -303,15 +318,15 @@ function closeLines(fs, n) {
 // ---------------------------------------------------------------------------------------------
 
 /** The `help` entry for a command, `[command, description]`, or undefined. */
-const helpEntry = (system, word) => HELP[system].find(([c]) => c.split(/[ ,]/)[0] === word || c.split(', ').includes(word));
+const helpEntry = (system, word, list = HELP[system]) => list.find(([c]) => c.split(/[ ,]/)[0] === word || c.split(', ').includes(word));
 
-function help(fs, args) {
-    const list = HELP[fs.system];
+function help(fs, args, opts) {
+    const list = helpList(fs, opts);
     const word = args[0];
     if (word !== undefined) {
         const w = fs.system === 'windows' ? word.toLowerCase() : word;
         if (w === 'desktop') return [HELP_DESKTOP];
-        const hit = helpEntry(fs.system, w);
+        const hit = helpEntry(fs.system, w, list);
         if (hit) return [`${hit[0]}: ${hit[1]}`];
         return [fs.system === 'windows' ? W.helpNone : fill(L.helpNone, { word: clip(word) })];
     }
@@ -496,7 +511,7 @@ function linuxCommand(ctx, cmd, args, input, stage, alone) {
     }
     case 'true': case ':': return done([]);
     case 'false': return done([], 1);
-    case 'help': return done(help(fs, args).map(O), args[0] === undefined || args[0] === 'desktop' || helpEntry(fs.system, args[0]) ? 0 : 1);
+    case 'help': return done(help(fs, args, ctx.opts).map(O), args[0] === undefined || args[0] === 'desktop' || helpEntry(fs.system, args[0], helpList(fs, ctx.opts)) ? 0 : 1);
     case 'history': {
         if (args[0] === '-c') return done([], 0, alone ? { history: [] } : {});
         return histLines(ctx.history, args, ctx.base);
@@ -545,7 +560,7 @@ function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
         const said = rest.replace(/^[\s;,=]/, '');
         return done([O(said.trim() === '' ? W.echoOn : uncaret(said))]);
     }
-    case 'help': return done(help(fs, args).map(O));
+    case 'help': return done(help(fs, args, ctx.opts).map(O));
     case 'doskey': return done(args.some(a => /^\/history$/i.test(a)) ? ctx.history.map(O) : []);
     case 'cls': return done([], 0, alone ? { action: 'clear' } : {});
     case 'desktop': return done([], 0, alone ? { action: 'desktop' } : {});
@@ -861,10 +876,15 @@ function completeBase(line, state, row, view, opts, given = null) {
         const prefix = matches.length === 1 ? `${matches[0]}${tail}` : commonPrefix(matches, fold);
         return { completed: `${before}${prefix.length >= token.length ? prefix : token}`, matches };
     };
-    if (!segment.trim()) return offer([...COMMANDS[fs.system]]);
+    if (!segment.trim()) {
+        const extra = [...(fs.look && win ? ['icacls', 'sc'] : []), ...(opts?.desktop?.records ? ['records'] : [])];
+        return offer(extra.length ? [...new Set([...COMMANDS[fs.system], ...extra])].sort() : [...COMMANDS[fs.system]]);
+    }
     const cmd = segment.trim().split(/\s+/)[0];
     const key = win ? cmd.toLowerCase().replace(/\.exe$/, '') : cmd;
-    const options = has(OPTIONS[fs.system], key) ? OPTIONS[fs.system][key] : null;
+    if (fs.look && win && key === 'sc' && segment.trim() === cmd) return offer(['qc']);
+    const known = has(OPTIONS[fs.system], key) ? OPTIONS[fs.system][key] : null;
+    const options = fs.look && !win && key === 'find' ? [...new Set([...(known || []), '-perm', '-writable'])] : known;
     if (options && (token.startsWith('-') || (win && token.startsWith('/')))) {
         const got = offer([...options], options.some(o => o.endsWith(':')) && token.endsWith(':') ? '' : ' ');
         if (got.matches.length || !win) return got;

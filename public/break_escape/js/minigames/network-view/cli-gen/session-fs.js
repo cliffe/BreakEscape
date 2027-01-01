@@ -220,7 +220,7 @@ export function fsFor(live, view, opts = {}) {
     }
     graftDesk(f, machine.root, opts?.desktop);
     // Looking round (local-look.js): the session's `look` in the machine; nothing changes without `opts.looked`
-    const look = graftLook(system, machine.root, f.facts, admin, opts);
+    const look = graftLook(system, machine.root, f.facts, admin, opts, f.seed);
     if (look) {
         f.facts = look.facts;
         Object.defineProperty(f, 'look', { value: look.tracker });

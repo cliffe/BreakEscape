@@ -2000,6 +2000,7 @@ export class TerminalRenderer {
         if (answer.ok) {
             if (request.kind === 'folder') desk.folders.set(request.id, { items: answer.contents });
             else desk.items = answer.contents;
+            if (answer.records) desk.records = true; // `help` and Tab offer `records` once it is there
             return true;
         }
         if (answer.status === 403 && request.kind === 'folder') {

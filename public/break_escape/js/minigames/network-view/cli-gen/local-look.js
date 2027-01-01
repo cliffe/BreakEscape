@@ -64,14 +64,101 @@ function toolOf(rule) {
     return path ? { path, name: path.slice(path.lastIndexOf('/') + 1) } : null;
 }
 
+// ---------------------------------------------------------------------------------------------
+// The harmless files every PC has, so a clean PC and one with a mistake hold the same kinds of thing
+// ---------------------------------------------------------------------------------------------
+
+/** Made-up product names, none longer than 11 characters (a task's name column cuts at 40). */
+const MADE_UP = Object.freeze(['quillstow', 'lanternby', 'mosswick', 'tallyfen', 'brindlepost', 'cobnutdesk', 'marlhatch', 'fernledger']);
+/** A program file, as far as text goes. */
+const PROGRAM = Object.freeze(['ELF']);
+const SCRIPT = Object.freeze({ linux: Object.freeze(['#!/bin/sh', '# run as root by a scheduled job']),
+    windows: Object.freeze(['@echo off', 'rem run by a scheduled task']) });
+
+/** A number from the PC's seed and a purpose, the same every time. */
+function draw(seed, salt) {
+    let h = (seed >>> 0) ^ 0x811c9dc5;
+    for (const ch of salt) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * The three harmless things on a PC: a scheduled job run as admin whose script only admin can change, a program run
+ * as admin that only admin can change, and an application's settings file with no password. Named from the PC's seed.
+ */
+export function harmlessFor(system, seed) {
+    const first = draw(seed, 'job') % MADE_UP.length;
+    const job = MADE_UP[first];
+    const app = MADE_UP[(first + 1 + draw(seed, 'app') % (MADE_UP.length - 1)) % MADE_UP.length];
+    const minute = draw(seed, 'minute') % 60;
+    const hour = 6 + draw(seed, 'hour') % 12;
+    if (system === 'windows') {
+        const cap = (w) => w[0].toUpperCase() + w.slice(1);
+        const script = `C:\\${cap(job)}\\tidy.cmd`;
+        const path = `C:\\${cap(app)}\\${cap(app)}Svc.exe`;
+        return {
+            job: { script, line: `${script} (daily, SYSTEM)` },
+            program: { name: cap(app), path },
+            settings: { file: `C:\\ProgramData\\${cap(app)}\\${app}.ini`,
+                lines: [`; ${cap(app)}: settings`, '[service]', 'workers=2', `log=C:\\ProgramData\\${cap(app)}\\logs`] }
+        };
+    }
+    const script = `/opt/${job}/bin/${job}-tidy.sh`;
+    return {
+        job: { script, file: `/etc/cron.d/${job}`, line: `${minute} ${hour} * * * root ${script}` },
+        program: { name: `${app}d`, path: `/opt/${app}/bin/${app}d` },
+        settings: { file: `/etc/${app}/${app}.conf`,
+            lines: [`# ${app}: settings`, 'listen = local', 'workers = 2', `log = /var/log/${app}/${app}.log`] }
+    };
+}
+
+/** The program as a running process owned by the admin account, on a free process id. */
+function withProcess(system, processes, seed, command) {
+    const list = [...(processes || [])];
+    const taken = new Set(list.map(p => p.pid));
+    const win = system === 'windows';
+    const step = win ? 4 : 1;
+    let pid = (win ? 1200 : 300) + step * (draw(seed, 'pid') % 500);
+    while (taken.has(pid)) pid += step;
+    const parent = win ? list.find(p => p.command.endsWith('services.exe')) : list.find(p => p.pid === 1);
+    const rss = 4000 + draw(seed, 'rss') % 12000;
+    list.push(Object.freeze({ pid, ppid: parent?.pid ?? 1, user: win ? 'SYSTEM' : 'root', cpu: 0, mem: 0.1, vsz: rss * 3, rss,
+        tty: win ? 'Services' : '?', stat: win ? 'Running' : 'Ss', start: parent?.start ?? '', time: '0:00', command }));
+    return Object.freeze(list.sort((a, b) => a.pid - b.pid));
+}
+
+/** Put the harmless files in, noting them beside any planted ones. */
+function graftHarmless(system, root, facts, seed, t) {
+    const h = harmlessFor(system, seed);
+    const admin = (path, lines) => {
+        const node = put(system, root, path, [...lines], 'root', 'root', '-rwxr-xr-x');
+        if (node) { t.admin.add(node); t.adminPaths.push(partsOf(path)); }
+    };
+    admin(h.job.script, SCRIPT[system]);
+    admin(h.program.path, PROGRAM);
+    if (system === 'windows') {
+        facts.cron = Object.freeze([...(facts.cron || []), h.job.line]);
+        t.services.push({ name: h.program.name, path: h.program.path, acl: null });
+    } else {
+        put(system, root, h.job.file, ['SHELL=/bin/sh', h.job.line]);
+    }
+    facts.processes = withProcess(system, facts.processes, seed, h.program.path);
+    const config = put(system, root, h.settings.file, h.settings.lines);
+    if (config) t.configs.add(config);
+}
+
 /**
  * The tracker for one run, with the session's `look` put into the machine. `opts.looked` (the vias already sent for
  * this PC) switches it on; `opts.localLines` are a found settings file's lines. Returns `{ tracker, facts }`.
  */
-export function graftLook(system, root, facts, admin, opts) {
+export function graftLook(system, root, facts, admin, opts, seed = 0) {
     if (!Array.isArray(opts?.looked)) return null;
     const looks = cleanLooks(opts.look);
-    const t = { done: new Set(opts.looked), needs: new Set(), tool: null, help: [], script: null, scriptPath: null, service: null, config: null };
+    const t = { done: new Set(opts.looked), needs: new Set(), tool: null, help: [], script: null, service: null,
+        // Programs and scripts run as admin, services and application settings files: planted and harmless alike
+        admin: new Set(), adminPaths: [], services: [], configs: new Set() };
+    const runs = (node, path) => { if (node) { t.admin.add(node); t.adminPaths.push(partsOf(path)); } };
     const next = { ...facts };
     for (const l of looks) {
         if (l.shape === 'sudo_rule') {
@@ -80,23 +167,27 @@ export function graftLook(system, root, facts, admin, opts) {
             if (tool && system === 'linux') {
                 t.tool = tool;
                 t.help = l.help;
-                put(system, root, tool.path, [], 'root', 'root', '-rwxr-xr-x');
+                runs(put(system, root, tool.path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x'), tool.path);
             }
         } else if (l.shape === 'root_job') {
             const [mode, owner, group] = l.mode.split(/\s+/);
-            const body = system === 'windows' ? ['@echo off', 'rem run by a scheduled task'] : ['#!/bin/sh', '# run as root by a scheduled job'];
+            const body = [...SCRIPT[system]];
             t.script = put(system, root, l.script, body, owner || 'root', group || owner || 'root', /^-[rwxstST-]{9}$/.test(mode || '') ? mode : '-rwxr-xr-x');
-            t.scriptPath = partsOf(l.script);
+            runs(t.script, l.script);
             if (system === 'windows') next.cron = Object.freeze([...(next.cron || []), l.job]);
             else put(system, root, l.file, ['SHELL=/bin/sh', l.job]);
         } else if (l.shape === 'service_perms') {
-            t.script = put(system, root, l.path, [], 'root', 'root', '-rwxr-xr-x');
-            t.scriptPath = partsOf(l.path);
-            t.service = { name: l.service, path: l.path, acl: l.acl };
+            t.script = put(system, root, l.path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x');
+            runs(t.script, l.path);
+            // The name alone: a note after it, such as "(runs as ...)", is not part of what is typed
+            t.service = { name: l.service.replace(/\s+\(.*$/, ''), path: l.path, acl: l.acl };
+            t.services.push(t.service);
         } else if (l.shape === 'settings') {
-            t.config = put(system, root, l.file, textList(opts.localLines));
+            const config = put(system, root, l.file, textList(opts.localLines));
+            if (config) t.configs.add(config);
         }
     }
+    graftHarmless(system, root, next, seed, t);
     return { tracker: t, facts: Object.freeze(next) };
 }
 
@@ -112,7 +203,7 @@ const inCron = (fs, path) => fs.system === 'linux' && path[0] === 'etc' && (path
 export function sawFile(fs, node, path) {
     const t = fs?.look;
     if (!t || !node) return;
-    if (node === t.config) sawLook(fs, 'config');
+    if (t.configs.has(node)) sawLook(fs, 'config');
     if (Array.isArray(path) && inCron(fs, path)) sawLook(fs, 'cron');
 }
 
@@ -151,27 +242,26 @@ export function lookCommand(fs, cmd, args, resolve) {
             if (name === 'ls') {
                 if (hits.some(h => inCron(fs, h.path))) sawLook(fs, 'cron');
                 const long = args.some(a => /^-[a-zA-Z]*l/.test(a));
-                if (long && t.script && hits.some(h => h.node === t.script || h.node?.children?.includes(t.script))) sawLook(fs, 'perms');
+                if (long && hits.some(h => t.admin.has(h.node) || h.node?.children?.some(k => t.admin.has(k)))) sawLook(fs, 'perms');
             } else if (args.includes('-perm') || args.includes('-writable')) {
                 const roots = resolveRoots(args, resolve);
-                if (!t.scriptPath || roots.some(h => under(fs, t.scriptPath, h.path))) sawLook(fs, 'perms');
+                if (t.adminPaths.some(p => roots.some(h => under(fs, p, h.path)))) sawLook(fs, 'perms');
             }
         }
         return null;
     }
     if (name === 'schtasks' && (!args[0] || args[0].toLowerCase() === '/query')) sawLook(fs, 'cron');
     if (name === 'sc' && (args[0] || '').toLowerCase() === 'qc') {
-        const s = t.service;
-        const match = s && (args[1] || '').toLowerCase() === s.name.toLowerCase();
-        if (match || !s) sawLook(fs, 'perms');
-        if (match) return { lines: scConfig(s), code: 0 };
-        return null;
+        const s = t.services.find(x => (args[1] || '').toLowerCase() === x.name.toLowerCase());
+        if (!s) return null;
+        sawLook(fs, 'perms');
+        return { lines: scConfig(s), code: 0 };
     }
     if (name === 'icacls' && plain.length === 1 && args.length === 1) {
         const hit = resolve(plain[0]);
         if (!hit || hit.error || !hit.node) return null;
-        const mine = t.scriptPath && hit.node === t.script;
-        if (mine || !t.scriptPath) sawLook(fs, 'perms');
+        const mine = hit.node === t.script;
+        if (t.admin.has(hit.node)) sawLook(fs, 'perms');
         const path = windowsPath(hit.path);
         const acl = ['NT AUTHORITY\\SYSTEM:(F)', 'BUILTIN\\Administrators:(F)',
             mine && t.service ? t.service.acl : (mine ? 'BUILTIN\\Users:(M)' : 'BUILTIN\\Users:(RX)')];
