@@ -1528,7 +1528,7 @@ v_objs = {
     # SP2: the bookings laptop, on the hotel Wi-Fi. Relief staff sign in as frontdesk (the card in the filing cabinet
     # drawer); its remote screen is open too. A backup job it runs as administrator reads a script anyone may change.
     v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.6, 2.6,
-               'The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.', [],
+               'The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.', [],
                { 'lockType' => 'login', 'loginPicker' => 'accounts', 'sharedTile' => 'v_frontdesk', 'access' => { 'people' => ['v_frontdesk', 'v_booking_admin'] },
                  'policy' => 'laptop_target', 'network' => 'hotel_wifi', 'host' => 'office-bookings-01', 'system' => 'linux',
                  'codeFoundIn' => ['relief_login'],
