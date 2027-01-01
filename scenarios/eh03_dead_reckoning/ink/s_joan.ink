@@ -37,6 +37,8 @@ VAR joan_reward_told = false
 VAR joan_gift_taken = false
 // The after-gift part reached its last line.
 VAR joan_told = false
+// She has said she noticed the job was done.
+VAR joan_noticed = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the
 // governor is off on the engine PC; fixed = she put it back on at an innocent hand-in.
@@ -107,6 +109,10 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - joan_cold():
     Joan Kettering: What?
+// Governor off, keepsake still to come: said once, and on each return, so no old "go and do it" line is left last.
+- s_fav_joan_done and joan_wants_known() and joan_relic_open() and (returning or not joan_noticed):
+    ~ joan_noticed = true
+    Joan Kettering: I can hear her running flat out, thanks. I still want what I asked for.
 - returning:
     Joan Kettering: {&What is it?|You again. What now?|Make it quick.}
 }
