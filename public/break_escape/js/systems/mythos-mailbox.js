@@ -167,7 +167,10 @@ function mailboxesOn(host) {
     const devices = [d, ...listOf(d.contents)].filter((x) => x.type === 'mail_terminal' || x.laptopApp?.kind === 'mail');
     const boxes = new Set();
     for (const dev of devices) {
-        for (const a of resolveAccounts(config, dev.minigameData?.accountIds, g)) boxes.add(a.mailbox);
+        const ids = dev.minigameData?.accountIds;
+        // A device that lists no account gives Mythos nothing on the server (resolveAccounts would give all)
+        if (!Array.isArray(ids) || !ids.length) continue;
+        for (const a of resolveAccounts(config, ids, g)) boxes.add(a.mailbox);
     }
     return [...boxes];
 }

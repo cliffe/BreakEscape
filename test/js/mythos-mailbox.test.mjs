@@ -436,3 +436,12 @@ test('offerMail: people off or the wrong side is none, with nothing sent or said
     assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'none');
     assert.deepEqual([calls.length, alerts.length, asked.length], [0, 0, 0]);
 });
+
+test('a mail device that lists no account counts nothing: no button, no glow', () => {
+    for (const ids of [undefined, [], 'acct_pc']) {
+        setup();
+        window.rooms.office.objects.pc.scenarioData.contents[0].minigameData = { accountIds: ids };
+        assert.equal(mb.mailDevice('host_agnes'), false, String(ids));
+        assert.equal(mailWaiting('host_agnes'), 0, String(ids));
+    }
+});
