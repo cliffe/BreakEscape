@@ -70,6 +70,43 @@ v_crew = lambda do |s, name, sprite, x, y, held = []|
       "behavior": #{v_fight}, "itemsHeld": #{held.to_json} }
   J
 end
+# Office life: the crew's habits. Every field here is the same in every deal and reads no dealt value.
+# [decayPerMin, urgentAt] for each need; what a use restores is on the object.
+v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40] }
+# The five and Kit keep to the bridge, mess and open deck.
+v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
+# x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
+v_habits = lambda do |room, x, y, levels, faster = {}|
+  { 'needs' => levels.to_h { |n, level|
+      [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
+            'jitterPct' => n == 'tea' ? 0 : 12 }] },
+    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => 30 }
+end
+# Held at the post until the opening call is answered, and again from the muster. The set row comes before the resume
+# row: needs decay while held. These rows go after every other row on a record.
+# A person's rows are only heard once their room has loaded, so entering the room repeats the resume and the suspend.
+v_hold_rows = lambda do |room, levels|
+  called = { 'eventPattern' => 'global_variable_changed:r_call_answered', 'condition' => 'globalVars.r_call_answered === true' }
+  still_open = 'globalVars.pq_last_bell !== true && globalVars.s_door_full !== true'
+  resume_on = lambda do |event|
+    %w[r_call_answered cap_rules_told].map { |g|
+      { 'eventPattern' => event, 'condition' => "globalVars.#{g} === true && #{still_open}", 'needs' => 'resume' } }
+  end
+  muster = %w[pq_last_bell s_door_full]
+  [called.merge('needs' => { 'set' => levels }), called.merge('needs' => 'resume')] +
+    (room == 'bridge' ? resume_on.call('game_loaded') : []) + # never heard from a room that hasn't loaded
+    muster.map { |g|
+      { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'needs' => 'suspend_at_post' } } +
+    resume_on.call("room_entered:#{room}") +
+    muster.map { |g|
+      { 'eventPattern' => "room_entered:#{room}", 'condition' => "globalVars.#{g} === true", 'needs' => 'suspend_at_post' } }
+end
+# Adds the habits to a record built by v_crew, after v_ko, so its saved onceOnly rows keep their places.
+v_routine = lambda do |json, room, x, y, levels, faster = {}|
+  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster)).merge(v_away)
+  h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
+  JSON.generate(h)
+end
 # A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
 v_steps = lambda do |s, name, sprite, x, y|
   <<~J.strip
@@ -89,6 +126,9 @@ end
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
   "startScreens": true,
+  "officePresets": true,
+<%# Said one line at a time by two people sharing the rail. %>
+  "chatter": { "rail": [ "Cold comes straight off that stone.", "Never seen water this flat.", "Those steps go up for ever.", "Can't feel my fingers out here.", "Whole city, and not one gull." ] },
   "validSprites": ["@spy_starters"],
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
@@ -203,6 +243,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   ],
   "globalVariables": {
     "se_osint_state": {},
+<% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
+<% end %>
     "lap_bell_laptop_warned": false,
     "lap_bridge_pc_warned": false,
     "lap_ito_tablet_warned": false,
@@ -735,7 +777,7 @@ v_case = {
         'ito' => ["Jun's keepsake", "Jun's errand: find what he asks for and bring it to him.", 'bridge'],
         'karimi' => ["Hamid's keepsake", "Hamid's errand: find what he asks for and bring it to him.", 'open_deck']
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'relic' => true, 'reward' => [],
+      [s, { 'title' => title, 'want' => want, 'room' => room,'relic' => true, 'reward' => [],
             'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
     end,
     'accusation' => {
@@ -971,8 +1013,32 @@ end
 v_kit_photo = lambda do |s|
   v_paper.call("kit_photo_#{s}", 'Photo', 'A photo.', "A photo, kept in #{v_first[s]}'s kit bag.")
 end
+# Office life: what the crew use in their habits. A need is met only at an object whose affordance names it.
+v_use = lambda do |needs, restores, secs, cap, from = nil|
+  a = { 'satisfies' => needs, 'restores' => restores, 'useSeconds' => secs, 'capacity' => cap }
+  a['useFrom'] = { 'dx' => from[0], 'dy' => from[1] } if from
+  { 'affordance' => a }
+end
+# A fixed tea or warmth source: scenery for the player, so no description. The type is its picture's name ("notes" would
+# open an empty note).
+v_thing = lambda do |id, name, picture, x, y, use|
+  v_at.call({ 'type' => picture, 'id' => id, 'name' => name, 'takeable' => false }.merge(use), x, y)
+end
+# An unmarked spot with no name and no description, so it can't be tapped.
+v_spot = lambda do |id, x, y, use|
+  # The schema wants a name; with no observations the marker still can't be tapped.
+  kinds = use['affordance']['satisfies']
+  name = kinds.include?('fresh_air') ? 'Rail' : kinds.include?('rest') ? 'Seat' : 'By the lamp'
+  # The affordance keeps it out of the engine's inert check, so interactable false is what stops the interact key
+  # picking it; the crew still find it through the affordance.
+  v_at.call({ 'type' => 'empty_spot1', 'id' => id, 'name' => name, 'takeable' => false, 'interactable' => false }.merge(use), x, y)
+end
 v_objs = {
   'bridge' => [
+    v_thing.call('bridge_flask', 'Flask', 'eh_hip_flask', 3.9, 5.2, v_use.call(['tea'], 60, 40, 1, [1, 0]))
+      .tap { |h| h['position']['elevation'] = 16 },
+    # Warm hands by the lamp: stand 5.5, 6.45.
+    v_spot.call('bridge_lamp_warm', 4.6, 6.25, v_use.call(['warmth'], 60, 40, 2, [1, 0])),
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
     v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.85, 2.2,'The bridge PC. It runs on the bridge login.',
                [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
@@ -984,7 +1050,7 @@ v_objs = {
                                  "The bridge PC's list of who is signed in.", 'r_solheim_mark'),
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
-               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 },
+               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1])),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
@@ -1087,6 +1153,8 @@ v_objs = {
     v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
+    v_thing.call('cabin_kettle', 'Cabin kettle', 'kettle1', 3.25, 2.45, v_use.call(['tea'], 60, 40, 1, [0, 1]))
+      .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
@@ -1112,11 +1180,20 @@ v_objs = {
                  .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
+    v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, v_use.call(['tea'], 60, 40, 2, [0, 1]))
+      .tap { |h| h['position']['elevation'] = 28 },
+    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1])),
+    # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
+    # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
+    # bench and sits facing north, towards the table.
+    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
-               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
+               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(['survey'], 65, 45, 1, [0, -1])),
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
     # Takes the Tiled-placed drawer unit in the mess map, moved a few pixels down so the counter no longer covers its top.
     v_at.call({ 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
@@ -1149,8 +1226,14 @@ v_objs = {
                [v_kit_photo.call(s)] +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
-  end,
+  end.push(
+    v_thing.call('brig_flask', 'Flask', 'eh_hip_flask', 3.2, 5.5, v_use.call(['tea'], 60, 40, 1, [1, 0])),
+    # The map's own stool.
+    v_spot.call('brig_stool_rest', 2.5, 4.3, v_use.call(['rest'], 60, 60, 1, [0, 1]))
+  ),
   'open_deck' => [
+    # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
+    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
@@ -1214,20 +1297,22 @@ end
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5,
+        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
                  # The thank-you, or the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login).
                  'giveRequires' => { 'anyOf' => [{ 'serverGlobal' => 'pq_solheim_handed' }, { 'holding' => 'card_borrowed_authority' }] } }]))
-                 .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)) %>,
-        <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
+                 .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
+        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
                # Errand thank-you; skipped cleanly if the player already has a keylogger.
                v_logger.merge('id' => 'ito_logger', 'onePerType' => true,
                               'observations' => 'A keylogger from the radio spares. It records what is typed on a keyboard.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])) %>,
+                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])),
+              'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
           "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
@@ -1277,7 +1362,7 @@ end
               "sendTimedMessage": { "delay": 500, "message": "Your keylogger on the bridge PC caught Ingrid's sign-in. It's by the PC." } },
 <%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
             { "eventPattern": "npc_shot:karimi", "onceOnly": true,
-              "sendTimedMessage": { "delay": 300, "message": "You shot Hamid on the open deck. Nobody's watching the water now." } },
+              "sendTimedMessage": { "delay": 300, "message": "You shot Hamid. Nobody's watching the water now." } },
 <%# Kits: the verdict on each knock-out. The wronged-again row comes before the wronged-first row, so only one of them fires. %>
             <%= %w[solheim brooks bell ito karimi].flat_map { |s|
                   n = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }.fetch(s)
@@ -1358,7 +1443,13 @@ end
                   { 'eventPattern' => 'global_variable_changed:pq_finale', 'condition' => "globalVars.pq_finale === true && globalVars.pq_#{s}_wronged === true",
                     'unlockTask' => 'r_find_cultists', 'completeTask' => 'r_find_cultists' }.to_json }.join(",\n            ") %>,
             { "eventPattern": "doom_shown", "condition": "data.level >= 35 && globalVars.r_door_said !== true", "onceOnly": true, "setGlobal": { "r_door_said": true },
-              "sendTimedMessage": { "delay": 5000, "message": "It's already moving. Don't let it open any further." } }
+              "sendTimedMessage": { "delay": 5000, "message": "It's already moving. Don't let it open any further." } },
+<%# Office life, appended last. Each person's own hold rows are heard only once their room has loaded. The Handler is
+    always listening, so the saved holds go on here too: after a reload nobody sets off once the muster or the full
+    Door has called them in. %>
+            <%= %w[pq_last_bell s_door_full].map { |g|
+                  { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
+                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1408,8 +1499,10 @@ end
 <%# The Door (B3): from opening the cabin's lamp fails. Panels on so one can flicker; ambient x0.80 offsets the pools. %>
         "variants": <%= v_cabin_lamp %>},
       "connections": { "west": "bridge" },
+      "needsPrivateTo": ["captain"],
       "npcs": [
-        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5 },
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 6.2, "y": 2.45 },
+          <%= v_habits.call('captain_cabin', 6.2, 3.45, { 'tea' => 70 }).merge('needsRooms' => ['captain_cabin']).to_json[1...-1] %>,
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "voice": <%= v_voice.fetch('captain') %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1418,7 +1511,8 @@ end
           "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false },
 <%# The Door (B5): weather only, in her room only. New rows go last. %>
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Wind's dropped to nothing. Flags hanging dead." } ],
+              "bark": "Wind's dropped to nothing. Flags hanging dead." },
+            <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %> ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -1437,11 +1531,12 @@ end
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4,
+        <%= v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
               [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
-                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])) %>,
+                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
+              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80 }, { 'fresh_air' => 6 }) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
-        <%= v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
+        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5.75, 3.2,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -1453,8 +1548,10 @@ end
                v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
                               'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
-                 .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)) %>,
-        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
+                 .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80 }, { 'survey' => 5 }) %>,
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
+          <%= v_habits.call('mess', 13.8, 6.1, { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }, { 'fresh_air' => 6 }).merge(v_away).to_json[1...-1] %>,
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1469,7 +1566,8 @@ end
             { "eventPattern": "doom_threshold:ajar", "condition": "!globalVars.s_door_opening", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Sea's gone flat as glass out there. Never seen it do that." },
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Tide's still coming in. It should have turned an hour ago." }
+              "bark": "Tide's still coming in. It should have turned an hour ago." },
+            <%= v_hold_rows.call('mess', { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
@@ -1486,8 +1584,10 @@ end
       "type": "room_eh04_brig", "door_sign": "Brig", "doorStyle": "eh_ship",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 1.62, "y": 5.06, "color": "#ffc880", "radius": 60, "intensity": 0.55}], "emitters": {"eh04b_lamp": [{"color": "#ffc880", "radius": 56, "intensity": 0.6}]}},
       "connections": { "north": "mess" },
+      "needsPrivateTo": ["pilar"],
       "npcs": [
-        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 4, "y": 6 },
+        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 2.7, "y": 4.95 },
+          <%= v_habits.call('brig', 2.7, 5.95, { 'tea' => 70, 'rest' => 80 }).merge('needsRooms' => ['brig']).to_json[1...-1] %>,
           "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
           "voice": <%= v_voice.fetch('pilar') %>,
           "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1500,7 +1600,8 @@ end
 <%# The Door (B5): the city only, in the brig only. %>
           "eventMappings": [
             { "eventPattern": "doom_threshold:gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Felt that? The whole city moved under us." }
+              "bark": "Felt that? The whole city moved under us." },
+            <%= v_hold_rows.call('brig', { 'tea' => 70, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["brig"].to_json %>
@@ -1519,12 +1620,13 @@ end
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
       "npcs": [
-        <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4, 4,
+        <%= v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # Errand thank-you, given once the relic is handed over.
                v_key.call('freeze_spray_spare', 'Freeze spray', v_hut_pins, 'A spare can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
-                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])) %>
+                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
+              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },

@@ -188,11 +188,18 @@ const STATIC_SEATS = {
     lodge_wing_chair1: { facing: 'south', seat: [14, 23] },
     eh_lodge_settle: { facing: 'south', places: [[18, 16], [42, 16]] },
     lodge_chaise1: { facing: 'south', seat: [31, 30] },
-    lodge_deckchairs1: { facing: 'south', seat: [15, 17] }
+    lodge_deckchairs1: { facing: 'south', seat: [15, 17] },
+    // the ships' mess (eh03, eh04): backless benches either side of a table, three places each, 38 px apart.
+    // _an is north of the table (sitter faces south, legs under it); _as south of it (faces north, back to the room)
+    eh03e_mess_bench_an: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
+    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed
 const SEAT_DEPTH_STEP = 0.01;  // sitter just above/below the chair
+
+/** A north-facing sitter is drawn under the chair's back; a backless bench hides nothing. */
+const sitsBehind = (seat, facing) => REAR.has(facing) && !seat?.bench;
 
 function frameOrder(spec) {
     const order = spec.order === 'cw' ? COMPASS.slice() : [COMPASS[0], ...COMPASS.slice(1).reverse()];
@@ -293,6 +300,7 @@ function placeFoot(chair, seat, place = 0) {
 /** Free places, nearest to `near` first (a plain chair: [0] if free). */
 function freePlaces(chair, seat, near = null) {
     if (!seat?.places) return chair.seatedBy ? [] : [0];
+    dropStaleBenchPlaces(chair, seat);
     const taken = chair._places || {};
     const free = seat.places.map((_, i) => i).filter(i => !taken[i]);
     if (near) {
@@ -302,8 +310,17 @@ function freePlaces(chair, seat, near = null) {
     return free;
 }
 
+/** The bench place `who` already holds (reserved for the walk on), or undefined. */
+function reservedPlace(chair, seat, who) {
+    if (!seat?.bench) return undefined;
+    const i = Object.keys(chair._places || {}).find(k => chair._places[k] === who);
+    return i === undefined ? undefined : Number(i);
+}
+
 /** Take a place for `who`; returns its index, or -1 when the chair is full. */
 function takePlace(chair, seat, who, near = null) {
+    const held = who === 'player' ? undefined : reservedPlace(chair, seat, who);
+    if (held !== undefined) return held;
     const i = freePlaces(chair, seat, near)[0];
     if (i === undefined) return -1;
     if (!seat?.places) { chair.seatedBy = who; return 0; }
@@ -316,6 +333,65 @@ function takePlace(chair, seat, who, near = null) {
 function releasePlace(chair, seat, place = 0) {
     if (seat?.places && chair._places) delete chair._places[place];
     delete chair.seatedBy;
+}
+
+/**
+ * Bench only: drop a place whose holder is not on this bench any more (a sitter hidden or removed without
+ * releasePlace). An NPC reserves its place for the walk on (startMount), so a holder whose seat move is to
+ * this bench is kept.
+ */
+function dropStaleBenchPlaces(chair, seat) {
+    if (!seat?.bench || !chair._places) return;
+    for (const [i, who] of Object.entries(chair._places)) {
+        if (who === 'player') {
+            if (state?.chair === chair) continue;
+        } else {
+            if (typeof window.npcBehaviorManager?.getBehavior !== 'function') continue;
+            const b = window.npcBehaviorManager.getBehavior(who);
+            // A destroyed sprite holds nothing, whatever seat move it left behind. A hidden one is still alive
+            const alive = b?.sprite && b.sprite.active !== false;
+            if (alive && (b._seat?.chair === chair || b._seatMove?.chair === chair)) continue;
+        }
+        delete chair._places[i];
+    }
+    if (chair.seatedBy === 'full' && Object.keys(chair._places).length < seat.places.length) delete chair.seatedBy;
+}
+
+/** A bench's places for the needs system (which does not count the player), or null for any other seat. */
+export function benchOccupancy(sprite) {
+    const seat = seatSpec(sprite);
+    if (!seat?.bench) return null;
+    dropStaleBenchPlaces(sprite, seat);
+    const who = Object.values(sprite._places || {});
+    return { places: seat.places.length, taken: who.length, player: who.includes('player') ? 1 : 0, who };
+}
+
+/**
+ * The floor across a backless bench from its table, behind place `place` or a little either side of it.
+ * The spot must be clear of solid and movable bodies (`ignore` aside: someone may be standing there) and
+ * reached from the bench's own edge, so a thin wall or rail is not skipped. null for any other seat, or
+ * when there is no such spot.
+ */
+export function benchStandSpot(chair, seat, place = 0, ignore = []) {
+    if (!seat?.bench) return null;
+    const px = chair.x + seat.places[place][0];
+    const away = seat.facing === 'south' ? -1 : 1;
+    const edge = away < 0 ? chair.y : chair.y + chair.height;
+    const scene = chair.scene || window.pathfindingManager?.scene;
+    const people = [];
+    scene?.physics?.world?.bodies?.iterate?.(b => {
+        if (b.enable && !b.immovable && !ignore.includes(b.gameObject)) {
+            people.push({ x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top });
+        }
+    });
+    for (const x of [px, px - 12, px + 12]) {
+        for (let extra = 0; extra <= 16; extra += 4) {
+            const y = edge + away * (6 + extra);
+            if (!scene || (walkBoxClear(scene, x, y, { ignore, extra: people })
+                && pathClear(scene, { x, y: edge + away }, { x, y }, { ignore }))) return { x, y };
+        }
+    }
+    return null;
 }
 
 // ---------------------------------------------------------------- player state
@@ -716,7 +792,7 @@ export function standUp(spot = null, opts = {}) {
     // point and finish (SEAT_BOX_PLAN.md 1.3, R3 M1).
     if (!spot) {
         try {
-            spot = landingSpot(chair, seat, facing, approach);
+            spot = landingSpot(chair, seat, facing, approach, true, placeIdx);
         } catch (e) {
             console.error('🪑 standUp: landing spot failed, back to where the player sat down', e);
             spot = approach;
@@ -856,7 +932,14 @@ function updateGhosts() {
 }
 
 /** Where the player lands getting off: beside a swivel chair, back where they came from for a static one. */
-function landingSpot(chair, seat, facing, approach, forced = true) {
+function landingSpot(chair, seat, facing, approach, forced = true, place = 0) {
+    if (seat.bench) {
+        // Behind the bench when the way there is clear; one who sat from the table side stays on that side
+        const player = window.player, ignore = [chair, player];
+        const spot = benchStandSpot(chair, seat, place, ignore);
+        const scene = chair.scene || window.pathfindingManager?.scene;
+        return spot && (!scene || pathClear(scene, playerFeet(player), spot, { ignore })) ? spot : approach;
+    }
     if (seat.kind !== 'swivel') return approach;
     const spot = window.__seatBox === false ? legacyStandSpot(chair, facing)
         : playerStandSpot(chair, facing, { approach, forced });
@@ -986,14 +1069,14 @@ export function onJumpKey() {
 /** Hop from the seat to the floor beside the chair: the body steps there, the pose sprite arcs down. */
 function jumpOff() {
     const player = window.player;
-    const { chair, seat, facing, approach, sprite } = state;
+    const { chair, seat, facing, approach, sprite, place: placeIdx } = state;
     // A voluntary stand: with nowhere clear the player stays seated, with a line, and can roll
     // somewhere else (SEAT_BOX_PLAN.md 1.3 step 4). `__seatBox === false` (test-only) keeps the
     // old code, which never refuses.
     const legacy = window.__seatBox === false;
     let spot;
     try {
-        spot = landingSpot(chair, seat, facing, approach, legacy);
+        spot = landingSpot(chair, seat, facing, approach, legacy, placeIdx);
     } catch (e) {
         console.error('🪑 jumpOff: landing spot failed; standing up instead', e);
         standUp();
@@ -1359,7 +1442,7 @@ export function place() {
     sprite.setPosition(sp.x - anchor[0], sp.y - anchor[1]);
     sprite.setVisible(chair.visible);
 
-    const rear = REAR.has(facing);
+    const rear = sitsBehind(seat, facing);
     sprite.setDepth(chair.depth + (rear ? -SEAT_DEPTH_STEP : SEAT_DEPTH_STEP));
     // The hidden driver keeps a depth too, for anything that reads it.
     player.setDepth(sprite.depth);
@@ -1409,9 +1492,11 @@ function chairsNear(roomId, x, y, maxDistance, want = null) {
     if (!room?.objects) return [];
     const out = [];
     for (const obj of Object.values(room.objects)) {
-        if (!obj.active || obj.seatedBy || !chairMatches(obj, want)) continue;
+        if (!obj.active || !chairMatches(obj, want)) continue;
         const seat = seatSpec(obj);
         if (!seat) continue;
+        if (seat.bench) dropStaleBenchPlaces(obj, seat);
+        if (obj.seatedBy) continue;
         const i = freePlaces(obj, seat, { x, y })[0];
         if (i === undefined) continue;
         const f = placeFoot(obj, seat, i);
@@ -1434,7 +1519,7 @@ export function poseSprite(sprite, chair, seat, facing, place = 0, dy = 0) {
     if (sprite.anims?.isPlaying) sprite.anims.stop();
     const frame = `sit_${facing}_frame_000`;
     if (sprite.frame.name !== frame) sprite.setFrame(frame);
-    sprite.setDepth(chair.depth + (REAR.has(facing) ? -SEAT_DEPTH_STEP : SEAT_DEPTH_STEP));
+    sprite.setDepth(chair.depth + (sitsBehind(seat, facing) ? -SEAT_DEPTH_STEP : SEAT_DEPTH_STEP));
 }
 
 export function compassToward(dx, dy) {
@@ -1901,9 +1986,18 @@ function startMount(behavior, m) {
     if (seat.kind !== 'swivel' || !chair.body) {
         // The place nearest the work cell (the post's home cell when it has one), not the feet: back
         // from the far side of a two-place sofa the feet are nearer the other place (slice 7 finding 1)
-        const place = freePlaces(chair, seat, m.opts?.ref || bodyFeet(sprite))[0] ?? 0;
+        const free = freePlaces(chair, seat, m.opts?.ref || bodyFeet(sprite))[0];
+        const place = free ?? 0;
+        // A bench place is held from here, so nobody else walks to it or sits in it meanwhile
+        if (seat.bench && free !== undefined) {
+            takePlace(chair, seat, behavior.npcId, m.opts?.ref || bodyFeet(sprite));
+            m.place = place;
+        }
         const pf = placeFoot(chair, seat, place);
         m.target = { x: pf.x, y: pf.y - 2 };
+        // Along to its own place first, so the walk on stays off the other sitters on the bench
+        const feet = bodyFeet(sprite);
+        if (seat.bench && Math.abs(pf.x - feet.x) > 8) m.via = { x: pf.x, y: feet.y };
     }
 }
 
@@ -2017,6 +2111,10 @@ function endSeatMove(behavior, reason = 'done') {
     if (m.chair) {
         stopGlide(m.chair);
         if (m.chair.seatedBy === behavior.npcId) delete m.chair.seatedBy;
+        // A walk on cut short gives its reserved bench place back
+        if (reason !== 'done' && m.place !== undefined && m.chair._places?.[m.place] === behavior.npcId) {
+            releasePlace(m.chair, m.seat, m.place);
+        }
     }
     if (sprite?.body) {
         sprite.body.setVelocity(0, 0);
@@ -2063,6 +2161,12 @@ function advanceSeatMove(behavior) {
             startMount(behavior, m);
             return true;
         case 'mount': {
+            if (m.via) {
+                if (npcWalkTick(behavior, m, m.via) === 'moving') return true;
+                m.via = null;
+                resetWalk(m);
+                return true;
+            }
             const target = m.target || bodyFeet(m.chair);
             const r = npcWalkTick(behavior, m, target);
             if (r === 'moving') return true;
@@ -2075,7 +2179,10 @@ function advanceSeatMove(behavior) {
             const { chair, opts } = m;
             endSeatMove(behavior); // walking body back, reservation off: seatNPC takes the place
             const ok = seatNPC(behavior, chair, { toward: opts.toward, facing: opts.toward?.homeFacing, facePlayer: false, needsStop: opts.needsStop, standAt: opts.ref });
-            if (!ok) seatLog(behavior, 'seat_move_end', { reason: 'seat_refused', stage: 'mount' });
+            if (!ok) {
+                if (m.place !== undefined && chair._places?.[m.place] === behavior.npcId) releasePlace(chair, m.seat, m.place);
+                seatLog(behavior, 'seat_move_end', { reason: 'seat_refused', stage: 'mount' });
+            }
             return ok;
         }
         case 'step': {
@@ -2093,7 +2200,8 @@ function advanceSeatMove(behavior) {
 export function seatNPC(behavior, chair, opts = {}) {
     const sprite = behavior?.sprite;
     const seat = seatSpec(chair);
-    if (!sprite?.body || !seat || !freePlaces(chair, seat).length) return false;
+    if (!sprite?.body || !seat) return false;
+    if (reservedPlace(chair, seat, behavior.npcId) === undefined && !freePlaces(chair, seat).length) return false;
     if (!hasSitFrames(sprite.texture.key)) {
         if (!behavior._seatWarned) console.warn(`🪑 ${behavior.npcId}: atlas ${sprite.texture.key} has no seated frames; stays standing`);
         behavior._seatWarned = true;
@@ -2197,14 +2305,18 @@ export function unseatNPC(behavior, opts = {}) {
         if (chair.body?.enable) ghostPair(sprite, chair, npcHold(behavior, chair));
         if (!halt) {
             try {
-                spot = standAt || npcStandSpot(behavior, chair, seat, st.homeFacing, at);
+                // A bench: behind it or nowhere. The work spot is across the table side of its collision
+                spot = seat.bench ? benchStandSpot(chair, seat, placeIdx, [sprite])
+                    : standAt || npcStandSpot(behavior, chair, seat, st.homeFacing, at);
             } catch (e) {
                 console.warn(`🪑 ${behavior.npcId}: stand spot failed; stands where it sat`, e);
             }
         }
         if (spot && Math.hypot(spot.x - at.x, spot.y - at.y) > ARRIVE_PX) {
-            if (opts.instant) {
+            // Over a bench at once: a walk from inside its collision is shoved the wrong way and stalls
+            if (opts.instant || seat.bench) {
                 moveFeetTo(sprite, spot.x, spot.y);
+                if (seat.bench) behavior.updateDepth?.();
             } else {
                 behavior._seatMove = { stage: 'step', target: { x: spot.x, y: spot.y }, chair: null,
                                        savedImm: b.immovable, savedBody: null, ticks: 0, still: 0 };
@@ -2224,7 +2336,11 @@ export function unseatNPC(behavior, opts = {}) {
     behavior.direction = COMPASS_TO_PLAYER[facing];
     // A knocked-out NPC keeps its death animation (idle would replace it, and its completion
     // listener, which disables the body, would never run)
-    if (!halt) behavior.playAnimation?.('idle', behavior.direction);
+    if (!halt) {
+        // Off a bench at once the last key can already be this idle, and the seated frame would stay
+        if (seat.bench) behavior.lastAnimationKey = null;
+        behavior.playAnimation?.('idle', behavior.direction);
+    }
     window.eventDispatcher?.emit?.('npc_stood', { npcId: behavior.npcId, objectId: chair.objectId });
     return true;
 }
@@ -2542,6 +2658,7 @@ export function updateSeatedNPC(behavior, playerPos) {
 // Atlases without seated frames always stand.
 
 const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
+const BENCH_REACH = 128;    // px along the targeted bench to its other places
 const FIXED_WALK_RANGE = 96;  // px: a free fixed chair this near the post is walked to (it can't be fetched)
 const POST_SNAP = 48;       // px (1.5 tiles): at its post, an NPC this close to its home cell looks from there
 const FETCH_RANGE = 192;    // px to look for a chair to fetch
@@ -3083,7 +3200,9 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         && !!pickFetchChair(fetchCands().filter(c => chairKey(c.obj) === behavior._ownChairId), behavior, now, fetchReachable);
     // A fixed chair cannot come to the post, so a post NPC goes to a walkTo one: the nearest free one
     // within FIXED_WALK_RANGE with a clear straight mount (Siobhan's exec chair stands 45 to 85 px off her post)
-    const nearPick = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable);
+    const nearPick = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable)
+        // The targeted bench's places are further apart than NEAR_CHAIR: take a free one along it
+        || chairsNear(behavior.roomId, feet.x, feet.y, BENCH_REACH).find(c => c.seat.bench && isTargetSofa(c, obj) && free(c));
     const walkPick = nearPick || !stop.post ? null : chairsNear(behavior.roomId, feet.x, feet.y, FIXED_WALK_RANGE)
         .find(c => isWalkTo(c.obj) && freeWithin(c, FIXED_WALK_RANGE) && sittable(c) && fixedWalkClear(sprite, c, feet));
     const walk = walkPick && !ownFetchable() ? walkPick : null;
@@ -3268,7 +3387,7 @@ export function settleRoomNPCs(roomId) {
 const seating = {
     settleRoomNPCs,
     seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit, cancelPendingSit,
-    seatApproach, seatTaken, canMountFrom, pickSeatStand, SEAT_UNREACHABLE,
+    seatApproach, seatTaken, benchOccupancy, canMountFrom, pickSeatStand, SEAT_UNREACHABLE,
     isSeated, isMounting, drivesPlayer, currentSeat, currentPose, playerFigure, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
     chairFacing, setChairFacing, snapFacing, seatNPC, unseatNPC, endNpcBreath, updateSeatedNPC, cancelFetch
 };

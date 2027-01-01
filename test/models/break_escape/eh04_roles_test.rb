@@ -443,7 +443,9 @@ module BreakEscape
               %w[cthulhu_lost game_loaded global_variable_changed:r_cast_off game_loaded] +
               %w[global_variable_changed:pq_finale] * 6 +
               # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
-              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
+              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown] +
+              # Office life: the saved holds at the muster and at the full Door.
+              %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full]
       assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
       older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +

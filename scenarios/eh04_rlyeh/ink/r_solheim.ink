@@ -79,7 +79,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     Ingrid Solheim: What now?
 - back == 2:
     ~ back = 0
-    Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Talk while I steer.}
+    Ingrid Solheim: {&Say what you need.|Quick. I've a watch to keep.|You again. Be brief.}
 - back == 1:
     ~ back = 2
 }
@@ -164,7 +164,7 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 - pq_solheim_wants == "int_bottles": Ingrid Solheim: Bring me the ship in a bottle when you see it.
 - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Keep an eye out for the little lighthouse model for me.
 - pq_solheim_wants == "int_charts": Ingrid Solheim: I am after the old chart of these waters.
-- else: Ingrid Solheim: Nothing. I'm steering.
+- else: Ingrid Solheim: Nothing. I'm still on watch.
 }
 -> hub.topics
 
