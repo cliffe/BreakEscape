@@ -214,7 +214,12 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: If there's an old concertina here, I'd like it.
 - else: Grace Adeyemi: Not just now; ask me later.
 }
--> relic_where ->
+// Already in the bag: she says so, not where she last saw it.
+{pq_v_grace_ready:
+    Grace Adeyemi: Is that my {relic_name()} you've got there?
+- else:
+    -> relic_where ->
+}
 -> hub.checks(false)
 
 // Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut

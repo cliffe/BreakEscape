@@ -223,7 +223,12 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Old concertina in this place somewhere; I'll have it.
 - else: Colin Thwaite: Nothing comes to mind; ask me later.
 }
--> relic_where ->
+// Already in the bag: he says so, not where he last saw it.
+{pq_v_colin_ready:
+    Colin Thwaite: Is that my {relic_name()} you've got there?
+- else:
+    -> relic_where ->
+}
 -> hub.topics
 
 // Where the thing he asked for was last seen (the relics never move).

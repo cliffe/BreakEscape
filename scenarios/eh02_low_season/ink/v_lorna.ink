@@ -273,7 +273,12 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 - pq_v_lorna_wants == "int_songs": Lorna Petrie: I'm after an old concertina, and I'm told there's one here.
 - else: Lorna Petrie: Nothing comes to mind; ask me again later.
 }
--> relic_where ->
+// Already in the bag: she says so, not where she last saw it.
+{pq_v_lorna_ready:
+    Lorna Petrie: Is that my {relic_name()} you've got there?
+- else:
+    -> relic_where ->
+}
 -> hub.topics
 
 // Where the thing she asked for was last seen (the relics never move).

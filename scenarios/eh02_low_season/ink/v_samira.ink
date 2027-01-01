@@ -227,7 +227,12 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 - pq_v_samira_wants == "int_songs": Samira Haddad: I've been itching to get my hands on an old concertina, and I hear there's one here.
 - else: Samira Haddad: Let me think about it and ask me again.
 }
--> relic_where ->
+// Already in the bag: she says so, not where she last saw it.
+{pq_v_samira_ready:
+    Samira Haddad: Is that my {relic_name()} you've got there, love?
+- else:
+    -> relic_where ->
+}
 -> hub.checks(false)
 
 // Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut

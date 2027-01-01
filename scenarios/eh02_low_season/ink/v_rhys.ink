@@ -206,7 +206,12 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 - pq_v_rhys_wants == "int_songs": Rhys Morgan: Weird one, but if you see an old concertina, I'd take it off your hands.
 - else: Rhys Morgan: Can't think of anything just now; ask me later.
 }
--> relic_where ->
+// Already in the bag: he says so, not where he last saw it.
+{pq_v_rhys_ready:
+    Rhys Morgan: Is that my {relic_name()} you've got there?
+- else:
+    -> relic_where ->
+}
 -> hub.checks(false)
 
 // His favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
