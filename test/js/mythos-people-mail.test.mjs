@@ -499,8 +499,8 @@ test('link person: one paid try, nothing sent', async () => {
 test('character target: the strip waits for the reply before the learning line', async () => {
     setup({ s: { target: { character: 'ruth_npc' } } });
     const p = cast();
-    await until(() => /reply will tell you/.test(stripText()));
-    assert.equal(stripText(), "Sent. Ruth's reply will tell you.");
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
+    assert.equal(stripText(), "Sent. Waiting for Ruth's reply.");
     let done = false;
     p.then(() => { done = true; });
     await new Promise((r) => setTimeout(r, 20));
@@ -523,7 +523,7 @@ test('character target: the ink sets nothing, so the reply is in the inbox', asy
     setup({ s: { target: { character: 'ruth_npc' } } });
     globalThis.__standInInkSets = false;
     const p = cast();
-    await until(() => /reply will tell you/.test(stripText()));
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
     await deliver();
     const out = await p;
     assert.equal(out.ended, 'sent');
@@ -536,7 +536,7 @@ test('character target: the ink sets nothing, so the reply is in the inbox', asy
 test('character target: the wait ends when the mail window closes; never a second send or charge', async () => {
     setup({ s: { target: { character: 'ruth_npc' } } });
     const p = cast();
-    await until(() => /reply will tell you/.test(stripText()));
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
     const spent = 6400 - g()[TOKENS];
     const t0 = Date.now();
     close();
@@ -545,7 +545,8 @@ test('character target: the wait ends when the mail window closes; never a secon
     assert.equal(out.ended, 'sent');
     assert.equal(out.line, "Sent. Ruth's reply will be in the inbox.");
     const again = await cast();
-    assert.equal(again.ended, 'already-sent');
+    assert.equal(again.ended, 'reply-pending', 'sent, the reply not in yet: not "already worked"');
+    assert.equal(again.line, "Your email to Ruth is sent and the reply isn't in yet. Nothing more sent, nothing spent.");
     assert.equal(again.spent, 0);
     assert.equal(6400 - g()[TOKENS], spent, 'never a second charge');
     await deliver();
@@ -581,7 +582,7 @@ test('own draft kept: reload while waiting for the reply', async () => {
     setup({ s: { target: { character: 'ruth_npc' } } });
     scheduler.setDraft('guest', { ...OWN_TO_RUTH });
     const p = cast();
-    await until(() => /reply will tell you/.test(stripText()));
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
     assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH, 'back in storage before the wait');
     reload();
     await p;
@@ -918,6 +919,7 @@ test('already landed by Mythos: no question, no charge, no send', async () => {
     setup();
     await cast();
     close();
+    scheduler.tick(24 * 3600 * 1000); // Ruth's reply: it writes the landing global
     await refusedFree();
 });
 
@@ -962,9 +964,238 @@ test('Skip on the feed also skips the mail', async () => {
     close();
 });
 
-test('possessive of a name ending in s', () => {
+test('possessive of a name ending in s: always \'s', () => {
     const note = (claimedFrom) => renderChecklist({ landed: true, open: { opened: true }, factors: [] }, {}, { claimedFrom, account: { id: 'guest', address: 'guest@mailer.example' }, showReplyToNote: true })
         .querySelector('.mail-checklist-replyto').textContent;
-    assert.match(note('Chris'), /would land in Chris' own inbox/);
+    assert.match(note('Chris'), /would land in Chris's own inbox/);
     assert.match(note('Sam'), /would land in Sam's own inbox/);
+});
+
+// Fix 2, item 1: "already worked" only once the mail has truly worked, read from the landing global the reply
+// writes. Between Send and the reply, the same "sent, reply not in" line whatever the judge thought. Through the
+// real path: mythosPersonReach (the question's gate) and runOnPerson.
+const handSend = ({ landing = true, account = 'freemail' } = {}) => {
+    const client = window.startMailClientMinigame();
+    client.switchAccount(account);
+    client.openCompose({ presetContactId: 'ruth' });
+    const c = client.composer;
+    c.chooseTemplate('greeting', landing ? 'greet_named' : 'greet_generic');
+    if (landing) c.setSlot('recipient', 'ruth_first');
+    c.chooseTemplate('pretext', 'pretext_event');
+    c.setSlot('event', landing ? 'charity_10k' : 'office_party');
+    c.chooseTemplate('ask', 'ask_reply');
+    c.chooseSubject?.('s_event');
+    assert.equal(c.send(), true, JSON.stringify(c.evaluateGate()));
+    close();
+};
+async function pendingFree(judgeSays) {
+    const tokens = g()[TOKENS];
+    const sends = sentCount();
+    withProfile();
+    window.mailScheduler = { state: scheduler.state };
+    asked.length = 0;
+    const before = opened.length;
+    const reach = await mythosPersonReach('ruth');
+    assert.equal(reach.ok, false, judgeSays);
+    assert.equal(reach.reason, 'reply_pending', judgeSays);
+    assert.equal(reach.text, "Your email to Ruth Dale is sent and the reply isn't in yet. Nothing more sent, nothing spent.", judgeSays);
+    const out = await runOnPerson({ ...runFor(), feed: null });
+    assert.equal(out.ended, 'reply-pending');
+    assert.equal(out.line, "Your email to Ruth is sent and the reply isn't in yet. Nothing more sent, nothing spent.", 'the same words from the run');
+    assert.equal(out.spent, 0);
+    assert.equal(opened.length, before, 'nothing opens');
+    assert.equal(asked.length, 0, 'no question');
+    assert.equal(g()[TOKENS], tokens, 'no charge');
+    assert.equal(sentCount(), sends, 'no second send');
+    delete window.mailScheduler;
+}
+
+test('character target sent by hand: before the reply, "sent, reply not in", the same whatever the judge says', async () => {
+    for (const landing of [true, false]) {
+        setup({ s: { freemailPerson: 'sam', target: { character: 'ruth_npc' } } });
+        handSend({ landing });
+        assert.equal(scheduler.state.metrics.ruth.landed, landing ? 1 : 0, 'the judge verdict is in the metrics at Send');
+        await pendingFree(landing ? 'judge: landed' : 'judge: not landed');
+    }
+});
+
+test('withReply timing, data-only target sent by hand: no verdict leaks before the reply', async () => {
+    setup({ s: { freemailPerson: 'sam' } });
+    window.gameScenario.social.mailClient.checklistTiming = 'withReply';
+    handSend();
+    await pendingFree('withReply');
+    scheduler.tick(24 * 3600 * 1000);
+    assert.equal(g().phish_ruth_landed, true);
+    withProfile();
+    window.mailScheduler = { state: scheduler.state };
+    assert.equal((await mythosPersonReach('ruth')).reason, 'already_landed', 'once the reply has written the global');
+    delete window.mailScheduler;
+});
+
+test('character target: the ink says no, so Mythos can be cast as for anyone not yet landed', async () => {
+    setup({ s: { freemailPerson: 'sam', target: { character: 'ruth_npc' } } });
+    globalThis.__standInInkSets = false; // the reply declines: no landing global
+    handSend({ landing: true });
+    await deliver();
+    assert.equal(g().phish_ruth_landed, undefined);
+    withProfile();
+    window.mailScheduler = { state: scheduler.state };
+    asked.length = 0;
+    const reach = await mythosPersonReach('ruth');
+    // Past the mail gate: here it stops only at the computer check, as for anyone (this fixture has no laptop)
+    assert.equal(reach.reason, 'no_computer', reach.text);
+    delete window.mailScheduler;
+    const out = await cast();
+    assert.equal(out.ended, 'sent', 'Mythos works and sends');
+    assert.ok(out.spent > 0);
+    assert.equal(sentCount(), 2);
+    close();
+});
+
+test('data-only target: a reply that said no leaves the person open; a Mythos send of its own that said no too', async () => {
+    setup({ s: { freemailPerson: 'sam' } });
+    handSend({ landing: false });
+    scheduler.tick(24 * 3600 * 1000);
+    assert.equal(g().phish_ruth_landed, undefined);
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(sentCount(), 2);
+    close();
+    scheduler.tick(24 * 3600 * 1000);
+    assert.equal(g().phish_ruth_landed, true);
+    assert.equal((await cast()).ended, 'already-sent', 'now it has worked');
+    close();
+});
+
+// Item 2: a hand send during a run puts the player's own stored draft back, unless that draft is what was sent
+const OWN_GUEST_FILL = (c) => {
+    c.chooseTemplate('from', 'from_own');
+    c.chooseTemplate('greeting', 'greet_generic');
+    c.chooseTemplate('pretext', 'pretext_event');
+    c.setSlot('event', 'office_party');
+    c.chooseTemplate('ask', 'ask_reply');
+    c.setSubject?.('s_event');
+    c.setAttachment?.(null);
+};
+async function handSendDuringRun(fill) {
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 100);
+    const client = mg();
+    if (client.account.id !== 'guest') client.switchAccount('guest');
+    if (client.composer.contactId !== 'ruth') client.composer.selectContact('ruth');
+    fill(client.composer);
+    assert.equal(client.composer.send(), true, JSON.stringify(client.composer.evaluateGate()));
+    const out = await p;
+    PEOPLE_PACE.tryMs = 0;
+    return out;
+}
+
+test('hand send during a run: the player\'s own stored draft comes back', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['ev9'], events: 12 } });
+    scheduler.setDraft('guest', { ...OWN_ELSEWHERE });
+    scheduler.setDraft('freemail', { ...OWN_TO_RUTH });
+    const out = await handSendDuringRun(OWN_GUEST_FILL);
+    assert.equal(sentCount(), 1, 'only the player\'s send');
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_ELSEWHERE, 'their own draft is back, not lost');
+    assert.deepEqual(scheduler.state.drafts.freemail, OWN_TO_RUTH);
+    assert.equal(out.ended, 'by-hand', 'the run ends at the player\'s send');
+    assert.equal(out.drafts, 1, 'no try after it');
+    assert.equal(g()[TOKENS], 6400 - 100, 'nothing charged after it');
+    assert.match(out.line, /^Stopped after 1 try: you sent one yourself\. Mythos sent nothing\. Your own draft is back\.$/);
+    assert.doesNotMatch(out.line, /Nothing sent/, 'never "Nothing sent" after a send');
+    close();
+});
+
+test('hand send during a run of the player\'s own draft: it went, the other account\'s draft comes back', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['ev9'], events: 12 } });
+    // The player's own draft on guest, made in the composer as a player would
+    const client = window.startMailClientMinigame();
+    client.openCompose({ presetContactId: 'ruth' });
+    OWN_GUEST_FILL(client.composer);
+    const own = JSON.parse(JSON.stringify(client.composer.draft()));
+    close();
+    scheduler.setDraft('guest', own);
+    scheduler.setDraft('freemail', { ...OWN_TO_RUTH });
+    const out = await handSendDuringRun(OWN_GUEST_FILL);
+    assert.equal(sentCount(), 1);
+    assert.equal(scheduler.state.drafts.guest ?? null, null, 'the draft that was sent is not put back');
+    assert.deepEqual(scheduler.state.drafts.freemail, OWN_TO_RUTH, 'the other account\'s draft is back');
+    assert.equal(out.ended, 'by-hand');
+    assert.match(out.line, /you sent one yourself\. Mythos sent nothing\. Your own draft went with it\.$/);
+    close();
+});
+
+// Item 3: Skip before the send still waits for the reply (showing it waits); a further Skip ends that wait
+test('Skip before the send: the reply is still waited for, and the lesson line comes', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => !!strip());
+    strip().querySelector('.ob-mythos-skip').click();
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
+    assert.equal(stripText(), "Sent. Waiting for Ruth's reply.");
+    let done = false;
+    p.then(() => { done = true; });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(done, false, 'an earlier Skip does not end the wait');
+    await deliver();
+    const out = await p;
+    assert.match(out.line, /^Sent\. It worked because/);
+    close();
+});
+
+test('Skip during the wait ends the wait', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => !!strip());
+    strip().querySelector('.ob-mythos-skip').click();
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
+    assert.equal(strip().querySelector('.ob-mythos-skip').hidden, false, 'Skip is still offered while waiting');
+    const t0 = Date.now();
+    strip().querySelector('.ob-mythos-skip').click();
+    const out = await p;
+    assert.ok(Date.now() - t0 < 1000);
+    assert.equal(out.line, "Sent. Ruth's reply will be in the inbox.");
+    close();
+});
+
+// Item 4: a role that starts with 0 tokens draws a bar of 0, not the default length
+test('startCount takes a role start of 0', async () => {
+    const { startCount } = await imp('systems/mythos-run.js');
+    setup();
+    window.gameScenario.playerRoles = [{ id: 'tech', startGlobals: { [TOKENS]: 0 } }];
+    g().player_role = 'tech';
+    const s = assistantSettings({ tokens: 6400, tokensGlobal: TOKENS });
+    assert.equal(startCount(s, 0), 0);
+    assert.equal(startCount(s, 300), 300, 'longer while the player holds more');
+    delete window.gameScenario.playerRoles;
+});
+
+// Item 5: a source names only a post or note the player has really seen; with the origin unrecorded and more than one possible, none
+test('source: a post and an item both carry the clue, origin unrecorded: nothing named', async () => {
+    setup({ s: { posts: [{ id: 'p1', text: 'Running the 10k!', date: '3 May', fact: 'ruth_10k' }] } });
+    const s = window.gameScenario.social;
+    s.intelFacts.ruth_10k.source = 'ruth_note';
+    window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
+    const lines = watchLines();
+    await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(lines.includes('Reason: the 10k. Subject: "Sponsorship"'), lines.join('\n'));
+    assert.ok(!lines.some((l) => /post of|taped/.test(l)), 'neither named');
+    close();
+});
+
+test('source: a feed post the game recorded as read is named; an unread one is not', async () => {
+    const { clueSourceOf } = await imp('systems/mythos-people.js');
+    setup({ s: { posts: [{ id: 'p1', text: 'Running the 10k!', date: '3 May', fact: 'ruth_10k', fromFeed: true }] } });
+    window.gameScenario.social.people[0].forms.first = 'Chris';
+    assert.equal(clueSourceOf('ruth_10k'), null, 'a feed post not read: not the origin');
+    g().se_feed_read_ruth_10k = true;
+    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'read, and always \'s');
+    window.gameScenario.social.intelFacts.ruth_10k.source = 'ruth_note';
+    window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
+    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'the recorded read wins over an item');
+    delete window.gameScenario.rooms;
 });
