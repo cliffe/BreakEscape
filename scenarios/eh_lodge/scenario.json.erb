@@ -3155,6 +3155,7 @@
             "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 64, "jitterPct": 12 },
             "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 60.5, "jitterPct": 12 }
           },
+          "socialPhoneOnly": true,
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
@@ -3289,10 +3290,7 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
-             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
-             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
