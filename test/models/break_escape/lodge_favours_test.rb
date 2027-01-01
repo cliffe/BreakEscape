@@ -166,7 +166,16 @@ module BreakEscape
     end
 
     test 'the handler opens the errand on a yes and skips it at a hand-in with the errand undone, last in its list' do
-      rows = handler_mappings.last(4 * ROW_GUESTS.size)
+      rows = handler_mappings.last((4 * ROW_GUESTS.size) + 2)
+      { 'gwen' => %w[steward lodge_fav_gwen_tool], 'kwame' => %w[barman pq_ded_l_barman_tool] }.each do |s, (pq, tool)|
+        reload = rows.find { |m| m['completeTask'] == "lodge_fav_#{s}_task" }
+        assert reload && reload['eventPattern'] == 'game_loaded' &&
+               reload['condition'] == "globalVars.pq_ded_l_#{pq}_taken === true && globalVars.#{tool} === true",
+               "#{s}: a reload ticks a task whose tool came first"
+        t = trigger("t_lodge_fav_#{s}_paid_taken")
+        assert t && t['on'] == "global_variable_changed:pq_ded_l_#{pq}_taken" && t['condition'] == "globalVars.#{tool} === true",
+               "#{s}: _taken twin of the paid trigger"
+      end
       ROW_GUESTS.each_key do |guest|
         job = "lodge_fav_#{guest}_job"
         opens = rows.select { |m| m['unlockTask'] == job }
