@@ -188,7 +188,11 @@ const STATIC_SEATS = {
     lodge_wing_chair1: { facing: 'south', seat: [14, 23] },
     eh_lodge_settle: { facing: 'south', places: [[18, 16], [42, 16]] },
     lodge_chaise1: { facing: 'south', seat: [31, 30] },
-    lodge_deckchairs1: { facing: 'south', seat: [15, 17] }
+    lodge_deckchairs1: { facing: 'south', seat: [15, 17] },
+    // the ships' mess (eh03, eh04): backless benches either side of a table, three places each, 38 px apart.
+    // _an is north of the table (sitter faces south, legs under it); _as south of it (faces north, back to the room)
+    eh03e_mess_bench_an: { facing: 'south', places: [[20, 10], [58, 10], [96, 10]] },
+    eh03e_mess_bench_as: { facing: 'north', places: [[20, 13], [58, 13], [96, 13]] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed

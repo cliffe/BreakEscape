@@ -2827,3 +2827,61 @@ test('the lodge seats: facing and places per texture', () => {
         assert.equal(seatSpec({ texture: { key }, isSwivelChair: true, originalTexture: key }), null, key);
     }
 });
+
+// ── the ships' mess benches (BN1): resting crew and Marcus at his laptop sit on them ──
+// eh04 mess, left table: bench _an at (118,122) 116x20 north of the table, _as at (118,176) 116x21
+// south of it. A needs stop counts a seat only if it faces the thing the person came to.
+test('the mess benches: facing and three places per texture, 32 px or more apart', () => {
+    const cases = { eh03e_mess_bench_an: ['south', 116], eh03e_mess_bench_as: ['north', 116] };
+    for (const [key, [facing, width]] of Object.entries(cases)) {
+        const spec = seatSpec({ texture: { key } });
+        assert.equal(spec?.facing, facing, key);
+        assert.equal(spec.places.length, 3, key);
+        spec.places.forEach(([x]) => assert.ok(x >= 12 && x <= width - 12, `${key} place x ${x} on the bench`));
+        for (let i = 1; i < spec.places.length; i++) assert.ok(spec.places[i][0] - spec.places[i - 1][0] >= 32, key);
+        assert.equal(isStaticSeatTexture(key), true, key);
+        assert.equal(seatSpec({ texture: { key }, isSwivelChair: true, originalTexture: key }), null, key);
+    }
+});
+
+function messRig(feetX, feetY, bench, target, need) {
+    const rig = labSeatRig(feetX);
+    rig.sprite.y = feetY;
+    Object.assign(rig.chair, bench);
+    const ns = window.npcNeedsSystem.states.get('pierce');
+    ns.mode = 'job';
+    ns.job = { kind: 'use', targetId: target.id, phase: 'using', need };
+    ns.atPost = false;
+    window.npcNeedsSystem.world.getObject = () => target;
+    return rig;
+}
+const BENCH_AN = { x: 118, y: 122, width: 116, height: 20, depth: 142, objectId: 'mess_bench_an', texture: { key: 'eh03e_mess_bench_an' }, scenarioData: null };
+const BENCH_AS = { x: 118, y: 176, width: 116, height: 21, depth: 197, objectId: 'mess_bench_as', texture: { key: 'eh03e_mess_bench_as' }, scenarioData: null };
+// Marcus's laptop on the table (centre 180,151), used from the north: he stands north of the north bench
+const LAPTOP = { id: 'bell_laptop', roomId: 'open_plan', x: 180, y: 151, affordance: { satisfies: ['survey'], useFrom: { dx: 0, dy: -1 } } };
+
+test('mess: a person at the laptop, used from the north, sits on the north bench facing the table', () => {
+    const rig = messRig(180, 120, BENCH_AN, LAPTOP, 'survey');
+    try {
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), true, 'walking onto the bench');
+        assert.equal(Math.round(rig.behavior._seatMove?.target?.x), 176, 'the middle place (118 + 58), nearest the feet');
+    } finally { rig.restore(); }
+});
+
+test('mess: a person resting at a spot used from the south sits on the south bench facing the table', () => {
+    const spot = { id: 'mess_bench_a', roomId: 'open_plan', x: 138, y: 193, affordance: { satisfies: ['rest'], useFrom: { dx: 0, dy: 1 } } };
+    const rig = messRig(138, 212, BENCH_AS, spot, 'rest');
+    try {
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), true, 'walking onto the bench');
+        assert.equal(Math.round(rig.behavior._seatMove?.target?.x), 138, 'the west place (118 + 20)');
+    } finally { rig.restore(); }
+});
+
+test('mess: the south bench refuses a sitter whose spot faces away from the table', () => {
+    const spot = { id: 'mess_bench_a', roomId: 'open_plan', x: 138, y: 230, affordance: { satisfies: ['rest'], useFrom: { dx: 0, dy: -1 } } };
+    const rig = messRig(138, 212, BENCH_AS, spot, 'rest');
+    try {
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), false, 'stands: the bench faces north, the spot south');
+        assert.ok(!rig.behavior._seatMove, 'no walk onto the seat');
+    } finally { rig.restore(); }
+});
