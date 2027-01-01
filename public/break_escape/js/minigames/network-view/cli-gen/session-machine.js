@@ -695,8 +695,6 @@ function tillDress({ R, now, clock }) {
             b.put(['opt', 'harbourpos', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
             b.put(['tmp', '.X11-unix'], dirNode('.X11-unix', 'root', 'root', 'drwxrwxrwt'));
             b.put(['var', 'lib', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
-            b.put(['var', 'lib', 'harbourpos', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
-                ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos'));
             // Receipts: yesterday's and today's so far, numbered on from one day to the next
             b.put(['var', 'spool', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
             if (now !== null) {
@@ -718,12 +716,16 @@ function tillDress({ R, now, clock }) {
             posd.add(boot, 'posd', fillT(T.till.posd[0]));
             posd.add(boot + 1, 'posd', fillT(T.till.posd[1], { n: items.length }));
             for (const i of [0, 1, 2]) periphd.add(boot + 1, 'periphd', T.till.periphd[i]);
+            let updated = null;
             for (let d = 4; d >= 0; d--) {
                 const day = { abs: clock.nowDay - d, ...clock.ago(d, 'till:log') };
                 if (!wasUp(day.abs)) continue;
                 const sales = salesOf(day.abs);
                 const prices = day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40);
-                if (prices > boot) posd.add(prices, 'posd', fillT(T.till.posd[4], { n: items.length }));
+                if (prices > boot) {
+                    posd.add(prices, 'posd', fillT(T.till.posd[4], { n: items.length }));
+                    if (now !== null && prices <= now - 60) updated = prices;
+                }
                 if (!sales.length) continue;
                 posd.add(Math.max(boot + 60, sales[0].t - day.r.int(300, 1200)), 'posd', fillT(T.till.posd[2]));
                 const close = day.abs * 86400 + 17 * 3600 + 3000 + day.r.int(1, 30);
@@ -735,6 +737,9 @@ function tillDress({ R, now, clock }) {
                     periphd.add(low + day.r.int(60, 400), 'periphd', T.till.periphd[4]);
                 }
             }
+            // The price list last changed when the log says it was updated
+            b.put(['var', 'lib', 'harbourpos', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
+                ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos', '-rw-r--r--', updated === null ? {} : { age: ageOf(updated) }));
             b.put(['var', 'log', 'harbourpos'], dirNode('harbourpos', 'pos', 'adm', 'drwxr-xr-x'));
             b.put(['var', 'log', 'harbourpos', 'posd.log'], fileNode('posd.log', posd.lines(), 'pos', 'adm'));
             b.put(['var', 'log', 'harbourpos', 'periphd.log'], fileNode('periphd.log', periphd.lines(), 'pos', 'adm'));

@@ -413,3 +413,17 @@ test('till: closed on 25 December, Sunday hours on a bank holiday', () => {
     };
     for (const date of ['2026-12-25', '2027-12-25', '2026-12-28', '2027-03-26', '2027-03-29', '2027-05-03', '2027-08-30']) check(date, 6);
 });
+
+test('till: the price list is dated by the log\'s last price-list update', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) for (let i = 0; i < 28; i += 3) for (const time of ['07:00', '15:00']) {
+        const now = Date.UTC(2027, 1, 1) + i * DAY + Number(time.slice(0, 2)) * 3600000;
+        const fs = till(row, `${new Date(now).toISOString().slice(0, 10)} ${time}`);
+        const last = posdLog(fs).filter(l => /price list updated/.test(l)).pop();
+        if (!last) continue;
+        const plu = FS.nodeAt(fs, ['var', 'lib', 'harbourpos', 'plu.csv']);
+        assert.equal(plu.age, (now - Date.parse(`${last.slice(0, 19).replace(' ', 'T')}Z`)) / 1000, `${row.id} ${last}`);
+        n++;
+    }
+    assert.ok(n > 100, String(n));
+});
