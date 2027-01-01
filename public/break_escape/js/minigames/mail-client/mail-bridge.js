@@ -824,6 +824,16 @@ function openRowLine(result) {
 }
 
 /**
+ * True for the stock "The pressure was believable" row on a mail that put no pressure on: a tick for
+ * pressure nobody wrote reads as a mistake. An authored line stays, and so does any miss.
+ */
+function calmPressureRow(f, result) {
+    return f.id === 'urgencyCalibrated' && f.pass
+        && isObject(result.advisory) && result.advisory.urgency === 'low'
+        && stripMark(f.line) === stripMark(CANONICAL.urgencyCalibrated.pass);
+}
+
+/**
  * The teaching checklist shown after a send in training mode (01 §3, N17): the
  * open-check row, each judged factor marked with the mark-*.png art and a reason,
  * advisory lines, the landing banner, a note that a reply may land, and (once per
@@ -843,7 +853,7 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required') continue;
+        if (f.mode !== 'required' || calmPressureRow(f, result)) continue;
         list.appendChild(checkRow(f.pass, f.line || ''));
     }
     panel.appendChild(list);

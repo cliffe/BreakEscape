@@ -524,8 +524,35 @@ export class MailComposer {
         this.selectContact(first.id, false);
     }
 
+    /**
+     * The sender the player set up for the current recipient: a wording other than the default, or one
+     * with a blank filled in. Null when they have not touched it, so the next person gets their own default.
+     */
+    _chosenSender() {
+        const id = this.choice.from;
+        if (!this.contactId || this.fromForced || !isStr(id)) return null;
+        const slots = {};
+        for (const sl of arr((templateOf(this.templates, id) || {}).slots)) {
+            if (isStr(this.slots[sl.id])) slots[sl.id] = this.slots[sl.id];
+        }
+        const opening = this._deliberate('from') ? null : this._defaultTemplate(this.templateSet('from'));
+        return id !== opening || Object.keys(slots).length ? { id, slots } : null;
+    }
+
+    /** Lay a chosen sender over the new recipient's default, where that recipient's form offers it. */
+    _keepSender(sender) {
+        if (!sender || !this.templateSet('from').includes(sender.id)) return;
+        this.choice.from = sender.id;
+        for (const sl of arr((templateOf(this.templates, sender.id) || {}).slots)) {
+            const v = sender.slots[sl.id];
+            if (isStr(v) && this.optionsFor(sl).some((o) => o.value === v)) this.slots[sl.id] = v;
+        }
+    }
+
     selectContact(id, rerender = true) {
         const c = this.contacts.find((x) => x && x.id === id);
+        // Only the player's own change of To keeps the sender; a restored or carried draft lays its own.
+        const sender = rerender ? this._chosenSender() : null;
         this.judgedChosen = false;
         this.ink = null;
         this.contactId = c ? c.id : null;
@@ -542,6 +569,7 @@ export class MailComposer {
             const set = this.templateSet(part);
             if (set.length) this.choice[part] = this._defaultTemplate(set);
         }
+        this._keepSender(sender);
         if (rerender) { this._emitChange(); this.render(); this._startInk(); }
     }
 
