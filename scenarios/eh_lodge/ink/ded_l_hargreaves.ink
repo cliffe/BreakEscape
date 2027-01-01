@@ -389,7 +389,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
 - pq_ded_l_hargreaves_wants == "int_songs":
     Mei Lin Hargreaves: Find me the lodge's concertina? I've got forty sea songs on paper and I've never heard one played.
 - pq_ded_l_hargreaves_wants == "int_finds":
-    Mei Lin Hargreaves: There's a clay jar handle in the collection with a museum tag. I want to read that tag.
+    Mei Lin Hargreaves: Somewhere here there's a clay jar handle with a museum tag on it. I want to read that tag.
 - pq_ded_l_hargreaves_wants == "int_bottles":
     Mei Lin Hargreaves: Have you seen a ship in a green bottle? It might be with the unclaimed bits. I think it's the one on an old postcard of mine.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
@@ -484,12 +484,12 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === hargreaves_fav_offer ===
 ~ hargreaves_fav_heard = true
-Mei Lin Hargreaves: Bring me that if you find it. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
+Mei Lin Hargreaves: Bring me that if you find it. And, um, there's a second thing. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
 { player_role == "examiner":
-    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that, bring me the piece, and have my brandy.
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do both, the piece and the notebook, and you can have my brandy.
 - else:
-    Mei Lin Hargreaves: Do that, bring me the piece, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
+    Mei Lin Hargreaves: Do both, the piece and the notebook, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
 }
 -> hargreaves_fav_ask
 
