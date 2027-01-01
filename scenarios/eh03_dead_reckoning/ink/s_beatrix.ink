@@ -303,6 +303,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 ~ beatrix_job_heard = true
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
 Beatrix Lund: I'm not complaining about the food. Luis would hear.
+Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home.
 -> hub.topics
 
 === beatrix_gift ===

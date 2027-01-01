@@ -290,6 +290,7 @@ Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. 
 ~ luis_job_heard = true
 Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
 Luis Ferreira: Everything comes out of the cold store behind the galley, my friend.
+Luis Ferreira: The Wi-Fi's only any good in here, so my phone never leaves the mess.
 -> hub.topics
 
 === luis_gift ===
