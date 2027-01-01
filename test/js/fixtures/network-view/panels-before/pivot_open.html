@@ -12,32 +12,50 @@ On Lab network">
                 <div class="network-view-header"><div class="network-view-header-body">
                     
                     
-                    <p class="network-view-hint">You can unplug the box at its port (Lab).</p></div></div><div class="minigame-game-container console-body pixel-scroll">
-            <div class="network-view network-view-jack">
+                    <p class="network-view-hint">You can unplug the box at its port (Lab).</p></div><p class="network-view-unplug-notice" aria-live="polite"></p></div><div class="minigame-game-container console-body pixel-scroll nv-game">
+            <div class="network-view nv-layout network-view-jack" data-layout="map" data-panel-open="false">
                 
-                <div class="network-block network-block-own">
-                    <h5 class="network-block-title">Reachable</h5>
-                    <ul class="network-view-rows">
-                    <li class="network-row-group">Computers</li>
+                <nav class="nv-map pixel-scroll" aria-label="Network map">
+                    <section class="nv-net">
+                    <h5 class="network-block-title nv-net-title">Reachable</h5><ul class="nv-nodes"><li class="nv-node nv-node-chosen" data-kind="pc" data-state="none"><button type="button" class="nv-node-btn" data-choose="desk_pc" aria-pressed="true"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span class="nv-node-text"><span class="nv-node-name">LAB-01</span><span class="nv-node-sub">Desk PC</span></span></button></li></ul>
+                </section><section class="nv-net nv-net-further" data-network-id="far_net">
+                    <h5 class="network-block-title nv-net-title">Far network <span class="nv-net-via">(through LAB-01)</span></h5><div class="network-block-ops"><button type="button" class="minigame-button network-row-action network-sweep" data-action="sweep">Find machines</button></div><ul class="nv-nodes"><li class="nv-node" data-kind="pc" data-state="none"><button type="button" class="nv-node-btn" data-choose="far_pc" aria-pressed="false"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span class="nv-node-text"><span class="nv-node-name">FAR-01</span><span class="nv-node-sub">Far PC</span></span></button></li></ul>
+                </section>
+                </nav>
+                <div class="nv-target pixel-scroll">
+                    <section class="nv-panel nv-panel-chosen" data-panel-host="desk_pc" aria-labelledby="nv-panel-title-1">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back="">Back to map</button>
+                        <h5 class="nv-panel-title" id="nv-panel-title-1" tabindex="-1"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span>LAB-01</span></h5>
+                    </div>
+                    <p class="nv-next">Next: sign in, if you have an account for it.</p>
+                    <ul class="network-view-rows nv-panel-rows">
                 <li class="network-row network-row-host" data-host-id="desk_pc" data-kind="pc">
                     <img class="network-row-icon" src="/break_escape/assets/objects/pc_desktop.png" alt="">
                     <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">LAB-01</span></span>
                         <span class="network-row-name">Desk PC</span></span>
                     <span class="network-row-control"><button type="button" class="minigame-button network-row-action" data-action="sign-in">Sign in</button></span>
-                </li>
-                    </ul>
-                </div>
-                <div class="network-block network-block-up" data-network-id="far_net"><h5 class="network-block-title">Far network, through LAB-01</h5><div class="network-block-ops"><button type="button" class="minigame-button network-row-action network-sweep" data-action="sweep">Sweep</button></div><ul class="network-view-rows"><li class="network-row-group">Computers</li>
+                </li></ul>
+                    
+                </section><section class="nv-panel" data-panel-host="far_pc" hidden="" aria-labelledby="nv-panel-title-2">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back="">Back to map</button>
+                        <h5 class="nv-panel-title" id="nv-panel-title-2" tabindex="-1"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span>FAR-01</span></h5>
+                    </div>
+                    <p class="nv-next">Next: sign in, if you have an account for it.</p>
+                    <ul class="network-view-rows nv-panel-rows">
                 <li class="network-row network-row-host" data-host-id="far_pc" data-kind="pc">
                     <img class="network-row-icon" src="/break_escape/assets/objects/pc_desktop.png" alt="">
                     <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">FAR-01</span></span>
                         <span class="network-row-name">Far PC</span></span>
                     <span class="network-row-control"><button type="button" class="minigame-button network-row-action" data-action="sign-in">Sign in</button></span>
-                </li></ul></div>
-                
-                <div class="network-view-notice" aria-live="polite"></div>
+                </li></ul>
+                    
+                </section>
+                    <div class="network-view-notice"></div>
+                </div>
             </div></div><div class="network-view-more" hidden="" aria-hidden="true" style="pointer-events: auto; cursor: pointer;"><span class="network-view-more-arrow"></span><span>More below</span></div>
                 <div class="minigame-message-container"></div>
                 
-            </div>
+            <div class="nv-sr-only nv-said" aria-live="polite">Next: sign in, if you have an account for it.</div><div class="nv-details" data-open="false"><div class="nv-details-bar"><button type="button" class="nv-details-toggle" data-details-toggle="" aria-expanded="false" aria-controls="nv-details-log">Commands ▲</button><button type="button" class="nv-details-console" data-details-console="" hidden="">Open the full console</button><button type="button" class="nv-details-close" data-details-close="" aria-label="Close commands" hidden="">×</button></div><div class="nv-details-log" id="nv-details-log" role="region" aria-label="Commands this screen runs" hidden=""></div></div></div>
         
