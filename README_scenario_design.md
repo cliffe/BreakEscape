@@ -5833,6 +5833,8 @@ To show the hand-in choice only when it can work, declare `VAR pq_<s>_ready = fa
 
 **A tool as the thank-you.** Don't put the tool in `reward` as a `give_item`: the server refuses it, because the browser adds it with no giver attached. Put it in the giver's `itemsHeld`, locked until the hand-in, and give it in the ink after `#quest`. The server sets `pq_<s>_handed` on every hand-in, cultist or not, so the same line works for both. A cultist who walks out after the reveal still gives it first, and the server still allows the gift after they leave. A key works the same way.
 
+Put `#unlock_task:<id>` straight before `#complete_task:<id>` on the gift line, or a favour finished before its task opened never ticks.
+
 Put `#quest` at the end of a spoken line (`Hand it here. # quest`), never on a line of its own: the tag would run after the `{pq_<s>_handed: ...}` below it had been read. The same goes for `#quest_ask`, `#verdict` and `#report_in:`. In a topic-clue case the validator errors (TC26).
 
 ```erb

@@ -86,6 +86,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] Validator with no new errors; the mission's own route tests; the lock and key graph.
 - [ ] If the case deals clues, check that every deal can still be finished by every role.
 - [ ] Build each favour with its suspect's approaches, in the same commit. `references/side-quests.md`, "Building it", has the settings. The giver holds the reward item from the start, the task shows "Reward: <item>", and knocking them out drops it.
+- [ ] Put `#unlock_task:<id>` straight before `#complete_task:<id>` on the gift line, or a favour finished before its task opened never ticks.
 
 ## Stage 5: proof in a browser
 
