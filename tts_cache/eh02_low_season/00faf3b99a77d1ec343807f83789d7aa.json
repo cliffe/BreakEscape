@@ -1,0 +1,13 @@
+{
+  "key": "00faf3b99a77d1ec343807f83789d7aa",
+  "npc": "v_samira",
+  "text": "The diving helmet, and it's heavier than it looks, bless you!",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:48Z"
+}

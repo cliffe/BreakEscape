@@ -25,7 +25,7 @@ Handler: Five people are staying or working here. At least one is a cultist, and
 Handler: Work out who it is. Tonight you're a guest here, like them.
 // THE KEY: the three profile texts from the brief, said once, here only. The phone Handler sends the player to the
 // casebook instead of repeating them. If the profiles change, change these three lines.
-Handler: Anyone with a pale-gold pendant is a cultist.
+Handler: Anyone with a pale-gold arm ring is a cultist.
 Handler: So is anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out.
 Handler: Or anyone with three of these: the slipway, the drowned bells, drowned villages, a wave tattoo. It's all in your casebook. #show_item:casebook
 + [And if I get it wrong? #kind:ask]

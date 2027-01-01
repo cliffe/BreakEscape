@@ -61,6 +61,9 @@ const has = (s, k) => s.variablesState.GlobalVariableExistsWithName(k);
 function syncIn(s) { for (const k of Object.keys(G)) if (has(s, k)) s.variablesState[k] = G[k]; }
 function syncOut(s) { for (const k of Object.keys(G)) if (has(s, k)) G[k] = s.variablesState[k]; }
 const choiceKnot = (s) => { const c = s.currentChoices[0]; return c ? c.sourcePath.split('.')[0] : null; };
+// The game's reopen restores the saved state, so choices inside a tunnel are simply resumed: jumping to their
+// knot would drop the tunnel and break its ->->.
+const midTunnel = (s) => s.currentChoices.length > 0 && s.state.callStack.canPop;
 const visitsOf = (name, s, knot) => (carried[name]?.[knot] || 0) + s.state.VisitCountAtPathString(knot);
 
 // Continues to the next choice or the end, applying tags. Returns { exited, cut }.
@@ -101,7 +104,7 @@ function talk(step) {
     if (step.reload === 'page') for (const k of old.variablesState._globalVariables.keys()) { if (!(k in G)) s.variablesState[k] = old.variablesState[k]; }
     syncIn(s); s.ChoosePathString(step.knot || 'start');
   } else if (!s) { s = load(name); syncIn(s); s.ChoosePathString(step.knot || 'start'); }
-  else { syncIn(s); s.ChoosePathString(step.knot || choiceKnot(s) || 'start'); }
+  else { syncIn(s); if (step.knot || !midTunnel(s)) s.ChoosePathString(step.knot || choiceKnot(s) || 'start'); }
   stories[name] = s;
   last = { name, story: s, lines: [] };
   const onLine = (t) => {
@@ -156,7 +159,7 @@ function explore({ talk: name, events = [], never = [], reaches = [], maxChoices
     for (const event of [{}, ...events]) {
       restore(); Object.assign(G, event);
       const knot = choiceKnot(s) || 'start';
-      syncIn(s); s.ChoosePathString(knot); run(s, onLine); visit([...node.path, `reopen ${JSON.stringify(event)}`]);
+      syncIn(s); if (!midTunnel(s)) { s.ChoosePathString(knot); run(s, onLine); } visit([...node.path, `reopen ${JSON.stringify(event)}`]);
     }
   }
   G = start; answer = startAnswer;
@@ -208,6 +211,11 @@ for (const step of route.steps) {
     const line = last.lines.find((t) => speakerOf(t) === step.newLine);
     check(!!line && !seenFirstLines.has(line), `first ${step.newLine} line is new`);
     seenFirstLines.add(line);
+  } else if (step.said || step.notSaid) {
+    // Text checks on the last talk's lines: said, every fragment is in some line; notSaid, none is in any line.
+    const has = (x) => last.lines.some((t) => t.toLowerCase().includes(x.toLowerCase()));
+    for (const x of [].concat(step.said || [])) check(has(x), `said: "${x}"`);
+    for (const x of [].concat(step.notSaid || [])) check(!has(x), `not said: "${x}"`);
   } else if (step.choiceCount !== undefined) {
     const got = last.story.currentChoices.length; check(got === step.choiceCount, `${got} choice(s) waiting (expected ${step.choiceCount})`);
   } else if (step.offered || step.notOffered) {

@@ -1,0 +1,13 @@
+{
+  "key": "acca712088631d659b553ec09b0bb2ba",
+  "npc": "v_lorna",
+  "text": "Grace says no more bottles in the rooms till her results are back. I've stopped them.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:20Z"
+}

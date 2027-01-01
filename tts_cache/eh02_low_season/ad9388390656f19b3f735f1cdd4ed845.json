@@ -1,0 +1,13 @@
+{
+  "key": "ad9388390656f19b3f735f1cdd4ed845",
+  "npc": "v_lorna",
+  "text": "The village map, thank you.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:12Z"
+}

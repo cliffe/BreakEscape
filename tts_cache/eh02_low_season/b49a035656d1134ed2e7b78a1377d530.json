@@ -1,0 +1,13 @@
+{
+  "key": "b49a035656d1134ed2e7b78a1377d530",
+  "npc": "v_grace",
+  "text": "This stays locked in my case tonight. Nobody else gets near it.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:59:33Z"
+}
