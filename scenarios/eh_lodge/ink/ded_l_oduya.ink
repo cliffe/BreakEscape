@@ -81,10 +81,18 @@ VAR lodge_fav_alarm_off = false // the flood alarm is silenced
 VAR oduya_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR oduya_gift_given = false // NPC-local: the briefcase key's give has run (the hub catches up after an early close)
 VAR oduya_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+// Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
+VAR se_intel_lodge_oduya_date = false // Synced scenario global: set by "Note this" on her Tidings post
+VAR oduya_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
+VAR oduya_rapport_gave = false // NPC-local: the rapport gave her card, so the trick slot hides before tc_open syncs back
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
+=== function oduya_rapport_due() ===
+~ return se_intel_lodge_oduya_date and not oduya_rapport_done and not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold
 
 // FIX9: her tool's short name for the role (the same words as the offer).
 === function oduya_tool_name() ===
@@ -221,10 +229,12 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 -> topics
 
 = topics
-* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade? #kind:ask] -> oduya_talk_trade
-* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
-* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
-* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
+// The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at six).
++ {oduya_rapport_due()} [Twenty years of the shop. Congratulations. I saw the cake on Tidings. #kind:ask] -> oduya_rapport
+* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due()} [How's the book trade? #kind:ask] -> oduya_talk_trade
+* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due()} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
+* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due()} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
+* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due()} [What's in the briefcase? #kind:ask] -> oduya_bag
 + {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
 + {not oduya_done() and not pq_finale and not lodge_fav_oduya_off and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -234,7 +244,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool and not lodge_fav_oduya_forfeit} [Did you have something for me? #kind:ask] -> oduya_fav_tool
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
-+ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
++ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not oduya_rapport_gave and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
 + [I'll leave you to your drink. #kind:leave]
     Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
     -> hub.topics
@@ -281,7 +291,10 @@ Delphine Oduya: You put me down, and you were wrong. Keep away from me. #deliver
     ~ se_influence(5, "talk")
 }
 Delphine Oduya: Slow, then sudden. Nobody wants a sea chart for ten years, then three people want the same one by Tuesday.
-Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+// Skipped once the player has congratulated her on it (the rapport choice), so it isn't retold
+{ not oduya_rapport_done:
+    Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+}
 Delphine Oduya: My best sales are private. A collector gets in touch and I deal with them direct.
 -> hub.topics
 
@@ -303,6 +316,20 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 }
 Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
+-> hub.topics
+
+// Rapport: honest common ground. Same words in every deal. The offer only if she isn't taking questions already.
+=== oduya_rapport ===
+~ oduya_rapport_done = true
+{ not ded_l_oduya_cold and not oduya_went_cold:
+    ~ se_influence(5, "talk")
+}
+Delphine Oduya: {oduya_trade_heard:You looked it up? Hardly anyone here reads Tidings. Thank you.|You saw that? Hardly anyone here reads it. Thank you.} #delivery: pleased, a little surprised
+// Not after a failed push: that choice says she refuses for the night
+{ not tc_open_ded_l_oduya and not oduya_trick_done and not oduya_trick_won:
+    ~ oduya_rapport_gave = true
+    Delphine Oduya: Ask me about the others, if you like. I've sold books to most of them. #grant_fact:lodge_ask_ded_l_oduya
+}
 -> hub.topics
 
 === oduya_trick ===
