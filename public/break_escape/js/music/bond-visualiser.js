@@ -172,6 +172,12 @@ let _theme        = DEFAULT_CREDITS_THEME;
 let _themeDef     = getCreditsTheme(_theme);
 let _themeApplied = null;  // theme the DOM currently shows
 let _loopsScene   = null;  // the picture the running loops draw: 'vis' (the visualiser) or a theme's scene
+let _stillsView   = null;  // the mission's stills over the sea (credits-stills.js)
+let _stillsToken  = 0;
+let _rollDone     = 0;     // the roll's own clock: ms of finished steps
+let _rollTotal    = 0;     // the roll's planned length
+let _rollFirstAt  = 0;     // when the first item is over
+const CREDIT_GAP_MS = 450; // the fade-out gap before each item
 let _seaView      = null;  // the eldritch theme's night sea (eldritch-sea-view.js, loaded when first wanted)
 let _seaToken     = 0;
 let _lastCredits  = null;
@@ -1877,16 +1883,61 @@ function _guardRevealedControls(e) {
     e.stopImmediatePropagation();
 }
 
+/** Where the roll is, for the stills: finished steps plus the part of the pending one. */
+function _rollClock() {
+    let elapsed = _rollDone;
+    const step = _creditsStep;
+    if (step) {
+        const left = step.left ?? step.due - Date.now();
+        elapsed += Math.min(step.total, Math.max(0, step.total - left));
+    }
+    return { elapsed, total: _rollTotal, firstAt: _rollFirstAt };
+}
+
+/** An item's share of the planned roll. */
+function _plannedMs(item) {
+    return CREDIT_GAP_MS + creditHoldMs(item, { scrolls: false });
+}
+
+/** The margins _fitCreditsBand set (the stills sit on the bottom of this band) and, while a
+ *  closing card is up, its bottom edge. */
+function _creditsBand() {
+    const style = document.getElementById('bv-credits-overlay')?.style;
+    const px = (name) => parseFloat(style?.getPropertyValue(name)) || 0;
+    const label = document.getElementById('bv-cr-label');
+    const up = label && label.style.opacity !== '0' && label.querySelector('.bv-cr-card-line');
+    return { top: px('--bv-cr-top'), bottom: px('--bv-cr-bottom'), card: up ? label.getBoundingClientRect().bottom : 0 };
+}
+
+/** The mission's "creditsStills" over the sea. No list: nothing is loaded or added. */
+function _startStills() {
+    _stopStills();
+    const files = window.gameScenario?.creditsStills;
+    if (_themeDef.scene !== 'sea' || !Array.isArray(files) || !files.length) return;
+    const token = _stillsToken;
+    import('./credits-stills.js').then(({ createCreditsStills }) => {
+        if (!_open || token !== _stillsToken) return;
+        _stillsView = createCreditsStills({ host: _overlay, files, base: ASSETS_PATH, clock: _rollClock, band: _creditsBand, win: window });
+    }).catch((e) => console.warn('[bond-visualiser] the credits stills did not load:', e));
+}
+
+function _stopStills() {
+    _stillsToken++;
+    _stillsView?.destroy();
+    _stillsView = null;
+}
+
 // ── The roll's clock: one pending step at a time, which PAUSE holds ─────────
 /** Run `fn` after `ms`, or keep it with its time while the credits are paused. */
-function _creditsAfter(fn, ms) {
+function _creditsAfter(fn, ms, total = ms) {
     clearTimeout(_creditsTimerId);
     _creditsTimerId = null;
-    if (_creditsPaused) { _creditsStep = { fn, left: ms }; return; }
-    _creditsStep = { fn, due: Date.now() + ms };
+    if (_creditsPaused) { _creditsStep = { fn, left: ms, total }; return; }
+    _creditsStep = { fn, due: Date.now() + ms, total };
     _creditsTimerId = setTimeout(() => {
         _creditsTimerId = null;
         _creditsStep = null;
+        _rollDone += total;
         fn();
     }, ms);
 }
@@ -1918,7 +1969,7 @@ function _setCreditsPaused(on) {
         if (_creditsStep && _creditsTimerId !== null) {
             clearTimeout(_creditsTimerId);
             _creditsTimerId = null;
-            _creditsStep = { fn: _creditsStep.fn, left: Math.max(0, _creditsStep.due - Date.now()) };
+            _creditsStep = { fn: _creditsStep.fn, left: Math.max(0, _creditsStep.due - Date.now()), total: _creditsStep.total };
         }
         // Paused between two items: bring back the one still in the label, not a blank plate
         if (_creditsInGap && label) { label.style.opacity = '1'; _syncCreditsScroll(label); }
@@ -1930,7 +1981,7 @@ function _setCreditsPaused(on) {
     } else {
         _creditsPaused = false;
         if (_creditsInGap && label) { label.style.opacity = '0'; _hideMoreCue(); }
-        if (_creditsStep) _creditsAfter(_creditsStep.fn, _creditsStep.left ?? 0);
+        if (_creditsStep) _creditsAfter(_creditsStep.fn, _creditsStep.left ?? 0, _creditsStep.total);
         // RESUME restarts paused music whoever paused it: the button says RESUME, and there is no
         // other way to get it back while the roll runs. Ended or unplayed music is not paused.
         _musicPausedByCredits = false;
@@ -2061,6 +2112,8 @@ function _finishCredits() {
     _setCreditsSkippable(false);
     _creditsSkipNow = null;
     _holdCreditsEnd();
+    _rollDone = _rollTotal; // run out or skipped: the last still
+    _stillsView?.update();
     // A forced (disableClose) credits screen waits for the track to end, which
     // a muted or headless browser may never report: the close control stayed
     // hidden for 12 minutes (m07 blind M1). Once the last line has shown, let
@@ -2125,6 +2178,10 @@ function _startCredits(lines, isReplay = false) {
 
     // Filter to non-empty lines only (a card carries its own lines)
     let items = lines.filter(l => !l.omit && ((Array.isArray(l.lines) && l.lines.length) || (l.text && l.text.trim())));
+    _rollDone = 0;
+    _rollTotal = items.reduce((sum, item) => sum + _plannedMs(item), 0);
+    _rollFirstAt = items.length ? _plannedMs(items[0]) : 0;
+    _startStills();
     // A replay writes nothing to the log: the first roll already did
     const log = !!_themeDef.logCredits && !isReplay;
 
@@ -2132,7 +2189,13 @@ function _startCredits(lines, isReplay = false) {
     let drawn = 0;  // items drawn (and logged) so far
 
     // A line marked `omit` mid-roll (the counts line, ui/case-outcome.js) goes unless it has been drawn
-    const prune = (from) => { items = items.filter((l, i) => i < from || !l.omit); };
+    const prune = (from) => {
+        items = items.filter((l, i) => {
+            if (i < from || !l.omit) return true;
+            _rollTotal -= _plannedMs(l);
+            return false;
+        });
+    };
 
     function showNext() {
         prune(idx);
@@ -2173,7 +2236,7 @@ function _startCredits(lines, isReplay = false) {
             } else {
                 _creditsAfter(showNext, hold);
             }
-        }, 450); // brief fade-out gap before switching text
+        }, CREDIT_GAP_MS); // brief fade-out gap before switching text
     }
 
     // Jump to the last item, drawn in full, logging the lines not yet shown in order,
@@ -2233,6 +2296,7 @@ function _stopCredits() {
     _showReplay(false);
     _unwatchCreditsBand();
     _clearCreditsStep();
+    _stopStills();
 
     const overlay = document.getElementById('bv-credits-overlay');
     if (!overlay) return;
@@ -2432,6 +2496,7 @@ function _applyTheme(opts) {
     // "Visualiser" in a mission whose own theme is a scene (eldritch) is the normal one
     if (_view === 'vis' && getCreditsTheme(_theme).scene) _theme = DEFAULT_CREDITS_THEME;
     _themeDef = getCreditsTheme(_theme);
+    if (_themeDef.scene !== 'sea') _stopStills();
     cctvCells = []; // CCTV rebuilds its wall from this scenario's rooms
     if (!_overlay) return;
     const sea = _pictureScene() === 'sea';
@@ -2776,6 +2841,7 @@ function _close_overlay() {
     _press = null;
     _unwatchCreditsBand();
     _clearCreditsStep();
+    _stopStills();
     _cancelAutoClose();
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
     const creditsOverlay = document.getElementById('bv-credits-overlay');

@@ -2287,6 +2287,15 @@ function unlockDoor(doorSprite, roomData, opts = {}) {
     openDoor(doorSprite, opts);
 }
 
+// For unlock-system.js: run fn once the room behind this door has loaded
+window.whenDoorRoomShown = (doorSprite, fn) => {
+    const far = doorSprite?.doorProperties?.connectedRoom;
+    const room = () => window.rooms?.[far];
+    if (!far || room()?.doorSprites !== undefined) return fn();
+    // No load promise: poll, so a room that never arrives (a failed load) says nothing
+    return waitForRoomReady(room, null).then(({ ready }) => { if (ready) fn(); });
+};
+
 // Make unlockDoor globally available for NPC unlock handlers
 window.unlockDoor = unlockDoor;
 

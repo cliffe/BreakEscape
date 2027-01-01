@@ -74,3 +74,13 @@ test('phones: MORE BELOW and the skip hint take at least a 40px tap', () => {
     assert.ok(inner - px(area, 'top') - px(area, 'bottom') >= 40);
     assert.match(area, /content:\s*'';\s*position:\s*absolute/);
 });
+
+test('upright phones: the mission name gets the width it needs, and Exit sits below it at the right', () => {
+    const query = '(max-width: 600px) and (orientation: portrait)';
+    const block = media(query);
+    assert.match(rule(block, `${o} .bv-logo`), /flex:\s*1 1 auto/);
+    assert.match(rule(block, `${o} .bv-header > div[style]`), /order:\s*2;\s*flex:\s*1 1 0/);
+    assert.match(rule(block, `${o} .bv-close-btn`), /order:\s*3;\s*margin-left:\s*auto/);
+    // same specificity as the 700px block, so it must come later to win
+    assert.ok(css.indexOf(`@media ${query}`) > css.indexOf('@media (max-width: 700px)'));
+});

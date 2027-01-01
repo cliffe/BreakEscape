@@ -44,11 +44,15 @@ for (const [x, speaker] of Object.entries(MEMBERS)) {
         assert.deepEqual(quests[id].onWronged.at(-1), { type: 'emit_event', event_name: `lodge_settle_wronged:${id}` });
     });
 
-    test(`${id}: the last two mappings bark the knot on a tapped search, never for a handed member, once`, () => {
+    test(`${id}: two adjacent mappings bark the knot on a tapped search, never for a handed member, once`, () => {
         const npcs = npcsWithId(id);
         assert.equal(npcs.length, 1, 'one NPC definition');
         const maps = npcs[0].eventMappings;
-        const [beaten, wronged] = maps.slice(-2);
+        // They were appended last; later slices (office life) append after them, so pin their order (beaten then
+        // wronged, side by side), not the end of the list.
+        const at = maps.findIndex((m) => m.eventPattern === `lodge_settle_beaten:${id}`);
+        assert.ok(at >= 0, 'the beaten mapping is there');
+        const [beaten, wronged] = maps.slice(at, at + 2);
         for (const [m, kind] of [[beaten, 'beaten'], [wronged, 'wronged']]) {
             assert.equal(m.eventPattern, `lodge_settle_${kind}:${id}`);
             assert.equal(m.targetKnot, `${x}_${kind}_line`, "a knot bark: targetKnot, no bark text or conversationMode");
