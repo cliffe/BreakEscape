@@ -1287,7 +1287,7 @@ v_objs = {
                   'healAmount' => 15, 'observations' => 'A tin box of plasters from the radio room.' }],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     # Slice 6: the crew Wi-Fi box's own pages, left open in the scanner PC's browser. Joan's and Conor's story marks.
-    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
+    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login, and it is on the crew Wi-Fi. Once signed in, your laptop can look round it over the network.',
                [v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
                                  "The crew Wi-Fi box's list of what is connected, open in the browser. It never asked for a password.",
                                  "ORME CREW: DEVICES ONLINE\nSat-link terminal\nAutopilot PC\nGalley tablet\n" \
@@ -1324,7 +1324,23 @@ v_objs = {
                       'title' => 'Radio', 'message' => "The radio has been moved off sixteen." },
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_conor_done === true && globalVars.s_fav_conor_fixed === true',
                       'title' => 'Radio', 'message' => "The radio is listening on sixteen again." }] }],
-               v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
+               # SP3: a Windows sign-in on the crew Wi-Fi. Radio watch signs in with the scanner login (comms sheet, desk
+               # sticker) or through the open remote screen. A logging service runs as the system from a folder anyone may change.
+               v_laptop_target.call('radio_watch', 'radio-scanner', [
+                 { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Halyard ScreenShare', 'version' => '2.2',
+                   'weaknesses' => [v_weak.call('scanner_pc', 'radio_watch', 'scanner_screen', 'misconfig',
+                                                'The scan found the scanner PC sharing its screen with anyone on the Wi-Fi. Nobody set a password.', 'open_screens')] },
+                 { 'name' => 'this_machine', 'local' => true,
+                   'weaknesses' => [{ 'id' => 'scanwatch_folder', 'class' => 'misconfig', 'family' => 'service_perms', 'severity' => 'high',
+                                      'foundBy' => 'perms',
+                                      'look' => { 'service' => 'ScanWatch Logger (runs as LocalSystem)',
+                                                  'path' => 'C:\\Program Files\\Halyard ScanWatch',
+                                                  'acl' => 'BUILTIN\\Users:(OI)(CI)(M)' },
+                                      'summary' => 'A service that runs as the system starts from a folder any account may change. Fix: only administrators may change that folder.',
+                                      'needs' => { 'session' => 'user' },
+                                      'grants' => { 'session' => { 'account' => 'scanner_admin', 'access' => 'admin' } } }] }
+               ], 'windows').merge('access' => { 'people' => %w[radio_watch scanner_admin] },
+                                    'codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
                v_satlink_lock)),
@@ -2238,7 +2254,13 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
           "creds": { "username": "ormecrew", "password": <%= v_satlink_login.to_json %> } },
         { "id": "bridge_watch", "displayName": "Bridge watch", "npcType": "person", "accountOnly": true, "staff": true,
-          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } }
+          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } },
+<%# SP3: the shared radio-watch login on the scanner PC. Nobody's own account, no body in the room. %>
+        { "id": "radio_watch", "displayName": "Radio watch", "npcType": "person", "accountOnly": true, "staff": false, "role": "crew",
+          "creds": <%= { 'username' => 'radiowatch', 'password' => v_scanner_login }.to_json %> },
+<%# SP3: the scanner PC's own administrator. Opens that PC only; the card grants it, nothing shows the word. %>
+        { "id": "scanner_admin", "displayName": "Scanner PC administrator", "npcType": "person", "accountOnly": true, "staff": false, "role": "it",
+          "creds": <%= { 'username' => 'scanadmin', 'password' => v_scanner_admin, 'admin' => true, 'accountKind' => 'local', 'localTo' => ['scanner_pc'] }.to_json %> }
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
