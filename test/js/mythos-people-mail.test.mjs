@@ -1650,3 +1650,109 @@ test('possessive: a name ending in s takes only the apostrophe', async () => {
     assert.doesNotMatch(stripText(), /Accounts's/);
     close();
 });
+
+// The player picks someone else in "To": the select's own input and change events, on the real form
+const pickTo = (id) => {
+    const sel = mg().root.querySelector('select.mail-compose-to');
+    sel.value = id;
+    sel.dispatchEvent(new window.Event('input', { bubbles: true }));
+    sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+const ZED = { otherContact: true, trusts: ['helpdesk'], distinct: ['office_party'] };
+
+for (const [when, pace, ready] of [
+    ['in the middle of a step', { partMs: 60 }, () => strip()?.querySelector('.ob-mythos-parts-title')?.textContent === 'In the draft:'],
+    ['between steps', { tryMs: 60 }, () => g()[TOKENS] <= 6400 - 200]
+]) {
+    test(`changing "To" during a run (${when}) stops it like Stop; the new person stays picked`, async () => {
+        setup({ s: ZED });
+        scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+        Object.assign(PEOPLE_PACE, pace);
+        const p = cast();
+        await until(ready);
+        const spentAt = 6400 - g()[TOKENS];
+        const drafts = judged.length;
+        pickTo('zed');
+        const out = await p;
+        assert.equal(out.ended, 'stopped');
+        assert.equal(6400 - g()[TOKENS], spentAt, 'nothing more spent');
+        assert.equal(judged.length, drafts, 'nothing more judged');
+        assert.equal(sentCount(), 0);
+        assert.equal(mg().composer.contactId, 'zed', 'the new person stays picked');
+        assert.match(stripText(), /^Stopped (before the first try|after \d tr(y|ies)): you picked someone else\. Nothing sent\. Your own draft is kept\.$/);
+        assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT, 'the stored draft is the player\'s');
+        pickTo('ruth');
+        assert.equal(mg().composer.choice.greeting, 'greet_generic', 'their own draft comes back');
+        close();
+    });
+}
+
+test('changing "To" during a run with no draft of your own: a settled draft is kept, as with Stop', async () => {
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    PEOPLE_PACE.tryMs = 60;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    pickTo('zed');
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.match(stripText(), /The draft is kept\.$/);
+    assert.equal(mg().composer.contactId, 'zed');
+    pickTo('ruth');
+    assert.equal(mg().composer.slots.sender_name, 'sam_full');
+    close();
+});
+
+const open = () => { const client = window.startMailClientMinigame(); client.openCompose(); return client; };
+const write = (c) => { c.chooseTemplate('greeting', 'greet_named'); c.setSlot('recipient', 'ruth_first'); c.chooseTemplate('pretext', 'pretext_event'); c.setSlot('event', 'charity_10k'); };
+
+test('changing "To" with no run on keeps a draft per person; send clears theirs', async () => {
+    setup({ s: { otherContact: true } });
+    open();
+    pickTo('ruth');
+    const blank = mg().composer.draft();
+    assert.deepEqual(blank.slots, {});
+    write(mg().composer);
+    const mine = mg().composer.draft();
+    pickTo('zed');
+    assert.deepEqual(mg().composer.slots, {}, 'a new recipient starts fresh');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    assert.deepEqual(scheduler.state.drafts.guest, mine);
+    // Closed and opened again, still kept
+    pickTo('zed');
+    close();
+    open();
+    assert.equal(mg().composer.contactId, 'zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    // Sent: nothing of it is kept
+    assert.equal(mg().composer.send(), true, JSON.stringify(mg().composer.evaluateGate()));
+    if (!mg().composeOpen) mg().openCompose();
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.slots, {});
+    close();
+});
+
+test('Mythos\'s draft never overwrites a kept one', async () => {
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    open();
+    pickTo('ruth');
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    const mine = mg().composer.draft();
+    pickTo('zed');
+    scheduler.setDraft('guest', null); // only the kept one is left
+    close();
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    await p;
+    assert.equal(mg().composer.slots.sender_name, 'sam_full', 'Mythos\'s draft is on screen');
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft().slots, mine.slots);
+    assert.equal(mg().composer.choice.greeting, 'greet_generic');
+    close();
+});
+

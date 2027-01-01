@@ -619,8 +619,22 @@ async function mailRun(run, state) {
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
+    // The player picking someone else in "To" ends the run as Stop does. Only a person's own pick fires
+    // 'change' (Mythos sets the recipient through the composer). Heard before the composer acts on it, so
+    // what is on screen is still the draft to the person cast at.
+    let moved = null; // { contactId, draft }: who they picked, and the draft as it stood
+    const onPick = (e) => {
+        const el = e.target;
+        if (sent || !client.composer || !el?.classList?.contains('mail-compose-to') || el.value === client.composer.contactId) return;
+        moved = { contactId: el.value, draft: moved ? moved.draft : client.composer.draft() };
+        // Mythos's filled-in draft is not the player's: the composer must not keep it for this person
+        client.composer.edited = false;
+        client.composer._draftRestored = false;
+        client.composer.carriedFrom = null;
+    };
+    client.root?.addEventListener('change', onPick, true);
     // Any mail the player sends by hand, to anyone, ends the run (byHand, below): Mythos never tries on after it
-    const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen) || byHand();
+    const over = () => stopped || !!moved || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen) || byHand();
     const wait = async (ms) => {
         const until = Date.now() + ms;
         while (!over() && !skipping && Date.now() < until) {
@@ -675,6 +689,28 @@ async function mailRun(run, state) {
             }
         }
     };
+    // They picked someone else: their own drafts are stored as before and also kept by recipient, and the
+    // composer stays on the person picked. With no draft of their own, a settled part is kept as Stop keeps it.
+    const leaveOnPicked = (keepMine) => {
+        const kept = client.keptDrafts?.();
+        putBackStored();
+        for (const d of Object.values(savedDrafts)) if (!mythosLeft && d?.contactId) kept?.set(d.contactId, d);
+        if (client._gone === true || fw.currentMinigame !== client) return;
+        const mine = keepMine ? moved.draft : null;
+        if (mine?.contactId) {
+            if (!kept?.has(mine.contactId)) kept?.set(mine.contactId, mine);
+            client._onDraftChange(mine);
+            const mark = { account: client.account?.id || null, draft: mine };
+            LEFT.set(leftKey, mark);
+            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+        }
+        if (client.composeOpen) client.closeCompose(false);
+        if (origAccount && client.account?.id !== origAccount
+            && client.accounts?.some((a) => a?.id === origAccount)) client.switchAccount(origAccount);
+        client.openCompose({ presetContactId: moved.contactId });
+        const c = client.composer;
+        if (c?._takeKept(moved.contactId)) c.render();
+    };
     const restoreOwn = () => {
         putBackStored();
         if (!opened || client._gone === true || fw.currentMinigame !== client) return;
@@ -695,18 +731,21 @@ async function mailRun(run, state) {
         if (draftsSettled) return;
         draftsSettled = true;
         delete client._onDraftChange;
+        client.root?.removeEventListener('change', onPick, true);
         if (ownRecord) client.recordSend = record; else delete client.recordSend;
         if (client.params) client.params.onSend = runHook;
         if (sent) { if (hadOwn) putBackStored(); return; }
         // The player sent one themselves meanwhile: their own stored drafts come back, bar the one they sent
         if (byHand()) { if (hadOwn) putBackStored(ownSent() ? handSent.account : null); return; }
         const settled = plan ? plan.settled() : [];
+        if (moved) { leaveOnPicked(!hadOwn && (keepTry || settled.length > 0)); return; }
         if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) {
             const d = client.composer.draft();
             client._onDraftChange(d);
             const mark = { account: client.account?.id || null, draft: d };
             LEFT.set(leftKey, mark);
             try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+            client.composer.edited = false; // Mythos's words: changing "To" never puts them over a kept draft
         } else restoreOwn();
     };
     // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
@@ -792,6 +831,10 @@ async function mailRun(run, state) {
             const yours = !hadOwn ? '' : ownSent() ? (mythosLeft ? ' The earlier draft went with it.' : ' Your own draft went with it.') : ` ${backLine}`;
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
+        if (moved) {
+            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ' Your own draft is kept.';
+            return `Stopped ${after}: you picked someone else. Nothing sent.${draft}`;
+        }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
         return `Stopped ${after}. Nothing sent. ${kept}`;
     };
@@ -838,6 +881,7 @@ async function mailRun(run, state) {
         }
         await wait(readMs(state.line));
         if (byHand()) { end('by-hand', stoppedLine()); return; }
+        if (moved) { keepTry = !hadOwn; end('stopped', stoppedLine()); return; }
         // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
         keepTry = !hadOwn;
         if (pageNeedsWork) { end('page', pageLine); return; }
@@ -895,7 +939,7 @@ async function mailRun(run, state) {
     const seenLines = new Set(); // no two try lines the same
 
     for (;;) {
-        if (over()) { end(byHand() ? 'by-hand' : stopped ? 'stopped' : 'closed', stoppedLine()); return; }
+        if (over()) { end(byHand() ? 'by-hand' : stopped || moved ? 'stopped' : 'closed', stoppedLine()); return; }
         if (client.composeOpen && client.composer) plan.page(pageNow());
         const step = plan.next();
         if (step.kind === 'stop') {

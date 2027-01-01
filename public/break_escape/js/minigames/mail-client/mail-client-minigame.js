@@ -52,6 +52,9 @@ function el(tag, className, text) {
     return node;
 }
 
+// Drafts kept per recipient (see keptDrafts), by mail scheduler
+const KEPT = new WeakMap();
+
 export class MailClientMinigame extends SocialOverlayScene {
     // The global that remembers which account the client was last on, so a reload
     // reopens there rather than on the first listed one (lab R1 F11).
@@ -892,6 +895,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             landingPages: social.landingPages,
             account: this.account,
             accounts: this.accounts,
+            keptDrafts: this.keptDrafts(),
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
@@ -1005,6 +1009,17 @@ export class MailClientMinigame extends SocialOverlayScene {
             this._pendingLinkKit = null;
             window.gameAlert?.('Page builder unavailable.', 'error', 'Error', 3000);
         }
+    }
+
+    /**
+     * One kept draft per recipient, for this page only (never saved or sent to the server). Keyed
+     * by the scheduler, so it outlives the mail window as the per-account drafts do.
+     */
+    keptDrafts() {
+        const owner = this.scheduler || this.mailState;
+        let kept = KEPT.get(owner);
+        if (!kept) KEPT.set(owner, (kept = new Map()));
+        return kept;
     }
 
     /**
@@ -1274,6 +1289,14 @@ export class MailClientMinigame extends SocialOverlayScene {
         const id = this.account?.id;
         if (!id) return;
         const from = this.composer?.carriedFrom;
+        // That person's kept draft goes too, and the form left open is not kept again unless edited
+        const c = this.composer;
+        if (c?.contactId) {
+            this.keptDrafts().delete(c.contactId);
+            c.edited = false;
+            c._draftRestored = false;
+            c.carriedFrom = null;
+        }
         for (const k of (typeof from === 'string' && from && from !== id ? [id, from] : [id])) {
             if (this.scheduler?.setDraft) this.scheduler.setDraft(k, null);
             else if (this.mailState.drafts) delete this.mailState.drafts[k];
