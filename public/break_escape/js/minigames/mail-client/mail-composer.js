@@ -581,6 +581,7 @@ export class MailComposer {
         this.toAddress = c ? (arr(c.addresses)[0] || '') : '';
         this.choice = {};
         this.slots = {};
+        this._subjectId = null; // each person's own: never the last person's subject
         this.attachment = null;
         this.link = null;
         for (const part of PARTS) {

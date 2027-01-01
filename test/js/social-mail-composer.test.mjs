@@ -686,3 +686,19 @@ test('2b: the button stays with a recipient noted (ca06 M2), and is absent witho
     const none = makeComposer({}, { contacts: [] });
     assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });
+
+test('each person keeps their own subject: picking someone else never carries the last one over, and a kept draft brings its own back', () => {
+    const fx = fixture();
+    const subjects = [{ id: 's_first', text: 'Invoice 4471' }, { id: 's_quick', text: 'Quick one' }];
+    const phishTargets = fx.phishTargets.map((t) => ({ ...t, subjects }));
+    const globals = grant('hampshire_careers', 'pierce_role');
+    const { composer } = makeComposer(globals, { phishTargets, keptDrafts: new Map() });
+    const first = composer.contactId;
+    assert.notEqual(first, 'pierce');
+    composer.setSubject('s_quick');
+    composer.edited = true;
+    composer.changeContact('pierce');
+    assert.equal(composer.subjectId, 's_first', 'the next person starts on their own first subject');
+    composer.changeContact(first);
+    assert.equal(composer.subjectId, 's_quick', 'and the draft left behind still has its own');
+});
