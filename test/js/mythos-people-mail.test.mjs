@@ -94,6 +94,10 @@ const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs } = awa
 const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 const { buildMailOptions, subjectsFor } = await imp('systems/mythos-mail-options.js');
+const { mythosPersonReach } = await imp('systems/mythos-run.js');
+const { renderChecklist } = await imp('minigames/mail-client/mail-bridge.js');
+const { OsintBrowserMinigame } = await imp('minigames/osint-browser/osint-browser-minigame.js');
+window.HTMLCanvasElement.prototype.getContext = () => ({ fillStyle: '', fillRect() {} });
 
 const HOSTILE = '<img src=x onerror="window.__pwned=1">';
 const TOKENS = 'mythos_tokens';
@@ -106,11 +110,12 @@ window.MinigameFramework = {
     startMinigame(type, c, params) {
         const container = document.createElement('div');
         document.body.appendChild(container);
-        const scene = new MailClientMinigame(container, params);
+        const Scene = type === 'osint-browser' ? OsintBrowserMinigame : MailClientMinigame;
+        const scene = new Scene(container, params);
         this.currentMinigame = scene;
         scene.init();
         scene.start();
-        if (scene.account?.id !== 'guest') scene.switchAccount('guest');
+        if (type !== 'osint-browser' && scene.account?.id !== 'guest') scene.switchAccount('guest');
         opened.push(scene);
         opts.afterOpen?.(scene);
         return scene;
@@ -835,3 +840,131 @@ test('after a failed cast the composer stays on the person cast at, not the firs
     close();
 });
 
+
+// ── parts list, sources, already landed, Skip from the feed, possessives ──────
+
+const partRows = () => [...(strip()?.querySelectorAll('.ob-mythos-part') || [])].map((li) => li.textContent);
+const partsTitle = () => strip()?.querySelector('.ob-mythos-parts-title')?.textContent;
+
+test('parts list: the words tried sit with the result while trying; a landing lists what passed', async () => {
+    setup();
+    PEOPLE_PACE.tryMs = 30;
+    const seen = [];
+    opts.afterOpen = (scene) => new window.MutationObserver(() => {
+        const t = stripText();
+        if (/^From Operator: not someone Ruth knows/.test(t) && !seen.length) seen.push({ title: partsTitle(), rows: partRows() });
+    }).observe(scene.root, { subtree: true, childList: true, characterData: true });
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(seen[0]?.title, 'In the draft:');
+    assert.deepEqual(seen[0].rows, ['From: Operator.', 'Greeting: "Hi Ruth,"', 'Reason: the 10k. Subject: "Sponsorship"', 'Request: "Could you reply?"']);
+    assert.equal(partsTitle(), 'What passed:');
+    assert.deepEqual(partRows(), ['From: Sam Okoro.', 'Greeting: "Hi Ruth,"', 'Reason: the 10k. Subject: "Sponsorship"', 'Request: "Could you reply?"']);
+    close();
+});
+
+test('parts list at a failed ending: what passed, "nothing yet" for the rest', async () => {
+    setup({ s: { trusts: [], names: ['sam'] } });
+    const out = await cast();
+    assert.equal(out.ended, 'unopened');
+    assert.equal(partsTitle(), 'What passed:');
+    const rows = partRows();
+    assert.equal(rows[0], 'From: nothing yet');
+    assert.equal(rows.length, 4);
+    assert.equal(rows[1], 'Greeting: nothing yet');
+    close();
+});
+
+test('source: an item the clue was noted from, and a clue with neither post nor item', async () => {
+    setup();
+    const s = window.gameScenario.social;
+    s.intelFacts.ruth_10k.source = 'ruth_note';
+    window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
+    const lines = watchLines();
+    await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(lines.includes('Reason: the 10k, from the note taped to the printer. Subject: "Sponsorship"'), lines.join('\n'));
+    assert.ok(lines.includes('From: Sam Okoro.'), 'no post, no item: nothing said');
+    close();
+});
+
+const withProfile = () => {
+    window.gameScenario.networkView = { assistant: { tokensGlobal: TOKENS, people: true } };
+    window.gameScenario.social.osint = { sites: [{ id: 'ff', type: 'social', url: 'ff.example', name: 'friendface', profiles: [{ person: 'ruth', npc: 'ruth', handle: '@ruth', posts: [] }] }] };
+};
+const asked = [];
+window.gameConfirm = async (t) => { asked.push(t); return true; };
+
+async function refusedFree() {
+    const tokens = g()[TOKENS];
+    const sends = sentCount();
+    withProfile();
+    window.mailScheduler = { state: scheduler.state };
+    const before = opened.length;
+    const reach = await mythosPersonReach('ruth');
+    assert.equal(reach.ok, false);
+    assert.equal(reach.reason, 'already_landed');
+    const out = await runOnPerson({ ...runFor(), feed: null });
+    assert.equal(out.ended, 'already-sent');
+    assert.equal(out.spent, 0);
+    assert.equal(opened.length, before, 'nothing opens');
+    assert.equal(asked.length, 0, 'no question');
+    assert.equal(g()[TOKENS], tokens);
+    assert.equal(sentCount(), sends);
+    delete window.mailScheduler;
+}
+
+test('already landed by Mythos: no question, no charge, no send', async () => {
+    setup();
+    await cast();
+    close();
+    await refusedFree();
+});
+
+test('already landed by hand: no question, no charge, no send', async () => {
+    setup({ s: { freemailPerson: 'sam' } });
+    const client = window.startMailClientMinigame();
+    client.switchAccount('freemail');
+    client.openCompose({ presetContactId: 'ruth' });
+    const c = client.composer;
+    c.chooseTemplate('greeting', 'greet_named');
+    c.setSlot('recipient', 'ruth_first');
+    c.chooseTemplate('pretext', 'pretext_event');
+    c.setSlot('event', 'charity_10k');
+    c.chooseTemplate('ask', 'ask_reply');
+    c.chooseSubject?.('s_event');
+    assert.equal(c.send(), true, JSON.stringify(c.evaluateGate()));
+    scheduler.tick(24 * 3600 * 1000);
+    assert.equal(g().phish_ruth_landed, true, 'the hand-sent mail landed');
+    close();
+    await refusedFree();
+});
+
+test('Skip on the feed also skips the mail', async () => {
+    setup();
+    withProfile();
+    window.gameScenario.social.osint.sites[0].profiles[0].posts = [{ id: 'p1', text: 'Nothing much.' , fact: 'extra' }];
+    window.gameScenario.social.intelFacts.extra = { text: 'Extra.', subject: 'ruth' };
+    window.startOsintBrowserMinigame = (sprite) => window.MinigameFramework.startMinigame('osint-browser', null,
+        { launcherId: sprite?.scenarioData?.id, siteIds: sprite?.scenarioData?.minigameData?.siteIds });
+    Object.assign(PEOPLE_PACE, { postMs: 60000, dwellMs: 60000, partMs: 60000, resultMs: 60000, resultMaxMs: 60000, quickTryMs: 60000 });
+    const feed = { objectId: 'laptop_app_osint', scenarioData: { id: 'laptop_app_osint', minigameData: {} } };
+    const p = runOnPerson({ ...runFor(), feed });
+    const footStrip = () => mg()?.container?.querySelector('[data-mythos-strip]');
+    await until(() => !!footStrip());
+    const t0 = Date.now();
+    footStrip().querySelector('.ob-mythos-skip').click();
+    const out = await p;
+    assert.ok(Date.now() - t0 < 2000, 'no waits in the mail half either');
+    assert.equal(out.ended, 'sent');
+    assert.equal(sentCount(), 1);
+    delete window.startOsintBrowserMinigame;
+    close();
+});
+
+test('possessive of a name ending in s', () => {
+    const note = (claimedFrom) => renderChecklist({ landed: true, open: { opened: true }, factors: [] }, {}, { claimedFrom, account: { id: 'guest', address: 'guest@mailer.example' }, showReplyToNote: true })
+        .querySelector('.mail-checklist-replyto').textContent;
+    assert.match(note('Chris'), /would land in Chris' own inbox/);
+    assert.match(note('Sam'), /would land in Sam's own inbox/);
+});

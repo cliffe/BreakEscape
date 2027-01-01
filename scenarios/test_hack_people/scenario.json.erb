@@ -1140,7 +1140,15 @@
           "behavior": {
             "facePlayer": true,
             "immovable": true
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:hp_shah_clicked",
+              "condition": "value === true",
+              "completeTask": "hp_land_shah",
+              "onceOnly": true
+            }
+          ]
         }
       ],
       "objects": [
@@ -1242,7 +1250,7 @@
     {
       "id": "hacker",
       "name": "Hacker",
-      "summary": "Machines are your thing. 6,400 Mythos tokens, for hacking machines only.",
+      "summary": "Machines are your thing.",
       "items": [
         {
           "type": "notes",
@@ -1263,7 +1271,7 @@
     {
       "id": "con_artist",
       "name": "Con Artist",
-      "summary": "People are your thing. 6,400 Mythos tokens, for social engineering only.",
+      "summary": "People are your thing.",
       "items": [
         {
           "type": "notes",
@@ -1284,7 +1292,7 @@
     {
       "id": "generalist",
       "name": "Generalist",
-      "summary": "A bit of both. 3,200 Mythos tokens, for machines or people.",
+      "summary": "A bit of both.",
       "items": [
         {
           "type": "notes",
