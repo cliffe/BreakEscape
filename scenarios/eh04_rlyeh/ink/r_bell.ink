@@ -32,6 +32,8 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR bell_reward_told = false
 VAR bell_gift_taken = false
+// Set with the last line of the hand-in speech; until then the rest plays on the next talk.
+VAR bell_told = false
 // Start screens: the Con Artist's borrowed-authority ask for the locker code (locker_code).
 VAR r_role_con_artist = false
 // Favour (FB4): hold the keepsake up at the top of the Door steps. yes/no is the player's answer; done is set by the
@@ -60,7 +62,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 === hub ===
 { pq_bell_beaten and not bell_beaten_seen: -> after_beaten }
 { pq_bell_wronged and not bell_wronged_seen: -> after_wronged }
-{ pq_bell_helped and not bell_found_seen: -> errand_done }
+// A hand-in speech closed before its last line: the rest plays once on the next talk.
+{ pq_bell_handed and not bell_told and not pq_bell_beaten and not pq_bell_wronged: -> speech }
 // Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
 {
 - bell_done():
@@ -76,10 +79,14 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 - pq_bell_lost and not bell_lost_seen:
     ~ back = 0
     ~ bell_lost_seen = true
-    Narrator: After that fight, Marcus won't take anything from you.
+    Dr Marcus Bell: You attacked me. I'm afraid I won't take anything from you now.
 - pq_bell_lost:
     ~ back = 0
     Dr Marcus Bell: Yes? What is it?
+// Handed in without the climb: a fresh line, so the hand-in's last line isn't what greets them.
+- pq_bell_handed and not bell_doing_done:
+    ~ back = 0
+    Dr Marcus Bell: Hello again. Was there something else?
 - back == 2:
     ~ back = 0
     // Once a finding has been put to him, the warm first opener turns cool.
@@ -99,6 +106,9 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
     -> bell_gift ->
     -> topics
 + {relic_open() and pq_bell_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {relic_open() and pq_bell_wants != "" and not pq_bell_ready and (bell_doing_yes or bell_doing_no or bell_doing_done)} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> topics
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
 + {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'm not climbing up to the Door with it. #kind:say] -> doing_no
@@ -192,8 +202,27 @@ Dr Marcus Bell: You'd have my sample brush and powder, for fingerprints. If you 
 
 === doing_choice ===
 If Marcus is one of them, I'll have held it up to the Door for him. Alone, on those steps, in the fog. #speaker:player
+-> answers
+= answers
+* {not pq_bell_ready} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> answers
 + [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
 + [I'm not climbing up to the Door with it. #kind:say] -> doing_no
+
+// Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
+=== where ===
+{
+- pq_bell_wants == "key_bells": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.
+- pq_bell_wants == "key_towns": Dr Marcus Bell: Try the engine room. That's where I last saw it.
+- pq_bell_wants == "int_diving": Dr Marcus Bell: Try out on the open deck. That's where I last saw it.
+- pq_bell_wants == "int_songs": Dr Marcus Bell: Try the mess. That's where I last saw it.
+- pq_bell_wants == "int_finds": Dr Marcus Bell: Try down in the basin. That's where I last saw it.
+- pq_bell_wants == "int_bottles": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.
+- pq_bell_wants == "int_lighthouses": Dr Marcus Bell: Try the lab hut. That's where I last saw it.
+- pq_bell_wants == "int_charts": Dr Marcus Bell: Try the bridge. That's where I last saw it.
+}
+->->
 
 === doing_yes ===
 #set_global:bell_doing_yes:true
@@ -221,7 +250,7 @@ Dr Marcus Bell: Wonderful. Take your time on the steps. They're slippery. #unloc
 === doing_no ===
 #set_global:bell_doing_no:true
 ~ bell_doing_no = true
-Dr Marcus Bell: No, of course. Do bring it anyway, if you find it.
+Dr Marcus Bell: You said no to the steps. Of course. Do bring it anyway, if you find it.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
@@ -239,13 +268,22 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 - pq_bell_refused == "finale":
     Dr Marcus Bell: Oh dear, too late, I'm afraid. The muster's been called.
 - pq_bell_refused == "accused":
-    Narrator: After that fight, Marcus won't take anything from you.
+    Dr Marcus Bell: You attacked me. Please keep it.
 - pq_bell_handed:
+    -> speech
+- pq_bell_refused == "kept":
+    Dr Marcus Bell: Do hang on to it for me, just for now.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The hand-in speech: thanks, then the gift (only once the doing is done), then the rest. Each mark is set with the
+// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// second thank-you or gift.
+=== speech ===
+{ not bell_reward_told:
     ~ bell_reward_told = true
-    // FB4: the gift comes first, and only once the keepsake was held up; otherwise straight to the thanks.
-    { bell_doing_done:
-        -> bell_gift ->
-    }
     {
     - pq_bell_wants == "key_bells": Dr Marcus Bell: The chapel bell, how marvellous, thank you!
     - pq_bell_wants == "key_towns": Dr Marcus Bell: The drowned-town print, oh, that's wonderful, thank you.
@@ -256,30 +294,30 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: The lighthouse model, how lovely, thank you.
     - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
     }
-    -> errand_done
-- pq_bell_refused == "kept":
-    Dr Marcus Bell: Do hang on to it for me, just for now.
-- else:
-    Narrator: The hand-over didn't go through. Try again in a moment.
 }
--> hub.topics
+{ bell_doing_done and not bell_gift_taken:
+    -> bell_gift ->
+}
+-> errand_done
 
-// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+// The rest of the speech. The told mark is set with the last line.
 === errand_done ===
 { pq_bell_helped:
-    ~ bell_found_seen = true
     { bell_doing_done:
         Dr Marcus Bell: You carried it up there for me. He heard it. The meter jumped.
     - else:
         Dr Marcus Bell: You wouldn't take it up the steps. That's all right. I'll carry it up myself.
     }
     Dr Marcus Bell: Held up at the Door, it helps him wake.
+    ~ bell_told = true
     Dr Marcus Bell: I'm going up to sit on the top step and listen to him.
 - else:
     { bell_doing_done:
         Dr Marcus Bell: That reading frightened me. It's wrapped up and locked in my kit bag.
+        ~ bell_told = true
         Dr Marcus Bell: Nobody takes it up those steps again. I shouldn't have asked you.
     - else:
+        ~ bell_told = true
         Dr Marcus Bell: It stays in my kit bag, then. Nowhere near those steps.
     }
 }
@@ -289,9 +327,9 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 // The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === bell_gift ===
 { r_role_examiner or r_role_private_eye:
-    Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask #complete_task:r_favour_bell
+    Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask #unlock_task:r_favour_bell #complete_task:r_favour_bell
 - else:
-    Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints #complete_task:r_favour_bell
+    Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints #unlock_task:r_favour_bell #complete_task:r_favour_bell
 }
 ~ bell_gift_taken = true
 ->->
