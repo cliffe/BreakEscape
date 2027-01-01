@@ -364,7 +364,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Said once, the first time Go below shows through a public act alone; the same words whoever was caught
 { not handler_below_told and any_public() and not way_open():
     ~ handler_below_told = true
-    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below
+    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below #complete_task:lodge_open_way
 }
 + [Nothing for now. #kind:leave] -> hub_wait
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
@@ -436,7 +436,7 @@ Opening the way down. Go when you're ready, and not before. #exit_conversation
 
 === below_how ===
 // Hub only, until Go below takes its place in the menu. The tracker and the undercroft door both send the player here.
-You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight.
+You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight. #set_global:lodge_below_asked:true
 Then ask me again and I'll get the way opened.
 -> hub.choices
 
