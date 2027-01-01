@@ -2303,6 +2303,11 @@ export class PersonChatMinigame extends MinigameScene {
         this.isProcessingDialogue = true;
         // Remembered only for a call that is not ignored, with its tags (reopen echo test)
         rememberShownText(this.npcId, result?.text, result?.tags);
+        // The _lineSeq the #quest line will have when shown: quest_reveal reads it to tell whether the
+        // player saw anything after it before closing
+        if (result?.tags?.some(t => /^\s*quest\s*(:|$)/.test(t))) {
+            this._questTagLine = this._lineSeq + (result.text?.trim() ? 1 : 0);
+        }
         // Skip all stops on a step that hands something over or opens something: its lines are
         // shown, voiced and paced as if reached by hand
         if (this._skipBlock && hasSkipStopTag(result?.tags)) this._skipBlock = false;
