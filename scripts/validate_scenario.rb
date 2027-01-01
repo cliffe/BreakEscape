@@ -52,6 +52,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_take_back' # keylogger take-back (object takeBack)
 require_relative 'validate_unplaced_objects'
 require_relative '../lib/break_escape/object_reference_tokens' # inert_scenario_object_paths: the server's referenced rule
 require_relative 'validate_phone_calls'
@@ -14381,6 +14382,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_wearables') { check_wearables(json_data, scenario_dir) }
   run.call('check_plant_hiding') { check_plant_hiding(json_data, repo_root) }
   run.call('check_phone_calls') { check_phone_calls(json_data, repo_root) }
+  run.call('check_take_back') { check_take_back(json_data) }
   run.call('ValidateAccessWork') { ValidateAccessWork.check(json_data) }
   run.call('ValidateOfficeLife') do
     ValidateOfficeLife.check(json_data, scenario_id: File.basename(scenario_dir), campaign: options[:campaign])

@@ -610,6 +610,9 @@ module BreakEscape
             end
           end
         end
+        # Keylogger take-back: fitted items on takeBack objects, from the server's record
+        take_back = @game.take_back_fitted_for_client
+        filtered['takeBackFitted'] = take_back if take_back.any?
         # Frustration per NPC (slice 9.2, 5.4): level, tell, settled and each need's hold
         filtered['npcFrustration'] = @game.npc_frustration_for_client
         # Feed posts revealed so far, with their facts (slice 9.2 C, 9.4)
@@ -1924,7 +1927,8 @@ module BreakEscape
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
           @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           answer = { success: true }
-          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # EH1: held-item flags
+          # EH1: held-item flags; a takeBack fit's clearGlobal set true (serverGlobals)
+          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? || @game.server_write_record[:globals].any?
           render json: answer
 
         when 'hide'
@@ -1942,6 +1946,26 @@ module BreakEscape
             # Say why in the log: a retired hide is a deliberate 403, and the request line alone does not show it
             Rails.logger.info "[BreakEscape] inventory hide refused: #{log_safe(result[:reason])} (item #{log_safe(item.respond_to?(:[]) ? item['id'] : nil)})"
             render json: body, status: result[:reason] == 'retired' ? :forbidden : :unprocessable_entity
+          end
+
+        when 'retrieve'
+          # Take a hidden device back (rogue WiFi; Game#retrieve_device!). Under with_game_lock,
+          # so two take-backs at once give one item.
+          item_id = (item.is_a?(Hash) || item.is_a?(ActionController::Parameters)) ? item['id'] : params[:item_id]
+          # used_on (keylogger take-back): the object the item was fitted to
+          result = @game.retrieve_device!(item_id, on: params[:used_on] || params[:usedOn])
+          if result[:ok]
+            # item: the held entry the hide kept, for the tray (plant-hiding.js showServerItem)
+            answer = { success: true, retrieved: result[:retrieved], item: @game.item_for_answer(result[:item]) }
+            # takeBack.clearGlobal went false on the server: the answer carries it (serverGlobals)
+            @game.add_server_writes_to_answer!(answer) if @game.deduction_case? || result[:cleared_global]
+            render json: answer
+          else
+            Rails.logger.info "[BreakEscape] inventory retrieve refused: #{log_safe(result[:reason])} (item #{log_safe(item_id)})"
+            body = { success: false, reason: result[:reason], message: result[:message] }
+            # not_hidden / not_fitted with the item already held: the retry of a take-back whose answer was lost
+            body[:item] = @game.item_for_answer(result[:item]) if result[:item]
+            render json: body, status: :unprocessable_entity
           end
 
         when 'update_saved_cards'
