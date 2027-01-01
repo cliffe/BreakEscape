@@ -849,7 +849,7 @@ export class MailComposer {
             const person = this.contacts.find((c) => c && c.targetId === targetId);
             const first = firstName || String(person?.name || '').split(' ')[0] || 'them';
             const key = noContact ? 'attachedNoContact' : plainOnly ? 'attachedPlainOnly' : 'attachedOtherPerson';
-            line = this.opts.pageText(this._pageOf(other), key).replace('{firstName}', first);
+            line = this.opts.pageText(this._pageOf(other), key).replaceAll('{firstName}', first);
             const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
             if (noContact && where) line += ` ${where}`;
         }
