@@ -33,6 +33,21 @@ export function takeBackOn(data) {
 /** Whether a fitted item is a keylogger, by its id, name or picture. */
 const isKeylogger = (...words) => words.some((t) => typeof t === 'string' && /key[ _-]?logger/i.test(t));
 
+/**
+ * What the player knows the fitted object as: the PC a keyboard lead belongs to
+ * (affordance.busyBlocksFitting.of), the thing they tapped, else the object's own name.
+ */
+function fittedToName(data) {
+    const host = data?.affordance?.busyBlocksFitting?.of;
+    if (typeof host === 'string' && host) {
+        for (const room of Object.values(win().rooms || {})) {
+            const name = Object.values(room?.objects || {}).find(o => o?.scenarioData?.id === host)?.scenarioData?.name;
+            if (typeof name === 'string' && name.trim()) return name;
+        }
+    }
+    return data?.name;
+}
+
 export class TakeBack {
     constructor() {
         this.fitted = new Map();
@@ -81,7 +96,7 @@ export class TakeBack {
         if (!itemId || !takeBackOn(objectData)) return { action: 'none' };
         const confirmFn = win().gameConfirm;
         const ok = typeof confirmFn === 'function'
-            ? await confirmFn(takeBackConfirmText(this.names.get(itemId), objectData.name), TAKE_BACK_LABEL, LEAVE_LABEL, { plainText: true })
+            ? await confirmFn(takeBackConfirmText(this.names.get(itemId), fittedToName(objectData)), TAKE_BACK_LABEL, LEAVE_LABEL, { plainText: true })
             : false;
         return ok ? this.retrieve(objectData) : { action: 'cancelled' };
     }
