@@ -197,6 +197,28 @@ const T = Object.freeze({
             'share list loaded: <n> shares', 'space check: volume1 <n>% used', 'scrub of md0 started', 'scrub of md0 finished: no mismatches found'],
         diskwatch: ['<disk>: <t> C, health PASSED, <h> power-on hours', 'daily report written'],
         units: ['<product> volumes', '<product> disk watch', 'MD array monitor', 'Self Monitoring and Reporting Technology (SMART) Daemon']
+    },
+    // An access reader controller: the panel program, the reader bus, door relays and the events log. Door names are
+    // generic and the panel id a letter, so nothing here reads as a mission's room or a door code.
+    door: {
+        conf: ['# <product> <version>: panel settings', '', '[panel]', 'id = <panel>', 'doors = <doors>', 'reader_bus = /dev/ttyS1',
+            'cards = /var/lib/doorward/cards.db', 'doors_file = /etc/doorward/doors.conf', 'schedules = /etc/doorward/schedules.conf',
+            'holidays = /etc/doorward/holidays.conf', '', '[events]', 'file = /var/log/doorward/events.log', 'keep_days = 90', '',
+            '[logging]', 'file = /var/log/doorward/doorwardd.log', 'level = info'],
+        doorsHead: ['# One section a door: its reader, the relay that frees the strike and the inputs it watches', ''],
+        door: ['[door <n>]', 'name = <name>', 'reader = <n>', 'strike_relay = <n>', 'door_contact = input <contact>', 'exit_button = input <button>',
+            'unlock_seconds = 5', 'held_open_after = 30', ''],
+        names: ['Front entrance', 'Inner corridor', 'Rear exit', 'Stairwell'],
+        schedules: ['# When a door stays unlocked without a card. Outside these times every door needs one.', '',
+            '[office hours]', 'days = Mon-Fri', 'from = 08:30', 'to = 17:30', 'doors = 1', 'except = holidays'],
+        holidaysHead: ['# Bank holidays in England and Wales: office hours do not apply on these days', '# date        name'],
+        holiday: '<year>-<month>-<day>  <name>',
+        holidayNames: ['New Year\'s Day', 'Good Friday', 'Easter Monday', 'Early May bank holiday', 'Spring bank holiday',
+            'Summer bank holiday', 'Christmas Day', 'Boxing Day', '<name> (substitute day)'],
+        daemon: ['<product> <version> starting, panel <panel>', '<doors> doors, <doors> readers on /dev/ttyS1', 'reader <n> online',
+            'card list loaded: <n> cards', 'office hours began: door 1 unlocked', 'office hours ended: door 1 locked', 'clock checked against the time server'],
+        event: ['door <n> opened by card at reader <n>', 'door <n> opened by exit button', 'door <n> held open <s> s, now closed'],
+        units: ['<product> panel', '<product> reader bus', '<product> door inputs and relays']
     }
 });
 
@@ -317,6 +339,15 @@ export const KINDS = Object.freeze([
         home: [], procs: [['root', '/usr/sbin/routed -s']], settings: ['interfaces'],
         files: [{ path: ['etc', 'sysctl.conf'], lines: () => T.sysctl }]
     },
+    // An access reader controller: the box the door card readers report to (before database, whose words take
+    // "records"). A payment card reader or network access control is not a door.
+    {
+        id: 'door_controller', machineOnly: true, lead: true, ports: [],
+        words: /\b(door|doors|entry|(?<!network )access|reader)[ -]?(controller|control|panel)s?\b|\b(door|access|badge) ?card readers?\b|\bbadge readers?\b|\bdoor-?ctl\w*|\bacs-?\d/i,
+        // A web server or site about the doors is still a web server (door_controller comes before web_server)
+        not: /\b(web|server|api|site|website|portal|online)\b/i,
+        home: []
+    },
     {
         id: 'database', words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
         home: ['Documents'], disk: 'data', settings: ['data_dir'],
@@ -338,7 +369,7 @@ export const KINDS = Object.freeze([
     },
     // A network storage box (before file_server, whose words take "nas" and "storage")
     {
-        id: 'nas', machineOnly: true, ports: [],
+        id: 'nas', machineOnly: true, lead: true, ports: [],
         words: /\b(nas|network storage|storage box)\b|\bnas-?\d/i,
         home: ['Documents']
     },
@@ -885,8 +916,126 @@ function nasDress({ R, now, clock, f }) {
     };
 }
 
+/** The holidays of a year with their names, as holidays.conf lists them: `[day number, name]`, in date order. */
+function namedHolidays(y) {
+    const [newYear, goodFriday, easterMonday, earlyMay, spring, summer, ...christmas] = bankHolidays(y);
+    const sub = (name) => fill(T.door.holidayNames[8], { name });
+    const [xmas, boxing] = T.door.holidayNames.slice(6, 8);
+    // A day on its own date keeps its name; a substitute day takes the name left over, Christmas Day's first
+    // (Christmas on a Sunday: 26 December is Boxing Day and the 27th Christmas Day's substitute)
+    const dayOf = (abs) => civil(abs).d;
+    const real = { 25: xmas, 26: boxing };
+    const left = [xmas, boxing].filter(n => !christmas.some(c => real[dayOf(c)] === n));
+    const xmasNames = christmas.map(c => [c, real[dayOf(c)] || sub(left.shift())]);
+    const [ny, gf, em, em2, sp, su] = T.door.holidayNames;
+    return [[newYear, dayOf(newYear) === 1 ? ny : sub(ny)], [goodFriday, gf], [easterMonday, em], [earlyMay, em2], [spring, sp], [summer, su], ...xmasNames]
+        .sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * An access reader controller running Doorward: the panel program, the reader bus on a serial line and the program
+ * that drives the strike relays and reads the door inputs through GPIO. Door 1 stays unlocked in office hours
+ * (Mon to Fri 08:30 to 17:30, not on a bank holiday); before that it opens by card. The other doors open by card
+ * or exit button all day. The card list is readable by the service account only: no card numbers, names, codes or
+ * room names anywhere, and the panel id is a letter. No cron job, no sudo rule: the panel keeps its own times.
+ */
+function doorDress({ R, now, clock }) {
+    const r = R('kind:door');
+    const product = 'Doorward';
+    const version = `3.${r.int(0, 9)}.${r.int(0, 12)}`;
+    const panel = `panel-${r.pick(['a', 'b', 'c'])}`;
+    const doors = r.int(2, 4);
+    const cards = r.int(18, 90);
+    // The card list last changed some days before the boot, so the panel loaded it as it is (the install is earlier still)
+    const enrolled = r.int(1, 25);
+    const prog = '/opt/doorward/bin';
+    const conf = '/etc/doorward/doorward.conf';
+    const officeDay = (abs) => weekday(abs) >= 1 && weekday(abs) <= 5 && !isBankHoliday(abs);
+    const start = clock.boot + 5;
+    return {
+        users: [['doorward', 108, 108, product, '/var/lib/doorward', '/usr/sbin/nologin']],
+        groups: [['dialout', 20, ['doorward']], ['gpio', 109, ['doorward']], ['doorward', 108, []]],
+        member: [],
+        procs: [['doorward', `${prog}/doorwardd --config ${conf}`], ['doorward', `${prog}/readerbus --port /dev/ttyS1`],
+            ['doorward', `${prog}/doorio --chip /dev/gpiochip0`]],
+        devices: [['ttyS1', 'crw-rw----', 'dialout'], ['gpiochip0', 'crw-rw----', 'gpio']],
+        packages: [['doorward', version]],
+        units: T.door.units.map(u => fill(u, { product })),
+        commands: [],
+        put(b, { isoOf, ageOf, account }) {
+            const fillT = (t, v) => fill(t, { product, version, panel, doors, ...v });
+            b.put(['etc', 'doorward', 'doorward.conf'], fileNode('doorward.conf', T.door.conf.map(t => fillT(t))));
+            b.put(['etc', 'doorward', 'doors.conf'], fileNode('doors.conf', [...T.door.doorsHead, ...Array.from({ length: doors }, (_, i) => i + 1)
+                .flatMap(n => T.door.door.map(t => fill(t, { n, name: T.door.names[n - 1], contact: 2 * n - 1, button: 2 * n })))]));
+            b.put(['etc', 'doorward', 'schedules.conf'], fileNode('schedules.conf', T.door.schedules));
+            // This year's and next year's bank holidays; with no clock, no year to list
+            const years = now === null ? [] : [civil(clock.nowDay).y, civil(clock.nowDay).y + 1];
+            b.put(['etc', 'doorward', 'holidays.conf'], fileNode('holidays.conf', [...T.door.holidaysHead,
+                ...years.flatMap(y => namedHolidays(y)).map(([abs, name]) => { const { y, m, d } = civil(abs); return fill(T.door.holiday, { year: y, month: p2(m), day: p2(d), name }); })]));
+            b.put(['opt', 'doorward'], dirNode('doorward'));
+            b.put(['opt', 'doorward', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            // The card list: the service account's alone (a session account of that name owns it), nothing of it shown here
+            const own = account === 'doorward' ? {} : { deny: 'admin' };
+            b.put(['var', 'lib', 'doorward'], dirNode('doorward', 'doorward', 'doorward', 'drwx------', own));
+            b.put(['var', 'lib', 'doorward', 'cards.db'], fileNode('cards.db', [], 'doorward', 'doorward', '-rw-------',
+                { ...own, bytes: 8192 + 64 * cards, age: ageOf(clock.boot - 86400 * enrolled) }));
+            // Logs, rotated each week: the start at boot if it falls in the week; each office day door 1's hours, the
+            // daily clock check; in the events log, cards and exit buttons, as many whole days as the file holds
+            const daemon = kindLines(isoOf, now);
+            const events = kindLines(isoOf, now);
+            const inWeek = (t) => now === null || t >= (clock.nowDay - 6) * 86400;
+            if (inWeek(start)) {
+                daemon.add(start, 'doorwardd', fillT(T.door.daemon[0]));
+                daemon.add(start + 1, 'doorwardd', fillT(T.door.daemon[1]));
+                for (let n = 1; n <= doors; n++) daemon.add(start + 2, 'doorwardd', fill(T.door.daemon[2], { n }));
+                daemon.add(start + 2, 'doorwardd', fill(T.door.daemon[3], { n: cards }));
+            }
+            const after = (t) => t > start + 2 && (now === null || t <= now - 60);
+            const at = (abs, h, m, s = 0) => abs * 86400 + h * 3600 + m * 60 + s;
+            let room = 56;
+            for (let d = 0; d <= Math.min(clock.upDays, 6); d++) {
+                const abs = clock.nowDay - d;
+                const { r: dr } = clock.ago(d, 'door:log');
+                const check = at(abs, 12, 0) + dr.int(0, 59);
+                if (after(check)) daemon.add(check, 'doorwardd', T.door.daemon[6]);
+                if (!officeDay(abs)) continue;
+                // Door 1: unlocked at 08:30, or when the panel starts if that is later in office hours
+                const open = Math.max(at(abs, 8, 30), start + 3);
+                if (open < at(abs, 17, 30)) daemon.add(open, 'doorwardd', T.door.daemon[4]);
+                daemon.add(at(abs, 17, 30), 'doorwardd', T.door.daemon[5]);
+                const day = [];
+                // One event a door a minute at most, as a door takes a while to close behind each person
+                const ev = (t, text) => {
+                    const ok = after(t) && !day.some(([u, x]) => Math.abs(u - t) < 90 && x.slice(0, 7) === text.slice(0, 7));
+                    if (ok) day.push([t, text]);
+                    return ok;
+                };
+                for (let i = dr.int(2, 5); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 29 * 60 + 59), fill(T.door.event[0], { n: 1 }));
+                // The other doors: cards and exit buttons all working day, now and then one held open
+                for (let n = 2; n <= doors; n++) {
+                    for (let i = dr.int(2, 5); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 9 * 3600 + 29 * 60), fill(T.door.event[0], { n }));
+                    for (let i = dr.int(0, 2); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 9 * 3600 + 29 * 60), fill(T.door.event[1], { n }));
+                    if (dr.chance(0.3)) {
+                        const t = at(abs, 9, 0) + dr.int(0, 8 * 3600);
+                        const s = dr.int(31, 75);
+                        if (ev(t, fill(T.door.event[1], { n })) && after(t + s)) day.push([t + s, fill(T.door.event[2], { n, s })]);
+                    }
+                }
+                // Newest day first: an older day goes in only if the whole of it fits
+                if (day.length > room) room = 0;
+                if (!room) continue;
+                room -= day.length;
+                for (const [t, text] of day) events.add(t, panel, text);
+            }
+            b.put(['var', 'log', 'doorward'], dirNode('doorward', 'doorward', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'doorward', 'doorwardd.log'], fileNode('doorwardd.log', daemon.lines(), 'doorward', 'adm'));
+            b.put(['var', 'log', 'doorward', 'events.log'], fileNode('events.log', events.lines(), 'doorward', 'adm'));
+        }
+    };
+}
+
 /** Each dressed kind's dressing, by kind id. Every other kind has none and reads exactly as it did. */
-const KIND_DRESS = Object.freeze({ till: tillDress, nas: nasDress });
+const KIND_DRESS = Object.freeze({ till: tillDress, nas: nasDress, door_controller: doorDress });
 
 /**
  * STEP-UP FINDINGS: the one place a later piece adds a line to `crontab -l` (facts.cron, the session account's own
