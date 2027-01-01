@@ -4,7 +4,7 @@
  * Everything here is off unless the view carries `localLook: true`.
  */
 import { offers as viewOffers, runAttack, sessionLive } from './view-controls.js';
-import { findFinding, parseUseTarget, isWrongPick, hintMode } from './ops-model.js';
+import { findFinding, parseUseTarget, isWrongPick, hintMode, pendingKey } from './ops-model.js';
 import { allHeldTried } from './hail-mary.js';
 import { recordSent, recordResult, appendLine } from './terminal-format.js';
 import { VIAS } from './cli-gen/local-look.js';
@@ -127,7 +127,8 @@ export const isLocalOffer = (view, offer) => (offer?.action === 'confirm' || off
 /** The scene's offers, with a Check and an attack for each local finding (`view` is already `withLocal`). */
 export function addLocalOffers(view, offers) {
     if (!lookOn(view)) return offers;
-    const key = (o) => `${o.action}|${o.target}`;
+    // A use target is { card, finding }: pendingKey reads it, so each card on each finding keeps its own offer
+    const key = (o) => pendingKey(o.action, o.target);
     const map = new Map(list(offers).map(o => [key(o), o]));
     const mine = [];
     let made = [];

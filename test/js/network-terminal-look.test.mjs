@@ -86,6 +86,7 @@ function setup({ mistake = null, localLook = true, fail = false, windows = false
     t.r = new TerminalRenderer({ loadRecords: async () => ({ openRecordsWindow: (o) => t.records.push(o) }) });
     t.r.mount(root, { perform: (o) => { t.calls.push(o); }, requestClose() {}, requestSkin: () => false });
     t.r.render(view, offers(), { footholdId });
+    Object.assign(t, { view, footholdId });
     const input = root.querySelector('input');
     t.enter = async (text) => {
         input.value = text;
@@ -468,5 +469,80 @@ test('the Console drops the local finds and offers of a locked or signed-out PC'
             delete window.pcSessions;
             assert.deepEqual(LC.withLocal({ ...view, hosts: [{ ...live.hosts[0], findings: [] }] }).hosts[0].findings, []);
         } finally { delete window.pcSessions; }
+    }
+});
+
+// ---- Two attack cards held, and a wrong attack on a local finding ----
+const { realismFor } = await load('realism/index.js');
+const RIGHT = 'local_misconfig';
+const card = (id) => ({ name: `Card ${id}`, itemId: `card_${id}`, worksOn: { class: 'vulnerability' } });
+const modulePath = (id) => realismFor(id).module;
+
+/** Two cards held in `order`, and `found` local findings on one PC. The server takes only the local card. */
+async function twoCards(order, found = 1) {
+    const t = setup({ mistake: LOOKS.sudo });
+    const techniques = Object.fromEntries(order.map(id => [id, id === RIGHT
+        ? { name: 'Local misconfiguration', itemId: `card_${id}`, worksOn: { class: 'misconfig' } } : card(id)]));
+    t.view.techniques = techniques;
+    const mine = (id, extra) => ({ ...finding(t.pc, extra), id: `${t.pc}.this_machine.${id}`, alias: id === 'rule' ? 'f9' : 'f10' });
+    const ids = ['rule', 'settings'].slice(0, found);
+    window.ApiClient.networkLook = async (id, via) => ({ success: true, looked: via, findings: via.includes('sudo') ? ids.map(i => mine(i)) : [] });
+    const key = (body) => body.findingId.split('.').pop();
+    window.ApiClient.networkConfirm = async (f, body) => { t.sent.push(['confirm', body.findingId]); return { success: true, finding: mine(key(body), { status: 'confirmed', kindHidden: false, class: 'misconfig' }) }; };
+    window.ApiClient.networkTechnique = async (f, body) => {
+        t.sent.push(['technique', body.findingId, body.itemId]);
+        if (body.itemId !== `card_${RIGHT}`) return { success: false, reason: 'wrong_class', finding: mine(key(body), { status: 'confirmed', kindHidden: false, class: 'misconfig' }) };
+        return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' } };
+    };
+    t.r.render(t.view, offersOf(t.view, {}).map(o => ({ ...o, command: commandFor(o, t.view) })), { footholdId: t.footholdId });
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    return t;
+}
+const LOCAL_MODULE = modulePath(RIGHT);
+
+for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
+    test(`two cards (${order.join(', ')}): check then run with the right module sends its card and opens the admin session`, async () => {
+        const t = await twoCards(order);
+        const id = `${t.pc}.this_machine.rule`;
+        await t.enter(`use ${LOCAL_MODULE}`);
+        await t.enter('set SESSION 1');
+        await t.enter('check');
+        await t.enter('run');
+        assert.deepEqual(t.sent, [['confirm', id], ['technique', id, `card_${RIGHT}`]], t.text());
+        assert.ok(!t.text().includes('There is nothing more to find out here.'), t.text());
+        await t.enter('sessions -i 1');
+        assert.match(t.root.querySelector('.network-term-mark').textContent, /^root@.*#/);
+    });
+
+    test(`two cards (${order.join(', ')}): the wrong module is refused, then the right one works`, async () => {
+        const t = await twoCards(order);
+        const id = `${t.pc}.this_machine.rule`;
+        await t.enter('exit'); // to the shell: a service module does not load for a finding with no service
+        const said = await t.run('use default_logins f9');
+        assert.deepEqual(t.sent.at(-1), ['technique', id, 'card_default_logins'], t.text());
+        assert.match(said, /\[-\] This finding is real\./, said);
+        await t.enter('msfconsole');
+        await t.enter(`use ${LOCAL_MODULE}`);
+        await t.enter('set SESSION 1');
+        await t.enter('run');
+        assert.deepEqual(t.sent.at(-1), ['technique', id, `card_${RIGHT}`], t.text());
+        await t.enter('sessions -i 1');
+        assert.match(t.root.querySelector('.network-term-mark').textContent, /^root@.*#/);
+    });
+}
+
+test('two findings on one PC and two cards: every card on every finding is offered and sent', async () => {
+    const t = await twoCards([RIGHT, 'default_logins'], 2);
+    const [a, b] = ['rule', 'settings'].map(i => `${t.pc}.this_machine.${i}`);
+    await t.enter('exit');
+    for (const [line, sent] of [
+        ['use default_logins f9', [a, 'card_default_logins']], ['use default_logins f10', [b, 'card_default_logins']],
+        [`use ${RIGHT} f10`, [b, `card_${RIGHT}`]], [`use ${RIGHT} f9`, [a, `card_${RIGHT}`]]
+    ]) {
+        const alias = line.split(' ').pop();
+        const said = await t.run(line);
+        assert.deepEqual(t.sent.at(-1), ['technique', ...sent], `${line} (${alias}): ${said}`);
     }
 });
