@@ -414,3 +414,16 @@ test('S5: routeBudgetOpen closes at ROOM_CAP held rooms and at COST_CAP summed p
     assert.ok(rp2.costOf('big') >= COST_CAP);
     assert.equal(rp2.routeBudgetOpen(), false, 'COST_CAP reached');
 });
+
+test('outdoor doorways: the lifetime cost does not close the doorway budget, only rooms still held do', () => {
+    const rp = createRoomPreload({ win: { location: { search: '?preload=1' } } });
+    for (let i = 0; i < ROOM_CAP; i++) {
+        rp.beginPreview(`r${i}`);
+        rp.notePayload(`r${i}`, { objects: new Array(10).fill({}) });
+    }
+    assert.equal(rp.doorwayBudgetOpen(), false, 'ROOM_CAP rooms held');
+    for (let i = 0; i < ROOM_CAP; i++) { rp.clearDormant(`r${i}`); rp.endPreview(`r${i}`); }
+    rp.notePayload('big', { objects: new Array(200).fill({}) });
+    assert.equal(rp.routeBudgetOpen(), false, 'the route budget still counts every payload');
+    assert.equal(rp.doorwayBudgetOpen(), true);
+});

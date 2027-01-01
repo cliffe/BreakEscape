@@ -48,6 +48,7 @@ const fnSource = roomsSource.slice(fnStart, roomsSource.indexOf('\n}\n', fnStart
 function stub({ setting = true, doors } = {}) {
     const rooms = { a: { buildComplete: true } };
     const calls = { loads: [], opened: [], woken: [] };
+    const timers = [];
     const ids = doors.map(d => d.to);
     const sprites = doors.map(d => ({
         active: true,
@@ -60,7 +61,7 @@ function stub({ setting = true, doors } = {}) {
             ...(setting ? { outdoorLoadAhead: true } : {}),
             rooms: Object.fromEntries(['a', ...ids].map(id => [id, out()]))
         },
-        roomPreload: { enabled: () => true, routeBudgetOpen: () => true },
+        roomPreload: { enabled: () => true, doorwayBudgetOpen: () => true },
         roomDormancy: { isDormant: () => false, wake: (id) => calls.woken.push(id) },
         DoorStyles: { isLeaflessDoorway },
         openLeaflessDoorway: (s) => calls.opened.push(s.doorProperties.connectedRoom),
@@ -70,8 +71,9 @@ function stub({ setting = true, doors } = {}) {
             return Promise.resolve();
         }
     };
-    const fn = new Function('window', 'rooms', 'outdoorRoomsLib', `${fnSource}; return previewOutdoorDoorways;`)(window, rooms, outdoorRoomsLib);
-    return { run: () => fn('a'), calls, window, sprites, rooms };
+    const fn = new Function('window', 'rooms', 'outdoorRoomsLib', 'setTimeout', `${fnSource}; return previewOutdoorDoorways;`)(
+        window, rooms, outdoorRoomsLib, (f, ms) => timers.push({ f, ms }));
+    return { run: () => fn('a'), calls, window, sprites, rooms, timers };
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 const four = [{ to: 'b' }, { to: 'c', style: 'eh_gap' }, { to: 'd' }, { to: 'e', style: 'eh_gap' }];
@@ -114,8 +116,108 @@ test('no gap opens once the player has left, has tapped it, or the build failed'
     }
 });
 
-test('openDoor with auto sends no door_opened', () => {
-    const doors = readFileSync(new URL('../../public/break_escape/js/systems/doors.js', import.meta.url), 'utf8');
-    assert.match(doors, /openDoor\(doorSprite, \{ auto: true \}\)/);
-    assert.match(doors, /else if \(opts\?\.auto\) \{[\s\S]{0,300}outdoor_join_opened[\s\S]{0,300}else if \(window\.eventDispatcher\) \{/);
+test('the cap counts loads started: an area already built still opens', async () => {
+    const s = stub({ doors: [...four, { to: 'f', style: 'eh_gap' }] });
+    s.rooms.f = { buildComplete: true };
+    s.run();
+    await settle();
+    assert.deepEqual(s.calls.loads.map(l => l[0]), ['b', 'c', 'd']);
+    assert.deepEqual(s.calls.opened.sort(), ['c', 'f']);
+});
+
+const gapTo = (extra = {}) => stub({ doors: [{ to: 'c', style: 'eh_gap', ...extra }] });
+const ran = async (s) => { s.run(); await settle(); return s.calls; };
+
+test('nothing is loaded from a dormant room, a room he is not in, through a gate, or on a shut budget', async () => {
+    const dormant = gapTo();
+    dormant.window.roomDormancy.isDormant = (id) => id === 'a';
+    const elsewhere = gapTo();
+    elsewhere.window.currentPlayerRoom = 'c';
+    const gated = gapTo();
+    gated.window.doorGates = { isGate: () => true };
+    const full = gapTo();
+    full.window.roomPreload.doorwayBudgetOpen = () => false;
+    for (const s of [dormant, elsewhere, gated, full]) assert.deepEqual(await ran(s), { loads: [], opened: [], woken: [] });
+});
+
+test('a built area opens with no load; an opening door and a basin gap on a side stay as they are', async () => {
+    const built = gapTo();
+    built.rooms.c = { buildComplete: true };
+    assert.deepEqual(await ran(built), { loads: [], opened: ['c'], woken: ['c'] });
+    const opening = gapTo();
+    opening.sprites[0].doorProperties.opening = true;
+    assert.deepEqual((await ran(opening)).opened, []);
+    const basin = gapTo({ style: 'eh_gap_basin' });
+    basin.sprites[0].doorProperties.direction = 'east';
+    const calls = await ran(basin);
+    assert.equal(calls.loads.length, 1);
+    assert.deepEqual(calls.opened, []);
+});
+
+test('a gap with a sighted guard or a fighter beyond is loaded but waits for the tap', async () => {
+    for (const npc of [{ los: { enabled: true } }, { behavior: { hostile: true } }, { id: 'angry' }]) {
+        const s = gapTo();
+        s.window.npcManager = { npcs: new Map([['g', { roomId: 'c', ...npc }]]) };
+        s.window.npcHostileSystem = { isNPCHostile: (id) => id === 'angry' };
+        const calls = await ran(s);
+        assert.equal(calls.loads.length, 1);
+        assert.deepEqual(calls.opened, []);
+        assert.deepEqual(calls.woken, []);
+    }
+    const calm = gapTo();
+    calm.window.npcManager = { npcs: new Map([['g', { roomId: 'c', los: { enabled: false } }], ['h', { roomId: 'a', los: { enabled: true } }]]) };
+    assert.deepEqual((await ran(calm)).opened, ['c']);
+});
+
+test('after a tap that failed, the gap is looked at again and opens', async () => {
+    const s = gapTo();
+    s.sprites[0].playerTappedAt = Date.now() - 1000;
+    assert.deepEqual((await ran(s)).opened, []);
+    assert.equal(s.timers.length, 1);
+    assert.ok(s.timers[0].ms > 3000 && s.timers[0].ms <= 4050, String(s.timers[0].ms));
+    s.sprites[0].playerTappedAt -= 5000;   // the time has passed
+    s.timers[0].f();
+    assert.deepEqual(s.calls.opened, ['c']);
+});
+
+// The real doors.js open path, with only Phaser's scene faked (as in door-under-player.test.mjs)
+const js = new URL('../../public/break_escape/js/', import.meta.url);
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const mk = (own = {}) => new Proxy(function () {}, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
+
+test('openLeaflessDoorway sends outdoor_join_opened, never door_opened, and walks nobody', async () => {
+    await import('./helpers/phaser-alive-fs.mjs');
+    globalThis.window = globalThis;
+    globalThis.Phaser = mk();
+    globalThis.document = { createElement: () => ({ getContext: () => ({}) }), addEventListener() {} };
+    const quiet = { log: console.log, warn: console.warn, error: console.error };
+    console.log = console.warn = console.error = () => {};
+    let src = readFileSync(new URL('systems/doors.js', js), 'utf8');
+    const swap = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${dataUrl(body)}'`); };
+    swap('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;');
+    swap('./unlock-system.js', 'export const handleUnlock = () => {}, notifyServerUnlock = async () => ({}), playerHoldsRfidCredentialFor = () => false;');
+    swap('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t, refusalOptions = () => ({});');
+    swap('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
+    swap('./room-ready.js', 'export const waitForRoomReady = (get) => Promise.resolve({ ready: true, room: get() });');
+    const doors = await import(dataUrl(src));
+    const emitted = [];
+    let walked = 0;
+    window.rooms = { a: { doorSprites: [] }, b: { doorSprites: [] } };
+    doors.initializeDoors(mk(), window.rooms);
+    window.gameScenario = { rooms: { a: {}, b: {} } };
+    window.roomPositions = {};   // no art for the far leaf: the open path is what is tested
+    window.game = { scene: { isActive: () => true } };
+    window.eventDispatcher = { emit: (name, data) => emitted.push([name, data]) };
+    window.doorWalkOpened = () => { walked += 1; };
+    const sprite = {
+        x: 0, y: 0, active: true, body: { enable: true },
+        doorProperties: { roomId: 'a', connectedRoom: 'b', direction: 'south', locked: false, doorStyle: 'eh_gap', worldX: 0, worldY: 0 },
+        setActive(v) { this.active = v; return this; }, destroy() { this.destroyed = true; }
+    };
+    doors.openLeaflessDoorway(sprite);
+    Object.assign(console, quiet);
+    assert.deepEqual(emitted, [['outdoor_join_opened', { roomId: 'a', connectedRoom: 'b', direction: 'south', doorway: true }]]);
+    assert.equal(walked, 0);
+    assert.equal(sprite.body.enable, false);
+    assert.equal(sprite.destroyed, true);
 });

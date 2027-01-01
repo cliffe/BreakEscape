@@ -377,6 +377,10 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
             for (const c of costs.values()) cost += c;
             return new Set([...dormant, ...previewing]).size < ROOM_CAP && cost < COST_CAP;
         },
+        /** Outdoor doorways: only rooms still asleep or being built count (a woken room is one the walk loads anyway). */
+        doorwayBudgetOpen() {
+            return new Set([...dormant, ...previewing]).size < ROOM_CAP;
+        },
         notePayload(roomId, roomData) { costs.set(roomId, roomCost(roomData)); },
         costOf: (roomId) => costs.get(roomId) || 0,
 
