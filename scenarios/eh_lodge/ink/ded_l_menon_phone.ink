@@ -23,12 +23,12 @@ VAR menon_call_noted = false // Contact-local, never reset: the call's note was 
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
 { pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_menon_lost:
-    Not after tonight. Please don't ring this number.
+    Not after that fight. Please don't ring this number.
     #exit_conversation
     -> DONE
 }
 { ded_l_menon_cold:
-    Oh. It's you. I'm a bit busy, sorry. Bye.
+    Oh. It's you. Sorry, I'm not happy with you tonight. Bye.
     #exit_conversation
     -> DONE
 }

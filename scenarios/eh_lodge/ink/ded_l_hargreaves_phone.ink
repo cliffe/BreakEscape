@@ -23,12 +23,12 @@ VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
 { pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_lost:
-    Please don't ring me. I mean it.
+    Please don't ring me. Not after that fight.
     #exit_conversation
     -> DONE
 }
 { ded_l_hargreaves_cold:
-    Sorry, I'd rather not talk right now. Bye.
+    Sorry, you've made me a bit uneasy tonight. I'd rather not talk. Bye.
     #exit_conversation
     -> DONE
 }
@@ -47,7 +47,7 @@ Hello? Sorry, I don't know this number. Mei Lin speaking.
         Honestly, I only joined for the library. They keep the good stuff on a shelf with a lock on it. #add_note:Mei Lin Hargreaves, on the phone\|Studies sea folklore. Chats freely with a stranger who shares the interest.
     }
     -> menu
-+ {not lodge_hargreaves_going_private and not se_intel_lodge_hargreaves_date} [Ask after someone at home #needs:se_intel_lodge_hargreaves_date #needs_reason:needs_call_tidings]
++ {not lodge_hargreaves_going_private and not se_intel_lodge_hargreaves_date} [Ask after someone at home #needs:se_intel_lodge_hargreaves_date #needs_reason:needs_call_hargreaves]
     -> menu
 + {not lodge_hargreaves_going_private and se_intel_lodge_hargreaves_date} [How's Biscuit? Three today, I hear.]
     // The tag tells the engine at once; the assignment hides the choice for the rest of this call too.

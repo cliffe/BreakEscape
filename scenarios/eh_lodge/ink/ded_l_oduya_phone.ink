@@ -29,7 +29,7 @@ VAR oduya_call_noted = false // Contact-local, never reset: the call's note was 
     -> DONE
 }
 { ded_l_oduya_cold:
-    Shop's closed for you tonight, I'm afraid. Goodbye.
+    Not tonight, thank you. You've rather put me off. Goodbye.
     #exit_conversation
     -> DONE
 }
@@ -53,7 +53,7 @@ Oduya Books, Delphine speaking.
         Find me tonight and we'll talk prices. I deal direct, no middlemen. #add_note:Delphine Oduya, on the phone\|Deals direct with collectors who ring her. Took my call without asking who I was.
     }
     -> menu
-+ {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_tidings]
++ {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_oduya]
     -> menu
 + {not oduya_call_said_shop and se_intel_lodge_oduya_date} [Twenty years of Oduya Books. Congratulations.]
     ~ oduya_call_said_shop = true

@@ -123,7 +123,9 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
 test('the in-person opening plays once, then opens the casebook on its key once and leaves the quay', () => {
     const npcs = sc.rooms.lodge_quay.npcs;
     const o = npcs.find((n) => n.id === 'ded_l_opening_handler');
-    assert.equal(npcs.at(-1), o, 'last in the list, so no earlier mapping moves');
+    // Last person in the list, so no earlier mapping moves. Phone contacts (no mappings) may follow it.
+    const after = npcs.slice(npcs.indexOf(o) + 1);
+    assert.ok(after.every((n) => n.npcType === 'phone' && !n.eventMappings), 'only phone contacts follow it');
     assert.equal(o.npcType, 'person');
     assert.equal(o.hiddenIf, 'globalVars.ded_l_opening_done === true');
     assert.equal(o.unlockableAvatar, false);
