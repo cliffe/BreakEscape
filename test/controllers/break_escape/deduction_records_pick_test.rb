@@ -210,7 +210,7 @@ module BreakEscape
 
     test 'forged pc, person, topic or shape is 422 and writes nothing' do
       game = make_game
-      [{ pc: DESK, suspect: 'nobody', topic: 'location' }, { pc: DESK, suspect: 's5', topic: 'location' },
+      [{ pc: DESK, suspect: 'nobody', topic: 'location' }, { pc: DESK, suspect: 's9', topic: 'location' },
        { pc: DESK, suspect: 's1', topic: 'motive' }, { pc: [DESK], suspect: 's1', topic: 'location' },
        { pc: '', suspect: 's1', topic: 'location' }, { pc: 'x' * 100, suspect: 's1', topic: 'location' },
        { pc: DESK, suspect: %w[s1], topic: 'location' }, { suspect: 's1', topic: 'location' }, { pc: DESK, topic: 'location' },
