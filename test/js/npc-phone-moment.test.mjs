@@ -330,6 +330,57 @@ test('needs: a seated person keeps the same seat through the hold and the gap af
     }
 });
 
+// ana at a seat, or not, with phone pictures (so a call stands her up)
+function atSeat(seated, run) {
+    const a = walking();
+    a.manual(false);
+    a.finish('ana');
+    for (let i = 0; i < 40 && a.sys.states.get('ana').job?.phase !== 'using'; i++) a.step(1);
+    a.sys.world.npcSeated = id => seated && id === 'ana';
+    const poses = window.npcPoses;
+    window.npcPoses = { hasPhonePose: () => true };
+    try {
+        const s = a.sys.states.get('ana');
+        const seat = needsStop(s)?.key;
+        assert.ok(seat);
+        run(a, s, seat);
+    } finally { window.npcPoses = poses; }
+}
+
+test('needs: a seated person reads their phone in the same seat, with no phone picture', () => {
+    atSeat(true, (a, s, seat) => {
+        const check = when => {
+            assert.equal(needsStop(s)?.key, seat, when);
+            assert.equal(wantedPose({ s }), null, when);
+        };
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'read', pose: true }));
+        assert.equal(s.mode, 'frozen');
+        assert.equal(s.deskRead, true, 'keeps still: no swivelling');
+        check('at once');
+        for (let i = 0; i < secs(5); i++) { a.step(1); check('reading'); }
+        quiet(() => a.sys.phoneHold('ana', false));
+        check('released, before the next tick');
+        a.step(1);
+        check('carrying on');
+    });
+});
+
+test('needs: a standing person reading on their phone has the phone picture', () => {
+    atSeat(false, (a, s) => {
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'read', pose: true }));
+        assert.equal(wantedPose({ s }), 'phone');
+        assert.equal(s.deskRead, false);
+    });
+});
+
+test('needs: a seated person still stands for a call', () => {
+    atSeat(true, (a, s) => {
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'call' }));
+        assert.equal(needsStop(s), null);
+        assert.equal(wantedPose({ s }), 'phone');
+    });
+});
+
 test('needs: someone with no moment ticks exactly as before', () => {
     const run = touch => {
         const a = session({ wiring: [] });

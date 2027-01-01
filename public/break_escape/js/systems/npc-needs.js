@@ -2142,7 +2142,7 @@ export class NPCNeedsSystem {
     /**
      * Hold or free one NPC for a phone moment (npc-phone-moment.js). In memory only: never saved,
      * never needs_hold_<id>. `pose` (the phone to the ear) sets s.call; without it (reading at a
-     * PC) they stay facing their screen.
+     * PC, or reading anywhere while seated) they stay as they are.
      */
     phoneHold(npcId, on, { kind = 'call', pose = true } = {}) {
         if (!this._phoneHeld) this._phoneHeld = new Set();
@@ -2160,6 +2160,8 @@ export class NPCNeedsSystem {
         if (!s) return;
         this._phoneHeld.add(npcId);
         s.momentHeld = true;
+        // The phone picture only stands: someone seated reads in their chair, with no picture
+        if (kind === 'read' && this.world.npcSeated?.(npcId)) pose = false;
         s.deskRead = !pose;
         if (pose) s.call = { mobile: true, phoneId: null, until: Infinity, kind };
         else if (s.call?.mobile) s.call = null;
