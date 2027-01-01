@@ -2564,7 +2564,7 @@ function previewOutdoorDoorways(roomId) {
         if (!window.DoorStyles?.isLeaflessDoorway?.(props.doorStyle, axis)) return;
         // A guard or a fighter beyond: the gap waits for the player's tap (which still opens it at once)
         const watched = [...(window.npcManager?.npcs?.values?.() || [])].some(n => n?.roomId === to &&
-            (n.los?.enabled === true || n.behavior?.hostile === true || window.npcHostileSystem?.isNPCHostile?.(n.id)));
+            (!!n.los || n.behavior?.hostile === true || window.npcHostileSystem?.isNPCHostile?.(n.id)));
         if (watched) return;
         window.roomDormancy?.wake?.(to, { by: 'door' });
         window.openLeaflessDoorway?.(sprite);

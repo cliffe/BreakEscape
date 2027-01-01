@@ -155,7 +155,7 @@ test('a built area opens with no load; an opening door and a basin gap on a side
 });
 
 test('a gap with a sighted guard or a fighter beyond is loaded but waits for the tap', async () => {
-    for (const npc of [{ los: { enabled: true } }, { behavior: { hostile: true } }, { id: 'angry' }]) {
+    for (const npc of [{ los: { enabled: true } }, { los: { enabled: false } }, { behavior: { hostile: true } }, { id: 'angry' }]) {
         const s = gapTo();
         s.window.npcManager = { npcs: new Map([['g', { roomId: 'c', ...npc }]]) };
         s.window.npcHostileSystem = { isNPCHostile: (id) => id === 'angry' };
@@ -165,7 +165,7 @@ test('a gap with a sighted guard or a fighter beyond is loaded but waits for the
         assert.deepEqual(calls.woken, []);
     }
     const calm = gapTo();
-    calm.window.npcManager = { npcs: new Map([['g', { roomId: 'c', los: { enabled: false } }], ['h', { roomId: 'a', los: { enabled: true } }]]) };
+    calm.window.npcManager = { npcs: new Map([['g', { roomId: 'c' }], ['h', { roomId: 'a', los: { enabled: true } }]]) };
     assert.deepEqual((await ran(calm)).opened, ['c']);
 });
 
