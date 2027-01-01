@@ -167,6 +167,19 @@
     outline-offset: 2px;
 }
 
+/* Something out of view has news (inventory.js): the item badge's green square, on the corner */
+#inventory-more-arrow .inventory-more-news {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    background: #5fcf69;
+    border: 2px solid #000;
+    pointer-events: none;
+}
+
 #inventory-more-arrow[hidden] {
     display: none;
 }
