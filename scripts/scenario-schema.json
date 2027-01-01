@@ -7498,6 +7498,21 @@
           "items": { "$ref": "#/definitions/npc" }
         },
         "chatBackground": {"x-id-map": false, "description": "The person-chat background for conversations in this room: an image path, or a list of views (person-chat-background.js, cctv-feeds.js)."},
+        "cameraLook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["y"],
+          "description": "A short camera look north on the first arrival in this room and each time `global` reaches a higher step while the player is here (systems/camera-look.js). Never in a chase, fight, conversation, open panel, knock-out or the ending; any tap or key ends it.",
+          "properties": {
+            "y": {"type": "number", "minimum": 0, "description": "The tile row (from the room's top) brought into view, marginPx below the top edge."},
+            "x": {"type": "number", "minimum": 0, "description": "Optional tile column to centre on; without it the look only goes north."},
+            "global": {"type": "string", "description": "A global whose steps replay the look."},
+            "steps": {"type": "array", "items": {"type": "number"}, "description": "Values of `global`; reaching a higher one replays the look."},
+            "ms": {"type": "number", "minimum": 800, "maximum": 4000, "description": "The whole look (pan, hold, back). Default 1800."},
+            "panMs": {"type": "number", "minimum": 100, "maximum": 1500, "description": "Each pan, up and back; the rest of ms is the hold. Never more than half of ms. Without it each pan is a fixed share of ms."},
+            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view. Default 40."}
+          }
+        },
         "dimensions": {"type": "object", "x-id-map": false, "description": "Room size in tiles, {width, height}. Read by the layout tools (scripts/predict_door_sides.py, scripts/room_gen/pov_prep.py); the game takes the size from the room's map."},
         "name": {"type": "string", "description": "A label for the room, used where a network names a room that has no door_sign (network_access.rb)."}
       }
