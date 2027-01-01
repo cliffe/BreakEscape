@@ -142,6 +142,7 @@ Hamid Karimi: Maybe. #quest_ask:karimi
 ~ karimi_job_heard = true
 Hamid Karimi: Lookout, working my passage.
 Hamid Karimi: I carved the Skerry's figurehead in the spring.
+Hamid Karimi: Ship's Wi-Fi keeps dropping, so I turned Wi-Fi off on my phone. I just watch what I downloaded before we sailed.
 -> hub.topics
 
 // The story mark (oversharing). True whatever his role.

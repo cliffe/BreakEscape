@@ -114,6 +114,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. L
 === job ===
 ~ brooks_job_heard = true
 Aaliyah Brooks: Seven people asked me for that login. I complained twice. Nobody listens to the engineer.
+Aaliyah Brooks: The Wi-Fi's fine, I'm never off it.
 -> hub.topics
 
 // The story mark (phishing). True whatever her role.

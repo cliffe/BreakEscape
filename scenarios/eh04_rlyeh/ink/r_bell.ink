@@ -138,6 +138,7 @@ Dr Marcus Bell: Do lock it again afterwards, please.
 === job ===
 ~ bell_job_heard = true
 Dr Marcus Bell: The seabed round the island. It came up overnight, so no chart of these waters is right.
+Dr Marcus Bell: My laptop and phone just pick up whatever's going.
 -> hub.topics
 
 // The story mark (data leak). True whatever his role.

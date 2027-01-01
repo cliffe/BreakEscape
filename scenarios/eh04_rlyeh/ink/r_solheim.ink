@@ -125,6 +125,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 ~ solheim_job_heard = true
 Ingrid Solheim: I had the watch when she was lifted. The depth alarm never went off, and I didn't look at the screen.
 Ingrid Solheim: That's on me. So I steer this one and I watch every number.
+Ingrid Solheim: I always check which Wi-Fi I'm on before I type a password.
 -> hub.topics
 
 // Kits: she types the shared login at the bridge PC; the keylogger catches it. Same words whoever is dealt.
