@@ -34,6 +34,7 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR solheim_reward_told = false
 VAR solheim_gift_taken = false
+VAR solheim_box_given = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR cap_rules_told = false
 VAR r_bridge_pc_bugged = false
@@ -98,13 +99,15 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {solheim_reward_told and solheim_doing_done and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
++ {pq_solheim_handed and solheim_doing_done and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
     -> solheim_gift ->
     -> topics
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
-+ {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [The captain should stay up here. Sorry. #kind:say] -> doing_no
++ {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [The captain should stay up. Sorry. #kind:say] -> doing_no
+// After a no, until the hand-in: one way to change their mind.
++ {relic_open() and pq_solheim_wants != "" and solheim_doing_no and not solheim_doing_done} [I'll tell the captain you can hold the watch. #kind:help] -> change_mind
 + {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -196,8 +199,25 @@ If Ingrid's one of them, that goes on the wheel and the Orme can't leave the bas
 === doing_yes ===
 #set_global:solheim_doing_yes:true
 ~ solheim_doing_yes = true
-Ingrid Solheim: Good. She won't hear it from me.
+Ingrid Solheim: Good. She won't listen if it comes from me.
 -> hub.topics
+
+=== change_mind ===
+#set_global:solheim_doing_no:false
+~ solheim_doing_no = false
+-> doing_yes
+
+// A yes they can't or won't carry out: take it back and hand over with no gift.
+=== doing_stuck ===
++ [I'll come back when it's done. #kind:say] -> hub.topics
++ [I can't get to the captain. Take it anyway. #kind:say] -> take_anyway
+
+=== take_anyway ===
+#set_global:solheim_doing_yes:false
+#set_global:solheim_doing_no:true
+~ solheim_doing_yes = false
+~ solheim_doing_no = true
+-> hand_in
 
 === doing_no ===
 #set_global:solheim_doing_no:true
@@ -213,7 +233,7 @@ Ingrid Solheim: Then just the keepsake, if you come across it.
     -> doing_choice
 - solheim_doing_yes and not solheim_doing_done:
     Ingrid Solheim: Tell the captain first. Then I'll take it.
-    -> hub.topics
+    -> doing_stuck
 }
 Ingrid Solheim: Let me see. #quest:solheim
 {
@@ -238,8 +258,10 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
     }
     -> errand_done
+- pq_solheim_refused == "kept":
+    Ingrid Solheim: Suit yourself. Bring it when you're ready.
 - else:
-    Ingrid Solheim: Very well, keep it for now.
+    Narrator: The hand-over didn't go through. Try again in a moment.
 }
 -> hub.topics
 
@@ -253,7 +275,7 @@ Ingrid Solheim: Let me see. #quest:solheim
         Ingrid Solheim: You kept the captain up. She can sit in her cabin all night. The wheel won't turn for her.
     }
     Narrator: Ingrid lashes it to the wheel and pulls the knot tight.
-    Ingrid Solheim: Twenty years I kept this ship off the rocks. Tonight she stays where she's put.
+    Ingrid Solheim: With that on the wheel, the Orme can't leave the basin. Tonight she stays where she's put.
     Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me.
 - else:
     Ingrid Solheim: I said I'd keep it by the wheel. I've changed my mind. It stays in my pocket till we're home.
@@ -265,14 +287,18 @@ Ingrid Solheim: Let me see. #quest:solheim
 -> hub.topics
 
 // FB4 gift: the spare Wi-Fi point, or the thermos for the Hacker, who already holds one.
+// The "given" marks come after each give line, so a chat closed mid-speech can still be given the rest.
 === solheim_gift ===
-~ solheim_gift_taken = true
 { r_role_technician:
     Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos
 - else:
-    Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
+    { not solheim_box_given:
+        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
+        ~ solheim_box_given = true
+    }
     Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:solheim_capture_log
 }
+~ solheim_gift_taken = true
 ->->
 
 === after_beaten ===
