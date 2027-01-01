@@ -851,7 +851,7 @@ v_case = {
       # "Ask about" opens on a Certain interest or belonging, or a finished search of their things. A place clue alone does not.
       'askNoOpener' => "You need a Certain interest or belonging of <name>'s first, or a search of their things.",
       'askHeardOnly' => 'Find something on <name> yourself first.',
-      'stayedNoProof' => 'You had no proof on <name>, so the Door stays as it is.',
+      'stayedNoProof' => 'You were right about <name>, but had no proof, so the Door stays as it is.',
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
       'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
       # Fills "One more mistake, here or below, <ends>." on the muster screen.
@@ -1899,9 +1899,9 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     afterwards through karimi_doing_done (its spriteVariants). No sound: eh_sea_waves is a lazy room loop, not a
     registered one-shot. %>
       "cameraLook": { "y": 12, "side": "south", "arrival": false, "global": "karimi_lamp_away", "steps": [1],
-        "ms": 3000, "panMs": 500, "marginPx": 24,
+        "ms": 3000, "panMs": 500, "marginPx": 80,
         "glimpse": { "texture": "deep_one", "frame": "breathing-idle_north_frame_000", "edgeY": 11.5, "xFromPlayer": 1,
-          "xRange": [2, 14], "showPx": 36, "fadeMs": 400, "sinkMs": 2800, "ripple": true,
+          "xRange": [2, 14], "showPx": 36, "tint": "#8fb8a4", "alpha": 1, "fadeMs": 400, "sinkMs": 2800, "ripple": true,
           "seenGlobal": "r_sea_seen", "missedGlobal": "r_sea_missed" } },
 <%
 v_lookout_hint = lambda do |msg|
