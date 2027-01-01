@@ -172,15 +172,22 @@ test('the guard comes at most once per reactiveGuardCooldownMs', () => {
 });
 
 test('the guard drops after 700 ms, or once the player stops punching, or when the NPC attacks', () => {
+  const row = COMBAT_CONFIG.npcGuard.standard;
   setup();
   hit('jab'); hit('jab');
   assert.equal(combat.reactiveGuardActive('n'), true);
-  scene.tick(660);
-  assert.equal(combat.reactiveGuardActive('n'), false, 'no punch for longer than the idle limit: dropped before 700 ms');
+  scene.tick(row.holdMs - 50);
+  assert.equal(combat.reactiveGuardActive('n'), true, 'left alone it stays up for its base hold');
+  scene.tick(60);
+  assert.equal(combat.reactiveGuardActive('n'), false, 'and drops at holdMs');
+  setup();
+  hit('jab'); hit('jab'); scene.tick(100); hit('jab');
+  scene.tick(cfg.reactiveGuardIdleMs + 10);
+  assert.equal(combat.reactiveGuardActive('n'), false, 'punched into, it drops the idle limit after the last punch');
   setup();
   hit('jab'); hit('jab');
-  for (let i = 0; i < 4; i++) { scene.tick(250); hit('jab', 0); pc.applyDamage({ id: 'n', sprite }, 0, 'jab'); }
-  assert.equal(combat.reactiveGuardActive('n'), false, 'the 700 ms cap ends it however long the player punches');
+  for (let i = 0; i < 8; i++) { scene.tick(250); hit('jab', 0); pc.applyDamage({ id: 'n', sprite }, 0, 'jab'); }
+  assert.equal(combat.reactiveGuardActive('n'), false, 'the holdMaxMs cap ends it however long the player punches');
   setup();
   hit('jab'); hit('jab');
   combat.performAttack('n', sprite, state);
@@ -202,7 +209,7 @@ test('a hit landed during its swing counts toward the two quick hits, though the
 
 test('a raised guard holds the ordinary swing back, so it ends in the counter-jab', () => {
   setup();
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   assert.equal(combat.reactiveGuardActive('n'), true);
   assert.equal(combat.canAttack('n'), false, 'rested and in reach, but the guard is up');
   assert.equal(combat.canAttack('n', { counter: true }), true, 'the counter is not held');
@@ -215,7 +222,7 @@ test('a raised guard holds the ordinary swing back, so it ends in the counter-ja
 test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
   setup();
   state.attackDamage = 10;
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   combat.restUntil.set('n', scene.time.now + 5000); // a long rest: a counter ignores it
   scene.tick(800);
   assert.equal(combat.attemptAttack('n', sprite), true, 'the counter starts');
@@ -228,7 +235,7 @@ test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation,
   assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts after 400 ms');
   assert.ok(sprite.played.includes('npc-n-jab-down'), 'the jab animation');
   sprite.complete('npc-n-jab-down');
-  assert.deepEqual(dmg, [Math.round(10 * cfg.counterDamageScale)], 'counterDamageScale x 10');
+  assert.deepEqual(dmg, [Math.round(10 * COMBAT_CONFIG.npcGuard.standard.counterDamageScale)], 'the row\'s counterDamageScale x 10');
   assert.equal(combat.outcomesFor('n').landed, 1);
   assert.equal(combat.eventsFor('n').counters, 1);
   // the counter does not repeat
@@ -237,7 +244,7 @@ test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation,
 
 test('a counter-jab owed but not started within the window is forgotten', () => {
   setup();
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   scene.tick(800);
   combat.tickReactiveGuard('n');
   assert.equal(combat.counterDueAt.has('n'), true);
@@ -250,7 +257,7 @@ test('a counter-jab owed but not started within the window is forgotten', () => 
 test('the absorbed hit is not pushed, and the counter-jab then lands (player in range at 32 px)', () => {
   setup();
   window.player.x = 132; // 32 px from the NPC at 100, range 40
-  hit('jab'); scene.tick(60); hit('jab'); scene.tick(60);
+  hit('jab'); scene.tick(60); hit('jab'); scene.tick(60); hit('jab'); scene.tick(60); // the third punches into the guard
   assert.equal(pushCount(), 1, 'only the first hit pushed');
   scene.tick(800);
   assert.equal(combat.attemptAttack('n', sprite), true);
@@ -262,13 +269,13 @@ test('the absorbed hit is not pushed, and the counter-jab then lands (player in 
 
 test('a blocked counter-jab lets 20% of its damage through', () => {
   setup();
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   scene.tick(800);
   combat.attemptAttack('n', sprite);
   window.playerCombat = { isBlocking: true, showBlockedHit() {} };
   scene.tick(500);
   sprite.complete('npc-n-jab-down');
-  assert.deepEqual(dmg, [Math.max(1, Math.round(Math.round(10 * cfg.counterDamageScale) * COMBAT_CONFIG.block.damageScale))]);
+  assert.deepEqual(dmg, [Math.max(1, Math.round(Math.round(10 * COMBAT_CONFIG.npcGuard.standard.counterDamageScale) * COMBAT_CONFIG.block.damageScale))]);
   assert.equal(combat.outcomesFor('n').blocked, 1);
 });
 
@@ -448,7 +455,7 @@ test('an ordinary swing is not armoured for a brawler (so the counter is the onl
 
 test('M1: a counter owed while the player was out of range for 5 s is forgotten, not thrown on re-engagement', () => {
   setup();
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   combat.restUntil.set('n', scene.time.now + 20000);
   scene.tick(5000); // the player stepped away; nothing called attemptAttack
   assert.equal(combat.attemptAttack('n', sprite), false);
@@ -456,7 +463,7 @@ test('M1: a counter owed while the player was out of range for 5 s is forgotten,
   assert.ok(!combat.attackRecord('n'));
   // a counter owed from the real drop time, not from when it was noticed
   setup();
-  hit('jab'); hit('jab');
+  hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
   const rec = scene.time.now;
   scene.tick(5000);
   combat.tickReactiveGuard('n');

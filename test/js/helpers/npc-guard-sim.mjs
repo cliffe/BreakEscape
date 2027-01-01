@@ -2,8 +2,11 @@
 // One player (masher, average or good) against one foe (brawler, guarded or slugger) until the foe is knocked out.
 // Reports the time taken and the health the player lost. Used by npc-guard-sim.test.mjs to tune COMBAT_CONFIG.npcGuard.
 //
-// A push (a punch that knocks the foe back) puts it out of reach for PUSH_OUT_MS while it walks back in.
-// What it leaves out: real walking and chasing, the player's hit stun and parries. Reading a swing means holding block from its wind-up until it is over (20% gets through).
+// A push (a punch that knocks the foe back) puts it out of reach for PUSH_OUT_MS while it walks back in. A swing that lands
+// unblocked knocks the player back (utils/knockback.js: 200 px/s for 200 ms, 40 px) and the player is out of reach for
+// PLAYER_KNOCK_OUT_MS while they walk back (40 px at 150 px/s, about 270 ms). The engine has no other hit stun on the player.
+// The masher presses as fast as the game takes a punch (the jab and cross cooldowns); the others press a little late.
+// What it leaves out: real walking and chasing, and parries. Reading a swing means holding block from its wind-up until it is over (20% gets through).
 import { engineModuleUrl } from './engine-module-url.mjs';
 
 globalThis.window = globalThis;
@@ -23,6 +26,7 @@ const SWING_ANIM_MS = 450;
 const IN_REACH_X = 132;   // 32 px from the foe at 100 (attack range 40)
 const COMBO = ['jab', 'jab', 'cross'];
 const PUSH_OUT_MS = 400;
+const PLAYER_KNOCK_OUT_MS = 450;
 
 function makeScene() {
   const scene = { time: { now: 0 }, timers: [] };
@@ -85,8 +89,10 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
     dialOpenAfterSwingMs: preset.openAfterSwingMs, cleaveShare: preset.cleaveShare };
   const hostileCfg = { fightStyle: style };
   window.player = { x: IN_REACH_X, y: 100, lastDirection: 'left', body: null };
-  window.playerHealth = { damage: (a) => { lost += a; }, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
+  let playerOutUntil = -Infinity;
   const guardUp = { isBlocking: false, showBlockedHit() {} };
+  window.playerHealth = { damage: (a) => { lost += a; if (!guardUp.isBlocking) playerOutUntil = scene.time.now + PLAYER_KNOCK_OUT_MS; },
+    isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
   window.playerCombat = guardUp;
   window.npcHostileSystem = { getState: () => state, isNPCKO: () => hp <= 0, isNPCHostile: () => true, fightDifficulty: () => dial,
     damageNPC: (id, d) => { hp -= d; return true; }, takeCrossing: () => 0 };
@@ -114,6 +120,7 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
   let swingsLanded = 0;
   const before = combat.outcomesFor ? combat.outcomesFor(npcId).landed : 0;
 
+  const inReach = () => sprite.x === 100 && window.player.x === IN_REACH_X;
   const throwPunch = (now) => {
     const next = (step < 0 || step >= 2 || now - (lastThrowAt + 500) > 700) ? 0 : step + 1;
     const kind = COMBO[next];
@@ -121,10 +128,10 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
     if (next === 0) carryOpen = openNow;
     const open = openNow || carryOpen;
     step = next; lastThrowAt = now;
-    readyAt = now + COMBAT_CONFIG.interactionModes[kind].cooldown + Math.floor(coin() * 4) * STEP_MS;
+    readyAt = now + COMBAT_CONFIG.interactionModes[kind].cooldown + (policy === 'mash' ? 0 : Math.floor(coin() * 4) * STEP_MS);
     const hpBefore = hp;
-    if (sprite.x === 100) pc.applyDamage({ id: npcId, sprite }, COMBAT_CONFIG.interactionModes[kind].damage, kind, { open });
-    trace?.push(`${now} ${kind}${sprite.x === 100 ? '' : ' (out of reach)'} open=${open} rec=${combat.attacks.get(npcId)?.phase ?? '-'} dmg=${hpBefore - hp} guard=${combat.isGuarding(npcId)}`);
+    if (inReach()) pc.applyDamage({ id: npcId, sprite }, COMBAT_CONFIG.interactionModes[kind].damage, kind, { open });
+    trace?.push(`${now} ${kind}${inReach() ? '' : ' (out of reach)'} open=${open} rec=${combat.attacks.get(npcId)?.phase ?? '-'} dmg=${hpBefore - hp} guard=${combat.isGuarding(npcId)}`);
     return kind;
   };
   const nextKind = (now) => COMBO[(step < 0 || step >= 2 || now - (lastThrowAt + 500) > 700) ? 0 : step + 1];
@@ -133,6 +140,7 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
     const now = scene.time.now;
     // A pushed foe is out of reach until it has walked back
     sprite.x = now - sprite.pushedAt < PUSH_OUT_MS ? 40 : 100;
+    window.player.x = now < playerOutUntil ? IN_REACH_X + 40 : IN_REACH_X;
     const rec = combat.attacks.get(npcId);
     const windingUp = rec?.phase === 'windup';
     // Let go of block once the swing is over
