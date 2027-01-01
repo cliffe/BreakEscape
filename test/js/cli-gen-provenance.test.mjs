@@ -193,7 +193,7 @@ function atomsFor(view) {
     set.add(VT.sessionGrantText('', '')); set.add(OM.useResultText({ grant: 'session', session: { displayName: 'Sam' } }, view, null));
     for (const r of allRows(view)) {
         const won = OM.useResultText({ grant: 'session', session: { displayName: 'Sam' } }, view, r.id);
-        set.add(won); set.add(GR.asAdmin(won, 'admin'));
+        set.add(won); for (const w of GR.accessWords('admin')) set.add(w);
     }
     return [...set].filter(a => a !== '');
 }

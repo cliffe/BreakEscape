@@ -17,7 +17,7 @@ import {
     rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
-import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, asAdmin, sessionForNeed, isStepUp } from '../terminal-grammar.js';
+import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, accessWords, sessionForNeed, isStepUp } from '../terminal-grammar.js';
 import { LOCAL_WHERE, sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
@@ -812,7 +812,7 @@ function useSuccess(offer, answer, view, mode, env) {
     const sentence = useResultText(answer, view, aim ? aim.row.id : null);
     const tag = answer.grant === 'session' && answer.session && typeof answer.session === 'object' ? tagBeside(sessionWho(answer.session), answer.session) : '';
     // Our own line, not the tool's: note class, no bracket
-    const last = lineOf(span(asAdmin(sentence, tag), 'note'));
+    const last = lineOf(...[sentence, ...accessWords(tag)].flatMap((t, i) => (i ? [span(' ', 'note'), span(t, 'note')] : [span(t, 'note')])));
     // Only a session takes a number: any other win leaves the count alone
     const number = aim && answer.grant === 'session' ? String(sessionNumber(view, aim.row)) : '';
     // The next step names the session's number, so a win stays at the prompt with the command that opens it

@@ -428,7 +428,7 @@ test('show: a technique session and an admin session are marked', () => {
     assert.ok(t.includes(VT.COMPROMISED_TEXT));
     assert.ok(flat(FMT.formatListing(viewOf('admin_session'))).includes('admin'));
     const grant = flat(FMT.formatListing(tech, { lastGrant: { host: 'Web gateway', who: 'Sam', access: 'admin' } }));
-    assert.ok(grant.includes('You now hold an admin session on Web gateway as Sam.'), grant);
+    assert.ok(grant.includes('You now hold a session on Web gateway as Sam. Access: admin'), grant);
 });
 
 test('show lists nothing of a missing or empty view without throwing', () => {

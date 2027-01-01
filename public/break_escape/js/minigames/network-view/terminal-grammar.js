@@ -389,9 +389,9 @@ export function tagBeside(who, session) {
     return /\badmin(istrator)?\b/i.test(String(who ?? '')) ? '' : accessTag(session);
 }
 
-/** A session grant's sentence with its tag in it: "You now hold an admin session on ...". Any other sentence, or no tag, as it is. */
-export function asAdmin(sentence, tag) {
-    return tag ? String(sentence).replace(/^You now hold a session /, `You now hold an ${tag} session `) : sentence;
+/** What follows a session grant's sentence, word by word: "... as Sam. Access: admin". Nothing without a tag. */
+export function accessWords(tag) {
+    return tag ? ['Access:', tag] : [];
 }
 
 /**

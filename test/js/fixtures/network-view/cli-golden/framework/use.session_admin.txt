@@ -1,2 +1,2 @@
-[note|You now hold an admin session on Second floor printer as Sam.]
+[note|You now hold a session on Second floor printer as Sam.][note| ][note|Access:][note| ][note|admin]
 [note|Type open 10.221.42.123 to use it.]
