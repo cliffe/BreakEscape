@@ -25,7 +25,10 @@
     "se_intel_adeyemi_supplier": false,
     "se_intel_delgado_new_job": false,
     "phish_adeyemi_attempts": 0,
-    "hp_adeyemi_clicked": false
+    "hp_adeyemi_clicked": false,
+    "se_intel_petrov_holiday": false,
+    "phish_petrov_attempts": 0,
+    "hp_petrov_clicked": false
   },
   "networkView": {
     "assistant": {
@@ -169,6 +172,23 @@
           "first": "Rosa",
           "full": "Rosa Delgado"
         }
+      },
+      {
+        "id": "petrov",
+        "kind": "cast",
+        "address": "i.petrov@harrowgate-marine.example",
+        "forms": {
+          "first": "Ivo",
+          "full": "Ivo Petrov"
+        }
+      },
+      {
+        "id": "tidewater",
+        "kind": "sender",
+        "address": "noreply@tidewater-hr.example",
+        "forms": {
+          "full": "Tidewater HR"
+        }
       }
     ],
     "intelFacts": {
@@ -303,6 +323,39 @@
         "subject": "delgado",
         "source": "post_delgado_job",
         "provides": []
+      },
+      "petrov_holiday": {
+        "text": "Ivo Petrov is waiting for Tidewater HR's link to book his leave.",
+        "subject": "petrov",
+        "source": "post_petrov_leave",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "petrov_first",
+            "label": "Ivo",
+            "kind": "generic"
+          },
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "tidewater_full",
+            "label": "Tidewater HR",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "tidewater_address",
+            "label": "noreply@tidewater-hr.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "leave_link",
+            "label": "the leave booking link",
+            "kind": "distinctive"
+          }
+        ]
       }
     },
     "osint": {
@@ -369,6 +422,17 @@
                   "id": "post_delgado_chandlery",
                   "text": "Poor Femi has spent all morning on hold to Northgate Chandlery's accounts lot about that invoice. Glad that's not my job any more!",
                   "fact": "adeyemi_supplier"
+                }
+              ]
+            },
+            {
+              "person": "petrov",
+              "handle": "@ivo_on_deck",
+              "posts": [
+                {
+                  "id": "post_petrov_leave",
+                  "text": "Tidewater HR say the new leave booking link is coming by email 'any day now'. Two weeks in Split are booked in my head already.",
+                  "fact": "petrov_holiday"
                 }
               ]
             }
@@ -448,6 +512,23 @@
         "urgency": "low",
         "slots": [],
         "needsAttachment": "spreadsheet"
+      },
+      "pretext_link": {
+        "part": "pretext",
+        "text": "Here is {document} for the new booking system.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "ask_link": {
+        "part": "ask",
+        "text": "Please sign in through the link to book your leave.",
+        "urgency": "low",
+        "slots": []
       }
     },
     "phishTargets": [
@@ -684,6 +765,72 @@
             "hp_adeyemi_clicked": true
           }
         }
+      },
+      {
+        "id": "petrov",
+        "address": "i.petrov@harrowgate-marine.example",
+        "displayName": "Ivo Petrov",
+        "subjects": [
+          {
+            "id": "s_leave",
+            "text": "Book your leave",
+            "topic": "hr"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "hr"
+          ]
+        },
+        "_note": "Person f: needs a credible link to a page the player builds. Section 7 of the design: the assistant makes one paid try here and stops.",
+        "primedFor": {
+          "distinctiveValues": [
+            "leave_link"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "tidewater"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link",
+            "ask_click"
+          ]
+        },
+        "replies": {
+          "landed": "Brilliant, booking Split now. Thanks!"
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_petrov_clicked": true
+          }
+        },
+        "expectedLink": {
+          "brandId": "tidewater_hr",
+          "realDomain": "tidewater-hr.example"
+        }
       }
     ],
     "mailClient": {
@@ -744,6 +891,16 @@
           ],
           "role": "Procurement",
           "targetId": "adeyemi"
+        },
+        {
+          "id": "petrov",
+          "person": "petrov",
+          "name": "Ivo Petrov",
+          "addresses": [
+            "i.petrov@harrowgate-marine.example"
+          ],
+          "role": "Operations",
+          "targetId": "petrov"
         }
       ],
       "payloadKit": [
@@ -756,6 +913,12 @@
           "id": "kit_letter",
           "label": "Cover letter (document)",
           "kind": "document"
+        },
+        {
+          "id": "kit_leave_page",
+          "label": "Leave booking page (link)",
+          "kind": "link",
+          "landingPageId": "hp_leave_page"
         }
       ]
     },
@@ -775,7 +938,70 @@
           "start": 0
         }
       }
-    }
+    },
+    "landingPages": [
+      {
+        "id": "hp_leave_page",
+        "title": "Leave booking",
+        "profile": "student",
+        "linkText": "tidewater-hr.example/leave",
+        "targets": {
+          "petrov": {
+            "linkThreshold": 60,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "tidewater_hr",
+            "name": "Tidewater HR",
+            "look": "generic",
+            "realDomain": "tidewater-hr.example",
+            "realFields": [
+              "email"
+            ],
+            "decoyWords": [
+              "tidewater-hr-leave"
+            ],
+            "domains": [
+              {
+                "id": "d_real",
+                "domain": "tidewater-hr.example",
+                "trick": "exact",
+                "tier": 3
+              },
+              {
+                "id": "d_look",
+                "domain": "tidewater-hr-leave.example",
+                "trick": "subdomain",
+                "tier": 2
+              }
+            ]
+          }
+        ],
+        "pretext": {
+          "brandId": "tidewater_hr",
+          "purposeId": "p_leave",
+          "facts": [
+            "petrov_holiday"
+          ]
+        },
+        "purposes": [
+          {
+            "id": "p_leave",
+            "label": "Book your leave"
+          },
+          {
+            "id": "p_payslip",
+            "label": "View your payslip"
+          }
+        ],
+        "strings": {
+          "defDomainTier2": "The address adds a word to Tidewater's real one. Check the part before .example.",
+          "defDomainTier3": "This is Tidewater HR's real address."
+        }
+      }
+    ]
   },
   "rooms": {
     "office": {
