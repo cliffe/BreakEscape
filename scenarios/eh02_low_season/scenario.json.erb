@@ -693,7 +693,13 @@ v_ot_own = {
                'bel_badge' => "has a museum volunteer's pass on a lanyard.", 'bel_compass' => 'holds a brass pocket compass, lid open.',
                'bel_spyglass' => 'has a folding spyglass in one hand.', 'bel_souwester' => "wears a yellow sou'wester against the rain.",
                'bel_whistle' => "has a bosun's whistle on a cord round the neck." }
-    .transform_values { |s| "Taped inside the door, a staff photo on the hotel steps. The owner #{s}" }
+    .transform_values { |s| "Taped inside the door, a staff photo on the hotel steps. The owner #{s}" },
+  'phone' => { 'key_pendant' => 'My pale-gold pendant, in the window light.', 'key_medal' => 'My lifeboat medal, polished for once.',
+               'key_tattoo' => 'The wave tattoo on my wrist, in good light.', 'bel_coin' => 'My old wreck coin, still lucky.',
+               'bel_badge' => "My museum volunteer's pass, ready for Saturday.", 'bel_compass' => 'My brass pocket compass, still pointing north.',
+               'bel_spyglass' => 'My folding spyglass, all the way out.', 'bel_souwester' => "My yellow sou'wester, drying by the door.",
+               'bel_whistle' => "My bosun's whistle on its cord." }
+    .transform_values { |s| %(A close-up in the photo app, captioned "#{s}") }
 }
 # id => [guest, cell, where (container id, or room id for a thing of its own), name, look text, words before the look,
 #        form of the text, phrase set, casebook place]
@@ -732,7 +738,10 @@ v_clue_objs = {
                      'A work bag. A snapshot is tucked in the flap.', 'Tucked in the flap, a snapshot of the owner with %s.', nil, "Lorna's work bag, in the staff room"],
   # Approaches (PAGE_eh02 1): the store cabinet's code is in the office PC's maintenance file; a PIN cracker or print powder opens it too.
   'ot_lorna_photo' => ['lorna', 'belongings_1', 'locked_cabinet', "Lorna's staff photo", 'A staff photo of Lorna, taped inside the cabinet door.',
-                       'A photo, taped inside the door.', '%s', v_ot_own['store'], "Lorna's staff photo, in the store cabinet"]
+                       'A photo, taped inside the door.', '%s', v_ot_own['store'], "Lorna's staff photo, in the store cabinet"],
+  # Approaches (PAGE_eh02 2): the PIN is in his camera bag lid in room 16; a PIN cracker or print powder opens it too.
+  'ot_rhys_photo' => ['rhys', 'belongings_1', 'rhys_phone', "Rhys's saved photo", "A close-up saved on Rhys's phone, with a caption.",
+                      'A close-up photo with a caption.', '%s', v_ot_own['phone'], "Rhys's phone, on the lounge sideboard"]
 }
 v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _authored, form, set, place)|
   topic = cell.split('_').first
