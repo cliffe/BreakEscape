@@ -1,0 +1,13 @@
+{
+  "key": "06b9ac2fbc20d219618744faaa1f6f51",
+  "npc": "ito",
+  "text": "Your radio was mine to jam. No call for help would have got out.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:21:25Z"
+}

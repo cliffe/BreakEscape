@@ -9,7 +9,8 @@ import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
     openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS, cornerCapRects,
-    joinNeighbourState, joinBumpMessage, JOIN_LOADING_MESSAGE, JOIN_FAILED_MESSAGE
+    joinNeighbourState, joinBumpMessage, JOIN_LOADING_MESSAGE, JOIN_FAILED_MESSAGE,
+    loadAheadOn, openJoinSteps
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -355,4 +356,23 @@ test('cornerCapRects: caps stay inside the corner column so a door further along
             else assert.ok(c.h <= 64 && (c.y === 0 || c.y + c.h === 320), `${open} ${c.side}: vertical cap is a corner stub`);
         }
     }
+});
+
+// ---- load-ahead ----
+
+test('loadAheadOn: true for a literal true', () => {
+    assert.equal(loadAheadOn({ outdoorLoadAhead: true }), true);
+});
+
+test('loadAheadOn: false when missing or not a boolean true', () => {
+    for (const s of [undefined, null, {}, { outdoorLoadAhead: false }, { outdoorLoadAhead: 'true' }, { outdoorLoadAhead: 1 }]) {
+        assert.equal(loadAheadOn(s), false, JSON.stringify(s));
+    }
+});
+
+test('openJoinSteps: 0, 1, 2, and Infinity beyond that or with no start', () => {
+    const line = { a: ['b'], b: ['a', 'c'], c: ['b', 'd'], d: ['c'] };
+    const joinsOf = (id) => line[id].map(to => ({ to }));
+    assert.deepEqual(['a', 'b', 'c', 'd'].map(to => openJoinSteps(joinsOf, 'a', to)), [0, 1, 2, Infinity]);
+    assert.equal(openJoinSteps(joinsOf, null, 'a'), Infinity);
 });

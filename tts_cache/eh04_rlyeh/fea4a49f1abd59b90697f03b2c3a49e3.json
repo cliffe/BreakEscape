@@ -1,0 +1,13 @@
+{
+  "key": "fea4a49f1abd59b90697f03b2c3a49e3",
+  "npc": "brooks",
+  "text": "The lighthouse model, aw, cheers!",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:06Z"
+}

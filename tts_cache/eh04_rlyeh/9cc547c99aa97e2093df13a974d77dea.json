@@ -1,0 +1,13 @@
+{
+  "key": "9cc547c99aa97e2093df13a974d77dea",
+  "npc": "karimi",
+  "text": "I carved the Skerry's figurehead in the spring.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:14Z"
+}

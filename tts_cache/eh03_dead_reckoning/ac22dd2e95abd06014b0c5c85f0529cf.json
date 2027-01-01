@@ -1,0 +1,13 @@
+{
+  "key": "ac22dd2e95abd06014b0c5c85f0529cf",
+  "npc": "beatrix",
+  "text": "How kind of you to find the village map.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:11Z"
+}

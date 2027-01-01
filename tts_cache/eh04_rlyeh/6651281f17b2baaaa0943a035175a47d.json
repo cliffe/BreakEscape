@@ -1,0 +1,13 @@
+{
+  "key": "6651281f17b2baaaa0943a035175a47d",
+  "npc": "solheim",
+  "text": "You can have the bridge's spare Wi-Fi point and its capture log. Got a Wi-Fi point already? Then take my thermos. It'll set you up if you're hurt.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:15:03Z"
+}

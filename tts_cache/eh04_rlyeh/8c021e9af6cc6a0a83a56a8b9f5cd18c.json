@@ -1,0 +1,13 @@
+{
+  "key": "8c021e9af6cc6a0a83a56a8b9f5cd18c",
+  "npc": "captain_run",
+  "text": "He's under, and the door's shut. Stay with me while it settles.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:14Z"
+}

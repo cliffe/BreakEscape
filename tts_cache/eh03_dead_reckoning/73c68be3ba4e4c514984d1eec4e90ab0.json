@@ -1,0 +1,13 @@
+{
+  "key": "73c68be3ba4e4c514984d1eec4e90ab0",
+  "npc": "beatrix",
+  "text": "Oh, my little posts? My grandchildren like to know where Gran's got to each day.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:58Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "621b438c082bf4cff88b43b24184f7f4",
+  "npc": "dev",
+  "text": "It holds my email and the owners' sign-ins. Rather more than a phone, now you say it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:26Z"
+}

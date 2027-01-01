@@ -840,6 +840,20 @@ def check_outdoor_rooms(json_data, repo_root = nil)
   issues
 end
 
+# outdoorLoadAhead (systems/outdoor-rooms.js): a boolean, and only outdoor rooms with open sides use it.
+def check_outdoor_load_ahead(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('outdoorLoadAhead')
+
+  value = json_data['outdoorLoadAhead']
+  return ["❌ ERROR: outdoorLoadAhead must be true or false, not #{value.inspect}"] unless [true, false].include?(value)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values : []
+  open_rooms = rooms.any? { |r| r.is_a?(Hash) && r['outdoor'].is_a?(Hash) && !Array(r['outdoor']['openSides']).empty? }
+  return [] unless value && !open_rooms
+
+  ['⚠️ WARNING: outdoorLoadAhead is true but no room has outdoor.openSides, so the setting does nothing']
+end
+
 # outdoor.surround (systems/outdoor-surround.js): painted scenery beyond the open sides. Each layer needs an image key
 # the engine can load (preloaded in core/game.js, or an image() in an art set) whose PNG exists, finite x and y (tiles
 # from the room's top-left) and parallax 0..0.3. The engine draws at most 8 layers.
@@ -14625,6 +14639,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
+  run.call('check_outdoor_load_ahead') { check_outdoor_load_ahead(json_data) }
   run.call('check_credits_stills') { check_credits_stills(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }

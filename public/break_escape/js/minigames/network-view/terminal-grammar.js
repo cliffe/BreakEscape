@@ -563,6 +563,8 @@ const nothingTo = (verb) => (verb === 'signin' ? T.NOTHING_TO_SIGNIN : fill(T.NO
 const said = (e) => e.shown ?? e.ids[0];
 
 /** The entity, or the message to answer instead. `verbWord` and `names` build the unlisted answer. */
+const ADDRESS_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
 function lookup(token, ents, verbWord, names = null) {
     const r = resolveWord(token, ents);
     if (r.kind === 'one') return { ent: r.ent };
@@ -1068,6 +1070,8 @@ function doCheck(st, typed) {
         return message(names.length ? fill(T.WORKS_ON, { verb: 'check', ids: joinIds(names) }) : fill(T.NOTHING_TO, { verb: 'check' }));
     }
     const r = lookup(args[0], hostEntsAll, 'check');
+    // An address typed before anything can be checked: the next step is a scan of it
+    if (r.msg && ADDRESS_RE.test(args[0]) && !hostEntsAll.some(e => e.offered)) return message(fill(T.SCAN_FIRST, { host: args[0] }));
     if (r.msg) return r.msg;
     const services = serviceEnts(st, r.ent.row.id);
     if (port !== null) {

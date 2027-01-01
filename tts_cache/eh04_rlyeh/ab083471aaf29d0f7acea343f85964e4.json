@@ -1,0 +1,13 @@
+{
+  "key": "ab083471aaf29d0f7acea343f85964e4",
+  "npc": "brooks",
+  "text": "Try the engine room. That's where I last saw it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:00Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "890a1b303ddef0ada8c5a9ae670e1483",
+  "npc": "bell",
+  "text": "Never seen water this flat.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:59Z"
+}

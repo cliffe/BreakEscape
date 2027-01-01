@@ -1,0 +1,13 @@
+{
+  "key": "e1cb404cb686d9f67183dfbbbd7f128b",
+  "npc": "ito",
+  "text": "And I've called the Skerry back. They'll stand by a mile off, in reach if we need them.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:21:00Z"
+}

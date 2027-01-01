@@ -284,7 +284,16 @@ for (const [w, h] of [[667, 375], [844, 390], [390, 844], [1280, 720], [1920, 10
 }
 
 // the footer is part of the book: on a wide screen its words sit on the cover's leather, joined to the cover
-for (const [w, h] of [[667, 375], [1280, 720], [1920, 1080]]) {
+// a sideways phone gives the list the height: the words end the page's scroll
+test('at 667x375 the footer words end the scrolling page', { skip }, async () => {
+    const { ctx, page, errs } = await open(667, 375);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.ded-book-page > .ded-book-foot.is-inpage:last-child')), true);
+    await shot(page, 'footer_667x375.png');
+    assert.deepEqual(errs, []);
+    await ctx.close();
+});
+
+for (const [w, h] of [[1280, 720], [1920, 1080]]) {
     test(`footer words are inside the book at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open(w, h);
         const f = await page.evaluate(() => {

@@ -3171,6 +3171,7 @@ A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<
 - Each neighbour is handshaken (added to the server's `unlockedRooms`) one room ahead of contact, so a `roomReached`-style rule must not treat that as the player having been there; use a task on a position or an object in the room instead.
 - If a neighbour fails to load, the join keeps a temporary guard, retries with backoff (1, 2, 4, 8, then every 15 seconds), and bumping the guard retries at once and shows a short toast. The guard goes only after the neighbour is built.
 - Sound, NPC needs, combat and NPC conversation treat an open join as an open doorway across its shared span.
+- Load-ahead: a top-level `"outdoorLoadAhead": true` (off by default) also loads the open joins of each direct neighbour, so the next area is drawn one step early. Only rooms exactly two open joins from the player are loaded ahead, at most 3 at a time (the rest wait, and are dropped if the player has moved). The ahead room is drawn but not visited: no `room_entered`, no objectives, not discovered, no music change. Its people's `timedMessages` and `timedConversation` wait until the room is next to the player or entered. Locked rooms never join. People in an area loaded ahead count as met, and the area counts as unlocked, one area earlier than without the setting, so check `known` sign-in lists and `roomReached`, `roomUnlocked` and met-person conditions before switching it on. People there also react to game-wide events (global changes, item pickups, objectives) one area earlier than without the setting, which can use up a once-only reaction. Meeting them early can also unlock a player picture, or add casebook entries that depend on having met someone. Test scenario: `scenarios/test_outdoor_load_ahead`.
 - Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
 
 ### Scenery beyond the open sides (`outdoor.surround`)
@@ -5898,6 +5899,8 @@ The hand-in uses the ordinary `#quest` tag; the server picks the relic the playe
 To show the hand-in choice only when it can work, declare `VAR pq_<s>_ready = false` and gate the choice on it (`* {pq_<s>_ready} [Here's your concertina.]`): the server sets it true while the player holds the relic the person asked for, false once they no longer hold it or have handed it in, and never writes it before the request.
 
 **A tool as the thank-you.** Don't put the tool in `reward` as a `give_item`: the server refuses it, because the browser adds it with no giver attached. Put it in the giver's `itemsHeld`, locked until the hand-in, and give it in the ink after `#quest`. The server sets `pq_<s>_handed` on every hand-in, cultist or not, so the same line works for both. A cultist who walks out after the reveal still gives it first, and the server still allows the gift after they leave. A key works the same way.
+
+Put `#unlock_task:<id>` straight before `#complete_task:<id>` on the gift line, or a favour finished before its task opened never ticks.
 
 Put `#quest` at the end of a spoken line (`Hand it here. # quest`), never on a line of its own: the tag would run after the `{pq_<s>_handed: ...}` below it had been read. The same goes for `#quest_ask`, `#verdict` and `#report_in:`. In a topic-clue case the validator errors (TC26).
 
