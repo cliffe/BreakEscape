@@ -485,6 +485,9 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const timer = rectOf(timerEl, W);
     if (kept) for (const [k, v] of kept) timerEl.style[k] = v;
     const anchor = rectOf(q('#music-widget-btn-anchor'), W);
+    // On a narrow phone the torch button sits on a second row, outside the anchor's box (css/hud.css)
+    const torch = rectOf(q('#hud-torch-button'), W);
+    if (anchor && torch) anchor.b = Math.max(anchor.b, torch.b);
     // On a phone an open objectives sheet covers the screen and is not the pill: the strip sits where it
     // does with the pill (under the anchor), so opening or closing the sheet never changes the layout (DT4 (d))
     const objEl = q('.objectives-panel');
@@ -528,6 +531,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     if (typeof W.requestAnimationFrame === 'function') W.requestAnimationFrame(run); else setTimeout(run, 16);
   }
   W.addEventListener('resize', schedule);
+  W.addEventListener('be:torch-mounted', schedule);
+  W.addEventListener('be:pill-moved', schedule);
   const ro = typeof W.ResizeObserver === 'function' ? new W.ResizeObserver(schedule) : null;
   const watched = new Set();
   const watch = () => {
