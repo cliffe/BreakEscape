@@ -549,6 +549,9 @@ function usageLines(state) {
         note(first ? fill(TEXT.N_NO_ARGS, { file: clip(first.name, 20) }) : TEXT.N_NO_HASHES)];
 }
 
+/** The note lines for a wait with `left` seconds to go. */
+const waitNotes = (left) => [note(fill(TEXT.N_WAIT, { s: String(left) }))];
+
 /** Start (or pick up) a run on one hash. `ids` are the fact ids to send ([] for the built-in list or a pick-up). */
 function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     const hashId = file.row.id;
@@ -570,7 +573,7 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     if (CM.isBusy(run)) return { state: next, lines: [...head, ...press, note(TEXT.N_BUSY)], post: null, wait: CM.secondsLeft(run, nowMs) };
     if (st === 'running') {
         const left = CM.secondsLeft(run, nowMs);
-        if (left !== null && left > 0) return { state: next, lines: [...head, ...press, ...(resume ? [] : [note(TEXT.N_ALREADY)])], post: null, wait: left };
+        if (left !== null && left > 0) return { state: next, lines: [...head, ...press, ...(resume ? waitNotes(left) : [note(TEXT.N_ALREADY)])], post: null, wait: left };
         // The wait is over (a reply was lost): send what was typed, as the window's Finish does
         let pickRun = { ...run, picks: ids.length ? [] : run.picks };
         for (const id of ids) pickRun = CM.togglePick(pickRun, id);
@@ -682,7 +685,7 @@ export function answer(state, hashId, seq, body, nowMs = 0) {
     if (st === 'running') {
         const left = CM.secondsLeft(took, nowMs);
         if (!fg) return { state: next, lines: [], wait: left, done: false };
-        return { state: next, lines: left > 0 ? [note(fill(TEXT.N_WAIT, { s: String(left) }))] : [], wait: left, done: false };
+        return { state: next, lines: left > 0 ? waitNotes(left) : [], wait: left, done: false };
     }
     // finished: at the end of a wait that is over, else now (run still holds the deadline the answer clears)
     const endMs = Number.isFinite(run.deadline) && run.deadline <= nowMs ? run.deadline : nowMs;

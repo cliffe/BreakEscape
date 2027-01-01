@@ -252,7 +252,7 @@ test('Ctrl+C: status, Session aborted, a note; --restore picks the wait up witho
     const re = run(ab.state, 'john --restore', T0 + 9000);
     assert.equal(re.post, null);
     assert.equal(re.wait, 21);
-    assert.ok(!notes(re.lines).length);
+    assert.deepEqual(notes(re.lines), ['Working on it: about 21s left. Press a key for status, Ctrl+C to stop.']);
     // after the wait ends, --restore posts with no facts
     const late = run(ab.state, 'john --restore', T0 + 31000);
     assert.deepEqual(late.post.body, { hash_id: 'h2', facts: [] });
