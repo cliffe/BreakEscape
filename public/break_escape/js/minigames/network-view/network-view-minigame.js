@@ -293,6 +293,13 @@ export class NetworkViewMinigame extends MinigameScene {
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
+    /** Esc with the assistant's help open closes the help alone (base-minigame's Esc hook). */
+    handleEscapeKey(e) {
+        if (this.renderer?.closeAssistantHelp?.({ focus: true }) !== true) return false;
+        e?.preventDefault?.();
+        return true;
+    }
+
     // The network map (DESIGN.md s3)
     newPanels() {
         return new MapRenderer({ labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS });
@@ -1162,6 +1169,10 @@ export class NetworkViewMinigame extends MinigameScene {
             // renderer keeps the scroll across the draw and places the focus in showResult
             this.render();
             this.resultToRenderer(offer, answer);
+            // A Run whose check found the finding false says so as the map's box does (Panels have no box)
+            if (action === 'confirm' && this.running === target && answer.finding?.status === 'false' && this.renderer.layout !== 'map') {
+                this.showNotice(refusalLine({ success: false, reason: 'false_positive' }, this.view, target), hostId, key);
+            }
             // A check that held nothing says so; the view records no "checked" mark of its own
             // Not under another machine chosen while the check was out: its service tile still says it
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length

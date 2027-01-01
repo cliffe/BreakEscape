@@ -1,7 +1,8 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"hargreaves, topic mode: hand-in refused (item not held, kept), then accepted with the tote key; innocent, no reveal"},
- {"set":{"pq_ded_l_hargreaves_wants":"int_charts","pq_ded_l_hargreaves_ready":true}},
+ {"note":"favours v4: the hand-in shows once the favour has an answer (here a no)"},
+ {"set":{"pq_ded_l_hargreaves_wants":"int_charts","pq_ded_l_hargreaves_ready":true,"lodge_fav_hargreaves_no":true}},
  {"answer":{"quest":{"pq_ded_l_hargreaves_refused":"item not held"}}},
  {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
  {"said":["You go to hand it over.","haven't got it on you","1801 chart of the bay","[choice] I've found what you asked for."],"notSaid":["tote key"]},

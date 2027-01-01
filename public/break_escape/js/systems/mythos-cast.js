@@ -10,6 +10,9 @@
  */
 import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';
 
+/** A token count with the thousands comma, as the price question and the network view show it. */
+const tokensShown = (n) => (Number.isFinite(n) ? n.toLocaleString('en-GB') : n);
+
 export const ARMED_CLASS = 'mythos-armed';
 export const GLOW_COLOUR = 0xb26bff;
 const OUTLINE_MS = 300;
@@ -232,7 +235,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             takeDown();
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
-            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : obj.scenarioData.networkHost ? 'noRoute' : 'notOnMap'), { left: reach?.left, need: reach?.need, network: reach?.network }); return; }
+            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : obj.scenarioData.networkHost ? 'noRoute' : 'notOnMap'), { left: tokensShown(reach?.left), need: tokensShown(reach?.need), network: reach?.network }); return; }
             // Already broken into: the device opens as it usually would
             if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
@@ -356,6 +359,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             armed = true;
             w.playerGun?.holster?.();
             changed();
+            w.getTutorialManager?.().notifyMythosOn?.();
             // The glow reads only fetched views: get any still missing, once
             Promise.resolve(api.mythosFetch?.()).then(() => { if (armed) syncOutlines(); }).catch(() => {});
         },
