@@ -1,0 +1,13 @@
+{
+  "key": "e9f2ea6f9d4de77dff911e51d391c4ef",
+  "npc": "captain",
+  "text": "The ship login's on this note. It works on the bridge and engine PCs.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:06Z"
+}

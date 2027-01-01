@@ -1,0 +1,528 @@
+{
+  "scenario": "test_ops_machines",
+  "start_room": "shop",
+  "nodes": [
+    {
+      "id": "lock_till_pc",
+      "label": "Front till 2<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_nas_pc",
+      "label": "Stock storage box<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_door_pc",
+      "label": "Back door reader<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_web_pc",
+      "label": "Checkout web server<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_office_pc",
+      "label": "Office PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_till_user",
+      "label": "Till operator sign-in<br/>(tillop)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "shop",
+      "label": "Shop",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_till_admin",
+      "label": "Till administrator sign-in<br/>(tilladm)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_nas_user",
+      "label": "Storage box account sign-in<br/>(nasop)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_door_user",
+      "label": "Door panel account sign-in<br/>(doorop)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_web_user",
+      "label": "Web account sign-in<br/>(webshop)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_office_user",
+      "label": "Office PC account sign-in<br/>(pdunn)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_office_admin",
+      "label": "Office administrator sign-in<br/>(officeadm)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_shop_port",
+      "label": "Shop wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_shop_lan",
+      "label": "Shop network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_door_pc_panel_maker_login",
+      "label": "Back door reader<br/>panel :8080<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_nas_pc_files_open_setting",
+      "label": "Stock storage box<br/>files :445<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_office_pc_remote_old_build",
+      "label": "Office PC<br/>remote :4490<br/>unpatched / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_office_pc_remote_open_setting",
+      "label": "Office PC<br/>remote :4490<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_till_pc_pos_maker_login",
+      "label": "Front till 2<br/>pos :8443<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_till_pc_pos_old_build",
+      "label": "Front till 2<br/>pos :8443<br/>unpatched / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_web_pc_checkout_open_setting",
+      "label": "Checkout web server<br/>checkout :443<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cred_office_record",
+      "label": "Office PC account hash<br/>(pdunn)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "crackpw_office_user",
+      "label": "Office PC account password",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_shop_noticeboard",
+      "label": "Shop noticeboard",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_login_list",
+      "label": "Default login list",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_logins",
+      "label": "Technique: Default login list",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_settings_review",
+      "label": "Settings review",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_settings",
+      "label": "Technique: Settings review",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missed_updates",
+      "label": "Missed updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_updates",
+      "label": "Technique: Missed updates",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@till_pc",
+      "label": "Front till 2<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "admin@office_pc",
+      "label": "Office PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "shop",
+      "to": "lock_till_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_till_user",
+      "soft": false
+    },
+    {
+      "from": "signin_till_user",
+      "to": "lock_till_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_till_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_till_admin",
+      "to": "lock_till_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_nas_user",
+      "soft": false
+    },
+    {
+      "from": "signin_nas_user",
+      "to": "lock_nas_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_door_user",
+      "soft": false
+    },
+    {
+      "from": "signin_door_user",
+      "to": "lock_door_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_web_user",
+      "soft": false
+    },
+    {
+      "from": "signin_web_user",
+      "to": "lock_web_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_office_user",
+      "soft": false
+    },
+    {
+      "from": "signin_office_user",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "signin_office_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_office_admin",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "shop",
+      "to": "jack_shop_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_shop_port",
+      "soft": false
+    },
+    {
+      "from": "jack_shop_port",
+      "to": "net_shop_lan",
+      "soft": false
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "lock_door_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "lock_nas_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "lock_office_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "lock_till_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "lock_web_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_door_pc_panel_maker_login",
+      "soft": false,
+      "label": "panel"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_nas_pc_files_open_setting",
+      "soft": false,
+      "label": "files"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_office_pc_remote_old_build",
+      "soft": false,
+      "label": "remote"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_office_pc_remote_open_setting",
+      "soft": false,
+      "label": "remote"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_till_pc_pos_maker_login",
+      "soft": false,
+      "label": "pos"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_till_pc_pos_old_build",
+      "soft": false,
+      "label": "pos"
+    },
+    {
+      "from": "net_shop_lan",
+      "to": "weak_web_pc_checkout_open_setting",
+      "soft": false,
+      "label": "checkout"
+    },
+    {
+      "from": "cred_office_record",
+      "to": "crackpw_office_user",
+      "soft": false,
+      "label": "crack (easy)"
+    },
+    {
+      "from": "cred_src_shop_noticeboard",
+      "to": "crackpw_office_user",
+      "soft": false,
+      "label": "crack (easy)"
+    },
+    {
+      "from": "cred_src_card_logins",
+      "to": "tech_default_login_list",
+      "soft": false
+    },
+    {
+      "from": "tech_default_login_list",
+      "to": "weak_door_pc_panel_maker_login",
+      "soft": false
+    },
+    {
+      "from": "tech_default_login_list",
+      "to": "weak_till_pc_pos_maker_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_settings",
+      "to": "tech_settings_review",
+      "soft": false
+    },
+    {
+      "from": "tech_settings_review",
+      "to": "weak_nas_pc_files_open_setting",
+      "soft": false
+    },
+    {
+      "from": "tech_settings_review",
+      "to": "weak_office_pc_remote_open_setting",
+      "soft": false
+    },
+    {
+      "from": "tech_settings_review",
+      "to": "weak_web_pc_checkout_open_setting",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_updates",
+      "to": "tech_missed_updates",
+      "soft": false
+    },
+    {
+      "from": "tech_missed_updates",
+      "to": "weak_office_pc_remote_old_build",
+      "soft": false
+    },
+    {
+      "from": "tech_missed_updates",
+      "to": "weak_till_pc_pos_old_build",
+      "soft": false
+    },
+    {
+      "from": "weak_door_pc_panel_maker_login",
+      "to": "lock_door_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_nas_pc_files_open_setting",
+      "to": "lock_nas_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_office_pc_remote_old_build",
+      "to": "lock_office_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_office_pc_remote_open_setting",
+      "to": "lock_office_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_till_pc_pos_maker_login",
+      "to": "lock_till_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_till_pc_pos_old_build",
+      "to": "lock_till_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_web_pc_checkout_open_setting",
+      "to": "lock_web_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_till_admin",
+      "to": "admin@till_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_till_pc_pos_old_build",
+      "to": "admin@till_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "signin_office_admin",
+      "to": "admin@office_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_office_pc_remote_old_build",
+      "to": "admin@office_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "admin@office_pc",
+      "to": "cred_office_record",
+      "soft": false,
+      "label": "collect"
+    },
+    {
+      "from": "lock_office_pc",
+      "to": "weak_office_pc_remote_old_build",
+      "soft": false
+    },
+    {
+      "from": "lock_till_pc",
+      "to": "weak_till_pc_pos_old_build",
+      "soft": false
+    }
+  ]
+}

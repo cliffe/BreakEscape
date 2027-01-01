@@ -1,0 +1,13 @@
+{
+  "key": "c2314cf09a3b99eeb5b09bde79071786",
+  "npc": "solheim",
+  "text": "Suit yourself. Bring it when you're ready.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:15:52Z"
+}

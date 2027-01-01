@@ -1,0 +1,13 @@
+{
+  "key": "366802b9e06f1d90e6e506595f9f2a43",
+  "npc": "luis",
+  "text": "Say what you need, my friend. Quietly.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:49Z"
+}

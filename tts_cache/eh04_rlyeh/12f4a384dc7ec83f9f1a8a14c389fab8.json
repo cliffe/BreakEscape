@@ -1,0 +1,13 @@
+{
+  "key": "12f4a384dc7ec83f9f1a8a14c389fab8",
+  "npc": "pilar",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:42Z"
+}

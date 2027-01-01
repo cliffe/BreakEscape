@@ -1,0 +1,13 @@
+{
+  "key": "4b84d97df569025ebb6cd89aa297dc2b",
+  "npc": "joan",
+  "text": "You took the governor off. She'll run flat out now till she's stopped.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:03Z"
+}

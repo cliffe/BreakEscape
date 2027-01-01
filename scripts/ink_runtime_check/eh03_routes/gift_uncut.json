@@ -1,0 +1,42 @@
+{ "globals": {"s_role_examiner": false, "s_role_technician": false, "s_role_private_eye": false, "s_favour_mythos": false}, "steps": [
+  {"note": "uncut, each one of them: look line, gift, then the speech, once"},
+  {"asked": {"pq_dev_wants": "key_bells"}},
+  {"talk": "dev", "picks": ["Anything I can find", "I'll set your course"]},
+  {"set": {"s_fav_dev_done": true, "pq_dev_ready": true}},
+  {"answer": {"pq_dev_handed": true, "pq_dev_helped": true, "pq_dev_revealed": true}},
+  {"talk": "dev", "picks": ["Here's the bell"]},
+  {"expect": {"dev_gift_taken": true, "dev_told": true}},
+  {"tags": {"give_item:pin-cracker:gift_pin_cracker_dev": 1, "complete_task:s_favour_dev": 1}},
+
+  {"asked": {"pq_joan_wants": "key_bells"}},
+  {"talk": "joan", "picks": ["Anything I can find", "I'll take the governor off"]},
+  {"set": {"s_fav_joan_done": true, "pq_joan_ready": true}},
+  {"answer": {"pq_joan_handed": true, "pq_joan_helped": true, "pq_joan_revealed": true}},
+  {"talk": "joan", "picks": ["Here's the bell"]},
+  {"expect": {"joan_gift_taken": true, "joan_told": true}},
+  {"tags": {"give_item:keylogger:gift_logger_joan": 1, "complete_task:s_favour_joan": 1}},
+
+  {"asked": {"pq_conor_wants": "key_bells"}},
+  {"talk": "conor", "picks": ["Anything I can find", "I'll move the set"]},
+  {"set": {"s_fav_conor_done": true, "pq_conor_ready": true}},
+  {"answer": {"pq_conor_handed": true, "pq_conor_helped": true, "pq_conor_revealed": true}},
+  {"talk": "conor", "picks": ["Here's the bell"]},
+  {"expect": {"conor_gift_taken": true, "conor_told": true}},
+  {"tags": {"give_item:fingerprint_kit:gift_prints": 1, "complete_task:s_favour_conor": 1}},
+
+  {"asked": {"pq_luis_wants": "key_bells"}},
+  {"talk": "luis", "picks": ["Anything I can find", "I'll tip the pail"]},
+  {"set": {"s_fav_luis_done": true, "pq_luis_ready": true}},
+  {"answer": {"pq_luis_handed": true, "pq_luis_helped": true, "pq_luis_revealed": true}},
+  {"talk": "luis", "picks": ["Here's the bell"]},
+  {"expect": {"luis_gift_taken": true, "luis_told": true}},
+  {"tags": {"give_item:cake1:gift_cake_luis": 1, "complete_task:s_favour_luis": 1}},
+
+  {"asked": {"pq_beatrix_wants": "key_bells"}},
+  {"talk": "beatrix", "picks": ["Anything I can find", "I'll post it"]},
+  {"set": {"s_fav_beatrix_done": true, "pq_beatrix_ready": true}},
+  {"answer": {"pq_beatrix_handed": true, "pq_beatrix_helped": true, "pq_beatrix_revealed": true}},
+  {"talk": "beatrix", "picks": ["Here's the bell"]},
+  {"expect": {"beatrix_gift_taken": true, "beatrix_told": true}},
+  {"tags": {"give_item:lockpick:gift_pick": 1, "complete_task:s_favour_beatrix": 1}}
+] }

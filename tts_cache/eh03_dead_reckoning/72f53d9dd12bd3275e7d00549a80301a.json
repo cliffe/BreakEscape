@@ -1,0 +1,13 @@
+{
+  "key": "72f53d9dd12bd3275e7d00549a80301a",
+  "npc": "dev",
+  "text": "I'll drop this over the side myself when we're there.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:39:27Z"
+}

@@ -339,11 +339,20 @@ module BreakEscape
 
       # The fifth: a keylogger on the mess PC lead catches the sign-in that opens that PC.
       first = targets.first
+      # The catch is a row on the person who signs in there: it goes into the capture log under their account.
       bug = first.object('mess_pc_bug')
+      pc = first.object('mess_pc')
       assert_equal 'keylogger', bug['requiresItem']
-      grant = first.object('mess_pc_capture')['triggerOnInteract'].find { |a| a['type'] == 'give_item' }['item']
-      caught = grant['contents'].sole['text'].lines.last.split(':', 2).last.strip
-      assert caught == first.object('mess_pc')['requires'], 'the keylogger capture does not open the mess PC'
+      assert_equal 'mess_pc', bug.dig('affordance', 'busyBlocksFitting', 'of'), 'the lead belongs to another PC'
+      user = Game.scenario_room_npcs(first.data).find { |n| n['id'] == pc['owner'] }
+      catches = Array(user['eventMappings']).filter_map { |m| m['addCapture'] }.select { |c| c['targetId'] == 'mess_pc_keys' }
+      assert_equal user.dig('creds', 'username'), catches.sole['address'], 'the capture is for another account'
+      assert user.dig('creds', 'password') == pc['requires'], 'the keylogger capture does not open the mess PC'
+      fitted = Array(user['captureProof']).select { |p| p['on'] == 'mess_pc_bug' }.map { |p| p['planted'] }
+      loggers = []
+      each_hash(first.data) { |h| loggers << h['id'] if h['type'] == 'keylogger' && h['id'] }
+      assert_not_empty loggers, 'no keylogger in the mission'
+      assert_empty loggers.uniq - fitted, 'a keylogger that catches nothing on the mess PC'
       assert_operator targets.map(&:pc_id).uniq.length + 1, :>=, 5, 'things to hack'
     end
 

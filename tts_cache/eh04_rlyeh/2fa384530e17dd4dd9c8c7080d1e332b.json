@@ -1,0 +1,13 @@
+{
+  "key": "2fa384530e17dd4dd9c8c7080d1e332b",
+  "npc": "captain_run",
+  "text": "Hold on to the rail.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:40:01Z"
+}

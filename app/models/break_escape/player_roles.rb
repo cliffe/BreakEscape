@@ -111,17 +111,39 @@ module BreakEscape
     end
 
     # What the browser may see of a role: its id, name, line, icon and the kit's names and art.
-    # Nothing a role carries beyond that (an item's other fields) is sent.
+    # Nothing a role carries beyond that (an item's other fields) is sent. 'assistantLine' is there
+    # only where the mission's assistant works on people too.
     def role_public_view(role)
-      {
+      view = {
         'id' => role['id'],
         'name' => role['name'].to_s,
         'summary' => role['summary'].to_s,
         'icon' => role_art_name(role['icon']),
         'items' => Array(role['items']).grep(Hash).map { |i| { 'name' => i['name'].to_s, 'art' => role_item_art(i) } }
       }
+      line = assistant_uses_line(role)
+      line ? view.merge('assistantLine' => line) : view
     end
 
+    # What the game page may see of the player's own role, for the assistant only: its id, what the
+    # assistant works on and the tokens it starts with. nil before a pick, and unless
+    # networkView.assistant.people is true, so every other mission's page is as it was.
+    def player_role_assistant_view
+      role = player_role
+      view = scenario_data['networkView'] if role
+      assistant = view.is_a?(Hash) ? view['assistant'] : nil
+      return unless assistant.is_a?(Hash) && assistant['people'] == true
+
+      uses = role['assistantUses'].is_a?(Array) ? ASSISTANT_USES & role['assistantUses'] : []
+      global = assistant['tokensGlobal']
+      start = role['startGlobals'].is_a?(Hash) && global.is_a?(String) ? role['startGlobals'][global] : nil
+      out = { 'id' => role['id'] }
+      out['assistantUses'] = uses if uses.any?
+      out['startGlobals'] = { global => start } if start.is_a?(Numeric)
+      out
+    end
+
+    ASSISTANT_USES = %w[machines people].freeze
     TECHNIQUE_GROUPS = %w[hacking social].freeze
 
     # EH start screens: the role card's starting techniques (shared start cards and this role's),
@@ -171,6 +193,39 @@ module BreakEscape
       view = scenario_data['networkView']
       assistant = view.is_a?(Hash) ? view['assistant'] : nil
       assistant.is_a?(Hash) ? assistant['tokensGlobal'] : nil
+    end
+
+    # The role card's line about the assistant's tokens, worded as usesLine in mythos.js, with the
+    # same starting count (roleTokens there). nil unless networkView.assistant.people is true.
+    def assistant_uses_line(role)
+      view = scenario_data['networkView']
+      assistant = view.is_a?(Hash) ? view['assistant'] : nil
+      return unless assistant.is_a?(Hash) && assistant['people'] == true
+
+      name = assistant['name']
+      name = name.is_a?(String) && !name.strip.empty? ? name.strip[0, 40] : 'Mythos'
+      "#{assistant_start_text(role, assistant)} #{name} tokens, #{assistant_uses_words(role)}."
+    end
+
+    def assistant_start_text(role, assistant)
+      global = assistant['tokensGlobal']
+      set = nil
+      if global.is_a?(String) && !global.empty?
+        set = role['startGlobals'][global] if role['startGlobals'].is_a?(Hash)
+        set = scenario_data['globalVariables'][global] if set.nil? && scenario_data['globalVariables'].is_a?(Hash)
+      end
+      own = assistant['tokens']
+      set = (own.is_a?(Numeric) && own >= 0 ? own : 3200) unless set.is_a?(Numeric) && set.finite? && set >= 0
+      set.floor.to_s.reverse.scan(/\d{1,3}/).join(',').reverse
+    end
+
+    def assistant_uses_words(role)
+      uses = role['assistantUses'].is_a?(Array) ? ASSISTANT_USES & role['assistantUses'] : []
+      case uses
+      when ['machines'] then 'for hacking machines only'
+      when ['people'] then 'for social engineering only'
+      else 'for machines or people'
+      end
     end
 
     def technique_group(entry)

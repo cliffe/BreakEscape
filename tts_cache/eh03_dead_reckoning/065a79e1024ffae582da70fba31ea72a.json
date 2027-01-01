@@ -1,0 +1,13 @@
+{
+  "key": "065a79e1024ffae582da70fba31ea72a",
+  "npc": "conor",
+  "text": "Fetch me the old concertina if you find it, would you?",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:46Z"
+}

@@ -1150,7 +1150,7 @@ export function wifiRow(n, labels) {
     meter.setAttribute('aria-hidden', 'true');
     for (let i = 1; i <= 4; i++) meter.appendChild(el('span', `tri-wifi-bar tri-wifi-bar-${i}${bars !== null && i <= bars ? ' on' : ''}`));
     const word = bars !== null ? WIFI_BAR_WORDS[bars] : (isStr(n.signal) ? n.signal : '');
-    sig.append(meter, el('span', 'tri-wifi-signal-word', word ? `${word} signal` : ''));
+    sig.append(meter, el('span', 'tri-wifi-signal-word', bars === 0 ? word : word ? `${word} signal` : ''));
     meta.appendChild(sig);
     row.appendChild(meta);
     if (isStr(n.note)) row.appendChild(el('p', 'tri-wifi-note', n.note));
