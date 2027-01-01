@@ -32,7 +32,7 @@ export const TEXT = Object.freeze({
     noAnswer: 'The desk did not answer. Try again.',
     grantedMfa: 'Sign-in approvals now come to your phone.',
     refused: 'The desk could not verify you. Tries left: {n}.',
-    blocked: 'The desk is not taking requests for that account. Try again in {n} {minutes}.',
+    blocked: 'The desk is not taking requests for that account. Try again in {n} {unit}.',
     unavailable: 'The desk will not take this request now. You may need to meet whoever runs it first.',
     failed: 'The request did not go through. Try again. If it keeps happening, reload the game.'
 });
@@ -62,8 +62,9 @@ export function resultLine(result, body) {
     }
     if (result === 'blocked') {
         const secs = Number(b.retryIn);
-        const n = Number.isFinite(secs) && secs > 0 ? Math.ceil(secs / 60) : 1;
-        return TEXT.blocked.replace('{n}', String(n)).replace('{minutes}', n === 1 ? 'minute' : 'minutes');
+        const wait = Number.isFinite(secs) && secs > 0 ? Math.ceil(secs) : 60;
+        const [n, unit] = wait < 60 ? [wait, 'second'] : [Math.ceil(wait / 60), 'minute'];
+        return TEXT.blocked.replace('{n}', String(n)).replace('{unit}', n === 1 ? unit : `${unit}s`);
     }
     if (result === 'unavailable') return TEXT.unavailable;
     if (result === 'no_answer') return TEXT.noAnswer;

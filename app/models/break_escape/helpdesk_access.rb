@@ -90,7 +90,7 @@ module BreakEscape
       lift_spent_helpdesk_try!(key, now, desk)
       entry = helpdesk_tries_view[key]
       if entry.is_a?(Hash) && entry['stoppedAt'].is_a?(Integer)
-        retry_in = entry['stoppedAt'] + HelpdeskModel::DESK_STOP_SECONDS - now
+        retry_in = entry['stoppedAt'] + desk['stopSeconds'] - now
         # Past ten stored rows the log call stores nothing, so there is nothing to save
         save! if log_helpdesk_request(desk_id, typed, what, 'blocked')&.stored?
         return { status: :unprocessable_entity, body: { reason: 'blocked', retryIn: retry_in } }
@@ -198,15 +198,16 @@ module BreakEscape
       session.is_a?(Hash) && !session_locked?(session)
     end
 
-    # An entry is spent when its stop, or else its last refusal, is a full stop length old: a spent
-    # entry is deleted (count back to 0), stopped or not. A live entry is never dropped. A desk with
-    # an onFailGlobal never lapses: its counts are a lifetime budget per username, so waiting five
-    # minutes cannot dodge the burn (the desk burns for good at maxTries, so no stop outlives it).
-    def lift_spent_helpdesk_try!(key, now, desk = nil)
+    # A stopped entry is spent once the desk's stopSeconds have passed since the stop; an entry that
+    # never stopped the desk, DESK_STOP_SECONDS after its last refusal. A spent entry is deleted
+    # (count back to 0), stopped or not. A live entry is never dropped. A desk with an onFailGlobal
+    # never lapses: its counts are a lifetime budget per username, so waiting cannot dodge the burn
+    # (the desk burns for good at maxTries, so no stop outlives it).
+    def lift_spent_helpdesk_try!(key, now, desk)
       entry = helpdesk_tries_view[key]
-      return if desk && desk['onFailGlobal'].is_a?(String)
+      return if desk['onFailGlobal'].is_a?(String)
 
-      helpdesk_tries.delete(key) if helpdesk_try_spent?(entry, now)
+      helpdesk_tries.delete(key) if helpdesk_try_spent?(entry, now, desk['stopSeconds'])
     end
 
     # Ids of the desks whose counts never lapse (the ones naming an onFailGlobal)
@@ -232,11 +233,16 @@ module BreakEscape
       save! if stamped
     end
 
-    def helpdesk_try_spent?(entry, now)
+    # How long after `helpdesk_try_last` the entry is spent, on a desk with this stop length
+    def helpdesk_try_life(entry, stop_seconds)
+      entry['stoppedAt'].is_a?(Integer) ? stop_seconds : HelpdeskModel::DESK_STOP_SECONDS
+    end
+
+    def helpdesk_try_spent?(entry, now, stop_seconds)
       return false unless entry.is_a?(Hash)
 
       last = helpdesk_try_last(entry)
-      last.is_a?(Integer) && now - last >= HelpdeskModel::DESK_STOP_SECONDS
+      last.is_a?(Integer) && now - last >= helpdesk_try_life(entry, stop_seconds)
     end
 
     # The rule, and (for a password) the account having something to issue. The rule is always
@@ -298,14 +304,17 @@ module BreakEscape
     # stopped, account or not.
     def make_room_for_helpdesk_try!(tries, desk_id, now)
       keep = lifetime_helpdesk_ids.map { |id| "#{id}|" }
-      tries.delete_if { |k, e| keep.none? { |p| k.start_with?(p) } && helpdesk_try_spent?(e, now) }
+      stops = HelpdeskModel.desks(scenario_data).transform_values { |d| d['stopSeconds'] }
+      stop_of = ->(k) { stops.fetch(k.split('|', 2).first, HelpdeskModel::DESK_STOP_SECONDS) }
+      tries.delete_if { |k, e| keep.none? { |p| k.start_with?(p) } && helpdesk_try_spent?(e, now, stop_of.call(k)) }
       prefix = "#{desk_id}|"
       mine = tries.select { |k, e| k.start_with?(prefix) && e.is_a?(Hash) }
       return nil if mine.size < HelpdeskModel::TRIES_CAP
       # a lifetime desk's counts never lapse, so a full table has no soonest-spent entry to wait for
-      return HelpdeskModel::DESK_STOP_SECONDS if keep.include?(prefix)
+      stop = stops.fetch(desk_id.to_s, HelpdeskModel::DESK_STOP_SECONDS)
+      return stop if keep.include?(prefix)
 
-      mine.values.map { |e| (helpdesk_try_last(e) || now) + HelpdeskModel::DESK_STOP_SECONDS - now }.min
+      mine.values.map { |e| (helpdesk_try_last(e) || now) + helpdesk_try_life(e, stop) - now }.min
     end
 
     def helpdesk_blocked_by_cap!(desk_id, typed, what, retry_in)

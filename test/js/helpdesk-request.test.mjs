@@ -146,7 +146,11 @@ const LINES = [
     ['helpdesk.refused_last', null, 'The desk could not verify you. Tries left: 0.'],
     ['helpdesk.blocked', null, 'The desk is not taking requests for that account. Try again in 4 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 61 }, 'The desk is not taking requests for that account. Try again in 2 minutes.'],
-    ['helpdesk.blocked', { 'body.retryIn': 30 }, 'The desk is not taking requests for that account. Try again in 1 minute.'],
+    ['helpdesk.blocked', { 'body.retryIn': 1 }, 'The desk is not taking requests for that account. Try again in 1 second.'],
+    ['helpdesk.blocked', { 'body.retryIn': 30 }, 'The desk is not taking requests for that account. Try again in 30 seconds.'],
+    ['helpdesk.blocked', { 'body.retryIn': 59 }, 'The desk is not taking requests for that account. Try again in 59 seconds.'],
+    ['helpdesk.blocked', { 'body.retryIn': 60 }, 'The desk is not taking requests for that account. Try again in 1 minute.'],
+    ['helpdesk.blocked', { 'body.retryIn': 300 }, 'The desk is not taking requests for that account. Try again in 5 minutes.'],
     ['helpdesk.unavailable', null, 'The desk will not take this request now. You may need to meet whoever runs it first.'],
     ['helpdesk.not_found', null, 'The request did not go through. Try again. If it keeps happening, reload the game.'],
     ['helpdesk.bad_request', null, 'The request did not go through. Try again. If it keeps happening, reload the game.']
