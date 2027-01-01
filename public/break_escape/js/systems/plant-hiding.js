@@ -62,6 +62,8 @@ export const PLANT_ANCHORS = {
 export const DEFAULT_ANCHOR = { x: 50, y: 60 };
 
 export const MSG_OCCUPIED = 'Something is already hidden in this plant.';
+/** MSG_OCCUPIED for a hiding place that is not a plant. */
+export const MSG_OCCUPIED_HERE = 'Something is already hidden here.';
 export const MSG_ALREADY_HIDDEN = 'It is already hidden.';
 export const MSG_RETRY = 'Could not hide it. Try again.';
 /** Same text as the server's retired refusal (CaptureProofs::HIDE_MESSAGES). */
@@ -96,6 +98,12 @@ export function authoredKey(host) {
     const d = host?.scenarioData;
     if (host && host.roomId !== undefined && d) return d.sprite ? d.sprite : d.type;
     return host?.name;
+}
+
+/** Whether the words may call this spot a plant (a small one opted in with hidingSpot is one too). */
+function looksLikePlant(host) {
+    const k = authoredKey(host) || '';
+    return isPlantKey(k) || SMALL_PLANT.test(k);
 }
 
 /** The anchor, in per cent, by the plan's precedence (section 6). */
@@ -550,7 +558,7 @@ export class PlantHiding {
                 return ok ? this.retrieve(entry.item) : { action: 'cancelled' };
             }
             if (held.length === 0) return { action: 'none' };
-            this._toast(MSG_OCCUPIED);
+            this._toast(looksLikePlant(sprite) ? MSG_OCCUPIED : MSG_OCCUPIED_HERE);
             return { action: 'refused', reason: 'occupied' };
         }
         if (held.length === 0) return { action: 'none' };
@@ -559,7 +567,8 @@ export class PlantHiding {
         const item = held[0];
         const itemId = item.scenarioData.id;
         const def = this.hideables.get(itemId);
-        const text = def.confirm || `Hide the ${item.scenarioData.name || 'device'} in this plant?`;
+        const where = looksLikePlant(sprite) ? 'in this plant' : 'here';
+        const text = def.confirm || `Hide the ${item.scenarioData.name || 'device'} ${where}?`;
         const confirmFn = win().gameConfirm;
         const ok = typeof confirmFn === 'function' ? await confirmFn(text, HIDE_LABEL, LEAVE_LABEL, { plainText: true }) : false;
         if (!ok) return { action: 'cancelled' };

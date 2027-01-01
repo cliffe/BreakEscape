@@ -139,12 +139,13 @@ module BreakEscape
       path
     end
 
-    # A fresh game standing by the access point, with the start items, having walked only the way there.
+    # A fresh game standing by the access point, having walked only the way there. The player holds the start items and
+    # every technique card: some cards are in one role's kit or found in a room, and the roles test covers who gets which.
     def new_game(target)
       room = target.access_point[:room]
+      held = (Array(target.data['startItemsInInventory']) + target.cards).uniq { |item| item['id'] || item }
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(target.data, room), 'encounteredNPCs' => [],
-                'globalVariables' => {},
-                'inventory' => Array(target.data['startItemsInInventory']).map(&:deep_dup) }
+                'globalVariables' => {}, 'inventory' => held.map(&:deep_dup) }
       create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: target.data,
                          player_state: state)
     end

@@ -218,41 +218,43 @@ flowchart TD
   lounge("Lounge")
   cafe("Cafe")
   rc_lounge_plant_1{"Large plant by the lounge wall"}
-  rc_planted_rogue_ap_2{"Planted rogue AP"}
-  rc_mira_keyboard_3{"Mira's keyboard lead in the lounge"}
-  rc_mira_laptop_4{"Shared laptop in the lounge"}
-  rc_mira_pc_5[["Mira's PC"]]
-  rc_mira_note_6{"todo.txt"}
-  rc_npc_mira_holloway_7("Mira Holloway")
-  rc_cafe_plant_8{"Large plant in the cafe"}
-  rc_tom_keyboard_9{"Tom's keyboard lead in the cafe"}
-  rc_tom_laptop_10{"Shared laptop in the cafe"}
-  rc_tom_pc_11[["Tom's PC"]]
-  rc_tom_note_12{"todo.txt"}
-  rc_cafe_sofa_13{"Sofa"}
-  rc_npc_tom_ferreira_14("Tom Ferreira")
-  rc_npc_dev_lindqvist_15("Dev Lindqvist")
+  rc_lounge_fusebox_2{"Fuse box"}
+  rc_planted_rogue_ap_3{"Planted rogue AP"}
+  rc_mira_keyboard_4{"Mira's keyboard lead in the lounge"}
+  rc_mira_laptop_5{"Shared laptop in the lounge"}
+  rc_mira_pc_6[["Mira's PC"]]
+  rc_mira_note_7{"todo.txt"}
+  rc_npc_mira_holloway_8("Mira Holloway")
+  rc_cafe_plant_9{"Large plant in the cafe"}
+  rc_tom_keyboard_10{"Tom's keyboard lead in the cafe"}
+  rc_tom_laptop_11{"Shared laptop in the cafe"}
+  rc_tom_pc_12[["Tom's PC"]]
+  rc_tom_note_13{"todo.txt"}
+  rc_cafe_sofa_14{"Sofa"}
+  rc_npc_tom_ferreira_15("Tom Ferreira")
+  rc_npc_dev_lindqvist_16("Dev Lindqvist")
 
   lounge --> cafe
   lounge --> rc_lounge_plant_1
-  lounge --> rc_planted_rogue_ap_2
-  lounge --> rc_mira_keyboard_3
-  lounge --> rc_mira_laptop_4
-  lounge --> rc_mira_pc_5
-  rc_mira_pc_5 --> rc_mira_note_6
-  lounge --> rc_npc_mira_holloway_7
-  cafe --> rc_cafe_plant_8
-  cafe --> rc_tom_keyboard_9
-  cafe --> rc_tom_laptop_10
-  cafe --> rc_tom_pc_11
-  rc_tom_pc_11 --> rc_tom_note_12
-  cafe --> rc_cafe_sofa_13
-  cafe --> rc_npc_tom_ferreira_14
-  cafe --> rc_npc_dev_lindqvist_15
+  lounge --> rc_lounge_fusebox_2
+  lounge --> rc_planted_rogue_ap_3
+  lounge --> rc_mira_keyboard_4
+  lounge --> rc_mira_laptop_5
+  lounge --> rc_mira_pc_6
+  rc_mira_pc_6 --> rc_mira_note_7
+  lounge --> rc_npc_mira_holloway_8
+  cafe --> rc_cafe_plant_9
+  cafe --> rc_tom_keyboard_10
+  cafe --> rc_tom_laptop_11
+  cafe --> rc_tom_pc_12
+  rc_tom_pc_12 --> rc_tom_note_13
+  cafe --> rc_cafe_sofa_14
+  cafe --> rc_npc_tom_ferreira_15
+  cafe --> rc_npc_dev_lindqvist_16
 
   class lounge,cafe room
-  class rc_lounge_plant_1,rc_planted_rogue_ap_2,rc_mira_keyboard_3,rc_mira_laptop_4,rc_mira_note_6,rc_cafe_plant_8,rc_tom_keyboard_9,rc_tom_laptop_10,rc_tom_note_12,rc_cafe_sofa_13 item
-  class rc_mira_pc_5,rc_tom_pc_11 container
-  class rc_npc_mira_holloway_7,rc_npc_tom_ferreira_14,rc_npc_dev_lindqvist_15 npc
+  class rc_lounge_plant_1,rc_lounge_fusebox_2,rc_planted_rogue_ap_3,rc_mira_keyboard_4,rc_mira_laptop_5,rc_mira_note_7,rc_cafe_plant_9,rc_tom_keyboard_10,rc_tom_laptop_11,rc_tom_note_13,rc_cafe_sofa_14 item
+  class rc_mira_pc_6,rc_tom_pc_12 container
+  class rc_npc_mira_holloway_8,rc_npc_tom_ferreira_15,rc_npc_dev_lindqvist_16 npc
   class node_start start
 ```
