@@ -813,6 +813,17 @@ export function ignoreNoteOf(target) {
 }
 
 /**
+ * The checklist's open row. On a miss the stock "They would open it" reads as the file or the link, right
+ * above a reply such as "I don't open things from strangers": say it was the email. An authored line stays.
+ */
+function openRowLine(result) {
+    if (!result.open.opened) return result.openLine || 'They did not open it';
+    const line = result.openLine || CANONICAL.open.pass;
+    const stock = stripMark(line) === stripMark(CANONICAL.open.pass);
+    return stock && !result.landed ? 'They opened the email' : line;
+}
+
+/**
  * The teaching checklist shown after a send in training mode (01 §3, N17): the
  * open-check row, each judged factor marked with the mark-*.png art and a reason,
  * advisory lines, the landing banner, a note that a reply may land, and (once per
@@ -829,8 +840,7 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     panel.appendChild(banner);
 
     const list = cl('ul', 'mail-checklist-rows');
-    list.appendChild(checkRow(result.open.opened,
-        result.openLine || (result.open.opened ? 'They would open it' : 'They did not open it')));
+    list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
         if (f.mode !== 'required') continue;
