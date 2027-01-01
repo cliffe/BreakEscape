@@ -1741,7 +1741,7 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
                 "flaggedNote": "Flagged. Someone opened it before the notice went out.",
                 "wrongNotes": {"named": "It doesn't show a click made before the notice went out.", "unnamed": "It doesn't show a click made before the notice went out."},
@@ -6752,17 +6752,14 @@ CREDITS
       "events": [
         "link_followed"
       ],
+      "noteLabel": "What happened",
       "seedRows": [
-        {
-          "id": "s1",
-          "at": "20:05",
-          "event": "link_followed",
-          "where": {
-            "kind": "object",
-            "id": "lodge_guest_pc"
-          },
-          "result": "ok"
-        }
+        { "id": "s1", "at": "20:05", "event": "link_followed", "where": { "kind": "object", "id": "lodge_guest_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s2", "at": "20:17", "event": "link_followed", "where": { "kind": "object", "id": "lodge_catalogue_pc" }, "result": "ignored", "note": "Not opened" },
+        { "id": "s3", "at": "20:19", "event": "link_followed", "where": { "kind": "object", "id": "lodge_portal_pc" }, "result": "deleted", "note": "Deleted unread" },
+        { "id": "s4", "at": "20:22", "event": "link_followed", "where": { "kind": "object", "id": "lodge_guest_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s5", "at": "20:25", "event": "link_followed", "where": { "kind": "object", "id": "lodge_portal_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s6", "at": "20:31", "event": "link_followed", "where": { "kind": "object", "id": "lodge_catalogue_pc" }, "result": "ok", "note": "Opened" }
       ]
     },
     "oduya_mail_relay": {

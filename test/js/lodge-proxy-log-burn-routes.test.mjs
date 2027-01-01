@@ -56,3 +56,16 @@ test('no keypad in the lodge sets its own try limit', () => {
         assert.equal(lock.maxAttempts, undefined, id);
     }
 });
+
+test('the log has several rows and only the anomaly was opened before the notice went out', () => {
+    const data = findObject('lodge_proxy_log').minigameData;
+    const rows = sc.logSources[data.logSource].seedRows;
+    assert.ok(rows.length >= 5 && rows.length <= 6);
+    assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
+    const NOTICE_AT = '20:15';
+    assert.deepEqual(rows.filter((row) => row.result === 'ok' && row.at < NOTICE_AT).map((row) => row.id), [data.anomaly.rowId]);
+    // nothing else happens to a notice before it is sent
+    assert.deepEqual(rows.filter((row) => row.at < NOTICE_AT).map((row) => row.id), [data.anomaly.rowId]);
+    assert.ok(rows.every((row) => row.as === undefined), 'no row names a person');
+    assert.doesNotMatch(data.instructionText, /\d\d:\d\d/);
+});
