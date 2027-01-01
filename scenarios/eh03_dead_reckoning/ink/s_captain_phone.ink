@@ -1,4 +1,4 @@
-// Captain Abena Owusu on the player's phone (contact captain_phone, inRoom captain). Not wired in yet.
+// Captain Abena Owusu on the player's phone (contact captain_phone, inRoom captain, start room npcs).
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
 // She gives no say-so, keys or orders by phone, to anyone: on her ship that is done face to face. Researched lines
 // (both from Kit: s_phone_captain_cabinet from his cabins answer or his phone call, s_phone_captain_sayso from his

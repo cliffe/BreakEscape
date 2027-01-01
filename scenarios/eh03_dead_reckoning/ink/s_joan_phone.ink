@@ -1,4 +1,4 @@
-// Joan Kettering, chief engineer, on the player's phone (contact joan_phone, inRoom joan). Not wired in yet.
+// Joan Kettering, chief engineer, on the player's phone (contact joan_phone, inRoom joan, start room npcs).
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
 // She never does anything by phone, for anyone: she likes to see who she's dealing with. Researched lines
 // (s_phone_joan_years from her job answer, s_phone_joan_dials from her first greeting) warm her, and she says
@@ -9,6 +9,7 @@ VAR s_phone_joan_dials = false
 // Story stage (mission globals her room ink also reads): the last act under way, or a fight with her.
 VAR pq_finale = false
 VAR s_joan_fought = false
+VAR pq_joan_lost = false
 // Said in this call (reset at each pick-up).
 VAR c_years = false
 VAR c_dials = false
@@ -25,7 +26,7 @@ VAR c_running = false
 ~ c_dials = false
 ~ c_running = false
 {
-- s_joan_fought:
+- s_joan_fought or pq_joan_lost:
     #exit_conversation
     Joan Kettering: I've nothing to say to you.
     -> DONE

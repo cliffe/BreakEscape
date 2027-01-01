@@ -1,4 +1,4 @@
-// Kit Barlow, bosun, on the player's phone (contact kit_phone, inRoom kit). Not wired in yet.
+// Kit Barlow, bosun, on the player's phone (contact kit_phone, inRoom kit, start room npcs).
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
 // Researched lines: s_phone_kit_stern_light (Luis's favour ask in the mess) and s_phone_kit_picks (Kit's own
 // answer about lock picks). Both held: one pointer note, no more than his chat gives (cabin finds go in the captain's

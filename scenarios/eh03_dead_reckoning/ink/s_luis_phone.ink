@@ -1,4 +1,4 @@
-// Luis Ferreira on the player's phone (contact luis_phone, inRoom luis). Not wired in yet.
+// Luis Ferreira on the player's phone (contact luis_phone, inRoom luis, start room npcs).
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
 // Researched lines: s_phone_luis_beatrix (Beatrix's job answer in the mess) and s_phone_luis_soup (his own
 // greeting). Both held: one pointer note, no more than his chat gives (the cold store behind the galley; other ways
@@ -9,6 +9,7 @@ VAR s_phone_luis_soup = false
 // Story stage (mission globals his room ink also reads): the last act under way, or a fight with him.
 VAR pq_finale = false
 VAR s_luis_fought = false
+VAR pq_luis_lost = false
 // This phone story only: the pointer was given.
 VAR luis_phone_told = false
 // Said in this call (reset at each pick-up), so nothing he just said comes round again.
@@ -27,7 +28,7 @@ VAR c_night = false
 ~ c_soup = false
 ~ c_night = false
 {
-- s_luis_fought:
+- s_luis_fought or pq_luis_lost:
     #exit_conversation
     Luis Ferreira: No. Not after that.
     -> DONE
