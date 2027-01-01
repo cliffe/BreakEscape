@@ -1245,6 +1245,15 @@ test('H1: the box at $ has whoami, pwd, ps and ip, agreeing with the address and
     for (const word of ['whoami', 'pwd', 'ps', 'ip']) assert.ok(G.complete(word.slice(0, -1), [], view, SHELL).matches.concat(G.complete(word.slice(0, -1), [], view, SHELL).completed.trim()).includes(word), word);
 });
 
+test('H1: the box on a Wi-Fi view names its card wlan0, as the read-in-clear module does', () => {
+    const view = { ...build([hostRow('h1', { address: '10.20.30.40' })], { block: { range: '10.20.30.0/24' } }), via: 'wifi' };
+    view.network.range = '10.20.30.0/24';
+    const out = (line) => p(line, view, []).lines.join('\n');
+    assert.match(out('ip a'), /^2: wlan0:/m);
+    assert.match(out('ip route'), /dev wlan0/);
+    assert.doesNotMatch(out('ip a') + out('ip route'), /eth0/);
+});
+
 test('H1: nmap reads 010 as ten and /32 as the one machine, as the real tool does', () => {
     const view = build([hostRow('h1', { address: '10.20.30.40', scanned: false, services: [] })], { block: { range: '10.20.30.0/24' } });
     const offers = offersFor(view);

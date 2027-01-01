@@ -1850,7 +1850,10 @@ function withPairs(st, pairs, send) {
 /** The shell's own tools at `$`: what the player's box says, from the address the console already gives it. */
 function doBox(st, verb, args) {
     const range = st.book.ranges?.[st.view.network?.id];
-    const { lines, notes } = boxTool(verb, args, { address: st.book.player || '', prefix: range ? Number(range.split('/')[1]) : null });
+    const { lines, notes } = boxTool(verb, args, {
+        address: st.book.player || '', prefix: range ? Number(range.split('/')[1]) : null,
+        iface: st.view?.via === 'wifi' ? 'wlan0' : 'eth0'
+    });
     return { kind: 'message', lines, notes };
 }
 

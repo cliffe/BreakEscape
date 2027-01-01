@@ -2254,7 +2254,7 @@ const BOX_PROCS = Object.freeze([
  * `{ lines, notes }`. `address` and `prefix` are what the console's address book gives the player ('' and
  * null with no network). The card's hardware address is the one a neighbour's ARP cache holds (pivot.js).
  */
-export function boxTool(name, args, { address = '', prefix = null } = {}) {
+export function boxTool(name, args, { address = '', prefix = null, iface = 'eth0' } = {}) {
     const seed = hostSeed({ id: `player|${address}` });
     const mac = address ? `52:54:00:${[16, 8, 0].map(s => ((seed >>> s) & 255).toString(16).padStart(2, '0')).join(':')}` : '';
     const c = {
@@ -2267,7 +2267,8 @@ export function boxTool(name, args, { address = '', prefix = null } = {}) {
     };
     const r = name === 'ip' ? ipAddr(c, args) : name === 'ps' ? ps(c, args)
         : R([o(name === 'whoami' ? BOX_USER : `/home/${BOX_USER}`)]);
-    return { lines: r.items.filter(i => i.k !== 'n').map(i => i.text), notes: r.items.filter(i => i.k === 'n').map(i => i.text) };
+    const rename = (t) => (iface === 'eth0' ? t : t.replace(/\beth0\b/g, iface));
+    return { lines: r.items.filter(i => i.k !== 'n').map(i => rename(i.text)), notes: r.items.filter(i => i.k === 'n').map(i => i.text) };
 }
 
 // ---------------------------------------------------------------------------------------------
