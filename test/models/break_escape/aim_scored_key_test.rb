@@ -132,10 +132,11 @@ module BreakEscape
     # The test_tide_* names here are tide-events demos, whose bonus aim is unscored; eh_lodge has the same hidden aim.
     ONE_AIM_FEWER = %w[eh02_low_season eh03_dead_reckoning eh04_rlyeh eh_lodge m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker test_topic_clues].freeze
     # A topic-clue case scores two aims only: its verdicts aim and its conclusion aim are both unscored.
-    # eh_lodge leaves four unscored: the members' night, stopping the rite (its conclusion), the verdicts and the
-    # hidden tide aim. eh03_dead_reckoning and eh04_rlyeh leave three: the night, its ending and the verdicts.
-    # eh02_low_season leaves four: those three and the optional favours aim.
-    AIMS_FEWER = Hash.new(1).merge('eh02_low_season' => 4, 'eh03_dead_reckoning' => 3, 'eh04_rlyeh' => 3, 'eh_lodge' => 4, 'test_topic_clues' => 2).freeze
+    # eh_lodge leaves eleven unscored: the members' night, stopping the rite (its conclusion), the verdicts, the
+    # hidden tide aim and the seven favour side quests (five guests, Gwen, Kwame). It still scores the same two aims
+    # and five verdict tasks as before the favours came in. eh04_rlyeh leaves three: the night, its ending and the verdicts. eh02_low_season and
+    # eh03_dead_reckoning leave four: those three and the optional favours aim.
+    AIMS_FEWER = Hash.new(1).merge('eh02_low_season' => 4, 'eh03_dead_reckoning' => 4, 'eh04_rlyeh' => 3, 'eh_lodge' => 11, 'test_topic_clues' => 2).freeze
 
     test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')

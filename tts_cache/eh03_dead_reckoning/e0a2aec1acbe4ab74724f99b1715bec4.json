@@ -1,0 +1,13 @@
+{
+  "key": "e0a2aec1acbe4ab74724f99b1715bec4",
+  "npc": "joan",
+  "text": "Can they. Then it comes off the Wi-Fi tonight, and I'll copy the readings off by hand.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:55:26Z"
+}

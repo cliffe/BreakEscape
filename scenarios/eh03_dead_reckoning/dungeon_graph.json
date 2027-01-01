@@ -159,6 +159,12 @@
       "optional": false
     },
     {
+      "id": "lock_case_conor",
+      "label": "Conor's document case<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_bunk_drawer_luis",
       "label": "Luis's bunk drawer<br/>Key lock",
       "kind": "lock",
@@ -168,12 +174,6 @@
       "id": "lock_bunk_drawer_beatrix",
       "label": "Beatrix's bunk drawer<br/>Key lock",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "grant_mess_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
       "optional": false
     },
     {
@@ -255,14 +255,14 @@
       "optional": false
     },
     {
-      "id": "crew_corridor",
-      "label": "Crew corridor",
+      "id": "open_deck",
+      "label": "Open deck",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "open_deck",
-      "label": "Open deck",
+      "id": "crew_corridor",
+      "label": "Crew corridor",
       "kind": "room",
       "optional": false
     },
@@ -538,6 +538,11 @@
       "soft": false
     },
     {
+      "from": "cabin_conor",
+      "to": "lock_case_conor",
+      "soft": false
+    },
+    {
       "from": "cabin_luis",
       "to": "lock_bunk_drawer_luis",
       "soft": false
@@ -608,9 +613,24 @@
       "soft": false
     },
     {
-      "from": "mess",
-      "to": "grant_mess_pc_log",
-      "soft": true
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
+      "soft": false
     },
     {
       "from": "mess",
@@ -728,17 +748,17 @@
     },
     {
       "from": "bridge",
-      "to": "captain_cabin",
-      "soft": false
-    },
-    {
-      "from": "bridge",
       "to": "radio_room",
       "soft": false
     },
     {
       "from": "bridge",
       "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "open_deck",
       "soft": false
     },
     {

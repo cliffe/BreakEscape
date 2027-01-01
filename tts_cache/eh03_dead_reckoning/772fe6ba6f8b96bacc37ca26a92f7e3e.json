@@ -1,0 +1,13 @@
+{
+  "key": "772fe6ba6f8b96bacc37ca26a92f7e3e",
+  "npc": "kit",
+  "text": "My card? Sure. It only does the engine room, mind.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:17Z"
+}

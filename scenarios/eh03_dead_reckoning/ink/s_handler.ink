@@ -66,7 +66,7 @@ Here it is. Press GO FORWARD, then get to the foredeck.
 === key_again ===
 ~ hx_key_told = true
 They look like anyone else. You tell them by what they have, where they've been and what they're into.
-Anyone with a pale-gold pendant is a cultist.
+Anyone with a carved stone weight is a cultist.
 So is anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.
 Or anyone with any three of these: the stern rail, the drowned bells, drowned villages, a wave tattoo.
 Start with the web search on your laptop. Beatrix Lund is the only passenger, and her booking is online.
@@ -76,7 +76,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_start_n += 1
 { hx_start_n:
 - 1: Look up Beatrix's booking on your laptop, then see the captain. She asked for you.
-- else: Her cabin's the door on the west side of the bridge. Ask her about the computers while you're there.
+- else: Her cabin's the north door off the open deck. Ask her about the computers while you're there.
 }
 -> hub
 
@@ -124,7 +124,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: What people tell you proves nothing, even about themselves. Count only what you've found, then check it against the casebook's three rules.
-- else: To accuse someone, punch them. You'll be asked first. Do it only when one rule is met in full: the gold, the bells, or three signs.
+- else: To accuse someone, punch them. You'll be asked first. Do it only when one rule is met in full: the stone, the bells, or three signs.
 }
 -> hub
 
@@ -137,7 +137,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 -> hub
 
 === deck_hint ===
-Through the mess, out of the east door and across the open deck to the foredeck.
+Go out of the bridge's north door to the foredeck.
 -> hub
 
 === foredeck_call ===

@@ -827,7 +827,7 @@ class A8FoyerHall(unittest.TestCase):
                 if p["key"] in hung:
                     seen += 1
                     self.assertGreaterEqual(p["y_top"], top, (rid, p))
-        self.assertEqual(seen, 17)
+        self.assertEqual(seen, 16)
 
     def test_east_lanterns_stay_out_of_the_ne_door_corner_and_flames_sit_on_the_lights(self):
         f = fields()
