@@ -62,6 +62,33 @@ test('the button shows the tokens, the most it can cost and a "?" help, all as t
     h.end();
 });
 
+test('the help opens over the list with focus in it; X and Esc close only the help, focus back on "?"', async () => {
+    const h = await open(body(3));
+    const P = '[data-panel-host="web"]';
+    const doc = root(h).ownerDocument;
+    await click(h, `${P} [data-assistant-help]`);
+    const box = q(h, `${P} [data-assistant-about-box]`);
+    assert.equal(box.hidden, false);
+    assert.equal(doc.activeElement, box, 'focus goes into the help');
+    assert.equal(q(h, `${P} [data-assistant-help]`).getAttribute('aria-controls'), box.id);
+    // X closes it, and the focus goes back to "?"
+    await click(h, `${P} [data-assistant-help-close]`);
+    assert.equal(q(h, `${P} [data-assistant-about-box]`).hidden, true);
+    assert.equal(q(h, `${P} [data-assistant-about]`).hidden, true);
+    assert.equal(doc.activeElement, q(h, `${P} [data-assistant-help]`));
+    // Esc closes the help alone: the screen stays, and a second Esc is the screen's own again
+    await click(h, `${P} [data-assistant-help]`);
+    let prevented = false;
+    assert.equal(h.view().handleEscapeKey({ preventDefault: () => { prevented = true; } }), true);
+    assert.ok(prevented);
+    await settle();
+    assert.equal(q(h, `${P} [data-assistant-about-box]`).hidden, true);
+    assert.equal(doc.activeElement, q(h, `${P} [data-assistant-help]`));
+    assert.equal(h.view().handleEscapeKey({}), false);
+    assert.ok(root(h).isConnected !== false);
+    h.end();
+});
+
 test('a win on the third run: nothing runs after it', async () => {
     const b = body(5);
     const h = await open(b);
@@ -282,7 +309,7 @@ test('two machines: one runs, the other shows no progress and cannot be chosen',
     await click(h, HAIL);
     const other = '[data-panel-host="web01"]';
     assert.equal(q(h, `${other} .nv-hail-status`), null);
-    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail]):not([data-assistant-help])`)].every(x => x.disabled));
+    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail]):not([data-assistant-help]):not([data-assistant-help-close])`)].every(x => x.disabled));
     assert.equal(h.view().renderer.choose('web01'), false);
     h.view().hailPress('web01');
     assert.equal(h.view().hail.rowId, 'web', 'a press for another machine starts no second run');

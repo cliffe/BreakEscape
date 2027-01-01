@@ -65,9 +65,9 @@ test('1: a machine not on the map yet: one honest question, the same words where
     const texts = [];
     const w = { gameConfirm: async (text) => { texts.push(text); return false; } };
     // The reach for an unseen machine carries only the balance, so the words cannot tell where it is
-    const price = { most: 2400, left: 2400, looking: true };
+    const price = { most: 2400, left: 2400, looking: true, held: 4 };
     for (const machine of ['Plant NAS', 'Plant NAS']) await askPrice(s, { machine, price, unseen: true, w });
-    assert.equal(texts[0], "Plant NAS isn't on your map yet. Mythos will scan the networks you can reach first, at no charge. If it finds it: 400 tokens to look it over, 800 for the first attack, then 200 for each one after. It stops as soon as one works. You have 2,400.");
+    assert.equal(texts[0], "Plant NAS isn't on your map yet. Mythos will scan the networks you can reach first, at no charge. If it finds it: 400 tokens to look it over, 800 for the first attack, then 200 for each one after. It stops as soon as one works. Trying all 4 of your attacks once comes to 1,800, or more if one fits two vulnerabilities. You have 2,400.");
     assert.equal(texts[1], texts[0]);
     // The cast hands the reach's `unseen` to the question, and the run is capped at the figure asked
     const r = room({ ok: true, footholdId: 'wifi', unseen: true, price });
