@@ -2617,9 +2617,8 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             else if (this.remote) {
-                // With the staff records on it, the desktop is not one to close and leave
-                desktopIcons.firstChild.textContent = this.desktopRecords ? 'No files on this desktop.'
-                    : 'Desktop is empty. Close it and try another machine on the network.';
+                // The same words on every remote PC: different ones would show which has more to look at
+                desktopIcons.firstChild.textContent = 'No files on this desktop.';
                 desktopIcons.firstChild.classList.add('empty-desktop-remote');
             }
             // A note read from the last icon: the desktop itself takes the focus back
