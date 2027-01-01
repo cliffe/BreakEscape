@@ -38,13 +38,17 @@ function hostsIn(view, networkId) {
 export function planRange(view, args) {
     const range = args?.range || args?.networkId;
     const hosts = hostsIn(view, args?.networkId);
+    const size = rangeSize(args?.range) || 256;
+    // Swept, and nothing listed answers: nmap's own report of that, not the advice to sweep
+    const swept = !!hosts && (view?.networks || []).find(b => b?.id === args?.networkId)?.swept === true;
+    if (swept && !hosts.length) return { lines: [...startedNow(view), ...rangeDone({ size, at: nowMs() }, [])] };
     if (!hosts?.length) return { note: NOTHING_SWEPT.replace(/<range>/g, () => String(range)) };
     const typed = { ports: args?.ports ?? null, versions: true };
     return {
         lines: startedNow(view),
         steps: [
             ...hosts.map(hostId => ({ hostId, typed })),
-            { done: { size: rangeSize(args?.range) || 256, at: nowMs() } }
+            { done: { size, at: nowMs() } }
         ]
     };
 }
@@ -73,9 +77,9 @@ function hostsRow(view, hostId) {
 
 const textOf = (line) => line.map(s => s.text).join('');
 
-/** The closing line, counting the host reports printed since the range began (`lines`: the log's lines, from there). */
+/** The closing lines, counting the host reports printed since the range began (`lines`: the log's lines, from there). */
 export function rangeDone(done, lines) {
     const up = lines.filter(l => textOf(l).startsWith('Nmap scan report for ')).length;
     const seconds = Math.max(0.2, (nowMs() - done.at) / 1000) || 0.2;
-    return [{ text: `Nmap done: ${done.size} IP address${done.size === 1 ? '' : 'es'} (${up} host${up === 1 ? '' : 's'} up) scanned in ${seconds.toFixed(2)} seconds` }];
+    return [[{ text: `Nmap done: ${done.size} IP address${done.size === 1 ? '' : 'es'} (${up} host${up === 1 ? '' : 's'} up) scanned in ${seconds.toFixed(2)} seconds` }]];
 }

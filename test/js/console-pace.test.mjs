@@ -388,3 +388,14 @@ test('a range run again while a stopped host is still out says so and does not s
     assert.ok(has(t.lines(), /earlier scan of 10\.0\.0\.3 has not answered/), t.lines().join('\n'));
     assert.deepEqual(sent(t), ['scan:early', 'scan:late']);
 });
+
+test('a swept range where no listed host answers reports 0 hosts up', () => {
+    const v = rangeView();
+    v.networks[0].hosts = v.networks[0].hosts.map(h => ({ ...h, responding: false }));
+    const t = ranging(v);
+    t.enter(`nmap -sV ${RANGE}`);
+    assert.equal(t.calls.length, 0);
+    assert.ok(t.lines().some(l => /^Starting Nmap /.test(l)), t.lines().join('\n'));
+    assert.equal(t.lines().at(-1), 'Nmap done: 256 IP addresses (0 hosts up) scanned in 0.20 seconds');
+    assert.ok(!has(t.lines(), /Run nmap -sn|Service detection/));
+});

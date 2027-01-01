@@ -767,6 +767,7 @@ export class TerminalRenderer {
         for (const text of [...(result.notes || []), ...(plan.note ? [plan.note] : [])]) appendLine(log, [span(text, 'note')]);
         if (plan.note) return;
         for (const l of plan.lines) appendLine(log, l);
+        if (!plan.steps) return;
         const done = plan.steps[plan.steps.length - 1].done;
         done.after = log.lines[log.lines.length - 1];
         const items = plan.steps.map(step => ({ range: step }));
@@ -783,7 +784,7 @@ export class TerminalRenderer {
         const log = this._log(true);
         if (!log) return;
         if (step.done) {
-            appendLine(log, rangeDone(step.done, log.lines.slice(log.lines.indexOf(step.done.after) + 1)));
+            for (const l of rangeDone(step.done, log.lines.slice(log.lines.indexOf(step.done.after) + 1))) appendLine(log, l);
         } else {
             const next = rangeStep(step, this.view, this.offers, log);
             for (const l of next.lines || []) appendLine(log, l);
