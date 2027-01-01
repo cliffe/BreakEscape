@@ -1,13 +1,14 @@
 { "steps": [
-  {"note":"errand done, the hand-in reveals them"},
+  {"note":"relic hand-in that reveals them: thanks, tool, then the speech, once"},
   {"talk":"grace","picks":[]},
-  {"set":{"pq_v_grace_taken":true,"pq_v_grace_ready":true}},
+  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true}},
   {"answer":{"pq_v_grace_handed":true,"pq_v_grace_revealed":true}},
-  {"talk":"grace","picks":["Here's your sealed","It's yours"]},
-  {"tags":{"quest:v_grace":1}},
+  {"talk":"grace","picks":["I found your"]},
+  {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":1}},
   {"expect":{"pq_v_grace_handed":true,"pq_v_grace_revealed":true}},
   {"visits":{"quest_speech":1,"found_out_lines":1}},
   {"talk":"grace"},
+  {"notOffered":["I found your","Anything I can find"]},
   {"visits":{"quest_speech":1}},
   {"talk":"grace","reload":"page"},
   {"visits":{"quest_speech":1}}

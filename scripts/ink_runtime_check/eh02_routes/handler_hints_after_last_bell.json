@@ -1,15 +1,14 @@
 { "steps": [
   {"note":"the handler's hints are offered before the last bell"},
-  {"set":{"pq_v_colin_taken":true}},
   {"talk":"handler"},
-  {"offered":["look for evidence","any favours","key safe","before I act","go to bed"]},
-  {"notOffered":["Go below"]},
-  {"talk":"handler","picks":["look for evidence"]},
-  {"offered":["used which door","went out last night","guest rooms","really here for","Something else"]},
-  {"note":"after the last bell only Go below and Close are left"},
+  {"offered":["I'm stuck","find things for the guests","before I act","go to bed"]},
+  {"notOffered":["Take me below"]},
+  {"talk":"handler","picks":["I'm stuck"]},
+  {"offered":["counts as a cultist","Where do I start","where they were last night","what they carry","into their rooms","Something else"]},
+  {"note":"after the last bell only Take me below and Close are left"},
   {"set":{"pq_last_bell":true}},
-  {"talk":"handler"},
-  {"offered":["Go below","Close"]},
-  {"notOffered":["look for evidence","used which door","went out last night","guest rooms","really here for","any favours","key safe","before I act","go to bed"]},
+  {"talk":"handler","knot":"hub"},
+  {"offered":["Take me below","Close"]},
+  {"notOffered":["I'm stuck","find things for the guests","before I act","go to bed"]},
   {"choiceCount":2}
 ] }

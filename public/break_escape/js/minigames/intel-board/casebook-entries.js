@@ -236,6 +236,44 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
     return { topics, rows };
 }
 
+/**
+ * Where the ledger draws hearsay: a pencil item takes the place of a not-found tile of its topic (never a lost, out of
+ * reach or gone-quiet one, whose marker would be hidden), in the order heard, so a row keeps one box per clue. The same
+ * clue from more people is one clue: it takes one box, and its other tellers go in `also`. Inked and struck hearsay
+ * show only on the person page (the clue in ink, or the proof, is already in the row). Returns tile index -> hearsay
+ * index; `also` maps a box's tile index to the other hearsay of its clue (a found tile's tellers too, inked or pencil);
+ * `over` lists, per topic, the clues with no free box (each a list of hearsay indexes), and `extra` counts them ("+n").
+ */
+/** A row's filled boxes: clues found or told, plus hearsay standing in an empty one (the "+n" extras have no box). */
+export const boxesFilled = (br) => br.tiles.filter((t) => t.entry).length + ledgerPlaces(br).size;
+
+export function ledgerPlaces(br) {
+    const out = new Map();
+    out.extra = {};
+    out.over = {};
+    out.also = new Map();
+    const also = (i, k) => { if (!out.also.has(i)) out.also.set(i, []); out.also.get(i).push(k); };
+    const byClue = new Map(); // topic|clue -> its tile index, or its list in `over`
+    br.hearsay.forEach((x, k) => {
+        if (x.state === 'struck') return;
+        // a clue that already has a found tile in the row (told by someone else) adds no box: its teller joins the tile
+        const found = br.tiles.findIndex((t) => t.state === 'found' && t.clue === x.clue);
+        if (found >= 0) { if (x.state === 'pencil' || x.state === 'inked') also(found, k); return; }
+        if (x.state !== 'pencil') return;
+        const key = x.clue ? `${x.slot}|${x.clue}` : null;
+        const at = key ? byClue.get(key) : undefined;
+        if (typeof at === 'number') { also(at, k); return; }
+        if (at) { at.push(k); return; }
+        const i = br.tiles.findIndex((t, j) => t.slot === x.slot && t.state === 'unknown' && !out.has(j));
+        if (i >= 0) { out.set(i, k); if (key) byClue.set(key, i); return; }
+        const g = [k];
+        (out.over[x.slot] = out.over[x.slot] || []).push(g);
+        if (key) byClue.set(key, g);
+        out.extra[x.slot] = (out.extra[x.slot] || 0) + 1;
+    });
+    return out;
+}
+
 // ---------------------------------------------------------------- the words
 
 const endStop = (s) => (/[.!?"')]$/.test(s) ? s : `${s}.`);
