@@ -793,6 +793,17 @@ html .minigame-container.minigame-console {
     padding-top: 4px;
 }
 
+/* An assistant's tokens while its run goes (network-view/hail-runner.js) */
+.console-titlebar > .nv-console-meter {
+    flex: none;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    padding-top: 4px;
+    color: var(--ui-accent, #ffcc44);
+    white-space: nowrap;
+}
+
 .console-window .console-title {
     margin: 0;
     font-family: 'Press Start 2P', monospace;
@@ -807,6 +818,10 @@ html .minigame-container.minigame-console {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.console-window .console-title-word {
+    white-space: nowrap;
 }
 
 .console-window .console-subtitle {

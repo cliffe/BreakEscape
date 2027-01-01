@@ -43,6 +43,14 @@ module BreakEscape
              status: :unprocessable_entity
     end
 
+    # An extra blank already held (a repeat or retry) is a quiet success that adds nothing; any
+    # other claim the rule refuses reads as an invented item.
+    def render_extra_blank_claim(claim, item)
+      return render json: { success: true, already: true } if claim == :already
+
+      render_blank_card_refused(item)
+    end
+
     def render_card_not_owner
       render json: { success: false, reason: 'not_your_game', error: 'Only the player can do that.' }, status: :forbidden
     end

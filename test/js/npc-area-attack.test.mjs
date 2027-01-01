@@ -29,7 +29,7 @@ function rig({ player = { x: 0, y: 0 }, globals = {}, reaches = () => true, npcA
     const log = [];
     const deps = {
         now: () => now,
-        delay: (ms, fn) => { const t = { at: now + ms, fn, live: true }; timers.push(t); return { cancel: () => { t.live = false; } }; },
+        delay: (ms, fn) => { const t = { at: now + ms, fn, live: true }; timers.push(t); return { cancel: () => { t.live = false; }, elapsed: () => now - (t.at - ms) }; },
         reducedMotion: () => reduced,
         playerFeet: () => rigState.player,
         reaches: (a, b) => reaches(a, b),
@@ -704,7 +704,7 @@ const stompSprite = () => {
     const sp = fakeSprite();
     Object.assign(sp, { x: 100, y: 200, originX: 0.5, originY: 0.5, displayHeight: 128, scaleY: 1, body: { offset: { x: 30, y: 90 } } });
     sp.setOrigin = (x, y) => { sp.originX = x; sp.originY = y; return sp; };
-    sp.anims = { played: [], currentAnim: null, play(cfg) { this.played.push(cfg); this.currentAnim = { key: cfg.key }; }, stop() { this.stopped = true; this.currentAnim = null; } };
+    sp.anims = { played: [], currentAnim: null, play(cfg) { this.played.push(cfg); this.currentAnim = { key: cfg.key }; }, stop() { this.stopped = true; }, setCurrentFrame(f) { this.frame = f; } };   // Phaser keeps currentAnim on stop
     return sp;
 };
 
@@ -752,11 +752,10 @@ test('stomp without the atlas frames: a code stand-in over exactly windUpMs, no 
     const sc = stompScene({ textures: [cracksTextureKey('vfx/stomp_cracks.png')] });
     const v = new AreaTellView(sc, () => {});
     const sp = stompSprite();
-    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
+    let ms = 0;
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false, () => ms);
     assert.equal(sp.isTinted, false, 'no tint for a stomp');
-    const counter = sc.made_tweens.find(t => t.counter);
-    assert.equal(counter.cfg.duration, STOMP.windUpMs);
-    counter.cfg.onUpdate({ getValue: () => 0.75 });
+    ms = 0.75 * STOMP.windUpMs; v.step();
     assert.equal(drawnY(sp), 172, 'jumped 28 px');
     sp.clearTint(); v.keepTint('dagon', sp);
     assert.equal(sp.isTinted, false, 'keepTint leaves a stomp untinted');
@@ -785,14 +784,14 @@ test('stomp under reduced motion: two steps up, no tween, no shake; cracks missi
     assert.equal(sc.images.length, 0, 'no texture, no image');
 });
 
-test('stomp with the atlas frames: plays npc-<id>-stomp-<dir> for exactly windUpMs; a cancel stops it and the behaviour replays its idle', () => {
+test('stomp with the atlas frames: holds npc-<id>-stomp-<dir> from its first frame; a cancel stops it and the behaviour replays its idle', () => {
     const behaviour = { direction: 'down-left', lastAnimationKey: 'npc-dagon-idle-down-left' };
     globalThis.window.npcBehaviorManager = { getBehavior: () => behaviour };
     const sc = stompScene({ anims: { 'npc-dagon-stomp-down-left': { frames: [1, 2, 3, 4, 5, 6] } } });
     const v = new AreaTellView(sc, () => {});
     const sp = stompSprite();
     v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
-    assert.deepEqual(sp.anims.played, [{ key: 'npc-dagon-stomp-down-left', duration: STOMP.windUpMs, repeat: 0 }]);
+    assert.deepEqual(sp.anims.played, [{ key: 'npc-dagon-stomp-down-left', repeat: 0 }]);
     assert.equal(drawnY(sp), 200, 'no stand-in rise when the frames exist');
     v.clear('dagon', sp);                         // KO, calm-down or a phase beat
     assert.equal(sp.anims.stopped, true);
@@ -804,15 +803,16 @@ test('stomp cancelled mid wind-up (KO, calm): back on his feet at once', () => {
     const sc = stompScene();
     const v = new AreaTellView(sc, () => {});
     const sp = stompSprite();
-    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
-    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    let ms = 0;
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false, () => ms);
+    ms = 0.75 * STOMP.windUpMs; v.step();
     assert.ok(drawnY(sp) < 200);
     v.clear('dagon', sp);
     assert.equal(drawnY(sp), 200);
     assert.equal(sp.body.offset.y, 90);
     assert.equal(sc.shakes.length, 0, 'no landing shake on a cancel');
-    // a late tween update after the clear does nothing
-    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    // a late frame after the clear does nothing
+    ms = 0.75 * STOMP.windUpMs; v.step();
     assert.equal(drawnY(sp), 200);
 });
 
@@ -840,8 +840,9 @@ test('stomp stand-in never moves sprite.y: a teleport mid wind-up lands at the r
     const sc = stompScene();
     const v = new AreaTellView(sc, () => {});
     const sp = stompSprite();
-    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
-    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    let ms = 0;
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false, () => ms);
+    ms = 0.75 * STOMP.windUpMs; v.step();
     assert.equal(sp.y, 200, 'position untouched while reared');
     sp.x = 500; sp.y = 640;                      // body.reset / snap home
     v.clear('dagon', sp);
@@ -1008,10 +1009,10 @@ test('a floor oval shrinks under him while he is up, is gone on landing; the dro
     const sc = drawingScene();
     const v = new AreaTellView(sc, () => {});
     const sp = stompSprite();
-    v.tell('dagon', sp, { x: 100, y: 220 }, NOART, false);
+    let ms = 0;
+    v.tell('dagon', sp, { x: 100, y: 220 }, NOART, false, () => ms);
     const oval = sc.graphics[1];
-    const jump = sc.made_tweens.filter(t => t.counter)[1].cfg;
-    const widthAt = (t) => { oval.rects.length = 0; jump.onUpdate({ getValue: () => t }); return Math.max(0, ...oval.rects.map(r => r[2])); };
+    const widthAt = (t) => { oval.rects.length = 0; ms = t * NOART.windUpMs; v.step(); return Math.max(0, ...oval.rects.map(r => r[2])); };
     assert.equal(widthAt(0.3), 0, 'none while he stands');
     const low = widthAt(0.63), top = widthAt(0.8);
     assert.ok(top > 0 && low > top, `shrinks as he rises (${low} to ${top})`);
@@ -1058,4 +1059,427 @@ test('the oval under him lies over the cracks and the inner disc, and under the 
     const fill = sc.made[1];
     assert.ok(cracks.depth < fill.depth && fill.depth < oval.depth && oval.depth < sp.depth, `${cracks.depth} ${fill.depth} ${oval.depth}`);
     delete globalThis.window.roomLayerDepthsFor;
+});
+
+// ---- The rest after a stomp (areaAttack.restMs) --------------------------------------------
+
+const { stompCrouchAt, STOMP_REST_MS } = stompMod;
+const REST_SPEC = { ...SPEC, tell: 'stomp' };
+// A landed stomp: the player in the ring, the wind-up run out
+function landed(spec = REST_SPEC, opts = {}) {
+    const r = rig({ player: { x: 10, y: 0 }, ...opts });
+    const rested = [];
+    r.deps.openForRest = (id, ms) => rested.push([id, ms]);
+    r.deps.view.endRest = (id) => r.log.push(['end-rest', id]);
+    r.deps.view.impact = (id, s, c, sp) => r.log.push(['impact', id, sp.restMs]);
+    const s = sprite();
+    r.sys.tryStart('d', s, spec);
+    r.advance(1500);
+    return { ...r, s, rested, ends: () => r.log.filter(e => e[0] === 'end-rest').length };
+}
+
+test('restMs: 1500 by default for a stomp, 0 for other tells, kept within 0 to 3000', () => {
+    assert.equal(STOMP_REST_MS, 1500);
+    assert.equal(normaliseAreaAttack(REST_SPEC).restMs, 1500);
+    assert.equal(normaliseAreaAttack(SPEC).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...SPEC, tell: 'roar' }).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: 0 }).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...SPEC, restMs: 500 }).restMs, 500);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: 9000 }).restMs, 3000);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: -5 }).restMs, 0);
+});
+
+test('rest: held for exactly restMs after the landing, open for that long, and no new wave inside it', () => {
+    const r = landed();
+    assert.deepEqual(r.rested, [['d', 1500]]);
+    assert.equal(r.sys.holding('d', r.s), true);
+    r.sys.state.get('d').lastLandedAt = null;               // even with no cooldown in the way
+    assert.equal(r.sys.tryStart('d', r.s, REST_SPEC), false);
+    r.advance(1499);
+    assert.equal(r.sys.holding('d', r.s), true);
+    r.advance(1);
+    assert.equal(r.sys.holding('d', r.s), false);
+    assert.equal(r.ends(), 1);
+    r.advance(10000);
+    assert.equal(r.ends(), 1, 'no left-over timer');
+});
+
+test('rest: reduced motion is the same length; other tells have none; two rings rest after the second only', () => {
+    const q = landed(REST_SPEC, { reduced: true });
+    q.advance(1499);
+    assert.equal(q.sys.isResting('d'), true);
+    q.advance(1);
+    assert.equal(q.sys.isResting('d'), false);
+    const ring = landed(SPEC);
+    assert.equal(ring.sys.holding('d', ring.s), false);
+    assert.deepEqual(ring.rested, []);
+    const two = landed({ ...REST_SPEC, rings: 2 });
+    assert.equal(two.sys.isResting('d'), false, 'the second ring winds up at once');
+    assert.deepEqual(two.log.filter(e => e[0] === 'impact'), [['impact', 'd', 0]]);
+    two.advance(1500);
+    assert.equal(two.sys.isResting('d'), true);
+});
+
+test('rest: cancel (KO, phase change, hide, wake hold), a pause or conversation, and a gone sprite each end it once', () => {
+    const ways = {
+        cancel: (r) => r.sys.cancel('d', r.s),
+        phase: (r) => r.sys.cancel('d', r.s, { restartCooldown: true }),
+        paused: (r) => { r.deps.interrupted = () => true; assert.equal(r.sys.holding('d', r.s), false); },
+        unloaded: (r) => { r.s.active = false; assert.equal(r.sys.holding('d', r.s), false); }
+    };
+    for (const [name, end] of Object.entries(ways)) {
+        const r = landed();
+        end(r);
+        assert.equal(r.sys.isResting('d'), false, name);
+        r.advance(5000);
+        assert.equal(r.ends(), 1, name);
+    }
+    for (const [event, data] of [['npc_ko', {}], ['npc_hostile_state_changed', { isHostile: false }], ['npc_hidden', {}]]) {
+        const r = landed();
+        const on = {};
+        r.sys.watch({ on: (n, f) => { on[n] = f; } });
+        on[event]({ npcId: 'd', ...data });
+        assert.equal(r.sys.isResting('d'), false, event);
+    }
+    const beat = landed(REST_SPEC);
+    beat.sys.cancel('d');
+    beat.deps.inBeat = () => true;
+    beat.sys.windUp('d', beat.s, normaliseAreaAttack(REST_SPEC), { x: 0, y: 0 }, 1);
+    beat.advance(1500);
+    assert.equal(beat.sys.isResting('d'), false, 'a phase beat holds him instead');
+});
+
+test('rest: the player leaving does not strand him; the timer ends it with nobody asking', () => {
+    const r = landed();
+    r.rigState.player = { x: 5000, y: 0 };
+    r.advance(1500);
+    assert.equal(r.sys.isResting('d'), false);
+    assert.equal(r.ends(), 1);
+});
+
+test('crouch curve: down, held, and up over 200 ms, finished before the rest ends', () => {
+    assert.equal(stompCrouchAt(0, 1000), 0);
+    assert.equal(stompCrouchAt(70, 1000), 1);
+    assert.equal(stompCrouchAt(760, 1000), 1);
+    assert.ok(Math.abs(stompCrouchAt(860, 1000) - 0.5) < 1e-9);
+    assert.equal(stompCrouchAt(960, 1000), 0);
+    for (const rest of [1, 30, 100, 250, 3000]) {
+        for (let ms = 0; ms <= rest; ms++) assert.ok(stompCrouchAt(ms, rest) >= 0 && stompCrouchAt(ms, rest) <= 1, `${rest}@${ms}`);
+        assert.equal(stompCrouchAt(rest, rest), 0);
+    }
+});
+
+// A sprite applyStompSquash can work on, 160 px square
+function squashSprite() {
+    const sp = fakeSprite();
+    Object.assign(sp, { x: 100, y: 200, width: 160, height: 160, scaleX: 1, scaleY: 1, originX: 0.5, originY: 0.5, displayHeight: 160,
+        body: { offset: { x: 60, y: 120 }, sourceWidth: 40, sourceHeight: 30 } });
+    sp.setScale = (x, y) => { sp.scaleX = x; sp.scaleY = y; };
+    sp.setOrigin = (x, y) => { sp.originX = x; sp.originY = y; };
+    sp.anims = { currentAnim: null, play() {}, stop() {} };
+    return sp;
+}
+const drawn = (sp) => ({ top: sp.y - sp.originY * sp.height * sp.scaleY, width: sp.width * sp.scaleX });
+
+test('rest squash: crouch held, a smooth rise with no size or position jump, everything restored', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = squashSprite();
+    const before = JSON.stringify([drawn(sp), sp.originY, sp.body]);
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    const t = sc.made_tweens.filter(x => x.counter).find(x => x.cfg.duration === 1500);
+    assert.ok(t, 'a squash tween as long as the rest');
+    let last = null;
+    for (let ms = 0; ms <= 1500; ms += 16) {
+        t.cfg.onUpdate({ getValue: () => ms / 1500 });
+        const now = drawn(sp);
+        if (ms >= 500 && ms <= 1260) assert.ok(now.top - drawn(squashSprite()).top > 10, 'still crouched');
+        if (ms > 100) {
+            assert.ok(Math.abs(now.top - last.top) <= 3, `top ${ms}`);
+            assert.ok(Math.abs(now.width - last.width) <= 3, `width ${ms}`);
+        }
+        last = now;
+    }
+    assert.deepEqual(last, drawn(squashSprite()), 'standing before the rest ends: nothing to snap back');
+    v.endRest('d');
+    assert.equal(JSON.stringify([drawn(sp), sp.originY, sp.body]), before);
+});
+
+test('rest view: cut short mid-crouch it stands him up; reduced motion never squashes', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = squashSprite();
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    const t = sc.made_tweens.filter(x => x.counter).find(x => x.cfg.duration === 1500);
+    t.cfg.onUpdate({ getValue: () => 0.5 });
+    v.endRest('d');
+    assert.equal(sp.scaleY, 1);
+    assert.equal(t.removed, true);
+    const calm = squashSprite();
+    const sc2 = stompScene();
+    new AreaTellView(sc2, () => {}).impact('d', calm, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), true, 'miss');
+    assert.equal(calm.scaleY, 1);
+    assert.equal(sc2.made_tweens.length, 0);
+});
+
+test('rest view with stomp frames: the last frame is held until the rest ends, then the idle replays', () => {
+    const behaviour = { direction: 'down', lastAnimationKey: 'x' };
+    globalThis.window.npcBehaviorManager = { getBehavior: () => behaviour };
+    const sc = stompScene({ anims: { 'npc-d-stomp-down': { frames: [1, 2, 3] } } });
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    let frame = null;
+    sp.anims.play = function (cfg) { this.currentAnim = { key: cfg.key }; };
+    sp.anims.stop = () => {};
+    sp.anims.setCurrentFrame = (f) => { frame = f; };
+    v.tell('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false);
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    assert.equal(frame, 3, 'the last frame');
+    assert.equal(behaviour.lastAnimationKey, 'x', 'still held');
+    v.endRest('d');
+    assert.equal(behaviour.lastAnimationKey, null);
+    delete globalThis.window.npcBehaviorManager;
+});
+
+test('rest in combat: no swing or counter, no guard, open at least as long as the rest, and it ends with a reset', async () => {
+    const maths = { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } };
+    const anything = () => new Proxy(function () {}, { get: () => anything() });
+    globalThis.Phaser ??= new Proxy({ Math: maths }, { get: (t, k) => (k in t ? t[k] : anything()) });
+    const { NPCCombat } = await import(join(js, 'systems/npc-combat.js'));
+    const saved = { hostile: window.npcHostileSystem, area: window.npcAreaAttacks, behaviour: window.npcBehaviorManager };
+    const scene = { time: { now: 1000 } };
+    const combat = new NPCCombat(scene);
+    let resting = true;
+    window.npcAreaAttacks = { isResting: () => resting, isWindingUp: () => false };
+    window.npcHostileSystem = { getState: () => ({ isHostile: true, isKO: false, attackRange: 40, bystander: false }) };
+    window.npcBehaviorManager = { getBehavior: () => ({ config: { hostile: { fightStyle: 'brawler', openAfterSwingMs: 0 } } }) };
+    combat.reactiveGuardUntil.set('d', 99999);
+    combat.counterDueAt.set('d', 1000);
+    combat.openForRest('d', 3000);
+    assert.equal(combat.canAttack('d'), false);
+    assert.equal(combat.canAttack('d', { counter: true }), false);
+    assert.equal(combat.isGuarding('d'), false);
+    assert.equal(combat.counterDueAt.has('d'), false);
+    scene.time.now = 3999;
+    assert.equal(combat.isOpenNow('d'), true);
+    scene.time.now = 4000;
+    assert.equal(combat.isOpenNow('d'), false);
+    scene.time.now = 2000;
+    combat.resetGlancing('d');
+    assert.equal(combat.isOpenNow('d'), false);
+    Object.assign(window, { npcHostileSystem: saved.hostile, npcAreaAttacks: saved.area, npcBehaviorManager: saved.behaviour });
+});
+
+test('rest wiring: a leashed boss is not pulled back, the body may still be pushed, a flinch keeps the held frame', () => {
+    const behavior = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    const early = behavior.indexOf("if (isHostile && window.npcAreaAttacks?.isResting?.(this.npcId)) return 'chase';");
+    assert.ok(early > behavior.indexOf('followKeepsChase({ tether'), 'after the follow tether: followers as before');
+    assert.ok(early < behavior.indexOf('this._stepLeashCalm(isHostile, playerPos)) {'), 'before any calm-down or pull back');
+    assert.match(behavior, /!\(this\.sprite\.knockbackTimer && window\.npcAreaAttacks\.isResting/);
+    const player = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
+    assert.match(player, /sprite\.anims\?\.isPlaying \|\| window\.npcAreaAttacks\?\.isWindingUp\?\.\(npcId\) \|\| window\.npcAreaAttacks\?\.isResting/);
+    assert.match(readFileSync(join(js, 'systems/npc-area-attack.js'), 'utf8'), /openForRest\?\.\(npcId, ms\)/);
+});
+
+// ---- The landing frame on the damage's clock, and the rest's tint ----------------------------
+
+const { stompFrameAt, restTintAt, REST_TINT } = stompMod;
+const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+const FRAMES = [0, 1, 2, 3, 4, 5, 6, 7];
+
+/**
+ * The real system and view on a fake scene stepped a game frame at a time: the timers advance only
+ * while the scene runs, then the scene's update listeners run, as Phaser orders them.
+ */
+function game({ anims = true, reduced = false } = {}) {
+    const sc = stompScene({ anims: anims ? { 'npc-d-stomp-down': { frames: FRAMES, frameRate: 8 } } : {} });
+    const listeners = [], clocks = [];
+    let now = 0;
+    sc.events = { on: (n, f) => { if (n === 'update') listeners.push(f); }, once: () => {}, off: () => {} };
+    sc.time.delayedCall = (ms, fn) => {
+        const c = { ms, fn, elapsed: 0, live: true, getElapsed: () => c.elapsed, remove: () => { c.live = false; } };
+        clocks.push(c); return c;
+    };
+    const sp = stompSprite();
+    sp.anims = {
+        currentAnim: null, frame: null,
+        play(cfg) { this.currentAnim = { key: cfg.key, frames: FRAMES }; this.frame = 0; },
+        stop() {}, setCurrentFrame(f) { this.frame = f; }
+    };
+    window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down' }) };
+    const view = new AreaTellView(sc, () => {});
+    const log = [];
+    const real = defaultAreaDeps(sc);
+    const sys = new NPCAreaAttacks({
+        now: () => now, delay: real.delay, view, reducedMotion: () => reduced,
+        playerFeet: () => ({ x: 100, y: 200 }), reaches: () => true, strikeAllowed: () => true,
+        npcAble: () => true, meleeBusy: () => false, holdNpc: () => {}, releaseNpc: () => {},
+        hitPlayer: () => log.push(now), emit: () => {}, sound: () => {}
+    });
+    const tick = (delta = 16) => {
+        now += delta;
+        for (const c of [...clocks]) {
+            if (!c.live) continue;
+            c.elapsed += delta;
+            if (c.elapsed >= c.ms) { c.live = false; c.fn(); }
+        }
+        listeners.forEach(f => f());
+    };
+    return { sys, view, sp, log, tick, get now() { return now; } };
+}
+
+/** Run a whole wind-up; returns the game time each frame (or the stand-in's touchdown) first showed. */
+function windUpRun(windUpMs, { delta = 16, pauseAt = null, anims = true } = {}) {
+    const g = game({ anims });
+    const spec = { ...REST_SPEC, windUpMs };
+    g.sys.windUp('d', g.sp, { ...normaliseAreaAttack(spec), windUpMs }, { x: 100, y: 200 }, 1);
+    const first = new Map();
+    let up = false, down = null, paused = false;
+    while (g.log.length === 0 && g.now < windUpMs * 2) {
+        // A paused scene gets no ticks: neither the timers nor the update listeners run
+        if (pauseAt !== null && !paused && g.now >= pauseAt) paused = true;
+        g.tick(delta);
+        if (anims && !first.has(g.sp.anims.frame)) first.set(g.sp.anims.frame, g.now);
+        const lifted = drawnY(g.sp) < 200;
+        if (up && !lifted && down === null) down = g.now;
+        up ||= lifted;
+    }
+    return { ...g, first, down, hit: g.log[0] };
+}
+
+test('landing frame: begins with the damage at 800, 1000, 2000 and 3000 ms, also after a pause', () => {
+    for (const windUp of [800, 1000, 2000, 3000]) {
+        for (const opts of [{}, { delta: 50 }, { pauseAt: windUp / 2 }]) {
+            const r = windUpRun(windUp, opts);
+            const label = `${windUp} ${JSON.stringify(opts)}`;
+            assert.ok(Math.abs(r.first.get(7) - r.hit) <= (opts.delta || 16), label);
+            assert.equal(r.first.get(7), r.hit, `${label}: the same game frame`);
+            const each = Math.min(125, windUp / 8);
+            const step = opts.delta || 16;
+            for (let i = 1; i < 8; i++) assert.ok(Math.abs(r.first.get(i) - (windUp - (7 - i) * each)) <= step, `${label}: frame ${i} at ${r.first.get(i)}`);
+            assert.ok(r.first.get(0) <= step, `${label}: first frame at ${r.first.get(0)}`);
+        }
+    }
+    assert.equal(stompFrameAt(0, 2000, 8, 125), 0);
+    assert.equal(stompFrameAt(1124, 2000, 8, 125), 0);
+    assert.equal(stompFrameAt(1999, 2000, 8, 125), 6);
+    assert.equal(stompFrameAt(2000, 2000, 8, 125), 7);
+});
+
+test('stand-in: touches down on the game frame the damage lands, also after a pause', () => {
+    for (const windUp of [800, 1000, 2000, 3000]) {
+        for (const opts of [{}, { delta: 50 }, { pauseAt: windUp / 2 }]) {
+            const r = windUpRun(windUp, { ...opts, anims: false });
+            assert.equal(r.down, r.hit, `${windUp} ${JSON.stringify(opts)}`);
+        }
+    }
+});
+
+// A landed stomp in the game harness, resting
+function resting(opts = {}) {
+    const g = game(opts);
+    g.sys.windUp('d', g.sp, normaliseAreaAttack(REST_SPEC), { x: 100, y: 200 }, 1);
+    while (!g.sys.isResting('d')) g.tick();
+    return g;
+}
+const run = (g, ms) => { for (let t = 0; t < ms; t += 10) g.tick(10); };
+
+test('rest tint: two swells over 1500 ms, the landing frame held, then he stands, and no tint is left', () => {
+    const g = resting();
+    assert.equal(g.sp.anims.frame, 7);
+    run(g, 380);
+    assert.equal(g.sp.tintTopLeft, REST_TINT, 'first swell');
+    run(g, 370);
+    assert.equal(g.sp.isTinted, false, 'between them');
+    run(g, 370);
+    assert.equal(g.sp.tintTopLeft, REST_TINT, 'second swell');
+    assert.equal(g.sp.anims.frame, 7);
+    run(g, 200);
+    assert.equal(g.sp.anims.frame, 1, 'rising');
+    run(g, 100);
+    assert.equal(g.sp.anims.frame, 0, 'standing');
+    assert.equal(g.sys.isResting('d'), true);
+    run(g, 100);
+    assert.equal(g.sys.isResting('d'), false);
+    assert.equal(g.sp.isTinted, false);
+    let peaks = 0;
+    for (let ms = 1; ms < 1500; ms++) if (restTintAt(ms, 1500) > restTintAt(ms - 1, 1500) && restTintAt(ms, 1500) >= restTintAt(ms + 1, 1500)) peaks++;
+    assert.equal(peaks, 2);
+});
+
+test('rest tint: gone after a knock-out, a calm turn or a hide; a phase tint comes back', () => {
+    for (const [event, data] of [['npc_ko', {}], ['npc_hostile_state_changed', { isHostile: false }], ['npc_hidden', {}]]) {
+        const g = resting();
+        run(g, 370);
+        assert.equal(g.sp.isTinted, true);
+        const on = {};
+        g.sys.watch({ on: (n, f) => { on[n] = f; } }, () => g.sp);
+        on[event]({ npcId: 'd', ...data });
+        assert.equal(g.sp.isTinted, false, event);
+        run(g, 500);
+        assert.equal(g.sp.isTinted, false, `${event}: stays off`);
+    }
+    const g = game();
+    g.sp.setTint(0x8844cc);
+    g.sys.windUp('d', g.sp, normaliseAreaAttack(REST_SPEC), { x: 100, y: 200 }, 1);
+    run(g, 1900);
+    g.sys.cancel('d', g.sp);
+    assert.equal(g.sp.tintTopLeft, 0x8844cc);
+});
+
+test('rest tint: a punch flash runs untouched; the tint comes back, or ends cleanly', () => {
+    const saved = window.spriteEffects;
+    for (const endsInRest of [true, false]) {
+        const flashes = [];
+        const fx = new SpriteEffectsSystem({ tweens: { add: (cfg) => { flashes.push(cfg); return { stop() {} }; } } });
+        window.spriteEffects = fx;
+        const g = resting();
+        run(g, 370);
+        fx.flashDamage(g.sp);
+        run(g, 50);
+        assert.equal(g.sp.tintTopLeft, 0xff0000, 'the flash shows');
+        if (endsInRest) {
+            flashes[0].onComplete();
+            run(g, 700);
+            assert.equal(g.sp.tintTopLeft !== 0xff0000 && g.sp.isTinted, true, 'the rest tint is back');
+            run(g, 600);
+        } else {
+            g.sys.cancel('d', g.sp);
+            flashes[0].onComplete();
+        }
+        assert.equal(g.sp.isTinted, false, `ends in rest: ${endsInRest}`);
+    }
+    window.spriteEffects = saved;
+});
+
+test('rest tint under reduced motion: steady, then gone', () => {
+    const g = resting({ reduced: true });
+    for (let i = 0; i < 140; i++) { assert.equal(g.sp.tintTopLeft, REST_TINT); g.tick(10); }
+    run(g, 200);
+    assert.equal(g.sp.isTinted, false);
+});
+
+test('a second ring shows the first landing before it crouches again', () => {
+    const g = game();
+    g.sys.windUp('d', g.sp, normaliseAreaAttack({ ...REST_SPEC, rings: 2 }), { x: 100, y: 200 }, 1);
+    while (g.log.length === 0) g.tick();
+    assert.equal(g.sp.anims.frame, 7);
+    run(g, 100);
+    assert.equal(g.sp.anims.frame, 7);
+    run(g, 100);
+    assert.equal(g.sp.anims.frame, 0);
+    // One ring with no rest: nothing carries over into a later wave
+    const one = game();
+    const spec = normaliseAreaAttack({ ...REST_SPEC, restMs: 0 });
+    for (let wave = 0; wave < 2; wave++) {
+        one.sys.windUp('d', one.sp, spec, { x: 100, y: 200 }, 1);
+        assert.equal(one.sp.anims.frame, 0, `wave ${wave} starts on the first frame`);
+        while (one.log.length === wave) one.tick();
+    }
+});
+
+test('flinch and playAnimation leave held stomp frames alone through the wind-up', () => {
+    for (const f of ['systems/npc-behavior.js', 'systems/npc-combat.js', 'systems/player-combat.js']) {
+        assert.match(readFileSync(join(js, f), 'utf8'), /npcAreaAttacks\?\.isWindingUp\?\.\(/, f);
+    }
 });
