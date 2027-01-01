@@ -417,7 +417,8 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             markLooked(id);
             const note = await fileHearsayFacts(w, res.facts);
             if (note) {
-                state.notes += Object.keys(res.facts).length;
+                // Those the line names: a filing that threw part-way names fewer
+                state.notes += Object.values(res.facts).filter((e) => note.includes(e.text)).length;
                 if (!hearsayTaught(st)) teach = true;
                 if (teach && !skipping && !stopped) {
                     show(`${note} ${HEARSAY_TEACH}`);
@@ -430,7 +431,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         if (stopped) return finish('stopped', `Stopped. Read ${messagesWord(state.read)} ${where}.${leftTail()}`);
         const notes = state.notes === 1 ? '1 note for the casebook.' : state.notes ? `${state.notes} notes for the casebook.` : 'Nothing for the case.';
         const them = state.passed === 1 ? 'it' : 'them';
-        const passed = state.passed ? ` Mythos could not read ${messagesWord(state.passed)}: nothing spent on ${them}.` : '';
+        const passed = state.passed ? ` ${st.name} could not read ${messagesWord(state.passed)}: nothing spent on ${them}.` : '';
         return finish('done', `Read ${messagesWord(state.read)} ${where}. ${notes}${passed}${leftTail()}`);
     } catch (e) {
         console.warn('Mythos: the mail run stopped', e);

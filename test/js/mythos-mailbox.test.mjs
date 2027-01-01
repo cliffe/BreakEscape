@@ -516,3 +516,25 @@ test('the box sits under the top controls it would cover, measures again on resi
     window.dispatchEvent(new window.Event('orientationchange'));
     assert.equal(gone.style.top, '1px');
 });
+
+test('filing that throws after the first of two notes shows and counts the one held', async () => {
+    setup();
+    const second = { ...NOTE, text: 'A second note that was not filed' };
+    answer = (body) => ({ read: true, message: body.message, charged: true, facts: { mythos_c_motive: NOTE, mythos_c_means: second } });
+    window.applyActions = async (actions) => {
+        window.gameState.globalVariables[`se_intel_${actions[0].fact}`] = true;
+        throw new Error('part-way');
+    };
+    const st = await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(st.notes, 1);
+    assert.match(stripLine(), /^Read 1 message on PC-1\. 1 note for the casebook\./);
+    assert.equal(st.line.includes(second.text), false);
+});
+
+test('the could-not-read line uses the assistant\'s own name', async () => {
+    setup();
+    window.gameScenario.networkView.assistant.name = 'Helper';
+    answer = () => ({ read: false, facts: {} });
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.match(stripLine(), /Helper could not read 1 message: nothing spent on it\./);
+});

@@ -439,7 +439,7 @@ async function fileHearsay(win, person, postId, launcher) {
 /**
  * Files a hearsay answer's `facts` the way a feed clue is filed: the notes' text joined, or '' when there is
  * nothing to file (no entries, one without text, or no applyActions). A grant that throws part-way may still have
- * filed them: then they are shown like any other. Shared by the feed run and the mailbox run.
+ * filed some: the ones held are shown like any other. Shared by the feed run and the mailbox run.
  */
 export async function fileHearsayFacts(win, facts) {
     if (!isObj(facts) || typeof win?.applyActions !== 'function') return '';
@@ -449,7 +449,7 @@ export async function fileHearsayFacts(win, facts) {
         await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
     } catch (e) {
         console.warn('Mythos: filing a note failed', e);
-        if (!entries.every(([fact]) => isHeld(globalsNow(), fact))) return '';
+        return entries.filter(([fact]) => isHeld(globalsNow(), fact)).map(([, e]) => e.text).join(' ');
     }
     return entries.map(([, e]) => e.text).join(' ');
 }
