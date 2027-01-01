@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Mail reading\n\nRead the Address book first. Then open Mail on your laptop and send. Close Mail, then watch and listen.\n\nDana: at their own PC. Ignores an odd email.\nEli: across the room, no PC. Slow to reply if they are not seen reading. Talk to them.\nFay: no phone, no PC. No buzz.\nHana: has a PC but reads on their phone.\nGus: not linked. No buzz.\n\nWORKS: Kestrel Facilities, their address, 'Here is the parking permit form'.\nFAILS: the same sender, 'the office move'.\nNEVER OPENED: Brightwater Couriers, their address, subject 'Quick one', 'the office move'.\n\nThe side room is to the east. Everyone here is invented.",
+  "scenario_brief": "TEST: Mail reading\n\nRead the Address book first. Then open Mail on your laptop and send. Close Mail, then watch and listen.\n\nDana: at their own PC. Ignores an odd email.\nEli: across the room, no PC. Slow to reply if they are not seen reading. Talk to them.\nFay: no phone, no PC. No buzz.\nHana: has a PC but reads on their phone.\nGus: not linked. No buzz.\nIvor: ordinary contact with their own PC. Suggested replies. Buzz, read, then the answer.\nLena: ordinary contact, phone only. Reads, never answers.\nKit: ordinary contact, not here. Answers in 20 seconds. No buzz.\n\nWORKS: Kestrel Facilities, their address, 'Here is the parking permit form'.\nFAILS: the same sender, 'the office move'.\nNEVER OPENED: Brightwater Couriers, their address, subject 'Quick one', 'the office move'.\n\nThe side room is to the east. Everyone here is invented.",
   "endGoal": "Test only: send emails and watch who reads them.",
   "startRoom": "office",
   "startPosition": {
@@ -131,6 +131,33 @@
         "forms": {
           "first": "Hana",
           "full": "Hana Sato"
+        }
+      },
+      {
+        "id": "ivor",
+        "kind": "cast",
+        "address": "ivor@kestrel-print.example",
+        "forms": {
+          "first": "Ivor",
+          "full": "Ivor Rhys"
+        }
+      },
+      {
+        "id": "lena",
+        "kind": "cast",
+        "address": "lena@kestrel-print.example",
+        "forms": {
+          "first": "Lena",
+          "full": "Lena Okafor"
+        }
+      },
+      {
+        "id": "kit",
+        "kind": "cast",
+        "address": "kit@kestrel-print.example",
+        "forms": {
+          "first": "Kit",
+          "full": "Kit Marlow"
         }
       },
       {
@@ -636,6 +663,47 @@
           ],
           "role": "Print shop staff",
           "targetId": "hana_mail"
+        },
+        {
+          "id": "ivor",
+          "person": "ivor",
+          "name": "Ivor Rhys",
+          "addresses": [
+            "ivor@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "npc": "ivor_mail",
+          "replyDelaySeconds": 20,
+          "inRoom": "ivor",
+          "emailRecord": {
+            "storyPath": "scenarios/test_mail_read/ink/ivor_mail.json",
+            "displayName": "Ivor Rhys"
+          }
+        },
+        {
+          "id": "lena",
+          "person": "lena",
+          "name": "Lena Okafor",
+          "addresses": [
+            "lena@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "inRoom": "lena",
+          "readOn": "phone"
+        },
+        {
+          "id": "kit",
+          "person": "kit",
+          "name": "Kit Marlow",
+          "addresses": [
+            "kit@kestrel-print.example"
+          ],
+          "role": "Works from home",
+          "npc": "kit_mail",
+          "emailRecord": {
+            "storyPath": "scenarios/test_mail_read/ink/kit_mail.json",
+            "displayName": "Kit Marlow"
+          }
         }
       ]
     }
@@ -786,6 +854,47 @@
               "initial": 40
             }
           }
+        },
+        {
+          "id": "ivor",
+          "displayName": "Ivor Rhys",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "spriteSheet": "male_office_worker",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/ivor.json",
+          "currentKnot": "start",
+          "needsHome": "ivor_pc",
+          "needs": {
+            "work": {
+              "decayPerMin": 6,
+              "urgentAt": 50,
+              "initial": 40
+            }
+          }
+        },
+        {
+          "id": "lena",
+          "displayName": "Lena Okafor",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/lena.json",
+          "currentKnot": "start",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 0.5,
+              "urgentAt": 30,
+              "initial": 95
+            }
+          }
         }
       ],
       "objects": [
@@ -810,6 +919,17 @@
           "locked": false,
           "workstation": true,
           "observations": "Hana's desk PC."
+        },
+        {
+          "type": "pc",
+          "id": "ivor_pc",
+          "owner": "ivor",
+          "private": true,
+          "name": "Ivor's PC",
+          "takeable": false,
+          "locked": false,
+          "workstation": true,
+          "observations": "Ivor's desk PC."
         },
         {
           "type": "coffee_station1",
