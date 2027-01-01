@@ -9367,14 +9367,14 @@ CREDITS
 <%# Favour task rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> on the
     yes, and the task's titleWhenGlobal picks the row from it. Before that the plain title shows. %>
 <% fav_rows = {
-     "key_bells" => "Find the Saltings bell: Great Hall display case",
-     "key_towns" => "Find the map of Old Ravensey: collection store, foyer",
-     "int_diving" => "Find the helmet faceplate: collection store, foyer",
-     "int_charts" => "Find the 1801 chart: Gwen's desk, foyer",
-     "int_songs" => "Find the concertina: robing chest, vestry",
-     "int_finds" => "Find the clay jar handle: robing chest, vestry",
-     "int_bottles" => "Find the ship in the bottle: unclaimed box, cloakroom",
-     "int_lighthouses" => "Find the lighthouse album: Siobhan's desk, office"
+     "key_bells" => "Find the Saltings bell: Great Hall",
+     "key_towns" => "Find the map of Old Ravensey: foyer",
+     "int_diving" => "Find the helmet faceplate: foyer",
+     "int_charts" => "Find the 1801 chart: foyer",
+     "int_songs" => "Find the concertina: vestry",
+     "int_finds" => "Find the clay jar handle: vestry",
+     "int_bottles" => "Find the ship in the bottle: cloakroom",
+     "int_lighthouses" => "Find the lighthouse album: office"
    }
    fav_titles = ->(guest) { fav_rows.to_h { |clue, row| ["lodge_fav_#{guest}_w_#{clue}", row] }.to_json } %>
   "globalVariables": {

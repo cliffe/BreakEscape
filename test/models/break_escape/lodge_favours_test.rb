@@ -333,6 +333,10 @@ module BreakEscape
         titles = tasks.find { |t| t['taskId'] == "lodge_fav_#{s}_task" }['titleWhenGlobal'].to_h
         assert titles.size == 8, "#{s}: a title for each piece"
         assert titles.values.all? { |v| v.start_with?('Find the ') && v.include?(':') }, "#{s}: piece and place"
+        rooms = ['Great Hall', 'foyer', 'vestry', 'cloakroom', 'office']
+        vague = titles.values.count { |v| !rooms.include?(v.split(': ').last) }
+        assert vague.zero?, "#{s}: #{vague} titles name more than the room"
+        assert titles.values.uniq.size == 8, "#{s}: each piece reads differently"
         assert titles.keys.all? { |k| data['globalVariables'][k] == false }, "#{s}: globals declared false"
         assert titles.keys.all? { |k| shared.include?("set_global:#{k}:true") }, "#{s}: the shared ink sets each"
       end
