@@ -323,6 +323,22 @@ module BreakEscape
       assert scored.empty?, 'no favour aim is scored'
     end
 
+    test 'a finished fight closes that guest\'s asked and unpaid favour, worded alike for all five' do
+      game = new_game
+      shapes = GUESTS.map do |s|
+        id = "ded_l_#{s}"
+        row = Array(guest_npc(game, s)['eventMappings']).last
+        assert row['eventPattern'] == 'npc_hostile_state_changed', "#{s}: the last mapping waits for the fight to end"
+        terms = row['condition'].split('&&').map(&:strip)
+        assert terms == ["data.npcId === \"#{id}\"", 'data.isHostile === false', "globalVars.pq_#{id}_wants",
+                         "!globalVars.pq_#{id}_handed"], "#{s}: own calm, asked for, not handed in"
+        assert row['setGlobal'] == { "lodge_fav_#{s}_off" => true }, "#{s}: closes its own favour"
+        assert row['onceOnly'] == false && row['cooldown'] == 0, "#{s}: every fight counts"
+        row.except('condition', 'setGlobal')
+      end
+      assert shapes.uniq.length == 1, 'the five mappings differ only by guest'
+    end
+
     # Mythos: the assistant keeps its count in mythos_tokens, 3200 at the start, 6000 for The Hacker, and the
     # licence file on the library desk adds 1400 once.
     test 'Mythos tokens: the global, The Hacker\'s start and the licence file' do
