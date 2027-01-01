@@ -24,8 +24,8 @@
  * note at a time; it is page-only (never in the log's lines) and goes with its line, on reset and on destroy.
  * A picked or opened line carries aria-expanded (and aria-describedby while open). A double click selects
  * text, so the note its first click opened is closed again; a mouse click scrolls to its note only once a second
- * click can no longer come, so the word stays under the pointer. A touch tap goes to the row the finger came
- * down on, and leaves the focus (and the phone keyboard) where it was, so that row does not move under it.
+ * click can no longer come, so the word stays under the pointer. A touch tap goes to the row under the finger's
+ * own point (touchstart), and leaves the focus (and the phone keyboard) where it was, so that row does not move under it.
  */
 import { explain as explainLine, explainWeight } from './cli-gen/explain.js';
 import { hintWanted, hintDone } from './explain-hint.js';
@@ -301,12 +301,29 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     }
 
     /**
+     * Chrome moves a touch's pointerdown and click to a nearby row (touch adjustment); touchstart's point is the
+     * finger's own. What is under it is noted on the press for the click: a control, the note, the hint, a row, or
+     * nothing (the box). A tap with more than one finger is ignored.
+     */
+    function onTouchStart(e) {
+        if (!press) return;
+        if (e.touches.length > 1) { press.many = true; return; }
+        const { clientX: x, clientY: y } = e.touches[0];
+        const hit = doc.elementFromPoint?.(x, y);
+        const own = hit && box.contains(hit) ? hit : null;
+        const held = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && y >= r.top && y < r.bottom; };
+        press.spot = own?.closest?.(CONTROL) || own?.closest?.(`.${NOTE_CLASS}, .${HINT_CLASS}`)
+            || drawn.find(d => held(d.el))?.el || box;
+    }
+
+    /**
      * A touch tap on a line would take the focus off the prompt: the keyboard goes, the console lays out again
      * and the tap lands on another row, or none. Stopping the mousedown keeps the focus; mouse selection is not touched.
      */
     function onMouseDown(e) {
         if (!press?.touch || !doc.activeElement?.matches?.('input, textarea')) return;
-        if (press.target?.closest?.(`.network-term-line-out, .${NOTE_CLASS}, .${HINT_CLASS}`)) e.preventDefault();
+        const lines = `.network-term-line-out, .${NOTE_CLASS}, .${HINT_CLASS}`;
+        if ((press.spot || press.target)?.closest?.(lines)) e.preventDefault();
     }
 
     function onClick(e) {
@@ -319,8 +336,10 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             return;
         }
         tapped = null;
-        // A touch tap's click may be moved to a neighbouring row by the browser: the finger came down on press.target
-        const target = p?.touch && p.target?.isConnected ? p.target : e.target;
+        if (p?.many) return;
+        // A touch tap goes by the finger's own point; with no touchstart (a pen), by where the press landed
+        const spot = p?.spot ?? p?.target;
+        const target = p?.touch && spot?.isConnected ? spot : e.target;
         if (e.target?.closest?.(CONTROL) || target?.closest?.(CONTROL)) return;
         // A drag or a swipe is not a tap (a touch swipe makes no click, and a touch click's point may be moved)
         if (p && ((!p.touch && (Math.abs(e.clientX - p.x) > TAP_SLACK || Math.abs(e.clientY - p.y) > TAP_SLACK))
@@ -388,6 +407,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
         if (!box.hasAttribute('aria-label')) box.setAttribute('aria-description', KEYS_NOTE);
         box.addEventListener('pointerdown', onPointerDown);
+        box.addEventListener('touchstart', onTouchStart, { passive: true });
         box.addEventListener('mousedown', onMouseDown);
         box.addEventListener('click', onClick);
         box.addEventListener('keydown', onKey);
@@ -409,6 +429,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             box.removeEventListener('scroll', noteScroll);
             if (notes) {
                 box.removeEventListener('pointerdown', onPointerDown);
+                box.removeEventListener('touchstart', onTouchStart);
                 box.removeEventListener('mousedown', onMouseDown);
                 box.removeEventListener('click', onClick);
                 box.removeEventListener('keydown', onKey);

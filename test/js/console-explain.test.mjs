@@ -1176,3 +1176,42 @@ test('drawer: the hint is the last thing in the log, beside the prompt', inGame(
     assert.equal(s.box.children.length, 6);
     s.view.destroy();
 }));
+
+/** A finger at `y`: pointerdown, touchstart, mousedown and click, all but touchstart moved to `moved`. */
+function finger(s, moved, y, fingers = 1) {
+    press(s, moved, 'touch');
+    const e = new window.Event('touchstart', { bubbles: true });
+    Object.defineProperty(e, 'touches', { value: Array.from({ length: fingers }, () => ({ clientX: 40, clientY: y })) });
+    s.box.dispatchEvent(e);
+    press(s, moved, 'touch', 'mousedown');
+    s.mouse(moved, 'click', { clientY: 999 });
+}
+
+test('drawer: a touch opens the row under the finger, wherever the browser moved the click', () => {
+    const s = setup([UP(), OPEN(), MAC()]);
+    const g = laid(s.box, 200);
+    try {
+        const [up, port, mac] = s.rows();
+        for (const dy of [3, 6, 14, 17]) {
+            // The finger is on the port row (20 to 40); the events say the row above, then the row below
+            for (const other of [up, mac]) {
+                finger(s, other, 20 + dy);
+                assert.equal(s.view.openNote(), sentence(OPEN()), `${dy}px`);
+                assert.equal(port.nextElementSibling, s.notes()[0]);
+                s.view.closeNote();
+            }
+        }
+        finger(s, up, 30, 2);
+        assert.equal(s.view.openNote(), null, 'two fingers');
+        finger(s, up, 150);
+        assert.equal(s.view.openNote(), null, 'no row under the finger');
+        // A control under the finger keeps the tap
+        const button = document.createElement('button');
+        port.appendChild(button);
+        document.elementFromPoint = () => button;
+        finger(s, up, 30);
+        assert.equal(s.view.openNote(), null, 'the control has it');
+        delete document.elementFromPoint;
+    } finally { g.restore(); }
+    s.view.destroy();
+});
