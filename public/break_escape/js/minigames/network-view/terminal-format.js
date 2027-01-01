@@ -85,7 +85,7 @@ const KIND_GROUPS = Object.freeze({
 });
 
 // nmap's page is longer than the screen: this much of it, then how to read the rest
-const NMAP_HELP_SHOWN = 18;
+const NMAP_HELP_SHOWN = 21;
 const NMAP_HELP_MORE = '(more: nmap -h | less)';
 
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */

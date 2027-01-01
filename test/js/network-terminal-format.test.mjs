@@ -821,7 +821,8 @@ test('H1: nmap -h is cut to a screenful with how to read the rest, and | less sh
     for (const mode of [shell, { prompt: 'msf' }]) {
         for (const line of ['nmap -h', 'nmap --help', 'help nmap']) {
             const cut = shown(line, mode);
-            assert.equal(cut.length, 19, line);
+            assert.equal(cut.length, 22, line);
+            assert.ok(cut.some(l => l.includes('--script <name>')), line);
             assert.equal(cut.at(-1), '(more: nmap -h | less)', line);
         }
         for (const line of ['nmap -h | less', 'nmap --help|less']) {
