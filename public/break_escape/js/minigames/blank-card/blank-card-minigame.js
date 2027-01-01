@@ -46,9 +46,14 @@ function el(tag, cls, text) {
 
 /**
  * How many blanks are held. The tray draws one for them all, so the count comes from the save the
- * page loaded with, and from the server's answer once a card has been made.
+ * page loaded with, and from the server's answer once a card has been made. A mission with extra
+ * blanks (each its own id, own tray slot) gets the count by id (blankCounts) instead.
  */
+const countsById = (w) => (w.blankCardCounts && typeof w.blankCardCounts === 'object' ? w.blankCardCounts : null);
+
 export function blanksHeld(blankId, w = win()) {
+    const byId = countsById(w);
+    if (byId) return Number.isInteger(byId[blankId]) ? byId[blankId] : 0;
     if (Number.isInteger(w.blankCardsHeld)) return w.blankCardsHeld;
     const saved = w.gameScenario?.playerInventory || w.gameScenario?.startItemsInInventory;
     return list(saved).filter((i) => i.id === blankId).length;
@@ -89,6 +94,7 @@ export function pageMakerOnLaptop(w = win()) {
 export function applyMadeCard(body, w = win()) {
     const added = list(body?.added);
     if (Number.isInteger(body?.blanksLeft)) w.blankCardsHeld = body.blanksLeft;
+    if (body?.blankCounts && typeof body.blankCounts === 'object') w.blankCardCounts = body.blankCounts;
     for (const item of added) {
         w.showServerItem?.(item);
         for (const room of Object.values(w.rooms || {})) {
@@ -101,9 +107,16 @@ export function applyMadeCard(body, w = win()) {
             }
         }
     }
-    // The server holds each blank; the tray shows one for them all, so it goes with the last.
-    if (body?.blanksLeft !== 0) { w.refreshInventoryTray?.(); return; }
-    for (const id of Array.isArray(body.removed) ? body.removed : []) {
+    // The server holds each blank; the tray shows one for them all, so it goes with the last
+    // (of its id, when the answer counts by id).
+    const byId = countsById(w);
+    const gone = (id) => body?.blanksLeft === 0 || (byId && !(byId[id] > 0));
+    const removed = (Array.isArray(body?.removed) ? body.removed : []).filter(gone);
+    if (removed.length === 0) {
+        if (body?.blanksLeft !== 0) w.refreshInventoryTray?.();
+        return;
+    }
+    for (const id of removed) {
         const held = (w.inventory?.items || []).find((i) => i?.scenarioData?.id === id);
         if (held) w.removeFromInventory?.(held);
     }
@@ -168,6 +181,12 @@ export class BlankCardMinigame extends SocialOverlayScene {
     async load() {
         try {
             this.listing = await this.api.get(ENDPOINT);
+            const counts = this.listing?.blankCounts;
+            if (counts && typeof counts === 'object') {
+                const w = win();
+                w.blankCardCounts = counts;
+                w.refreshInventoryTray?.();
+            }
         } catch (e) {
             this._say(e?.body?.error || TEXT.failed);
             return;

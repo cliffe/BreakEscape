@@ -659,6 +659,86 @@ test('a reveal chat the player closes (X / Esc) is seen and she walks out; the l
     assert.deepEqual(r.walked, ['ded_own_npc', 'ded_end_npc'], 'once');
 });
 
+/** A reveal with the chat that ran the #quest line still open: that line is number 3 in the chat. */
+async function taggedReveal(npc, quest, shownAtArrival = 3) {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const r = revealSetup(npc, quest);
+    const chat = { npcId: npc, _questTagLine: 3, _lineSeq: shownAtArrival, _conversationOverAt: 0 };
+    window.MinigameFramework = { currentMinigame: chat };
+    await applyActions([{ type: 'quest_reveal', npc, quest }, { type: 'lose_ally', npc, leave: true }]);
+    const end = (detail = { closedByPlayer: true }) => {
+        window.MinigameFramework.currentMinigame = null;
+        r.handlers.minigame_ended?.({ npcId: npc, success: false, conversationEnded: false, displaced: false, ...detail });
+    };
+    return { ...r, chat, end, seen: () => r.g[`pq_${quest}_seen`] === true };
+}
+
+test('a close on the #quest line is not seen: the hold stays and the speech opens again; the replay closed at once is seen', async () => {
+    const clock = fakeTimers();
+    try {
+        const r = await taggedReveal('ded_cut_npc', 'ded_cut_q');
+        r.end();
+        assert.equal(r.seen(), false, 'the speech was never shown');
+        assert.deepEqual(r.walked, []);
+        clock.fire();
+        assert.deepEqual(r.emitted, ['quest_reveal:ded_cut_npc', 'quest_reveal'], 'the speech opens again');
+        // the replay starts on the speech: closing it on its first line counts, whatever the chat carries
+        window.MinigameFramework.currentMinigame = { npcId: 'ded_cut_npc', _questTagLine: 1, _lineSeq: 1, _conversationOverAt: 0 };
+        r.end();
+        assert.equal(r.seen(), true);
+        assert.deepEqual(r.walked, ['ded_cut_npc']);
+        assert.equal(r.emitted.filter((n) => n === 'quest_reveal').length, 1, 'no second reopen');
+    } finally { clock.restore(); }
+});
+
+test('a server answer that arrives after a later line counts that line as shown', async () => {
+    const r = await taggedReveal('ded_late_npc', 'ded_late_q', 4);
+    r.end();
+    assert.equal(r.seen(), true);
+    assert.deepEqual(r.walked, ['ded_late_npc']);
+});
+
+test('a close after one later line is seen', async () => {
+    const r = await taggedReveal('ded_next_npc', 'ded_next_q');
+    r.chat._lineSeq = 4;
+    r.end();
+    assert.equal(r.seen(), true);
+    assert.deepEqual(r.walked, ['ded_next_npc']);
+});
+
+test('the last line reached is seen, by the chat ending or by a close on the end message', async () => {
+    const a = await taggedReveal('ded_last_npc', 'ded_last_q');
+    a.end({ success: true, conversationEnded: true });
+    assert.equal(a.seen(), true);
+    const b = await taggedReveal('ded_over_npc', 'ded_over_q');
+    b.chat._conversationOverAt = 1000;
+    b.end();
+    assert.equal(b.seen(), true);
+});
+
+test('a tagged chat that is displaced stays pending, even after a later line', async () => {
+    const clock = fakeTimers();
+    try {
+        const r = await taggedReveal('ded_disp_npc', 'ded_disp_q');
+        r.chat._lineSeq = 5;
+        r.end({ closedByPlayer: false, displaced: true });
+        assert.equal(r.seen(), false);
+        assert.deepEqual(r.walked, []);
+    } finally { clock.restore(); }
+});
+
+test('a chat closed before the server answers: the speech opens, and closing that one is seen', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const r = revealSetup('ded_first_npc', 'ded_first_q');
+    await applyActions([{ type: 'quest_reveal', npc: 'ded_first_npc', quest: 'ded_first_q' }]);
+    assert.deepEqual(r.emitted, ['quest_reveal:ded_first_npc', 'quest_reveal']);
+    window.MinigameFramework.currentMinigame = { npcId: 'ded_first_npc', _lineSeq: 1 };
+    window.MinigameFramework.currentMinigame = null;
+    r.handlers.minigame_ended({ npcId: 'ded_first_npc', closedByPlayer: true });
+    assert.equal(r.g.pq_ded_first_q_seen, true);
+    assert.deepEqual(r.walked, ['ded_first_npc']);
+});
+
 test('the 4 s fallback walks her out without setting seen, so a reload replays the reveal', async () => {
     const { applyActions } = await import(url('apply-actions.mjs'));
     const t = fakeTimers();
