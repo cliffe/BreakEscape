@@ -851,7 +851,7 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
         // Plain-English, no "reply-to" jargon for non-technical staff (E8 weak-line #3): the point
         // is that a forged From sends the reply to the real person, not back to the sender.
         panel.appendChild(cl('p', 'mail-checklist-replyto',
-            `In real life a reply to this would land in ${/s$/i.test(claimedFrom) ? `${claimedFrom}'` : `${claimedFrom}'s`} own inbox, not yours; here it comes to ${account.address || account.id}.`));
+            `In real life a reply to this would land in ${claimedFrom}'s own inbox, not yours; here it comes to ${account.address || account.id}.`));
     }
 
     // After a landing there is nothing to resend, so offer "Done" rather than
