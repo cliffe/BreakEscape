@@ -4,7 +4,7 @@
  {"note":"favours v4: the hand-in shows once his favour has an answer (here a no)"},
  {"set":{"pq_ded_l_wrona_wants":"int_lighthouses","pq_ded_l_wrona_ready":true,"lodge_fav_wrona_no":true}},
  {"answer":{"quest":{"pq_ded_l_wrona_handed":true,"pq_ded_l_wrona_revealed":true}}},
- {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for","Just take this"]},
  {"said":["with the sun on them","old harbour lamp","I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.","So. You brought it.","turning Father Dagon back","Stay ashore","what you brought him"],"notSaid":["tide table","circle"]},
  {"expect":{"pq_ded_l_wrona_seen":true}},
  {"talk":"wrona","knot":"hub","picks":[]},
