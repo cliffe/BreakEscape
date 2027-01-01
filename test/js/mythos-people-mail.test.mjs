@@ -93,7 +93,7 @@ window.startMailClientMinigame = () => {
  * Ruth works in Finance at Ledger. The player can send as `guest` (may write any From) or `freemail`
  * (sends as itself, Sam's old mailbox in one test). Names held: Sam, a decoy and the help desk.
  */
-function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, freemailPerson = null, names = ['sam', 'decoy', 'helpdesk'], ruthName = 'Ruth' } = {}) {
+function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, freemailPerson = null, names = ['sam', 'decoy', 'helpdesk'], ruthName = 'Ruth', events = 0 } = {}) {
     const person = (id, full) => ({ id, address: `${id}@ledger.example`, forms: { full } });
     const nameFact = (id, label) => ({ text: `${label} works here.`, subject: id, provides: [{ type: 'name', about: 'sender', value: `${id}_full`, label }] });
     const labels = { sam: 'Sam Okoro', decoy: 'Dee Coy', helpdesk: 'IT Help Desk' };
@@ -104,7 +104,9 @@ function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, fre
             email_rule: { text: 'Addresses are name@ledger.example.', subject: null, provides: [{ type: 'address', rule: 'first' }] },
             ruth_name: { text: 'Ruth goes by Ruth.', subject: 'ruth', provides: [{ type: 'name', about: 'recipient', value: 'ruth_first', label: ruthName }] },
             ruth_10k: { text: 'Ruth runs the charity 10k.', subject: 'ruth', provides: [{ type: 'event', value: 'charity_10k', label: 'the 10k' }] },
-            party: { text: 'There was an office party.', subject: null, provides: [{ type: 'event', value: 'office_party', label: 'the office party' }] }
+            party: { text: 'There was an office party.', subject: null, provides: [{ type: 'event', value: 'office_party', label: 'the office party' }] },
+            // Decoy events, for a reason that takes many tries to find
+            ...Object.fromEntries(Array.from({ length: events }, (_, i) => [`ev${i + 1}`, { text: `Event ${i + 1} happened.`, subject: null, provides: [{ type: 'event', value: `ev${i + 1}`, label: `event ${i + 1}` }] }]))
         },
         templates: {
             from_own: { part: 'from', text: '{account_name}', slots: [] },
@@ -226,8 +228,10 @@ test('per-try lines: the judge reason with the person\'s authored line', async (
 test('nobody convincing: every sender tried, said once, nothing sent', async () => {
     setup({ s: { trusts: [] } });
     const out = await cast();
-    assert.equal(out.ended, 'unopened');
-    assert.equal(out.drafts, 10, 'eleven senders: the cap comes first');
+    assert.equal(out.ended, 'cap', 'eleven senders: the cap comes first');
+    assert.equal(out.drafts, 10);
+    assert.equal(out.line, 'Ten tries used. The sender still isn\'t right. Cast again to carry on.');
+    assert.equal(sentCount(), 0);
     close();
     setup({ s: { trusts: [], names: ['sam'] } });
     const out2 = await cast();
@@ -251,8 +255,9 @@ test('nothing convincing once opened: the unconvincing line', async () => {
 });
 
 // The help desk is trusted and only the office party convinces: ten tries reach the help desk, the 11th lands
+// Sam is found on try 2; the reason that fits (event 9) is the eleventh reason tried
 test('cap, then cast again carries on without paying twice', async () => {
-    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    setup({ s: { trusts: ['sam'], distinct: ['ev9'], events: 12 } });
     judged.length = 0;
     const first = await cast();
     assert.equal(first.ended, 'cap');
@@ -281,8 +286,9 @@ test('out of tokens partway: stops before the try it cannot pay for; own draft b
     close();
 });
 
+// No reason fits within the two casts' tries, so the second cast ends on the cap
 test('reload partway: tries already paid for are skipped and never charged again', async () => {
-    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    setup({ s: { trusts: ['sam'], distinct: ['ev20'], events: 20 } });
     scheduler.setDraft('guest', { ...PLAYER_DRAFT });
     judged.length = 0;
     PEOPLE_PACE.tryMs = 30;
@@ -294,8 +300,10 @@ test('reload partway: tries already paid for are skipped and never charged again
     assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT, 'the stored draft is still the player\'s');
     const paid = 6400 - g()[TOKENS];
     PEOPLE_PACE.tryMs = 0;
+    assert.ok(paid >= 300, 'three or more tries paid before the reload');
     const second = await cast();
     assert.equal(second.ended, 'cap');
+    assert.equal(second.drafts, PEOPLE_COSTS.maxDrafts, 'ten new tries, none of them a paid one');
     assert.equal(g()[TOKENS], 6400 - paid - second.spent);
     assert.equal(new Set(judged).size, judged.length, 'no draft judged twice');
     assert.equal(paid / 100 + second.drafts, judged.length);
