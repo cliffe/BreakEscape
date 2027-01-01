@@ -1,0 +1,13 @@
+{
+  "key": "31ba222bc943b95b99a3928231e1a082",
+  "npc": "v_colin",
+  "text": "That seabed pot; aye, cheers.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:04:10Z"
+}

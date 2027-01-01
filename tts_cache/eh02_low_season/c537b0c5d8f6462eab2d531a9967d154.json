@@ -1,0 +1,13 @@
+{
+  "key": "c537b0c5d8f6462eab2d531a9967d154",
+  "npc": "v_zadok",
+  "text": "After that the nets came up full, with gold in them. Strange gold. Nobody in this town ever made it.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:34Z"
+}

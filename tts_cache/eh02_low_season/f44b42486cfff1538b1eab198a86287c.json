@@ -1,0 +1,13 @@
+{
+  "key": "f44b42486cfff1538b1eab198a86287c",
+  "npc": "v_housekeeper",
+  "text": "Fifteen's the tour lady. A label on everything.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:08:45Z"
+}

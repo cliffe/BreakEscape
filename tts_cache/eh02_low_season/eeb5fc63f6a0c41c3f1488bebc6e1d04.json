@@ -1,0 +1,13 @@
+{
+  "key": "eeb5fc63f6a0c41c3f1488bebc6e1d04",
+  "npc": "v_colin",
+  "text": "Somebody help, they're out cold!",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:11:20Z"
+}
