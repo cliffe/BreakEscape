@@ -197,7 +197,7 @@ What people tell you may not be true. What you find yourself is.
 + [How do I tell who's in on it? #kind:ask]
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
-One: a pendant of pale gold.
+One: a small idol of pale gold.
 Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
@@ -460,7 +460,7 @@ Win people over and they'll take your questions.
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. It has three lines.
-One: a pendant of pale gold.
+One: a small idol of pale gold.
 Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
@@ -540,7 +540,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read it right, they're in on it. On one card alone, only the pendant does that.
+    - 1: If you've read it right, they're in on it. Only the idol does that on its own.
     - 2: Check for a lifeboat medal on their row. It cancels line two, but not line three.
     - else: If you've read it right, they're in on it.
     }
@@ -553,7 +553,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: That's normal. Only the pendant counts alone. Lines two and three need more cards on the row.
+    - 1: That's normal. Only the idol counts alone. Lines two and three need more cards on the row.
     - 2: Keep filling their row. A lifeboat medal there cancels line two, but not line three.
     - else: Then keep filling their row.
     }

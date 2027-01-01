@@ -5172,8 +5172,16 @@ module BreakEscape
       policy.is_a?(Hash) ? policy : {}
     end
 
+    # The mission-wide setting: no lock counts tries against the player unless it sets its own.
+    def unlimited_tries?
+      scenario_data['unlimitedTries'] == true
+    end
+
     # The policy's maxAttempts as a positive whole number, or nil for no limit.
+    # The PC's own maxAttempts of 0 also means no limit.
     def login_max_attempts(pc)
+      return nil if pc['maxAttempts'] == 0
+
       max = effective_policy(pc)['maxAttempts']
       max.is_a?(Numeric) && max.positive? ? max.to_i : nil
     end

@@ -1718,6 +1718,8 @@ export class PersonChatMinigame extends MinigameScene {
                         alive: () => !this._cleanedUp && !!this.gameState?.isActive,
                         render: (items) => { this.ui.showChoices(items); const b = box(); if (b) b.dataset.askMenu = '1'; },
                         menuShown: () => box()?.dataset?.askMenu === '1',
+                        box: () => box(),
+                        peekClass: 'person-chat-casebook-button',
                         restoreHub: () => this.ui.showChoices(this.lastResult?.choices || []),
                         showQuestion: (q) => this.ui.showDialogue(q, 'player', true),
                         hold: (on) => this._holdChoicesWhileAsking(on),

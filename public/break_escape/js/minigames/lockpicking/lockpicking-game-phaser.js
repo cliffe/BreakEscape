@@ -299,7 +299,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                     .filter(t => t.width < 300);
                 // Labels are separate Text objects sitting under each key.
                 const labels = container.list
-                    .filter(child => child?.type === 'Text' && typeof child.text === 'string')
+                    .filter(child => child?.type === 'Text' && typeof child.text === 'string' && !child.isUsedMark)
                     .map(t => t.text)
                     .filter(t => t && !/select|choose/i.test(t));
                 if (targets.length) {

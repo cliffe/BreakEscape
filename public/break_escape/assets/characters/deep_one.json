@@ -5135,7 +5135,8 @@
       "w": 80,
       "h": 80
     },
-    "feetY": 76
+    "feetY": 76,
+    "koDrop": 10
   },
   "animations": {
     "breathing-idle_east": [

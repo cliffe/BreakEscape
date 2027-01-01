@@ -584,6 +584,13 @@ export function preload() {
     this.load.image('lodge_gb_coat1', 'objects/lodge_gb_coat1.png');
     this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
     this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
     this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
     this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
     this.load.image('lodge_hook_board1', 'objects/lodge_hook_board1.png');
@@ -1245,6 +1252,25 @@ export function preload() {
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
     this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
+    this.load.image('eh_keylogger', 'objects/eh_keylogger.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_oat_biscuits', 'objects/eh_lodge_oat_biscuits.png');
+    this.load.image('eh_lodge_oilskins', 'objects/eh_lodge_oilskins.png');
+    this.load.image('eh_lodge_phone_chat', 'objects/eh_lodge_phone_chat.png');
+    this.load.image('eh_lodge_sandwich', 'objects/eh_lodge_sandwich.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_thermos', 'objects/eh_lodge_thermos.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
+    this.load.image('eh_lodge_zip_pocket', 'objects/eh_lodge_zip_pocket.png');
+    this.load.image('eh_photo_print', 'objects/eh_photo_print.png');
+    this.load.image('eh_ship_cloth_bundle', 'objects/eh_ship_cloth_bundle.png');
+    this.load.image('eh_ship_fish_finder', 'objects/eh_ship_fish_finder.png');
+    this.load.image('eh_ship_sample_bottle', 'objects/eh_ship_sample_bottle.png');
+    this.load.image('eh_ship_sea_boots', 'objects/eh_ship_sea_boots.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');
@@ -3630,6 +3656,7 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    window.updateWallTopBand?.();
     // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
     window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 

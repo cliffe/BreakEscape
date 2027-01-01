@@ -154,6 +154,10 @@
       "enum": ["ask", "show"],
       "description": "How the network view (Panels) offers held techniques under a finding. ask: each unfixed finding has a Try a technique button that lists the held cards, none marked until the player presses Need a hint?. show: the cards that fit a confirmed finding are offered under it. Left out: neither."
     },
+    "unlimitedTries": {
+      "type": "boolean",
+      "description": "No lock counts wrong tries against the player: PIN, password, combination, cryptex, pairing PIN and sign-in code screens stay open and show no attempts or lockout words. A lock's or policy's own maxAttempts above 0 still applies."
+    },
     "disableAttacks": {
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
@@ -394,8 +398,8 @@
     },
     "sideWallDoorway": {
       "type": "string",
-      "enum": ["through"],
-      "description": "Sloped (sd2) side doors: 'through' runs the wall top unbroken over the doorway and over anyone in it, with black between the slants while the door is open. Absent: the doorway is cut out of the wall top."
+      "enum": ["through", "cut"],
+      "description": "Sloped (sd2) side doors. Absent: the wall top runs unbroken over the doorway (shut or open) and over anyone in it, with black between the slants while the door is open; nothing fades. 'through': the same, plus a see-through crossing fade and the shared column's object rules (no authored object or dropped item on it). 'cut': the old look, the doorway cut out of the wall top."
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },
@@ -527,7 +531,7 @@
         "properties": {
           "autoLockMin": { "type": ["number", "null"], "minimum": 0, "description": "Game minutes after the owner leaves before an open screen locks; 0 locks in the leave roll; null: no auto lock." },
           "mfa": { "type": "string", "enum": ["none", "push", "push_number_match", "code"], "description": "Multi-factor sign-in (MFA plan S8a): the second step an enrolled account passes after its first factor at a PC under this policy. none (the default) asks nothing; push asks the owner's phone to approve; push_number_match also shows a number to match; code asks for the six digits on the owner's code_device. Sent to the browser (which PCs ask, and of which kind); who passes is decided on the server." },
-          "maxAttempts": { "type": ["integer", "null"], "minimum": 1, "description": "Server-counted failed sign-ins per PC and username before a lockout; null: no limit." },
+          "maxAttempts": { "type": ["integer", "null"], "minimum": 0, "description": "Server-counted failed sign-ins per PC and username before a lockout; null or 0: no limit. A positive number here still applies when the mission sets unlimitedTries." },
           "usb": { "type": "string", "enum": ["allowed", "storage_blocked", "blocked"], "description": "Slice 9.2 (ACCESS_MODEL_SLICE_9_2_PLAN.md 7): allowed (default) accepts every USB device; storage_blocked refuses items with usbClass storage; blocked refuses storage and hid. Governs only a workstation or an object that names a policy." },
           "social": { "type": "string", "enum": ["allowed", "blocked"] },
           "remote": { "type": "string", "enum": ["allowed", "blocked"], "description": "Networks (ACCESS_MODEL_SLICE_9_3_PLAN.md 3.4): whether a sign-in PC under this policy takes a remote sign-in through a foothold. Absent means allowed; a blocked PC is still listed in the network view, marked remote sign-in off." },
@@ -7308,7 +7312,7 @@
         },
         "access": { "$ref": "#/definitions/accessList" },
         "acceptsUIDOnly": { "type": "boolean", "description": "Access model 4.1: an rfid lock with access also opens to a UID-only (DESFire) copy. Default false." },
-        "maxAttempts": { "type": "integer", "minimum": 1, "description": "Password locks: wrong guesses allowed before the pad locks out (client-side). Not secret: it survives the bootstrap filter." },
+        "maxAttempts": { "type": "integer", "minimum": 0, "description": "Wrong tries allowed before the lock says it is locked (client-side); 0: no limit. Above 0 it wins over the mission's unlimitedTries. Not secret: it survives the bootstrap filter." },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the door pad stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it). Not secret: it survives the bootstrap filter." },
         "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "passwordHint": { "type": "string", "description": "Password locks: the hint line the door pad shows when showHint is true. doors.js reads it from the door or the connected room. Not secret: it survives the bootstrap filter, so it must not contain the answer." },
@@ -7804,7 +7808,8 @@
                         "hitMessage": {"type": "string", "description": "Optional short toast shown once, the first time this NPC's wave hurts the player (e.g. \"Get out of the ring!\"). The landing flash is red on a hit."},
                         "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."},
                         "tell": {"type": "string", "enum": ["ring", "stomp"], "description": "How the NPC itself telegraphs the wave. \"ring\" (default): a violet tint. \"stomp\": it rears and stamps down in time with the ring, using its atlas animation stomp_<direction> stretched to windUpMs if it has one, else a short rise and drop made in code with a small shake on landing (no shake under reduced motion). The ring, damage and timings are the same either way."},
-                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."}
+                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."},
+                        "restMs": {"type": "number", "minimum": 0, "maximum": 3000, "description": "After the last ring lands the NPC stands still this long, starting no attack, open to hits. Default 1500 for tell \"stomp\" (it holds the crouched landing), 0 for other tells. A pale tint shows it."}
                       },
                       "additionalProperties": false
                     }
@@ -8945,7 +8950,7 @@
         "dustHint": { "type": "string", "description": "PIN locks only: shown after dusting, for example to say a digit repeats." },
         "combatOpen": { "type": "boolean", "description": "This lock's panel still opens with a hostile on the player. Default false: the panel refuses to start in a fight." },
         "showKeyboard": { "type": "boolean" },
-        "maxAttempts": { "type": "integer" },
+        "maxAttempts": { "type": "integer", "minimum": 0, "description": "Wrong tries allowed before the lock says it is locked; 0: no limit. Above 0 it wins over the mission's unlimitedTries." },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the lock stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it)." },
         "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "postitNote": { "type": "string", "description": "A sticky note shown on the lock screen. On a sign-in PC a writesDown habit on the owner (slice 9.1) can supply one, served by GET /login_accounts; an authored note wins." },

@@ -324,7 +324,7 @@ export const BACK_WALL_PX = 64;
  * Depth: above every figure whose feet are in the two rooms (bottom + 8), below figures of a room stacked below.
  * Returns { top, bottom, depth }, or null when nothing is left.
  */
-export function slopedWallTopSpan(colX, pair, others = []) {
+export function slopedWallTopSpan(colX, pair, others = [], slopedYs = []) {
     const covers = (r, y) => colX >= r.x && colX < r.x + r.w && y >= r.y && y < r.y + r.h;
     const spanTop = Math.max(pair[0].y, pair[1].y);
     const spanBottom = Math.min(pair[0].y + pair[0].h, pair[1].y + pair[1].h);
@@ -333,9 +333,29 @@ export function slopedWallTopSpan(colX, pair, others = []) {
     for (const r of others) {
         if (colX >= r.x && colX < r.x + r.w && r.y > spanTop && r.y < bottom) { bottom = r.y; below = r; }
     }
+    let depth = below ? Math.min(spanBottom + 8, below.y + BACK_WALL_PX) : spanBottom + 8;
+    // A slanted doorway's rows, and the heads above it, are never trimmed by a third room: the strip covers them
+    for (const y of slopedYs) {
+        const [r0, r1] = slopedDoorwayRows(y);
+        const a = Math.max(r0, spanTop), b = Math.min(r1, spanBottom);
+        if (b <= a) continue;
+        // Up over a crossing figure's head (SD2_CUT_ROWS_ABOVE), through a back-wall band if need be (doors.js
+        // updateWallTopBand gives the band back while it fades), and never above the pair's own wall
+        top = Math.min(top, Math.max(spanTop, y - SD2_CUT_ROWS_ABOVE));
+        bottom = Math.max(bottom, b);
+        depth = Math.max(depth, b + SD2_DOORWAY_ROWS.figure);
+    }
     if (bottom <= top) return null;
-    const depth = below ? Math.min(spanBottom + 8, below.y + BACK_WALL_PX) : spanBottom + 8;
     return { top, bottom, depth };
+}
+
+/**
+ * The rows of a slanted doorway (its leaf frame: 48 above the centre, 16 below) that the wall-top strip always
+ * covers, and how far below them a crossing figure's depth can reach (feet at the frame's foot, k up to 15.5).
+ */
+export const SD2_DOORWAY_ROWS = { above: 48, below: 16, figure: 16 };
+export function slopedDoorwayRows(doorY) {
+    return [doorY - SD2_DOORWAY_ROWS.above, doorY + SD2_DOORWAY_ROWS.below];
 }
 
 /**
@@ -344,7 +364,7 @@ export function slopedWallTopSpan(colX, pair, others = []) {
  * on the column (the gap, where a crossing figure shows), and, for a flat door on the column, all 32 columns from
  * SD2_CUT_ROWS_ABOVE above its centre to its bottom edge, so a flat door and the figures crossing it look as before.
  */
-export function wallTopStripClearRects(top, h, keepCols, slopedYs = [], flatYs = [], block = SD2_SQUARE_BLOCK) {
+export function wallTopStripClearRects(top, h, keepCols, slopedYs = [], flatYs = [], block = SD2_SQUARE_BLOCK, keepDoorYs = []) {
     const inPairs = (pairs, x) => Array.isArray(pairs) && pairs.some(c => x >= c[0] && x <= c[1]);
     const out = [];
     for (let x = 0; x < 32; x++) if (!inPairs(keepCols, x)) out.push([x, 0, 1, h]);
@@ -354,7 +374,20 @@ export function wallTopStripClearRects(top, h, keepCols, slopedYs = [], flatYs =
     };
     // The leaf frame's top is the doorway centre - 48 (origin 0.75 of 64 rows)
     for (const y of slopedYs) clip(block.x0, y - 48 + block.y0, block.x1 - block.x0 + 1, y - 48 + block.y1 + 1);
-    for (const y of flatYs) clip(0, y - SD2_CUT_ROWS_ABOVE, 32, y + 16);
+    // A flat door's rows, less the rows of every slanted doorway on the column (keepDoorYs): the cap stays over those
+    // Over a slanted doorway above the flat one, that includes the heads of those crossing it.
+    for (const y of flatYs) {
+        const bands = keepDoorYs.map(s => [s - (s < y ? SD2_CUT_ROWS_ABOVE : SD2_DOORWAY_ROWS.above), s + SD2_DOORWAY_ROWS.below])
+            .sort((m, n) => m[0] - n[0]);
+        let from = y - SD2_CUT_ROWS_ABOVE;
+        const to = y + 16;
+        for (const [b0, b1] of bands) {
+            if (b1 <= from || b0 >= to) continue;
+            clip(0, from, 32, Math.min(b0, to));
+            from = Math.max(from, b1);
+        }
+        clip(0, from, 32, to);
+    }
     return out;
 }
 
@@ -372,10 +405,11 @@ export const SD2_CUT_ORIGIN_Y = SD2_CUT_ROWS_ABOVE / SD2_CUT_ROWS;
 export const SD2_SQUARE_BLOCK = { x0: 22, x1: 29, y0: 12, y1: 43 };
 
 /**
- * The open sloped doorway's black (scenario key "sideWallDoorway": "through"): the leaf frame's columns x0..x1
- * (art space, inclusive) with `edge` rows of each slant line left showing. The jambs outside x0..x1 stay.
+ * The open sloped doorway's black (every scenario but "sideWallDoorway": "cut"): the inside of the leaf frame, by
+ * its outline. Columns x0..x1 (art space, inclusive) run from the near jamb's outline (column 0) to the wall top's
+ * first column (20), and `edge` rows of each slant line's outline are left showing.
  */
-export const SD2_VOID = { x0: 3, x1: 16, edge: 4 };
+export const SD2_VOID = { x0: 1, x1: 19, edge: 2 };
 
 /** [x, y, 1, h] per column: the opaque run of the open leaf frame (flat w*h alpha) less `edge` rows at each end. */
 export function openLeafVoidRects(alpha, w, h, v = SD2_VOID) {
@@ -393,9 +427,22 @@ export function openLeafVoidRects(alpha, w, h, v = SD2_VOID) {
     return out;
 }
 
-/** Does this scenario run the wall top unbroken over its sloped side doorways, with black in the open ones? */
+/**
+ * Does this scenario opt in to "through": the shared wall's object rules (items never land on the column) and the
+ * crossing fade.
+ */
 export function sideDoorwayThrough(scenario) {
     return scenario?.sideWallDoorway === 'through';
+}
+
+/**
+ * Does this scenario keep the old cut-out look ("cut")? Every other scenario draws its sloped doorways as one thin
+ * wall: the wall top runs unbroken, solid, past a shut or open doorway and over anyone in it, from the moment either
+ * room is loaded, black between the slants while the door is open, and a door restored open stands open. "cut" clears a square gap in the wall top
+ * at each doorway, with the door frame's top and a lintel under figures, and the open doorway shows its threshold.
+ */
+export function sideDoorwayCutOut(scenario) {
+    return scenario?.sideWallDoorway === 'cut';
 }
 
 /**
@@ -425,12 +472,12 @@ export function stepCrossingFade(k, target, dt, reduced = false) {
 }
 
 /**
- * Whether a sloped doorway's wall-top strip shows. It normally shows with the wall cut (both rooms loaded and paired).
- * "through" shows it as soon as either room is loaded: the shut leaf is already on screen then, and the cap has to run
- * over it. Both rooms' copies of the shared column carry the same cap.
+ * Whether a sloped doorway's wall-top strip shows. An unbroken strip (every scenario but "cut") shows as soon as
+ * either room is loaded: the shut leaf is already on screen then, and the cap has to run over it. Both rooms' copies
+ * of the shared column carry the same cap. With "cut" it shows with the wall cut (both rooms loaded and paired).
  */
-export function wallTopStripShown(through, ownerLoaded, painterLoaded, cutShown) {
-    return through ? !!(ownerLoaded || painterLoaded) : !!cutShown;
+export function wallTopStripShown(unbroken, ownerLoaded, painterLoaded, cutShown) {
+    return unbroken ? !!(ownerLoaded || painterLoaded) : !!cutShown;
 }
 
 /**
@@ -741,7 +788,7 @@ if (typeof window !== 'undefined') {
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,
-        SD2_VOID, openLeafVoidRects, sideDoorwayThrough, wallTopStripShown, CROSSING_FADE_ALPHA, crossingOccupied, stepCrossingFade,
+        SD2_VOID, openLeafVoidRects, sideDoorwayThrough, sideDoorwayCutOut, wallTopStripShown, CROSSING_FADE_ALPHA, crossingOccupied, stepCrossingFade,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

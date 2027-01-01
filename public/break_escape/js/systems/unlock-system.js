@@ -46,6 +46,8 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             serverResponse = Object.keys(body).length
                 ? await unlockWithRouteRoomRetry(type, targetId, null, method, body)
                 : await unlockWithRouteRoomRetry(type, targetId, null, method);
+            // A key counts as used only once the server has opened the lock (key-order.js)
+            if (method === 'key') window.keyOrder?.opened(!!serverResponse?.success);
             // The answer tells the preload bookkeeping whether the server promoted the room behind a door
             if (type === 'door' && serverResponse && window.roomPreload?.enabled?.()) {
                 try { window.roomPreload.noteHandshake?.(targetId, serverResponse); } catch (e) { /* bookkeeping only */ }
@@ -79,6 +81,11 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
                 return { success: false, networkError: true };
             }
+            // A door only: a timeout, or a 4xx whose reply could not be read (ApiClient's stand-in
+            // body), says nothing about the lock, so it is not a refusal
+            if (type === 'door' && (error?.status === 408 || error?.body?.error === 'Unknown error')) {
+                return { success: false, networkError: true };
+            }
             // A plain refusal (4xx, e.g. 422 key not held / 403): the callers must not unlock locally
             if (error && error.status >= 400 && error.status < 500) return { success: false, refused: true, reason: error.body?.reason, error };
             // No HTTP answer at all (network error) or a 5xx: nothing was granted, so nothing opens locally
@@ -108,6 +115,13 @@ export function noAnswerAlert(line = "Couldn't reach the lock. Try again.") {
 // The same for a door or container that isn't locked: opening it still asks the server, but there is
 // no lock for the player to have failed to reach.
 const NOT_LOCKED_NO_ANSWER = "Couldn't open it. Try again.";
+
+// The same for a door that isn't locked, in the words a door uses when its far room fails to load
+// (doors.js failDoorOpen)
+function noAnswerOpening(type) {
+    if (type !== 'door') return noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+    window.gameAlert?.("The door won't open just now. Try again.", 'error', 'Door', 3000);
+}
 
 // The key or pick attempt was refused by the server (or never answered): say so in plain words.
 function refusedAttemptAlert(serverResponse, method, lockable) {
@@ -1331,7 +1345,7 @@ function verifyAndOpen(lockable, type) {
         } else {
             done();
             if (serverResponse?.networkError) {   // no answer or a 5xx: not a refusal, so no hint
-                noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+                noAnswerOpening(type);
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
             }
@@ -1395,7 +1409,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         if (resp && resp.success) {
             unlockTarget(lockable, type, lockable.layer, resp, { method: 'unlocked' });
         } else if (resp?.networkError) {
-            noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+            noAnswerOpening(type);
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
         }
@@ -1749,7 +1763,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 passwordHint: lockable.passwordHint || lockable.scenarioData?.passwordHint || pwDoor.passwordHint || '',
                 showHint: lockable.showHint || lockable.scenarioData?.showHint || pwDoor.showHint || false,
                 showKeyboard: lockable.showKeyboard || lockable.scenarioData?.showKeyboard || pwDoor.showKeyboard || false,
-                maxAttempts: lockable.maxAttempts || lockable.scenarioData?.maxAttempts || pwDoor.maxAttempts || 3,
+                maxAttempts: lockable.maxAttempts ?? lockable.scenarioData?.maxAttempts ?? pwDoor.maxAttempts,
                 lockoutSeconds: lockable.lockoutSeconds || lockable.scenarioData?.lockoutSeconds || pwDoor.lockoutSeconds || 0,
                 postitNote: lockable.postitNote || lockable.scenarioData?.postitNote || pwDoor.postitNote || '',
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
@@ -1865,7 +1879,8 @@ export function handleUnlock(lockable, type, opts = {}) {
             if (!hasScanner) {
                 console.log('NO BLUETOOTH SCANNER');
                 emitDoorUnlockFailed('no_scanner');
-                window.gameAlert(`You need a Bluetooth scanner to access this ${type}.`, 'error', 'Scanner Required', 4000, refusalOptions(lockable));
+                const noScannerLine = `You need a Bluetooth scanner to access this ${type}.`;
+                window.gameAlert(appendLockedHint(noScannerLine, lockable), 'error', 'Scanner Required', lockedHintDuration(lockable, 4000, noScannerLine), { whole: true, ...refusalOptions(lockable) });
                 break;
             }
             
@@ -1902,14 +1917,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                 } else {
                     console.log('BLUETOOTH SIGNAL TOO WEAK', 
                         `Signal: ${requiredDeviceData.signalStrength}dBm < Required: ${minSignalStrength}dBm`);
-                    window.gameAlert(`Bluetooth device detected but signal too weak (${requiredDeviceData.signalStrength}dBm). Move closer.`,
-                        'error', 'Weak Signal', 4000);
+                    const weakLine = `Bluetooth device detected but signal too weak (${requiredDeviceData.signalStrength}dBm). Move closer.`;
+                    window.gameAlert(appendLockedHint(weakLine, lockable), 'error', 'Weak Signal', lockedHintDuration(lockable, 4000, weakLine), { whole: true });
                 }
             } else {
                 console.log('BLUETOOTH DEVICE NOT FOUND', 
                     `Required: '${requiredDevice}', Available: ${bluetoothData.map(d => d.name || d.mac).join(", ") || "none"}`);
-                window.gameAlert(`This ${type} requires connection to '${requiredDevice}', which hasn't been detected yet.`,
-                    'error', 'Device Not Found', 5000);
+                const notFoundLine = `This ${type} requires connection to '${requiredDevice}', which hasn't been detected yet.`;
+                window.gameAlert(appendLockedHint(notFoundLine, lockable), 'error', 'Device Not Found', lockedHintDuration(lockable, 5000, notFoundLine), { whole: true });
             }
             break;
 

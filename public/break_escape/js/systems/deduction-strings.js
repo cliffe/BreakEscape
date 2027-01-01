@@ -302,7 +302,8 @@ const TABLE = {
     bookCopies: 'x<n>',
     bookInk: 'Ink: certain, you saw it',
     bookPencil: 'Pencil: hearsay, someone told you',
-    bookKeyIntro: 'Someone fits when they match one whole line of the key.',
+    // owner point 27: each line of the key is its own row (intel-board-casebook-book.css), so "one line" is one row
+    bookKeyIntro: 'Someone fits if they match all of one line.',
     // the book's count of how many fit: no "x", which the key's lines use for copies in play
     bookKeyGuilty: '<k> to find',
     bookNoCopies: 'none in play',
