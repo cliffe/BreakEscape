@@ -274,7 +274,7 @@ const HOME_ALL = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Pub
 /**
  * The kinds, in the order they are tried. `words` is matched against the row's own words (purpose, role, name,
  * host name, sprite, product names); `nameWords` against the name and label only; `not` words rule the kind out;
- * a `machineOnly` kind is never a `pc` row's; `lead` reads only the first three words of the name and of the label. `ports` against its scanned ports when no words match. `home` is the
+ * a `machineOnly` kind is never guessed for a `pc` row (a row's `machineKind` can still name it); `lead` reads only the first three words of the name and of the label. `ports` against its scanned ports when no words match. `home` is the
  * folders an account's home may hold, `procs` extra system processes `[user, command]`, `groups` extra groups
  * the account is in, `disk` an extra mount, `settings` keys of T.confKind lines for a service's config, `files` extra paths.
  */
@@ -341,8 +341,11 @@ function rowWords(row, products = false) {
     return list.map(v => cleanText(str(v, 80))).filter(Boolean).join(' ').replace(/[_]/g, ' ');
 }
 
-/** The machine's kind id: the row's own words, then `pc` rows as office PCs, then scanned product names, then scanned ports. */
+/** The machine's kind id: the row's `machineKind` when it names a kind, else guessed from the row's own words, then `pc` rows as office PCs, then scanned product names, then scanned ports. */
 export function kindFor(row) {
+    // Set by the mission: `unknown` or anything that is not a kind is ignored, and the guess stands
+    const set = row?.machineKind;
+    if (KINDS.some(k => k.id === set && k.id !== 'unknown')) return set;
     const words = rowWords(row);
     const named = rowWords({ name: row?.name, label: row?.label });
     const first = (v) => str(v, 80).replace(/_/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');

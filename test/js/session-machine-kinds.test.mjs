@@ -467,3 +467,57 @@ test('till: the made-up product is Tallowgate POS, in its files, paths and proce
         assert.ok(fs.facts.processes.some(p => p.command.startsWith('/opt/tallowgate/bin/posd ')));
     });
 });
+
+// ---------------------------------------------------------------------------------------------
+// `machineKind`: the mission says what the machine is
+// ---------------------------------------------------------------------------------------------
+
+const SETTABLE = SM.KINDS.map(k => k.id).filter(id => id !== 'unknown');
+
+test('machineKind comes first, for pc and device rows alike', () => {
+    for (const kind of ['pc', 'device']) for (const id of SETTABLE) {
+        assert.equal(SM.kindFor({ kind, name: 'Office PC', machineKind: id }), id, `${kind} ${id}`);
+    }
+});
+
+test('a machineKind that is not a kind is ignored and the guess stands', () => {
+    for (const row of [{ kind: 'pc', name: 'Front till 2' }, { kind: 'device', name: 'Front till 2' }, { kind: 'device', name: 'Box' }]) {
+        const guess = SM.kindFor(row);
+        for (const machineKind of ['toaster', 'unknown', 'Till', '', 7, { till: true }, ['till'], null]) {
+            assert.equal(SM.kindFor({ ...row, machineKind }), guess, JSON.stringify(machineKind));
+        }
+    }
+});
+
+test('a session on a pc row with machineKind till is a till, and the mission\'s account works', () => {
+    const row = { id: 'till_pc', kind: 'pc', name: 'Front till 2', host: 'till-02', machineKind: 'till', scanned: true,
+        services: [{ name: 'ssh', port: 22, product: 'Remote sign-in', version: '2.0' },
+            { name: 'pos', port: 8443, product: 'Tallowgate POS', version: '3.1' }],
+        session: { username: 'tillop', displayName: 'Till operator', via: 'technique' } };
+    assert.equal(FS.fsFor(row, null, NIGHT).kind, 'till');
+    assert.match(sh(row, 'cat /etc/group'), /^pos:x:105:.*\btillop\b/m);
+    assert.match(sh(row, 'ls /opt/tallowgate'), /VERSION/);
+    assert.match(sh(row, 'ls -l /var/spool/tallowgate'), /pos\s+pos\s.*receipts-2026-12-31\.log/);
+    assert.match(sh(row, 'id'), /^uid=\d+\(tillop\) gid=\d+\(tillop\) groups=.*105\(pos\)/);
+    assert.equal(sh(row, 'echo $HOME'), '/home/tillop');
+    assert.equal(sh(row, 'pwd'), '/home/tillop');
+    assert.match(sh(row, 'ls -a'), /\.bashrc/);
+    // The console passes the PC's desktop list; the till has the Desktop folder like any other machine
+    const desk = { ...NIGHT, desktop: { items: [{ id: 'n1', type: 'notes', name: 'Cash up' }], settled: true } };
+    assert.match(sh(row, 'ls', desk), /Desktop/);
+    assert.match(sh(row, 'ls Desktop', desk), /Cash/);
+});
+
+test('the Ruby list, both schema enums and KINDS name the same kinds', () => {
+    const root = join(here, '../..');
+    const ruby = /MACHINE_KINDS = %w\[([^\]]*)\]/.exec(readFileSync(join(root, 'lib/break_escape/network_model.rb'), 'utf8'))[1].trim().split(/\s+/);
+    const enums = [];
+    const walk = (node) => {
+        if (node === null || typeof node !== 'object') return;
+        if (node.machineKind?.enum) enums.push(node.machineKind.enum);
+        Object.values(node).forEach(walk);
+    };
+    walk(JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8')));
+    assert.equal(enums.length, 2);
+    for (const list of [ruby, ...enums]) assert.deepEqual([...list].sort(), [...SETTABLE].sort());
+});
