@@ -2922,6 +2922,18 @@
             "role": "service",
             "creds": { "username": "saltgate.maint", "password": "Slipway-Latch-62", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
           },
+          <%# Bar PC slice 2b: the door controller's own admin account. No person behind it, local to lodge_doorctl_pc. Nothing in the
+              lodge gives its password: it is reached only by the maint_jobs step up, and its profile (lodge_doorctl_admin_files) is the
+              admin session's payoff. %>
+          {
+            "id": "lodge_doorctl_admin",
+            "displayName": "Controller admin",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "controller_admin",
+            "creds": { "username": "latch.admin", "password": "qT4v-Norrow-8xKe-Brackwater", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
           {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
@@ -3609,7 +3621,7 @@
           "contents": [
             {
               "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
-              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller, for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service left on (port 9090) so we can change the nightly job from the van.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service left on (port 9090) so we can change the nightly job from the van. The job runs as the controller's admin.\nSigned for: K. Mensah. Engineer: signature illegible.",
               "observations": "A job sheet the alarm engineer saved on the bar PC."
             }
           ]
@@ -5395,7 +5407,7 @@
         },
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
-          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint" ] },
+          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint", "lodge_doorctl_admin" ] },
           "services": [
             {
               "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
@@ -5406,14 +5418,15 @@
             },
             <%# Bar PC slice 2: the engineer's maintenance service. Signed in as any user (the Saltgate login from the visit sheet, or the
                 old_firmware session), the nightly job can be changed, and it runs as admin. Without the sheet a scan still shows the service
-                and says it needs a sign-in first. %>
+                and says it needs a sign-in first. Slice 2b: the step up signs in as lodge_doorctl_admin, whose profile
+                (accountProfiles.lodge_doorctl_admin_files) shows only to that admin session. %>
             {
               "name": "maint_jobs", "label": "Maintenance jobs", "port": 9090, "product": "Latchwell Maintenance", "version": "1.4",
               "weaknesses": [
                 { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
                   "summary": "The nightly job runs as admin, and any signed-in user can change it.",
                   "needs": { "session": "user" },
-                  "grants": { "session": { "account": "ded_l_secretary", "access": "admin" } } }
+                  "grants": { "session": { "account": "lodge_doorctl_admin", "access": "admin" } } }
               ]
             }
           ],
@@ -8888,7 +8901,7 @@ CREDITS
         { "id": "broken", "label": "The nightly job has stopped working.", "reply": "Nothing on the sheet says it failed. Look at who is allowed to change it." }
       ],
       "answer": "editable",
-      "lookAgain": "Read the sheet's lines about the login and the jobs service: which login does the engineer use, and what do they change with it?",
+      "lookAgain": "Read the sheet's lines about the login and the jobs service: what kind of login does the engineer use, and what does the job they change run as?",
       "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "editable_admin_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
