@@ -171,11 +171,15 @@ function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the
             // On a phone the strip is shorter than its rows: bring the row just set into view inside the strip
             // only (its own scrollTop; scrollIntoView would move the page too)
             const now = partsList.querySelector('[aria-current]');
-            if (now && root.scrollHeight > root.clientHeight) {
+            // No row just set: the summary, read from the top
+            if (!now) root.scrollTop = 0;
+            else if (root.scrollHeight > root.clientHeight) {
+                // On an upright phone the headline stays stuck at the top, over whatever is under it
+                const head = doc.defaultView?.getComputedStyle(line).position === 'sticky' ? line.offsetHeight : 0;
                 const top = now.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
                 const bottom = top + now.getBoundingClientRect().height;
                 let to = null;
-                if (top < root.scrollTop) to = top;
+                if (top - head < root.scrollTop) to = top - head;
                 else if (bottom > root.scrollTop + root.clientHeight) to = bottom - root.clientHeight;
                 if (to !== null) {
                     if (!reducedMotion() && typeof root.scrollTo === 'function') root.scrollTo({ top: to, behavior: 'smooth' });

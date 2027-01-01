@@ -1455,6 +1455,7 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
         setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
         window.matchMedia = (q) => ({ matches: reduce && /reduce/.test(q), addEventListener() {}, removeEventListener() {} });
         const smooth = [];
+        const moves = [];
         opts.afterOpen = (scene) => {
             new window.MutationObserver(() => {
                 const root = scene.root.querySelector('[data-mythos-strip]');
@@ -1462,8 +1463,8 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
                 root.__stubbed = true;
                 Object.defineProperty(root, 'scrollHeight', { get: () => 200 });
                 Object.defineProperty(root, 'clientHeight', { get: () => 60 });
-                Object.defineProperty(root, 'scrollTop', { get: () => tops.get(root) || 0, set: (v) => tops.set(root, v) });
-                root.scrollTo = ({ top, behavior }) => { smooth.push(behavior); tops.set(root, top); };
+                Object.defineProperty(root, 'scrollTop', { get: () => tops.get(root) || 0, set: (v) => { moves.push(v); tops.set(root, v); } });
+                root.scrollTo = ({ top, behavior }) => { smooth.push(behavior); moves.push(top); tops.set(root, top); };
                 new window.MutationObserver(() => {
                     const now = root.querySelector('[aria-current]');
                     if (!now) return;
@@ -1473,7 +1474,8 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
             }).observe(scene.root, { subtree: true, childList: true });
         };
         await cast();
-        assert.ok(tops.get(strip()) > 0, 'the strip scrolled');
+        assert.ok(moves.some((v) => v > 0), 'the strip scrolled');
+        assert.equal(tops.get(strip()), 0, 'and is back at its top for the summary');
         if (reduce) assert.deepEqual(smooth, [], 'no smooth scroll under reduced motion');
         else assert.ok(smooth.length && smooth.every((b) => b === 'smooth'));
         close();
@@ -1756,3 +1758,18 @@ test('Mythos\'s draft never overwrites a kept one', async () => {
     close();
 });
 
+test('phone: the summary is read from the top of the strip; upright, the headline is stuck there', async () => {
+    setup({ s: { trusts: [], names: ['sam'] } });
+    opts.afterOpen = (scene) => {
+        const mount = scene.mountFoot.bind(scene);
+        scene.mountFoot = (node) => { node.scrollTop = 120; return mount(node); };
+    };
+    await cast();
+    assert.equal(partsTitle(), 'What passed:');
+    assert.equal(strip().scrollTop, 0);
+    close();
+    const css = readFileSync(join(here, '../../public/break_escape/css/mail-client-minigame.css'), 'utf8');
+    const sticky = css.match(/\.ob-mythos-line \{ position: sticky; top: 0;[^}]*\}/g) || [];
+    assert.equal(sticky.length, 2, 'the narrow screen and the phone layout');
+    assert.equal((css.match(/--mail-mythos-h: 232px/g) || []).length, 2);
+});
