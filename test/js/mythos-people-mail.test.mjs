@@ -877,7 +877,7 @@ test('parts list at a failed ending: what passed, what failed and what was never
     const rows = partRows();
     assert.equal(rows[0], 'From: none that fit yet');
     assert.equal(rows.length, 4);
-    assert.equal(rows[1], 'Greeting: not tried yet');
+    assert.equal(rows[1], 'Greeting: in the draft, but the email failed before this counted');
     close();
 });
 
@@ -1199,10 +1199,10 @@ test('source: a feed post the game recorded as read is named; an unread one is n
     window.gameScenario.social.people[0].forms.first = 'Chris';
     assert.equal(clueSourceOf('ruth_10k'), null, 'a feed post not read: not the origin');
     g().se_feed_read_ruth_10k = true;
-    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'read, and always \'s');
+    assert.equal(clueSourceOf('ruth_10k'), "Chris' post of 3 May", 'read, and always \'s');
     window.gameScenario.social.intelFacts.ruth_10k.source = 'ruth_note';
     window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
-    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'the recorded read wins over an item');
+    assert.equal(clueSourceOf('ruth_10k'), "Chris' post of 3 May", 'the recorded read wins over an item');
     delete window.gameScenario.rooms;
 });
 
@@ -1601,5 +1601,52 @@ test('18b: a real saved page: the same page is not paid for again, a changed one
     const good = await castWithPage();
     assert.equal(good.ended, 'sent', 'a good page goes');
     assert.equal(sentCount(), 1);
+    close();
+});
+
+const NOT_COUNTED = 'in the draft, but the email failed before this counted';
+
+test('parts list: a part in a judged draft that was never judged says so; one in no draft is "not tried yet"', async () => {
+    // Every sender fails (Colm)
+    setup({ s: { trusts: [], names: ['sam'] } });
+    await cast();
+    assert.deepEqual(partRows(), ['From: none that fit yet', `Greeting: ${NOT_COUNTED}`, `Reason: ${NOT_COUNTED}`, `Request: ${NOT_COUNTED}`]);
+    close();
+    // The link fails first (Petrov)
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
+    await cast();
+    assert.equal(partRows().filter((r) => r.endsWith(NOT_COUNTED)).length >= 3, true, partRows().join(' | '));
+    assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false);
+    close();
+    // Stopped before the first try: no draft was judged
+    setup();
+    PEOPLE_PACE.partMs = 40;
+    const p = cast();
+    await until(() => strip()?.querySelector('.ob-mythos-parts-title')?.textContent === 'In the draft:');
+    strip().querySelector('.ob-mythos-stop').click();
+    assert.equal((await p).drafts, 0);
+    assert.deepEqual(partRows(), ['From', 'Greeting', 'Reason', 'Request'].map((x) => `${x}: not tried yet`));
+    close();
+    // Out of tokens partway, and subjects failing: what was judged and what wasn't
+    for (const [tokens, s] of [[150, { trusts: ['helpdesk'], distinct: ['office_party'] }], [6400, { trusts: [], distinct: ['nothing_held'], names: ['sam'] }]]) {
+        setup({ tokens, s });
+        const out = await cast();
+        assert.ok(out.drafts >= 1);
+        assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false, partRows().join(' | '));
+        assert.ok(partRows().some((r) => r.endsWith(NOT_COUNTED)), partRows().join(' | '));
+        close();
+    }
+});
+
+test('possessive: a name ending in s takes only the apostrophe', async () => {
+    const { possessive } = await imp('systems/mythos-people.js');
+    const { personQuestion } = await imp('minigames/network-view/mythos.js');
+    assert.equal(possessive('Northgate Chandlery Accounts'), "Northgate Chandlery Accounts'");
+    assert.equal(possessive('Ruth'), "Ruth's");
+    assert.match(personQuestion({ name: 'Mythos', person: 'Jo Rivers', left: 100, mail: false }).text, /read Jo Rivers' feed\?/);
+    setup();
+    await cast({ name: 'Accounts' });
+    assert.match(stripText(), /Accounts'/);
+    assert.doesNotMatch(stripText(), /Accounts's/);
     close();
 });

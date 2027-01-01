@@ -14,7 +14,7 @@
  * Skip reads the rest at once, with the same result and price.
  */
 
-import { PEOPLE_COSTS, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
+import { PEOPLE_COSTS, tokensText, pronounWords, possessive } from '../minigames/network-view/mythos.js';
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
@@ -277,7 +277,7 @@ async function readFeed(run, state) {
     // A person Mythos can read but not write to: the last line says so
     const noMail = typeof run.targetId === 'string' && run.targetId ? '' : ` You have no mail address for ${name}.`;
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
-    show(`Reading ${name}'s feed.`);
+    show(`Reading ${possessive(name)} feed.`);
 
     // Waits in short slices, so Stop, Skip, a close or another screen is seen at once
     const wait = async (ms) => {
@@ -301,7 +301,7 @@ async function readFeed(run, state) {
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
-        show(state.ended === 'all-read' ? `Nothing new to note on ${name}'s feed: every post is read. Nothing spent.${noMail}` : `${name} has no public feed.`);
+        show(state.ended === 'all-read' ? `Nothing new to note on ${possessive(name)} feed: every post is read. Nothing spent.${noMail}` : `${name} has no public feed.`);
         strip.done();
         return;
     }
@@ -358,7 +358,7 @@ async function readFeed(run, state) {
     }
     state.ended = 'done';
     const tail = passed ? ` ${postsWord(passed)} would not load: nothing spent on ${passed === 1 ? 'it' : 'them'}.` : '';
-    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${noMail}`);
+    show(`Done: read ${postsWord(state.posts)} on ${possessive(name)} feed.${tail}${noMail}`);
     strip.done();
 }
 
@@ -396,8 +396,8 @@ function writeMarks(settings, person, marks) {
 
 const pronounsOf = (person) => pronounWords(person?.pronouns);
 
-/** "Chris's": always 's, as the strip's other lines write it. */
-export const possessive = (nm) => `${nm}'s`;
+/** "Chris's", "Accounts'": the strip's one way of writing a possessive. */
+export { possessive };
 
 /** ` "Tom has put the..."`: a post's first five words. It goes on screen by textContent only. */
 function openingOf(text) {
@@ -538,7 +538,7 @@ function mailLines(name, P) {
             if (f.detail === 'name') return "the name doesn't match the address";
             return turn('s-', [`not someone ${name} knows`, `${name} doesn't know this sender`]);
         case 'senderAuth': return 'the sender checks would fail';
-        case 'addressedTo': return turn('g-', [`doesn't use ${name}'s name`, `not addressed to ${name} by name`]);
+        case 'addressedTo': return turn('g-', [`doesn't use ${possessive(name)} name`, `not addressed to ${name} by name`]);
         case 'pretextRelevant': return turn('p-', [`not something ${name} is expecting`, `no reason for ${name} to read on`]);
         case 'urgencyCalibrated': return turn('u-', [`too pushy for ${name}`, `too rushed for ${name}`]);
         case 'linkCredible': return "the link doesn't look right";
@@ -555,7 +555,7 @@ function mailLines(name, P) {
                 ? turn('s+', [`someone ${name} knows. ${upper(P.theyd)} open this`, `a name ${name} trusts. ${upper(P.theyd)} open it`])
                 : `not someone ${name} knows, so the subject has to get it opened`;
         }
-        if (step === 'greeting') return turn('g+', [`uses ${name}'s name`, `addressed to ${name}`]);
+        if (step === 'greeting') return turn('g+', [`uses ${possessive(name)} name`, `addressed to ${name}`]);
         if (step === 'pretext') return turn('p+', [`a reason that fits ${name}`, `something ${name} would expect`]);
         return turn('a+', ['a fair request', 'nothing odd in the request']);
     };
@@ -712,13 +712,15 @@ async function mailRun(run, state) {
     // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
     const good = {};
     const failed = new Set(); // the steps a try has been shown failing on
+    const judged = new Set(); // the steps that were in a draft judged this run
     let listed = false; // the list shows once Mythos has worked out what it could try
     const end = (ended, line) => {
         state.ended = ended;
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet' : 'not tried yet' })));
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet'
+                    : judged.has(st) ? 'in the draft, but the email failed before this counted' : 'not tried yet' })));
         }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
@@ -829,6 +831,7 @@ async function mailRun(run, state) {
         else {
             const r = client.judgeDraft(composer.buildMessage());
             pageNeedsWork = !!verdictOf(r)?.linkCause;
+            if (verdictOf(r)) for (const st of STEPS) if (step.parts[st]) judged.add(st);
             const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
             if (f && OWNER[f.id]) failed.add(OWNER[f.id]);
             show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
@@ -859,7 +862,7 @@ async function mailRun(run, state) {
     const announced = new Set();
     const lastFail = {}; // by step: the last failing factor a try met, for the ending
     const isBad = { sender: (v) => v.sender === 'bad' || (v.sender === 'weak' && !v.opened), greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
-    const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
+    const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${possessive(name)} name`, pretext: `gives ${name} a reason to read on` };
     const stopLine = (why, settled, part = null) => {
         if (why === 'page') return pageLine;
         if (why === 'unopened-subject') {
@@ -929,6 +932,7 @@ async function mailRun(run, state) {
         wallet.charge(cost);
         state.spent += cost;
         state.drafts += 1;
+        for (const st of STEPS) if (step.parts[st]) judged.add(st);
         plan.record(step.parts, v);
         if (v.landed) for (const st of STEPS) good[st] = step.parts[st];
         for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
@@ -1064,7 +1068,7 @@ async function mailRun(run, state) {
         settleDrafts();
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
-            show(`Sent. Waiting for ${name}'s reply.`);
+            show(`Sent. Waiting for ${possessive(name)} reply.`);
             // The send is over: the wait ends when the reply lands, the mail window closes, the limit passes or
             // the player skips this wait itself (a Skip pressed before the send only sped the tries up)
             replyWait = true;
@@ -1076,13 +1080,13 @@ async function mailRun(run, state) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             replyWait = false;
-            if (!landed) { end('sent', `Sent. ${name}'s reply will be in the inbox.`); return; }
+            if (!landed) { end('sent', `Sent. ${possessive(name)} reply will be in the inbox.`); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
             const g = globalsNow();
             const keys = Object.keys(want);
-            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${name}'s reply is in the inbox.`); return; }
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${possessive(name)} reply is in the inbox.`); return; }
         }
         end('sent', learning(parts, result));
     }
@@ -1092,7 +1096,7 @@ async function mailRun(run, state) {
         const bits = [];
         if (r.open?.via === 'sender') bits.push(`came from someone ${name} knows`);
         else if (r.open?.via === 'subject') bits.push(`had a subject ${name} would open`);
-        if (passed('addressedTo')) bits.push(`used ${name}'s name`);
+        if (passed('addressedTo')) bits.push(`used ${possessive(name)} name`);
         const named = arr(parts.pretext?.aboutLabels);
         if (named.length) bits.push(`named ${andList(named)}`);
         else if (passed('pretextRelevant')) bits.push(`gave ${name} a reason that fits`);
