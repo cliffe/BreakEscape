@@ -132,7 +132,7 @@ module BreakEscape
       end
     end
 
-    test 'every role can find Default logins: the Hacker starts with it, the rest find it in the old gear cupboard' do
+    test 'every role can find Default account sign-in: the Hacker starts with it, the rest find it in the old gear cupboard' do
       found = placed.select { |item, _| item['id'] == 'card_default_logins_found' }
       assert_equal [%w[default_logins gear_cupboard]], found.map { |item, where| [item['technique_card'], where] }
       assert_equal 'technique_card', found.first.first['type']
