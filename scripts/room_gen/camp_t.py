@@ -59,7 +59,7 @@ def floor_paint(sheet, mask_base, box, rgb):
     """Fill a box, but only over bare floor pixels, keeping their speckle."""
     px, base = sheet.load(), mask_base.load()
     x0, y0, x1, y1 = box
-    for y in range(max(y0, 66), min(y1, sheet.height - 3)):
+    for y in range(max(y0, 66), min(y1, sheet.height - 12)):
         for x in range(max(x0, 0), min(x1, sheet.width)):
             if is_floor(base[x, y]):
                 d = sum(base[x, y]) // 3 - 214
@@ -69,7 +69,7 @@ def floor_paint(sheet, mask_base, box, rgb):
 def checker(sheet, base):
     """Every other vinyl tile a shade cooler, so the floor reads as laid tiles."""
     px, src = sheet.load(), base.load()
-    for y in range(66, sheet.height - 3):
+    for y in range(66, sheet.height - 12):
         for x in range(sheet.width):
             if is_floor(src[x, y]) and ((x // 32) + (y // 32)) % 2:
                 r, g, b = src[x, y]
@@ -116,7 +116,7 @@ def scuffs(sheet, base, rng, n, x0, x1, y0, y1):
 def soft_shade(sheet, base):
     """Shadow under the back wall and along the side walls, on the floor only."""
     px, src = sheet.load(), base.load()
-    for y in range(64, sheet.height - 3):
+    for y in range(64, sheet.height - 12):
         for x in range(sheet.width):
             if not is_floor(src[x, y]):
                 continue
@@ -147,8 +147,8 @@ def dress_ward_hall(s, b):
     # two guide lines: in from the north door (north-east corner, beside the ward door) along the hall
     line(s, b, [(276, 66), (276, 124), (40, 124)], TEAL)
     line(s, b, [(268, 66), (268, 116), (40, 116)], AMBER)
-    bay(s, b, (78, 136, 250, 188), AMBER)
-    scuffs(s, b, rng, 34, 36, 284, 96, 188)
+    bay(s, b, (78, 130, 250, 178), AMBER)
+    scuffs(s, b, rng, 34, 36, 284, 96, 180)
 
 
 def dress_vestibule(s, b):
@@ -157,7 +157,7 @@ def dress_vestibule(s, b):
     line(s, b, [(32, 80), (128, 80)], TEAL)
     line(s, b, [(32, 88), (128, 88)], AMBER)
     mat(s, b, (48, 102, 112, 166), (150, 192, 202))                    # rug under the seats
-    scuffs(s, b, rng, 10, 34, 126, 160, 188)
+    scuffs(s, b, rng, 10, 34, 126, 160, 180)
 
 
 def dress_approach(s, b):
@@ -165,8 +165,8 @@ def dress_approach(s, b):
     checker(s, b)
     line(s, b, [(32, 116), (268, 116), (268, 66)], TEAL)
     line(s, b, [(32, 124), (276, 124), (276, 66)], AMBER)
-    mat(s, b, (86, 100, 178, 186), (150, 192, 202))                    # the waiting area's rug
-    scuffs(s, b, rng, 26, 36, 284, 130, 188)
+    mat(s, b, (86, 100, 178, 178), (150, 192, 202))                    # the waiting area's rug
+    scuffs(s, b, rng, 26, 36, 284, 130, 180)
 
 
 # (sprite, x, feet, solid-base depth or 0)
@@ -174,24 +174,22 @@ ROOMS_SPEC = {
     "room_m02_ward_hall_art": {
         "base": "room_hospital_hall_ward", "key": "camp_t_ward_hall", "dress": dress_ward_hall, "lift": 1.14,
         "add": [("wall_clock1", 38, 46, 0), ("fire_extinguisher1", 128, 50, 0),
-                ("sharps_bin1", 8, 124, 0), ("gloves_box1", 7, 96, 0),
-                ("camp_t_screen", 34, 180, 10), ("camp_t_linen_skip", 79, 184, 12),
-                ("oxygen_cylinder1", 116, 182, 10), ("camp_t_blanket_stool", 141, 184, 10),
-                ("camp_t_linen_parked", 174, 189, 12), ("camp_t_plant", 258, 186, 10)],
+                ("sharps_bin1", 12, 124, 0), ("gloves_box1", 12, 96, 0),
+                ("camp_t_screen", 34, 172, 10), ("camp_t_linen_skip", 79, 175, 12),
+                ("oxygen_cylinder1", 116, 175, 10), ("camp_t_blanket_stool", 141, 175, 10),
+                ("camp_t_linen_parked", 174, 172, 12), ("camp_t_plant", 258, 175, 10)],
     },
     "room_m02_ward_vestibule_art": {
         "base": "room_hospital_waiting_1x1gu", "key": "camp_t_vestibule", "dress": dress_vestibule, "lift": 1.145,
-        "add": [("health_poster1", 8, 180, 0), ("health_poster3", 136, 182, 0),
-                ("plant-large2", 34, 188, 8), ("camp_t_table", 54, 189, 12), ("toy_box1", 97, 188, 10)],
+        "add": [("health_poster1", 12, 172, 0), ("health_poster3", 132, 172, 0)],
     },
     "room_m02_ward_approach_art": {
         "base": "room_hospital_hall_waiting", "key": "camp_t_approach", "dress": dress_approach, "lift": 1.19,
-        "add": [("camp_t_coat", 292, 134, 0), ("camp_t_cups", 297, 90, 0),
-                ("hospital_chair_north", 100, 182, 8), ("hospital_chair_north", 116, 182, 8),
-                ("hospital_chair_north", 132, 182, 8), ("hospital_chair_north", 148, 182, 8),
+        "add": [("camp_t_coat", 280, 134, 0), ("camp_t_cups", 292, 90, 0),
+                ("hospital_chair_north", 100, 178, 8), ("hospital_chair_north", 116, 178, 8),
+                ("hospital_chair_north", 132, 178, 8), ("hospital_chair_north", 148, 178, 8),
                 ("camp_t_table", 112, 146, 12), ("camp_t_balloon", 66, 162, 0),
-                ("toy_box1", 176, 186, 10), ("camp_t_bead_table", 210, 180, 12), ("camp_t_plant", 34, 186, 10),
-                ("camp_t_plant", 260, 188, 10)],
+                ("toy_box1", 176, 175, 10), ("camp_t_bead_table", 210, 172, 12)],
     },
 }
 
