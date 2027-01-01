@@ -28,9 +28,11 @@ module BreakEscape
       printer
       camera
       router
+      door_controller
       database
       till
       web_server
+      nas
       file_server
       office_pc
     ].freeze

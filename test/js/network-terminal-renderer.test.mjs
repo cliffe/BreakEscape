@@ -1095,6 +1095,24 @@ test('sessions -i 1 enters the shell and sends nothing; the prompt is the shell\
     assert.ok(!chips().includes('msfconsole') && !chips().includes('search'));
 });
 
+test('a version scan after the shell opened leaves what the machine already showed', () => {
+    const v = sessionView();
+    const smb = { name: 'smb', port: 445 };
+    Object.assign(v.hosts[0], { name: 'Office NAS', machineKind: 'nas', scanned: true, services: [{ name: 'ssh', port: 22 }, smb] });
+    const t = setup(v);
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const read = () => {
+        const from = t.log.lines.length;
+        for (const c of ['cat /opt/cobblestack/VERSION', 'grep -h starting /var/log/cobblestack/volmgrd.log']) t.enter(c);
+        return t.log.lines.slice(from).map(l => l.map(s => s.text).join('').replace(/^.*\$ /, '$ ')).join('\n');
+    };
+    const before = read();
+    assert.match(before, /Cobblestack 2\./);
+    Object.assign(smb, { product: 'Cobblestack', version: '9.4' });
+    assert.equal(read(), before);
+});
+
 test('desktop in the shell sends the row\'s Open offer once; background and exit return to msf', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
@@ -1412,4 +1430,31 @@ test('a card only for people is left out of the quick commands on a machine, unl
     const uses = t.buttons().filter(b => b.dataset.action === 'use');
     assert.equal(uses.length, 1, 'only the finding the fits list names');
     assert.equal(uses[0].closest('[data-finding]').dataset.finding, f.alias);
+});
+
+test('H1: exit -y with a session open prints on screen that the sessions are kept', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('exit -y');
+    assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
+});
+
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const mark = () => t.root.querySelector('.network-term-mark').textContent;
+    const home = mark();
+    for (const typed of ['cd /etc', 'exit', 'desktop', 'clear', 'background', 'msfconsole', 'hostname', 'yes please; ls']) {
+        t.enter('background');
+        t.calls.length = 0;
+        const before = lineTexts(t);
+        t.enter(typed);
+        assert.equal(inShell(t), 1, typed);
+        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        const after = lineTexts(t).slice(before.length);
+        assert.ok(after.includes('Background session 1? [y/N]'), typed);
+        assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
+        assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+    }
 });
