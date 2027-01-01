@@ -597,7 +597,8 @@ function personPage(book, ctx, msgs) {
     if (ib.earlyCaught.includes(s)) sec.appendChild(h('p', { class: 'ded-book-count ded-book-caught', text: S.stoppedOnProof }));
     const list = h('ul', { class: 'ded-book-clues' });
     // a topicClues case: a clue only heard takes the place of one "not yet known" card of its topic, as on the ledger row
-    const stoodIn = topicCase ? ledgerPlaces(br) : new Map();
+    // (in any other case only Mythos's own card does: "not yet known" above it would contradict it)
+    const stoodIn = new Map([...ledgerPlaces(br)].filter(([, k]) => topicCase || br.hearsay[k].source === 'mythos'));
     for (const tp of book.topics) {
         const items = [];
         br.tiles.forEach((t, i) => { if (t.slot === tp.id && !stoodIn.has(i)) items.push(['t', t, i]); });
