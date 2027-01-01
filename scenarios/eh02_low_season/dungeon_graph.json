@@ -99,6 +99,12 @@
       "optional": false
     },
     {
+      "id": "pick_set_the_con_artist_only",
+      "label": "Pick set (The Con Artist only)",
+      "kind": "key",
+      "optional": true
+    },
+    {
       "id": "lock_samira_bag",
       "label": "Samira's bag<br/>Key lock",
       "kind": "lock",
@@ -407,6 +413,26 @@
       "from": "pick_set_the_forensic_examiner_only",
       "to": "door_staff_room",
       "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "pick_set_the_con_artist_only",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "lock_tackle_box",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "lock_kitchen_hatch",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "door_staff_room",
+      "soft": true
     },
     {
       "from": "lobby",
