@@ -48,7 +48,7 @@ const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
  * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone (unless
- * the row is a NAS); else 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
+ * the row is a NAS), or a product naming Windows or Microsoft; else 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
  * console pins the system when a session starts (`opts.system` in fsFor).
  */
 export function systemOf(row) {
@@ -58,13 +58,30 @@ export function systemOf(row) {
     if (LINUX_WORDS.test(words)) return 'linux';
     if (/\bwindows\b/i.test(words)) return 'windows';
     const list = (row?.scanned === true && Array.isArray(row.services) ? row.services.filter(isObj) : [])
-        .map(s => ({ port: Number(s.port), cli: serviceCli(s) }));
+        .map(s => ({ port: Number(s.port), cli: serviceCli(s), product: str(s.product) }));
     const banner = (s, re) => re.test(str(s.cli.banner));
     if (list.some(s => (s.port === 22 && /ssh/i.test(str(s.cli.service))) || banner(s, /samba/i) || banner(s, LINUX_WORDS))) return 'linux';
     if (row?.kind === 'pc') return 'windows';
     if (list.some(s => s.port === 135 || s.port === 3389 || banner(s, /windows/i))) return 'windows';
+    // The scanner's own rule for its "OS: Windows" line, so the session never contradicts the scan
+    if (list.some(s => /\b(windows|microsoft)\b/i.test(`${s.product} ${s.cli.banner ?? ''}`))) return 'windows';
     if (kindFor(row) === 'nas') return 'linux';
     return list.some(s => s.port === 445) ? 'windows' : 'linux';
+}
+/** The products and versions a scan has shown; the console pins them when a session starts (`opts.scan` in fsFor). */
+export function scanOf(row) {
+    return (row?.scanned === true && Array.isArray(row.services) ? row.services.filter(isObj) : [])
+        .map(s => ({ port: Number(s.port), protocol: serviceCli(s).protocol, product: str(s.product), version: str(s.version) }));
+}
+
+/** The row with each service's product and version as `scan` recorded them: none for one it had not seen. */
+function asScanned(row, scan) {
+    if (!Array.isArray(scan) || !Array.isArray(row?.services)) return row;
+    return { ...row, services: row.services.map((s) => {
+        if (!isObj(s)) return s;
+        const was = scan.find(x => x.port === Number(s.port) && x.protocol === serviceCli(s).protocol);
+        return { ...s, product: was?.product ?? '', version: was?.version ?? '' };
+    }) };
 }
 /** The older name, kept for callers. */
 export const systemFor = systemOf;
@@ -176,7 +193,8 @@ function linkFacts(row, view, opts) {
  * A node may carry `deny`: 'shadow' (never shown, as before) or 'admin' (only a root or admin session reads it),
  * and `age` (seconds before `env.when` it last changed; missing means then).
  */
-export function fsFor(row, view, opts = {}) {
+export function fsFor(live, view, opts = {}) {
+    const row = asScanned(live, opts?.scan);
     // The console may pin the system when the session starts: it wins over the row
     const system = opts?.system === 'linux' || opts?.system === 'windows' ? opts.system : systemOf(row);
     const account = accountFor(row);

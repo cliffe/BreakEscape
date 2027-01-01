@@ -50,7 +50,7 @@ import { createLineView } from './terminal-log-lines.js';
 import { SUGGEST_BAR_ON, SUGGEST_MAX, SuggestBar, suggestions, shellSuggestions } from './terminal-suggest.js';
 import { promptMark, creds as credsListing, MASKED_SECRET, rhostsPick } from './cli-gen/framework-console.js';
 import * as shell from './cli-gen/session-shell.js';
-import { systemOf } from './cli-gen/session-fs.js';
+import { systemOf, scanOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
@@ -1587,7 +1587,7 @@ export class TerminalRenderer {
         const view = this.view || {};
         const opts = {
             mac: macOf(sh.row), prefix: prefixOf(view, sh.row), env: { when: shellStamp(nowMs()), since: sh.rec.since },
-            session: { opened: sh.rec.opened }, system: sh.rec.system
+            session: { opened: sh.rec.opened }, system: sh.rec.system, scan: sh.rec.scan
         };
         // A PC's shell has its real desktop under ~/Desktop, fetched only when looked into (session-desktop.js)
         if (sh.row?.kind === 'pc' && sh.rec) {
@@ -1621,7 +1621,7 @@ export class TerminalRenderer {
             let system = 'linux';
             try { system = systemOf(e.row); } catch (err) { system = 'linux'; }
             rec = {
-                rowId: e.row.id, state: null, system,
+                rowId: e.row.id, state: null, system, scan: scanOf(e.row),
                 opened: isObj(e.row.session) && e.row.session.finding != null ? 'attack' : 'signin',
                 since: shellStamp(nowMs())
             };

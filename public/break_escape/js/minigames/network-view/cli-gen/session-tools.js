@@ -552,6 +552,7 @@ export function expandGlob(fs, cwd, word) {
     const abs = word.pat.startsWith('/');
     const segs = word.pat.split('/').filter(s => s !== '');
     let found = [{ path: abs ? [] : [...cwd], shown: abs ? '/' : '' }];
+    const who = { fs, facts: factsOf(fs) };
     for (const seg of segs) {
         const next = [];
         for (const f of found) {
@@ -562,9 +563,11 @@ export function expandGlob(fs, cwd, word) {
             if (!hasGlob(seg)) {
                 const name = seg.replace(/\\(.)/g, '$1');
                 const child = node.children.find(c => c.name === name);
-                if (child) next.push({ path: [...f.path, child.name], shown: join(child.name) });
+                if (child && canEnter(who, node)) next.push({ path: [...f.path, child.name], shown: join(child.name) });
                 continue;
             }
+            // As bash: a folder the account can't list matches nothing, and the word stays as typed
+            if (!canRead(who, node) || !canEnter(who, node)) continue;
             const dots = seg.startsWith('.') || seg.startsWith('\\.');
             for (const c of node.children) {
                 if (c.name.startsWith('.') && !dots) continue;
@@ -1465,7 +1468,7 @@ function sockets(c) {
         const pid = Math.floor(num(s.pid));
         const listen = ['LISTEN', 'UNCONN', 'LISTENING'].includes(state);
         const peer = listen ? null : peerOf(s);
-        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer };
+        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer, fd: Math.floor(num(s.fd)) };
     }).filter(s => s.listen || s.peer);
 }
 const portName = (p, numeric) => (numeric || !has(PORT_NAMES, p) ? String(p) : PORT_NAMES[p]);
@@ -1495,7 +1498,7 @@ function ss(c, args) {
     const cells = rows.map(s => ({
         netid: s.proto, state: s.state === 'LISTENING' ? 'LISTEN' : s.state === 'ESTABLISHED' ? 'ESTAB' : s.state, rq: '0', sq: s.state === 'LISTEN' ? '128' : '0',
         la: showAddr(s.address), lp: portName(s.port, flags.has('n')), pa: s.peer ? showAddr(s.peer.address) : wildPeer(s.address),
-        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${3 + (s.port % 5)}))` : ''
+        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${s.fd || 3 + (s.port % 5)}))` : ''
     }));
     const w = (k, head) => Math.max(head.length, ...cells.map(x => x[k].length));
     const wLa = w('la', 'Local Address');

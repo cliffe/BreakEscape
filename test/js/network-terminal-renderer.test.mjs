@@ -1095,6 +1095,24 @@ test('sessions -i 1 enters the shell and sends nothing; the prompt is the shell\
     assert.ok(!chips().includes('msfconsole') && !chips().includes('search'));
 });
 
+test('a version scan after the shell opened leaves what the machine already showed', () => {
+    const v = sessionView();
+    const smb = { name: 'smb', port: 445 };
+    Object.assign(v.hosts[0], { name: 'Office NAS', machineKind: 'nas', scanned: true, services: [{ name: 'ssh', port: 22 }, smb] });
+    const t = setup(v);
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const read = () => {
+        const from = t.log.lines.length;
+        for (const c of ['cat /opt/cobblestack/VERSION', 'grep -h starting /var/log/cobblestack/volmgrd.log']) t.enter(c);
+        return t.log.lines.slice(from).map(l => l.map(s => s.text).join('').replace(/^.*\$ /, '$ ')).join('\n');
+    };
+    const before = read();
+    assert.match(before, /Cobblestack 2\./);
+    Object.assign(smb, { product: 'Cobblestack', version: '9.4' });
+    assert.equal(read(), before);
+});
+
 test('desktop in the shell sends the row\'s Open offer once; background and exit return to msf', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
