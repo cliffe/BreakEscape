@@ -2348,6 +2348,10 @@ export async function create() {
     // first load. A mission with no social.mailClient and nothing saved stays inactive
     // and sends no mailState (00 S9). Jobs restart their countdown from remainingMs.
     mailScheduler.init({ scenario: gameScenario, saved: gameScenario.savedMailState || null });
+    // People in the building are seen reading what the player sends them (targets with `inRoom`)
+    import('../systems/mail-readers.js')
+        .then(m => m.installMailReaders({ scheduler: mailScheduler }))
+        .catch(e => console.warn('mail readers failed to load', e));
     // Ink-email contacts' timedEmails: queued once each (marked by mail_timed_<npc>_<n>), now or
     // when their waitForEvent fires. A mission with no ink contacts schedules nothing.
     try {

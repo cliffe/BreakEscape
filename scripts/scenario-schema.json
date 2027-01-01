@@ -4112,6 +4112,8 @@
         "firstName": {"type": "string"},
         "role": {"type": "string"},
         "character": {"type": "string"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and the reply comes when they finish, never later than emailReplyDelay (systems/mail-readers.js)"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
         "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
         "redFlagMeter": {"type": "boolean"},
