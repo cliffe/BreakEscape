@@ -3,7 +3,7 @@
  {"note":"(a) piece first, then accept, errand, hand in: one gift, the tool once"},
  {"set":{"pq_ded_l_wrona_ready":true}},
  {"talk":"wrona","knot":"hub","picks":["sea door bar","free it for you"]},
- {"said":["Free it for me","Do that, and my lock picks are yours when you bring me the piece","when you find it"]},
+ {"said":["Free it for me","Do that, and my lock picks are yours when you bring me the piece","It's the 1801 chart I'm after"]},
  {"expect":{"lodge_fav_wrona_yes":true}},
  {"set":{"lodge_fav_wrona_done":true}},
  {"note":"FIX9: the next talk says the errand is done and the picks come with the piece, once"},
