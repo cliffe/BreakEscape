@@ -39,10 +39,10 @@ AV desk, Ravi. If it's the projector, I know. I'm on it.
     Guilty. Card readers and the vestry print reader, all mine.
     // The bridge's addNote does not merge duplicates: the note goes in on the first call only.
     { menon_call_noted:
-        If it's the vestry, that reader shows one person's entry and then locks up. It's the reader, not your card.
+        If it's the vestry, that reader shows one person's entry and then locks up. Your card's fine.
     - else:
         ~ menon_call_noted = true
-        If it's the vestry, that reader shows one person's entry and then locks up. It's the reader, not your card. #add_note:Ravi Menon, on the phone\|Picks up the AV desk phone to anyone. Set up the card readers and the vestry print reader, which shows one member's entry, then locks itself.
+        If it's the vestry, that reader shows one person's entry and then locks up. Your card's fine. #add_note:Ravi Menon, on the phone\|Picks up the AV desk phone to anyone. Set up the card readers and the vestry print reader, which shows one member's entry, then locks itself.
     }
     -> menu
 + {not menon_call_said_open} [Could you open one for me from there?]

@@ -56,7 +56,7 @@ Oduya Books, Delphine speaking.
     ~ oduya_call_said_shop = true
     Thank you! Twenty years, and the phone still rings. That's the real present.
     -> menu
-+ [Sorry, wrong number.]
++ [Sorry, I've got the wrong shop.]
     Happens. If you ever want a damp old book, you have the number.
     #exit_conversation
     -> DONE
