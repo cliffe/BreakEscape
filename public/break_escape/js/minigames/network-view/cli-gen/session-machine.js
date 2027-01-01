@@ -159,7 +159,7 @@ const T = Object.freeze({
         lane: ['# <product> <version>: settings for this lane', '# Shop-wide settings come from the back office at each sync', '',
             '[lane]', 'number = <lane>', 'currency = GBP', 'vat_rates = 20.0 5.0 0.0', 'receipt_footer = Thank you for shopping with us', '',
             '[devices]', 'printer = /dev/ttyS0', 'drawer = printer', 'scanner = /dev/ttyACM0', 'customer_display = /dev/ttyS1', '',
-            '[sync]', 'interval = <interval>', 'spool = /var/spool/harbourpos', '', '[logging]', 'dir = /var/log/harbourpos', 'level = info'],
+            '[sync]', 'interval = <interval>', 'spool = /var/spool/tallowgate', '', '[logging]', 'dir = /var/log/tallowgate', 'level = info'],
         float: ['# Opening float for lane <lane>, counted at the start of each shift', 'float = <float>.00', 'notes = 20 10 5',
             'coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01'],
         pluHead: 'code,item,price,vat_rate',
@@ -641,14 +641,14 @@ const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
 const RECEIPT_SPAN = 3650;
 
 /**
- * A shop till running Harbour POS: the lane program, the program that drives its printer, scanner and customer
+ * A shop till running Tallowgate POS: the lane program, the program that drives its printer, scanner and customer
  * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
  * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
  * 25 December not at all.
  */
 function tillDress({ R, now, clock }) {
     const r = R('kind:till');
-    const product = 'Harbour POS';
+    const product = 'Tallowgate POS';
     const version = `4.${r.int(2, 6)}.${r.int(0, 9)}`;
     const lane = r.int(1, 4);
     const float = r.pick([100, 150, 200]);
@@ -686,30 +686,30 @@ function tillDress({ R, now, clock }) {
         });
     };
     const done = (list) => list.filter(s => now === null || s.t <= now - 60);
-    const prog = '/opt/harbourpos/bin';
+    const prog = '/opt/tallowgate/bin';
     const cron = [['10 8 * * *', 'pos', `${prog}/posctl prices`], ['50 17 * * *', 'pos', `${prog}/posctl end-of-day`]];
     return {
-        users: [['pos', 105, 105, product, '/var/lib/harbourpos', '/usr/sbin/nologin']],
+        users: [['pos', 105, 105, product, '/var/lib/tallowgate', '/usr/sbin/nologin']],
         groups: [['dialout', 20, ['pos']], ['pos', 105, []]],
         member: ['pos'],
         procs: [['root', '/usr/lib/xorg/Xorg :0 -nolisten tcp vt7'], ['pos', `${prog}/posd --lane ${lane}`], ['pos', `${prog}/periphd`],
             ['pos', `${prog}/posui --display :0`]],
         devices: [['ttyS0', 'crw-rw----', 'dialout'], ['ttyS1', 'crw-rw----', 'dialout'], ['ttyACM0', 'crw-rw----', 'dialout']],
-        packages: [['harbourpos', version], ['xserver-xorg-core', `2:21.1.${r.int(4, 11)}-1`]],
+        packages: [['tallowgate', version], ['xserver-xorg-core', `2:21.1.${r.int(4, 11)}-1`]],
         units: T.till.units.map(u => fill(u, { product })),
         commands: cron.map(c => c[2]),
         put(b, { isoOf, ageOf }) {
             const fillT = (t, v) => fill(t, { product, version, lane, float, interval, ...v });
-            b.put(['etc', 'harbourpos', 'lane.conf'], fileNode('lane.conf', T.till.lane.map(t => fillT(t))));
-            b.put(['etc', 'harbourpos', 'float.cfg'], fileNode('float.cfg', T.till.float.map(t => fillT(t))));
-            b.put(['etc', 'cron.d', 'harbourpos'], fileNode('harbourpos', [...T.cronD.map(t => fill(t, { name: 'harbourpos', product })),
+            b.put(['etc', 'tallowgate', 'lane.conf'], fileNode('lane.conf', T.till.lane.map(t => fillT(t))));
+            b.put(['etc', 'tallowgate', 'float.cfg'], fileNode('float.cfg', T.till.float.map(t => fillT(t))));
+            b.put(['etc', 'cron.d', 'tallowgate'], fileNode('tallowgate', [...T.cronD.map(t => fill(t, { name: 'tallowgate', product })),
                 ...cron.map(([when, user, command]) => fill(T.cronJob, { when, user, command }))]));
-            b.put(['opt', 'harbourpos'], dirNode('harbourpos'));
-            b.put(['opt', 'harbourpos', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            b.put(['opt', 'tallowgate'], dirNode('tallowgate'));
+            b.put(['opt', 'tallowgate', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
             b.put(['tmp', '.X11-unix'], dirNode('.X11-unix', 'root', 'root', 'drwxrwxrwt'));
-            b.put(['var', 'lib', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
+            b.put(['var', 'lib', 'tallowgate'], dirNode('tallowgate', 'pos', 'pos', 'drwxr-x---'));
             // Receipts: yesterday's and today's so far, numbered on from one day to the next
-            b.put(['var', 'spool', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
+            b.put(['var', 'spool', 'tallowgate'], dirNode('tallowgate', 'pos', 'pos', 'drwxr-x---'));
             if (now !== null) {
                 const yesterday = clock.nowDay - 1;
                 for (const abs of [yesterday, clock.nowDay]) {
@@ -717,7 +717,7 @@ function tillDress({ R, now, clock }) {
                     const sales = wasUp(abs) ? done(salesOf(abs)) : [];
                     if (!sales.length) continue;
                     const name = `receipts-${dateOf(abs)}.log`;
-                    b.put(['var', 'spool', 'harbourpos', name], fileNode(name, [fill(T.till.receiptsHead, { lane, date: dateOf(abs) }),
+                    b.put(['var', 'spool', 'tallowgate', name], fileNode(name, [fill(T.till.receiptsHead, { lane, date: dateOf(abs) }),
                         ...sales.map(x => fill(T.till.sale, { time: clockOf2(x.t), receipt: receipt++, items: x.count, total: money(x.pence), tender: x.tender }))],
                     'pos', 'pos', '-rw-r-----', { age: ageOf(sales[sales.length - 1].t) }));
                 }
@@ -751,11 +751,11 @@ function tillDress({ R, now, clock }) {
                 }
             }
             // The price list last changed when the log says it was updated
-            b.put(['var', 'lib', 'harbourpos', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
+            b.put(['var', 'lib', 'tallowgate', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
                 ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos', '-rw-r--r--', updated === null ? {} : { age: ageOf(updated) }));
-            b.put(['var', 'log', 'harbourpos'], dirNode('harbourpos', 'pos', 'adm', 'drwxr-xr-x'));
-            b.put(['var', 'log', 'harbourpos', 'posd.log'], fileNode('posd.log', posd.lines(), 'pos', 'adm'));
-            b.put(['var', 'log', 'harbourpos', 'periphd.log'], fileNode('periphd.log', periphd.lines(), 'pos', 'adm'));
+            b.put(['var', 'log', 'tallowgate'], dirNode('tallowgate', 'pos', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'tallowgate', 'posd.log'], fileNode('posd.log', posd.lines(), 'pos', 'adm'));
+            b.put(['var', 'log', 'tallowgate', 'periphd.log'], fileNode('periphd.log', periphd.lines(), 'pos', 'adm'));
         }
     };
 }

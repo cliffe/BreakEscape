@@ -65,9 +65,9 @@ const KINDS = {
     till: {
         accounts: ['pos', 'dialout'],
         names: ['Front till 2', 'EPOS lane 1', 'Checkout', 'Café till'], services: [{ name: 'ssh', port: 22 }],
-        programs: [['/opt/harbourpos/bin/posd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/posd.log'],
-            ['/opt/harbourpos/bin/periphd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/periphd.log']],
-        own: /^(etc\/harbourpos|etc\/cron\.d|var\/log\/harbourpos|var\/lib\/harbourpos|var\/spool\/harbourpos|opt\/harbourpos)\//
+        programs: [['/opt/tallowgate/bin/posd', 'etc/tallowgate/lane.conf', 'var/log/tallowgate/posd.log'],
+            ['/opt/tallowgate/bin/periphd', 'etc/tallowgate/lane.conf', 'var/log/tallowgate/periphd.log']],
+        own: /^(etc\/tallowgate|etc\/cron\.d|var\/log\/tallowgate|var\/lib\/tallowgate|var\/spool\/tallowgate|opt\/tallowgate)\//
     }
 };
 
@@ -272,19 +272,19 @@ test('the words that choose a till, and the rows that stay what they were', () =
 test('a product a new kind\'s words match keeps the settings its ports give it', () => {
     // "POS" in a product name picks the till for the machine, never for the program's own settings
     const row = { id: 'zq_pos', host: 'SHOP-WEB', kind: 'device', name: 'Shop website', scanned: true,
-        services: [{ name: 'http', port: 80, product: 'Harbour POS Web', version: '2.1' }], session: { username: 'jo', displayName: 'Jo Vale' } };
+        services: [{ name: 'http', port: 80, product: 'Tallowgate POS Web', version: '2.1' }], session: { username: 'jo', displayName: 'Jo Vale' } };
     const fs = FS.fsFor(row, null, NIGHT);
-    const conf = files(fs.root).find(f => f.path[0] === 'etc' && /\.conf$/.test(f.node.name) && f.node.lines[0].includes('Harbour POS Web'));
+    const conf = files(fs.root).find(f => f.path[0] === 'etc' && /\.conf$/.test(f.node.name) && f.node.lines[0].includes('Tallowgate POS Web'));
     assert.ok(conf && conf.node.lines.includes('document_root = /var/www/html'), JSON.stringify(conf?.node.lines));
 });
 
 test('till: receipts, the end-of-day totals and the price list agree; sales only in opening hours', () => {
     for (const row of rowsOf('till')) {
         const fs = FS.fsFor(row, null, NIGHT);
-        const plu = FS.nodeAt(fs, ['var', 'lib', 'harbourpos', 'plu.csv']).lines;
-        const posd = FS.nodeAt(fs, ['var', 'log', 'harbourpos', 'posd.log']).lines;
+        const plu = FS.nodeAt(fs, ['var', 'lib', 'tallowgate', 'plu.csv']).lines;
+        const posd = FS.nodeAt(fs, ['var', 'log', 'tallowgate', 'posd.log']).lines;
         for (const l of posd.filter(x => /price list/.test(x))) assert.match(l, new RegExp(`: ${plu.length - 1} items$`));
-        const spool = FS.nodeAt(fs, ['var', 'spool', 'harbourpos']);
+        const spool = FS.nodeAt(fs, ['var', 'spool', 'tallowgate']);
         let last = null;
         for (const f of spool.children) {
             const date = /receipts-(\d{4}-\d\d-\d\d)\.log/.exec(f.name)[1];
@@ -358,8 +358,8 @@ for (const kind of Object.keys(KINDS)) {
 
 const DAY = 86400000;
 const till = (row, when) => FS.fsFor(row, null, { env: { when } });
-const spoolDates = (fs) => FS.nodeAt(fs, ['var', 'spool', 'harbourpos']).children.map(f => f.name.slice(9, 19));
-const posdLog = (fs) => FS.nodeAt(fs, ['var', 'log', 'harbourpos', 'posd.log']).lines;
+const spoolDates = (fs) => FS.nodeAt(fs, ['var', 'spool', 'tallowgate']).children.map(f => f.name.slice(9, 19));
+const posdLog = (fs) => FS.nodeAt(fs, ['var', 'log', 'tallowgate', 'posd.log']).lines;
 
 test('till: today\'s receipts whenever up since before opening, yesterday\'s only when it was up then; the log agrees', () => {
     const seen = { beforeOpening: 0, afterOpening: 0 };
@@ -397,7 +397,7 @@ test('till: closed on 25 December, Sunday hours on a bank holiday', () => {
         let up = 0;
         for (const row of rowsOf('till')) {
             const fs = till(row, `${date} 22:00`);
-            const file = FS.nodeAt(fs, ['var', 'spool', 'harbourpos', `receipts-${date}.log`]);
+            const file = FS.nodeAt(fs, ['var', 'spool', 'tallowgate', `receipts-${date}.log`]);
             const day = posdLog(fs).filter(l => l.startsWith(date) && /shift opened|sync:|end of day/.test(l));
             if (date.endsWith('12-25')) {
                 assert.equal(file, null, `${row.id} ${date}`);
@@ -421,7 +421,7 @@ test('till: the price list is dated by the log\'s last price-list update', () =>
         const fs = till(row, `${new Date(now).toISOString().slice(0, 10)} ${time}`);
         const last = posdLog(fs).filter(l => /price list updated/.test(l)).pop();
         if (!last) continue;
-        const plu = FS.nodeAt(fs, ['var', 'lib', 'harbourpos', 'plu.csv']);
+        const plu = FS.nodeAt(fs, ['var', 'lib', 'tallowgate', 'plu.csv']);
         assert.equal(plu.age, (now - Date.parse(`${last.slice(0, 19).replace(' ', 'T')}Z`)) / 1000, `${row.id} ${last}`);
         n++;
     }
@@ -434,7 +434,7 @@ test('till: a day\'s receipt numbers are the same whichever day they are read', 
         const seen = new Map();
         for (let i = 0; i < 20; i++) {
             const fs = till(row, `${new Date(Date.UTC(2026, 11, 18) + i * DAY).toISOString().slice(0, 10)} 22:00`);
-            for (const f of FS.nodeAt(fs, ['var', 'spool', 'harbourpos']).children) {
+            for (const f of FS.nodeAt(fs, ['var', 'spool', 'tallowgate']).children) {
                 if (seen.has(f.name)) { assert.deepEqual(f.lines, seen.get(f.name), `${row.id} ${f.name}`); n++; }
                 seen.set(f.name, f.lines);
             }
@@ -446,8 +446,17 @@ test('till: a day\'s receipt numbers are the same whichever day they are read', 
 test('till: stamps are VAT exempt, not zero rated', () => {
     let n = 0;
     for (const row of rowsOf('till')) {
-        const plu = FS.nodeAt(till(row, '2027-02-03 12:00'), ['var', 'lib', 'harbourpos', 'plu.csv']).lines;
+        const plu = FS.nodeAt(till(row, '2027-02-03 12:00'), ['var', 'lib', 'tallowgate', 'plu.csv']).lines;
         for (const l of plu.filter(x => /stamp/.test(x))) { assert.match(l, /,exempt$/); n++; }
     }
     assert.ok(n > 0);
+});
+
+test('till: the made-up product is Tallowgate POS, in its files, paths and processes', () => {
+    everyCase('till', (fs) => {
+        const all = JSON.stringify([fs.root, fs.facts]);
+        assert.doesNotMatch(all, new RegExp(['harb', 'ou?r'].join(''), 'i'));
+        assert.match(all, /Tallowgate POS/);
+        assert.ok(fs.facts.processes.some(p => p.command.startsWith('/opt/tallowgate/bin/posd ')));
+    });
 });

@@ -5,14 +5,11 @@ drwxr-xr-x root:root /boot
 drwxr-xr-x root:root /dev
 drwxr-xr-x root:root /etc
 drwxr-xr-x root:root /etc/cron.d
--rw-r--r-- root:root /etc/cron.d/harbourpos
+-rw-r--r-- root:root /etc/cron.d/tallowgate
 -rw-r--r-- root:root /etc/crontab
 -rw-r--r-- root:root /etc/fstab
 -rw-r--r-- root:root /etc/group
 -rw-r----- root:shadow (shadow) /etc/gshadow
-drwxr-xr-x root:root /etc/harbourpos
--rw-r--r-- root:root /etc/harbourpos/float.cfg
--rw-r--r-- root:root /etc/harbourpos/lane.conf
 -rw-r--r-- root:root /etc/hostname
 -rw-r--r-- root:root /etc/hosts
 -rw-r--r-- root:root /etc/issue
@@ -24,13 +21,16 @@ drwxr-xr-x root:root /etc/harbourpos
 drwxr-xr-x root:root /etc/ssh
 -rw-r--r-- root:root /etc/ssh/sshd_config
 -r--r----- root:root (admin) /etc/sudoers
+drwxr-xr-x root:root /etc/tallowgate
+-rw-r--r-- root:root /etc/tallowgate/float.cfg
+-rw-r--r-- root:root /etc/tallowgate/lane.conf
 -rw-r--r-- root:root /etc/timezone
 drwxr-xr-x root:root /home
 drwxr-xr-x root:root /lib
 drwxr-xr-x root:root /opt
-drwxr-xr-x root:root /opt/harbourpos
--rw-r--r-- root:root /opt/harbourpos/VERSION
-drwxr-xr-x root:root /opt/harbourpos/bin
+drwxr-xr-x root:root /opt/tallowgate
+-rw-r--r-- root:root /opt/tallowgate/VERSION
+drwxr-xr-x root:root /opt/tallowgate/bin
 dr-xr-xr-x root:root /proc
 drwx------ root:root (admin) /root
 drwxr-xr-x root:root /run
@@ -44,31 +44,31 @@ drwxrwxrwt root:root /tmp/.X11-unix
 drwxr-xr-x root:root /usr
 drwxr-xr-x root:root /var
 drwxr-xr-x root:root /var/lib
-drwxr-x--- pos:pos /var/lib/harbourpos
--rw-r--r-- pos:pos /var/lib/harbourpos/plu.csv
+drwxr-x--- pos:pos /var/lib/tallowgate
+-rw-r--r-- pos:pos /var/lib/tallowgate/plu.csv
 drwxrwxr-x root:syslog /var/log
 drwxr-xr-x root:root /var/log/apt
 -rw-r--r-- root:root /var/log/apt/history.log
 -rw-r----- syslog:adm (admin) /var/log/auth.log
 -rw-r--r-- root:adm /var/log/dpkg.log
-drwxr-xr-x pos:adm /var/log/harbourpos
--rw-r--r-- pos:adm /var/log/harbourpos/periphd.log
--rw-r--r-- pos:adm /var/log/harbourpos/posd.log
 -rw-r----- syslog:adm (admin) /var/log/kern.log
 -rw-r----- syslog:adm (admin) /var/log/syslog
+drwxr-xr-x pos:adm /var/log/tallowgate
+-rw-r--r-- pos:adm /var/log/tallowgate/periphd.log
+-rw-r--r-- pos:adm /var/log/tallowgate/posd.log
 drwxr-xr-x root:root /var/spool
-drwxr-x--- pos:pos /var/spool/harbourpos
--rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-30.log
--rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-31.log
+drwxr-x--- pos:pos /var/spool/tallowgate
+-rw-r----- pos:pos /var/spool/tallowgate/receipts-2026-12-30.log
+-rw-r----- pos:pos /var/spool/tallowgate/receipts-2026-12-31.log
 
---- /etc/cron.d/harbourpos
-# /etc/cron.d/harbourpos: jobs the Harbour POS package runs
+--- /etc/cron.d/tallowgate
+# /etc/cron.d/tallowgate: jobs the Tallowgate POS package runs
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 
 # minute  hour  day  month  weekday  user  command
-10 8 * * *	pos	/opt/harbourpos/bin/posctl prices
-50 17 * * *	pos	/opt/harbourpos/bin/posctl end-of-day
+10 8 * * *	pos	/opt/tallowgate/bin/posctl prices
+50 17 * * *	pos	/opt/tallowgate/bin/posctl end-of-day
 
 --- /etc/fstab
 # /etc/fstab: the disks mounted at boot
@@ -104,14 +104,31 @@ dialout:x:20:pos
 pos:x:105:jo
 jo:x:1018:
 
---- /etc/harbourpos/float.cfg
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+pos:x:105:105:Tallowgate POS:/var/lib/tallowgate:/usr/sbin/nologin
+jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /etc/tallowgate/float.cfg
 # Opening float for lane 2, counted at the start of each shift
 float = 200.00
 notes = 20 10 5
 coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01
 
---- /etc/harbourpos/lane.conf
-# Harbour POS 4.2.6: settings for this lane
+--- /etc/tallowgate/lane.conf
+# Tallowgate POS 4.2.6: settings for this lane
 # Shop-wide settings come from the back office at each sync
 
 [lane]
@@ -128,42 +145,25 @@ customer_display = /dev/ttyS1
 
 [sync]
 interval = 600
-spool = /var/spool/harbourpos
+spool = /var/spool/tallowgate
 
 [logging]
-dir = /var/log/harbourpos
+dir = /var/log/tallowgate
 level = info
 
---- /etc/passwd
-root:x:0:0:root:/root:/bin/bash
-daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
-bin:x:2:2:bin:/bin:/usr/sbin/nologin
-sys:x:3:3:sys:/dev:/usr/sbin/nologin
-man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
-lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
-www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
-_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
-nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
-systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
-systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
-messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
-sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
-pos:x:105:105:Harbour POS:/var/lib/harbourpos:/usr/sbin/nologin
-jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+--- /opt/tallowgate/VERSION
+Tallowgate POS 4.2.6
 
---- /opt/harbourpos/VERSION
-Harbour POS 4.2.6
-
---- /opt/harbourpos/bin/periphd
+--- /opt/tallowgate/bin/periphd
 ELF
 
---- /opt/harbourpos/bin/posctl
+--- /opt/tallowgate/bin/posctl
 ELF
 
---- /opt/harbourpos/bin/posd
+--- /opt/tallowgate/bin/posd
 ELF
 
---- /opt/harbourpos/bin/posui
+--- /opt/tallowgate/bin/posui
 ELF
 
 --- /proc/mounts
@@ -171,7 +171,7 @@ ELF
 tmpfs /run tmpfs rw,nosuid,nodev 0 0
 tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
 
---- /var/lib/harbourpos/plu.csv
+--- /var/lib/tallowgate/plu.csv
 code,item,price,vat_rate
 1003,Tea,1.80,20.0
 1005,Coffee,2.40,20.0
@@ -188,7 +188,7 @@ code,item,price,vat_rate
 1031,Tote bag,0.50,20.0
 1035,Pint of milk,0.75,0.0
 
---- /var/log/harbourpos/periphd.log
+--- /var/log/tallowgate/periphd.log
 2026-12-16 09:37:40 periphd: receipt printer ready on /dev/ttyS0
 2026-12-16 09:37:40 periphd: barcode scanner ready on /dev/ttyACM0
 2026-12-16 09:37:40 periphd: customer display ready on /dev/ttyS1
@@ -197,8 +197,8 @@ code,item,price,vat_rate
 2026-12-29 14:48:18 periphd: receipt paper low: change the roll
 2026-12-29 14:49:57 periphd: receipt paper roll changed
 
---- /var/log/harbourpos/posd.log
-2026-12-16 09:37:39 posd: Harbour POS 4.2.6 starting on lane 2
+--- /var/log/tallowgate/posd.log
+2026-12-16 09:37:39 posd: Tallowgate POS 4.2.6 starting on lane 2
 2026-12-16 09:37:40 posd: price list loaded: 14 items
 2026-12-27 08:10:39 posd: price list updated from the back office: 14 items
 2026-12-27 09:55:41 posd: shift opened, float counted
@@ -221,7 +221,7 @@ code,item,price,vat_rate
 2026-12-31 17:50:25 posd: sync: 41 sales sent to the back office
 2026-12-31 17:50:28 posd: end of day: 41 sales, totals printed
 
---- /var/spool/harbourpos/receipts-2026-12-30.log
+--- /var/spool/tallowgate/receipts-2026-12-30.log
 # Lane 2 receipts for 2026-12-30: time, receipt, items, total, paid by
 08:34  R226784  2 item(s)  £2.85  contactless
 08:40  R226785  1 item(s)  £0.50  contactless
@@ -274,7 +274,7 @@ code,item,price,vat_rate
 16:27  R226832  3 item(s)  £22.08  card
 16:49  R226833  3 item(s)  £9.15  card
 
---- /var/spool/harbourpos/receipts-2026-12-31.log
+--- /var/spool/tallowgate/receipts-2026-12-31.log
 # Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
 08:32  R226834  2 item(s)  £2.50  contactless
 08:40  R226835  2 item(s)  £2.50  card
@@ -331,10 +331,10 @@ code,item,price,vat_rate
 293 1 messagebus Dec16 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
 311 1 root Dec16 /sbin/agetty -o -p -- \u --noclear - linux
 559 1 root Dec16 /usr/lib/xorg/Xorg :0 -nolisten tcp vt7
-591 1 pos Dec16 /opt/harbourpos/bin/posui --display :0
-1145 1 pos Dec16 /opt/harbourpos/bin/periphd
-1703 1 pos Dec16 /opt/harbourpos/bin/posd --lane 2
+592 1 pos Dec16 /opt/tallowgate/bin/periphd
+1157 1 pos Dec16 /opt/tallowgate/bin/posui --display :0
 1794 1 root Dec16 /usr/sbin/sshd -D
+2619 1 pos Dec16 /opt/tallowgate/bin/posd --lane 2
 4510 1 jo 21:50 bash
 
 --- sockets
@@ -354,14 +354,11 @@ drwxr-xr-x root:root /boot
 drwxr-xr-x root:root /dev
 drwxr-xr-x root:root /etc
 drwxr-xr-x root:root /etc/cron.d
--rw-r--r-- root:root /etc/cron.d/harbourpos
+-rw-r--r-- root:root /etc/cron.d/tallowgate
 -rw-r--r-- root:root /etc/crontab
 -rw-r--r-- root:root /etc/fstab
 -rw-r--r-- root:root /etc/group
 -rw-r----- root:shadow (shadow) /etc/gshadow
-drwxr-xr-x root:root /etc/harbourpos
--rw-r--r-- root:root /etc/harbourpos/float.cfg
--rw-r--r-- root:root /etc/harbourpos/lane.conf
 -rw-r--r-- root:root /etc/hostname
 -rw-r--r-- root:root /etc/hosts
 -rw-r--r-- root:root /etc/issue
@@ -373,13 +370,16 @@ drwxr-xr-x root:root /etc/harbourpos
 drwxr-xr-x root:root /etc/ssh
 -rw-r--r-- root:root /etc/ssh/sshd_config
 -r--r----- root:root (admin) /etc/sudoers
+drwxr-xr-x root:root /etc/tallowgate
+-rw-r--r-- root:root /etc/tallowgate/float.cfg
+-rw-r--r-- root:root /etc/tallowgate/lane.conf
 -rw-r--r-- root:root /etc/timezone
 drwxr-xr-x root:root /home
 drwxr-xr-x root:root /lib
 drwxr-xr-x root:root /opt
-drwxr-xr-x root:root /opt/harbourpos
--rw-r--r-- root:root /opt/harbourpos/VERSION
-drwxr-xr-x root:root /opt/harbourpos/bin
+drwxr-xr-x root:root /opt/tallowgate
+-rw-r--r-- root:root /opt/tallowgate/VERSION
+drwxr-xr-x root:root /opt/tallowgate/bin
 dr-xr-xr-x root:root /proc
 drwx------ root:root (admin) /root
 drwxr-xr-x root:root /run
@@ -393,30 +393,30 @@ drwxrwxrwt root:root /tmp/.X11-unix
 drwxr-xr-x root:root /usr
 drwxr-xr-x root:root /var
 drwxr-xr-x root:root /var/lib
-drwxr-x--- pos:pos /var/lib/harbourpos
--rw-r--r-- pos:pos /var/lib/harbourpos/plu.csv
+drwxr-x--- pos:pos /var/lib/tallowgate
+-rw-r--r-- pos:pos /var/lib/tallowgate/plu.csv
 drwxrwxr-x root:syslog /var/log
 drwxr-xr-x root:root /var/log/apt
 -rw-r--r-- root:root /var/log/apt/history.log
 -rw-r----- syslog:adm (admin) /var/log/auth.log
 -rw-r--r-- root:adm /var/log/dpkg.log
-drwxr-xr-x pos:adm /var/log/harbourpos
--rw-r--r-- pos:adm /var/log/harbourpos/periphd.log
--rw-r--r-- pos:adm /var/log/harbourpos/posd.log
 -rw-r----- syslog:adm (admin) /var/log/kern.log
 -rw-r----- syslog:adm (admin) /var/log/syslog
+drwxr-xr-x pos:adm /var/log/tallowgate
+-rw-r--r-- pos:adm /var/log/tallowgate/periphd.log
+-rw-r--r-- pos:adm /var/log/tallowgate/posd.log
 drwxr-xr-x root:root /var/spool
-drwxr-x--- pos:pos /var/spool/harbourpos
--rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-31.log
+drwxr-x--- pos:pos /var/spool/tallowgate
+-rw-r----- pos:pos /var/spool/tallowgate/receipts-2026-12-31.log
 
---- /etc/cron.d/harbourpos
-# /etc/cron.d/harbourpos: jobs the Harbour POS package runs
+--- /etc/cron.d/tallowgate
+# /etc/cron.d/tallowgate: jobs the Tallowgate POS package runs
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 
 # minute  hour  day  month  weekday  user  command
-10 8 * * *	pos	/opt/harbourpos/bin/posctl prices
-50 17 * * *	pos	/opt/harbourpos/bin/posctl end-of-day
+10 8 * * *	pos	/opt/tallowgate/bin/posctl prices
+50 17 * * *	pos	/opt/tallowgate/bin/posctl end-of-day
 
 --- /etc/fstab
 # /etc/fstab: the disks mounted at boot
@@ -452,14 +452,31 @@ dialout:x:20:pos
 pos:x:105:jo
 jo:x:1018:
 
---- /etc/harbourpos/float.cfg
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+pos:x:105:105:Tallowgate POS:/var/lib/tallowgate:/usr/sbin/nologin
+jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /etc/tallowgate/float.cfg
 # Opening float for lane 2, counted at the start of each shift
 float = 200.00
 notes = 20 10 5
 coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01
 
---- /etc/harbourpos/lane.conf
-# Harbour POS 4.2.6: settings for this lane
+--- /etc/tallowgate/lane.conf
+# Tallowgate POS 4.2.6: settings for this lane
 # Shop-wide settings come from the back office at each sync
 
 [lane]
@@ -476,42 +493,25 @@ customer_display = /dev/ttyS1
 
 [sync]
 interval = 600
-spool = /var/spool/harbourpos
+spool = /var/spool/tallowgate
 
 [logging]
-dir = /var/log/harbourpos
+dir = /var/log/tallowgate
 level = info
 
---- /etc/passwd
-root:x:0:0:root:/root:/bin/bash
-daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
-bin:x:2:2:bin:/bin:/usr/sbin/nologin
-sys:x:3:3:sys:/dev:/usr/sbin/nologin
-man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
-lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
-www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
-_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
-nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
-systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
-systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
-messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
-sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
-pos:x:105:105:Harbour POS:/var/lib/harbourpos:/usr/sbin/nologin
-jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+--- /opt/tallowgate/VERSION
+Tallowgate POS 4.2.6
 
---- /opt/harbourpos/VERSION
-Harbour POS 4.2.6
-
---- /opt/harbourpos/bin/periphd
+--- /opt/tallowgate/bin/periphd
 ELF
 
---- /opt/harbourpos/bin/posctl
+--- /opt/tallowgate/bin/posctl
 ELF
 
---- /opt/harbourpos/bin/posd
+--- /opt/tallowgate/bin/posd
 ELF
 
---- /opt/harbourpos/bin/posui
+--- /opt/tallowgate/bin/posui
 ELF
 
 --- /proc/mounts
@@ -519,7 +519,7 @@ ELF
 tmpfs /run tmpfs rw,nosuid,nodev 0 0
 tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
 
---- /var/lib/harbourpos/plu.csv
+--- /var/lib/tallowgate/plu.csv
 code,item,price,vat_rate
 1003,Tea,1.80,20.0
 1005,Coffee,2.40,20.0
@@ -536,7 +536,7 @@ code,item,price,vat_rate
 1031,Tote bag,0.50,20.0
 1035,Pint of milk,0.75,0.0
 
---- /var/log/harbourpos/periphd.log
+--- /var/log/tallowgate/periphd.log
 2026-12-16 09:37:40 periphd: receipt printer ready on /dev/ttyS0
 2026-12-16 09:37:40 periphd: barcode scanner ready on /dev/ttyACM0
 2026-12-16 09:37:40 periphd: customer display ready on /dev/ttyS1
@@ -545,8 +545,8 @@ code,item,price,vat_rate
 2026-12-29 14:48:18 periphd: receipt paper low: change the roll
 2026-12-29 14:49:57 periphd: receipt paper roll changed
 
---- /var/log/harbourpos/posd.log
-2026-12-16 09:37:39 posd: Harbour POS 4.2.6 starting on lane 2
+--- /var/log/tallowgate/posd.log
+2026-12-16 09:37:39 posd: Tallowgate POS 4.2.6 starting on lane 2
 2026-12-16 09:37:40 posd: price list loaded: 14 items
 2026-12-28 08:10:11 posd: price list updated from the back office: 14 items
 2026-12-28 10:14:58 posd: shift opened, float counted
@@ -567,7 +567,7 @@ code,item,price,vat_rate
 2027-01-01 08:10:03 posd: price list updated from the back office: 14 items
 2027-01-01 10:14:14 posd: shift opened, float counted
 
---- /var/spool/harbourpos/receipts-2026-12-31.log
+--- /var/spool/tallowgate/receipts-2026-12-31.log
 # Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
 08:32  R226834  2 item(s)  £2.50  contactless
 08:40  R226835  2 item(s)  £2.50  card
@@ -624,10 +624,10 @@ code,item,price,vat_rate
 293 1 messagebus Dec16 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
 311 1 root Dec16 /sbin/agetty -o -p -- \u --noclear - linux
 559 1 root Dec16 /usr/lib/xorg/Xorg :0 -nolisten tcp vt7
-591 1 pos Dec16 /opt/harbourpos/bin/posui --display :0
-1145 1 pos Dec16 /opt/harbourpos/bin/periphd
-1703 1 pos Dec16 /opt/harbourpos/bin/posd --lane 2
+592 1 pos Dec16 /opt/tallowgate/bin/periphd
+1157 1 pos Dec16 /opt/tallowgate/bin/posui --display :0
 1794 1 root Dec16 /usr/sbin/sshd -D
+2619 1 pos Dec16 /opt/tallowgate/bin/posd --lane 2
 4510 1794 root 10:18 sshd: jo [priv]
 4511 4510 jo 10:18 sshd: jo@pts/0
 4512 4511 jo 10:18 -bash
