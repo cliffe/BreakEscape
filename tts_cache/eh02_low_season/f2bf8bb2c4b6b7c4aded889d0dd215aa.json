@@ -1,0 +1,13 @@
+{
+  "key": "f2bf8bb2c4b6b7c4aded889d0dd215aa",
+  "npc": "v_lorna",
+  "text": "The station rang me back. You told them to keep watching. Good.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:28Z"
+}

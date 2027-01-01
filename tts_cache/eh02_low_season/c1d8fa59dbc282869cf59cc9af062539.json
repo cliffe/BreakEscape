@@ -1,0 +1,13 @@
+{
+  "key": "c1d8fa59dbc282869cf59cc9af062539",
+  "npc": "v_grace",
+  "text": "You have your answer. I have work to do.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:00:42Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "c7fe9a4d7da474e998685caaf79d029f",
+  "npc": "v_colin",
+  "text": "They've all heard the tune tonight. They'll sing their own way down.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:05:08Z"
+}

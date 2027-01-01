@@ -1,0 +1,13 @@
+{
+  "key": "ffde48610dabcec32095b7f72801558f",
+  "npc": "v_colin",
+  "text": "So you know. The boat's fuelled and the gate's open. Go and sit down.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:05:00Z"
+}

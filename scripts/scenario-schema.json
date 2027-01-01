@@ -4421,7 +4421,7 @@
         },
         "replies": {
           "type": "object",
-          "description": "Reply text; the judge reads `landed`. `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
+          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
           "properties": {
             "byChoice": {
               "type": "object",
