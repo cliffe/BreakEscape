@@ -39,6 +39,12 @@
       "optional": false
     },
     {
+      "id": "room_g",
+      "label": "Room G (north of B)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "room_d",
       "label": "Room D",
       "kind": "room",
@@ -64,6 +70,11 @@
     {
       "from": "room_b",
       "to": "room_c",
+      "soft": false
+    },
+    {
+      "from": "room_b",
+      "to": "room_g",
       "soft": false
     },
     {

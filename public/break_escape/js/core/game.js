@@ -3630,6 +3630,7 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    window.updateWallTopBand?.();
     // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
     window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 
