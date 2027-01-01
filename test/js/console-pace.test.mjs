@@ -114,7 +114,7 @@ function setup(v = view()) {
 const atModule = (t) => { t.enter('msfconsole -q'); t.enter('search'); t.enter('use 0'); t.enter('set RHOSTS 10.0.0.5'); };
 const WEB02 = 'use 0; set RHOSTS 10.0.0.6';
 
-const { PACE, _resetPace } = await load('cli-gen/reveal.js');
+const { PACE, _resetPace, Reveal, markPaced } = await load('cli-gen/reveal.js');
 
 /** Run the fake clock: `steps` timers, or all of them; the time they asked for. */
 function run(t, steps = Infinity) {
@@ -221,6 +221,61 @@ test('after three paced scans, or for the same target again, a reveal takes 0.3 
         times.push(run(t));
     }
     assert.ok(times.slice(0, 3).every(ms => ms > PACE.repeatMs) && times[3] <= PACE.repeatMs + 1, String(times));
+});
+
+// A closing line that took 0.04 s to ask for, in a report of ten lines
+const closing = () => [...Array.from({ length: 9 }, () => [{ text: 'Host is up.' }]), [{ text: 'Nmap done: 1 IP address (1 host up) scanned in 0.04 seconds' }]];
+const seconds = (log) => Number(/in (\d+\.\d\d) seconds/.exec(log.lines.at(-1)[0].text)[1]);
+function paced(r, lines, { action = 'scan', target = 'h1', still = false } = {}) {
+    const log = { lines };
+    markPaced(log, lines.slice(), { action, target });
+    r.take(log, still);
+    return log;
+}
+const clockOf = () => { const t = { timers: new Map(), next: 0 }; t.pace = { setTimeout: (fn, ms) => { t.timers.set(++t.next, { fn, ms }); return t.next; }, clearTimeout: (id) => t.timers.delete(id) }; return t; };
+
+test('the closing time counts the drawing the player watched, and only that', () => {
+    _resetPace();
+    const t = clockOf();
+    const r = new Reveal({ timers: t.pace });
+    const first = paced(r, closing());
+    const watched = run(t);
+    assert.equal(seconds(first), Number((0.04 + watched / 1000).toFixed(2)));
+    // The same host again is drawn quickly, and says so
+    const again = paced(r, closing());
+    const quick = run(t);
+    assert.ok(quick <= PACE.repeatMs + 1);
+    assert.equal(seconds(again), Number((0.04 + quick / 1000).toFixed(2)));
+    // Shown at once: the request alone
+    assert.equal(seconds(paced(r, closing(), { target: 'h2', still: true })), 0.04);
+});
+
+test('a range report\'s closing time and Stats clock count its earlier hosts', () => {
+    _resetPace();
+    const t = clockOf();
+    const r = new Reveal({ timers: t.pace });
+    r.range = { done: 0, total: 2 };
+    paced(r, closing().slice(0, 9), { target: 'a' });
+    const one = run(t);
+    r.range = { done: 1, total: 2 };
+    const log = paced(r, closing(), { target: 'b' });
+    r.stats();
+    assert.match(log.lines[0][0].text, /^Stats: 0:00:01 elapsed; 1 hosts completed \(2 up\), 1 undergoing Service Scan/);
+    const two = run(t);
+    assert.equal(seconds(log), Number((0.04 + (one + two) / 1000).toFixed(2)));
+});
+
+test('an answer that joins a report still being drawn says how long the whole took', () => {
+    _resetPace();
+    const t = clockOf();
+    const r = new Reveal({ timers: t.pace });
+    const log = paced(r, closing());
+    const before = run(t, 3);
+    const more = closing();
+    log.lines.push(...more);
+    markPaced(log, more, { action: 'scan', target: 'h3' });
+    r.take(log);
+    assert.equal(seconds(log), Number((0.04 + (before + run(t)) / 1000).toFixed(2)));
 });
 
 test('Ctrl+C stops the reveal and prints nothing more', async () => {

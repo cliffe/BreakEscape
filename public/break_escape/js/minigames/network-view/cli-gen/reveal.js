@@ -11,9 +11,6 @@
  */
 export const PACE = Object.freeze({ sweepMs: 1500, hostMs: 900, lineMs: 150, fullScans: 3, repeatMs: 300 });
 
-/** How long a first reveal of `lines` lines takes, in ms; with no count, one long enough to take the longest. */
-export const revealMs = (action, lines = Infinity) => Math.min(lines * PACE.lineMs, action === 'sweep' ? PACE.sweepMs : PACE.hostMs);
-
 const SCAN_TYPES = Object.freeze({ sweep: 'Ping Scan', scan: 'Service Scan', check: 'Script Scan' });
 const PENDING = new WeakMap();
 
@@ -58,6 +55,15 @@ export function takeStopped(log, offer) {
 }
 
 const textOf = (line) => line.map(s => s.text).join('');
+
+/** Add the `ms` a report takes to draw to its closing line's time, which so far counts the request alone. */
+function addDrawn(lines, ms) {
+    for (const line of lines) {
+        const at = line.findIndex(s => /^Nmap done: .* in \d+\.\d\d seconds$/.test(s.text));
+        if (at < 0) continue;
+        line[at] = { ...line[at], text: line[at].text.replace(/(\d+\.\d\d) seconds$/, (_, t) => `${(Number(t) + ms / 1000).toFixed(2)} seconds`) };
+    }
+}
 
 function clock(ms) {
     // A second that has begun counts, so a scan under way never reads as having taken no time
@@ -123,15 +129,22 @@ export class Reveal {
         seen.targets.add(batch.key);
         if (still) return false;
         // A second answer while one is going joins its end
-        if (this.now) { this.now.hidden.push(...batch.lines); return false; }
+        if (this.now) {
+            this.now.hidden.push(...batch.lines);
+            addDrawn(batch.lines, this.now.elapsed + this.now.gap * this.now.hidden.length);
+            return false;
+        }
         const quick = again || seen.paced >= PACE.fullScans;
         seen.paced += 1;
-        const cap = quick ? PACE.repeatMs : revealMs(batch.action);
+        const cap = quick ? PACE.repeatMs : batch.action === 'sweep' ? PACE.sweepMs : PACE.hostMs;
         const done = batch.lines.map(textOf).map(t => /^Nmap done: (\d+) IP address/.exec(t)).find(Boolean);
+        const gap = Math.min(PACE.lineMs, cap / batch.lines.length);
+        // A range scan's clock runs on from its earlier hosts
+        const elapsed = batch.action === 'scan' && this.range?.done ? this.spent : 0;
+        addDrawn(batch.lines, elapsed + gap * batch.lines.length);
         this.now = {
             log, action: batch.action, hidden: batch.lines.slice(), total: done ? Number(done[1]) : 1,
-            // A range scan's clock runs on from its earlier hosts
-            elapsed: batch.action === 'scan' && this.range?.done ? this.spent : 0, reports: 0, gap: Math.min(PACE.lineMs, cap / batch.lines.length), timer: null
+            elapsed, reports: 0, gap, timer: null
         };
         this._next();
         return true;

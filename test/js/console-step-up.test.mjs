@@ -177,16 +177,3 @@ test('a console left at msf is remembered, so a Panels run is worded for it', as
     plain.r.unmount();
     assert.equal(keptPrompt(plain.footholdId), null);
 });
-
-test('a paced scan report times the request and the drawing of it', () => {
-    const view = loadFixture('swept_hosts').footholds[0];
-    const row = view.hosts?.[0] ?? view.networks[0].hosts[0];
-    const offer = { action: 'scan', target: row.id, ids: { hostId: row.id } };
-    const answer = { success: true, host: clone(row) };
-    const last = (env) => text(SC.result(offer, answer, view, null, env)).find(l => l.startsWith('Nmap done'));
-    assert.match(last({ seconds: 0.03 }), / in 0\.03 seconds$/);
-    assert.match(last({ seconds: 0.03, drawMs: REVEAL.revealMs }), / in 0\.93 seconds$/);
-});
-
-const SC = await load('cli-gen/scanner-output.js');
-const REVEAL = await load('cli-gen/reveal.js');
