@@ -24,6 +24,7 @@ import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../atta
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES, { RUN_FAILURES, UNKNOWN_RUN_FAILURE } from '../realism/failures.js';
 import { table as msfTable } from './msf-table.js';
+import { entersByItself } from './run-lands.js';
 import { banner as msfBanner, TEMPLATES as BANNER_TEMPLATES } from './msf-banner.js';
 import { systemFor } from './session-fs.js';
 
@@ -110,6 +111,7 @@ const CREDS_LOADING_TEXT = '[*] Reading the credentials store...';
 // Our own note under creds: captured hashes are held as hashes, not passwords, until cracked (a count only, never a hash)
 const HASHES_ONE_TEXT = 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.';
 const HASHES_MANY_TEXT = 'You hold <n> captured password hashes that are not cracked yet. Your capture log opens the cracker.';
+const HASHES_WAY_TEXT = 'Crack a captured hash at the $ prompt: ls ~/loot, then john.';
 // Our own notes under `hosts -R` / `services -R` when RHOSTS is left as it was
 const RHOSTS_NONE_TEXT = 'Nothing matched, so RHOSTS is unchanged.';
 const RHOSTS_MANY_TEXT = 'A module here takes one target, so RHOSTS is unchanged. Matched: <list>';
@@ -117,7 +119,7 @@ const RHOSTS_DOWN_TEXT = 'The link to <host> is not responding, so RHOSTS is unc
 // Our own notes where `-R` matched rows kept from an earlier scan, which are never set
 const RHOSTS_LEFT_TEXT = 'Left out, not reachable right now: <list>';
 const RHOSTS_KEPT_ONLY_TEXT = 'RHOSTS is unchanged.';
-const WEAKNESS_TEXT = 'Possible weakness';
+const WEAKNESS_TEXT = 'Possible vulnerability';
 /** A held password is never printed: every one shows as the same mask, whatever its length. */
 export const MASKED_SECRET = '********';
 const PURPOSES = Object.freeze({ pc: 'client', device: 'device' });
@@ -135,7 +137,7 @@ export const TEMPLATES = Object.freeze([
     SEARCH_TITLE, SEARCH_HINT_TEXT, ...Object.values(RANK_WORDS), OPTIONS_TITLE_TEXT, OPTIONS_HINT_TEXT, INFO_HINT_TEXT, LICENSE_TEXT, ...Object.values(INFO_HEADS),
     JOBS_TITLE, NO_JOBS_TEXT, ...VERSION_LINES, MORE_ONE_TEXT, MORE_MANY_TEXT, NO_SESSIONS_TEXT, SESSIONS_TITLE, ...Object.values(SESSION_TYPES), SESSION_INFO_TEXT, SESSION_KEPT_NOTE, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
-    HOSTS_EMPTY_TEXT, HOSTS_LINK_DOWN_TEXT, HOST_ACCOUNT_TEXT, NO_SCREEN_TEXT, 'This link is not responding: <host> is off.', RHOSTS_NONE_TEXT, RHOSTS_MANY_TEXT, RHOSTS_DOWN_TEXT, RHOSTS_LEFT_TEXT, RHOSTS_KEPT_ONLY_TEXT, SERVICES_EMPTY_TEXT, EARLIER_SCAN_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT, HASHES_ONE_TEXT, HASHES_MANY_TEXT,
+    HOSTS_EMPTY_TEXT, HOSTS_LINK_DOWN_TEXT, HOST_ACCOUNT_TEXT, NO_SCREEN_TEXT, 'This link is not responding: <host> is off.', RHOSTS_NONE_TEXT, RHOSTS_MANY_TEXT, RHOSTS_DOWN_TEXT, RHOSTS_LEFT_TEXT, RHOSTS_KEPT_ONLY_TEXT, SERVICES_EMPTY_TEXT, EARLIER_SCAN_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT, HASHES_ONE_TEXT, HASHES_MANY_TEXT, HASHES_WAY_TEXT,
     WEAKNESS_TEXT, MASKED_SECRET, '<class> on <service>', '<host>:<port>', '<host>:<port> (<name>)', DEFENCE_LABEL, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
@@ -649,7 +651,7 @@ export function credsLoading() { return [note(CREDS_LOADING_TEXT)]; }
  */
 export function creds(rows, hashes = 0) {
     const n = Number.isInteger(hashes) && hashes > 0 ? hashes : 0;
-    const tail = n ? [note(n === 1 ? HASHES_ONE_TEXT : HASHES_MANY_TEXT.replace('<n>', () => String(n)))] : [];
+    const tail = n ? [note(n === 1 ? HASHES_ONE_TEXT : HASHES_MANY_TEXT.replace('<n>', () => String(n))), note(HASHES_WAY_TEXT)] : [];
     if (rows === null || rows === undefined) return [lineOf(span('[-]', 'bad'), span(` ${CREDS_FAILED_TEXT}`)), ...tail];
     const list = (Array.isArray(rows) ? rows : []).filter(isObj).map(r => [
         str(r.owner) || '-', MASKED_SECRET, ORIGINS[r.source] || 'found', str(r.where).slice(0, WHERE_MAX)
@@ -773,7 +775,7 @@ function useSuccess(offer, answer, view, mode, env) {
     // Only a session takes a number: any other win leaves the count alone
     const number = aim && answer.grant === 'session' ? String(sessionNumber(view, aim.row)) : '';
     // The next step names the session's number, so a win stays at the prompt with the command that opens it
-    const openNote = answer.grant === 'session' && aim ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
+    const openNote = answer.grant === 'session' && aim && !entersByItself(mode) ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
     const framework = isFramework(aim);
     // A framework run prints in full every time; a plain repeat reads the same sentence
     if (!aim || (answer.already === true && !framework)) return [last, ...openNote];
@@ -798,7 +800,7 @@ function useSuccess(offer, answer, view, mode, env) {
 }
 
 /** The line after a session opens: `sessions -i <n>` in the framework console, `open <host>` at the shell prompt. */
-function openLine(host, number, mode) {
+export function openLine(host, number, mode) {
     return mode?.prompt === 'msf'
         ? `Type sessions -i ${number} to use it.`
         : `Type open ${host} to use it.`;
