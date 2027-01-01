@@ -50,6 +50,8 @@ let n = 0;
 /** A Terminal in a shell on a PC. `mistake` is the look the machine has (or null), `found` what a look of `via` finds. */
 function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined } = {}) {
     LC.resetLocal();
+    // pc-sessions.js sets the global on import: each test starts without another's sessions
+    delete window.pcSessions;
     document.body.innerHTML = '';
     const root = document.createElement('div');
     document.body.appendChild(root);
@@ -163,11 +165,14 @@ test('without localLook nothing new is printed or sent', async () => {
     await plain.shell();
     const dressed = setup({ localLook: false, mistake: LOOKS.sudo, records: { rows: [] } });
     await dressed.shell();
-    const commands = ['sudo -l', 'crontab -l', 'ls -l /etc/cron.d', 'find /tmp -writable', 'records'];
+    // `records` is the desk's, not looking round's: it asks the desktop whatever the mission says
+    const commands = ['sudo -l', 'crontab -l', 'ls -l /etc/cron.d', 'find /tmp -writable'];
     for (const t of [plain, dressed]) { t.out = []; for (const c of commands) t.out.push(await t.run(c)); }
     assert.deepEqual(dressed.out, plain.out);
     assert.equal(dressed.posts.length, 0);
-    assert.equal(dressed.records.length, 0);
+    await dressed.run('records');
+    assert.equal(dressed.records.length, 1);
+    assert.equal(dressed.posts.length, 0);
 });
 
 test('records: the window when the PC has records, else an unknown command', async () => {
@@ -256,3 +261,45 @@ for (const [via, [command, printed]] of Object.entries(PRINTED)) {
         } finally { delete window.pcSessions; }
     });
 }
+
+test('records: the window is shut on leaving the shell, on sign-out and on unmount, and not opened too late', async () => {
+    const { default: Dispatcher } = await import(pathToFileURL(join(here, '../../public/break_escape/js/systems/npc-events.js')).href);
+    for (const end of [(t) => t.enter('exit'), () => window.eventDispatcher.emit('pc_signed_out', { pcId: 'x' }), null]) {
+        window.eventDispatcher = new Dispatcher();
+        const t = setup({ records: { title: 'Rota' } });
+        let closed = 0;
+        t.r.options.loadRecords = async () => ({ openRecordsWindow: (o) => { t.records.push(o); return { close: () => { closed++; } }; } });
+        await t.shell();
+        await t.run('records');
+        assert.equal(t.records.length, 1);
+        if (end === null) t.r.unmount();
+        else if (end.length) await end(t);
+        else window.eventDispatcher.emit('pc_signed_out', { pcId: t.pc });
+        assert.equal(closed, 1);
+    }
+    const t = setup({ records: { title: 'Rota' } });
+    let release;
+    t.r.options.loadRecords = () => new Promise(r => { release = () => r({ openRecordsWindow: (o) => t.records.push(o) }); });
+    await t.shell();
+    await t.run('records');
+    await t.run('exit');
+    release();
+    await settle();
+    assert.equal(t.records.length, 0);
+    delete window.eventDispatcher;
+});
+
+test('a 404 from a look: said once, the session marked gone, the map asked again', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    const gone = [];
+    window.pcSessions = { markGone: (id) => gone.push(id), isGone: (id) => gone.includes(id), get: () => null };
+    window.ApiClient.networkLook = async () => { throw Object.assign(new Error('no'), { status: 404 }); };
+    let refetched = 0;
+    t.r.ctx.refetch = () => { refetched++; };
+    try {
+        await t.shell();
+        assert.match(await t.run('sudo -l'), /You are no longer signed in there\./);
+        assert.deepEqual(gone, [t.pc]);
+        assert.equal(refetched, 1);
+    } finally { delete window.pcSessions; }
+});

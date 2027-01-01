@@ -57,7 +57,7 @@ import { nowMs } from './terminal-clock.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
-import { lookOn, withLocal, addLocalOffers, isLocalOffer, performLocal, postLook, lookOf, lookedOf, localLinesOf, loadRecords, NO_SESSION_TEXT } from './local-console.js';
+import { lookOn, withLocal, addLocalOffers, isLocalOffer, performLocal, postLook, lookOf, lookedOf, localLinesOf, loadRecords, NO_SESSION_TEXT, watchSessionEnd } from './local-console.js';
 import { LOOK_NOTE } from './cli-gen/local-look.js';
 
 export const HISTORY_MAX = 50;
@@ -1632,7 +1632,7 @@ export class TerminalRenderer {
             opts.desktop = settled ? { ...sh.rec.desk, settled: true } : sh.rec.desk;
         }
         // Looking round: the session's `look` is in the machine, and `looked` switches the tracking on
-        if (lookOn(view) && sh.row?.kind === 'pc' && sh.rec && sessionLive(sh.row)) {
+        if (lookOn(view) && sh.row?.kind === 'pc' && sh.rec && sessionLive(sh.row, window.pcSessions)) {
             opts.look = lookOf(sh.row);
             opts.looked = [...lookedOf(sh.row), ...(sh.rec.lookSkip || [])];
             opts.localLines = localLinesOf(sh.row);
@@ -1946,13 +1946,7 @@ export class TerminalRenderer {
         // Held from now, so leaving the shell or the session ending while the module loads keeps it shut
         const ticket = { off: null };
         this._recordsTicket = ticket;
-        const ended = (d) => { if (d?.pcId === pcId && this._recordsTicket === ticket) this._closeRecords(); };
-        const events = window.eventDispatcher;
-        const names = ['pc_signed_out', 'pc_session_locked'];
-        if (events?.on && events?.off) {
-            for (const name of names) events.on(name, ended);
-            ticket.off = () => { for (const name of names) events.off(name, ended); };
-        }
+        ticket.off = watchSessionEnd(pcId, () => { if (this._recordsTicket === ticket) this._closeRecords(); });
         const onClose = () => {
             if (this._recordsTicket !== ticket) return;
             this._recordsWin = null;

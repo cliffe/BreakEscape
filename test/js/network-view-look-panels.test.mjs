@@ -87,8 +87,11 @@ test('after a look on a clean PC: none, none, none, nothing to note, and no othe
     assert.ok(!/nothing found/i.test(li().textContent));
 });
 
-test('no button on a row that is not open, whatever looks says', () => {
+// The scene puts a row in `looks` only when it may be looked round (a claimed row carries no session)
+test('the button follows `looks`: drawn for a claimed row, none without an entry', () => {
     draw(viewWith({ row: { session: null }, looks: done(ENTRIES) }));
+    assert.ok(li().querySelector('.network-local'));
+    draw(viewWith({ looks: null, view: { looks: {} } }));
     assert.equal(li().querySelector('.network-local'), null);
 });
 

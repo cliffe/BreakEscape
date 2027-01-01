@@ -118,7 +118,7 @@ export const LOOKS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
  * A PC row the player can look round: a session held here, opened or claimed (the server allows a claim, though
  * its row carries no session), on a machine that is up.
  */
-const canLookRound = (row) => row?.kind === 'pc' && !downState(row).down && sessionLive(row)
+const canLookRound = (row) => row?.kind === 'pc' && !downState(row).down && sessionLive(row, window.pcSessions)
     && (hostAction(row) === 'open' || window.pcSessions?.get?.(row.id)?.via === 'claim');
 
 /**
@@ -852,7 +852,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const looks = {};
         const out = mapRows(view, row => {
             // A PC whose session is over keeps no local finding in its list (`localFindings` stays on the row)
-            if (row?.kind === 'pc' && !sessionLive(row)) {
+            if (row?.kind === 'pc' && !sessionLive(row, window.pcSessions)) {
                 return row.findings?.some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
             }
             if (!linkUp || !canLookRound(row)) return row;

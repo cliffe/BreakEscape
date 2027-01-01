@@ -88,7 +88,7 @@ export function learn(pcId, { findings = [], looked = [], session = null } = {})
 function localRow(row) {
     if (!isObj(row) || row.kind !== 'pc') return row;
     // No session there now: its finds are not listed or offered (the server refuses them), nor kept from before
-    if (!sessionLive(row)) {
+    if (!sessionLive(row, window.pcSessions)) {
         LEARNT.delete(row.id);
         return list(row.findings).some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
     }
@@ -206,6 +206,16 @@ async function sendLocal(offer, echo, ctx) {
 
 /** The records window (records-panel.js), loaded only when `records` first opens it. */
 export const loadRecords = () => import('../container/records-panel.js');
+
+/** Call `ended` when the session at pcId signs out or locks. Returns the function that stops listening. */
+export function watchSessionEnd(pcId, ended) {
+    const events = window.eventDispatcher;
+    if (!events?.on || !events?.off) return null;
+    const names = ['pc_signed_out', 'pc_session_locked'];
+    const heard = (d) => { if (d?.pcId === pcId) ended(); };
+    for (const name of names) events.on(name, heard);
+    return () => { for (const name of names) events.off(name, heard); };
+}
 
 export function refreshKeyring() {
     Promise.resolve().then(() => window.keyring?.refresh?.()).catch(() => {});

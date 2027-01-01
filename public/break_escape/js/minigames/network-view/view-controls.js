@@ -108,10 +108,9 @@ export function hostAction(row) {
 /**
  * Whether the player's session at a PC row still stands, for looking round and its finds: not one pcSessions
  * knows is over, and either the row's own (unlocked) session or one pcSessions holds (a claim, which the
- * row never carries).
+ * row never carries). `mirror` is pcSessions, handed in: this module reads no globals.
  */
-export function sessionLive(row) {
-    const mirror = typeof window !== 'undefined' ? window.pcSessions : null;
+export function sessionLive(row, mirror = null) {
     if (mirror?.isGone?.(row?.id)) return false;
     if (row?.session) return row.session.locked !== true;
     return !!mirror?.get?.(row?.id);

@@ -164,9 +164,15 @@ test('a 404 says the player is signed out there; another failure says the genera
         fakeLook(h, { status });
         await press(h);
         assert.equal(h.scene.notice, words);
-        assert.equal(h.handed().view.looks[PC].busy, false);
-        assert.equal(h.handed().view.looks[PC].done, false);
-        assert.equal(h.sessions.localOf(PC).looked, undefined);
+        if (status === 404) {
+            // The session is over: no button and nothing to read
+            assert.equal(h.handed().view.looks[PC], undefined);
+            assert.equal(h.sessions.localOf(PC), null);
+        } else {
+            assert.equal(h.handed().view.looks[PC].busy, false);
+            assert.equal(h.handed().view.looks[PC].done, false);
+            assert.equal(h.sessions.localOf(PC).looked, undefined);
+        }
     }
 });
 
@@ -233,7 +239,7 @@ test('a hint on a local finding asks the look route, repeating only looks alread
     assert.equal(h.row().findings[0].family, 'sudo_rule');
 });
 
-test('the console is handed no local finding and no offer on one, and commandFor copes without it', async () => {
+test('the scene hands the console no local finding and no offer on one, and commandFor copes without it', async () => {
     const body = serverBody();
     body.footholds[0].network = { id: 'lan', name: 'Office LAN' };
     body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
@@ -255,14 +261,23 @@ test('the console is handed no local finding and no offer on one, and commandFor
     const log = JSON.stringify(h.scene.opsLog(false));
     assert.equal(log.includes('No reply came back'), false, log);
     assert.ok(log.includes('check'), log);
+    // What the scene hands over: the console adds the PC's finds itself (local-console.js)
+    const given = [];
+    const proto = (await imp('minigames/network-view/network-view-terminal.js')).TerminalRenderer.prototype;
+    const draw = proto.render;
+    proto.render = function (view, offers, scene) { given.push({ view, offers }); return draw.call(this, view, offers, scene); };
     assert.equal(h.scene.pressSkin('cli'), true);
     await settle();
     assert.equal(h.scene.mounted, 'cli');
     // `localFindings` stays on the row: a console branch reads it there itself
-    assert.equal(h.scene.renderer.view.hosts.flatMap(r => r.findings || []).some(f => f.id === FID), false);
-    assert.equal(h.scene.renderer.offers.some(o => o.ids?.findingId === FID), false);
     h.scene.redraw();
     h.scene.resyncTerminal();
+    proto.render = draw;
+    assert.ok(given.length);
+    for (const g of given) {
+        assert.equal(g.view.hosts.flatMap(r => r.findings || []).some(f => f.id === FID), false);
+        assert.equal(g.offers.some(o => o.ids?.findingId === FID), false);
+    }
     assert.equal(h.row().findings.length, 1);
     process.stdout.write(`# log ${log.slice(0, 600)}\n`);
 });
@@ -316,4 +331,64 @@ test('a find from a single look shows at once, without the four lines', async ()
     assert.ok(li.querySelector('[data-finding="f3"]'));
     assert.equal(li.querySelectorAll('[data-look-line]').length, 0);
     assert.ok(li.querySelector('[data-action="look-round"]'));
+});
+
+// The two views read the same answers through the same pcSessions: a find, its offers and its use must match
+test('one local find: the Friendly view and the Console agree, before use, after it and after a reload', async () => {
+    const TAKEN = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+    const REAL = { ...FINDING, status: 'confirmed', kindHidden: false, class: 'misconfig' };
+    const shown = (view, offers) => {
+        const row = view.hosts.find(r => r.id === PC);
+        return {
+            finds: (row.findings || []).filter(f => f.local).map(f => [f.id, f.status]),
+            offers: offers.filter(o => (o.ids?.findingId ?? String(o.target)).includes(FID) && (o.action === 'confirm' || o.action === 'use'))
+                .map(o => `${o.action}|${o.target}`).sort(),
+            who: [row.session?.username, row.session?.access ?? null]
+        };
+    };
+    const play = async (skin) => {
+        const body = serverBody();
+        body.footholds[0].techniques = body.techniques;
+        body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
+        const h = await open({ body, look: LOOK, params: { skin: 'gui' } });
+        window.ApiClient.networkLook = async () => {
+            body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
+            return { success: true, looked: ALL, findings: [clone(FINDING)] };
+        };
+        window.ApiClient.networkConfirm = async () => {
+            body.footholds[0].hosts[0].localFindings = [clone(REAL)];
+            return { success: true, finding: clone(REAL) };
+        };
+        window.ApiClient.networkTechnique = async () => {
+            body.footholds[0].hosts[0].localFindings = [{ ...REAL, status: 'used' }];
+            body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+            return { success: true, grant: 'session', session: clone(TAKEN) };
+        };
+        const read = () => (h.scene.mounted === 'cli'
+            ? shown(h.scene.renderer.view, h.scene.renderer.offers)
+            : shown(h.scene.view, h.scene.currentOffers()));
+        await press(h);
+        if (skin === 'cli') { if (h.scene.mounted !== 'cli') assert.equal(h.scene.pressSkin('cli'), true, `mounted ${h.scene.mounted} ${h.scene.status}`); await settle(); }
+        const found = read();
+        const offers = skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers();
+        const use = offers.find(o => o.action === 'use' && o.ids?.findingId === FID);
+        assert.ok(use, `${skin}: ${JSON.stringify(found)}`);
+        if (skin === 'cli') await h.scene.renderer._send(use, 'run'); else await h.scene.dispatch(use);
+        for (let i = 0; i < 6; i++) await settle();
+        const used = read();
+        // A reload: a new page, with only what the server now sends
+        const again = await open({ body, look: LOOK, looked: ALL, params: { skin } });
+        again.sessions.noteTechniqueSession(PC, { ...TAKEN, look: LOOK, looked: ALL });
+        again.scene.redraw();
+        await settle();
+        const reloaded = again.scene.mounted === 'cli'
+            ? shown(again.scene.renderer.view, again.scene.renderer.offers)
+            : shown(again.scene.view, again.scene.currentOffers());
+        return { found, used, reloaded };
+    };
+    const gui = await play('gui');
+    const cli = await play('cli');
+    assert.deepEqual(gui.found.finds, [[FID, 'unconfirmed']]);
+    assert.deepEqual(gui.used.who, ['root', 'admin']);
+    assert.deepEqual(cli, gui);
 });
