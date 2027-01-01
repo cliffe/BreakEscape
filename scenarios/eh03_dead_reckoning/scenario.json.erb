@@ -2227,11 +2227,11 @@ v_fore = [1, 2].map do |n|
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
   # Both stand at the bow rail, inside the arrival look (x 7.5-27.5), about half a tile outside the hull (BW2 notes: y ~4.8 at
   # x 10.5/24.5; BWR: further out they seemed to float). 2 is port, 1 starboard. No patrol: the sea is closed to walkers, so
-  # every waypoint out there is moved to the nearest floor, which is the deck (BW5).
+  # every waypoint out there is moved to the nearest floor, which is the deck (BW5). No story, so no talk icon and no chat: they
+  # are scenery that breathes and turns to watch the player (BL2: the chat showed a 32px headshot blown up).
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
     'position' => n == 1 ? { 'x' => 24.5, 'y' => 4.3 } : { 'x' => 10.5, 'y' => 4.3 },
-    'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
-    'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
+    'spriteSheet' => 'deep_one', 'nonCombatant' => true,
     'behavior' => { 'initiallyHidden' => true },
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
