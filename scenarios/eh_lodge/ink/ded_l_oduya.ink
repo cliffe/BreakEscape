@@ -7,6 +7,8 @@
 // Relic quest: the hand-in (#quest:ded_l_oduya) is role-neutral up to the tag; the reveal/refused branch is read
 // only after it lands. Accusing is engine-driven, and the settle writes pq_ded_l_oduya_beaten or _wronged.
 // oduya_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
+// Favours v4 (CONTRACT_V4): the offer follows the request; the flood alarm is silenced at its panel (scenario).
+INCLUDE lodge_favours_shared.ink
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR oduya_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -67,6 +69,14 @@ VAR pq_finale = false // server-written when the last bell, a full tide or the w
 VAR tc_open_ded_l_oduya = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR tc_mark_ded_l_oduya = false // Synced scenario global: the player has found the notices sent in her name (story mark)
 VAR oduya_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
+// Favours v4. Synced scenario globals (declared false in the scenario), except oduya_fav_heard.
+VAR player_role = "" // server-written role id (examiner, private_eye and technician get the first-aid tin)
+VAR lodge_fav_oduya_yes = false // the player agreed to silence the flood alarm
+VAR lodge_fav_oduya_no = false // the player said no: no tool tonight, the hand-in stays
+VAR lodge_fav_oduya_done = false // the alarm was silenced (scenario, at the panel, only before the hand-in)
+VAR lodge_fav_oduya_tool = false // her tool was given (set on the give line)
+VAR lodge_fav_alarm_off = false // the flood alarm is silenced
+VAR oduya_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -192,7 +202,10 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 * {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
 + {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
 + {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
-+ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
+// The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed and not lodge_fav_oduya_yes and not lodge_fav_oduya_no} [About the flood alarm. #kind:help] -> oduya_fav_back
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [I've found what you asked for. #kind:show] -> oduya_relic_give
++ {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool} [Did you have something for me? #kind:ask] -> oduya_fav_tool
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
 + {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
@@ -343,8 +356,18 @@ Delphine Oduya: My briefcase? Stock and paperwork. Not for browsing, I'm afraid.
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 // The relic hand-in has already said thank you, and the briefcase stays (her gift key opens it).
+// Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
+// close if the alarm was never silenced.
 === oduya_reveal ===
-Delphine Oduya: You've been more use to us than you know. Father Dagon has accepted our call.
+{ not lodge_fav_oduya_done:
+    Delphine Oduya: Thank you. Our business is done.
+}
+-> oduya_fav_tool_line ->
+{ lodge_fav_oduya_done:
+    Delphine Oduya: The water's coming up under the floor, and nobody's listening for it.
+}
+-> oduya_piece_line ->
+Delphine Oduya: He has accepted our call.
 Delphine Oduya: Mind the stairs. They're wet.
 Narrator: She finishes her drink and goes. #set_global:pq_ded_l_oduya_seen:true
 -> END
@@ -382,7 +405,7 @@ Delphine Oduya: Who's caught your eye?
     -> hub.topics
 }
 -> oduya_relic_want ->
--> hub.topics
+-> oduya_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
 === oduya_relic_want ===
@@ -447,7 +470,93 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 { pq_ded_l_oduya_revealed:
     -> oduya_reveal
 }
+{ pq_ded_l_oduya_handed:
+    -> oduya_innocent
+}
 -> hub.topics
+
+// Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
+=== oduya_fav_offer ===
+~ oduya_fav_heard = true
+{ player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
+    Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}, and you can have the first-aid tin from my bag. You may need it tonight.
+- else:
+    Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}, and you can have my fingerprint kit. The insurer sent it. I've never opened it.
+}
+Delphine Oduya: One more thing. I have a call to take, and the flood alarm by the cellar stairs keeps going off.
+Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
+-> oduya_fav_ask
+
+// The risk line, then yes, no or later. Later comes back through the hub's "About the flood alarm."
+=== oduya_fav_ask ===
+-> fav_risk_piece(pq_ded_l_oduya_wants) ->
+Narrator: If Oduya's one of them, nobody will hear the water coming.
+* [I'll silence it for you. #kind:help]
+    ~ lodge_fav_oduya_yes = true
+    Delphine Oduya: Thank you. It's the panel by the cellar stairs. #set_global:lodge_fav_oduya_yes:true
+* [No, the alarm stays on. #kind:say]
+    ~ lodge_fav_oduya_no = true
+    Delphine Oduya: Fair enough. I'll talk over it. Bring me the piece all the same. #set_global:lodge_fav_oduya_no:true
++ [Let me think about it. #kind:say]
+    Delphine Oduya: Of course. The call can wait a little.
+- -> hub.topics
+
+=== oduya_fav_back ===
+{ not oduya_fav_heard: -> oduya_fav_offer }
+Delphine Oduya: Well? The alarm by the cellar stairs, while I take my call.
+-> oduya_fav_ask
+
+// The tool line (A: print kit, B: first-aid tin for the Examiner, Private Eye and The Hacker). Only if the alarm
+// was silenced before the hand-in; once only. The give tag and the global sit on the one line, so an early close
+// after it keeps the gift.
+=== oduya_fav_tool_line ===
+{ lodge_fav_oduya_done and not lodge_fav_oduya_tool:
+    ~ lodge_fav_oduya_tool = true
+    { player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
+        Delphine Oduya: The first-aid tin, as agreed. #give_item:first_aid_tin:lodge_firstaid_oduya #set_global:lodge_fav_oduya_tool:true
+    - else:
+        Delphine Oduya: The print kit, as agreed. #give_item:fingerprint_kit:lodge_prints_oduya #set_global:lodge_fav_oduya_tool:true
+    }
+}
+->->
+
+// The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
+=== oduya_fav_tool ===
+-> oduya_fav_tool_line ->
+-> hub.topics
+
+// Innocent hand-in: the tool, then the alarm back on (if she silenced it and it is still off), then where the piece goes.
+=== oduya_innocent ===
+-> oduya_fav_tool_line ->
+{ lodge_fav_oduya_done and lodge_fav_alarm_off:
+    ~ lodge_fav_alarm_off = false
+    Narrator: She goes to the panel by the cellar stairs and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
+    Delphine Oduya: Leave that on. If it goes, we all go upstairs.
+}
+Delphine Oduya: This goes in my briefcase, locked, until the water's gone down. They'll have to manage without it.
+-> hub.topics
+
+// The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
+=== oduya_piece_line ===
+{ pq_ded_l_oduya_wants:
+- "key_bells":
+    Delphine Oduya: Someone will ring that bell at the font tonight, and Father Dagon will come up.
+- "int_charts":
+    Delphine Oduya: That rock on the chart is Father Dagon, asleep.
+- "key_towns":
+    Delphine Oduya: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
+- "int_diving":
+    Delphine Oduya: Father Dagon looks up through that window. Tonight he will see us.
+- "int_songs":
+    Delphine Oduya: It keeps every voice on the same note. Father Dagon only answers to that.
+- "int_finds":
+    Delphine Oduya: That jar filled Father Dagon's font once. It will fill it again.
+- "int_bottles":
+    Delphine Oduya: While that was sealed, Father Dagon stayed under. We will open it tonight.
+- "int_lighthouses":
+    Delphine Oduya: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
+}
+->->
 
 === oduya_relic_refused ===
 {
