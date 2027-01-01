@@ -1,0 +1,13 @@
+{
+  "key": "008ca163b68c2c80128e82e3b77d51fa",
+  "npc": "solheim",
+  "text": "Fine. Ten seconds at the bridge PC.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:13:52Z"
+}

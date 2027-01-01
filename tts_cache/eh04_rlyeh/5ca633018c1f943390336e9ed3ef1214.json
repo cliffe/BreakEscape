@@ -1,0 +1,13 @@
+{
+  "key": "5ca633018c1f943390336e9ed3ef1214",
+  "npc": "captain",
+  "text": "When you've done what you can, call the muster from the bridge. That ends it.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:16Z"
+}

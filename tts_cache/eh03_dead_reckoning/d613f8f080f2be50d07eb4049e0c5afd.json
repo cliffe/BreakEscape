@@ -1,0 +1,13 @@
+{
+  "key": "d613f8f080f2be50d07eb4049e0c5afd",
+  "npc": "joan",
+  "text": "Bring me the bell from a drowned chapel if you find it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:44Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "c97288e6aa85f97389989a5dd07ee267",
+  "npc": "ito",
+  "text": "Thank you very much for the old chart.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:32Z"
+}

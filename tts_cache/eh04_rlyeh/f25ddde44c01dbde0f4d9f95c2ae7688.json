@@ -1,0 +1,13 @@
+{
+  "key": "f25ddde44c01dbde0f4d9f95c2ae7688",
+  "npc": "karimi",
+  "text": "I'll call out if I see anything.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:29Z"
+}

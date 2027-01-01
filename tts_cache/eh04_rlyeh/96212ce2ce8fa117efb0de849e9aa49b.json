@@ -1,0 +1,13 @@
+{
+  "key": "96212ce2ce8fa117efb0de849e9aa49b",
+  "npc": "brooks",
+  "text": "No engine, no leaving the basin.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:21Z"
+}

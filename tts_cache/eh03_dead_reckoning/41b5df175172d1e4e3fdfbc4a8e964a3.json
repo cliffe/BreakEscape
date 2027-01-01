@@ -1,0 +1,13 @@
+{
+  "key": "41b5df175172d1e4e3fdfbc4a8e964a3",
+  "npc": "kit",
+  "text": "There's haze coming in. She's drifting more than she should.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:28Z"
+}

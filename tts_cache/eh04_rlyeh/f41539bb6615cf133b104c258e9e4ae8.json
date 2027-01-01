@@ -1,0 +1,13 @@
+{
+  "key": "f41539bb6615cf133b104c258e9e4ae8",
+  "npc": "bell",
+  "text": "Oh, let me have a look.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:41Z"
+}

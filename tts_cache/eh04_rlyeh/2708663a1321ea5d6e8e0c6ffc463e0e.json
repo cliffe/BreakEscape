@@ -1,0 +1,13 @@
+{
+  "key": "2708663a1321ea5d6e8e0c6ffc463e0e",
+  "npc": "captain_run",
+  "text": "You didn't stop a single cultist. Stay by me.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:58Z"
+}

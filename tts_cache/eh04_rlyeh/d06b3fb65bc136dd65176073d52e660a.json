@@ -1,0 +1,13 @@
+{
+  "key": "d06b3fb65bc136dd65176073d52e660a",
+  "npc": "brooks",
+  "text": "Try down in the basin. That's where I last saw it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:11Z"
+}

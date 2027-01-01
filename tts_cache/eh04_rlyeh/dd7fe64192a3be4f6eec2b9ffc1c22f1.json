@@ -1,0 +1,13 @@
+{
+  "key": "dd7fe64192a3be4f6eec2b9ffc1c22f1",
+  "npc": "captain_run",
+  "text": "He's coming up. We ram him. Take the wheel, head straight at him, and go full ahead when he's low.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:37Z"
+}

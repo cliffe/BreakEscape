@@ -1,0 +1,13 @@
+{
+  "key": "d279731d9ad83523de87a5b3c26c96a3",
+  "npc": "karimi",
+  "text": "Whole city, and not one gull.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:44:04Z"
+}

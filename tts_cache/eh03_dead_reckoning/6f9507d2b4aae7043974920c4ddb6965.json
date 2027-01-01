@@ -1,0 +1,13 @@
+{
+  "key": "6f9507d2b4aae7043974920c4ddb6965",
+  "npc": "captain",
+  "text": "What do you need?",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:38Z"
+}

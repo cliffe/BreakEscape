@@ -1103,3 +1103,69 @@ test('the clue card counts what the person\'s casebook page counts, something on
         rt.uninstall();
     }
 });
+
+const calls = (scene) => [...scene.container.querySelectorAll('[data-control="make-call"]')];
+async function openCall(allowSubmit) {
+    const fx = bookFx();
+    fx.deduction.verdicts = { allowed: ['final'], when: 'final', reveal: 'end' };
+    const { social, globals } = pub(['a_okafor_pass'], null, fx);
+    return open({ social, globals, params: { allowSubmit } });
+}
+
+test('sideways phone: "Make the call" is pinned outside the scrolling page, once; nothing is pinned before it is allowed', async () => {
+    await phone(async () => {
+        const { scene } = await openCall(true);
+        const bar = () => scene.container.querySelector('.ded-book > .ded-book-callbar');
+        for (const control of [null, `person-${A}okafor`, 'key-sheet']) {
+            if (control) click(scene.container.querySelector(`[data-control="${control}"]`));
+            assert.equal(calls(scene).length, 1, `one button (${control})`);
+            assert.equal(calls(scene)[0].parentElement, bar(), `pinned (${control})`);
+        }
+        let made = 0;
+        scene._deduction.makeCall = () => { made += 1; };
+        scene._deduction.render();
+        click(calls(scene)[0]);
+        assert.equal(made, 1, 'the same action');
+        const { scene: notYet } = await openCall(false);
+        assert.equal(calls(notYet).length, 0);
+        assert.equal(notYet.container.querySelector('.ded-book-callbar'), null);
+    });
+});
+
+test('upright phone and desktop: "Make the call" stays in the footer', async () => {
+    const mm = window.matchMedia;
+    for (const narrow of [false, true]) {
+        window.matchMedia = (q) => ({ matches: narrow && !q.includes('landscape'), addEventListener() {}, removeEventListener() {} });
+        try {
+            const { scene } = await openCall(true);
+            assert.equal(calls(scene).length, 1);
+            assert.ok(calls(scene)[0].closest('.ded-book > .ded-book-foot'), `footer (narrow ${narrow})`);
+            assert.equal(scene.container.querySelector('.ded-book-callbar'), null);
+        } finally { window.matchMedia = mm; }
+    }
+});
+
+test('the list returns to its place after a person is opened, on a phone and a desktop', async () => {
+    // jsdom has no layout: keep each element's scrollTop ourselves
+    const tops = new WeakMap();
+    const proto = window.Element.prototype;
+    const was = Object.getOwnPropertyDescriptor(proto, 'scrollTop');
+    Object.defineProperty(proto, 'scrollTop', { configurable: true, get() { return tops.get(this) || 0; }, set(v) { tops.set(this, v); } });
+    const check = async (narrow) => {
+        const { scene } = await openBook(['a_okafor_pass']);
+        const list = () => scene.container.querySelector('.ded-book-left');
+        list().scrollTop = 50;
+        click(scene.container.querySelector(`[data-control="person-${A}okafor"]`));
+        if (narrow) {
+            assert.equal(list(), null, 'the person page replaced the list');
+            click(scene.container.querySelector('[data-control="book-all"]'));
+        }
+        assert.equal(list().scrollTop, 50, narrow ? 'phone' : 'desktop');
+    };
+    try {
+        await phone(() => check(true));
+        await check(false);
+    } finally {
+        if (was) Object.defineProperty(proto, 'scrollTop', was); else delete proto.scrollTop;
+    }
+});

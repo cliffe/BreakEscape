@@ -1,0 +1,13 @@
+{
+  "key": "2d525fb916a1e9a1c7aa85d1a5f7e46e",
+  "npc": "dev",
+  "text": "Too late. We're near enough to the spot already.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:15Z"
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "test_mail_read",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Side room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "store",
+      "soft": false
+    }
+  ]
+}
