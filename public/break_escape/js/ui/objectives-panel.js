@@ -911,13 +911,22 @@ export class ObjectivesPanel {
   /**
    * Where the list should scroll so a block is fully in view, moving as little as
    * possible; a block taller than the view shows its top. All numbers in px, the
-   * block's top measured from the top of the list's content.
+   * block's top measured from the top of the list's content. `fade` is the strip
+   * at the foot of the view that is covered while the list goes on below (the
+   * "more below" fade and arrow): the block is put above it. Scrolled to the very
+   * end there is no strip, so the last block lands there.
    */
-  static scrollTopToReveal({ scrollTop, viewHeight, top, height }) {
-    if (height >= viewHeight || top < scrollTop) return Math.max(0, top);
-    if (top + height > scrollTop + viewHeight) return top + height - viewHeight;
-    return scrollTop;
+  static scrollTopToReveal({ scrollTop, viewHeight, top, height, scrollHeight = 0, fade = 0 }) {
+    if (top < scrollTop) return Math.max(0, top);
+    const covered = (at) => (ObjectivesPanel.hasMoreBelow({ scrollTop: at, scrollHeight, clientHeight: viewHeight }) ? fade : 0);
+    if (top + height <= scrollTop + viewHeight - covered(scrollTop)) return scrollTop;
+    let want = top + height - viewHeight;
+    if (covered(want)) want = Math.min(want + fade, scrollHeight - viewHeight);
+    return Math.max(0, Math.min(want, top));
   }
+
+  /** Height of the "more below" strip (css/objectives.css, .has-more-below::after). */
+  static MORE_BELOW_FADE_PX = 40;
 
   /**
    * A phone's sheet opens on what is left to do: a sideways phone shows three or four lines, and a
@@ -961,7 +970,9 @@ export class ObjectivesPanel {
       scrollTop: c.scrollTop,
       viewHeight: c.clientHeight,
       top: (box.top - view.top) / k + c.scrollTop,
-      height: box.height / k
+      height: box.height / k,
+      scrollHeight: c.scrollHeight,
+      fade: ObjectivesPanel.MORE_BELOW_FADE_PX
     });
   }
   
