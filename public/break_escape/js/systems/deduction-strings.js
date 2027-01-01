@@ -17,7 +17,7 @@ export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
-    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmNoErrand', 'accuseConfirmYes', 'debriefNamedByFight',
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmNoErrand', 'accuseKnown', 'accuseConfirmYes', 'debriefNamedByFight',
     // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
     'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
@@ -188,6 +188,8 @@ const TABLE = {
     accuseConfirm: "Accuse <name> to their face? They'll fight, and their errand is off either way. If they're innocent, you'll have beaten an honest person.",
     // no errand open with this person: the same question without the errand
     accuseConfirmNoErrand: "Accuse <name> to their face? They'll fight. If they're innocent, you'll have beaten an honest person.",
+    // somebody who already showed their side when their favour was done: shown in place of the question
+    accuseKnown: '<name> has already shown you who they are. There is nothing left to accuse them of.',
     accuseConfirmYes: 'Accuse',
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',

@@ -198,7 +198,7 @@ end
       "revealsFacts": ["r_bell_mark"],
       "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
   ] } },
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something in the camp may teach you." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "You can learn more attacks in the camp." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
@@ -867,7 +867,7 @@ v_case = {
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
       'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
       # Fills "One more mistake, here or below, <ends>." on the muster screen.
-      'lastMistakeEnds' => 'is the last. The Door opens, and the mission ends'
+      'lastMistakeEnds' => 'opens the Door and ends the mission'
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -1237,6 +1237,8 @@ v_objs = {
     # keylogger back (takeBack clears r_bridge_pc_bugged, this lead's own planted global, so no where-global is needed);
     # what it already caught stays readable.
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                # Puts "Fit a keylogger" on the PC's own menu too (the PC is the thing a player taps).
+                'affordance' => { 'busyBlocksFitting' => { 'of' => 'bridge_pc' } },
                 'observations' => "The bridge PC's keyboard lead, running round the back. A keylogger would sit on it out of sight.",
                 'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true',
                                             'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
@@ -1817,14 +1819,14 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     applies at load, so a reload finds her asleep, and it swaps back when cap_awake is set. Otherwise it is just her bunk. %>
       "objects": <%= (v_objs["captain_cabin"] + [
         { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
-          'position' => { 'x' => 7.96875, 'y' => 2.9375 },
+          'position' => { 'x' => 7.96875, 'y' => 2.9375, 'elevation' => 46 }, # drawn above the map's bunk, or she's hidden
           'spriteVariants' => [{ 'condition' => 'globalVars.solheim_doing_done && !globalVars.cap_awake && !globalVars.pq_finale',
                                  'value' => 'eh_captain_asleep1' }],
           'observations' => "The captain's bunk.",
           'observationVariants' => [{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
                                       'value' => 'The captain is asleep in her bunk.' }],
           'triggerOnInteractWhen' => 'globalVars.solheim_doing_done && !globalVars.cap_awake',
-          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'The captain is asleep. Wake her?',
+          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Wake the captain?',
                                     'confirmLabel' => 'Wake her', 'cancelLabel' => 'Let her sleep',
                                     'onConfirm' => [{ 'type' => 'set_global', 'key' => 'cap_awake', 'value' => true }] }] }
       ]).to_json %>
@@ -1946,7 +1948,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
 <%# S1, Hamid's lookout: the rail's confirm sets karimi_lamp_away. He stays on deck with his lamp, a Deep One
-    surfaces and sinks in the sea off the rail, and 5 s later the job is done, with one line. The room_entered twin
+    surfaces and sinks in the sea off the rail (about 3 s), and 6.5 s after the confirm the job is done, with one line. The room_entered twin
     finishes the job after a reload or a walk away mid-watch. %>
 <%
 v_lookout_done = { 'type' => 'hint', 'title' => 'Lookout rail',
@@ -1958,9 +1960,9 @@ v_lookout = lambda do |json|
   h['eventMappings'] = (h['eventMappings'] || []) + [
     { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
       'actions' => [{ 'type' => 'glimpse', 'room' => 'open_deck', 'texture' => 'deep_one', 'frame' => 'breathing-idle_north_frame_000',
-                      'edgeY' => 11.5, 'xFromPlayer' => 1, 'xRange' => [2, 14], 'showPx' => 30, 'ripple' => true }] },
+                      'edgeY' => 11.5, 'xFromPlayer' => 1, 'xRange' => [2, 14], 'showPx' => 36, 'fadeMs' => 400, 'sinkMs' => 2800, 'ripple' => true }] },
     { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
-      'delayMs' => 5000 }.merge(v_lookout_back),
+      'delayMs' => 6500 }.merge(v_lookout_back),
     { 'eventPattern' => 'room_entered:open_deck', 'condition' => 'globalVars.karimi_lamp_away === true' }.merge(v_lookout_back)
   ]
   JSON.generate(h)
@@ -2405,11 +2407,11 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
-          'solheim' => ['Ingrid: persuade the captain to sleep', 'Wi-Fi point, or a coffee if you have one'],
-          'brooks' => ['Aaliyah: reset the engine room fuse', 'PIN cracker, or a first aid kit if you have one'],
-          'bell' => ['Marcus: hold a keepsake up to the Door', 'Brush and powder, or brandy if you have a print kit'],
-          'ito' => ['Jun: radio the Skerry to stand off', 'Keylogger, or a first aid kit if you have one'],
-          'karimi' => ['Hamid: keep lookout on the open deck', '1,400 Mythos tokens']
+          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
+          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one'],
+          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit'],
+          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one'],
+          'karimi' => ['Hamid: keep lookout, then his keepsake', '1,400 Mythos tokens']
         }
         JSON.generate(v_favour_tasks.map { |s, (title, reward)|
           { 'taskId' => "r_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,

@@ -28,12 +28,13 @@ module BreakEscape
 
     # ---- the rendered game --------------------------------------------------------------------------------------
 
-    # A fresh dealt game standing by the access point, with the start items and any cards named in `holding` (cards the
-    # player picks up later in the mission).
+    # A fresh dealt game standing by the access point, with the start items, every technique card (some are in one role's
+    # kit or found in a room; the roles test covers who gets which) and any other items named in `holding`.
     def new_game(holding: [])
       room = access_point[:room]
+      held = (Array(@data['startItemsInInventory']) + cards + holding).uniq { |item| item['id'] || item }
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(room), 'encounteredNPCs' => [], 'globalVariables' => {},
-                'inventory' => (Array(@data['startItemsInInventory']) + holding).map(&:deep_dup) }
+                'inventory' => held.map(&:deep_dup) }
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: @data.deep_dup,
                                 player_state: state)
       game.reload.deal_topic_clues!(seed: 1)

@@ -175,7 +175,7 @@ Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room 
 If Aaliyah's one of them, that goes on the engine and the ship loses its power tonight. And I'll be down there alone in the dark. #speaker:player
 -> answers
 = answers
-* {not pq_brooks_ready} [Where should I look for it? #kind:ask]
+* {not pq_brooks_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll reset the fuse for you. #kind:help] -> doing_yes
@@ -186,7 +186,7 @@ If Aaliyah's one of them, that goes on the engine and the ship loses its power t
 {
 - pq_brooks_wants == "key_bells": Aaliyah Brooks: Try the captain's cabin. That's where I last saw it.
 - pq_brooks_wants == "key_towns": Aaliyah Brooks: Try the engine room. That's where I last saw it.
-- pq_brooks_wants == "int_diving": Aaliyah Brooks: Look out on the open deck. That's where I last saw it.
+- pq_brooks_wants == "int_diving": Aaliyah Brooks: Look on the open deck. That's where I last saw it.
 - pq_brooks_wants == "int_songs": Aaliyah Brooks: Try the mess. That's where I last saw it.
 - pq_brooks_wants == "int_finds": Aaliyah Brooks: Try down in the basin. That's where I last saw it.
 - pq_brooks_wants == "int_bottles": Aaliyah Brooks: Try the captain's cabin. That's where I last saw it.

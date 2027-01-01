@@ -168,10 +168,10 @@ Hamid Karimi: The keepsake I asked for will hang on the lookout rail, once I hav
 -> doing_choice
 
 === doing_choice ===
-If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And my back will be to him. #speaker:player
+If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And my eyes will be on the water. #speaker:player
 -> answers
 = answers
-* {not pq_karimi_ready} [Where should I look for it? #kind:ask]
+* {not pq_karimi_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
@@ -182,7 +182,7 @@ If Hamid's one of them, that keepsake on the rail shows them where to climb aboa
 {
 - pq_karimi_wants == "key_bells": Hamid Karimi: Try the captain's cabin. That's where I last saw it.
 - pq_karimi_wants == "key_towns": Hamid Karimi: Try the engine room. That's where I last saw it.
-- pq_karimi_wants == "int_diving": Hamid Karimi: Look out on the open deck. That's where I last saw it.
+- pq_karimi_wants == "int_diving": Hamid Karimi: Look on the open deck. That's where I last saw it.
 - pq_karimi_wants == "int_songs": Hamid Karimi: Try the mess. That's where I last saw it.
 - pq_karimi_wants == "int_finds": Hamid Karimi: Try down in the basin. That's where I last saw it.
 - pq_karimi_wants == "int_bottles": Hamid Karimi: Try the captain's cabin. That's where I last saw it.

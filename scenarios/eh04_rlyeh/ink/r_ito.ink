@@ -66,10 +66,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_ito_handed and not ito_told and not pq_ito_beaten and not pq_ito_wronged: -> speech }
 // FB4: the first talk after the player told the Skerry to stand off, before the hand-in: he saw it go.
-{ ito_doing_done and not ito_standoff_said and not pq_ito_handed and not ito_done() and not pq_ito_lost:
+{ ito_doing_done and not ito_standoff_said and not pq_ito_handed and not ito_done() and not pq_ito_lost and not pq_finale:
     ~ ito_standoff_said = true
     ~ back = 0
-    Jun Ito: I saw the Skerry's lights turn away. Thank you for telling them.
+    Jun Ito: I saw the Skerry's lights turn away. Thank you for warning them. I'd still like my keepsake back.
     -> topics
 }
 // Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
@@ -165,14 +165,14 @@ Jun Ito: Um, let me think. #quest_ask:ito
 === doing_ask ===
 Jun Ito: And the Skerry keeps calling us. Their skipper wants to come alongside in this swell, and we'd both be holed.
 Jun Ito: Could you tell them to stand off? I'm no good at saying no. And I'd hang that by the foghorn, if you find it.
-Jun Ito: You can have my spare keylogger. Already carry a keylogger? Then have my first-aid kit instead.
+Jun Ito: You can have my spare keylogger. Got one already? Then have my first-aid kit instead.
 -> doing_choice
 
 === doing_choice ===
 If Jun's one of them, that goes on the foghorn and calls them out of the water. And I'll have sent away the only ship that could help. #speaker:player
 -> answers
 = answers
-* {not pq_ito_ready} [Where should I look for it? #kind:ask]
+* {not pq_ito_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll tell the Skerry to stand off. #kind:help] -> doing_yes
@@ -183,7 +183,7 @@ If Jun's one of them, that goes on the foghorn and calls them out of the water. 
 {
 - pq_ito_wants == "key_bells": Jun Ito: Try the captain's cabin. That's where I last saw it.
 - pq_ito_wants == "key_towns": Jun Ito: Try the engine room. That's where I last saw it.
-- pq_ito_wants == "int_diving": Jun Ito: Look out on the open deck. That's where I last saw it.
+- pq_ito_wants == "int_diving": Jun Ito: Look on the open deck. That's where I last saw it.
 - pq_ito_wants == "int_songs": Jun Ito: Try the mess. That's where I last saw it.
 - pq_ito_wants == "int_finds": Jun Ito: Try down in the basin. That's where I last saw it.
 - pq_ito_wants == "int_bottles": Jun Ito: Try the captain's cabin. That's where I last saw it.

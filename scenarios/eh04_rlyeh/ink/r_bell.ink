@@ -206,7 +206,7 @@ Dr Marcus Bell: You'd have my sample brush and powder, for fingerprints. If you 
 If Marcus is one of them, I'll have held it up to the Door for him. Alone, on those steps, in the fog. #speaker:player
 -> answers
 = answers
-* {not pq_bell_ready} [Where should I look for it? #kind:ask]
+* {not pq_bell_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
@@ -217,7 +217,7 @@ If Marcus is one of them, I'll have held it up to the Door for him. Alone, on th
 {
 - pq_bell_wants == "key_bells": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.
 - pq_bell_wants == "key_towns": Dr Marcus Bell: Try the engine room. That's where I last saw it.
-- pq_bell_wants == "int_diving": Dr Marcus Bell: Look out on the open deck. That's where I last saw it.
+- pq_bell_wants == "int_diving": Dr Marcus Bell: Look on the open deck. That's where I last saw it.
 - pq_bell_wants == "int_songs": Dr Marcus Bell: Try the mess. That's where I last saw it.
 - pq_bell_wants == "int_finds": Dr Marcus Bell: Try down in the basin. That's where I last saw it.
 - pq_bell_wants == "int_bottles": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.

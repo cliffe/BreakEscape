@@ -28,6 +28,9 @@ module BreakEscape
 
     attr_reader :random_password, :random_pin, :random_code, :vm_context
 
+    # How many times unused_in_mission draws before it settles for what it has.
+    UNUSED_DRAWS = 200
+
     # Render a scenario template to JSON text with a fresh binding.
     #
     # The binding (and so every random value it draws, @random_pin among them) is built inside
@@ -36,8 +39,40 @@ module BreakEscape
     # the server's ERB options are the truth, and no template uses -%> today.
     #
     # Returns the rendered string; callers JSON.parse it themselves.
-    def self.render(template_text, vm_context = {})
-      ERB.new(template_text).result(new(vm_context).get_binding)
+    #
+    # mission_name only names the mission in a warning. It is a plain argument, not a keyword, so
+    # callers that pass vm_context as a hash without braces keep working.
+    def self.render(template_text, vm_context = {}, mission_name = nil)
+      scenario = new(vm_context)
+      scenario.reading(template_text, mission_name)
+      ERB.new(template_text).result(scenario.get_binding)
+    end
+
+    # Tells the binding which template it is rendering, for unused_in_mission.
+    def reading(template_text, mission_name = nil)
+      @template_text = template_text
+      @mission_name = mission_name
+    end
+
+    # A dealt code that is not also some other number in the mission's own text (a timing, a
+    # colour, a year), so the player is never served the code by coincidence.
+    # Usage in ERB, in the top Ruby block:
+    #   v_pin = unused_in_mission { v_digits.call(4) }
+    # The block is drawn again while its value stands alone in the template. Work out anything that
+    # must match the code (the clue to a date, say) from the result, or inside the block.
+    # A game must always start: after UNUSED_DRAWS the last draw is used and a warning is logged,
+    # which names the mission and never the value. With no template to read, it draws once.
+    def unused_in_mission
+      value = yield
+      return value unless @template_text
+
+      (UNUSED_DRAWS - 1).times do
+        return value unless in_template?(value)
+
+        value = yield
+      end
+      warn_no_unused_value if in_template?(value)
+      value
     end
 
     # Get a VM from the context by title, or return a fallback VM object.
@@ -122,6 +157,19 @@ module BreakEscape
 
     def get_binding
       binding
+    end
+
+    private
+
+    # Not part of a longer number. Letters may touch it: "1234ms" and "#ab1234" both count.
+    def in_template?(value)
+      @template_text.match?(/(?<![0-9])#{Regexp.escape(value.to_s)}(?![0-9])/)
+    end
+
+    def warn_no_unused_value
+      message = "[BreakEscape] unused_in_mission: every draw was already in the text of #{@mission_name || 'this mission'}"
+      logger = defined?(Rails) && Rails.respond_to?(:logger) ? Rails.logger : nil
+      logger ? logger.warn(message) : Kernel.warn(message)
     end
   end
 end

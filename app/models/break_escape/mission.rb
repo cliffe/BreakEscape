@@ -222,7 +222,7 @@ module BreakEscape
       template_path = scenario_path.join('scenario.json.erb')
       raise "Scenario template not found: #{name}" unless File.exist?(template_path)
 
-      output = ScenarioBinding.render(File.read(template_path), vm_context)
+      output = ScenarioBinding.render(File.read(template_path), vm_context, name)
 
       JSON.parse(output)
     rescue JSON::ParserError => e
