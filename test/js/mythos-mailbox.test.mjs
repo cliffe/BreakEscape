@@ -1,0 +1,348 @@
+// Mythos reads unread mail on a held machine or an opened account (systems/mythos-mailbox.js): the quote and
+// its question, the run in a fixed strip (one line a second, Stop and Skip), the money rules, the fold marks
+// the mail program reads, and that nothing changes where people is off or on the role's wrong side.
+// Run with: node test/js/mythos-mailbox.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'mythos-mailbox-'));
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
+const copyFolder = (rel) => {
+    for (const name of readdirSync(join(js, rel))) {
+        const sub = `${rel}/${name}`;
+        if (statSync(join(js, sub)).isDirectory()) copyFolder(sub);
+        else if (name.endsWith('.js')) copy(sub);
+    }
+};
+// The copy list: as mythos-people-feed's, plus the mailbox run
+copyFolder('minigames/network-view');
+copyFolder('minigames/osint-browser');
+for (const f of ['systems/mythos-mailbox.js', 'systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
+    'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
+    'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
+    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'minigames/mail-client/mail-data.js']) copy(f);
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+window.eventDispatcher = { emit() {}, on() {}, off() {} };
+window.MinigameFramework = { currentMinigame: null };
+
+const imp = (rel) => import(pathToFileURL(join(dir, rel)));
+const mb = await imp('systems/mythos-mailbox.js');
+const { quoteMail, mailQuestion, runMail, mailWaiting, mailLookedByMythos, mythosBusy, forgetMailboxMemory, MAILBOX_PACE } = mb;
+const { PEOPLE_PACE, HEARSAY_TEACH, forgetPeopleMemory } = await imp('systems/mythos-people.js');
+const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
+
+const TOKENS = 'mythos_tokens';
+const HOSTILE = '<img src=x onerror="window.__pwned=1">';
+const NOTE = { label: 'Motive', text: "Mythos read Agnes's mail: money trouble", subject: 'ded_b', source: 'mythos',
+    hearsay: { suspect: 'ded_b', clue: 'clue_motive', slot: 'motive', source: 'mythos' } };
+
+let calls; // every mythosRead body, in order
+let order; // 'flush' and 'read' in the order they happened
+let lines; // the strip's line at each read request
+let answer; // (body, n) => a response, a throw, or a promise
+let granted;
+let events;
+window.addEventListener('mythos-mail-read', (e) => events.push(e.detail.message));
+
+function setup({ people = true, tokens = 1000, role = null, seeds = null, mailState = null } = {}) {
+    forgetAssistantMemory();
+    forgetPeopleMemory();
+    forgetMailboxMemory();
+    window.localStorage.clear();
+    document.body.replaceChildren();
+    calls = []; order = []; lines = []; granted = []; events = [];
+    window.breakEscapeConfig = { gameId: 'g1' };
+    window.gameScenario = {
+        networkView: { assistant: { tokens: 6400, tokensGlobal: TOKENS, ...(people ? { people: true } : {}) } },
+        ...(role ? { playerRoles: [{ id: 'r1', assistantUses: role }] } : {}),
+        social: { mailClient: {
+            accounts: [{ id: 'acct_pc', address: 'agnes@example.test', displayName: 'Agnes', mailbox: 'box_pc' },
+                { id: 'acct_found', kind: 'found', address: 'ravi@example.test', unlockedBy: 'acct_mm_ravi', mailbox: 'box_ravi' }],
+            seededMessages: seeds || [
+                { id: 'm1', mailbox: 'box_pc', subject: 'Lunch', unread: true },
+                { id: 'm2', mailbox: 'box_pc', subject: `Budget ${HOSTILE}`, unread: true },
+                { id: 'm3', mailbox: 'box_pc', subject: 'Rota', unread: true },
+                { id: 'm_old', mailbox: 'box_pc', subject: 'Old' },
+                { id: 'm_sent', mailbox: 'box_pc', subject: 'Sent', folder: 'sent', unread: true },
+                { id: 'm_late', mailbox: 'box_pc', subject: 'Later', unread: true, deliverAt: 600 }
+            ]
+        } }
+    };
+    window.playerRole = role ? 'r1' : undefined;
+    window.breakEscapeConfig.playerRole = role ? 'r1' : undefined;
+    window.gameState = { globalVariables: { [TOKENS]: tokens, acct_mm_ravi: true, ...(role ? { player_role: 'r1' } : {}) }, playerRole: role ? 'r1' : undefined };
+    window.mailState = mailState || { mailboxes: {} };
+    window.rooms = { office: { objects: { pc: { scenarioData: { id: 'pc_agnes', type: 'pc', networkHost: 'host_agnes',
+        contents: [{ id: 'mt', type: 'mail_terminal', minigameData: { accountIds: ['acct_pc'] } }] } } } } };
+    window.stateSync = { syncConfirmed: async () => { order.push('flush'); } };
+    window.applyActions = async (actions) => { granted.push(...actions); };
+    window.MinigameFramework.currentMinigame = null;
+    window.ApiClient = {
+        async mythosRead(body, opts) {
+            calls.push(body);
+            order.push(body.message ? `read:${body.message}` : 'quote');
+            lines.push(document.querySelector('.ob-mythos-line')?.textContent ?? null);
+            return answer(body, calls.length, opts);
+        }
+    };
+    answer = (body) => (body.message
+        ? { read: true, message: body.message, charged: true, facts: body.message === 'm2' ? { mythos_c_motive: NOTE } : {} }
+        : { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] });
+    Object.assign(PEOPLE_PACE, { sliceMs: 1, teachMs: 0, answerMs: 40 });
+    Object.assign(MAILBOX_PACE, { lineMs: 0, closeMs: 60000 });
+}
+const tokensNow = () => window.gameState.globalVariables[TOKENS];
+const stripLine = () => [...document.querySelectorAll('.ob-mythos-line')].pop()?.textContent;
+const box = () => document.querySelector('[data-mythos-mailbox]');
+const looked = () => JSON.parse(window.localStorage.getItem('mythos-looked:g1:mail') || '[]');
+const until = async (fn, ms = 2000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
+
+test('the quote flushes the sync first and words the question', async () => {
+    setup();
+    const q = await quoteMail({ host: 'host_agnes' });
+    assert.deepEqual(order, ['flush', 'quote']);
+    assert.deepEqual(calls, [{ host: 'host_agnes' }]);
+    assert.deepEqual({ count: q.count, cost: q.cost, messages: q.messages, afford: q.afford }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'], afford: 3 });
+    assert.equal(mailQuestion(q, 'PC-1'), 'Read the unread mail on PC-1? 3 messages, 300 tokens.');
+});
+
+test('the question says what the tokens cover when short, and count 0 is the free line', async () => {
+    setup({ tokens: 250 });
+    const q = await quoteMail({ host: 'host_agnes' });
+    assert.equal(q.afford, 2);
+    assert.equal(mailQuestion(q, 'PC-1'), 'Read the unread mail on PC-1? 3 messages, 300 tokens. You can afford 2.');
+    answer = () => ({ count: 0, cost: 0, messages: [] });
+    const none = await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailQuestion(none, 'PC-1'), 'Nothing unread on PC-1. Nothing spent.');
+    assert.equal(tokensNow(), 250);
+});
+
+test('an account asks about the person\'s mail', async () => {
+    setup();
+    const q = await quoteMail({ account: 'acct_found' });
+    assert.deepEqual(calls, [{ account: 'acct_found' }]);
+    assert.equal(mailQuestion(q, 'Ravi'), "Read Ravi's unread mail? 3 messages, 300 tokens.");
+});
+
+test('a refused quote is null', async () => {
+    setup();
+    answer = () => ({ read: false, facts: {} });
+    assert.equal(await quoteMail({ host: 'host_agnes' }), null);
+    answer = () => { throw Object.assign(new Error('x'), { status: 404 }); };
+    assert.equal(await quoteMail({ host: 'host_agnes' }), null);
+});
+
+test('people off: no request, no count, no run, no strip', async () => {
+    setup({ people: false });
+    assert.equal(await quoteMail({ host: 'host_agnes' }), null);
+    assert.equal(await quoteMail({ account: 'acct_found' }), null);
+    assert.equal(mailWaiting('host_agnes'), 0);
+    assert.equal(await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1'] }, 'PC-1'), null);
+    assert.equal(calls.length, 0);
+    assert.equal(order.length, 0);
+    assert.equal(box(), null);
+});
+
+test('the role\'s wrong side sends nothing', async () => {
+    setup({ role: ['people'] });
+    assert.equal(await quoteMail({ host: 'host_agnes' }), null);
+    assert.equal(mailWaiting('host_agnes'), 0);
+    assert.equal(await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1'), null);
+    assert.equal(calls.length, 0);
+    setup({ role: ['machines'] });
+    assert.equal(await quoteMail({ account: 'acct_found' }), null);
+    assert.equal(calls.length, 0);
+    assert.ok(await quoteMail({ host: 'host_agnes' }));
+});
+
+test('a run reads each message, charges on charged, files hearsay, marks every message and ends in the brief\'s words', async () => {
+    setup();
+    let answered = 0;
+    answer = (body) => {
+        answered += 1;
+        return { read: true, message: body.message, charged: body.message !== 'm3', facts: body.message === 'm2' ? { mythos_c_motive: NOTE } : {} };
+    };
+    let done = null;
+    const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1', { onDone: (s) => { done = s; } });
+    assert.equal(answered, 3);
+    assert.equal(st.read, 3);
+    assert.equal(st.spent, 200);
+    assert.equal(tokensNow(), 800);
+    assert.equal(st.ended, 'done');
+    assert.equal(done, st);
+    // A flush before each read
+    assert.deepEqual(order, ['flush', 'read:m1', 'flush', 'read:m2', 'flush', 'read:m3']);
+    assert.deepEqual(granted, [{ type: 'grant_fact', fact: 'mythos_c_motive', entry: NOTE, heard: true }]);
+    assert.deepEqual(looked(), ['m1', 'm2', 'm3']);
+    assert.deepEqual(events, ['m1', 'm2', 'm3']);
+    assert.equal(stripLine(), 'Read 3 messages on PC-1. 1 note for the casebook.');
+    assert.ok(Object.keys(window.localStorage).some((k) => k.endsWith(':hearsay-taught')));
+    assert.match(document.querySelector('.ob-mythos-tokens').textContent, /Spent 200\. 800 left\./);
+    // The box is fixed on the page and offers an X once done
+    assert.equal(box().style.position, 'fixed');
+    assert.ok(box().querySelector('.mythos-mailbox-close'));
+    assert.equal(mythosBusy(), false);
+});
+
+test('the teaching line is said once a game, shared with feeds', async () => {
+    setup();
+    PEOPLE_PACE.teachMs = 80;
+    const first = runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    let seen = false;
+    await until(() => (seen = (stripLine() || '').startsWith(`${NOTE.text} ${HEARSAY_TEACH}`)));
+    assert.ok(seen);
+    await first;
+    forgetPeopleMemory(); // a reload: the mark is kept in the game's storage
+    answer = (body) => ({ read: true, message: body.message, charged: true, facts: { mythos_c_x: NOTE } });
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(stripLine(), 'Read 1 message on PC-1. 1 note for the casebook.');
+});
+
+test('no clue: nothing for the case, same pace and price', async () => {
+    setup();
+    answer = (body) => ({ read: true, message: body.message, charged: true, facts: {} });
+    const st = await runMail({ host: 'host_agnes' }, { count: 2, cost: 200, messages: ['m1', 'm2'] }, 'PC-1');
+    assert.equal(st.spent, 200);
+    assert.equal(stripLine(), 'Read 2 messages on PC-1. Nothing for the case.');
+    assert.equal(granted.length, 0);
+});
+
+test('the subject line comes from the page, as text; a message the page lacks says the next one', async () => {
+    setup();
+    await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm_unknown'] }, 'PC-1');
+    assert.deepEqual(lines, ['Reading: Lunch', `Reading: Budget ${HOSTILE}`, 'Reading the next message.']);
+    assert.equal(window.__pwned, undefined);
+    assert.equal(document.querySelector('.ob-mythos img'), null);
+});
+
+test('a refusal is passed over free and not marked', async () => {
+    setup();
+    answer = (body) => (body.message === 'm2' ? { read: false, facts: {} } : { read: true, message: body.message, charged: true, facts: {} });
+    const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    assert.equal(st.spent, 200);
+    assert.deepEqual(looked(), ['m1', 'm3']);
+    assert.equal(stripLine(), 'Read 2 messages on PC-1. Nothing for the case. Mythos could not read 1 message: nothing spent on it. 1 message left unread.');
+});
+
+test('a lost answer is asked for once more and charged once', async () => {
+    setup();
+    let n = 0;
+    answer = (body) => {
+        n += 1;
+        if (n === 1) return new Promise(() => {}); // never answers
+        return { read: true, message: body.message, charged: n === 2, facts: {} };
+    };
+    const st = await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.deepEqual(calls, [{ host: 'host_agnes', message: 'm1' }, { host: 'host_agnes', message: 'm1' }]);
+    assert.equal(st.spent, 100);
+    assert.equal(st.read, 1);
+    // Lost twice: passed over, nothing spent
+    setup();
+    answer = () => new Promise(() => {});
+    const st2 = await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(calls.length, 2);
+    assert.equal(st2.spent, 0);
+    assert.equal(tokensNow(), 1000);
+});
+
+test('a 410 stops quietly', async () => {
+    setup();
+    answer = (body) => { if (body.message === 'm2') throw Object.assign(new Error('gone'), { status: 410 }); return { read: true, message: body.message, charged: true, facts: {} }; };
+    const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    assert.equal(st.ended, 'gone');
+    assert.equal(calls.length, 2);
+    assert.equal(box(), null);
+    assert.equal(mythosBusy(), false);
+});
+
+test('Stop before the first read asks for nothing and says what is left', async () => {
+    setup();
+    MAILBOX_PACE.lineMs = 200;
+    const run = runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    await until(() => box());
+    box().querySelector('.ob-mythos-stop').click();
+    const st = await run;
+    assert.equal(st.ended, 'stopped');
+    assert.equal(calls.length, 0);
+    assert.equal(tokensNow(), 1000);
+    assert.equal(stripLine(), 'Stopped. Read 0 messages on PC-1. 3 messages left unread.');
+});
+
+test('Stop after a read keeps that read only', async () => {
+    setup();
+    MAILBOX_PACE.lineMs = 60;
+    const run = runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    await until(() => calls.length === 1);
+    box().querySelector('.ob-mythos-stop').click();
+    const st = await run;
+    assert.equal(calls.length, 1);
+    assert.equal(st.spent, 100);
+    assert.equal(stripLine(), 'Stopped. Read 1 message on PC-1. 2 messages left unread.');
+});
+
+test('Skip reads the rest at once, same price', async () => {
+    setup();
+    MAILBOX_PACE.lineMs = 5000;
+    const run = runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    await until(() => box());
+    box().querySelector('.ob-mythos-skip').click();
+    const st = await run;
+    assert.equal(st.read, 3);
+    assert.equal(st.spent, 300);
+});
+
+test('tokens running out stop the run before the read', async () => {
+    setup({ tokens: 150 });
+    const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1');
+    assert.equal(st.ended, 'tokens');
+    assert.equal(calls.length, 1);
+    assert.equal(tokensNow(), 50);
+    assert.equal(stripLine(), 'Not enough tokens for the next message (100 tokens). Read 1 message on PC-1. 2 messages left unread.');
+});
+
+test('only one Mythos run at a time', async () => {
+    setup();
+    MAILBOX_PACE.lineMs = 100;
+    const run = runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    await until(() => box());
+    assert.equal(mythosBusy(), true);
+    assert.equal(await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1'), null);
+    await run;
+    // A machine run in the network view counts too
+    window.MinigameFramework.currentMinigame = { hail: { running: true } };
+    assert.equal(mythosBusy(), true);
+    assert.equal(await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1'), null);
+    window.MinigameFramework.currentMinigame = null;
+});
+
+test('mailWaiting counts by the mail program\'s rule, less Mythos reads, and the marks survive a reload', async () => {
+    setup({ mailState: { mailboxes: { box_pc: { messages: [{ id: 'm3', read: true }, { id: 'm_late', read: false }] } } } });
+    // m1, m2 unread; m3 read by the player; m_old authored read; m_sent sent; m_late delivered
+    assert.equal(mailWaiting('host_agnes'), 3);
+    assert.equal(calls.length, 0);
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(mailWaiting('host_agnes'), 2);
+    forgetMailboxMemory(); // a reload
+    assert.deepEqual([...mailLookedByMythos()], ['m1']);
+    assert.equal(mailWaiting('host_agnes'), 2);
+    assert.equal(mailWaiting('host_nowhere'), 0);
+});
