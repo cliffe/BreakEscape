@@ -1270,7 +1270,10 @@ v_objs = {
     # action of its own. Position worked out from the controller's, not rendered yet.
     v_at.call({ 'type' => 'aes_junction_box1', 'id' => 'engine_fuse_box', 'name' => 'Fuse box', 'sprite' => 'aes_junction_box1',
                 'takeable' => false, 'observations' => 'A grey fuse box, green light on. Label: ENGINE ROOM SUPPLY. Tripped. There is room behind it.',
-                'observationVariants' => [{ 'condition' => 'globalVars.brooks_doing_done',
+                # FB4 C2: innocent Aaliyah, once handed and the fuse reset, initials the label (first match wins).
+                'observationVariants' => [{ 'condition' => 'globalVars.brooks_doing_done && globalVars.pq_brooks_handed && !globalVars.pq_brooks_helped',
+                                            'value' => 'A grey fuse box, humming. Label: ENGINE ROOM SUPPLY. On. Checked, A.B. There is room behind it.' },
+                                          { 'condition' => 'globalVars.brooks_doing_done',
                                             'value' => 'A grey fuse box, humming. Label: ENGINE ROOM SUPPLY. On. There is room behind it.' }],
                 'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 },
                 # FB4 favour (Aaliyah's doing): the reset counts whoever does it and whatever they told her. Once it
@@ -2065,6 +2068,46 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         "actions": [ { "type": "set_global", "key": "s_door_full", "value": true }, { "type": "open_rite" } ] }
     ]
   },
+
+<%# FB4 C2: the world answers each hand-in once the chat has closed (waitUntilIdle). A cultist's hand-in
+    (pq_<s>_helped, written by the server only then) shows the harm; the server has already raised the Door and
+    brought the next tide event forward, so nothing here touches either. An innocent's (handed, not helped) shows
+    what the help changed, by whether the favour was done. Nothing before the hand-in differs between the two. %>
+<% v_world_cult = {
+     'solheim' => ['The wheel', "The wheel locks hard. The Orme can't leave the basin.",
+                   [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 700 }]],
+     'brooks' => ['Engine room', 'The lights dip across the ship. The engine stops.',
+                  [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 2000 }]],
+     'bell' => ['The Door', 'A low hum rolls across the basin from the Door.',
+                [{ 'type' => 'lighting_dip', 'level' => 0.8, 'ms' => 1500 }, { 'type' => 'screen_shake', 'strength' => 2, 'durationMs' => 600 }]],
+     'ito' => ['Foghorn', 'One long blast from the foghorn. Something moves in the basin.',
+               [{ 'type' => 'screen_shake', 'strength' => 4, 'durationMs' => 900 }]],
+     'karimi' => ['Lookout rail', 'A splash below the lookout rail.',
+                  [{ 'type' => 'play_sound', 'sound' => 'body_fall' }]]
+   }
+   v_world_inn = {
+     'solheim' => ['The wheel', 'Nothing hangs on the wheel, and the Orme can still sail. The captain sleeps till four.',
+                   'Nothing hangs on the wheel, and the Orme can still sail.'],
+     'brooks' => ['Engine room', 'The engine runs on. The fuse box label has a new line: "Checked, A.B."',
+                  "The engine runs on. Nothing of Aaliyah's is near the controller."],
+     'bell' => ['The Door', "The Door stays quiet. Marcus's keepsake is locked in his kit bag.",
+                "The Door stays quiet. Marcus's keepsake is locked in his kit bag."],
+     'ito' => ['Radio', %(The radio log has a new line: "Skerry recalled by J. Ito. Standing by a mile off." Her lights are back on the water.),
+               "The foghorn stays quiet. The Skerry's lights are still out there, a mile off."],
+     'karimi' => ['Lookout rail', 'The lookout rail is bare, and the captain knows what came up out of the water.',
+                  'The lookout rail is bare. Nothing of Hamid\'s hangs there.']
+   }
+   v_timers = v_s.flat_map do |s|
+     title, msg, fx = v_world_cult.fetch(s)
+     i_title, i_done, i_not = v_world_inn.fetch(s)
+     [{ 'id' => "fb4_world_cult_#{s}", 'startOnGlobal' => "pq_#{s}_helped", 'delayMs' => 1500, 'waitUntilIdle' => true,
+        'actions' => fx + [{ 'type' => 'hint', 'title' => title, 'message' => msg, 'tone' => 'warning' }] },
+      { 'id' => "fb4_world_inn_#{s}", 'startOnGlobal' => "pq_#{s}_handed", 'delayMs' => 1500, 'waitUntilIdle' => true,
+        'condition' => "globalVars.pq_#{s}_helped !== true",
+        'actions' => [{ 'type' => 'hint', 'title' => i_title, 'message' => i_done, 'condition' => "globalVars.#{s}_doing_done === true" },
+                      { 'type' => 'hint', 'title' => i_title, 'message' => i_not, 'condition' => "globalVars.#{s}_doing_done !== true" }] }]
+   end %>
+  "timers": <%= v_timers.to_json %>,
 
 <%# From the muster on, the folded strip names the run deck's own tasks, not the first of the five to judge. %>
   "objectivesFocus": [ { "condition": "globalVars.pq_finale === true", "aimId": "r_run" } ],
