@@ -1,10 +1,12 @@
-[head|Module: ]training/web/sample_check
-[head|Title: ]Sample check on web
-[head|Target: ]print01, port 80, web
+[head|Module: ]exploit/multi/http/brackley_printpanel_phish_sms
+[head|Name: ]Text message note
+[head|Rank: ]normal
+[head|Check: ]Yes
+[head|Description: ]Text message note: a note.
 [head|References:]
   TRN-0000-0001
-  TRN-0000-0002
+[head|Target: ]print01
+[head|Port: ]80
 [head|Finding: ]f2
 [head|Status: ]Confirmed
 [head|Risk: ]Medium
-[head|Summary: ]Summary for f2.

@@ -1,3 +1,3 @@
-[ok|[+]] print01:80 - The target appears to be vulnerable.
-  f4  Confirmed
+[ok|[+]] print01:80 (Second floor printer) - f4 is real.
+[note|In this console, check tests the finding; a real module's check looks for its own flaw.]
 [note|  Fixed]

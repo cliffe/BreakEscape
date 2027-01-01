@@ -36,9 +36,11 @@ require_relative 'validate_found_codes'
 require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
 require_relative 'validate_heard_techniques'
+require_relative 'validate_attack_fit'
 require_relative 'validate_show_item'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
+require_relative 'validate_assistant'
 require_relative 'validate_privilege'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
@@ -2407,6 +2409,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
         issues.concat(check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers))
         issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
         issues.concat(check_ink_heard_tags(ink_lines, source_ink_path, json_data))
+        issues.concat(check_ink_old_attack_names(ink_lines, source_ink_path))
         issues.concat(check_ink_show_item_tags(ink_lines, source_ink_path, json_data))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
@@ -2439,6 +2442,122 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
     end
   end
 
+  issues
+end
+
+# Side quests. A task's `reward` (the "Reward: <text>" line) and `lostWhenKO` (the person whose knock-out
+# closes it as "No longer needed"): a short text, and a known NPC on an optional task only.
+TASK_REWARD_MAX = 60
+
+def side_quest_task_issues(aim, task, npc_ids)
+  issues = []
+  path = "objectives/#{aim['aimId']}/tasks/#{task['taskId']}"
+  if task.key?('reward')
+    reward = task['reward']
+    if !reward.is_a?(String) || reward.strip.empty?
+      issues << "❌ ERROR: #{path}/reward must be a short text naming what the person gives."
+    elsif reward.length > TASK_REWARD_MAX
+      issues << "❌ ERROR: #{path}/reward is #{reward.length} characters; the panel shows #{TASK_REWARD_MAX} at most."
+    end
+  end
+  if task.key?('lostWhenKO')
+    npc_id = task['lostWhenKO']
+    unless npc_id.is_a?(String) && npc_ids.include?(npc_id)
+      issues << "❌ ERROR: #{path}/lostWhenKO must be the id of an NPC in the scenario (got #{npc_id.inspect})."
+    end
+    unless task['optional'] == true || aim['optional'] == true
+      issues << "❌ ERROR: #{path}/lostWhenKO is on a required task; only an optional task (or a task in an optional aim) can be marked lost."
+    end
+  end
+  issues
+end
+
+# An item's onPickup/onRead addGlobal (a find, such as a file of tokens): the server adds it once per
+# game, keyed by the item's id, when the item reaches the inventory. So it needs an id, a way into the
+# inventory, declared numeric globals and positive whole amounts.
+def check_item_add_globals(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  # Names the server never adds to (game.rb add_declared_globals!)
+  imported = Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }
+  owned = scenario_server_owned_globals(json_data)
+  visit = lambda do |item, path, carried_by_default, from_flag_station|
+    next unless item.is_a?(Hash)
+
+    %w[onPickup onRead].each do |hook|
+      next unless item[hook].is_a?(Hash) && item[hook].key?('addGlobal')
+
+      at = "#{path}/#{hook}/addGlobal"
+      add = item[hook]['addGlobal']
+      unless add.is_a?(Hash) && !add.empty?
+        issues << "❌ ERROR: #{at} must be an object of global name => positive whole number."
+        next
+      end
+      if from_flag_station
+        issues << "❌ ERROR: #{at} is on a flag station's reward item, which is never counted: put the item somewhere the player takes it from, or remove addGlobal."
+      end
+      add.each do |name, amount|
+        if imported.include?(name) || owned.include?(name)
+          issues << "❌ ERROR: #{at} adds to '#{name}', which is imported or written only by the server, so the amount would never arrive: use another global."
+        end
+        unless declared[name].is_a?(Numeric)
+          issues << "❌ ERROR: #{at} adds to '#{name}', which must be declared in globalVariables with a number."
+        end
+        unless amount.is_a?(Integer) && amount.positive?
+          issues << "❌ ERROR: #{at} '#{name}' must be a positive whole number (got #{amount.inspect})."
+        end
+      end
+      if item['id'].to_s.empty?
+        issues << "❌ ERROR: #{at} needs the item to have an id: the server counts it once per game by that id."
+      end
+      unless item['takeable'] == true || (carried_by_default && item['takeable'] != false)
+        issues << "❌ ERROR: #{at} is on an item that cannot be taken (set takeable: true): it is counted only when the item reaches the inventory."
+      end
+    end
+    %w[contents itemsHeld].each do |key|
+      station = key == 'itemsHeld' && %w[flag-station flag_station launch-device].include?(item['type'])
+      Array(item[key]).each_with_index { |child, i| visit.call(child, "#{path}/#{key}[#{i}]", true, station) }
+    end
+  end
+  Hash(json_data['rooms']).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['objects']).each_with_index { |obj, i| visit.call(obj, "rooms/#{room_id}/objects[#{i}]", false, false) }
+    Array(room['npcs']).each_with_index { |npc, i| visit.call(npc, "rooms/#{room_id}/npcs[#{i}]", false, false) }
+  end
+  Array(json_data['startItemsInInventory']).grep(Hash).each_with_index do |obj, i|
+    next unless %w[onPickup onRead].any? { |hook| obj[hook].is_a?(Hash) && obj[hook].key?('addGlobal') }
+
+    issues << "❌ ERROR: startItemsInInventory[#{i}] has addGlobal, which is never counted for a start item (use a global's starting value)."
+  end
+  issues
+end
+
+# A task that names a reward and closes on a person's knock-out (lostWhenKO) expects the reward to drop
+# when they are knocked out. An item they hold with giveRequires stays with them unless koDrop is true.
+def check_side_quest_reward_drops(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  givers = {}
+  Array(json_data['objectives']).grep(Hash).each do |aim|
+    Array(aim['tasks']).grep(Hash).each do |task|
+      givers[task['lostWhenKO']] ||= task['taskId'] if task.key?('reward') && task['lostWhenKO'].is_a?(String)
+    end
+  end
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    next unless givers.key?(npc['id'])
+
+    Array(npc['itemsHeld']).grep(Hash).each do |item|
+      next unless item.key?('giveRequires') && item['koDrop'] != true
+
+      issues << "⚠️ WARNING: rooms/#{entry[:room]}/npcs/#{npc['id']}: task '#{givers[npc['id']]}' names a reward from this person, " \
+                "but their '#{item['id'] || item['name']}' has giveRequires without \"koDrop\": true, so a knock-out does not drop it."
+    end
+  end
   issues
 end
 
@@ -2501,6 +2620,7 @@ def check_objectives_wiring(json_data, base_dir)
   # titleWhenGlobal keys and failedWhenGlobal must be declared globals, or the retitle or the cross
   # silently never happens
   declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  npc_ids = each_npc_id(json_data).map { |id, _| id }.to_set
   json_data['objectives'].each do |aim|
     next unless aim.is_a?(Hash)
     issues.concat(lost_aim_issues(aim))
@@ -2511,6 +2631,7 @@ def check_objectives_wiring(json_data, base_dir)
         issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/failedWhenGlobal '#{failed_when}' is not in globalVariables, so the task never shows as failed"
       end
       issues.concat(lost_when_global_issues(aim, task, declared_globals)) if task.key?('lostWhenGlobal')
+      issues.concat(side_quest_task_issues(aim, task, npc_ids))
       next unless task['titleWhenGlobal'].is_a?(Hash)
       task['titleWhenGlobal'].each_key do |name|
         next if declared_globals.key?(name)
@@ -7042,6 +7163,22 @@ def check_common_issues(json_data, valid_item_types = nil)
     hint_list = hint_list.empty? ? 'none found' : hint_list
     unannotated_lockpicks.each do |lp|
       issues << "⚠️ WARNING: '#{lp[:path]}' is a lockpick but has no 'puzzle_graph_unlocks' — the dungeon graph won't show what it opens. Add puzzle_graph_unlocks: '<target>' (or an array). Key-locked targets in this scenario: #{hint_list}"
+    end
+  end
+
+  # task.onComplete.addGlobal adds to a number, so each name must be a declared numeric global
+  declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  json_data['objectives']&.each_with_index do |aim, oi|
+    Array(aim['tasks']).each_with_index do |task, ti|
+      add = task.is_a?(Hash) ? task.dig('onComplete', 'addGlobal') : nil
+      next unless add.is_a?(Hash)
+
+      add.each do |name, amount|
+        next if declared_globals[name].is_a?(Numeric) && amount.is_a?(Numeric)
+
+        issues << "❌ ERROR: 'objectives[#{oi}]/tasks[#{ti}]/onComplete/addGlobal' adds to '#{name}': it needs a number, " \
+          "and '#{name}' must be declared in globalVariables with a number."
+      end
     end
   end
 
@@ -14381,6 +14518,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('check_withhold_text_until_given') { check_withhold_text_until_given(json_data) }
+  run.call('check_item_add_globals') { check_item_add_globals(json_data) }
+  run.call('check_side_quest_reward_drops') { check_side_quest_reward_drops(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('ValidateHostilePhases') { ValidateHostilePhases.check(json_data) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
@@ -14392,6 +14531,9 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_heard_mentions') { check_heard_mentions(json_data) }
   run.call('check_log_rows') { check_log_rows(json_data) }
   run.call('check_network_ops') { check_network_ops(json_data) }
+  run.call('check_assistant') { check_assistant(json_data) }
+  run.call('check_attack_fit') { check_attack_fit(json_data) }
+  run.call('check_old_attack_names') { check_old_attack_names(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }

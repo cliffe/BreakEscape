@@ -98,7 +98,8 @@ module BreakEscape
       %w[finding findings needs fixed falseBecause worksOn techniques].each { |k| refute_includes hash_keys(body), k }
       after = ops_state
       changed = (before.keys | after.keys).reject { |k| before[k] == after[k] }
-      assert_equal %w[opsLog opsLogSeq opsUsed sessions signedInPcs].sort, (changed - %w[opsLogClockAt opsLogOnce]).sort
+      assert_equal %w[opsLog opsLogSeq opsUsed opsUsedWith sessions signedInPcs].sort, (changed - %w[opsLogClockAt opsLogOnce]).sort
+      assert_equal({ 'sam_pc.web.factory_login' => 'factory_accounts' }, after['opsUsedWith'])
       assert_equal before['opsFindings'], after['opsFindings'], 'the findings are untouched by a use'
       again = ops_technique(OFFICE, 'sam_pc.web.factory_login', 'card_factory')
       assert_equal %w[already grant session success], again.keys.sort
@@ -111,7 +112,22 @@ module BreakEscape
       assert_equal %w[grant keyringChanged success], body.keys.sort
       after = ops_state
       changed = (before.keys | after.keys).reject { |k| before[k] == after[k] }
-      assert_equal %w[opsLog opsLogSeq opsUsed].sort, (changed - %w[opsLogClockAt opsLogOnce credentialGained]).sort
+      assert_equal %w[opsLog opsLogSeq opsUsed opsUsedWith].sort, (changed - %w[opsLogClockAt opsLogOnce credentialGained]).sort
+      assert_equal({ NetworkOpsScenario::SPOOL => 'factory_accounts' }, after['opsUsedWith'])
+    end
+
+    test 'S3: a browser save carrying opsUsedWith changes nothing on the server' do
+      techniques_game
+      ops_technique(OFFICE, 'sam_pc.web.factory_login', 'card_factory')
+      before = ops_state.deep_dup
+      forged = { 'sam_pc.web.factory_login' => 'forged', NetworkOpsScenario::SPOOL => 'factory_accounts' }
+      put game_path('sync_state'), params: { opsUsedWith: forged, playerState: { opsUsedWith: forged } }, as: :json
+      assert_response :success, response.body
+      assert_equal before, ops_state
+      put game_path('sync_state'), params: { globalVariables: { opsUsedWith: forged } }, as: :json
+      assert_response :success, response.body
+      assert_equal before['opsUsedWith'], ops_state['opsUsedWith']
+      refute_includes hash_keys(response.parsed_body), 'opsUsedWith'
     end
 
     test 'S3: GET /network after a use sends no opsUsed, no registry and no finding rows' do
