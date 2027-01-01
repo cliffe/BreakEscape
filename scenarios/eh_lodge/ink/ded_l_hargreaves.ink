@@ -74,6 +74,8 @@ VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-st
 // Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
 VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: set by "Note this" on her Tidings post
 VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
+VAR hargreaves_ap_caught = false // Synced scenario global: her phone gave its login to the pocket access point
+VAR hargreaves_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was said (once)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -82,6 +84,10 @@ VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the 
 // Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
 === function hargreaves_rapport_due() ===
 ~ return se_intel_lodge_hargreaves_date and not hargreaves_rapport_done and not hargreaves_done() and not ded_l_hargreaves_cold
+
+// After the pocket access point caught her phone: what she noticed, once, in the small-talk slot after rapport. Same words in every deal.
+=== function hargreaves_noticed_due() ===
+~ return hargreaves_ap_caught and not hargreaves_noticed_said and not hargreaves_done() and not ded_l_hargreaves_cold and not hargreaves_rapport_due()
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -203,10 +209,11 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 = topics
 // The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
 + {hargreaves_rapport_due()} [How's Biscuit? Three already. #kind:ask] -> hargreaves_rapport
-* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
-* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
-* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
-* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
++ {hargreaves_noticed_due()} [Settling in all right tonight? #kind:ask] -> hargreaves_noticed
+* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -225,6 +232,13 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 ~ hargreaves_rapport_done = true
 Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
 Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy
+-> hub.topics
+
+// After the Wi-Fi catch: what she noticed, nothing more. No influence, no grant, no global.
+=== hargreaves_noticed ===
+~ hargreaves_noticed_said = true
+Mei Lin Hargreaves: Mostly! My phone hopped onto the lodge Wi-Fi and made me log in with my portal password first. It felt a bit off.
+Mei Lin Hargreaves: So I changed that password straight after. Takes a minute, and then it doesn't matter where the old one went.
 -> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
