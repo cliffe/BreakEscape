@@ -19,7 +19,8 @@
  * players are escaped text.
  *
  * A weak spot lists the attacks that match it (attack-order.js, from what the page shows): three, then
- * "Show N more", which stays open while that machine is open.
+ * "Show N more", which stays open while that machine is open. The button never stands for a single attack: it
+ * takes as much room as the attack it would hide, so that one is listed instead.
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
@@ -32,7 +33,8 @@ import {
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
-import { orderedAttacks, kindMatched } from './attack-order.js';
+import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
+import { ofKind } from './attack-fit.js';
 import { everyAttack } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
@@ -654,8 +656,15 @@ export class MapRenderer extends PanelsRenderer {
         const hinted = this.askedFits(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
-        if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
-        return { shown, more };
+        const out = picked && more.includes(picked) ? { shown: [...shown, picked], more: more.filter(id => id !== picked) } : { shown, more };
+        // One left over is listed: the count decides, never which attack fits. Only where the page already shows the
+        // finding's kind does one of another kind stay behind the button, out from under "Attacks that match"
+        const cls = kindListed(this.view, row, f, this.scene?.kindShown);
+        const lone = out.more.length === 1 && (!cls || ofKind(this.view, out.more[0], cls));
+        if (!lone) return out;
+        // In the list's own order, so the place of the one let in says nothing about it
+        const all = orderedAttacks(this.view, row, f, { limit: Infinity, kindShown: this.scene?.kindShown });
+        return { shown: [...all.shown, ...all.more], more: [] };
     }
 
     /**
