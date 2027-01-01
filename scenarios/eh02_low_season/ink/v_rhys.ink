@@ -29,6 +29,10 @@ VAR rhys_reward_got = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR rhys_reward_told = false
 VAR rhys_lost_seen =false
+// The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
+// rest back.
+VAR rhys_thanked = false
+VAR rhys_told = false
 // His favour (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
 // put right (barred again after the hand-in), open (the door stands wedged right now). The bar object on the
 // back stairs sets done, open and fixed. v_favour_mythos: his payment is the Mythos tokens, else the locker key.
@@ -70,8 +74,17 @@ VAR pq_v_lorna_wronged = false
 }
 ~ return "keepsake"
 
+// A hand-in speech still to finish. A save from before the told mark counts as told if its speech had run. The door
+// flag counts only with the tokens had (or none due), so an owed gift is never skipped.
+=== function speech_owed() ===
+{pq_v_rhys_handed and (rhys_speech_done or rhys_found_done or (v_sq_rhys_fixed and (rhys_reward_got or not v_sq_rhys_done))):
+    ~ rhys_told = true
+}
+~ return pq_v_rhys_handed and not rhys_told
+
 === start ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> hub}
 {not rhys_met: -> first_meeting}
@@ -99,6 +112,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got and not rhys_reward_told: -> reward_again}
@@ -241,28 +255,44 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
     -> hub
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and the tool are the same whatever his role; a reveal follows, or his innocent words (and, if the
+// The tool and then the thanks, the same whatever his role; a reveal follows, or his innocent words (and, if the
 // door still stands open, his barring it again). "kept" means he wasn't handed it.
 === quest_give ===
 Rhys Morgan: No way, is that it? #quest:v_rhys
 {
 - pq_v_rhys_handed:
-    -> quest_thanks ->
-    {pq_v_rhys_revealed: -> quest_revealed}
-    {v_sq_rhys_done:
-        Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
-    - else:
-        Rhys Morgan: No photo, then. This goes zipped in my camera bag, where nobody else can get at it.
-    }
-    {v_sq_rhys_open:
-        ~ v_sq_rhys_fixed = true
-        ~ v_sq_rhys_open = false
-        Rhys Morgan: I've barred that fire door again on my way back. The stairs were running like a stream.
-    }
+    -> handed_over
 - pq_v_rhys_refused == "kept":
     Rhys Morgan: Fair enough. You know where I am.
 - else:
     -> quest_refused
+}
+-> hub
+
+// After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
+=== handed_over ===
+~ back = 0
+{v_sq_rhys_done and not rhys_reward_got:
+    -> rhys_gift ->
+}
+{not rhys_thanked:
+    ~ rhys_thanked = true
+    -> quest_thanks ->
+}
+{pq_v_rhys_revealed: -> quest_revealed}
+{not v_sq_rhys_open:
+    ~ rhys_told = true
+}
+{v_sq_rhys_done:
+    Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
+- else:
+    Rhys Morgan: No photo, then. This goes zipped in my camera bag, where nobody else can get at it.
+}
+{v_sq_rhys_open:
+    ~ v_sq_rhys_fixed = true
+    ~ v_sq_rhys_open = false
+    ~ rhys_told = true
+    Rhys Morgan: I've barred that fire door again on my way back. The stairs were running like a stream.
 }
 -> hub
 
@@ -287,9 +317,6 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 - pq_v_rhys_wants == "key_towns": Rhys Morgan: The drowned village map, nice one, thanks.
 - pq_v_rhys_wants == "int_songs": Rhys Morgan: Ha, the concertina, brilliant, cheers.
 - else: Rhys Morgan: Cheers, that's brilliant.
-}
-{v_sq_rhys_done:
-    -> rhys_gift ->
 }
 ->->
 
@@ -320,10 +347,8 @@ Rhys Morgan: Oh, I meant to give you something for finding it.
 ->->
 
 === quest_revealed ===
-{not rhys_speech_done:
-    ~ rhys_speech_done = true
-    -> quest_speech ->
-}
+-> quest_speech ->
+~ rhys_told = true
 -> found_out_lines
 
 === found_out ===
