@@ -1,0 +1,13 @@
+{
+  "key": "f1a7cb4dcefe24630b4a873a783e5697",
+  "npc": "v_lorna",
+  "text": "You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:23Z"
+}

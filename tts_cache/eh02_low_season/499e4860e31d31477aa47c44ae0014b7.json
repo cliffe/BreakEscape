@@ -1,0 +1,13 @@
+{
+  "key": "499e4860e31d31477aa47c44ae0014b7",
+  "npc": "v_lorna",
+  "text": "Hear that wind? I'll be lucky if the power lasts the night.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:22Z"
+}

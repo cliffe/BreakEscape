@@ -1,0 +1,13 @@
+{
+  "key": "d0b1def8bbf2628960f9de17c6812130",
+  "npc": "v_rhys",
+  "text": "Easy, now. You've had one go at me already.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:07Z"
+}

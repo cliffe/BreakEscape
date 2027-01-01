@@ -1,0 +1,13 @@
+{
+  "key": "270596301e388bb202fb1c2d3433e4fd",
+  "npc": "v_samira",
+  "text": "There's an old lighthouse model about, and I'd give anything to take it home.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:17Z"
+}

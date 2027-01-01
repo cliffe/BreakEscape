@@ -2,7 +2,7 @@
 // the deduction runtime turns a tap, a room leave or a reload elsewhere into one settle with search: true.
 // Without the option no spot is made and the KO settles as before.
 // Run with: node test/js/body-search.test.mjs
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,17 +34,24 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
     .split("'./social-intel.js'").join(`'${intelUrl}'`)
     .split("'../ui/rite-screen.js'").join(`'${screenUrl}'`)));
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const LIMIT_MS = 20000;
+// A fake clock (setTimeout, setInterval, Date): time moves only when the test moves it, so a busy machine cannot make
+// a timer (the search tip, the retries, the minimum fight) land before or after the step that expects it.
+mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
+const STEP_MS = 5;
+const turn = () => new Promise((r) => setImmediate(r)); // lets the promises a timer started run on
+/** Moves the fake clock on by `ms`. */
+async function wait(ms) {
+    for (let t = 0; t < ms; t += STEP_MS) { mock.timers.tick(STEP_MS); await turn(); }
+}
+const LIMIT_MS = 20000; // of fake time
 async function until(cond, what) {
-    const end = performance.now() + LIMIT_MS;
-    while (!cond()) {
-        assert.ok(performance.now() < end, `timed out waiting for ${what}`);
-        await wait(5);
+    for (let t = 0; !cond(); t += STEP_MS) {
+        assert.ok(t < LIMIT_MS, `timed out waiting for ${what}`);
+        await wait(STEP_MS);
     }
 }
 /** "Nothing happens": several timer turns in a row. */
-async function polls(n = 40) { for (let i = 0; i < n; i++) await wait(5); }
+async function polls(n = 40) { await wait(n * STEP_MS); }
 
 // ---- a fake world: bodies with a scene, rooms, the KO set ------------------------------------------------------------
 function makeWorld({ bodies = { ded_a: 'hall', ded_b: 'hall' }, playerRoom = 'hall' } = {}) {
