@@ -76,8 +76,9 @@ export function isHintDoor(door) {
     const p = door?.doorProperties;
     return !isGone(door) && !!p && p.locked === true && p.open !== true && typeof p.connectedRoom === 'string' && p.connectedRoom !== '';
 }
-/** The thin outline on locks (machines and people keep strength 3). */
-export const HINT_GLOW_STRENGTH = 1;
+/** Corner brackets on hint locks (machines and people glow): line width and gap outside the bounds, in px. */
+const BRACKET_LINE = 2;
+const BRACKET_GAP = 3;
 
 export function installMythosCast({ api, scene = null, w = window, doc = document, onChange = () => {}, fx = {} }) {
     let armed = false;
@@ -86,7 +87,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     let armedTap = false;  // the last tap was made armed, so what it leads to is a cast
     let outlineTimer = null;
     let hinting = false;   // a hint is under way: further presses do nothing
-    const outlines = new Map();   // object -> its glow (null without WebGL)
+    const outlines = new Map();   // object -> { glow } (null without WebGL) or a hint lock's { brackets, at }
     const cry = fx.showCry || showCry;
     const signal = fx.playSignal || playSignal;
     const later = fx.later || ((fn, ms) => w.setTimeout(fn, ms));
@@ -163,9 +164,44 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     }
 
     function unoutline(obj) {
-        const glow = outlines.get(obj);
-        if (glow) { try { obj.postFX.remove(glow); } catch (e) { /* the object has gone */ } }
+        const mark = outlines.get(obj);
+        if (mark?.glow) { try { obj.postFX.remove(mark.glow); } catch (e) { /* the object has gone */ } }
+        if (mark?.brackets) { try { mark.brackets.destroy(); } catch (e) { /* the scene has gone */ } }
         outlines.delete(obj);
+    }
+
+    /** Four corner brackets round a lock's bounds, redrawn only when it has moved. */
+    function drawBrackets(obj, mark) {
+        const b = obj.getBounds();
+        const at = [b.left, b.top, b.right, b.bottom, obj.depth || 0].join();
+        if (mark.at === at) return;
+        mark.at = at;
+        const left = b.left - BRACKET_GAP, top = b.top - BRACKET_GAP;
+        const right = b.right + BRACKET_GAP, bottom = b.bottom + BRACKET_GAP;
+        const wide = (right - left) / 4, tall = (bottom - top) / 4;
+        const g = mark.brackets;
+        g.clear();
+        g.lineStyle(BRACKET_LINE, GLOW_COLOUR, 1);
+        for (const [x, dx] of [[left, wide], [right, -wide]]) {
+            for (const [y, dy] of [[top, tall], [bottom, -tall]]) {
+                g.lineBetween(x, y, x + dx, y);
+                g.lineBetween(x, y, x, y + dy);
+            }
+        }
+        g.setDepth((obj.depth || 0) + 1);
+    }
+
+    /** A lock is bracketed where the scene can draw; everything else (and a lock where it cannot) glows. */
+    function outline(obj, lock) {
+        if (lock && scene?.add?.graphics && obj.getBounds) {
+            const mark = { brackets: scene.add.graphics(), at: '' };
+            outlines.set(obj, mark);
+            drawBrackets(obj, mark);
+            return;
+        }
+        let glow = null;
+        try { glow = obj.postFX?.addGlow?.(GLOW_COLOUR, 3, 0, false, 0.1, 8) || null; } catch (e) { /* canvas renderer */ }
+        outlines.set(obj, { glow });
     }
 
     /** Rooms load and things change while armed: asked again each tick. */
@@ -182,15 +218,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)));
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
         if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
-        // Locks of the room the player is in, thinly: machines keep their own glow
-        const thin = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
-        for (const o of thin) want.add(o);
+        // Locks of the room the player is in: brackets, so they differ in shape from the door highlight
+        const locks = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
+        for (const o of locks) want.add(o);
         for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
         for (const obj of want) {
-            if (outlines.has(obj)) continue;
-            let glow = null;
-            try { glow = obj.postFX?.addGlow?.(GLOW_COLOUR, thin.has(obj) ? HINT_GLOW_STRENGTH : 3, 0, false, 0.1, 8) || null; } catch (e) { /* canvas renderer */ }
-            outlines.set(obj, glow);
+            const mark = outlines.get(obj);
+            if (!mark) outline(obj, locks.has(obj));
+            else if (mark.brackets) drawBrackets(obj, mark);
         }
     }
 
@@ -542,6 +577,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         destroy() {
             if (casting) casting.cancelled = true;
             handle.disarm();
+            for (const obj of [...outlines.keys()]) unoutline(obj);
             doc.removeEventListener('keydown', onKey, true);
             scene?.input?.off?.('pointermove', onMove);
         }
