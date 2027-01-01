@@ -13,7 +13,7 @@ import { animRemainingMs } from './parry.js';
 import { punishWindow, inWindow, nextChain } from './glancing-hits.js';
 import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
-import { resolveFightStyle, npcIsGuarding, blockedDamage, blockedHit, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, shouldReactGuard, strainAfter, npcGuardMode, guardsAtAll } from './fight-styles.js';
+import { resolveFightStyle, npcIsGuarding, blockedDamage, blockedHit, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, shouldReactGuard, strainAfter, npcGuardMode, guardsAtAll, coverUpSkipped } from './fight-styles.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -107,6 +107,12 @@ export class NPCCombat {
     this.guardRaisedAt = new Map();      // npcId -> when its reactive guard rose (holdMaxMs counts from here)
     this.guardHits = new Map();          // npcId -> punches taken on the reactive guard now up
     this.openCarryUntil = new Map();     // npcId -> hits before this time count as open (a combo begun on an open foe)
+    this.guardHitsBase = new Map();      // npcId -> guardHits at the raise after the raising punch (more means it was punched into)
+    this.hitsSinceSwing = new Map();     // npcId -> punches landed on it since its last ordinary swing began
+    this.swingCycle = new Map();         // npcId -> ordinary swings started (the cycle a cover-up belongs to)
+    this.coverCycle = new Map();         // npcId -> { cycle, at }: the cycle and time of its last cover-up
+    this.coverChecked = new Map();       // npcId -> the punishEnd whose window-end cover-up was already decided
+    this.guardDroppedAt = new Map();     // npcId -> when a covered-up guard last dropped on its time or the player going idle
     this.counterDueAt = new Map();       // npcId -> when its guard dropped and a counter-jab is owed
     this.strain = new Map();             // npcId -> { value, lastAddAt }
     this.doublePunchUntil = new Map();   // npcId -> the next punch does double damage until this time (after a guard break)
@@ -376,8 +382,19 @@ export class NPCCombat {
       this.dropReactiveGuard(npcId, 'moved', false);
       return false;
     }
-    const idle = now - (this.lastPunchAt.get(npcId) ?? -Infinity) > COMBAT_CONFIG.npc.reactiveGuardIdleMs;
-    return now < until && !idle;
+    return now < until && now < this.guardIdleAt(npcId);
+  }
+
+  /**
+   * When a covered-up guard drops for want of punches: reactiveGuardIdleMs after the last punch into it, but never before
+   * the row's holdMs from the raise, so a guard nobody touches stays up for its base hold.
+   */
+  guardIdleAt(npcId) {
+    const idleMs = COMBAT_CONFIG.npc.reactiveGuardIdleMs;
+    const raisedAt = this.guardRaisedAt.get(npcId);
+    const holdMs = this.guardRowFor(npcId)?.holdMs ?? 0;
+    const from = Math.max(this.lastPunchAt.get(npcId) ?? -Infinity, raisedAt === undefined ? -Infinity : raisedAt + holdMs - idleMs);
+    return from + idleMs;
   }
 
   /** The debug event counters of an NPC (a copy). */
@@ -435,6 +452,8 @@ export class NPCCombat {
     this.reactiveGuardUntil.delete(npcId);
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
+    this.guardHitsBase.delete(npcId);
+    if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, this.sceneNow());
     if (!this.styleFor(npcId).guards) this.strain.delete(npcId);
     this.emitGuard(CombatEvents.NPC_GUARD_DROPPED, { npcId, reason, counter: counter === true });
   }
@@ -455,9 +474,14 @@ export class NPCCombat {
     const now = this.sceneNow();
     this.lastPunchAt.set(npcId, now);
     const style = this.styleFor(npcId);
-    // Caught dropping: a cross that lands in a counter-jab's wind-up breaks the guard (full damage, then the stagger and double)
+    this.hitsSinceSwing.set(npcId, (this.hitsSinceSwing.get(npcId) || 0) + 1);
+    // Caught dropping: a cross that lands in a counter-jab's wind-up, or just as a covered-up guard drops, breaks the guard
+    // (full damage, then the stagger and double)
     const rec = this.attacks.get(npcId);
-    if (kind === 'cross' && rec?.kind === 'counter' && rec.phase === 'windup') {
+    const justDropped = !rec && now - (this.guardDroppedAt.get(npcId) ?? -Infinity) <= COMBAT_CONFIG.npcGuard.caughtAfterDropMs;
+    if (kind === 'cross' && ((rec?.kind === 'counter' && rec.phase === 'windup') || justDropped) && this.guardRowFor(npcId)) {
+      this.guardDroppedAt.delete(npcId);
+      this.counterDueAt.delete(npcId);
       this.strain.delete(npcId);
       this.breakGuard(npcId, { caught: true });
       return { guarded: true, scale: 1, broke: true, raised: false, caught: true };
@@ -475,7 +499,7 @@ export class NPCCombat {
       this.reactiveGuardUntil.set(npcId, Math.min(cap, Math.max(this.reactiveGuardUntil.get(npcId) ?? now, now) + row.extendMs));
     }
     this.countEvent(npcId, 'guardedHits');
-    const scale = own ? style.guardDamageScale : cfg.reactiveGuardDamageScale;
+    const scale = own ? style.guardDamageScale : (row?.guardDamageScale ?? cfg.reactiveGuardDamageScale);
     const add = cfg.guardStrain[kind] ?? cfg.guardStrain.jab;
     const value = this.strainValue(npcId) + add;
     // The break point: the fighter's own guardBreakAt, else the npcGuard row's, else (guarding off) the npc block's
@@ -544,21 +568,66 @@ export class NPCCombat {
     if (window.npcAreaAttacks?.isResting?.(npcId)) return false;
     // A guarded style's open recovery window is the reader's reward: no reactive guard inside it
     if (this.styleFor(npcId).guards && now < (this.npcOpenUntil.get(npcId) || 0)) return false;
-    // A guard already up (a raise needs it down) and one fighter covered up at a time
+    // No roll: the afterHits-th cold hit inside the window raises it, unless it is cooling down
+    const verdict = shouldReactGuard({ hits, now, afterHits: row.afterHits, windowMs: cfg.guardHitWindowMs, reactivity: 1,
+      cooldownUntil: 0, rng: 0 });
+    if (verdict !== 'raise') return false;
+    if (!this.raiseCoverUp(npcId, now, row, 1)) return false;
+    this.hitHistory.set(npcId, []);
+    return true;
+  }
+
+  /** The swing cycle a cover-up now would belong to: ordinary swings started, plus one if it has waited cycleMaxMs since its last cover-up. */
+  coverCycleNow(npcId, now, row) {
+    const cycle = this.swingCycle.get(npcId) || 0;
+    const last = this.coverCycle.get(npcId);
+    if (last && last.cycle === cycle && now - last.at >= row.cycleMaxMs) return { cycle, fresh: true };
+    return { cycle, fresh: !last || last.cycle !== cycle };
+  }
+
+  /**
+   * Cover up now if nothing stops it: not attacking, staggered, resting or walking; no guard up already, nobody else in
+   * the group covered up; this swing cycle has had none and is not one the skip pattern passes over.
+   * hitsInRaise: 1 when the punch landing now raised it (that punch does not count as punching into it), else 0.
+   */
+  raiseCoverUp(npcId, now, row, hitsInRaise) {
+    if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
+    if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    if (window.npcAreaAttacks?.isResting?.(npcId)) return false;
     if (this.reactiveGuardUntil.has(npcId) && this.reactiveGuardActive(npcId)) return false;
     if (this.anotherGuardUp(npcId)) return false;
-    // No roll: the afterColdHits-th cold hit inside the window raises it, unless it is cooling down
-    const verdict = shouldReactGuard({ hits, now, afterHits: row.afterColdHits, windowMs: cfg.guardHitWindowMs, reactivity: 1,
-      cooldownUntil: this.reactiveGuardCooldownUntil.get(npcId) || 0, rng: 0 });
-    if (verdict !== 'raise') return false;
-    this.hitHistory.set(npcId, []);
+    if (now < (this.reactiveGuardCooldownUntil.get(npcId) || 0)) return false;
+    const { cycle, fresh } = this.coverCycleNow(npcId, now, row);
+    if (!fresh) return false;
+    if (coverUpSkipped(npcId, cycle, row.skipEvery)) return false;
+    this.coverCycle.set(npcId, { cycle, at: now });
     this.reactiveGuardUntil.set(npcId, now + row.holdMs);
     this.guardRaisedAt.set(npcId, now);
     this.guardHits.set(npcId, 0);
+    this.guardHitsBase.set(npcId, hitsInRaise);
+    this.guardDroppedAt.delete(npcId);
     this.reactiveGuardCooldownUntil.set(npcId, now + row.cooldownMs);
     this.countEvent(npcId, 'guardsRaised');
     this.emitGuard(CombatEvents.NPC_GUARD_UP, { npcId, own: this.ownGuardUp(npcId) });
     return true;
+  }
+
+  /**
+   * The open window after a swing (or a stagger) has just run out: cover up if it took afterHits punches since its last
+   * swing began. Waits for a combo begun in the window (openCarryMs) to finish. Decided once per window.
+   */
+  tickCoverUp(npcId) {
+    const endedAt = this.punishEnd.get(npcId);
+    if (endedAt === undefined || this.coverChecked.get(npcId) === endedAt) return;
+    const row = this.guardRowFor(npcId);
+    if (!row) return;
+    const win = this.punishWindowFor(npcId);
+    if (!win) return;
+    const now = this.sceneNow();
+    if (now < Math.max(win.until, this.openCarryUntil.get(npcId) ?? -Infinity)) return;
+    this.coverChecked.set(npcId, endedAt);
+    if ((this.hitsSinceSwing.get(npcId) || 0) < row.afterHits) return;
+    this.raiseCoverUp(npcId, now, row, 0);
   }
 
   /** The guard breaks: anything pending is cancelled, the NPC staggers and its next punch does double damage. */
@@ -567,6 +636,7 @@ export class NPCCombat {
     this.reactiveGuardUntil.delete(npcId);
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
+    this.guardHitsBase.delete(npcId);
     this.counterDueAt.delete(npcId);
     this.emitGuard(CombatEvents.NPC_GUARD_BROKEN, { npcId, caught });
     this.countEvent(npcId, 'guardBreaks');
@@ -585,6 +655,7 @@ export class NPCCombat {
 
   /** If the reactive guard has just dropped, owe a counter-jab; drop the record. Called from attemptAttack each tick. */
   tickReactiveGuard(npcId) {
+    this.tickCoverUp(npcId);
     const until = this.reactiveGuardUntil.get(npcId);
     if (until === undefined) return;
     // A guard dropped by walking owes no counter: read isMoving before reactiveGuardActive deletes the record (S3 R2 m1)
@@ -596,9 +667,11 @@ export class NPCCombat {
     if (this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) { this.dropReactiveGuard(npcId, 'stagger', false); return; }
     // The counter is owed from when the guard really dropped (time, or the player going idle), not from when this tick noticed,
     // so counterWindowMs forgets a counter the NPC could not throw because the player was out of range
-    const idleAt = (this.lastPunchAt.get(npcId) ?? -Infinity) + COMBAT_CONFIG.npc.reactiveGuardIdleMs;
+    const idleAt = this.guardIdleAt(npcId);
     const dropAt = Math.min(until, idleAt);
-    const counter = this.guardRowFor(npcId)?.counter === true;
+    // A counter only for a guard punched after it rose: a player who lands a combo and stops is never punished for it
+    const punchedInto = (this.guardHits.get(npcId) || 0) > (this.guardHitsBase.get(npcId) || 0);
+    const counter = this.guardRowFor(npcId)?.counter === true && punchedInto;
     this.dropReactiveGuard(npcId, idleAt < until ? 'idle' : 'time', counter);
     if (counter) this.counterDueAt.set(npcId, Number.isFinite(dropAt) ? dropAt : this.sceneNow());
   }
@@ -677,6 +750,11 @@ export class NPCCombat {
     this.counterDueAt.delete(npcId);
     this.hitHistory.delete(npcId);
     this.openCarryUntil.delete(npcId);
+    this.hitsSinceSwing.delete(npcId);
+    this.swingCycle.delete(npcId);
+    this.coverCycle.delete(npcId);
+    this.coverChecked.delete(npcId);
+    this.guardDroppedAt.delete(npcId);
     this.strain.delete(npcId);
     this.resetGlancing(npcId);
     this.attackTokens.release(npcId);
@@ -1125,6 +1203,12 @@ export class NPCCombat {
     // Its own attack drops a reactive guard (no counter owed on top of this one)
     this.dropReactiveGuard(npcId, 'attack', false);
     this.punishEnd.delete(npcId); // the next wind-up closes the punish window early
+    this.guardDroppedAt.delete(npcId);
+    // An ordinary swing starts a new cycle (one cover-up each); a counter-jab belongs to the cycle it answers
+    if (kind === 'melee') {
+      this.swingCycle.set(npcId, (this.swingCycle.get(npcId) || 0) + 1);
+      this.hitsSinceSwing.set(npcId, 0);
+    }
     // Mark NPC as attacking
     this.npcAttacking.add(npcId);
     console.log(`🥊 ${npcId} starting attack sequence, added to attacking set (size: ${this.npcAttacking.size})`);

@@ -133,6 +133,17 @@ export function guardsAtAll(style, hostile) {
   return (style?.guardReactivity ?? 0) > 0;
 }
 
+/**
+ * Does this swing cycle skip its cover-up? One cycle in every skipEvery, at a fixed place seeded from the NPC id, so two
+ * running are never skipped (skipEvery 2 skips every second one). Cycle 0 (before its first swing) is never skipped, so
+ * the first fight always shows a cover-up. 1 or less never skips.
+ */
+export function coverUpSkipped(npcId, cycle, skipEvery) {
+  if (!(skipEvery > 1)) return false;
+  const offset = 1 + Math.floor(seededUnit(npcId, 'cycle') * (skipEvery - 1));
+  return ((cycle % skipEvery) + skipEvery) % skipEvery === offset;
+}
+
 /** Strain that breaks a guard: hostile.guardBreakAt if set (20 to 400), else 30 for a reactive guard or 50 for a guarded style's own. */
 export function resolveGuardBreakAt(style, hostile, cfg, ownGuard) {
   const own = hostile?.guardBreakAt;

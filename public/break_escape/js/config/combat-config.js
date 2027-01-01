@@ -129,9 +129,15 @@ export const COMBAT_CONFIG = {
     guardBreakStaggerMs: 800,
     guardBreakDamageMult: 2               // the next punch after a break
   },
-  // NPC blocking (npc-combat.js guardIntake): a fighter covers up against punches thrown while it is not open, holds the
-  // guard while they keep coming, drops it and counters. Punches while it is open (staggered, a ring wind-up, the punish
-  // window after its swing) never raise it, nor does the rest of a combo begun while it was open (openCarryMs).
+  // NPC blocking (npc-combat.js). The rhythm of a fighter that guards: wind-up, swing, OPEN (the punish window: every hit
+  // lands in full), COVER UP, drop, then its next wind-up or a counter-jab. It covers up when its open window ends if it
+  // took at least afterHits punches since its last swing began (hits in the open window count), or on the afterHits-th
+  // cold hit (not open) within npc.guardHitWindowMs (1200) while it stands idle. A fighter nobody hits never covers up.
+  // Punches while it is open never raise it, nor does the rest of a combo begun while it was open (openCarryMs), and a
+  // window-end cover-up waits for that combo to finish.
+  // At most one cover-up per swing cycle (from one ordinary swing starting to the next); skipEvery skips one cycle in that
+  // many by a fixed pattern seeded from the NPC id, never two running (0: never skips). A fighter that has not swung for
+  // cycleMaxMs since its last cover-up (waiting for an attack token in a group) starts a new cycle.
   // Who guards: a fighter whose style or own hostile.guardReactivity is above 0 (brawler, guarded). 0 opts out; sluggers,
   // cowering people, bystanders, colleagues (nonCombatant) and koImmune NPCs never guard. Only one fighter in a group is
   // covered up at a time.
@@ -139,17 +145,20 @@ export const COMBAT_CONFIG = {
   // on Normal and hard on Tough; "light" gives light on every difficulty; "off" turns it off.
   npcGuard: {
     openCarryMs: 1000,        // hits within this long of the first open hit of a run count as open too
-    // afterColdHits: the cold hit (not open) that raises the guard, counted within npc.guardHitWindowMs (1200)
-    // cooldownMs: least time from one raise to the next
-    // holdMs: how long the guard stays up at first; extendMs: each punch into it adds this, up to holdMaxMs from the raise.
-    //   It also drops npc.reactiveGuardIdleMs (650) after the player's last punch.
-    // counter: whether a counter-jab follows the drop; counterWindupMs: its wind-up (a cross landing in it breaks the guard);
-    //   counterDamageScale: times the fighter's attackDamage
+    caughtAfterDropMs: 150,   // a cross landing this soon after a guard drops (time or idle) staggers the fighter, as in the counter's wind-up
+    // afterHits: punches since the last swing began that make it cover up at the end of its open window; also the cold hit
+    //   (counted within npc.guardHitWindowMs) that raises it while it stands idle
+    // skipEvery, cycleMaxMs: see above. cooldownMs: least time from one raise to the next on top of the cycle rule
+    // holdMs: how long the guard stays up if nobody touches it. extendMs: each punch into it adds this, up to holdMaxMs from
+    //   the raise; it also drops npc.reactiveGuardIdleMs (650) after the last punch into it
+    // guardDamageScale: share of a punch that gets through the covered-up guard
+    // counter: whether a counter-jab follows a guard that was punched after it rose (never one left alone);
+    //   counterWindupMs: its wind-up (a cross landing in it breaks the guard); counterDamageScale: times attackDamage
     // breakAtReactive, breakAtGuarded: guard strain (jab 10, cross 40) that breaks the covered-up guard, or a guarded
     //   style's own. Strain clears when a covered-up guard drops. 70 means one jab, jab, cross (60) never breaks a fresh guard.
-    light:    { afterColdHits: 3, cooldownMs: 5000, holdMs: 700, extendMs: 0,   holdMaxMs: 700,  counter: false, counterWindupMs: 400, counterDamageScale: 1,   breakAtReactive: 30, breakAtGuarded: 50 },
-    standard: { afterColdHits: 2, cooldownMs: 3000, holdMs: 700, extendMs: 250, holdMaxMs: 1500, counter: true,  counterWindupMs: 400, counterDamageScale: 2.0, breakAtReactive: 70, breakAtGuarded: 70 },
-    hard:     { afterColdHits: 2, cooldownMs: 2500, holdMs: 700, extendMs: 300, holdMaxMs: 1800, counter: true,  counterWindupMs: 350, counterDamageScale: 2.0, breakAtReactive: 80, breakAtGuarded: 80 }
+    light:    { afterHits: 3, skipEvery: 2, cycleMaxMs: 5000, cooldownMs: 0, holdMs: 700, extendMs: 0,   holdMaxMs: 700,  guardDamageScale: 0.25, counter: false, counterWindupMs: 400, counterDamageScale: 1,   breakAtReactive: 30, breakAtGuarded: 50 },
+    standard: { afterHits: 2, skipEvery: 3, cycleMaxMs: 3000, cooldownMs: 0, holdMs: 700, extendMs: 250, holdMaxMs: 1500, guardDamageScale: 0.25, counter: true,  counterWindupMs: 400, counterDamageScale: 2.0, breakAtReactive: 70, breakAtGuarded: 70 },
+    hard:     { afterHits: 2, skipEvery: 0, cycleMaxMs: 2500, cooldownMs: 0, holdMs: 700, extendMs: 300, holdMaxMs: 1800, guardDamageScale: 0.25, counter: true,  counterWindupMs: 350, counterDamageScale: 2.0, breakAtReactive: 80, breakAtGuarded: 80 }
   },
   // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)
   hitStop: { jabMs: 50, crossMs: 80, breakMs: 110 },
