@@ -144,7 +144,9 @@ module BreakEscape
     end
 
     test 'the administrator is nowhere until the settings file is read, then the sign-in works' do
-      role_ids.each do |role|
+      roles = role_ids
+      assert roles.any?, 'the scenario gives no player roles'
+      roles.each do |role|
         build_game(role)
         hand_over
         before_the_file(plant_drop_box)
@@ -156,6 +158,14 @@ module BreakEscape
                "#{role}: look reply gives only #{found.inspect}"
         assert sign_in(ADMIN), "#{role}: the administrator could not sign in"
       end
+    end
+
+    test 'wrong sign-ins never lock the player out of the desk PC' do
+      build_game('technician')
+      12.times do
+        post path('login'), params: { pc_id: PC, username: account(DESK)['creds']['username'], password: 'wrong' }, as: :json
+      end
+      assert sign_in(DESK), "right sign-in after 12 wrong ones: status #{response.status}"
     end
   end
 end
