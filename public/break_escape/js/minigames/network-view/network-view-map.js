@@ -36,9 +36,9 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
-import { everyAttack } from './hail-mary.js';
+import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
-import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -64,6 +64,7 @@ export const MAP_TEXT = Object.freeze({
     services: 'Services',
     attacks: 'Attacks that match',
     attacksForService: 'Attacks for this service',
+    attacksForMachine: 'Attacks for this machine',
     dropFalse: 'That vulnerability is false, so there is nothing to run against it.',
     dropFixed: 'That vulnerability is already fixed, so there is nothing to run against it.',
     dropWorked: 'That vulnerability has already been worked. Pick another one.',
@@ -168,8 +169,9 @@ export function badgeOf(row, block, workedBy = null, view = null) {
  */
 export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
     if (!settings || !row) return { offer: true, left: null };
-    if (row.session) return { offer: false, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    // Held: offered only for a mistake the player has found there (mythos-step-up.js)
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -182,6 +184,7 @@ const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', unte
 /** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
 export function offerLeftLine(left) {
     if (!left) return '';
+    if (left.stepUp) return fillLine('stepUp', { machine: left.stepUp });
     if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
     return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
 }
@@ -201,13 +204,23 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
         if (act === 'locked') return 'Needs an account with access. It opens from that account\u2019s desktop.';
         return `Next: look at ${name}.`;
     }
-    if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const findings = rowFindings(row);
+    // Signed in where looking round is offered: the look and what it found come before a scan from outside
+    const look = view?.looks?.[row.id];
+    const inside = look && (!look.done || look.unread?.length || findings.some(f => f.local === true && f.status !== 'false'));
+    if (!inside && block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const worked = findings.find(f => workedOn(view, f, workedBy));
     if (row.kind === 'pc' && hostAction(row) === 'sign-in' && badgeOf(row, block, workedBy, view) === 'signin') {
         return 'Next: you have a sign-in to use here, so press Sign in.';
     }
-    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) {
+        // A settings file that has been read gave a sign-in, not access: the session held is still the ordinary one
+        const ordinary = !isTechniqueSession(row.session) && row.session?.access !== 'admin';
+        if (ordinary && findings.some(f => f.local === true && Array.isArray(f.lines) && workedOn(view, f, workedBy))) {
+            return 'Next: the file holds an admin sign-in. Use it on this machine.';
+        }
+        return 'Next: you are in. Press Open to look around.';
+    }
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
     // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
     if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
@@ -215,7 +228,12 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
     if (unlooked) return `Next: look for vulnerabilities on ${unlooked.label || unlooked.name}.`;
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open') {
+        // `looks` holds the rows that draw "Look round" (only a mission with looking round has it)
+        if (look?.unread?.length) return 'Next: read the settings file, or press Open to use this machine.';
+        if (look && !look.done) return 'Next: press Look round to check this machine, or Open to use it.';
+        return 'Next: open the session to look around.';
+    }
     if (nothingListening(row)) return MAP_TEXT.nothingListening;
     if (row.kind === 'pc' && hostAction(row) === 'sign-in') return 'Next: sign in, if you have an account for it.';
     return 'Nothing more to do here. Choose another machine.';
@@ -511,12 +529,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether every held attack listed for this finding has been tried on it without fitting. */
     allTried(row, f) {
-        const failed = this.scene?.failed?.get(f.id);
-        if (!failed) return false;
-        const held = techniqueList(this.view);
-        const ids = everyAttack(this.view, row, f, this.scene?.kindShown)
-            .filter(id => held.find(t => t.id === id)?.itemId);
-        return ids.length > 0 && ids.every(id => failed.has(id));
+        return allHeldTried(this.view, row, f, this.scene?.failed, this.scene?.kindShown);
     }
 
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
@@ -600,7 +613,7 @@ export class MapRenderer extends PanelsRenderer {
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
         if (offer && !offer.offer) offered = false;
-        const owes = owesLooking(a, row.id, seen?.row || row);
+        const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
         // The figure is the question's own (runPrice), shown only when it is below the balance
         const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
@@ -914,6 +927,9 @@ export class MapRenderer extends PanelsRenderer {
         return true;
     }
 
+    /** What "Read the file" found, at the top of the panel. */
+    showRead(hostId) { return this.showStep(this.readElement(hostId)); }
+
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
         const head = this.panelElement(this.chosen)?.querySelector?.('.nv-panel-head');
@@ -1110,6 +1126,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether a weak spot still lists attacks to pick: not false or fixed, and not already worked. */
     offersAttacks(row, f) {
+        // A found settings file has no Test or Run: its text is the whole of it
+        if (f.local === true && Array.isArray(f.lines)) return false;
         if (!canTryOn(this.view, row, f)) return false;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
         return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
@@ -1167,7 +1185,7 @@ export class MapRenderer extends PanelsRenderer {
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : f.local === true ? MAP_TEXT.attacksForMachine : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 

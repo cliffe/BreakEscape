@@ -68,6 +68,9 @@ export function findingText(finding, words, advisory = null) {
     return written ? showText(words, advisory?.day) : showOwnText(words, id, disclosure, advisory?.day);
 }
 
+/** Where a mistake in a machine's own settings is, in place of a service's name. */
+export const LOCAL_WHERE = 'this machine';
+
 /**
  * `{ title, module, script, advisories, disclosure, output? }` from the finding's `cli`, else the defaults. A numbered
  * finding (hasAdvisory) with no served advisories gets one fictional id seeded from its id (realism/advisory.js), so the
@@ -85,14 +88,15 @@ export function findingCli(finding, service, advisory = null) {
     // A field that was nothing but an id falls back to the default
     const ownField = (v) => { const t = text(v); return t === null ? null : text(own(t)); };
     const serviceWord = word(service?.name ?? finding?.service);
-    const serviceName = word(service?.label || service?.name || finding?.service);
+    // A mistake in the machine's own settings sits on no service: its internal name is never shown
+    const serviceName = finding?.local === true ? LOCAL_WHERE : word(service?.label || service?.name || finding?.service);
     const cls = word(finding?.class);
     const alias = word(finding?.alias ?? finding?.id);
     // Words that don't name the class, while its kind is hidden. The masked view (ops-model.js maskKinds) takes the
     // class off a hidden finding; one whose kind the player has opened keeps it beside the server's kindHidden
     const hidden = finding?.kindHidden === true && !finding.class;
     const out = {
-        title: ownField(cli.title) ?? `${(!hidden && classWord(finding?.class)) || 'Possible weakness'} on ${serviceName}`,
+        title: ownField(cli.title) ?? `${(!hidden && classWord(finding?.class)) || 'Possible vulnerability'} on ${serviceName}`,
         module: ownField(cli.module) ?? `auxiliary/scanner/${underscored(serviceWord)}/${hidden ? 'check' : cls}_${alias}`,
         script: ownField(cli.script) ?? `${serviceWord}-${hidden ? 'check' : dashed(cls)}`
     };

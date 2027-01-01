@@ -271,6 +271,9 @@ function serviceInfo(row, services) {
     if (/\b(windows|microsoft)\b/i.test(shows)) system = 'OS: Windows; CPE: cpe:/o:microsoft:windows';
     else if (/linux/i.test(shows)) system = 'OS: Linux; CPE: cpe:/o:linux:linux_kernel';
     else if (/samba/i.test(shows) || /(^|[^a-z])nas([^a-z]|$)/i.test(`${word(row?.name)} ${word(row?.host)}`)) system = 'OS: Unix';
+    // A system the mission set on the row wins: the line never says another
+    if (system && row?.system === 'windows') system = 'OS: Windows; CPE: cpe:/o:microsoft:windows';
+    else if (system.startsWith('OS: Windows') && row?.system === 'linux') system = 'OS: Linux; CPE: cpe:/o:linux:linux_kernel';
     if (!system) return [];
     const host = present(row?.host) && /^[A-Za-z0-9-]{1,63}$/.test(row.host) ? row.host : '';
     return [line(span('Service Info: '), host ? span('Host: ') : null, host ? span(host) : null, host ? span('; ') : null, span(system))];
@@ -372,7 +375,13 @@ function sweepResult(offer, answer, view, env) {
     return out;
 }
 
-const SERVICE_DETECTION = 'Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .';
+export const SERVICE_DETECTION = 'Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .';
+
+/** A host report's lines inside a range scan (cli-gen/range-scan.js): it starts and closes once, round them all. */
+export const ownRangeLine = (l) => {
+    const text = l.map(s => s.text).join('');
+    return !/^(Starting Nmap |Nmap done: |Service detection performed)/.test(text);
+};
 
 /** The end of a host report, from below the port table. */
 function ending(hosts, hostId, services, env) {
