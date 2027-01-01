@@ -483,8 +483,8 @@ def network_ops_check_look_system(host, family, look, where, err)
   runs = kind && !nm::MACHINE_KINDS_ANY_SYSTEM.include?(kind) ? 'linux' : nm.system_of(host) || 'windows'
   return if needs.nil? || needs == runs
 
-  err.call("#{where}: this mistake is a #{needs} one but the console opens the PC as #{runs}; set `system: \"#{needs}\"` on the PC " \
-           'and on the clean PCs beside it')
+  err.call("#{where}: this mistake is a #{needs} one but the console opens the PC as #{runs}; set `system: \"#{needs}\"` on this PC, " \
+           'and set `system` on every other sign-in PC in the mission too, so that the system does not give this one away')
 end
 
 def network_ops_check_look(look, keys, where, err)
