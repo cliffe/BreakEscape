@@ -72,7 +72,7 @@ v_shot_barks = {
 # first says line 1 while up; the second says line 2 only while the first is down (s_down_) or gone forward (captain).
 # Nobody shares Dev's or Joan's room, so the nearest neighbours speak. One line per person; the same whoever is guilty.
 v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit],
-               'conor' => %w[captain dev] }
+               'conor' => %w[captain dev], 'luis' => %w[beatrix kit] }
 v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
 v_ko_up = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward !== true' : "globalVars.s_down_#{p} !== true && globalVars.s_#{p}_forward !== true" }
 v_ko_gone = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward === true' : "globalVars.s_down_#{p} === true" }
@@ -91,7 +91,8 @@ end
 # still to do, in the words of that person's ask]. The still-to-do sentence shows only while agreed and not done.
 v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the autopilot.'],
                'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'],
-               'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'] }
+               'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'],
+               'luis' => ['Luis', 'He also asked you to tip the pail of fish scraps over the stern rail.'] }
 # FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
 # skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
 v_fav_world = {
@@ -100,10 +101,13 @@ v_fav_world = {
   'joan' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact' }, { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 },
              { 'type' => 'screen_shake', 'strength' => 2 }],
   'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
-              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'A burst of static from the radio speaker.' }]
+              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'A burst of static from the radio speaker.' }],
+  # The mess has no water line, so no glimpse, and eh_drips is a lazy ambience loop that play_sound cannot play: the
+  # line carries it.
+  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'Something looks in at the stern window.' }]
 }
-v_fav_rows = lambda do
-  hints = v_fav_hint.flat_map do |s, (name, still)|
+v_fav_group = lambda do |keys|
+  hints = v_fav_hint.slice(*keys).flat_map do |s, (name, still)|
     base = "That's what #{name} asked for. Take it back to them."
     g = "globalVars.s_fav_#{s}_"
     pre = "value === true && globalVars.pq_#{s}_handed !== true && "
@@ -114,10 +118,17 @@ v_fav_rows = lambda do
         'actions' => [{ 'type' => 'hint', 'title' => name, 'message' => msg }] }
     end
   end
-  hints + v_fav_world.map do |s, acts|
+  hints + v_fav_world.slice(*keys).map do |s, acts|
     { 'eventPattern' => "global_variable_changed:pq_#{s}_revealed", 'condition' => 'value === true', 'onceOnly' => true,
       'delayMs' => 800, 'actions' => acts }
   end
+end
+# Rows are grouped by the order people were added (dev, joan, conor; then luis), so each addition only appends rows.
+v_fav_rows = lambda do
+  v_fav_group.call(%w[dev joan conor]) + v_fav_group.call(%w[luis]) +
+    # Luis's doing: about 4 s after the pail goes over, the stern light is out (open_deck lighting variants).
+    [{ 'eventPattern' => 'global_variable_changed:s_fav_luis_done', 'condition' => 'value === true', 'onceOnly' => true,
+       'delayMs' => 4000, 'actions' => [{ 'type' => 'hint', 'title' => 'Stern', 'message' => 'The stern light goes out.' }] }]
 end
 # held: the thank-you tools (v_gifts), room records only.
 v_crew = lambda do |s, name, sprite, x, y, held = nil|
@@ -254,13 +265,12 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 # Favours (FB3): each gift follows only when that person's doing is done; the ink picks tool or stand-in by role.
 # Dev: PIN cracker (Examiner: flask). Joan: keylogger (Hacker: first-aid kit). Conor: prints kit (Examiner, Private Eye:
 # his Wi-Fi test box). Luis: Mythos tokens by v_favour_mythos, else sponge cake. Beatrix: picks (Examiner: pizza).
-v_luis_gift = if v_favour_mythos
-                { 'type' => 'notes', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+# Luis holds both, because his ink names both tags (it picks one by s_favour_mythos); only the one in use drops on a
+# knock-out (koDrop false on the other, set after v_gifts).
+v_luis_mythos = { 'type' => 'notes', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                   'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
-              else
-                { 'type' => 'cake1', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'takeable' => true,
-                  'healAmount' => 30, 'observations' => 'A sponge cake from the galley.' }
-              end
+v_luis_cake = { 'type' => 'cake1', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'takeable' => true,
+                'healAmount' => 30, 'observations' => 'A sponge cake from the galley.' }
 v_gifts = {
   'dev' => [{ 'type' => 'pin-cracker', 'id' => 'gift_pin_cracker_dev', 'name' => 'PIN cracker', 'takeable' => true,
               'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
@@ -270,11 +280,12 @@ v_gifts = {
              { 'type' => 'first_aid_kit1', 'id' => 'gift_first_aid_joan', 'name' => 'First-aid kit',
                'takeable' => true, 'healAmount' => 40, 'observations' => "The engine room's first-aid kit." }],
   'conor' => [v_prints.merge('id' => 'gift_prints'), v_rogue_ap.merge('name' => 'Wi-Fi test box')],
-  'luis' => [v_luis_gift],
+  'luis' => [v_luis_mythos, v_luis_cake],
   'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]),
                 { 'type' => 'pizza_boxes1', 'id' => 'gift_pizza_beatrix', 'name' => 'Boxed pizza', 'takeable' => true,
                   'healAmount' => 40, 'observations' => 'A boxed pizza from the galley.' }]
 }.to_h { |s, items| [s, items.map { |i| i.merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
+v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_favour_mythos }
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
@@ -1247,7 +1258,30 @@ v_objs = {
   # Relics: a gear chest on the open deck, not locked.
   'open_deck' => [
     v_box.call('safe', 'deck_gear_chest', 'Deck gear chest', 'eh_lodge_crate', 7.0, 6.6, 'A wooden chest of deck gear. It is not locked.',
-               [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
+               [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')]),
+    # Favours (FB3): Luis's doing. The pail stands by the stern rail in every deal; only after a yes does a tap offer to
+    # tip it. The tip sets s_fav_luis_done: a shape in the wake, then the stern light goes out (lighting variants, and
+    # the handler row in v_fav_rows) until an innocent Luis puts it right (s_fav_luis_fixed). One line per state.
+    v_at.call({ 'type' => 'lodge_uc_bucket1', 'id' => 'luis_pail', 'name' => 'Pail of fish scraps', 'takeable' => false,
+                'observations' => 'A pail of fish scraps, well past their best.',
+                'triggerOnInteract' => [
+                  { 'type' => 'confirm_action',
+                    'condition' => 'globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_done && !globalVars.s_fav_luis_refused && !globalVars.pq_luis_handed',
+                    'text' => 'Tip the scraps over the side?', 'confirmLabel' => 'Tip them over', 'cancelLabel' => 'Leave the pail',
+                    'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_luis_done', 'value' => true },
+                                    { 'type' => 'hint', 'title' => 'Open deck', 'message' => 'The scraps hit the wake and spread.' },
+                                    { 'type' => 'glimpse', 'room' => 'open_deck', 'texture' => 'deep_one', 'edgeY' => 9.1, 'xRange' => [1, 4] },
+                                    { 'type' => 'hint', 'title' => 'Open deck', 'message' => 'Something rises in the wake, looks up at the rail, and sinks again.' }] },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'A pail of fish scraps, well past their best.',
+                    'condition' => '!globalVars.s_fav_luis_done && !globalVars.s_fav_luis_agreed' },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'A pail of fish scraps, well past their best.',
+                    'condition' => '!globalVars.s_fav_luis_done && globalVars.s_fav_luis_refused === true' },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'A pail of fish scraps, well past their best.',
+                    'condition' => '!globalVars.s_fav_luis_done && globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_refused && globalVars.pq_luis_handed === true' },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'An empty pail. It still smells.',
+                    'condition' => 'globalVars.s_fav_luis_done === true && !globalVars.s_fav_luis_fixed' },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'An empty pail, scrubbed and turned upside down.',
+                    'condition' => 'globalVars.s_fav_luis_fixed === true' }] }, 2.2, 8.2)
   ],
   'engine_control' => [
     v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it, and her notes are on top.")),
@@ -1956,7 +1990,15 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "outdoor": { "openSides": ["south"] },
       "wallTop": { "material": "plank", "tint": "#8c9aa2" },
       "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[0, 9.1, 16, 0.9], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 0, "y": 9.1, "w": 16, "h": 0.9, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}},
+<%# FB3 Luis: the stern lamp (1.44, 7.69) is out from the tip of the pail until an innocent Luis has it fixed. First match
+    wins, so the stern-out variants come first, each carrying the sea state's fog too. %>
+<% v_stern_out = 'globalVars.s_fav_luis_done === true && globalVars.s_fav_luis_fixed !== true'
+   v_stern_lights = [{"x" => 5.94, "y" => 2.06, "color" => "#ffc870", "radius" => 92, "intensity" => 0.8}, {"x" => 14.56, "y" => 7.69, "color" => "#ffc870", "radius" => 92, "intensity" => 0.8}, {"x" => 3.25, "y" => 1.1, "color" => "#8fb0d0", "radius" => 44, "intensity" => 0.45}, {"x" => 11.25, "y" => 1.1, "color" => "#8fb0d0", "radius" => 44, "intensity" => 0.45}, {"x" => 8, "y" => 6, "color" => "#7f98c0", "radius" => 190, "intensity" => 0.22}]
+   v_deck_fog = ->(a) { {"color" => "#7890a8", "alpha" => a, "speed" => 10, "direction" => 170, "rects" => [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]} } %>
         "variants": [
+<% [['s_sea_lost', 0.38], ['s_sea_fog', 0.38], ['s_sea_haze', 0.28], [nil, 0.2]].each do |(sea, a)| %>
+          <%= { 'condition' => [v_stern_out, (sea && "globalVars.#{sea} === true")].compact.join(' && '), 'lights' => v_stern_lights, 'fog' => v_deck_fog.call(a) }.to_json %>,
+<% end %>
           {"condition": "globalVars.s_sea_lost === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
           {"condition": "globalVars.s_sea_fog === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
           {"condition": "globalVars.s_sea_haze === true", "fog": {"color": "#7890a8", "alpha": 0.28, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}}
