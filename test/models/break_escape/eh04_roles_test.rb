@@ -328,8 +328,8 @@ module BreakEscape
       src = ink('r_handler_here')
       last_line = src[/^handler_here: [^\n]*casebook[^\n]*$/]
       assert last_line, 'no casebook line'
-      assert_not last_line.include?('#'), 'the last spoken line carries a tag'
-      assert_ink(/casebook\.\n# set_global:r_briefing_done:true # exit_conversation\n-> DONE/, src)
+      assert_equal ['#show_item:casebook'], last_line.scan(/#\S+/), 'the last spoken line only shows the casebook'
+      assert_ink(/casebook\. #show_item:casebook\n# set_global:r_briefing_done:true # exit_conversation\n-> DONE/, src)
       assert_not src.include?('trigger_minigame:case-file'), 'the casebook tag is back'
     end
 
@@ -366,7 +366,12 @@ module BreakEscape
       # two after those, then the threat meter's rows, then the run deck message.
       meter = %w[doom_shown] * 4 +
               %w[doom_threshold:ajar doom_threshold:opening doom_threshold:gaping].flat_map { |p| [p, p] } +
-              %w[conversation_closed:handler_here global_variable_changed:pq_finale]
+              %w[conversation_closed:handler_here global_variable_changed:pq_finale] +
+              # RY37's closing rows, then RY39's knock-out task rows (one per suspect and one for none).
+              %w[cthulhu_lost game_loaded global_variable_changed:r_cast_off game_loaded] +
+              %w[global_variable_changed:pq_finale] * 6 +
+              # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
+              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
       assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
       older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +

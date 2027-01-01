@@ -2,14 +2,14 @@
 
 # eh04_rlyeh — Scenario Graph Reference
 
-Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.
+Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 5 |
-| Total tasks | 13 (0 optional) |
+| Total tasks | 14 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 30 |
 | AND-gate convergences | 0 |
@@ -111,8 +111,8 @@ flowchart TD
   signin_ito_tablet_svc{"Screen service sign-in<br/>(svc_screenshare)"}
   signin_bell{"Dr Marcus Bell sign-in<br/>(marcus)"}
   net_ship_wifi("Ship Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_bell_laptop_remote_old_remote["Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut"]
-  weak_bridge_pc_remote_shared_login["Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium<br/>fixed if lap_bridge_pc_shut"]
+  weak_bell_laptop_remote_old_remote["Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium"]
+  weak_bridge_pc_remote_shared_login["Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium"]
   weak_camera_recorder_admin_maker_login["Camera recorder<br/>Recorder admin page :80<br/>default_creds / high"]
   weak_ito_tablet_screen_open_screen["Jun's radio tablet<br/>Remote screen :5900<br/>misconfig / high"]
   wifiap_ship_ap["Ship Wi-Fi box<br/>Wi-Fi access point"]
@@ -322,8 +322,8 @@ flowchart TD
   signin_ito_tablet_svc{"Screen service sign-in<br/>(svc_screenshare)"}
   signin_bell{"Dr Marcus Bell sign-in<br/>(marcus)"}
   net_ship_wifi("Ship Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_bell_laptop_remote_old_remote["Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut"]
-  weak_bridge_pc_remote_shared_login["Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium<br/>fixed if lap_bridge_pc_shut"]
+  weak_bell_laptop_remote_old_remote["Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium"]
+  weak_bridge_pc_remote_shared_login["Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium"]
   weak_camera_recorder_admin_maker_login["Camera recorder<br/>Recorder admin page :80<br/>default_creds / high"]
   weak_ito_tablet_screen_open_screen["Jun's radio tablet<br/>Remote screen :5900<br/>misconfig / high"]
   wifiap_ship_ap["Ship Wi-Fi box<br/>Wi-Fi access point"]

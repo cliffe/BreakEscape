@@ -8,7 +8,7 @@
 # skips its "locked PIN lock with no PIN" warning for a room a threshold's unlock_door opens, DB20).
 module ValidateSocial
   module Doom
-    TOP_KEYS = %w[label description style icon max start showWhen hideLabelsUntilNear display drift driftBelowMarks
+    TOP_KEYS = %w[label description style icon max start showWhen hideWhen hideLabelsUntilNear display drift driftBelowMarks
                   expectMinutes sources thresholds strings riteStrings witness].freeze
     # Twin of RITE_OWN_MAX in ui/rite-screen.js and of the schema's doom.riteStrings.
     RITE_STRING_MAX = { 'title' => 40, 'tide' => 60, 'why' => 60, 'noCauses' => 160, 'go' => 24, 'below' => 200, 'start' => 80,
@@ -212,8 +212,13 @@ module ValidateSocial
           issues << err("DB1: doom.display.format '#{disp['format']}' is not one of #{FORMATS.join(', ')}")
         end
       end
-      if d.key?('showWhen') && !(text?(d['showWhen']) && f.ctx.all_globals.key?(d['showWhen']))
-        issues << err("DB1: doom.showWhen '#{d['showWhen']}' is not a declared global")
+      %w[showWhen hideWhen].each do |key|
+        next unless d.key?(key) && !(text?(d[key]) && f.ctx.all_globals.key?(d[key]))
+
+        issues << err("DB1: doom.#{key} '#{d[key]}' is not a declared global")
+      end
+      if text?(d['hideWhen']) && d['hideWhen'] == d['showWhen']
+        issues << err("DB1: doom.hideWhen and doom.showWhen both name '#{d['hideWhen']}', so the bar could never show")
       end
       if d.key?('hideLabelsUntilNear') && ![true, false].include?(d['hideLabelsUntilNear'])
         issues << err('DB1: doom.hideLabelsUntilNear must be a boolean')

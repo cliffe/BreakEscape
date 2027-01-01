@@ -87,7 +87,7 @@ import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
-import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
+import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget, returnToPlay, isBreakableOnlyObject, bindBreakableTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { foundNotePictureKey, slotFitOffset, isFoundNotePicture } from '../systems/found-note-sprite.js';
 import { seededRandom, placeKey, pickSpot } from '../utils/stable-place.js';
@@ -475,6 +475,8 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // cursor, no use pose, nothing on click (utils/inert-object.js). The Object.keys copy below can
     // still set interactable from the data, so the verdict is applied after it.
     const inertScenario = isInertScenarioObject(scenarioObj);
+    // Its only player action is a spoil or mend entry (affordance.breakable): live only while one is offered.
+    const breakableOnly = !inertScenario && isBreakableOnlyObject(scenarioObj);
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:
@@ -497,7 +499,9 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
         // A candle with nothing else to it: a tap target only while it is out, judged at tap time (no cursor, no
         // E target, no pick-one entry while lit). Setters are ignored so later writes cannot make a lit one live.
         bindCandleTarget(sprite, scenarioObj, () => window.gameState?.globalVariables);
-    } else if (inertScenario) {
+    } else if (breakableOnly) {
+        bindBreakableTarget(sprite, scenarioObj);
+    } else if (inertScenario || sprite.interactable === false) {   // `interactable: false` in the data is inert too
         sprite.interactable = false;
         sprite.inertDecor = true;
         if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
@@ -3787,8 +3791,8 @@ export function showRevealedObject(obj) {
     if (!obj || !obj.setVisible) return;
     obj.setVisible(true);
     obj.alpha = obj.originalAlpha || 1;
-    obj.interactable = true;
     try { obj.setInteractive?.({ useHandCursor: true }); } catch (e) { /* already interactive */ }
+    returnToPlay(obj);
     console.log(`Revealed object on global ${obj.revealOnGlobal}: ${obj.objectId}`);
 }
 
