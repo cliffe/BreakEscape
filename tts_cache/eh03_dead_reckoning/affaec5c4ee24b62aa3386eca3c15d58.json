@@ -1,7 +1,7 @@
 {
-  "key": "cb8cfc7f1b1c5a28e79eaf3c84b1e382",
+  "key": "affaec5c4ee24b62aa3386eca3c15d58",
   "npc": "luis",
-  "text": "Look out on the deck. That's where I last saw it.",
+  "text": "I saw the pail is empty, thank you. I would still love what I asked for, my friend.",
   "voice": "Algieba",
   "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh03_dead_reckoning",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:47:33Z"
+  "recorded_at": "2027-01-01T14:52:35Z"
 }

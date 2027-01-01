@@ -1,7 +1,7 @@
 {
-  "key": "79e087587ed5f453e511538ff2873d34",
+  "key": "cbd41295032486f18cb1a64df543bec8",
   "npc": "beatrix",
-  "text": "You didn't post my map, dear. Never mind. They know where to find us.",
+  "text": "Thank you, dear. My tablet's on the mess table. It's the button under the photo.",
   "voice": "Vindemiatrix",
   "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh03_dead_reckoning",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:50:39Z"
+  "recorded_at": "2027-01-01T14:52:56Z"
 }

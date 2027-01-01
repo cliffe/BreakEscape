@@ -1,7 +1,7 @@
 {
-  "key": "8cd404c12876a55af64d5524186a0357",
+  "key": "4bff81d6ae62fc69dcc0b77413eff37e",
   "npc": "conor",
-  "text": "Here, have my prints kit. It's more use to you than me.",
+  "text": "Move the set off sixteen on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my fingerprint kit is yours.",
   "voice": "Achird",
   "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh03_dead_reckoning",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:45:32Z"
+  "recorded_at": "2027-01-01T14:52:24Z"
 }
