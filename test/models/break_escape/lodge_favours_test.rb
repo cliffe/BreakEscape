@@ -290,5 +290,30 @@ module BreakEscape
       end
       assert failed.empty?, "hit message at difficulty: #{failed.join(', ')}"
     end
+
+    # Favour aims: one locked, optional, unscored aim per favour, a task with a reward, closed on the person's knock-out
+    # (not Gwen, who can't be knocked out), and a trigger that completes the task when the thank-you is given.
+    test 'every favour has an unscored aim, a reward task and a trigger' do
+      data = JSON.parse(LodgeFavours.rendered)
+      favours = GUESTS.to_h { |s| [s, "ded_l_#{s}"] }.merge('gwen' => nil, 'kwame' => 'ded_l_barman')
+      aims = Array(data['objectives']).to_h { |a| [a['aimId'], a] }
+      triggers = Array(data['triggers'])
+      favours.each do |s, ko_npc|
+        aim = aims["lodge_fav_#{s}_aim"]
+        assert !aim.nil?, "#{s}: has a favour aim"
+        assert aim['scored'] == false && aim['optional'] == true && aim['status'] == 'locked', "#{s}: aim locked, optional, unscored"
+        task = Array(aim['tasks']).find { |t| t['taskId'] == "lodge_fav_#{s}_task" }
+        assert !task.nil?, "#{s}: has a favour task"
+        assert task['scored'] == false && task['optional'] == true, "#{s}: task optional, unscored"
+        assert task['reward'].is_a?(String) && !task['reward'].strip.empty?, "#{s}: task names a reward"
+        assert task['lostWhenKO'] == ko_npc, "#{s}: lostWhenKO"
+        fires = triggers.any? do |t|
+          Array(t['actions']).any? { |a| a['type'] == 'complete_task' && a['taskId'] == task['taskId'] }
+        end
+        assert fires, "#{s}: a trigger completes the task"
+      end
+      scored = Array(data['objectives']).select { |a| a['aimId'].to_s.start_with?('lodge_fav_') && a['scored'] != false }
+      assert scored.empty?, 'no favour aim is scored'
+    end
   end
 end
