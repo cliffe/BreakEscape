@@ -23,7 +23,8 @@ const copyFolder = (rel) => {
 };
 copyFolder('minigames/network-view');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js']) copy(f);
+    'utils/container-read.js', 'utils/read-action.js',
+    'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js']) copy(f);
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer } = await load('network-view-terminal.js');
 const { offers: offersOf } = await load('view-controls.js');
@@ -229,3 +230,29 @@ test('Windows: icacls and sc qc on the service file are the perms look, schtasks
     assert.match(out, /Rota sync/);
     assert.ok(noted(out), out);
 });
+
+// The real pc-sessions.js, filled from a login answer: get() leaves `look` out, so the Console must read localOf()
+const { PcSessions } = await import(pathToFileURL(join(tmp, 'systems/pc-sessions.js')).href);
+const PRINTED = {
+    sudo: ['sudo -l', /NOPASSWD: \/usr\/local\/bin\/dbctl/],
+    cron: ['cat /etc/cron.d/rota', /\*\/5 \* \* \* \* root \/opt\/rota\/sync\.sh/],
+    perms: ['ls -l /opt/rota/sync.sh', /-rwxrwxrwx/],
+    config: ['cat /etc/rota/db.conf', /password=made-up-one/]
+};
+for (const [via, [command, printed]] of Object.entries(PRINTED)) {
+    test(`a login answer's look reaches the shell through pcSessions: ${via}`, async () => {
+        const t = setup({ lines: ['password=made-up-one'] });
+        const post = window.ApiClient.networkLook;
+        window.ApiClient.networkLook = async (id, vias) => ({
+            ...(await post(id, vias)), findings: vias.includes(via) ? [finding(id, via === 'config' ? { status: 'used', lines: ['password=made-up-one'] } : {})] : []
+        });
+        window.ApiClient.login = async () => ({ success: true, npcId: 'receptionist', username: 'sam', displayName: 'Sam', look: [LOOKS[via]] });
+        window.pcSessions = new PcSessions();
+        try {
+            assert.equal((await window.pcSessions.signIn(t.pc, 'sam', 'made-up')).ok, true);
+            assert.equal(window.pcSessions.get(t.pc).look, undefined);
+            await t.shell();
+            assert.match(await t.run(command), printed);
+        } finally { delete window.pcSessions; }
+    });
+}
