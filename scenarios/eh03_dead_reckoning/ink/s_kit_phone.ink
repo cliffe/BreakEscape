@@ -94,7 +94,7 @@ Kit Barlow: Never. Last thing I lend anyone, that was. Go on, what is it?
 { s_phone_kit_stern_light and s_phone_kit_picks: -> told }
 { not s_phone_kit_stern_light: -> who }
 #exit_conversation
-Kit Barlow: We've barely said two words, mate. Come and have a chat in the mess, then ring me back.
+Kit Barlow: That's a big ask from someone I hardly know. Come and have a proper chat in the mess, then ring me back.
 -> DONE
 
 // Only his own answer held: he wants something from somebody else aboard.
@@ -117,13 +117,13 @@ Kit Barlow: Right, back to work.
 
 // He has told the player about the cabins already: how to get into the cabinet, as he says it in the mess.
 = told_key
-Kit Barlow: The captain's fine with you, so yes. Come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the captain's key cabinet. Ask him in person.
+Kit Barlow: If the captain's happy, so am I. Come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the captain's key cabinet. Ask him in person.
 #exit_conversation
 Kit Barlow: Right, back to work.
 -> DONE
 
 = told_sayso
-Kit Barlow: Talk to the captain first, in her cabin. Once she's happy with you, come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the key cabinet once you've talked to the captain in her cabin. #set_global:s_phone_captain_sayso:true
+Kit Barlow: Talk to the captain first, in her cabin. Once she's happy with you, come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the captain's key cabinet once you've talked to the captain in her cabin. #set_global:s_phone_captain_sayso:true
 #exit_conversation
 Kit Barlow: Right, back to work.
 -> DONE
