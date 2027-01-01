@@ -117,6 +117,7 @@ const T = Object.freeze({
     BASH_UNKNOWN: 'bash: <word>: command not found',
     BASH_HELP: 'Type help for the commands here.',
     BASH_MEANT: 'Did you mean <verb>? Type help for the commands here.',
+    BASH_MEANT_GAME: 'Did you mean <verb>? Game commands: help game',
     MSF_ONLY: '<verb> works inside the framework console. Type msfconsole first.',
     PING: "ping isn't part of this console. To find machines: nmap -sn <range>",
     PAYLOADS: 'Payloads are chosen for you here. In a module, type run.',
@@ -134,7 +135,8 @@ const T = Object.freeze({
     NOT_ON_OFFER: 'Not on offer right now.',
     USE_LOOK: 'Use look <id> for that.',
     USE_OPEN: 'Use open <id> for that.',
-    HELP_HEAD_SHELL: 'Commands (the game verbs always work):',
+    HELP_HEAD_SHELL: 'Commands:',
+    HELP_HEAD_GAME: 'Game Commands (this game\'s own, at either prompt; type them in full):',
     HELP_HEAD_MSF: 'Framework commands (the game verbs also work):',
     HELP_NMAP_FORMS: 'nmap [flags] <target>: a network id or range sweeps; a host id or address scans; add --script <name> to check one service (name it with -p).',
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
@@ -157,6 +159,8 @@ const T = Object.freeze({
     HELP_SHOW_MSF: 'show options: list the module options.',
     HELP_CLEAR: 'clear: clear the screen.',
     HELP_EXIT: 'exit: leave this console (quit is the same).',
+    EXIT_SESSIONS: '[-] You have active sessions open, to exit anyway type "exit -y"',
+    EXIT_KEPT: '(here your sessions stay open after exit -y: msfconsole lists them again)',
     HELP_PANELS: 'panels: switch to the Panels look.',
     HELP_HELP: 'help [verb]: list the commands, or describe one.',
     HELP_MSFCONSOLE: 'msfconsole: start the framework console.',
@@ -587,6 +591,9 @@ const ALIASES = Object.freeze({
 });
 
 const verbsOf = (prompt) => (prompt === 'msf' ? MSF_VERBS : SHELL_VERBS);
+// What `help game` lists: the game's own verbs, and (at the shell prompt) the game forms of check, use and show
+const SHELL_GAME_HELP = Object.freeze(['sweep', 'scan', 'check', 'confirm', 'signin', 'open', 'look', 'unplug', 'use', 'show', 'panels']);
+const MSF_GAME_HELP = Object.freeze([...GAME_VERBS, 'desktop', 'panels']);
 
 function editDistance(a, b) {
     const x = a.slice(0, 24);
@@ -611,32 +618,38 @@ function resolveVerb(token, prompt, { allowNmap = false } = {}) {
     if (Object.prototype.hasOwnProperty.call(aliases, t)) return { verb: aliases[t] };
     if (prompt !== 'msf' && (MSF_VERBS.includes(t) || Object.prototype.hasOwnProperty.call(ALIASES.msf, t) && !Object.prototype.hasOwnProperty.call(aliases, t))) return { msg: message(fill(T.MSF_ONLY, { verb: t })) };
     if (t === 'ping') return { msg: message(T.PING) };
-    const pre = unique([
-        ...verbs.filter(v => t !== '' && v.startsWith(t)),
-        ...Object.keys(aliases).filter(a => t !== '' && a.startsWith(t)).map(a => aliases[a])
-    ]);
-    const unknown = (meant) => {
-        const word = safeEcho(token);
-        if (prompt !== 'msf') return { msg: refused(fill(T.BASH_UNKNOWN, { word }), meant ? fill(T.BASH_MEANT, { verb: meant }) : T.BASH_HELP) };
-        // A game verb is not one of the framework's commands: our note suggests it, as the shell does
-        if (GAME_VERBS.includes(meant)) return { msg: refused(fill(T.UNKNOWN_WORD, { word }), fill(T.BASH_MEANT, { verb: meant })) };
-        if (meant) return { msg: message(fill(T.UNKNOWN, { word, verb: meant })) };
-        return { msg: message(fill(T.UNKNOWN_WORD, { word })) };
-    };
-    // A move that ends the trip needs its whole verb: a short form is refused, not run.
-    if (pre.length === 1 && (pre[0] === 'unplug' || pre[0] === 'exit')) return unknown(pre[0]);
-    if (pre.length === 1) return { verb: pre[0] };
-    if (pre.length > 1) return { msg: message(fill(T.COULD_BE, { ids: pre.join(', ') })) };
-    let best = null;
-    let bestD = Infinity;
     // At the framework prompt its own commands win a tie
     const ranked = prompt === 'msf' ? [...verbs.filter(v => !GAME_VERBS.includes(v)), ...verbs.filter(v => GAME_VERBS.includes(v))] : verbs;
+    // Neither tool runs a short form: the commands it could start are only our suggestion (the game's verbs too)
+    const starts = (w) => t !== '' && w.startsWith(t);
+    const byVerb = ranked.filter(starts);
+    const pre = byVerb.length ? byVerb : unique(Object.keys(aliases).filter(starts).map(a => aliases[a]));
+    const unknown = (meant) => {
+        const word = safeEcho(token);
+        const one = meant?.[0] ?? null;
+        if (prompt !== 'msf') return { msg: refused(fill(T.BASH_UNKNOWN, { word }), bashMeant(meant, prompt)) };
+        // A game verb is not one of the framework's commands: our note suggests it, as the shell does
+        if (GAME_VERBS.includes(one)) return { msg: refused(fill(T.UNKNOWN_WORD, { word }), bashMeant(meant, prompt)) };
+        if (one) return { msg: message(fill(T.UNKNOWN, { word, verb: one })) };
+        return { msg: message(fill(T.UNKNOWN_WORD, { word })) };
+    };
+    if (pre.length) return unknown(pre);
+    let best = null;
+    let bestD = Infinity;
     for (const v of ranked) {
         const d = editDistance(t, v);
         if (d < bestD) { bestD = d; best = v; }
     }
     // Nothing near it: say what was typed, and where the list is
-    return unknown(bestD > 2 ? null : best);
+    return unknown(bestD > 2 ? null : [best]);
+}
+
+/** Our note under `command not found`: the commands meant, with where the game's own are listed. */
+function bashMeant(meant, prompt) {
+    if (!meant?.length) return T.BASH_HELP;
+    const list = meant.length === 1 ? meant[0] : `${meant.slice(0, -1).join(', ')} or ${meant[meant.length - 1]}`;
+    const game = prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP;
+    return fill(meant.some(v => game.includes(v)) ? T.BASH_MEANT_GAME : T.BASH_MEANT, { verb: list });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -939,9 +952,12 @@ export function helpFor(verb, mode) {
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
         jobs: T.HELP_JOBS, version: T.HELP_VERSION
     };
+    const gameList = () => [T.HELP_HEAD_GAME, ...(prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP).map(x => byVerb[x])];
     if (v === null) {
-        return [prompt === 'msf' ? T.HELP_HEAD_MSF : T.HELP_HEAD_SHELL, ...verbsOf(prompt).map(x => byVerb[x])];
+        if (prompt === 'msf') return [T.HELP_HEAD_MSF, ...verbsOf(prompt).map(x => byVerb[x])];
+        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]), ...gameList()];
     }
+    if (v === 'game') return gameList();
     if (v === 'nmap' || v === 'db_nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
     return byVerb[v] ? [byVerb[v]] : [];
 }
@@ -1817,6 +1833,7 @@ function withPairs(st, pairs, send) {
 function doHelp(st, args) {
     if (args.length > 1) return notSent(args.slice(1));
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
+    if (norm(args[0]) === 'game') return { kind: 'local', name: 'help', args: { verb: 'game' } };
     const r = resolveVerb(args[0], st.mode.prompt, { allowNmap: true });
     if (r.msg) return r.msg;
     return { kind: 'local', name: 'help', args: { verb: r.verb } };
@@ -1828,7 +1845,7 @@ const valueless = (...flags) => new Set(flags);
 const MSF_FLAGS = Object.freeze({
     run: valueless('-f', '-j', '-J', '-q', '-r', '-z'),
     check: valueless('-j', '-q'),
-    exit: valueless('-y'),
+    exit: valueless(),
     vulns: valueless('-v', '-d'),
     creds: valueless('-v', '-d'),
     info: valueless('-d', '-j')
@@ -1859,6 +1876,11 @@ function runCommand(tokens, st) {
     let verb = first.verb;
     let args = words.slice(1);
     const notes = [];
+    // `exit -y` leaves the framework with sessions open, as the real one does
+    if (verb === 'exit' && st.mode.prompt === 'msf' && args.includes('-y')) {
+        args = args.filter(a => a !== '-y');
+        st.exitYes = true;
+    }
     // The word as typed (`exploit` is `run`), for the line that says the framework does not know it here
     const typed = norm(head);
     if (verb !== 'set' && args.some(a => a === '-h' || a === '--help')) {
@@ -1939,8 +1961,11 @@ function runVerb(verb, args, st, typed) {
         case 'exit': {
             if (args.length) return needNoMore(args, verb);
             if (!msf) return { kind: 'local', name: 'exit', args: {} };
+            const open = numberedSessions(st.view).length > 0;
+            if (open && !st.exitYes) return message(T.EXIT_SESSIONS);
             st.mode = normMode(SHELL_MODE);
-            return { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
+            const left = { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
+            return open ? withNotes(left, [T.EXIT_KEPT]) : left;
         }
         case 'clear': return needNoMore(args, 'clear') || { kind: 'local', name: 'clear', args: {} };
         case 'panels': return needNoMore(args, 'panels') || { kind: 'local', name: 'panels', args: {} };
@@ -2478,7 +2503,7 @@ function argumentCandidates(st, verb, index, before, token = '') {
         }
         case 'search': return index === 0 ? unique(st.all.flatMap(m => [m.alias, m.host, slug(m.service?.product)].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
-        case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap']) : [];
+        case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap', 'game']) : [];
         default: return [];
     }
 }
