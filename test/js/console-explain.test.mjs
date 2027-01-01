@@ -363,6 +363,18 @@ const SKIP = {
 "Metasploit tip: Use hosts and services to list what your scans have found"
 `),
     plain: lines(String.raw`
+"Nmap scan report for "
+"Nmap done: 1 IP address (1 host up) scanned"
+"Nmap done: "
+" IP addresses ("
+" IP address ("
+" hosts up) scanned"
+" host up) scanned"
+" in "
+" seconds"
+"Nmap done: 1 IP address (0 hosts up) scanned"
+"Nmap done: 0 IP addresses (0 hosts up) scanned"
+"'<cmd>' is not recognized as an internal or external command,"
 "Starting Nmap 7.95 ( https://nmap.org )"
 "Service detection performed. Please report any incorrect results at https://nmap.org/submit/ ."
 "Disclosure date: "
@@ -376,7 +388,6 @@ const SKIP = {
 "Framework: 6.4.0-dev"
 "Console  : 6.4.0-dev"
 "No active sessions."
-"[*] Scanned 1 of 1 hosts (100% complete)"
 "<f> is not real."
 "No such target."
 "The connection timed out."
@@ -487,15 +498,15 @@ const golden = ['scanner', 'framework'].flatMap(kind => readdirSync(join(GOLD, k
     .flatMap(f => readFileSync(join(GOLD, kind, f), 'utf8').split('\n').map(parseGolden))).filter(s => s.length);
 
 /** Rules the recorded output holds a line for; the rest have only the lines built below. */
-const IN_GOLDEN = ['scan-report', 'host-up', 'head-version', 'port-open', 'mac', 'nmap-done', 'host-down', 'vuln-head', 'state-likely',
+const IN_GOLDEN = ['host-up', 'head-version', 'port-open', 'mac', 'host-down', 'vuln-head', 'state-likely',
     'state-vulnerable', 'state-not', 'state-fixed', 'risk', 'ids', 'session-link', 'aux-done', 'check-not', 'rhosts', 'options-head',
     'search-head', 'sessions-head', 'mark-info', 'mark-good', 'mark-bad'];
 
 test('the recorded output: each line gets the rule for its own wording', () => {
     const hit = new Set(golden.map(ruleOf).filter(Boolean));
     assert.deepEqual(IN_GOLDEN.filter(id => !hit.has(id)), []);
-    const expect = [[/^Nmap scan report for /, 'scan-report'], [/^Host is up \(/, 'host-up'], [/^\d+\/tcp\s+open\b/, 'port-open'],
-        [/^\d+\/tcp\s+filtered\b/, 'port-filtered'], [/^MAC Address: /, 'mac'], [/^Nmap done: [1-9]/, 'nmap-done'],
+    const expect = [[/^Host is up \(/, 'host-up'], [/^\d+\/tcp\s+open\b/, 'port-open'],
+        [/^\d+\/tcp\s+filtered\b/, 'port-filtered'], [/^MAC Address: /, 'mac'],
         [/^\|\s+State: LIKELY/, 'state-likely'], [/^\[\*\] Command shell session \d+ opened \(/, 'session-link']];
     for (const spans of golden) {
         const text = spans.map(s => s.text).join('').trim();
@@ -509,7 +520,6 @@ const B = { host: 'walrus-desk', addr: '192.168.44.219', other: '172.29.13.61', 
 
 /** One whole line per rule (or more), built from its parts. */
 const SAMPLES = {
-    'scan-report': v => [[{ text: 'Nmap scan report for ', cls: 'head' }, { text: v.host, cls: 'head' }, { text: ` (${v.addr})`, cls: 'head' }]],
     'host-up': v => [plain(`Host is up (${v.lat}s latency).`)],
     ignored: v => [plain(`All ${v.port} scanned ports on ${v.host} (${v.addr}) are in ignored states.`)],
     'not-shown': v => [plain(`Not shown: ${v.port} closed tcp ports (reset)`)],
@@ -520,7 +530,6 @@ const SAMPLES = {
     'port-filtered': v => [plain(`${v.port}/tcp filtered ms-wbt-server`)],
     mac: v => [plain(`MAC Address: ${v.mac} (Unknown)`)],
     'service-info': v => [plain(`Service Info: Host: ${v.host}; OS: Linux; CPE: cpe:/o:linux:linux_kernel`), plain('Service Info: OS: Unix')],
-    'nmap-done': v => [plain(`Nmap done: ${v.n} IP addresses (${v.m} hosts up) scanned in ${v.lat} seconds`), plain('Nmap done: 1 IP address (1 host up) scanned')],
     'host-down': () => [plain('Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn')],
     'vuln-head': () => [plain('|   VULNERABLE:')],
     'state-likely': () => [plain('|     State: LIKELY VULNERABLE')],
@@ -535,7 +544,6 @@ const SAMPLES = {
     interaction: v => [tool('[*]', ` Starting interaction with ${v.n}...`)],
     ...Object.fromEntries(['bad-config', 'unreachable', 'not-vulnerable', 'no-access', 'no-target', 'disconnected', 'unknown'].map(code =>
         [`fail-${code}`, v => [tool('[-]', ` Exploit aborted due to failure: ${code}: ${v.addr}:${v.port} - ${v.name} is not affected.`)]])),
-    'no-session': () => [tool('[*]', ' Exploit completed, but no session was created.')],
     'aux-done': () => [tool('[*]', ' Auxiliary module execution completed')],
     'check-vulnerable': v => [tool('[+]', ` ${v.addr}:${v.port} - The target is vulnerable.`)],
     'check-not': v => [tool('[-]', ` ${v.addr}:${v.port} - The target is not exploitable. ${v.name} has been patched.`)],
@@ -553,8 +561,7 @@ const SAMPLES = {
     'not-found': v => [plain(`bash: ${v.cmd}: command not found`)],
     denied: v => [plain(`bash: ${v.path}: Permission denied`), plain(`bash: cd: ${v.path}: Permission denied`)],
     'no-such': v => [plain(`bash: ${v.path}: No such file or directory`), plain(`bash: cd: ${v.path}: No such file or directory`)],
-    'win-denied': () => [plain('Access is denied.')],
-    'win-unknown': v => [plain(`'${v.cmd}' is not recognized as an internal or external command,`)]
+    'win-denied': () => [plain('Access is denied.')]
 };
 // Parts that must never turn up in a sentence ("root" and fixed words are not variable)
 const PARTS = ['host', 'addr', 'other', 'name', 'n', 'm', 'port', 'user', 'cve', 'cmd', 'path', 'mac', 'lat'];
