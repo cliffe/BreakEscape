@@ -144,12 +144,19 @@ test('our own moment does not read as busy; ko during the ring still fails', () 
     const api = setup();
     api.onRinging('nadia_phone');
     world.state = 'busy';
+    world.why = 'moment';
     assert.equal(api.answersNow('nadia_phone').result, 'ok');
     world.state = 'ko';
     assert.equal(api.answersNow('nadia_phone').result, 'noAnswer');
     assert.equal(named('end').length, 1);
+    // another cause of busy during the ring still counts
+    api.onRinging('nadia_phone');
+    world.state = 'free';
+    api.onRinging('nadia_phone');
+    Object.assign(world, { state: 'busy', why: 'scripted_hold' });
+    assert.equal(api.answersNow('nadia_phone').result, 'busy');
     // released, so a later busy is somebody else's
-    world.state = 'busy';
+    Object.assign(world, { state: 'busy', why: 'moment' });
     assert.equal(api.answersNow('nadia_phone').result, 'busy');
 });
 

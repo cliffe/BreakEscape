@@ -80,7 +80,7 @@ function judge(contactId) {
     if (!personId) return { result: 'ok', personId: null, why: null };
     let { state, why } = stateOf(personId);
     // Our own moment reads as 'busy'; that is the ringing itself, not a reason to fail
-    if (state === 'busy' && held.has(contactId)) state = 'free';
+    if (state === 'busy' && why === 'moment' && held.has(contactId)) state = 'free';
     if (!BLIND.has(state) && seenBy(record(personId), window.player)) {
         return { result: 'seen', personId, why: 'seen' };
     }
