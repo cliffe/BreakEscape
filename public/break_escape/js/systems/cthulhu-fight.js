@@ -43,7 +43,7 @@
  * load with startedGlobal but not doneGlobal plays it again without the rise; a load with doneGlobal does nothing, so
  * the mission also needs a game_loaded mapping on doneGlobal. Callout keys (lost.callouts): run_up, hit, standing.
  */
-import { BEAT3, SCENERY } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY, DOOR_FEEL, createDoorFeel } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
@@ -1023,7 +1023,18 @@ export async function installCthulhuFight(scene) {
         view
     }, scene);
     const lamps = lampMod ? lampMod.createPostLamps(scene, cfg, { readGlobal: (n) => gw.readGlobal(n) }) : null;
-    const onUpdate = () => { fight.tick(); try { lamps?.tick(); } catch (e) { /* the lamps only */ } };
+    // RY36: a short shake as the Door passes into a wider band while the player is on the Door Steps (createDoorFeel).
+    // It plays through screen_shake, which waits for an open chat or panel, drops it if the player has left the room
+    // by then or the page has only just loaded, and skips it under reduced motion.
+    let shakeAction = null;
+    import('./apply-actions.js').then((m) => { shakeAction = m.screenShakeAction; }).catch((e) => console.warn('[cthulhu-fight] door shake off:', e));
+    const doorFeel = createDoorFeel({
+        room: () => window.currentPlayerRoom,
+        level: () => gw.readGlobal('doom_level'),
+        reduced: () => { try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; } },
+        shake: (strength, durationMs) => shakeAction?.({ type: 'screen_shake', strength, durationMs, inRooms: [DOOR_FEEL.room] })
+    });
+    const onUpdate = () => { fight.tick(); try { lamps?.tick(); } catch (e) { /* the lamps only */ } try { doorFeel.tick(); } catch (e) { /* the shake only */ } };
     scene.events.on('update', onUpdate);
     document.addEventListener('keydown', onKey, true);
     const hides = (target) => fight.hidesPrompt(target);

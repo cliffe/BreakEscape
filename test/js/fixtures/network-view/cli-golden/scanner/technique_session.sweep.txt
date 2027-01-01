@@ -1,8 +1,5 @@
-[head|Starting Nmap against lab_net]
-[head|Nmap scan report for ][head|desk_pc]
-[ok|Host is up.]
-[note|  Name: ]Desk PC
-[note|  Hostname: ]LAB-01
-[note|  Status: ]Remote sign-in off
-[note|  Account: ]Sam[ok| admin]
-Nmap done: 1 host up
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|lab-01.lab.lan][head| (10.221.42.164)]
+[ok|Host is up (][ok|0.00016s][ok| latency).]
+MAC Address: 02:5B:52:9F:AF:89 (Unknown)
+Nmap done: 256 IP addresses (1 host up) scanned

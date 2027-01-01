@@ -12,6 +12,7 @@ const choice = await imp(`${NV}skin-choice.js`);
 const FMT = await imp(`${NV}terminal-format.js`);
 const TEXTS = await imp(`${NV}view-texts.js`);
 const scene = await imp(`${NV}network-view-minigame.js`);
+const G = await imp(`${NV}terminal-grammar.js`);
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -28,8 +29,18 @@ const q = (h, sel) => h.view().container.querySelector(sel);
 const qa = (h, sel) => [...h.view().container.querySelectorAll(sel)];
 const lines = (h) => h.view().getTestState().log;
 const switchBtn = (h) => q(h, '[data-skin-switch]');
+// The console names a machine by its address, never its row id
+const addr = (id) => {
+    const a = G.hostAddress(opsBody().footholds[0], id);
+    assert.match(a, /^\d+\.\d+\.\d+\.\d+$/, `an address for ${id}`);
+    return a;
+};
+// The whole address only: .10 is not found inside .101
+const names = (line, id) => new RegExp(`(?<![\\d.])${addr(id).replaceAll('.', '\\.')}(?!\\d)`).test(line);
 
 test.beforeEach(() => { choice.forgetPress(); delete window.gameScenario; });
+// A test that fails before its end() must not leave a view (and its refetch timer) open, or the process does not exit
+test.afterEach(() => { window.MinigameFramework?.endMinigame?.(false, null); });
 
 test('open in each skin: the skin, the switch with the other skin\'s name, and the renderer that is there', async () => {
     const g = await mount(opsBody(), { params: { skin: 'gui' } });
@@ -173,19 +184,19 @@ test('the log survives a switch both ways, whichever skin made each move', async
     switchBtn(h).click();
     await settle();
     const first = lines(h);
-    assert.ok(first.some(l => l.includes('print02')), 'a move made in Panels is in the Terminal\'s log');
+    assert.ok(first.some(l => names(l, 'print02')), 'a move made in Panels is in the Terminal\'s log');
     // A move made in the Terminal, then back to Panels and to the Terminal again
     const before = first.length;
     q(h, '[data-host-id="print01"] [data-action="scan"]').click();
     await settle();
-    assert.ok(lines(h).some(l => l.includes('print01')), 'a move made in the Terminal');
+    assert.ok(lines(h).some(l => names(l, 'print01')), 'a move made in the Terminal');
     switchBtn(h).click();
     await settle();
     switchBtn(h).click();
     await settle();
     const after = lines(h);
     assert.ok(after.length > before);
-    assert.ok(after.some(l => l.includes('print01')) && after.some(l => l.includes('print02')));
+    assert.ok(after.some(l => names(l, 'print01')) && after.some(l => names(l, 'print02')));
     for (const l of first) assert.ok(after.includes(l), `kept: ${l}`);
     h.end();
 });
@@ -198,7 +209,7 @@ test('a Panels press writes the offer\'s command into the log (the same line the
     q(h, '[data-host-id="print02"] [data-action="scan"]').click();
     await settle();
     const text = log.lines.slice(before).map(l => l.map(s => s.text).join(''));
-    assert.ok(text.some(t => t === '$ nmap -sV print02'), JSON.stringify(text));
+    assert.ok(text.some(t => t === `$ nmap -sV ${addr('print02')}`), JSON.stringify(text));
     h.end();
 });
 
@@ -206,7 +217,7 @@ test('a typed move leaves the same echo line as a press', async () => {
     const h = await mount(opsBody(), { params: { skin: 'cli' } });
     q(h, '[data-host-id="print02"] [data-action="scan"]').click();
     await settle();
-    assert.equal(lines(h).filter(l => l === '$ nmap -sV print02').length, 1);
+    assert.equal(lines(h).filter(l => l === `$ nmap -sV ${addr('print02')}`).length, 1);
     h.end();
 });
 
@@ -345,7 +356,7 @@ test('the log is gone after the trip ends, and stays through a hand-over', async
     h.end();
     assert.ok(FMT.logFor(id), 'kept for the return');
     h = await mount(opsBody(), { params: { skin: 'cli' } });
-    assert.ok(lines(h).some(l => l.includes('print02')), 'the return shows the earlier move');
+    assert.ok(lines(h).some(l => names(l, 'print02')), 'the return shows the earlier move');
     h.end();
     assert.equal(FMT.logFor(id), null, 'ended with the trip');
 });
@@ -468,11 +479,11 @@ test('R1-C16: a hand-over keeps the log on the same trip number and drops it on 
     h.end();
     assert.ok(FMT.logFor(fid), 'kept for the return');
     h = await mount(opsBody(), { params: { skin: 'cli' }, tripSeq: 7 });
-    assert.ok(lines(h).some(l => l.includes('print02')), 'same trip: the earlier move is shown');
+    assert.ok(lines(h).some(l => names(l, 'print02')), 'same trip: the earlier move is shown');
     h.view().exitReason = 'handover';
     h.end();
     h = await mount(opsBody(), { params: { skin: 'cli' }, tripSeq: 8 });
-    assert.ok(!lines(h).some(l => l.includes('print02')), 'a later trip starts with its own log');
+    assert.ok(!lines(h).some(l => names(l, 'print02')), 'a later trip starts with its own log');
     h.end();
 });
 

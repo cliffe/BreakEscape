@@ -24,6 +24,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer, HISTORY_MAX } = await load('network-view-terminal.js');
 const { offers: offersOf } = await load('view-controls.js');
@@ -84,6 +90,7 @@ const attrKey = (btn) => {
     }
     return parts.join('|');
 };
+const lineTexts = (t) => t.log.lines.map(l => l.map(s => s.text).join(''));
 const scanOffer = (t) => t.offers().find(o => o.action === 'scan');
 
 test('a typed line that resolves calls perform once with the offer and the typed line', () => {
@@ -96,6 +103,35 @@ test('a typed line that resolves calls perform once with the offer and the typed
     assert.equal(t.calls[0][0].target, want.target);
     assert.equal(t.calls[0][1], `scan ${want.ids.hostId}`);
     assert.equal(t.input.value, '');
+});
+
+test('a typed nmap line sends the offer with its -p list: the scan the scene logs prints those ports', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const want = scanOffer(t);
+    // the scene writes the sent line while perform runs, as network-view-minigame.js logSent does
+    t.ctx.perform = (offer, echo) => { t.calls.push([offer, echo]); FMT.recordSent(t.log, offer, echo, t.view); };
+    t.enter(`nmap -sV -p 22,80 ${want.ids.hostId}`);
+    assert.equal(t.calls.length, 1);
+    const row = t.view.hosts.concat(...(t.view.networks || []).map(b => b.hosts || [])).find(r => r.id === want.ids.hostId);
+    FMT.recordResult(t.log, t.calls[0][0], { success: true, host: clone(row) }, t.view);
+    const out = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.ok(out.some(l => /^22\/tcp +closed/.test(l)), out.join('\n'));
+    assert.ok(!out.some(l => /^Not shown/.test(l)));
+});
+
+test('a repeat nmap of a scanned host prints its report and performs no request', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const rows = t.view.hosts.concat(...(t.view.networks || []).map(b => b.hosts || []));
+    const scans = t.offers().filter(o => o.action === 'scan').map(o => o.ids.hostId);
+    const row = rows.find(r => r.scanned === true && r.responding !== false && !scans.includes(r.id));
+    assert.ok(row, 'the fixture has a scanned host');
+    for (const line of [`nmap ${row.id}`, `nmap -sV ${row.id}`]) {
+        const before = t.logText().length;
+        t.enter(line);
+        assert.ok(t.logText().slice(before).some(l => /^Nmap scan report for /.test(l)), line);
+    }
+    assert.equal(t.calls.length, 0);
+    t.r.unmount();
 });
 
 test('a local line, a typo and a pending line call nothing, and log the echo then the reply', () => {
@@ -160,12 +196,14 @@ test('the two-press use: the first press alone calls nothing', () => {
     const id = tech.closest('[data-technique]').dataset.technique;
     tech.click();
     assert.equal(t.calls.length, 0);
-    assert.equal(t.input.value, `use ${id} on `);
+    assert.equal(t.input.value, '', 'nothing half typed is left at the prompt');
     const uses = t.buttons().filter(b => b.dataset.action === 'use');
     assert.ok(uses.length > 0, 'the strip now holds the findings');
     assert.equal(t.buttons().filter(b => b.dataset.action === 'scan').length, 0, 'the full list is swapped out');
     const alias = uses[0].closest('[data-finding]').dataset.finding;
-    assert.equal(uses[0].textContent, alias);
+    assert.ok(uses[0].textContent.includes(': '), 'the machine and its service');
+    for (const b of uses) assert.doesNotMatch(b.textContent, /\bf\d+\b/, 'never our own id for a finding');
+    assert.equal(new Set(uses.map(b => b.textContent)).size, uses.length, 'no two buttons read the same');
     uses[0].click();
     assert.equal(t.calls.length, 1);
     const [offer, echo] = t.calls[0];
@@ -176,11 +214,14 @@ test('the two-press use: the first press alone calls nothing', () => {
     assert.ok(t.buttons().some(b => b.dataset.action === 'select-technique'), 'back to the full list');
 });
 
-test('the X on the use strip returns to the full list and sends nothing', () => {
+test('Back on the use strip comes after the targets, returns to the full list and sends nothing', () => {
     const t = setup(viewOf('techniques'));
     t.root.querySelector('[data-action="select-technique"]').click();
     const x = t.root.querySelector('.network-term-back');
-    assert.equal(x.textContent, 'X');
+    assert.equal(x.textContent, 'Back');
+    const kids = [...x.parentNode.children];
+    assert.equal(kids[kids.length - 1], x, 'Back is the last thing on the strip');
+    assert.ok(kids.indexOf(x) > 0, 'the targets come first');
     x.click();
     assert.equal(t.calls.length, 0);
     assert.ok(t.buttons().some(b => b.dataset.action === 'select-technique'));
@@ -226,7 +267,9 @@ test('folding uses the hidden attribute only', () => {
     const t = setup(viewOf('swept_hosts'));
     const list = t.root.querySelector('.network-term-list');
     assert.equal(list.hidden, true, 'layout C1: the list starts folded');
+    assert.equal(t.root.querySelector('.network-term-fold').textContent, 'Show commands');
     t.root.querySelector('.network-term-fold').click();
+    assert.equal(t.root.querySelector('.network-term-fold').textContent, 'Hide commands');
     assert.equal(list.hasAttribute('hidden'), false);
     t.root.querySelector('.network-term-fold').click();
     assert.equal(list.hasAttribute('hidden'), true);
@@ -302,15 +345,90 @@ test('lines the scene writes to the log appear on the next render, and the log i
     assert.equal(t.root.querySelector('.network-term-span.ok').textContent, 'from the hooks');
 });
 
-test('noteChange appends the change line once and ignores the Panels lines', () => {
+test('noteChange appends the change line once for a new machine and ignores the Panels lines', () => {
     const t = setup(viewOf('swept_hosts'));
     const shown = t.logText().length;
+    t.view.hosts.push({ id: 'new_pc', kind: 'pc', name: 'New PC', host: 'LAB-09' });
+    t.draw();
     t.r.noteChange({ footholdId: t.footholdId }, 'notice');
     t.r.noteChange({ footholdId: t.footholdId }, 'unplug');
     assert.equal(t.logText().length, shown);
     t.r.noteChange({ footholdId: t.footholdId });
     assert.equal(t.logText().length, shown + 1);
     assert.equal(t.logText().pop(), FMT.CHANGE_LINE_TEXT);
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().length, shown + 1, 'said once');
+});
+
+test('at the framework prompt the change note says hosts, the command that lists there', () => {
+    const t = setup(viewOf('swept_hosts'));
+    t.r.mode = { ...t.r.mode, prompt: 'msf' };
+    t.view.hosts.push({ id: 'new_pc', kind: 'pc', name: 'New PC', host: 'LAB-09' });
+    t.draw();
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().pop(), FMT.CHANGE_LINE_MSF_TEXT);
+});
+
+test('at the framework prompt a network alone never sends the player to hosts, which would list nothing new', () => {
+    const t = setup(viewOf('pivot_locked'));
+    t.r.mode = { ...t.r.mode, prompt: 'msf' };
+    const open = viewOf('pivot_locked');
+    for (const b of open.networks) if (b.via) b.via.locked = false;
+    t.view = open; t.draw();
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().pop(), FMT.CHANGE_LINE_NET_TEXT);
+    const fewer = clone(open);
+    fewer.networks = fewer.networks.map(b => (b.via ? { ...b, via: { ...b.via, locked: true } } : b));
+    t.view = fewer; t.draw();
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().pop(), FMT.CHANGE_LINE_NET_OTHER_TEXT);
+});
+
+const changeNotes = (t) => t.logText().filter(l => l === FMT.CHANGE_LINE_TEXT).length;
+const refetch = (t, view) => { t.view = view; t.draw(); t.r.noteChange({ footholdId: t.footholdId }); };
+
+test('a check, a confirmed finding or a session that adds nothing prints no change line', () => {
+    const t = setup(viewOf('findings_states'));
+    const view = clone(t.view);
+    const rows = view.hosts.concat(...(view.networks || []).map(b => b.hosts || []));
+    for (const row of rows) {
+        row.scanned = true;
+        for (const f of row.findings || []) f.status = 'confirmed';
+        if (row.kind === 'pc') row.session = { username: 'kim', access: 'user', via: 'technique' };
+    }
+    refetch(t, view);
+    assert.equal(changeNotes(t), 0);
+});
+
+test('a session that opens a new network prints the change line once', () => {
+    const t = setup(viewOf('pivot_locked'));
+    refetch(t, viewOf('pivot_open'));
+    refetch(t, viewOf('pivot_open'));
+    assert.equal(changeNotes(t), 1);
+    const gone = viewOf('pivot_open');
+    gone.networks = gone.networks.filter(b => b.id !== 'far_net');
+    refetch(t, gone);
+    assert.equal(changeNotes(t), 2, 'a network removed');
+});
+
+test('what show or a sweep has just listed is not announced again', () => {
+    const more = () => {
+        const v = viewOf('swept_hosts');
+        v.hosts.push({ id: 'new_pc', kind: 'pc', name: 'New PC', host: 'LAB-09' });
+        return v;
+    };
+    const t = setup(viewOf('swept_hosts'));
+    t.view = more();
+    t.draw();
+    t.enter('show');
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(changeNotes(t), 0, 'show listed it');
+
+    const s = setup(viewOf('swept_hosts'));
+    const offer = { action: 'sweep', target: 'lab_net', ids: { networkId: 'lab_net' } };
+    s.r.showResult(offer, { success: true, network: { id: 'lab_net', swept: true, hosts: [{ id: 'new_pc', kind: 'pc' }] } });
+    refetch(s, more());
+    assert.equal(changeNotes(s), 0, 'the sweep reported them');
 });
 
 test('mount pauses the game keys; exit closes; panels asks for the Panels skin; clear empties the screen only', () => {
@@ -335,7 +453,7 @@ test('the mode changes with msfconsole and use, shows in the mark, and is droppe
     assert.ok(t.root.querySelector('.network-term-mark').textContent.startsWith('msf'));
     t.enter('search');
     assert.equal(t.calls.length, 0);
-    t.enter('use 1');
+    t.enter('use 0');
     assert.ok(t.r.testState().mode.module, 'a module is selected');
     t.enter('back');
     assert.equal(t.r.testState().mode.module, null);
@@ -404,20 +522,27 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     const FW = await load('cli-gen/framework-console.js');
     const GR = await load('terminal-grammar.js');
     const view = viewOf('techniques');
-    // the filtered hit is not the first module of the whole list
-    const all = GR.modulesOf(view);
+    // the filtered hit is not the first module of the whole list; `search f10` numbers its own table from 0
+    const all = GR.modulesOf(view, 'f10');
     const target = all.find(m => m.alias === 'f10');
-    assert.ok(target && target.number > 1, 'the fixture has a later finding to search for');
+    assert.ok(target && GR.modulesOf(view).findIndex(m => m.alias === 'f10') > 0, 'the fixture has a later finding to search for');
     for (const row of view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'unconfirmed';
     const t = setup(view);
     t.enter('msfconsole');
     t.enter('search f10');
-    const shown = t.logText().filter(l => /f10/.test(l) && !/search/.test(l));
-    // One hit for each held attack that suits the finding, each carrying the number `use` counts
+    // One row per path (f1 takes the same modules, so the rows name no finding), each carrying the number `use` counts
     const hits = all.filter(m => m.alias === 'f10');
+    const shown = t.logText().filter(l => hits.some(m => l.includes(` ${m.module} `)));
     assert.equal(shown.length, hits.length, JSON.stringify(t.logText()));
-    shown.forEach((line, i) => assert.match(line, new RegExp(`^${hits[i].number}\\s`), 'the hit carries the number use counts'));
+    assert.ok(!t.logText().some(l => /\(f10\)|\(f1\)/.test(l)), 'no row names a finding');
+    shown.forEach((line, i) => assert.match(line, new RegExp(`^\\s*${hits[i].number}\\s`), 'the hit carries the number use counts'));
     t.enter(`use ${target.number}`);
+    // The path has two targets: RHOSTS is unset, as the real tool loads it, and check says so and sends nothing
+    assert.equal(t.r.testState().mode.opts.RHOSTS, '');
+    t.enter('check');
+    assert.equal(t.calls.length, 0);
+    assert.ok(t.logText().includes('[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.'));
+    t.enter(`set RHOSTS ${GR.hostAddress(view, target.row)}`);
     assert.equal(t.r.testState().mode.module, target.findingId);
     t.enter('check');
     assert.equal(t.calls.length, 1);
@@ -466,24 +591,53 @@ test('R1-C7: a redraw keeps focus on the quick command that had it; the log is s
     assert.equal(fresh.querySelector('[role="log"]').getAttribute('aria-live'), 'polite');
 });
 
-test('R1-C13: a Tab that adds nothing, with several matches, lists them as one note line', () => {
+test('R1-C13 / D3b: the first Tab that adds nothing lists nothing; the second lists the matches in columns, filled downwards', () => {
     const t = setup(viewOf('swept_hosts'));
     t.type('s');          // sweep, scan, search... more than one verb starts with s
-    const lines = t.logText().length;
+    const lines = t.log.lines.length;
     t.key('Tab');
-    const first = t.input.value;
-    t.type(first);
-    const shown = t.logText().length;
+    assert.equal(t.input.value, 's', 'nothing more to add');
+    assert.equal(t.log.lines.length, lines, 'the first Tab lists nothing');
     t.key('Tab');
-    const after = t.logText();
-    assert.ok(t.input.value === first, 'nothing more to add');
-    assert.ok(after.length > shown || shown > lines, JSON.stringify(after.slice(-2)));
-    const last = after[after.length - 1];
-    assert.ok(/\bscan\b/.test(last) && /\bsweep\b/.test(last), last);
-    // one match completes and lists nothing
-    const n = t.logText().length;
+    const added = lineTexts(t).slice(lines);
+    assert.equal(added[0], '$ s', 'the line is echoed above the list');
+    const words = t.log.lines.slice(lines + 1).flatMap(l => l.map(x => x.text));
+    assert.ok(words.includes('scan') && words.includes('sweep'), JSON.stringify(words));
+    const sorted = [...words].sort();
+    // Filled down the columns: the first column holds the first names in order
+    const rows = t.log.lines.length - lines - 1;
+    const firstCol = t.log.lines.slice(lines + 1).map(l => l[0].text);
+    assert.deepEqual(firstCol, sorted.slice(0, rows));
+    assert.ok(t.log.lines.slice(lines + 1).every(l => l.slice(0, -1).every(x => x.w > 0)), 'cells pad to one width');
+    // A changed line starts again: one match completes and lists nothing
+    const n = t.log.lines.length;
     t.type('swee'); t.key('Tab');
-    assert.equal(t.logText().length, n);
+    assert.equal(t.input.value, 'sweep ');
+    assert.equal(t.log.lines.length, n);
+});
+
+test('D3b: Tab after sessions -i completes the open session numbers', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.type('sessions -i ');
+    t.key('Tab');
+    assert.equal(t.input.value, 'sessions -i 1 ');
+    assert.equal(t.calls.length, 0);
+});
+
+test('D3b: in a shell a second Tab lists the shell\'s own matches under its prompt', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const mark = t.root.querySelector('.network-term-mark').textContent;
+    t.type('c');
+    t.key('Tab'); t.key('Tab');
+    const text = lineTexts(t);
+    const at = text.lastIndexOf(`${mark} c`);
+    assert.ok(at >= 0, text.slice(-4).join('\n'));
+    const words = t.log.lines.slice(at + 1).flatMap(l => l.map(x => x.text));
+    assert.ok(words.includes('cd') && words.includes('cat'), JSON.stringify(words));
+    assert.ok(!words.includes('msfconsole') && !words.includes('sessions'), 'no framework words');
 });
 
 test('R2-8: a held Tab key does not grow the log: the same matches line is written once', () => {
@@ -497,7 +651,7 @@ test('R2-8: a held Tab key does not grow the log: the same matches line is writt
     assert.equal(t.logText().length, after);
 });
 
-test('a span with a width is a cell (class and min-width); a plain line has neither', () => {
+test('a span with a width is a cell (class and its width as --cell-w); a plain line has neither', () => {
     const t = setup(viewOf('swept_hosts'));
     FMT.appendLine(t.log, [{ text: 'NAME ', w: 12, cls: 'head' }, { text: 'STATUS' }]);
     FMT.appendLine(t.log, [{ text: 'plain words' }]);
@@ -508,15 +662,49 @@ test('a span with a width is a cell (class and min-width); a plain line has neit
     assert.ok(cellLine.classList.contains('network-term-row'));
     const cell = cellLine.children[0];
     assert.ok(cell.classList.contains('network-term-cell') && cell.classList.contains('head'));
-    assert.equal(cell.style.minWidth, '12ch');
+    assert.equal(cell.style.getPropertyValue('--cell-w'), '12ch');
     assert.ok(!cellLine.children[1].classList.contains('network-term-cell'));
-    assert.equal(cellLine.children[1].style.minWidth, '');
+    assert.equal(cellLine.children[1].style.getPropertyValue('--cell-w'), '');
     const plain = lines.find(l => l.textContent === 'plain words');
     assert.ok(!plain.classList.contains('network-term-row'));
-    assert.ok(!plain.children[0].classList.contains('network-term-cell') && plain.children[0].style.minWidth === '');
+    assert.ok(!plain.children[0].classList.contains('network-term-cell') && plain.children[0].style.getPropertyValue('--cell-w') === '');
     const bad = lines.find(l => l.textContent === 'bad x');
     assert.ok(!bad.classList.contains('network-term-row'), 'a bad width never reaches a style');
-    assert.equal(bad.children[0].style.minWidth, '');
+    assert.equal(bad.children[0].style.getPropertyValue('--cell-w'), '');
+});
+
+test('Confirm and Use buttons name the machine and service, never a finding id', () => {
+    let confirms = 0, uses = 0;
+    for (const name of fixtureNames()) {
+        let t;
+        try { t = setup(viewOf(name)); } catch (e) { continue; }
+        const aliases = new Set();
+        for (const b of [...(t.view.hosts || []), ...(t.view.networks || []).flatMap(nw => nw.hosts || [])]) for (const f of b?.findings || []) if (f?.alias) aliases.add(f.alias);
+        for (const btn of t.buttons()) {
+            const words = btn.textContent.split(/[^\w.-]+/);
+            for (const a of aliases) assert.ok(!words.includes(a), `${name}: "${btn.textContent}" names ${a}`);
+            const action = btn.getAttribute('data-action');
+            if (action === 'confirm') {
+                confirms += 1;
+                assert.equal(btn.querySelector('.network-term-quick-label').textContent, 'Confirm');
+                assert.match(btn.querySelector('.network-term-quick-place')?.textContent || '', /^\(.+\)$/, `${name}: a confirm names its place`);
+            }
+            if (action === 'select-technique' && btn.querySelector('.network-term-quick-place')) uses += 1;
+        }
+    }
+    assert.ok(confirms > 0 && uses > 0, `fixtures reach both kinds (${confirms}, ${uses})`);
+});
+
+test('a table row keeps its columns at any width: the log scrolls sideways inside itself, and no narrow rule wraps a row', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    const base = readFileSync(new URL('../../public/break_escape/css/network-view-minigame.css', import.meta.url), 'utf8');
+    // Desktop: the column's width comes from the renderer's variable, one line per row, sideways scroll kept
+    assert.match(base, /\.network-term-cell \{[^}]*white-space: pre;[^}]*min-width: var\(--cell-w, 0\);/);
+    assert.match(base, /\.network-term-row \{ white-space: pre;/);
+    assert.match(css, /\.network-term-log \{ container: term-log \/ inline-size; \}/);
+    assert.match(base, /\.network-term-log:has\(\.network-term-row\) \{ overflow-x: auto; \}/);
+    assert.doesNotMatch(css, /@container term-log/);
+    assert.doesNotMatch(css, /\.network-term-(row|cell)\b[^{]*\{[^}]*(flex|pre-wrap|text-overflow|overflow: hidden)/, 'nothing wraps a row or is cut');
 });
 
 test('the practice line shows above the log only when the page says so, and is not a log line', () => {
@@ -601,17 +789,47 @@ test('C1 stylesheet: 44px keys and chips on touch, 2px borders, square corners, 
     assert.ok(page.indexOf('network-console.css') > page.indexOf('network-view-minigame.css'));
 });
 
+test('phone prompt rule: after a long prompt the typing field takes a line of its own', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    const rule = (sel) => new RegExp(`\\.network-term \\.${sel} \\{([^}]*)\\}`).exec(css)?.[1] || '';
+    // the line wraps, so the field can drop below the prompt instead of being squeezed beside it
+    assert.match(rule('network-term-line'), /flex-wrap: wrap;/);
+    // the prompt (a module's path) may break and never grows wider than the line (the base sheet has white-space: pre)
+    const mark = rule('network-term-mark');
+    assert.match(mark, /min-width: 0;/);
+    assert.match(mark, /max-width: 100%;/);
+    assert.match(mark, /white-space: pre-wrap;/);
+    assert.match(mark, /overflow-wrap: anywhere;/);
+    // the field keeps a usable width, so with a long prompt it wraps to the next line rather than shrinking to nothing
+    const input = rule('network-term-input');
+    assert.match(input, /flex: 1 1 12em;/);
+    assert.match(input, /min-width: min\(12em, 100%\);/);
+});
+
+test('FIX_L2 I: the Show commands button never shrinks in the height-capped strip, so its label sits inside its border', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    const fold = /\.network-term \.network-term-fold \{([^}]*)\}/.exec(css)?.[1] || '';
+    // The strip is a column with a max-height: a flex item shrinks to its min-height, under the 9-slice border and padding
+    assert.match(fold, /flex: 0 0 auto;/);
+    assert.match(fold, /padding-top: (\d+)px;/);
+    assert.match(fold, /padding-bottom: (\d+)px;/);
+    const pad = Number(/padding-top: (\d+)px;/.exec(fold)[1]) + Number(/padding-bottom: (\d+)px;/.exec(fold)[1]);
+    // the thickest theme border (14px a side) plus padding plus a 20px line fits the 44px touch height with room
+    assert.ok(2 * 14 + pad + 16 <= 56, `padding ${pad}`);
+    assert.match(fold, /line-height: 20px;/);
+});
+
 test('a dropped option is noted above a listing and on an error answer', () => {
     const t = setup(viewOf('swept_hosts'));
     t.enter('msfconsole -q');
     t.enter('hosts -v');
-    const at = t.logText().indexOf('Ignored in this simulation: -v');
+    const at = t.logText().indexOf('Ignored by this console: -v');
     assert.ok(at >= 0);
     assert.ok(at < t.logText().length - 1, 'the listing follows the note');
     t.enter('run -j');
-    assert.ok(t.logText().includes('Ignored in this simulation: -j'));
-    t.enter('run -j RHOSTS=10.20.0.13');
-    assert.ok(t.logText().some(l => l.includes('Not read here: RHOSTS=10.20.0.13')));
+    assert.ok(!t.logText().includes('Ignored by this console: -j'), 'run is refused here: the error alone');
+    t.enter('run -j 10.20.0.13');
+    assert.ok(t.logText().some(l => l.includes('Not read here: 10.20.0.13')));
     assert.equal(t.calls.length, 0);
 });
 
@@ -632,11 +850,12 @@ test('run -j sends the same offer as run; with an inline target it sends nothing
     const GR = await load('terminal-grammar.js');
     const view = viewOf('techniques');
     for (const row of view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
-    const target = GR.modulesOf(view).find(m => m.alias === 'f10');
+    const target = GR.allModules(view).find(m => m.alias === 'f10');
     const sent = (line) => {
         const t = setup(clone(view));
         t.enter('msfconsole');
-        t.enter(`use ${target.number}`);
+        t.enter(`use ${target.module}`);
+        t.enter(`set RHOSTS ${GR.hostAddress(view, target.row)}`);
         t.enter(line);
         return { offers: t.calls.map(c => c[0]), log: t.logText() };
     };
@@ -644,11 +863,501 @@ test('run -j sends the same offer as run; with an inline target it sends nothing
     assert.equal(plain.length, 1);
     const flagged = sent('run -j');
     assert.deepEqual(flagged.offers, plain);
-    assert.ok(flagged.log.includes('Ignored in this simulation: -j'));
+    assert.ok(flagged.log.includes('Ignored by this console: -j'));
     for (const line of ['run -j RHOSTS=10.20.0.13', 'exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13']) assert.deepEqual(sent(line).offers, [], line);
 });
 
-test('an upright phone has Commands as a fourth key; elsewhere it stays over its list', () => {
+test('a line typed while a win waits is echoed at once, and once only after it runs', () => {
+    const host = (t) => t.offers().find(o => o.action === 'scan').command.split(' ').pop();
+    const cases = [
+        ['a local command', () => 'help', 0],
+        ['an offer with earlier output', (t) => `nmap -sV --reason ${host(t)}`, 1],
+        ['a plain offer', (t) => `nmap -sV ${host(t)}`, 1]
+    ];
+    for (const [label, lineFor, calls] of cases) {
+        const t = setup(viewOf('swept_hosts'));
+        const line = lineFor(t);
+        const echo = `$ ${line}`;
+        const echoes = () => t.logText().filter(l => l === echo).length;
+        t.r.holdsWin();
+        t.enter(line);
+        assert.equal(echoes(), 1, `${label}: at once`);
+        const before = t.logText().length;
+        assert.equal(t.calls.length, 0, `${label}: waits`);
+        t.r.focusWin();
+        assert.equal(echoes(), 1, `${label}: after it runs`);
+        assert.equal(t.calls.length, calls, label);
+        // The scene is handed no echo of its own to log
+        if (calls) assert.equal(t.calls[0][1], '', label);
+        if (label !== 'a plain offer') assert.ok(t.logText().length > before, `${label}: output follows`);
+        t.r.unmount();
+    }
+});
+
+test('a line still held when the console is switched away is noted as not run, once, and never sent', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const scan = `nmap -sV ${t.offers().find(o => o.action === 'scan').command.split(' ').pop()}`;
+    t.r.holdsWin();
+    t.enter(scan);
+    t.enter('help');
+    t.r.unmount();
+    const lines = () => t.log.lines.map(spans => spans.map(s => s.text).join(''));
+    for (const line of [scan, 'help']) {
+        const note = `Not run: ${line}. Type it again.`;
+        assert.equal(lines().filter(l => l === note).length, 1, note);
+        assert.equal(t.log.lines[lines().indexOf(note)][0].cls, 'note');
+    }
+    assert.equal(t.calls.length, 0);
+    const count = lines().length;
+    t.r.unmount();
+    t.r.mount(t.root, t.ctx);
+    t.draw();
+    t.r.focusWin();
+    assert.equal(lines().length, count, 'nothing is added or run later');
+    assert.equal(t.calls.length, 0);
+    t.r.unmount();
+});
+
+test('a password on a line still held when the console is switched away is never shown', () => {
+    const t = setup(viewOf('swept_hosts'));
+    t.r.holdsWin();
+    t.enter('set PASSWORD made-up-word');
+    t.r.unmount();
+    const text = t.log.lines.map(spans => spans.map(s => s.text).join('')).join('\n');
+    assert.match(text, /Not run: set PASSWORD \*+\. Type it again\./);
+    assert.ok(!text.includes('made-up-word'), text);
+});
+
+test('a host the server says runs nothing: all ports closed and our note; a repeat prints it again and sends nothing; no chip', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const want = scanOffer(t);
+    t.ctx.perform = (offer, echo) => { t.calls.push([offer, echo]); FMT.recordSent(t.log, offer, echo, t.view); };
+    t.enter(`nmap ${want.ids.hostId}`);
+    assert.equal(t.calls.length, 1);
+    FMT.recordResult(t.log, t.calls[0][0], { success: false, reason: 'not_needed' }, t.view);
+    t.draw();
+    const report = (lines) => {
+        assert.ok(lines.some(l => /^All 1000 scanned ports on .+ are in ignored states\.$/.test(l)), lines.join('\n'));
+        assert.ok(lines.some(l => l === 'Not shown: 1000 closed tcp ports (reset)'));
+        assert.ok(lines.some(l => /^Host is up/.test(l)) && lines.some(l => /^Nmap done: 1 IP address \(1 host up\)/.test(l)));
+        assert.ok(!lines.some(l => /nothing more to find out/.test(l)));
+    };
+    const first = t.log.lines.map(l => l.map(s => s.text).join(''));
+    report(first);
+    const noteLine = t.log.lines.find(l => /nothing to attack on it directly/.test(l.map(s => s.text).join('')));
+    assert.ok(noteLine && noteLine.every(s => s.cls === 'note'), 'our note is in the note class');
+    const at = t.log.lines.length;
+    for (const line of [`nmap ${want.ids.hostId}`, `scan ${want.ids.hostId}`]) {
+        t.enter(line);
+        assert.equal(t.calls.length, 1, `${line}: nothing sent`);
+    }
+    const again = t.log.lines.slice(at).map(l => l.map(s => s.text).join(''));
+    report(again);
+    assert.equal(again.filter(l => /nothing to attack on it directly/.test(l)).length, 2);
+    const chips = [...t.root.querySelectorAll('button.network-term-chip')].map(b => b.textContent);
+    const line = commandFor(want, t.view);
+    assert.ok(!chips.includes(line), `${line} in ${chips.join(' | ')}`);
+    // A sweep answered not_needed keeps its words
+    const sweep = FMT.logFor(`term_sweep_${n}`, { create: true });
+    FMT.recordResult(sweep, { action: 'sweep', target: 'n', ids: { networkId: 'n' } }, { success: false, reason: 'not_needed' }, t.view);
+    assert.ok(sweep.lines.some(l => /nothing more to find out/.test(l.map(s => s.text).join(''))));
+    t.r.unmount();
+});
+
+test('each line nmap refuses prints its own words and sends nothing; nmap at the msf prompt says it runs the system one', () => {
+    const view = viewOf('swept_hosts');
+    view.hosts = [...(view.hosts || [])];
+    for (const n of view.networks) n.hosts = [...n.hosts, { id: 'dead01', kind: 'device', name: 'dead01', responding: false, scanned: false, services: [], findings: [] }];
+    const t = setup(view);
+    const host = scanOffer(t).ids.hostId;
+    const shown = (line) => { const before = t.logText().length; t.enter(line); return t.logText().slice(before + 1); };
+    const SEE = 'See the output of nmap -h for a summary of options.';
+    const HELP = 'Type help to see the commands this terminal takes.';
+    assert.deepEqual(shown(`nmap --badflag ${host}`), ["nmap: unrecognized option '--badflag'", SEE, HELP]);
+    assert.deepEqual(shown(`nmap -z ${host}`), ["nmap: unrecognized option '-z'", SEE, HELP]);
+    assert.deepEqual(shown('nmap -p'), ["nmap: option requires an argument -- 'p'", SEE, 'Put a value after that option, such as -p 80.']);
+    const noTarget = shown('nmap -sV');
+    assert.match(noTarget[0], /^Starting Nmap 7\.95 \( https:\/\/nmap\.org \)/);
+    assert.equal(noTarget[1], 'WARNING: No targets were specified, so 0 hosts scanned.');
+    assert.match(noTarget[2], /^Nmap done: 0 IP addresses \(0 hosts up\) scanned( in \d+\.\d\d seconds)?$/);
+    const name = shown('nmap frobbox');
+    assert.equal(name[1], 'Failed to resolve "frobbox".');
+    assert.equal(name[2], 'WARNING: No targets were specified, so 0 hosts scanned.');
+    assert.match(name[4], /^Machines listed here: /);
+    const ports = shown(`nmap -p abc ${host}`);
+    assert.deepEqual(ports.slice(1), ["Found no matches for the service mask 'abc' and your specified protocols", 'QUITTING!', 'Give ports as numbers, such as -p 80 or -p 80,443.']);
+    const down = shown('nmap dead01');
+    assert.equal(down[1], 'Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn');
+    assert.match(down[2], /^Nmap done: 1 IP address \(0 hosts up\) scanned( in \d+\.\d\d seconds)?$/);
+    assert.equal(down[3], 'Find out why it is switched off, then scan it again.');
+    assert.equal(t.calls.length, 0, 'nothing was sent');
+    t.enter('msfconsole');
+    const msf = shown('nmap -sV frobbox');
+    assert.deepEqual(msf.slice(0, 2), ['[*] exec: nmap -sV frobbox', '']);
+    assert.equal(t.calls.length, 0);
+    const db = shown('db_nmap frobbox');
+    assert.ok(!db.some(l => l.startsWith('[*] exec:')), db.join(' / '));
+});
+
+test('plain nmap shows no versions; the same machine again with -sV prints them from the record and sends nothing', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const want = scanOffer(t);
+    const rows = [...(t.view.hosts || []), ...(t.view.networks || []).flatMap(b => b.hosts || [])].filter(h => h.id === want.ids.hostId);
+    const row = rows[0];
+    t.ctx.perform = (offer, echo) => { t.calls.push([offer, echo]); FMT.recordSent(t.log, offer, echo, t.view); };
+    const text = (from) => t.log.lines.slice(from).map(l => l.map(s => s.text).join(''));
+    t.enter(`nmap ${want.ids.hostId}`);
+    // what the server's scan leaves in the view
+    Object.assign(row, { scanned: true, services: [{ name: 'web', label: 'web', port: 80, product: 'TestHttpd', version: '9.9' }] });
+    for (const other of rows.slice(1)) Object.assign(other, clone(row));
+    FMT.recordResult(t.log, t.calls[0][0], { success: true, host: clone(row) }, t.view);
+    t.draw();
+    const plain = text(0);
+    assert.ok(plain.some(l => /^PORT +STATE +SERVICE$/.test(l)), plain.join('\n'));
+    assert.ok(!plain.some(l => /TestHttpd/.test(l)), plain.join('\n'));
+    const at = t.log.lines.length;
+    t.enter(`nmap -sV ${want.ids.hostId}`);
+    assert.equal(t.calls.length, 1, 'nothing sent');
+    const again = text(at);
+    assert.ok(again.some(l => /^PORT +STATE +SERVICE +VERSION$/.test(l)), again.join('\n'));
+    assert.ok(again.some(l => /TestHttpd 9\.9/.test(l)), again.join('\n'));
+    t.r.unmount();
+});
+
+test('hosts -R / services -R: one match runs set RHOSTS as typed and sends nothing; several set nothing and say so', () => {
+    const t = setup(viewOf('findings_states'));
+    t.enter('msfconsole');
+    t.enter('use 0');
+    let mark = t.logText().length;
+    t.enter('hosts -R');
+    // (a path several findings share loads with RHOSTS unset: -R sets it, and the typed line then changes nothing)
+    const mode = JSON.stringify(t.r.testState().mode);
+    const one = t.logText().slice(mark);
+    const addr = one.map(l => /^\s+(\d+\.\d+\.\d+\.\d+)\s/.exec(l)).find(Boolean)[1];
+    assert.ok(one.some(l => l.trim() === `RHOSTS => ${addr}`), JSON.stringify(one));
+    // The same line typed by hand prints the same
+    mark = t.logText().length;
+    t.enter(`set RHOSTS ${addr}`);
+    assert.deepEqual(t.logText().slice(mark + 1), one.slice(one.findIndex(l => /RHOSTS =>/.test(l))));
+    assert.equal(JSON.stringify(t.r.testState().mode), mode, 'the same host: the module is unchanged');
+    // A second host listed: -R alone matches both and sets nothing
+    const row = t.view.hosts[0];
+    const copy = { ...clone(row), id: `${row.id}_two`, name: 'Second copy', findings: [] };
+    // A new view object: the address book is kept per view
+    t.view = clone(t.view);
+    t.view.hosts.push(copy);
+    for (const b of t.view.networks || []) if ((b.hosts || []).some(h => h.id === row.id)) b.hosts.push(clone(copy));
+    t.draw();
+    mark = t.logText().length;
+    t.enter('hosts -R');
+    const many = t.logText().slice(mark);
+    assert.equal(many.filter(l => /^\s+\d+\.\d+\.\d+\.\d+\s/.test(l)).length, 2, JSON.stringify(many));
+    assert.ok(many.some(l => /takes one target, so RHOSTS is unchanged\. Matched: /.test(l)), JSON.stringify(many));
+    assert.ok(!many.some(l => /RHOSTS =>/.test(l)));
+    mark = t.logText().length;
+    t.enter('services -S no-such-service -R');
+    assert.ok(t.logText().slice(mark).some(l => l === 'Nothing matched, so RHOSTS is unchanged.'));
+    assert.equal(t.calls.length, 0, 'nothing sent');
+});
+
+// ---------------------------------------------------------------------------------------------
+// The session shell (slice D3): sessions -i <n> enters cli-gen/session-shell.js; only desktop sends
+// ---------------------------------------------------------------------------------------------
+
+/** A view whose first host is a pc holding a session, as sessions lists it (number 1). */
+function sessionView(session = { username: 'sam', displayName: 'Sam' }) {
+    const v = viewOf('swept_hosts');
+    v.networks = [];
+    Object.assign(v.hosts[0], { kind: 'pc', name: 'Linux PC', session: { ...session } });
+    return v;
+}
+const inShell = (t) => t.r.testState().shell;
+
+test('sessions -i 1 enters the shell and sends nothing; the prompt is the shell\'s; commands run there', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.calls.length = 0;
+    t.enter('sessions -i 1');
+    assert.equal(t.calls.length, 0, 'sessions -i sends nothing');
+    assert.equal(inShell(t), 1);
+    const text = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.ok(text.includes('[*] Starting interaction with 1...'), text.join('\n'));
+    const mark = t.root.querySelector('.network-term-mark').textContent;
+    assert.match(mark, /^sam@[A-Za-z0-9-]+:~\$$/);
+    t.enter('whoami');
+    const after = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.equal(after[after.length - 1], 'sam');
+    assert.equal(after[after.length - 2], `${mark} whoami`);
+    assert.equal(t.calls.length, 0);
+    // Inside the shell the chips are the shell's own, and one tap runs one
+    const chips = () => [...t.root.querySelectorAll('.network-term-suggest button')].map(b => b.textContent);
+    assert.ok(['ls', 'dir'].includes(chips()[0]) && chips().includes('exit'), chips().join(' | '));
+    assert.ok(!chips().includes('msfconsole') && !chips().includes('search'));
+});
+
+test('desktop in the shell sends the row\'s Open offer once; background and exit return to msf', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    t.calls.length = 0;
+    t.enter('desktop');
+    assert.equal(t.calls.length, 1);
+    assert.equal(t.calls[0][0].action, 'open');
+    assert.equal(t.calls[0][0].ids.hostId, t.view.hosts[0].id);
+    assert.equal(inShell(t), 1, 'still in the shell');
+    t.enter('cd /tmp');
+    t.enter('background');
+    assert.match(t.root.querySelector('.network-term-mark').textContent, /^Background session 1\? \[y\/N\]$/);
+    t.enter('y');
+    assert.equal(inShell(t), null);
+    const text = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.ok(!text.includes('y') && !text.some(l => / y$/.test(l)), 'the answer to the question is not logged');
+    assert.ok(!t.r.history.includes('y'));
+    // Back in: the same folder
+    t.enter('sessions -i 1');
+    t.enter('pwd');
+    const pwd = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.equal(pwd[pwd.length - 1], '/tmp');
+    t.enter('exit');
+    assert.equal(inShell(t), null);
+    const afterExit = t.log.lines.map(l => l.map(s => s.text).join('')).join('\n');
+    assert.doesNotMatch(afterExit, /closed/, 'the session stays open: no closed line');
+    assert.match(afterExit, /Session 1 is still open: sessions lists it, and sessions -i 1 opens a shell on it again\./);
+    t.enter('sessions -i 1');
+    t.enter('pwd');
+    const fresh = t.log.lines.map(l => l.map(s => s.text).join(''));
+    assert.equal(fresh[fresh.length - 1], '/home/sam', 'exit dropped the state');
+    assert.equal(t.calls.length, 1, 'only desktop sent anything');
+});
+
+test('a session the view no longer holds: our note, back to msf; a kept one keeps its place', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    t.enter('cd /tmp');
+    // The link goes down with the account kept: the session is kept
+    Object.assign(t.view.hosts[0], { responding: false, heldAs: 'sam' });
+    t.draw();
+    assert.equal(inShell(t), null);
+    const last = t.log.lines[t.log.lines.length - 1];
+    assert.match(last.map(s => s.text).join(''), /^Session 1 is not responding/);
+    assert.ok(last.every(s => s.cls === 'note'));
+    Object.assign(t.view.hosts[0], { responding: true });
+    delete t.view.hosts[0].heldAs;
+    t.draw();
+    t.enter('sessions -i 1');
+    t.enter('pwd');
+    assert.equal(t.log.lines[t.log.lines.length - 1].map(s => s.text).join(''), '/tmp');
+    // The session goes for good: the state goes with it
+    delete t.view.hosts[0].session;
+    t.draw();
+    assert.equal(inShell(t), null);
+    assert.match(t.log.lines[t.log.lines.length - 1].map(s => s.text).join(''), /^Session 1 is no longer open/);
+});
+
+test('Up in the shell walks the shell\'s own lines; Tab completes its commands', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('search x');
+    t.enter('sessions -i 1');
+    t.enter('hostname');
+    t.key('ArrowUp');
+    assert.equal(t.input.value, 'hostname');
+    t.key('ArrowUp');
+    assert.equal(t.input.value, 'hostname', 'no framework line from before');
+    t.type('whoa');
+    t.key('Tab');
+    assert.equal(t.input.value, 'whoami ');
+});
+
+// ---------------------------------------------------------------------------------------------
+// Slice D3b: the Ctrl keys, the phone key row
+// ---------------------------------------------------------------------------------------------
+
+
+test('Ctrl+Z in a shell asks to background it; y returns to msf; at msf or the plain shell it does nothing', () => {
+    const t = setup(sessionView());
+    const before = t.log.lines.length;
+    // outside a session's shell Ctrl+Z is left to the field (undo)
+    assert.equal(t.key('z', { ctrlKey: true }).defaultPrevented, false);
+    assert.equal(t.log.lines.length, before, 'nothing at the plain shell');
+    t.enter('msfconsole');
+    const atMsf = t.log.lines.length;
+    t.key('z', { ctrlKey: true });
+    assert.equal(t.log.lines.length, atMsf, 'nothing at msf');
+    t.enter('sessions -i 1');
+    const mark = t.root.querySelector('.network-term-mark').textContent;
+    t.type('ls');
+    t.key('z', { ctrlKey: true });
+    assert.equal(t.input.value, '');
+    assert.equal(lineTexts(t).at(-1), `${mark} ls^Z`);
+    assert.match(t.root.querySelector('.network-term-mark').textContent, /^Background session 1\? \[y\/N\]$/);
+    t.enter('y');
+    assert.equal(inShell(t), null);
+    assert.equal(t.calls.length, 0);
+});
+
+test('Ctrl+C drops the line with ^C; msf adds its interrupt line; a shell question is dropped; a selection copies', () => {
+    const t = setup(sessionView());
+    t.type('nmap');
+    assert.equal(t.key('c', { ctrlKey: true }).defaultPrevented, true);
+    assert.equal(t.input.value, '');
+    assert.equal(lineTexts(t).at(-1), '$ nmap^C');
+    t.enter('msfconsole');
+    t.type('search x');
+    t.key('c', { ctrlKey: true });
+    const msf = lineTexts(t);
+    assert.match(msf.at(-2), /^msf6? > search x\^C$/);
+    assert.equal(msf.at(-1), "Interrupt: use the 'exit' command to quit");
+    t.enter('sessions -i 1');
+    t.key('z', { ctrlKey: true });
+    t.type('secret words');
+    t.key('c', { ctrlKey: true });
+    assert.ok(!lineTexts(t).some(l => l.includes('secret words')), 'a typed answer is never logged');
+    assert.equal(inShell(t), 1);
+    assert.match(t.root.querySelector('.network-term-mark').textContent, /\$$/, 'back at the shell prompt');
+    // Text selected in the prompt: the browser copies, nothing is dropped
+    t.type('whoami');
+    t.input.setSelectionRange(0, 3);
+    const n = t.log.lines.length;
+    assert.equal(t.key('c', { ctrlKey: true }).defaultPrevented, false);
+    assert.equal(t.input.value, 'whoami');
+    assert.equal(t.log.lines.length, n);
+    // Cmd+C on a Mac is the browser's
+    t.input.setSelectionRange(6, 6);
+    assert.equal(t.key('c', { ctrlKey: true, metaKey: true }).defaultPrevented, false);
+});
+
+test('Ctrl+L clears the screen; Ctrl+U, A and E edit the line; Ctrl+W, T, N and R stay the browser\'s', () => {
+    const t = setup(sessionView());
+    t.enter('help');
+    t.key('l', { ctrlKey: true });
+    assert.equal(t.logText().length, 0);
+    t.type('nmap -sV host');
+    t.input.setSelectionRange(5, 5);
+    t.key('u', { ctrlKey: true });
+    assert.equal(t.input.value, '-sV host');
+    t.key('e', { ctrlKey: true });
+    assert.equal(t.input.selectionStart, 8);
+    t.key('a', { ctrlKey: true });
+    assert.equal(t.input.selectionStart, 0);
+    for (const k of ['w', 't', 'n', 'r']) assert.equal(t.key(k, { ctrlKey: true }).defaultPrevented, false, k);
+});
+
+test('Ctrl+D at an empty shell prompt leaves as exit does; the session stays open, said once', () => {
+    const t = setup(sessionView());
+    assert.equal(t.key('d', { ctrlKey: true }).defaultPrevented, true, 'at $: taken, and nothing happens (FIX_R2 B)');
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    t.type('x');
+    assert.equal(t.key('d', { ctrlKey: true }).defaultPrevented, true, 'a line typed: taken, and nothing happens');
+    t.type('');
+    assert.equal(t.key('d', { ctrlKey: true }).defaultPrevented, true);
+    assert.equal(inShell(t), null);
+    const note = /Session 1 is still open/;
+    assert.equal(lineTexts(t).filter(l => note.test(l)).length, 1);
+    t.enter('sessions -i 1');
+    t.enter('exit');
+    assert.equal(lineTexts(t).filter(l => note.test(l)).length, 1, 'said once');
+    assert.ok(!lineTexts(t).some(l => /closed/.test(l)));
+    t.enter('sessions');
+    assert.ok(lineTexts(t).slice(-6).some(l => /^\s*1\s/.test(l)), 'sessions still lists it');
+});
+
+test('D3b: the touch row has Ctrl+C and Ctrl+Z, and they act as the keys do', () => {
+    const t = setup(sessionView());
+    const key = (k) => t.root.querySelector(`.network-term-key[data-key="${k}"]`);
+    assert.equal(key('ctrlc').textContent, 'Ctrl+C');
+    assert.equal(key('ctrlz').textContent, 'Ctrl+Z');
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    key('ctrlz').click();
+    assert.match(t.root.querySelector('.network-term-mark').textContent, /^Background session 1\?/);
+    key('ctrlc').click();
+    assert.equal(inShell(t), 1);
+    assert.equal(document.activeElement, t.input);
+});
+
+test('D3b: help in an administrator session adds our one line about the desktop; a user session does not', () => {
+    const line = /^This is an administrator session: the machine's desktop \(type desktop\) also has the saved accounts screen\.$/;
+    for (const [access, want] of [['admin', 1], ['user', 0]]) {
+        const t = setup(sessionView({ username: 'sam', displayName: 'Sam', access }));
+        t.enter('msfconsole');
+        t.enter('sessions -i 1');
+        t.enter('help');
+        const last = t.log.lines[t.log.lines.length - 1];
+        assert.equal(lineTexts(t).filter(l => line.test(l)).length, want, access);
+        if (want) assert.ok(last.every(x => x.cls === 'note') && line.test(last.map(x => x.text).join('')));
+        t.enter('help cd');
+        assert.equal(lineTexts(t).filter(l => line.test(l)).length, want, 'only after help alone');
+        assert.equal(t.calls.length, 0);
+    }
+});
+
+test('D3b screen reader: the prompt is described by its mark and the key hint; a shell question is spoken; Tab at an empty prompt leaves', () => {
+    const t = setup(sessionView());
+    const ids = t.input.getAttribute('aria-describedby').split(' ');
+    const [mark, hint] = ids.map(id => document.getElementById(id));
+    assert.ok(mark.classList.contains('network-term-mark'));
+    assert.match(hint.textContent, /at an empty prompt Tab moves on/);
+    assert.match(hint.textContent, /Escape closes the console/);
+    assert.equal(t.root.querySelector('[role="log"]').getAttribute('aria-live'), 'polite');
+    const status = t.root.querySelector('.network-term-status');
+    assert.equal(status.getAttribute('role'), 'status');
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    assert.equal(status.textContent, '', 'a plain prompt is not spoken');
+    t.key('z', { ctrlKey: true });
+    assert.equal(status.textContent, 'Background session 1? [y/N]');
+    t.enter('n');
+    assert.equal(status.textContent, '');
+    t.type('');
+    assert.equal(t.key('Tab').defaultPrevented, false, 'the page moves focus on');
+    assert.equal(t.input.hasAttribute('data-own-tab-cycle'), false, 'the focus trap takes Tab at an empty prompt');
+    t.type('who');
+    assert.equal(t.input.hasAttribute('data-own-tab-cycle'), true);
+});
+
+test('the upright key row fits a 320px screen: five keys, each at least 40px wide and high', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    const px = (re) => Number((css.match(re) || [])[1]);
+    const keyRule = css.match(/\.network-term \.network-term-key \{[^}]*\}/)[0];
+    const minW = Number(keyRule.match(/min-width: (\d+)px/)[1]);
+    const minH = Number(keyRule.match(/min-height: (\d+)px/)[1]);
+    const border = Number(keyRule.match(/border: (\d+)px/)[1]);
+    assert.ok(minW >= 40 && minH >= 40, `${minW}x${minH}`);
+    const gap = px(/\.network-term\.network-term-keyed \.network-term-keys \{ gap: (\d+)px; \}/);
+    assert.ok(gap > 0);
+    // Ctrl+Z is hidden on the keyed row, and [hidden] wins over the key's own display
+    assert.match(css, /\.network-term\.network-term-keyed \.network-term-keys \.network-term-key\[hidden\] \{ display: none; \}/);
+    // Commands: 8 VT323 glyphs at 16px (about 7.2px each), no padding on the key row, plus its borders
+    const commands = Math.ceil('Commands'.length * 7.2) + 2 * border;
+    const row = 4 * minW + Math.max(minW, commands) + 4 * gap;
+    // 320px less the console's 8px padding each side
+    assert.ok(row <= 320 - 16, `${row}px`);
+    // Six keys would not have fitted
+    assert.ok(row + minW + gap > 320 - 16 - 16, 'six keys leave no room for the frame around the console');
+});
+
+test('msfconsole -q prints no banner and no note; echo prints its words; long lines and fields are clipped', () => {
+    const view = viewOf('findings_states');
+    const row = view.hosts.find(h => Array.isArray(h.services) && h.services.length);
+    row.services[0].product = 'P'.repeat(3000);
+    const t = setup(view);
+    t.enter('echo hello there');
+    assert.equal(t.logText().at(-1), 'hello there');
+    let mark = t.logText().length;
+    t.enter('msfconsole -q');
+    assert.deepEqual(t.logText().slice(mark + 1), [], 'no banner, no note');
+    t.enter('services');
+    assert.ok(!t.logText().some(l => l.includes('P'.repeat(61))), 'product clipped');
+    assert.ok(t.logText().some(l => l.includes(`${'P'.repeat(57)}...`)));
+    t.enter(`search ${'x'.repeat(1500)}`);
+    assert.ok(t.r.history.at(-1).endsWith('...') && t.r.history.at(-1).length === 1003, t.r.history.at(-1).length);
+    t.r.unmount();
+});
+
+test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere it stays over its list', () => {
     const real = window.matchMedia;
     const seen = [];
     let change = null;
@@ -659,8 +1368,9 @@ test('an upright phone has Commands as a fourth key; elsewhere it stays over its
         assert.ok(seen.includes('(max-width: 600px) and (min-height: 500.02px) and (pointer: coarse)'));
         const toggle = () => t.root.querySelector('.network-term-fold');
         const list = t.root.querySelector('.network-term-list');
-        const keys = () => [...t.root.querySelectorAll('.network-term-keys button')].map(b => b.textContent);
-        assert.deepEqual(keys(), ['Tab', 'Up', 'Enter', 'Commands']);
+        const keys = () => [...t.root.querySelectorAll('.network-term-keys button')].filter(b => !b.hidden).map(b => b.textContent);
+        // Six keys of 44px do not fit a 320px screen: Ctrl+Z steps aside (typing background does its job)
+        assert.deepEqual(keys(), ['Tab', 'Up', 'Ctrl+C', 'Enter', 'Commands']);
         assert.equal(toggle().classList.contains('network-term-key'), true);
         assert.equal(toggle().getAttribute('aria-controls'), list.id);
         // The list opens right under its button, not over the log
@@ -669,14 +1379,14 @@ test('an upright phone has Commands as a fourth key; elsewhere it stays over its
         toggle().click();
         assert.equal(list.hidden, false);
         assert.equal(toggle().getAttribute('aria-expanded'), 'true');
-        // Turned on its side: the button goes back above the list, with its colon
+        // Turned on its side: the button goes back above the list, labelled as the open list's button
         query.matches = false;
         change();
-        assert.deepEqual(keys(), ['Tab', 'Up', 'Enter']);
+        assert.deepEqual(keys(), ['Tab', 'Up', 'Ctrl+C', 'Ctrl+Z', 'Enter']);
         assert.equal(toggle().parentElement.className, 'network-term-strip');
         assert.equal(toggle().nextElementSibling, list);
         assert.equal(list.parentElement.nextElementSibling.classList.contains('network-term-log'), true);
-        assert.equal(toggle().textContent, FMT.STRIP_LABEL);
+        assert.equal(toggle().textContent, FMT.STRIP_OPEN_LABEL);
         assert.equal(toggle().classList.contains('minigame-button'), true);
         assert.equal(toggle().getAttribute('aria-expanded'), 'true');
         t.r.unmount();

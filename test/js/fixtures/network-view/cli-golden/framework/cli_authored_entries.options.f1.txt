@@ -1,3 +1,11 @@
-[head|Name ][head|Current Setting ][head|Required ][head|Description]
-RHOSTS 10.20.0.10 yes The target host
-RPORT 445 yes The target port
+
+[head|Module options (exploit/multi/smb/tarnwick_filehold_update_notes):]
+
+   [head|Name    ][head|Current Setting  ][head|Required  ][head|Description]
+   ----    ---------------  --------  -----------
+   RHOSTS  10.20.0.10       yes       The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+   RPORT   445              yes       The target port
+
+
+View the full module info with the info, or info -d command.
+

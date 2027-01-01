@@ -39,7 +39,7 @@ test('a whole attack takes six typed commands: msfconsole, db_nmap twice (list, 
         if (o.action === 'confirm') return { sent: true, answer: { success: true, finding: finding('confirmed') } };
         return { sent: true, answer: { success: true, grant: 'session', session: { displayName: 'Sam' } } };
     };
-    const typed = ['msfconsole', 'db_nmap -sV 10.0.0.5', 'db_nmap -sV --script vuln -p 80 10.0.0.5', 'search prod', 'use 1', 'run'];
+    const typed = ['msfconsole', 'db_nmap -sV 10.0.0.5', 'db_nmap -sV --script vuln -p 80 10.0.0.5', 'search prod', 'use 0', 'run'];
     let last = null;
     for (const line of typed) {
         const r = parse(line, v, mode);
@@ -55,7 +55,8 @@ test('a whole attack takes six typed commands: msfconsole, db_nmap twice (list, 
 });
 
 test('db_nmap: nothing there, a host to scan, no kind named, a hostile target', () => {
-    assert.equal(parse('db_nmap 10.0.0.9', EMPTY).kind, 'message');
+    // nothing there: nmap's host-down report, nothing sent (FIX_L1 item 4)
+    assert.deepEqual(parse('db_nmap 10.0.0.9', EMPTY), { kind: 'local', name: 'nmap.error', args: { kind: 'nohost', pn: false } });
     const found = parse('db_nmap 10.0.0.5', view({ scanned: false }));
     assert.equal(found.kind, 'offer', JSON.stringify(found));
     assert.equal(found.offer.action, 'scan');

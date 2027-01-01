@@ -10,7 +10,9 @@ module BreakEscape
   module HelpdeskModel
     module_function
 
+    # How long old wrong tries are kept, and the default and longest stop (a desk's `stopSeconds`)
     DESK_STOP_SECONDS = 300
+    MIN_STOP_SECONDS = 10
     VERIFY = %w[none questions callback].freeze
     RESETS = %w[password mfa].freeze
     ANSWER_MAX = 64
@@ -174,6 +176,8 @@ module BreakEscape
       questions = desk['questions'].is_a?(Array) ? desk['questions'].select { |q| q.is_a?(String) && !q.empty? }.uniq : []
       tries = desk['maxTries']
       tries = DEFAULT_MAX_TRIES unless tries.is_a?(Integer) && tries.between?(1, 9)
+      stop = desk['stopSeconds']
+      stop = DESK_STOP_SECONDS unless stop.is_a?(Integer) && stop.between?(MIN_STOP_SECONDS, DESK_STOP_SECONDS)
       min = desk['minCorrect']
       min = questions.length unless verify == desk['verify'] && min.is_a?(Integer) && !questions.empty? && min.between?(1, questions.length)
       resets = desk['resets'].is_a?(Array) ? RESETS.select { |r| desk['resets'].include?(r) } : []
@@ -183,6 +187,7 @@ module BreakEscape
         'questions' => questions,
         'minCorrect' => min,
         'maxTries' => tries,
+        'stopSeconds' => stop,
         'resets' => resets,
         'phoneLine' => desk['phoneLine'].is_a?(String) && !desk['phoneLine'].empty? ? desk['phoneLine'] : nil,
         'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},

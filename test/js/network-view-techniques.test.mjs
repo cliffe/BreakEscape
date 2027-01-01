@@ -23,6 +23,7 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
+    'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
     'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/attack-order.js',
     'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos.js',
@@ -33,8 +34,12 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/network-view-terminal.js',
     'minigames/network-view/terminal-suggest.js',
     'minigames/network-view/terminal-log-lines.js',
+    'minigames/network-view/terminal-addresses.js',
+    'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/cli-gen/clean-text.js',
     'minigames/network-view/terminal-log-panel.js',
     'minigames/network-view/cli-gen/defaults.js',
+    'minigames/network-view/cli-gen/host-address.js',
     'minigames/network-view/realism/advisory.js',
     'minigames/network-view/realism/borrowed-authority.js',
     'minigames/network-view/realism/cover-story.js',
@@ -50,6 +55,17 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/realism/shared-accounts.js',
     'minigames/network-view/realism/urgency.js',
     'minigames/network-view/cli-gen/scanner-output.js',
+    'minigames/network-view/cli-gen/scanner-errors.js',
+    'minigames/network-view/cli-gen/msf-table.js',
+    'minigames/network-view/cli-gen/help-pages.js',
+    'minigames/network-view/cli-gen/msf-route.js',
+    'minigames/network-view/cli-gen/msf-banner.js',
+    'minigames/network-view/cli-gen/session-fs.js',
+    'minigames/network-view/cli-gen/session-desktop.js',
+    'minigames/network-view/cli-gen/session-machine.js',
+    'minigames/network-view/cli-gen/session-tools.js',
+    'minigames/network-view/cli-gen/pivot.js',
+    'minigames/network-view/cli-gen/session-shell.js',
     'minigames/network-view/cli-gen/framework-console.js',
     'minigames/network-view/cli-gen/registry.js',
     'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js']) copy(f);
@@ -166,7 +182,7 @@ function setup(entry = {}, { unplug = false } = {}) {
     window.openRemoteDesktop = (pcId, fid) => opened.push([pcId, fid]);
     window.MinigameFramework = framework();
     window.startNetworkViewMinigame = (footholdId, { unplugJack = null } = {}) =>
-        window.MinigameFramework.startMinigame('network-view', null, { title: 'Link', footholdId, unplugJack });
+        window.MinigameFramework.startMinigame('network-view', null, { title: 'Link', footholdId, unplugJack, learnHint: window.gameScenario?.networkView?.learnHint });
     window.networkLinks = new NetworkLinks();
     window.networkLinks.load([foothold], ['port_a']);
     if (unplug) window.networkLinks.trip = { footholdId: 'jack_a', atJack: 'port_a' };
@@ -998,6 +1014,45 @@ hintsTest('ask: the hint asks the server about this finding and marks what it sa
     assert.match(askBox().textContent, /None of the techniques you hold fits/);
 });
 
+hintsTest('ask: where none fits, the list claims no match, and the mission\'s sentence follows on a confirmed finding only', 'ask', async () => {
+    const said = async (finding, learnHint) => {
+        window.gameScenario = { networkView: { learnHint } };
+        await mount(HINTED([mkFinding({ kindShown: true, ...finding })]));
+        await press('[data-finding="f1"] [data-hint]');
+        return [askBox().querySelector('.nv-attacks-head').textContent, askBox().querySelector('.network-ask-none').textContent];
+    };
+    const NONE = 'None of the techniques you hold fits this one.';
+    try {
+        window.gameScenario = {};
+        await mount(HINTED([mkFinding({ kindShown: true })]));
+        assert.equal(askBox().querySelector('.nv-attacks-head').textContent, 'Attacks for this service', 'before the hint: no claim yet');
+        hintImpl = async () => ['factory_defaults'];
+        await press('[data-finding="f1"] [data-hint]');
+        assert.equal(askBox().querySelector('.nv-attacks-head').textContent, 'Attacks that match', 'a hint found one');
+        hintImpl = async () => [];
+        assert.deepEqual(await said({}, undefined), ['Attacks for this service', NONE]);
+        assert.deepEqual(await said({}, 'Something here may teach you.'), ['Attacks for this service', `${NONE} Something here may teach you.`]);
+        assert.deepEqual(await said({ status: 'unconfirmed', needs: undefined }, 'Something here may teach you.'), ['Attacks for this service', NONE]);
+        for (const bad of [7, {}, ['x'], '  ']) assert.equal((await said({}, bad))[1], NONE);
+        assert.equal((await said({}, '<img src=x onerror=alert(1)>'))[1], `${NONE} <img src=x onerror=alert(1)>`);
+        assert.equal(askBox().querySelector('img[src="x"]'), null);
+    } finally { delete window.gameScenario; }
+});
+
+hintsTest('ask: after another attack is learnt, a hint that found none can be asked again', 'ask', async () => {
+    const entry = HINTED([mkFinding()]);
+    entry.techniques = { old_firmware: CARD_B };
+    await mount(entry);
+    await press('[data-finding="f1"] [data-hint]');
+    assert.equal(q('[data-finding="f1"] [data-hint]'), null);
+    view().view.techniques = { old_firmware: CARD_B, factory_defaults: CARD_A };
+    view().redraw();
+    assert.equal(askBox().querySelector('.network-ask-none'), null);
+    hintImpl = async () => ['factory_defaults'];
+    await press('[data-finding="f1"] [data-hint]');
+    assert.ok(pickBtn('factory_defaults').parentNode.querySelector('.nv-attack-fit'));
+});
+
 hintsTest('ask: a hint with no reply says so and can be asked again', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
     hintImpl = async () => { throw new Error('offline'); };
@@ -1379,7 +1434,7 @@ test('the print host is named in the finding only when the use is what lets a ca
 });
 
 // ---------------------------------------------------------------------------------------------
-// The console lists only the attacks that suit the service (attack-fit.js); the map lists every held one
+// The console lists every held machine attack on every finding, on every difficulty, and never says which fits
 // ---------------------------------------------------------------------------------------------
 
 const G = await imp('minigames/network-view/terminal-grammar.js');
@@ -1400,7 +1455,7 @@ const fitView = (mode, cards, service = DB) => ({
     hosts: [], networks: [{ id: 'lab_net', name: 'Lab', route: 'up', via: null, swept: true, ops: true,
         hosts: [printerRow({ services: [service], findings: [mkFinding({ service: service.name, id: `print01.${service.name}.x` })] })] }]
 });
-// The console's modules are the attacks: one for each held attack that suits the finding's service
+// The console lists the attacks that match the scan (attack-order.js); every held machine attack is a module by path
 const consoleLists = (mode, cards, service) => {
     const v = fitView(mode, cards, service);
     const mods = G.modulesOf(v);
@@ -1408,28 +1463,35 @@ const consoleLists = (mode, cards, service) => {
     const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
     return {
         attacks: mods.map(m => m.attackId).sort(),
-        paths: mods.map(m => m.module).sort(),
+        usable: G.allModules(v).map(m => m.attackId).sort(),
+        paths: G.allModules(v).map(m => m.module).sort(),
         completion: G.complete('use ', [], v, { prompt: 'msf', module: null, technique: null }).matches.sort(),
         info: text(FW.info(v, sel))
     };
 };
 
+const unsetLists = consoleLists('', FIT_CARDS);
 for (const mode of DIFFICULTIES) {
     const label = mode || 'unset';
-    test(`${label}: the console completes and lists only the attacks that suit the service`, () => {
+    test(`${label}: the console completes and lists the matching attacks; every held machine attack is usable by path`, () => {
         const got = consoleLists(mode, FIT_CARDS);
+        // Only sign-in defaults suit a database; the talk card is an attack on people: no module anywhere
         assert.deepEqual(got.attacks, ['defaults']);
-        assert.deepEqual(got.completion, got.paths);
+        assert.deepEqual(got.usable, ['defaults', 'module', 'sniff']);
+        // Tab completes every held machine attack's path, listed or not
+        assert.deepEqual(got.completion, [...new Set(got.paths)].sort());
         assert.ok(!got.info.includes(NONE), got.info);
+        assert.deepEqual(got, unsetLists, 'the same in every hint mode');
     });
 
-    test(`${label}: with no usual fit the console lists all and says so`, () => {
+    test(`${label}: with no usual fit the console lists the same way and says nothing about fit`, () => {
         const { defaults, ...others } = FIT_CARDS;
         const got = consoleLists(mode, others);
-        // The same cards the map lists: the one for people ('talk') is not an attack on a machine
         assert.deepEqual(got.attacks, ['module', 'sniff']);
-        assert.deepEqual(got.completion, got.paths);
-        assert.ok(got.info.includes(NONE), got.info);
+        assert.deepEqual(got.usable, ['module', 'sniff']);
+        // Tab completes every held machine attack's path, listed or not
+        assert.deepEqual(got.completion, [...new Set(got.paths)].sort());
+        assert.ok(!got.info.includes(NONE), got.info);
     });
 }
 
@@ -1502,6 +1564,111 @@ test('ask: what a layout receives carries no attack class before an attack has r
         const listed = [...(seen.hosts || []), ...(seen.networks || []).flatMap(b => b.hosts || [])].flatMap(h => h.findings || []);
         assert.ok(listed.length && listed.every(f => f.class === undefined), JSON.stringify(listed));
     } finally { serverHints = null; }
+});
+
+// ---------------------------------------------------------------------------------------------
+// The console: a win stays at the prompt; the player opens the session by its number
+// ---------------------------------------------------------------------------------------------
+
+// The view as the game opens it in the Terminal skin (network-view-minigame.js startNetworkViewMinigame passes `skin`)
+async function openCli() {
+    window.MinigameFramework.startMinigame('network-view', null, { title: 'Link', footholdId: 'jack_a', unplugJack: null, skin: 'cli' });
+    await settle();
+}
+
+test('console: a Run that opens a session stays at the prompt; sessions -i <n>, typed before the refetch lands, opens it once', async () => {
+    {
+        setup(ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
+        const desk = { ...PC, scanned: true, services: [SVC], findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] };
+        answer.footholds[0].hosts = [desk];
+        answer.footholds[0].networks[0].hosts = answer.footholds[0].hosts;
+        await openCli();
+        const input = q('input');
+        assert.ok(input, 'the console is up');
+        const type = async (text) => {
+            input.value = text;
+            input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+            await settle();
+        };
+        const term = view().renderer;
+        const logText = () => term.testState().log.join('\n');
+        const session = { npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'technique', remote: true, footholdId: 'jack_a', host: 'desk_pc' };
+        // The refetch after the Run is held back, so the next line is typed before the view lists the session
+        const gate = deferred();
+        const network = window.ApiClient.network;
+        let held = false;
+        window.ApiClient.network = async (...a) => { if (held) await gate.p; return network(...a); };
+        techImpl = async () => { desk.session = session; held = true; return { success: true, grant: 'session', session }; };
+        window.openRemoteDesktop = (pcId, fid) => { opened.push([pcId, fid]); window.MinigameFramework.endMinigame(false, null); };
+        const mod = G.allModules(view().view).find(m => m.attackId === 'factory_defaults');
+        await type('msfconsole');
+        await type(`use ${mod.module}`);
+        await type('run');
+        assert.equal(calls.filter(c => c[0] === 'technique').length, 1, 'the Run was sent');
+        assert.deepEqual(opened, [], 'a win opens no desktop by itself');
+        assert.match(logText(), /Type sessions -i 1 to use it\./);
+        assert.equal(document.activeElement, input, 'the prompt keeps the focus');
+        await type('sessions -i 1');
+        await type('desktop');
+        assert.deepEqual(opened, [], 'waits for the refetch');
+        assert.doesNotMatch(logText(), /No session/);
+        held = false;
+        gate.resolve();
+        await settle(12);
+        assert.deepEqual(opened, [['desk_pc', 'jack_a']], 'sessions -i 1 opens that host once');
+        assert.doesNotMatch(logText(), /No session/);
+    }
+});
+
+test('console: a repeat session grant (already: true) also stays at the prompt and names the session number', async () => {
+    {
+        setup(ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
+        const session = { npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'technique', remote: true, footholdId: 'jack_a', host: 'desk_pc' };
+        const desk = { ...PC, scanned: true, services: [SVC], session, findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] };
+        answer.footholds[0].hosts = [desk];
+        answer.footholds[0].networks[0].hosts = answer.footholds[0].hosts;
+        await openCli();
+        heldCopies.add('desk_pc');
+        const input = q('input');
+        const type = async (text) => {
+            input.value = text;
+            input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+            await settle();
+        };
+        techImpl = async () => ({ success: true, already: true, grant: 'session', session });
+        window.openRemoteDesktop = (pcId, fid) => { opened.push([pcId, fid]); window.MinigameFramework.endMinigame(false, null); };
+        const mod = G.allModules(view().view).find(m => m.attackId === 'factory_defaults');
+        await type('msfconsole');
+        await type(`use ${mod.module}`);
+        await type('run');
+        await settle(12);
+        assert.deepEqual(opened, []);
+        assert.match(view().renderer.testState().log.join('\n'), /Type sessions -i 1 to use it\./);
+        await type('sessions -i 1');
+        await type('desktop');
+        await settle(12);
+        assert.deepEqual(opened, [['desk_pc', 'jack_a']]);
+    }
+});
+
+test('the friendly view opening first saves the day the advisory ids are dated from, before the link answers', async () => {
+    const TA = await imp('minigames/network-view/terminal-addresses.js');
+    const TC = await imp('minigames/network-view/terminal-clock.js');
+    setup(ENTRY());
+    const config = window.breakEscapeConfig;
+    window.breakEscapeConfig = { ...(config || {}), gameId: 'start-day-game' };
+    try {
+        TC._setClock(() => new Date(2026, 11, 31, 23).getTime());
+        window.startNetworkViewMinigame('jack_a', { unplugJack: null });
+        TC._setClock(() => new Date(2027, 0, 2, 9).getTime());
+        assert.equal(TA.startDay(), '2026-12-31');
+        await settle();
+        assert.equal(TA.startDay(), '2026-12-31', 'kept once the view has drawn');
+    } finally {
+        TC._setClock(null);
+        window.breakEscapeConfig = config;
+        window.MinigameFramework.endMinigame(false, null);
+    }
 });
 
 // HF17 faults 1 and 2: a session is credited to the attack that opened the one held now, and to none once it ends
