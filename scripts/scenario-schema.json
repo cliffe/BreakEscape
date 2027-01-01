@@ -8089,6 +8089,10 @@
         },
         "avatar": { "type": "string" },
         "phoneId": { "type": "string" },
+        "inRoom": {
+          "type": "string",
+          "description": "Phone contacts only: the person NPC in a room who answers this contact's calls. The call is refused while they can see the player, and rings out while they cannot answer (systems/suspect-calls.js). Needs a `call` entry."
+        },
         "phoneTheme": {
           "type": "string",
           "enum": ["terminal", "social"],
