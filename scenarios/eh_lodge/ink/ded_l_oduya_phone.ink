@@ -54,7 +54,7 @@ Oduya Books, Delphine speaking.
     -> menu
 + {not oduya_call_said_shop and se_intel_lodge_oduya_date} [Twenty years of Oduya Books. Congratulations.]
     ~ oduya_call_said_shop = true
-    Thank you! Twenty years, and the phone still rings. That's the real present.
+    Thank you! Twenty years, and someone rang to say so. That's made my evening.
     -> menu
 + [Sorry, I've got the wrong shop.]
     Happens. If you ever want a damp old book, you have the number.

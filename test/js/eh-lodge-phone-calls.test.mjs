@@ -24,7 +24,7 @@ const PEOPLE = {
     wrona: { knot: 'wrona_call', outcome: 'refuse' },
     barman: { knot: 'barman_call', outcome: 'refuse', staff: true }
 };
-const REFUSAL_NOTE = /Won't confirm anything over the phone|Talks face to face or not at all/;
+const REFUSAL_NOTE = /^add_note:(Harriet Quayle, on the phone\\?\|Won't confirm anything over the phone\. Wants to see who she's talking to\.|Tomasz Wrona, on the phone\\?\|Keeps his line clear for the harbour\. Talks face to face or not at all\.)$/;
 const FORBIDDEN_VAR = /revealed|guilt|guilty|role|deal|seen|handed|helped|cultist|truth|quest|wants|ready|lost/;
 
 function allowed(p, name) {
@@ -133,6 +133,9 @@ test('(iii) at least two guests yield a note and at least two refuse', () => {
 test('(iv) only add_note, set_global (going private), exit_conversation and needs tags', () => {
     for (const p of Object.keys(PEOPLE)) {
         const code = source(p).split('\n').map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+        for (const m of code.matchAll(/^\s*~\s*(\w+)\s*=/gm)) {
+            assert.match(m[1], /^(\w+_call_(said_\w+|noted)|lodge_hargreaves_going_private)$/, `${p} writes ${m[1]}`);
+        }
         for (const m of code.matchAll(/#\s*(\w+)(:[^#\]\n]*)?/g)) {
             assert.ok(['add_note', 'set_global', 'exit_conversation', 'needs', 'needs_reason'].includes(m[1]), `${p}: #${m[1]}`);
             if (m[1] === 'set_global') assert.match(m[2], /^:lodge_hargreaves_going_private:true\s*$/, `${p}: #set_global${m[2]}`);
