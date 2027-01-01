@@ -185,7 +185,7 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
-  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
@@ -2350,10 +2350,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
-          'solheim' => ['Ingrid: persuade the captain to sleep', 'Wi-Fi point and log, or a coffee if you have them'],
+          'solheim' => ['Ingrid: persuade the captain to sleep', 'Wi-Fi point, or a coffee if you have one'],
           'brooks' => ['Aaliyah: reset the engine room fuse', 'PIN cracker, or a first aid kit if you have one'],
-          'bell' => ['Marcus: hold a keepsake up to the Door', 'Brush and powder, or a flask of brandy if you carry a kit'],
-          'ito' => ['Jun: radio the Skerry to stand off', 'Keylogger, or a first-aid kit if you have them'],
+          'bell' => ['Marcus: hold a keepsake up to the Door', 'Brush and powder, or brandy if you have a print kit'],
+          'ito' => ['Jun: radio the Skerry to stand off', 'Keylogger, or a first aid kit if you have one'],
           'karimi' => ['Hamid: keep lookout on the open deck', '1,400 Mythos tokens']
         }
         JSON.generate(v_favour_tasks.map { |s, (title, reward)|
