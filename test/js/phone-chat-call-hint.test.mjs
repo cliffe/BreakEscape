@@ -103,6 +103,7 @@ test('UI: an empty callable thread shows one hint row first, and the choice list
     const hint = hints(ui)[0];
     assert.equal(box.firstChild, hint);
     assert.equal(hint.querySelector('.phone-call-hint-text').textContent, 'Call to talk');
+    assert.equal(hint.getAttribute('aria-label'), 'Call Patricia to talk');
     assert.equal(hint.tagName, 'BUTTON');
     const buttons = box.querySelectorAll('.choice-button');
     assert.equal(buttons.length, 1);

@@ -500,6 +500,7 @@ export default class PhoneChatUI {
         const hint = document.createElement('button');
         hint.type = 'button';
         hint.className = 'phone-call-hint';
+        if (this._callState.ariaLabel) hint.setAttribute('aria-label', `${this._callState.ariaLabel} to talk`);
         hint.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this._callPress?.(); });
         const glyph = document.createElement('span');
         glyph.className = 'phone-call-hint-glyph';

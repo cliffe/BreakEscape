@@ -396,14 +396,45 @@ test('build queue: a newer build replaces a waiting older one, which never lands
     assert.deepEqual(f.calls.map((c) => c.body.choices.brand), ['old', 'new']);
 });
 
-test('build queue: an older build that fails after a newer one was sent is not queued', async () => {
+test('a page\'s builds go one at a time: the newer waits for the older, and a failed older one is not queued', async () => {
     resetAll();
     let failOld;
+    const sent = [];
     const answers = [new Promise((_, rej) => { failOld = rej; }), Promise.resolve({ ok: true })];
-    const deps = { window: WINDOW, fetch: () => answers.shift() };
+    const deps = { window: WINDOW, fetch: (url, opts) => { sent.push(JSON.parse(opts.body).choices.brand); return answers.shift(); } };
     const old = recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'old' } }, deps);
-    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'new' } }, deps);
+    const newer = recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'new' } }, deps);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(sent, ['old'], 'the newer one waits its turn');
     failOld(new Error('offline'));
     await old;
+    assert.equal((await newer).ok, true);
+    assert.deepEqual(sent, ['old', 'new']);
     assert.equal(_buildQueueSize(), 0);
+});
+
+test('a build made while an older one is being sent again lands after it', async () => {
+    resetAll();
+    let landOld;
+    const sent = [];
+    const answers = [Promise.reject(new Error('offline')), new Promise((r) => { landOld = r; }), Promise.resolve({ ok: true })];
+    answers[0].catch(() => {});
+    const deps = { window: WINDOW, fetch: (url, opts) => { sent.push(JSON.parse(opts.body).choices.brand); return answers.shift(); } };
+    await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'old' } }, deps);
+    const drain = drainBuildQueue(deps);
+    const newer = recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: { brand: 'new' } }, deps);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(sent, ['old', 'old']);
+    landOld({ ok: true });
+    await drain; await newer;
+    assert.deepEqual(sent, ['old', 'old', 'new']);
+    assert.equal(_buildQueueSize(), 0);
+});
+
+test('build queue: a stale session token is not a refusal of the page, so the build waits', async () => {
+    resetAll();
+    const deps = { window: WINDOW, fetch: async () => ({ ok: false, status: 422, json: async () => ({ error: 'invalid_authenticity_token' }) }) };
+    const res = await recordLandingPageBuild({ pageId: 'p', targetId: 'lord', choices: {} }, deps);
+    assert.equal(res.refused, undefined);
+    assert.equal(_buildQueueSize(), 1);
 });

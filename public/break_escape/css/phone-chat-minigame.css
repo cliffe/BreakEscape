@@ -697,7 +697,7 @@
     display: flex;
     flex-shrink: 0;
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
