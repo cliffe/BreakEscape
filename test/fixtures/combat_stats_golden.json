@@ -8704,6 +8704,14 @@
     "pcret_sam"
    ]
   },
+  "test_phish_foothold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gareth",
+    "priya"
+   ]
+  },
   "test_phish_two_pages": {
    "fightDifficulty": "story",
    "hostile": {},
