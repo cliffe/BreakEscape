@@ -12,8 +12,8 @@ module BreakEscape
     # witness => the crewmate whose shooting they speak up about, from the same room
     WITNESSES = { 'ito' => 'solheim', 'solheim' => 'ito', 'bell' => 'brooks', 'brooks' => 'bell' }.freeze
     ROLES = {
-      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
+      'technician' => ['The Hacker', %w[keylogger keylogger technique_card capture_log rogue_ap]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -108,12 +108,15 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "r_role_#{role['id']}" => true }
         expected['r_has_copier'] = true if role['id'] == 'con_artist'
-        assert_equal expected, role['startGlobals'], role['id']
+        # The Hacker also starts with a Mythos token balance (a number, not a flag).
+        tokens = role['startGlobals'].to_h.slice('mythos_tokens')
+        assert_equal(role['id'] == 'technician' ? [Integer] : [], tokens.values.map(&:class), role['id'])
+        assert_equal expected, role['startGlobals'].except('mythos_tokens'), role['id']
         expected.each_key { |g| assert_equal false, data['globalVariables'][g], g }
       end
     end
 
-    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+    test 'start screens on, each role has its icon, its cards, and only the Forensic Examiner has the PIN cracker' do
       assert_equal true, data['startScreens']
       shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
       assert_equal SHARED_CARDS, shared.sort
@@ -122,7 +125,7 @@ module BreakEscape
         cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
         assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
         crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
-        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+        assert_equal(role['id'] == 'examiner' ? 1 : 0, crackers, role['id'])
       end
       # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
       (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
@@ -165,7 +168,10 @@ module BreakEscape
         assert_equal role == 'con_artist', met, role
       end
       assert_ink(/^\* \{r_role_con_artist and [^}]*not pq_finale\} \[[^\]]+#kind:trick\] -> con_login$/, ink('r_solheim'))
-      assert_ink(/=== con_login ===\n~ solheim_gift_taken = true\n[^\n]*#give_item:notes:solheim_watch_login\n/, ink('r_solheim'))
+      # FB4: the login is no longer her thank-you, so the con leaves the favour's gift in place.
+      con = ink('r_solheim')[/=== con_login ===\n.*?\n(?====)/m].to_s
+      assert_ink(/\A=== con_login ===\n[^\n]*#give_item:notes:solheim_watch_login\n/, con)
+      assert_not con.include?('solheim_gift_taken'), 'the con takes the favour gift'
     end
 
     test 'choosing a role adds exactly its kit to the shared items' do
@@ -208,14 +214,18 @@ module BreakEscape
       assert_equal true, object('chart_locker')['dustable']
     end
 
+    # FL6: the keylogger is no longer a find; Jun gives it as his thank-you, and the spares drawer holds a slice of cake.
+    # The prints kit is no longer a find either: Marcus gives his as a thank-you.
     test 'each tool a role brings can also be found, one per type, and a suspect holds one only as a thank-you' do
-      finds = { 'r_found_prints' => %w[fingerprint_kit incident_locker], 'r_found_copier' => %w[rfid_cloner captain_safe],
-                'r_found_revolver' => %w[revolver distress_locker], 'r_found_logger' => %w[keylogger spares_drawer] }
+      finds = { 'r_found_copier' => %w[rfid_cloner captain_safe], 'r_found_revolver' => %w[revolver distress_locker] }
       found = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      finds.each do |id, at|
-        assert_equal at, found[id], id
-        assert_equal true, object(id)['onePerType'], id
-      end
+      actual = placed.select { |item, _| item['id'].to_s.start_with?('r_found_') && TOOLS.include?(item['type']) }
+                     .to_h { |item, where| [item['id'], [item['type'], where]] }
+      assert_equal finds, actual
+      finds.each_key { |id| assert_equal true, object(id)['onePerType'], id }
+      assert_equal %w[cake1 spares_drawer], found['r_found_cake']
+      assert_equal [%w[ito_keylogger ito]],
+                   placed.select { |item, _| item['type'] == 'keylogger' }.map { |item, where| [item['id'], where] }
       assert_equal [%w[r_found_revolver distress_locker]],
                    placed.select { |item, _| item['type'] == 'revolver' }.map { |item, where| [item['id'], where] }
       assert_equal({ 'r_has_copier' => true }, object('r_found_copier').dig('onPickup', 'setVariable'))
@@ -250,12 +260,13 @@ module BreakEscape
 
         assert_not_includes %w[login password], item['lockType'].to_s, item['id']
       end
-      assert_equal 'r_bridge_pc_captured', object('bridge_pc_capture')['revealOnGlobal']
+      catches = npc('solheim')['eventMappings'].select { |m| m.dig('addCapture', 'targetId') == 'bridge_pc' }
+      assert_equal ['global_variable_changed:r_bridge_pc_captured'], catches.map { |m| m['eventPattern'] }
       %w[r_bridge_pc_bugged r_bridge_pc_captured].each { |g| assert_equal false, data['globalVariables'][g], g }
 
       solheim = ink('r_solheim')
       choice = solheim[/^\* \{([^}]*)\} \[[^\]]+\] -> check_log$/, 1].to_s.split(' and ')
-      ['r_bridge_pc_bugged', 'not r_bridge_pc_captured', 'cap_rules_told'].each { |term| assert_includes choice, term }
+      ['r_bridge_pc_bugged', 'not r_bridge_pc_captured', 'not solheim_done()'].each { |term| assert_includes choice, term }
       assert_ink(/=== check_log ===\n#set_global:r_bridge_pc_captured:true\n/, solheim)
     end
 
@@ -434,8 +445,8 @@ module BreakEscape
         assert_equal [[true, { flag => true }]], down.map { |m| [m['onceOnly'], m['setGlobal']] }, witness
       end
       # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
-      # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows; CR6A added Jun's tablet's
-      # two after those, then the threat meter's rows, then the run deck message.
+      # (the camera recorder's warning, then two which were the bridge PC's and are now the recorder's Shared accounts
+      # ones, in the same places) after the knock-out rows; CR6A added Jun's tablet's two after those, then the threat meter's rows, then the run deck message.
       meter = %w[doom_shown] * 4 +
               %w[doom_threshold:ajar doom_threshold:opening doom_threshold:gaping].flat_map { |p| [p, p] } +
               %w[conversation_closed:handler_here global_variable_changed:pq_finale] +
@@ -443,13 +454,23 @@ module BreakEscape
               %w[cthulhu_lost game_loaded global_variable_changed:r_cast_off game_loaded] +
               %w[global_variable_changed:pq_finale] * 6 +
               # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
-              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown] +
-              # Office life: the saved holds at the muster and at the full Door.
-              %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full]
-      assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
-      older = handler_maps[0...-meter.size]
+              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
+      # Appended after those since: the two needs_hold rows, then the rogue access point's twelve log rows. None is
+      # onceOnly, so no saved row depends on their places.
+      later = %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full] +
+              %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full
+                 global_variable_changed:pq_finale global_variable_changed:r_ap_room] +
+              %w[global_variable_changed:r_ap_room global_variable_changed:r_ap_clone_crew
+                 global_variable_changed:r_ap_portal_signin game_loaded].flat_map { |p| [p, p] }
+      # Then one row per keepsake, on its pick-up, appended last (these may be onceOnly: nothing follows them).
+      relics = %w[bell village helmet concertina amphora bottle_ship lighthouse chart].map { |r| "item_picked_up:relic_#{r}" }
+      later += relics
+      assert_equal meter + later, handler_maps.last(meter.size + later.size).map { |m| m['eventPattern'] }
+      assert handler_maps.last(later.size).first(later.size - relics.size).none? { |m| m['onceOnly'] },
+             'a later row is onceOnly'
+      older = handler_maps[0...-(meter.size + later.size)]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
-             %w[network_technique_refused:bridge_pc.remote.shared_login] * 2 +
+             %w[network_technique_refused:camera_recorder.admin.watch_login] * 2 +
              %w[network_technique_refused:ito_tablet.screen.open_screen] * 2
       assert_equal cr3c, older.last(cr3c.size).map { |m| m['eventPattern'] }
       assert_equal WITNESSES.keys.map { |id| "npc_ko:#{id}" }.sort,

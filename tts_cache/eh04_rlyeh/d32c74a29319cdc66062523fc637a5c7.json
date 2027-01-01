@@ -1,0 +1,13 @@
+{
+  "key": "d32c74a29319cdc66062523fc637a5c7",
+  "npc": "ito",
+  "text": "You kept the Skerry close. It won't matter once the horn sounds.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:39Z"
+}

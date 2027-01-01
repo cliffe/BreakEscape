@@ -1,0 +1,13 @@
+{
+  "key": "89d3267bc6ad2b597380479017bba775",
+  "npc": "pilar",
+  "text": "All five are on that ring. Zip them up after.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:37Z"
+}

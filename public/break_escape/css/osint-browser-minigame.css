@@ -532,3 +532,76 @@
     color: var(--ui-accent, #ffcc44);
 }
 @media (max-width: 480px) { .ob-route-info { margin: 8px 8px 0; } }
+
+/* A clue post folded for Mythos hearsay: the author line, then a line or a button and none of the post's text. */
+.ob-folded-item .ob-folded-wait { margin: 0; padding: 8px 12px; border: 2px dashed #b9b19e; font-size: 16px; color: #4a4f5c; }
+.ob-block.ob-folded { justify-content: center; font-size: 16px; }
+/* Mythos at a person (systems/mythos-people.js): the strip at the foot of the browser. A flex item under
+   .ob-main, so it takes its own height and the posts scroll above it, never under it. */
+.ob-mythos {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 14px;
+    border-top: 2px solid var(--ui-line, #4c5b80);
+    background: var(--ui-panel, #1b2133);
+    color: var(--ui-text, #eef1f8);
+    border-radius: 0;
+}
+.ob-mythos-who { margin: 0; font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 16px; color: var(--ui-accent, #ffcc44); }
+.ob-mythos-line { margin: 0; flex: 1 1 240px; min-width: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; }
+.ob-mythos-tokens { margin: 0; font-family: 'VT323', monospace; font-size: 20px; line-height: 20px; white-space: nowrap; }
+.ob-mythos-buttons { display: flex; gap: 8px; }
+.ob-mythos-buttons button {
+    min-width: 88px;
+    min-height: 44px;
+    font-family: 'GNF', monospace;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    cursor: pointer;
+}
+.ob-mythos-buttons button[hidden] { display: none; }
+/* The mail half: the parts of the email on their own row under the line, the one just set marked. */
+.ob-mythos-parts { flex: 1 1 100%; min-width: 0; margin: 0; }
+.ob-mythos-parts[hidden] { display: none; }
+.ob-mythos-parts-title { margin: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
+.ob-mythos-parts-list { list-style: none; margin: 0; padding: 0; }
+.ob-mythos-part { margin: 0; padding: 0 6px; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; border-left: 2px solid transparent; }
+.ob-mythos-part-label { color: var(--ui-text-dim, #a8b2c8); }
+.ob-mythos-part--now { border-left-color: var(--ui-accent, #ffcc44); color: var(--ui-accent, #ffcc44); }
+.ob-mythos-part--now .ob-mythos-part-label { color: inherit; }
+@media (max-height: 500px) {
+    .ob-mythos { padding: 4px 10px; gap: 4px 10px; }
+    .ob-mythos-line { flex-basis: 180px; }
+}
+/* The same strip in its own box over the game while Mythos reads mail (systems/mythos-mailbox.js). The box is as
+   tall as what it holds: a long line scrolls inside its own space, so Skip, Stop and X are always whole. Wide
+   (a phone on its side, a desktop): the line on the left; name, tokens and buttons on the right. Narrow: stacked. */
+.mythos-mailbox-box { --mythos-box-max: max(30vh, 112px); }
+.mythos-mailbox-box .ob-mythos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "line who" "line tokens" "line buttons";
+    gap: 4px 12px;
+    padding: 4px 10px;
+    border-top: 0;
+}
+.mythos-mailbox-box .ob-mythos-who { grid-area: who; }
+.mythos-mailbox-box .ob-mythos-tokens { grid-area: tokens; }
+.mythos-mailbox-box .ob-mythos-buttons { grid-area: buttons; }
+.mythos-mailbox-box .ob-mythos-line {
+    grid-area: line;
+    align-self: center;
+    max-height: calc(var(--mythos-box-max) - 12px);
+    overflow-y: auto;
+}
+@media (max-width: 560px) {
+    .mythos-mailbox-box .ob-mythos { grid-template-areas: "who tokens" "line line" "buttons buttons"; padding: 8px 10px; }
+    .mythos-mailbox-box .ob-mythos-tokens { justify-self: end; }
+    .mythos-mailbox-box .ob-mythos-line { max-height: max(60px, calc(var(--mythos-box-max) - 112px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ob-mythos, .ob-mythos * { transition: none; animation: none; }
+}

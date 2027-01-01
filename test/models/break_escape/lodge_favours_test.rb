@@ -140,9 +140,77 @@ module BreakEscape
         assert [job['title'], job['reward']].all? { |s| s.length <= 60 }, "#{guest}: errand words fit"
         assert job['skippedLabel'] == 'not done', "#{guest}: skipped label"
         assert job['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: errand lost on KO"
-        assert job['lostWhenGlobal'].keys.sort == %w[beaten seen wronged].map { |k| "pq_ded_l_#{guest}_#{k}" },
-               "#{guest}: errand lost globals"
+        lost = ["lodge_fav_#{guest}_off"] + %w[beaten seen wronged].map { |k| "pq_ded_l_#{guest}_#{k}" }
+        assert job['lostWhenGlobal'].keys.sort == lost, "#{guest}: errand lost globals"
+        assert aim(guest)['tasks'].first['lostWhenGlobal'].keys.sort == lost, "#{guest}: piece lost globals"
       end
+    end
+
+    test 'a fight closes each job where it is started, and leaves putting things back open' do
+      objects = data['rooms'].values.flat_map { |r| Array(r['objects']) }.to_h { |o| [o['id'], o] }
+      starts = { 'menon' => ['lodge_terrace_rail', 'Take the photo'], 'quayle' => ['lodge_lectern_kept_page', 'Read it aloud'],
+                 'wrona' => ['lodge_sea_door_bar', 'Free the bar'], 'oduya' => ['lodge_flood_alarm', 'Silence alarm'] }
+      starts.each do |guest, (id, label)|
+        gate = "!globalVars.lodge_fav_#{guest}_off"
+        rows = Array(objects.fetch(id)['triggerOnInteract']).select { |r| r['confirmLabel'] == label }
+        assert rows.any? && rows.all? { |r| r['condition'].to_s.split(' && ').include?(gate) }, "#{guest}: job start gated"
+      end
+      page = objects.fetch('lodge_lectern_kept_page')['triggerOnInteractWhen']
+      assert page.split(' && ').include?('!globalVars.lodge_fav_quayle_off'), 'quayle: the page reads as usual after a fight'
+      { 'lodge_sea_door_bar' => 'Bar the door', 'lodge_flood_alarm' => 'Switch it on' }.each do |id, label|
+        row = Array(objects.fetch(id)['triggerOnInteract']).find { |r| r['confirmLabel'] == label }
+        assert row && !row['condition'].include?('_off &&') && !row['condition'].include?('lodge_fav_wrona_off') &&
+               !row['condition'].include?('lodge_fav_oduya_off'), "#{id}: putting it back is not gated on a fight"
+      end
+      ink = File.read(Engine.root.join('scenarios/eh_lodge/ink/ded_l_barman.ink'))
+      live = ink[/=== function kwame_errand_live\(\) ===\s*\n\s*~ return ([^\n]*)/, 1].to_s
+      assert live.split(' and ').include?('not lodge_fav_hargreaves_off'), 'hargreaves: Kwame\'s errand gated'
+    end
+
+    # Object conditions are plain globalVars logic (!, &&, ||), which reads the same in Ruby.
+    def holds?(condition, on)
+      expr = condition.to_s.gsub(/globalVars\.(\w+)/) { on.include?(Regexp.last_match(1)) ? 'true' : 'false' }
+      assert expr.match?(/\A(true|false|[!&| ()])+\z/), 'a plain condition'
+      eval(expr) # rubocop:disable Security/Eval
+    end
+
+    test 'a knocked-out or fought guest\'s job is not offered at any of the five job places' do
+      objects = data['rooms'].values.flat_map { |r| Array(r['objects']) }.to_h { |o| [o['id'], o] }
+      npcs = data['rooms'].values.flat_map { |r| Array(r['npcs']) }.to_h { |n| [n['id'], n] }
+      places = { 'menon' => 'lodge_terrace_rail', 'quayle' => 'lodge_lectern_kept_page', 'wrona' => 'lodge_sea_door_bar',
+                 'oduya' => 'lodge_flood_alarm' }
+      offers = ['Take the photo', 'Read it aloud', 'Free the bar', 'Silence alarm']
+      bring = 'Menon wants the piece in the photo. Bring it here first.'
+      assert ROW_GUESTS.size == 5, 'five guests'
+      ROW_GUESTS.each_key do |guest|
+        down = "ded_l_#{guest}_down"
+        assert npcs.fetch("ded_l_#{guest}")['globalVarOnKO'] == down, "#{guest}: a knock-out sets _down"
+        next unless places.key?(guest)
+
+        object = objects.fetch(places[guest])
+        yes = ["lodge_fav_#{guest}_yes"]
+        [[], ["pq_ded_l_#{guest}_ready"]].each do |held|
+          [down, "lodge_fav_#{guest}_off"].each do |gone|
+            rows = Array(object['triggerOnInteract']).select { |r| holds?(r['condition'], yes + held + [gone]) }
+            assert rows.none? { |r| offers.include?(r['confirmLabel']) || r['message'] == bring }, "#{guest}: no job (#{gone})"
+            assert rows.size == (guest == 'quayle' ? 0 : 1), "#{guest}: only the plain look (#{gone})"
+          end
+        end
+        live = Array(object['triggerOnInteract']).select { |r| holds?(r['condition'], yes + ["pq_ded_l_#{guest}_ready"]) }
+        assert live.any? { |r| offers.include?(r['confirmLabel']) }, "#{guest}: the job is offered while they are up"
+      end
+      page = objects.fetch('lodge_lectern_kept_page')['triggerOnInteractWhen']
+      assert !holds?(page, %w[lodge_fav_quayle_yes ded_l_quayle_down]), 'quayle: the page reads as usual'
+      { 'lodge_sea_door_bar' => ['Bar the door', %w[lodge_fav_door_open ded_l_wrona_down lodge_fav_wrona_off]],
+        'lodge_flood_alarm' => ['Switch it on', %w[lodge_fav_alarm_off ded_l_oduya_down lodge_fav_oduya_off]] }
+        .each do |id, (label, on)|
+        rows = Array(objects.fetch(id)['triggerOnInteract']).select { |r| holds?(r['condition'], on) }
+        assert rows.any? { |r| r['confirmLabel'] == label }, "#{id}: putting it back still works"
+      end
+      ink = File.read(Engine.root.join('scenarios/eh_lodge/ink/ded_l_barman.ink'))
+      live = ink[/=== function kwame_errand_live\(\) ===\s*\n\s*~ return ([^\n]*)/, 1].to_s
+      assert live.split(' and ').include?('not ded_l_hargreaves_down'), 'hargreaves: Kwame\'s errand gated'
+      assert data['globalVariables']['ded_l_hargreaves_down'] == false, 'hargreaves: _down declared for the ink'
     end
 
     test 'triggers set _asked, tick the errand before the hand-in and tick the piece at the hand-in' do
@@ -471,6 +539,52 @@ module BreakEscape
       end
       scored = Array(data['objectives']).select { |a| a['aimId'].to_s.start_with?('lodge_fav_') && a['scored'] != false }
       assert scored.empty?, 'no favour aim is scored'
+    end
+
+    test 'a finished fight closes that guest\'s unpaid favour, asked or not, worded alike for all five' do
+      game = new_game
+      shapes = GUESTS.map do |s|
+        id = "ded_l_#{s}"
+        row = Array(guest_npc(game, s)['eventMappings']).last
+        assert row['eventPattern'] == 'npc_hostile_state_changed', "#{s}: the last mapping waits for the fight to end"
+        terms = row['condition'].split('&&').map(&:strip)
+        assert terms == ["data.npcId === \"#{id}\"", 'data.isHostile === false', "!globalVars.pq_#{id}_handed"],
+               "#{s}: own calm, not handed in"
+        assert row['setGlobal'] == { "lodge_fav_#{s}_off" => true }, "#{s}: closes its own favour"
+        assert row['onceOnly'] == false && row['cooldown'] == 0, "#{s}: every fight counts"
+        row.except('condition', 'setGlobal')
+      end
+      assert shapes.uniq.length == 1, 'the five mappings differ only by guest'
+    end
+
+    # Closing a favour nobody asked for stays silent only while its aim can't be opened without the offer.
+    test 'a guest\'s favour aim opens only once the favour has been asked for' do
+      data = JSON.parse(LodgeFavours.rendered)
+      GUESTS.each do |s|
+        ref = /"lodge_fav_#{s}_(aim|task)"/
+        gates = []
+        walk = lambda do |node, gate|
+          case node
+          when Hash
+            gate = node if node.key?('eventPattern') || node.key?('condition') || node.key?('trigger')
+            own = node.reject { |_, v| v.is_a?(Hash) || (v.is_a?(Array) && v.any?(Hash)) }.to_json
+            gates << gate.to_json if own.match?(/unlock/i) && own.match?(ref)
+            node.each_value { |v| walk.call(v, gate) }
+          when Array then node.each { |v| walk.call(v, gate) }
+          end
+        end
+        walk.call(data, nil)
+        # With no unlock at all, the aim opens only when its task moves, which is the hand-in itself.
+        assert gates.all? { |g| g.match?(/pq_ded_l_#{s}_wants|lodge_fav_#{s}_yes/) }, "#{s}: every unlock waits for the ask"
+        task = Array(data['objectives']).flat_map { |a| Array(a['tasks']) }.find { |t| t['taskId'] == "lodge_fav_#{s}_task" }
+        assert !task['type'].to_s.start_with?('collect'), "#{s}: holding the piece alone moves no favour task"
+        aim = Array(data['objectives']).find { |a| a['aimId'] == "lodge_fav_#{s}_aim" }
+        gate = aim.dig('unlockCondition', 'globalVariable').to_s
+        assert gate == "lodge_fav_#{s}_asked",
+               "#{s}: the aim's own condition waits for the ask"
+        compiled = File.read(Engine.root.join("scenarios/eh_lodge/ink/ded_l_#{s}.json"))
+        assert !compiled.match?(/unlock_(aim|task):lodge_fav_/), "#{s}: the chat opens no favour aim itself"
+      end
     end
 
     # The row names the piece and place: a global per guest and piece, picked by titleWhenGlobal and set by the

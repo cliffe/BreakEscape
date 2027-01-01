@@ -1,0 +1,13 @@
+{
+  "key": "189b15d65e1b7dce777851921f5e6f26",
+  "npc": "brooks",
+  "text": "Find me the old chart of these waters and I owe you one.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:32Z"
+}

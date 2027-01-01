@@ -1,0 +1,13 @@
+{
+  "key": "5295989d89cdae5a5318a6f4311fa896",
+  "npc": "captain",
+  "text": "Knock out the ones you're sure of, help the rest if you like, then call the muster from the bridge.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:22:49Z"
+}

@@ -1251,7 +1251,32 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 | `tokensGlobal` | A number global that keeps the count, so it is saved with the game. Declare it in `globalVariables`: its starting value is the starting count. Without it the count starts again on a reload. In a mission with `roles`, a role's `startGlobals` sets the starting count and the browser still saves what is left. To top it up, add to it with a task's `onComplete.addGlobal`; `setGlobal` would replace what is left |
 | `topUps` | `true` when the mission has more tokens to find or earn (an item's or a task's `addGlobal` on `tokensGlobal`). The "?" help and the not-enough-tokens messages then add "You can find or earn more tokens as you play." They never say where. Default `false` |
 
-`"assistant": true` takes every default. The setting adds a HUD button (arm it, then cast it at a device) and a button on a machine in the network view. A sign-in PC can be cast at as it is. Any other device needs `networkHost` on its room object, naming its entry in `hosts` (or a sign-in PC's id), and `interactable: true`. `networkHost` reaches the browser with the room, before the player has found the host, so give the host an id that says nothing about it. `networkView.hailMary` is separate: it is reserved for the full console's own Hail Mary command, which is not available yet, so setting it does nothing.
+`"assistant": true` takes every default. The setting adds a HUD button (arm it with a press or the M key, then cast it at a device; Escape puts it away), a tutorial step after Combat Mode and a button on a machine in the network view. A sign-in PC can be cast at as it is. Any other device needs `networkHost` on its room object, naming its entry in `hosts` (or a sign-in PC's id), and `interactable: true`. `networkHost` reaches the browser with the room, before the player has found the host, so give the host an id that says nothing about it. `networkView.hailMary` is separate: it is reserved for the full console's own Hail Mary command, which is not available yet, so setting it does nothing.
+
+**Hints on locked things.** In a mission with `assistant`, casting it at a locked door or object that isn't a hackable machine gives one line for 100 tokens: what the lock is and one way to open it, plus "There's more than one way in." when that's true. Hints cover only key, PIN, password and badge locks. The server writes the line from the mission's data each time, and never includes a code, a key pattern, or the place a code is written down. A hint bought once can be read again free. You don't have to write any text.
+
+- `"mythosHint": false` on a locked room or object: no hint here. The player gets the same free line as for anything else with nothing to add.
+- `hintGivers` inside `assistant`: people who hand over a tool in conversation or for a favour. The server can't read that from ink, so list them. **In a mission with `playerRoles`, an NPC's `itemsHeld` is never read as an offer**, and only this list lets a hint name a person who hasn't been knocked out.
+
+```json
+"assistant": {
+  "hintGivers": [
+    { "giver": "aroha", "item": "lockpick", "how": "favour", "closedBy": "aroha_refused" },
+    { "giver": "mateusz", "item": "keycard", "how": "ask", "roles": ["generalist"], "opens": ["records_card"] }
+  ]
+}
+```
+
+| Field | Use |
+| --- | --- |
+| `giver`, `item` | NPC id, and the tool's item type (`lockpick`, `key`, `keycard`, `rfid_cloner`). Both required |
+| `how` | `favour`, `ask` (default) or `copy` (a card copied while talking) |
+| `roles` | Roles offered the tool. Default every role |
+| `openedBy`, `closedBy` | A global or a list. All of `openedBy` must be true before the offer stands; any one of `closedBy` ends it |
+| `favour` | A `social.deduction.favours` key whose state the offer follows |
+| `opens` | For a key or card: the locks it opens |
+
+Example: `scenarios/test_mythos_hints`.
 
 **The jack and the device.** A jack is any room object with `"networkJack": true` and a network (its own or its room's): a wall port, the back of a router, or a port on a patch panel (see **Patch panels**). It takes no `triggerOnInteract`, no `requiresItem`, no lock and no `lockType`, because its click is the plant flow: the player confirms, the server takes the device out of the inventory, and a link item ("Drop box: comms room") arrives in its place. Clicking the link item opens the network view. Clicking the jack again offers to unplug, which gives the device back and ends every remote session that went through it; a toast names the hosts whose sessions ended ("Unplugged. Your session on LW-DOOR01 ended."), and an open remote desktop closes with "The link dropped". A rogue device may be defined anywhere an item can come from (a room object, a container, `startItemsInInventory`, an NPC's `itemsHeld`, a declared grant). It must have an `id`, be takeable and not be `droppable`, and nothing may require and consume it. A foothold reaches its own network; it reaches a linked network only through a pivot (below).
 
@@ -3149,6 +3174,7 @@ A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<
 - Each neighbour is handshaken (added to the server's `unlockedRooms`) one room ahead of contact, so a `roomReached`-style rule must not treat that as the player having been there; use a task on a position or an object in the room instead.
 - If a neighbour fails to load, the join keeps a temporary guard, retries with backoff (1, 2, 4, 8, then every 15 seconds), and bumping the guard retries at once and shows a short toast. The guard goes only after the neighbour is built.
 - Sound, NPC needs, combat and NPC conversation treat an open join as an open doorway across its shared span.
+- Load-ahead: a top-level `"outdoorLoadAhead": true` (off by default) also loads the open joins of each direct neighbour, so the next area is drawn one step early. Only rooms exactly two open joins from the player are loaded ahead, at most 3 at a time (the rest wait, and are dropped if the player has moved). The ahead room is drawn but not visited: no `room_entered`, no objectives, not discovered, no music change. Its people's `timedMessages` and `timedConversation` wait until the room is next to the player or entered. Locked rooms never join. People in an area loaded ahead count as met, and the area counts as unlocked, one area earlier than without the setting, so check `known` sign-in lists and `roomReached`, `roomUnlocked` and met-person conditions before switching it on. People there also react to game-wide events (global changes, item pickups, objectives) one area earlier than without the setting, which can use up a once-only reaction. Meeting them early can also unlock a player picture, or add casebook entries that depend on having met someone. Test scenario: `scenarios/test_outdoor_load_ahead`.
 - Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
 
 ### Scenery beyond the open sides (`outdoor.surround`)
@@ -4302,6 +4328,8 @@ A target declares which factors are mandatory and which only advise, as `require
 | `requiredFactors[]` / `advisoryFactors[]` / `factors[]` | factor ids | Which factors gate a landing. |
 | `senderAuth` | `{ domainPublishesAuth, spoofAligns, dmarcPolicy, override? }` | Drives the `senderAuth` factor. `dmarcPolicy` is `none` / `quarantine` / `reject`; `override` forces `would-pass` / `would-fail`. |
 | `urgency.advisoryMax` | `"low"`/`"medium"`/`"high"` | Highest urgency that still passes `urgencyCalibrated`. |
+| `urgency.rushed` | boolean | SE-C, a busy person: high urgency stands in for ONE missing distinctive detail in `pretextRelevant` (at least one real detail is still needed; never the sender or the page). The row reads that the rush did it and `urgencyCalibrated` joins the tells. Needs `pretextRelevant` required and `primedFor.minDistinct` 2 or more. Example: Jo in `scenarios/test_se_reactions`. |
+| `urgency.gates` | boolean | SE-C, a careful person: urgency over `advisoryMax` (`low` or `medium`) fails the send, as `urgencyCalibrated` becomes required, with the person's own `factorStrings.urgencyCalibrated.fail`. Reply order on a miss is unchanged: a careful person complains about the pressure before the page, and the checklist still lists both. `gates` makes `urgencyCalibrated` required, so `boostIfGlobal` or `advisoryFactors` naming it are ignored. Not with `rushed` (over a limit below high the rush could never help) or `serverJudge: true`. Example: Kamal in `scenarios/test_se_reactions`. |
 | `expectedLink` | `{ brandId, realDomain }` | For a target that requires `linkCredible`, the brand and real host a credible link must use. |
 | `requiresIntelToAttempt[]` | string[] | Globals that must be set before the target can be attempted. |
 | `factorStrings` | per-factor `{ pass, fail, redFlag }` | Authored feedback, keyed by factor id (plus `open`). Each entry's `pass` and `fail` are **strings** and `redFlag` is a string or `null`; an absent key or `null` takes the canonical line. `attachmentPlausible` may add **sibling** keys `missing` and `wrong-type` — each an object `{ fail, redFlag }` (a failure state, so no `pass`) that sits **beside** the top-level `pass`/`fail`/`redFlag`, not nested inside `fail`. The top-level `fail` stays a plain string. Empty strings are a lint error (omit the key, or use `null`, for the canonical line). See the worked example below. |
@@ -4359,6 +4387,8 @@ The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `
 ```
 
 The open inbox trusts every sender (`trusts: ["*"]`), so the message opens and `senderTrust` passes without recon. `pretextRelevant` is deliberately **not** in `requiredFactors` (this target has no distinctive values to match — see the `minDistinct` note above). A task keys on the landing global `phish_clerk_landed`, not on the mail minigame closing; declare that global (default `false`). `factorStrings` must give a non-empty `pass`/`fail` for each evaluated factor and an `open` entry.
+
+**Seen reading it: `inRoom` and `readOn`.** Set `"inRoom": "<person NPC id>"` on a target whose owner is in the building and the player sees them read what is sent. One second after the mail app closes (or six after the send, if sooner) their phone gives a muffled buzz, and after another second they read for five, on their own `needsHome` computer if they are within two tiles of it, otherwise on their phone. Any reply arrives when they finish; it is only ever brought forward from `emailReplyDelay`, never put back. It looks the same whether the email landed, missed, was ignored or was never opened. Add `"readOn": "phone"` for someone who never signs in at a computer. Someone with `"phone": false` reads only at their own computer. A busy or chatting person reads once free; one who is knocked out, gone, hostile, hidden or in a room not yet loaded does not, and the reply keeps its usual time. An email sent while they are already reading gets its own buzz and read afterwards, if there is still time. Nothing buzzes or starts reading while the game menu is open. `emailReplyDelay` must be more than 5 s for a read ever to show (the validator warns, as it does for `readOn` without `inRoom` and for a `phone: false` person who can never be seen reading). A character target's `inRoom` must match the character's `channels.person`. Without `inRoom` nothing changes.
 
 ### Mail reply follow-ups, highlights and found accounts
 
@@ -5872,6 +5902,8 @@ The hand-in uses the ordinary `#quest` tag; the server picks the relic the playe
 To show the hand-in choice only when it can work, declare `VAR pq_<s>_ready = false` and gate the choice on it (`* {pq_<s>_ready} [Here's your concertina.]`): the server sets it true while the player holds the relic the person asked for, false once they no longer hold it or have handed it in, and never writes it before the request.
 
 **A tool as the thank-you.** Don't put the tool in `reward` as a `give_item`: the server refuses it, because the browser adds it with no giver attached. Put it in the giver's `itemsHeld`, locked until the hand-in, and give it in the ink after `#quest`. The server sets `pq_<s>_handed` on every hand-in, cultist or not, so the same line works for both. A cultist who walks out after the reveal still gives it first, and the server still allows the gift after they leave. A key works the same way.
+
+Put `#unlock_task:<id>` straight before `#complete_task:<id>` on the gift line, or a favour finished before its task opened never ticks.
 
 Put `#quest` at the end of a spoken line (`Hand it here. # quest`), never on a line of its own: the tag would run after the `{pq_<s>_handed: ...}` below it had been read. The same goes for `#quest_ask`, `#verdict` and `#report_in:`. In a topic-clue case the validator errors (TC26).
 

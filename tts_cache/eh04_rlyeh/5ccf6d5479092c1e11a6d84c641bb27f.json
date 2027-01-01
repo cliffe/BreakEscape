@@ -1,0 +1,13 @@
+{
+  "key": "5ccf6d5479092c1e11a6d84c641bb27f",
+  "npc": "karimi",
+  "text": "Suit yourself. I'll be at the rail.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:49Z"
+}

@@ -21,7 +21,7 @@
  {"note":"(b) accept, then piece, errand, hand in"},
  {"set":{"lodge_fav_oduya_forfeit":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_ready":false,"lodge_fav_oduya_yes":false,"lodge_fav_oduya_done":false,"lodge_fav_oduya_tool":false}},
  {"talk":"oduya","knot":"hub","reload":"wipe","picks":["flood alarm","silence it for you"]},
- {"set":{"lodge_fav_oduya_done":true}},
+ {"set":{"lodge_fav_oduya_done":true,"lodge_fav_alarm_off":true}},
  {"talk":"oduya","knot":"hub","reload":true,"picks":[]},
  {"said":["The alarm's quiet at last. Thank you. Bring me the piece and the print kit's yours"]},
  {"set":{"pq_ded_l_oduya_ready":true}},
@@ -159,5 +159,15 @@
  {"talk":"oduya","knot":"hub","reload":true,"picks":["found what you asked for","do that first"]},
  {"said":["is still on","panel by the window in the Great Hall"],"notSaid":["You go to hand it over"]},
  {"expect":{"lodge_fav_oduya_yes":true,"lodge_fav_oduya_no":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_ready":true}},
- {"gave":{}}
+ {"gave":{}},
+
+ {"note":"(j) errand done, alarm switched back on: the usual greeting, no thanks for a quiet alarm"},
+ {"set":{"lodge_fav_oduya_forfeit":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_revealed":false,"pq_ded_l_oduya_seen":false,"pq_ded_l_oduya_ready":false,"lodge_fav_oduya_yes":false,"lodge_fav_oduya_no":false,"lodge_fav_oduya_done":false,"lodge_fav_oduya_tool":false,"lodge_fav_alarm_off":false}},
+ {"talk":"oduya","knot":"hub","reload":"wipe","picks":["flood alarm","silence it for you"]},
+ {"set":{"lodge_fav_oduya_done":true,"lodge_fav_alarm_off":false}},
+ {"talk":"oduya","knot":"hub","reload":true,"picks":[]},
+ {"notSaid":["alarm's quiet"]},
+ {"set":{"lodge_fav_alarm_off":true}},
+ {"talk":"oduya","knot":"hub","reload":true,"picks":[]},
+ {"said":["The alarm's quiet at last. Thank you. Bring me the piece"]}
 ]}

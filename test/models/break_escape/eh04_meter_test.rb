@@ -166,12 +166,19 @@ module BreakEscape
         assert readers.any?, "no lighting variant reads s_door_#{m}"
       end
       (OUTDOOR - ['door_steps']).each { |r| assert_equal MARKS, variants(r).map { |v| door_mark(v['condition']) }, "room #{r} variants" }
-      assert_equal %w[gaping opening], variants('captain_cabin').map { |v| door_mark(v['condition']) }
-      variants('captain_cabin').each do |v|
+      # The cabin's first variant is the captain asleep with her lamp out (Ingrid's favour), not a Door mark.
+      asleep, *marked = variants('captain_cabin')
+      assert sleep_variant?(asleep), 'the captain asleep comes first in her cabin'
+      assert_equal %w[gaping opening], marked.map { |v| door_mark(v['condition']) }
+      marked.each do |v|
         assert v['panels'], 'the cabin variant turns panels on'
         assert v['flicker'].is_a?(Hash), 'the cabin variant flickers'
       end
       refute variants('run_deck').any?, 'the run deck is left alone'
+    end
+
+    def sleep_variant?(variant)
+      variant['condition'].to_s.include?('globalVars.solheim_doing_done === true')
     end
 
     def door_steps_lighting
@@ -295,7 +302,10 @@ module BreakEscape
     test 'variants keep to ambient, fog, panels, flicker and the Door light' do
       data['rooms'].each_key do |r|
         variants(r).each do |v|
-          extra = v.keys - %w[condition ambient darkAmbient fog panels flicker glow]
+          allowed = %w[condition ambient darkAmbient fog panels flicker glow]
+          # Only the captain asleep puts a room's own lamp out.
+          allowed += %w[lights emitters] if r == 'captain_cabin' && sleep_variant?(v)
+          extra = v.keys - allowed
           assert_empty extra, "room #{r} variant sets other keys"
           assert r == 'door_steps' || !v.key?('glow'), "room #{r} variant sets glows"
           assert_operator Array(v['glow']).size, :<=, 32, "room #{r} variant has too many glows"

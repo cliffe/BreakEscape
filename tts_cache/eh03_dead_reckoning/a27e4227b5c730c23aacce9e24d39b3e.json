@@ -1,0 +1,13 @@
+{
+  "key": "a27e4227b5c730c23aacce9e24d39b3e",
+  "npc": "beatrix",
+  "text": "You posted my little map, dear! Now everyone who matters knows where we'll be at high water.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:31Z"
+}

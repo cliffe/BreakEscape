@@ -1,0 +1,13 @@
+{
+  "key": "7e6b6f24d032c28d8d79d332a9c34aa8",
+  "npc": "ito",
+  "text": "Try the captain's cabin. That's where I last saw it.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:18:58Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f6e15778a06db81499ce3fb4e06fc545",
+  "npc": "kit",
+  "text": "That's the one. It only opens the engine room.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:04Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f0563776f25cf50a87c4f35ea27bf593",
+  "npc": "beatrix",
+  "text": "How kind of you to find the ship in a bottle.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:26Z"
+}
