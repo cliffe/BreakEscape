@@ -12375,6 +12375,22 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
               "#{lock['lockType'].inspect}); only a password pad reads it.")
   end
 
+  # "No limit" settings: the mission-wide switch is a real true, a lock's count is 0 or more
+  if json_data.key?('unlimitedTries') && ![true, false].include?(json_data['unlimitedTries'])
+    err.call("'unlimitedTries' is not true or false; anything but true is ignored.")
+  end
+  lockout_nodes.each do |lock, path|
+    next unless lock.key?('maxAttempts')
+
+    max = lock['maxAttempts']
+    unless max.is_a?(Integer) && max >= 0
+      err.call("'#{path}' has 'maxAttempts' that is not a whole number of 0 or more (0: no limit).")
+    end
+    next unless max == 0 && lock.key?('lockoutSeconds')
+
+    warn.call("'#{path}' has 'lockoutSeconds' with maxAttempts 0: there is no limit, so it never locks.")
+  end
+
   # ignoreCaseAndSpaces only does anything on a password lock, and only when it is a real true
   lockout_nodes.each do |lock, path|
     next unless lock.key?('ignoreCaseAndSpaces')
@@ -12636,7 +12652,7 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
     end
 
     policy = policies[(pc['policy'] || json_data['defaultPolicy']).to_s]
-    if policy.is_a?(Hash) && ai.positive_number?(policy['maxAttempts'])
+    if pc['maxAttempts'] != 0 && policy.is_a?(Hash) && ai.positive_number?(policy['maxAttempts'])
       warn.call("#{where} is under a policy with maxAttempts #{policy['maxAttempts']}: a lockout lasts the mission, " \
                 'so confirm another route exists.')
     end

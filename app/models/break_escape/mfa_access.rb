@@ -80,7 +80,8 @@ module BreakEscape
         account['wrong'] = account['wrong'].to_i + 1
         closed = account['wrong'] >= MfaModel::MAX_CODE_WRONG_TOTAL
         account['closedAt'] = now if closed
-        fifth = record['tries'] >= MfaModel::MAX_CODE_TRIES
+        # unlimitedTries: the pending code stays; MAX_CODE_WRONG_TOTAL above still applies
+        fifth = !unlimited_tries? && record['tries'] >= MfaModel::MAX_CODE_TRIES
         map.delete(key) if fifth
         result = fifth ? :expired : :wrong
         closed ? [result, :closed] : result

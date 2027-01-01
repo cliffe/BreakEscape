@@ -1,5 +1,12 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, resolveAttemptLimit, missionHasUnlimitedTries } from '../../utils/lock-scope-refusal.js';
+
+// The lock's maxAttempts, read only where it changes the answer (no limit)
+function lockOwnAttempts(params) {
+    const lk = params?.lockable || params?.sprite;
+    const own = lk?.maxAttempts ?? lk?.scenarioData?.maxAttempts ?? lk?.doorProperties?.maxAttempts;
+    return own === 0 || missionHasUnlimitedTries() ? own : undefined;
+}
 
 export class CryptexMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
@@ -23,7 +30,7 @@ export class CryptexMinigame extends MinigameScene {
         // Game state
         this.currentIndices = Array(this.wheelCount).fill(0);  // Current position of each wheel
         this.attemptCount = 0;
-        this.maxAttempts = this.cryptexConfig.maxAttempts || 3;
+        this.maxAttempts = resolveAttemptLimit(this.cryptexConfig.maxAttempts ?? lockOwnAttempts(params), 3);
         this.isLocked = false;
         this.isSubmitting = false;
         this.serverResponse = null;
@@ -395,13 +402,14 @@ export class CryptexMinigame extends MinigameScene {
             setTimeout(() => this.complete(false), 2000);
         } else {
             const remaining = this.maxAttempts - this.attemptCount;
+            const left = Number.isFinite(remaining) ? ` ${remaining} attempt${remaining > 1 ? 's' : ''} left.` : '';
             if (window.playUISound) window.playUISound('reject');
 
             // Keep wheels in place (don't reset). The same word cannot be sent twice,
             // so Submit waits for a wheel to turn, and the message says so.
             this.lastTried = this._word();
             this._checkCompletion();
-            this._setStatus(`✗ ${this.lastTried} did not open it. ${remaining} attempt${remaining > 1 ? 's' : ''} left. Turn a wheel to try another word.`, 'wrong');
+            this._setStatus(`✗ ${this.lastTried} did not open it.${left} Turn a wheel to try another word.`, 'wrong');
         }
     }
 }
