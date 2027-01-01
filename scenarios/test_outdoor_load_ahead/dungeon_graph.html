@@ -136,13 +136,13 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Total tasks</th><td class="val">2</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 2</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
-      <tr><th>Rooms</th><td class="val">5</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">6 / 4</td></tr>
+      <tr><th>Rooms</th><td class="val">8</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">9 / 7</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -175,16 +175,22 @@
   pier_end("Pier end")
   quay_w("West quay")
   quay_e("East quay")
+  slip("Slipway")
+  boathouse("Boathouse")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  store("Store")
 
   door_pier_end --> pier_end
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   cliff_top --> cliff_path
+  slip --> store
 
   class door_pier_end lock
-  class pier_end,quay_w,quay_e,cliff_top,cliff_path room
+  class pier_end,quay_w,quay_e,slip,boathouse,cliff_top,cliff_path,store room
   class node_start start`,
       story:      `flowchart TD
 
@@ -231,18 +237,25 @@
   pier_end("Pier end")
   quay_w("West quay")
   quay_e("East quay")
+  slip("Slipway")
+  boathouse("Boathouse")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  store("Store")
   aim_test{{"Walk to the cliff top"}}
 
   door_pier_end --> pier_end
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   cliff_top --> cliff_path
+  slip --> store
   cliff_top -.-> aim_test
+  boathouse -.-> aim_test
 
   class door_pier_end lock
-  class pier_end,quay_w,quay_e,cliff_top,cliff_path room
+  class pier_end,quay_w,quay_e,slip,boathouse,cliff_top,cliff_path,store room
   class aim_test aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -269,14 +282,20 @@
   quay_e("East quay")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  slip("Slipway")
+  store("Store")
+  boathouse("Boathouse")
   pier_end["Pier end<br/>(locked)"]
 
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   quay_e --> pier_end
   cliff_top --> cliff_path
+  slip --> store
 
-  class quay_w,quay_e,cliff_top,cliff_path room
+  class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
   class node_start start`,
       contents:   `flowchart TD
@@ -303,23 +322,33 @@
   quay_e("East quay")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  slip("Slipway")
+  store("Store")
+  boathouse("Boathouse")
   pier_end["Pier end<br/>(locked)"]
   rc_pier_pin_note_1{"Pier PIN note"}
   rc_npc_guide_2("Guide")
   rc_cliff_note_3{"Cliff note"}
+  rc_npc_slip_keeper_4("Slip keeper")
+  rc_npc_boat_hand_5("Boat hand")
 
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   quay_e --> pier_end
   cliff_top --> cliff_path
+  slip --> store
   quay_w --> rc_pier_pin_note_1
   quay_e --> rc_npc_guide_2
   cliff_top --> rc_cliff_note_3
+  slip --> rc_npc_slip_keeper_4
+  boathouse --> rc_npc_boat_hand_5
 
-  class quay_w,quay_e,cliff_top,cliff_path room
+  class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
   class rc_pier_pin_note_1,rc_cliff_note_3 item
-  class rc_npc_guide_2 npc
+  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_boat_hand_5 npc
   class node_start start`
     };
     const rendered = {};
