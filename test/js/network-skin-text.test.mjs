@@ -291,7 +291,7 @@ const FRAGMENTS = [...FMT.TERMINAL_ONLY_TEXT].map(s => String(s)).filter(s => s.
 const TEMPLATE_RES = FRAGMENTS.map(s => new RegExp(`^${escapeRe(s.trim()).replace(/<[^>]*>/g, '.*')}$`));
 
 // Text of a Panels control that explains a Panels gesture the Terminal does not have
-const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /, / worked\.$/, 'That gave you a saved sign-in. It is in your keyring.']);
+const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /, / worked\.$/, 'That gave you a saved sign-in. Pick it at the sign-in screen.']);
 
 
 // The only places where the two skins lay one fact out differently. Anything else must match a Panels piece whole.

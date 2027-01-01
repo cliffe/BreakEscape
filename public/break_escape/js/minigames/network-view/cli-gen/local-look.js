@@ -7,7 +7,7 @@
  */
 
 export const VIAS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
-export const LOOK_NOTE = '(Something here looks out of place. It is on the list for this machine now.)';
+export const LOOK_NOTE = '(Noted: one more thing to test. It is on the list for this machine now.)';
 
 export const SHAPES = Object.freeze({ sudo: ['sudo_rule'], cron: ['root_job'], perms: ['service_perms', 'root_job'], config: ['settings'] });
 const MAX_LINES = 8;

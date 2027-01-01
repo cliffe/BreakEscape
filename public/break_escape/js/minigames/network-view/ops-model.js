@@ -750,7 +750,7 @@ export function sessionGrantLine(host, who) {
  */
 export function useResultText(answer, view, hostId = null) {
     if (answer?.grant === 'record') return 'That worked on this machine.';
-    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. It is in your keyring.';
+    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. Pick it at the sign-in screen.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');
     const who = answer?.grant === 'session' && answer.session && typeof answer.session === 'object' ? sessionWho(answer.session) : '';

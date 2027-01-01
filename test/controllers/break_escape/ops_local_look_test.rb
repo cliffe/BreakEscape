@@ -667,15 +667,49 @@ module BreakEscape
       assert_equal [FINDING, 'fd_desk_01.this_machine.conf_password'].sort, body['findings'].map { |f| f['id'] }.sort
       assert_equal true, body['keyringChanged']
 
+      # Before the test the rule is only shown: no verdict, no fix, no severity
+      rule = body['findings'].find { |f| f['id'] == FINDING }
+      assert_equal 'An admin rule for this account: (root) NOPASSWD: /opt/deskbook/bin/dbctl *', rule['summary']
+      refute rule.key?('severity')
+      refute_includes rule.to_json, 'Fix:'
+
       post game_path('inventory'), params: { action_type: 'add', item: { type: 'technique_card', id: CARD, name: 'Field note' } }, as: :json
       assert_response :success, response.body
       post game_path('network/confirm'), params: { pc: 'fd_desk_01', finding_id: FINDING }, as: :json
       assert_response :success, response.body
+      assert_includes response.parsed_body.to_json, 'Fix: allow only the commands the desk needs.'
       post game_path('network/technique'), params: { pc: 'fd_desk_01', finding_id: FINDING, item_id: CARD }, as: :json
       assert_equal 'admin', response.parsed_body.dig('session', 'access'), response.body
 
       post game_path('logout'), params: { pc_id: 'fd_desk_01' }, as: :json
       assert_equal 'admin', sign_in('fd_desk_01', 'deskadmin', 'Harbour-Admin-62')['access'], response.body
+    end
+
+    test 'the fixture: the password read in the settings file is on that PC\'s sign-in screen and in creds' do
+      data = JSON.parse(ScenarioBinding.render(File.read(FIXTURE)))
+      build_network_game({ 'currentRoom' => 'front_office', 'unlockedRooms' => ['front_office'],
+                           'encounteredNPCs' => ['receptionist'] }, data)
+      rows = lambda do |pc|
+        get "#{game_path('captured_passwords')}?screen=signin&target=#{pc}&hints=1"
+        assert_response :success, response.body
+        response.parsed_body
+      end
+      entry = lambda do |pc|
+        get "#{game_path('keyring')}?pc_id=#{pc}"
+        response.parsed_body['entries'].find { |e| e['id'] == 'desk_admin_password' }
+      end
+      assert_equal true, @game.captured_passwords_flags['text'], 'the sign-in screen has the button'
+      assert sign_in('fd_desk_01', *RAVINA)['success'], response.body
+      refute_includes rows.call('fd_desk_01').to_json, 'Harbour-Admin-62'
+      assert_nil entry.call('fd_desk_01')
+
+      look('fd_desk_01', 'config')
+      answer = rows.call('fd_desk_01')
+      row = answer['rows'].find { |r| r['value'] == 'Harbour-Admin-62' }
+      assert_equal ['found', 'Front desk settings file'], row&.values_at('source', 'where'), answer.to_s
+      assert_equal true, answer['available']
+      assert_equal true, entry.call('fd_desk_01')['foundHere']
+      refute entry.call('fd_desk_02').key?('foundHere'), 'only on the PC the file was on'
     end
 
     test 'the fixture: the scheduled job on the back office PC is found by cron, and the card gives admin' do

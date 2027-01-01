@@ -184,6 +184,8 @@ export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels
 export { MORE_BELOW_TEXT };
 
 /** Plan 9.3b 5.2: an open view refetches this often (ms). */
+// "Reading the file..." stays long enough to be read: the answer alone comes back in a few hundredths of a second
+export const READING_HOLD_MS = 700;
 export const REFETCH_MS = 5000;
 /** After this many unchanged answers in a row the gap widens to REFETCH_IDLE_MS (review R1 m3). */
 export const REFETCH_IDLE_AFTER = 3;
@@ -952,7 +954,9 @@ export class NetworkViewMinigame extends MinigameScene {
         try {
             this._opsEpoch++;
             this._safely('redraw', () => this.redraw());
+            const held = action === 'read-settings' ? new Promise(r => setTimeout(r, READING_HOLD_MS)) : null;
             answer = await this._api().networkLook(pcId, vias);
+            await held;
         } catch (err) {
             status = err?.status ?? null;
         } finally {
@@ -976,6 +980,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
         // The button was disabled while out, so the keyboard's place has to be given back
         if (focused?.action === action && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
+        if (ok && action === 'read-settings') this._safely('scroll', () => this.renderer.showRead?.(pcId));
         if (ok || status === 404) await this.refetchAfterOps();
         return { sent: true, answer };
     }
