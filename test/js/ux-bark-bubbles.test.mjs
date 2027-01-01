@@ -900,3 +900,26 @@ test('a bubble made before the sheet loaded switches to the bitmap text once it 
     assert.ok(bb.box.list.includes(bb.text) && !bb.box.list.includes(old), 'swapped in the bubble\'s container');
     assert.equal(bb.text.text, 'Second line');
 });
+
+// A phone-moment bubble also shows through an open doorway (ana in the office, player in the hall)
+function doorway({ sprite = null, connections = { east: 'office' }, join = false, dark = false } = {}) {
+    const r = rig({ npcs: { ana: { x: 100, y: 100, room: 'office' } } });
+    r.rooms.hall = { doorSprites: sprite ? [{ active: true, doorProperties: { connectedRoom: 'office', ...sprite } }] : [] };
+    window.gameScenario = { rooms: { hall: { connections } } };
+    window.outdoorRooms = join ? { joinSideBetween: () => 'east' } : null;
+    window.lightingSystem = dark ? { rooms: new Map([['office', {}]]), roomLevel: () => 0 } : null;
+    window.npcBehaviorManager = { getBehavior: () => ({ sprite: r.sprites.ana, roomId: 'office' }) };
+    window.npcPhoneMoment = { bubbles: () => [{ npcId: 'ana', picture: 'phone' }] };
+    try {
+        r.bubbles.update();
+        return !!r.bubbles.bubbles.get('ana')?.box.visible;
+    } finally {
+        window.gameScenario = window.outdoorRooms = window.lightingSystem = window.npcBehaviorManager = window.npcPhoneMoment = null;
+    }
+}
+
+test('phone bubble: through an open door', () => assert.equal(doorway(), true));
+test('phone bubble: not through a shut door', () => assert.equal(doorway({ sprite: { open: false } }), false));
+test('phone bubble: not from a room that is not joined', () => assert.equal(doorway({ connections: {} }), false));
+test('phone bubble: through an outdoor open join', () => assert.equal(doorway({ connections: {}, join: true }), true));
+test('phone bubble: none when their room is dark', () => assert.equal(doorway({ dark: true }), false));

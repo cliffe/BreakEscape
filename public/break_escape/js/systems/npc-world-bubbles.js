@@ -14,7 +14,8 @@
  *     until the voice ends (say() voiceLive), so a late or unmeasured voice never outlasts it.
  *
  * Rules:
- *   - Only for NPCs in the player's current room, and not while that room is dark (the action
+ *   - Only for NPCs in the player's current room (a phone-moment bubble also through an open door
+ *     or open join, seenFrom), and not while their room is dark (the action
  *     icons' rule, npc-office-visuals.js iconShown/roomIsDark).
  *   - A bark bubble also needs the NPC's head on camera (cameras.main.worldView, inset by
  *     CAMERA_MARGIN): a bark from an NPC off screen is a toast, and a bark bubble whose NPC
@@ -49,6 +50,7 @@
  * Display only: nothing here is synced.
  */
 import { iconShown, roomIsDark, npcIconAnchor } from './npc-office-visuals.js';
+import { openDoorHearing, joinedByOpenJoin } from './room-hearing.js';
 import { loadCanvasFonts } from '../utils/canvas-fonts.js';
 import { LIGHT_DEPTH } from '../utils/constants.js';
 import { isGone } from '../utils/phaser-alive.js';
@@ -209,6 +211,14 @@ export function successOverlayUp(doc = (typeof document !== 'undefined' ? docume
 /** Pure: may this NPC's bubble show at all? */
 export function speechShown({ npcRoom, playerRoom, dark = false, minigameOpen = false }) {
     return !minigameOpen && iconShown({ npcRoom, playerRoom, dark });
+}
+
+/** Is this room the player's, or joined to it through an open door or open join? */
+export function seenFrom(npcRoom, playerRoom) {
+    if (!npcRoom || !playerRoom) return false;
+    const w = win();
+    return openDoorHearing(npcRoom, playerRoom, w.rooms, w.gameScenario?.rooms?.[playerRoom]?.connections) > 0
+        || joinedByOpenJoin(playerRoom, npcRoom);
 }
 
 /**
@@ -1218,7 +1228,8 @@ export class NpcWorldBubbles {
             if (at >= 0) { cands.splice(at, 1); info.delete(m.npcId); }
             if (!sprite || !sprite.active || !sprite.visible || isGone(sprite) || !this._onCamera(sprite)) continue;
             const covered = minigameOpen && !win().MinigameFramework?.currentMinigame?.roomVisible;
-            if (!speechShown({ npcRoom: b.roomId, playerRoom, dark: roomIsDark(b.roomId), minigameOpen: covered })) continue;
+            const from = seenFrom(b.roomId, playerRoom) ? b.roomId : playerRoom;   // a doorway counts
+            if (!speechShown({ npcRoom: b.roomId, playerRoom: from, dark: roomIsDark(b.roomId), minigameOpen: covered })) continue;
             cands.push({ npcId: m.npcId, distance: this._distance(sprite), held: true });
             info.set(m.npcId, { sprite, line: null, picture: m.picture, partnerId: null, bark: false, faint: false });
         }

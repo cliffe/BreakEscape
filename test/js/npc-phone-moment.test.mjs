@@ -431,3 +431,30 @@ test('needs: a pair at a cooler is talking for the whole conversation, pauses in
     assert.ok(sys.getState('ana').talking);
     assert.equal(w.pm.stateOf('ana').state, 'free');
 });
+
+// Buzz and ring volumes, 6 tiles off (person in the office, player in the hall or beside them)
+function heard({ playerRoom = 'hall', door = null, connections = { east: 'office' }, join = false, dark = false } = {}) {
+    return ['muffled_buzz', 'phone_ringtone'].map(sound => {
+        const w = world();
+        Object.assign(window, {
+            player: { x: 10, y: 202 }, currentPlayerRoom: playerRoom,
+            rooms: { hall: { doorSprites: door ? [{ doorProperties: { connectedRoom: 'office', ...door } }] : [] }, office: { doorSprites: [] } },
+            gameScenario: { rooms: { hall: { connections } } },
+            outdoorRooms: join ? { joinSideBetween: () => 'east' } : null,
+            lightingSystem: dark ? { rooms: new Map([['office', {}]]), roomLevel: () => 0 } : null,
+            soundManager: { volumeSettings: { effects: 1 }, masterVolume: 1 }
+        });
+        w.pm.scene = { sound: { mute: false, play() {} }, cache: { audio: { exists: () => true, get: () => null } } };
+        w.pm.buzz('ana', { sound });
+        const v = w.pm._officeVisuals().playLog.at(-1).volume;
+        window.gameScenario = window.outdoorRooms = window.lightingSystem = window.soundManager = null;
+        return v;
+    });
+}
+
+test('phone sounds: own room, 14 tiles of reach', () => assert.deepEqual(heard({ playerRoom: 'office' }), [0.457, 0.457]));
+test('phone sounds: 0.7 through an open door', () => assert.deepEqual(heard(), [0.32, 0.32]));
+test('phone sounds: a shut door as before', () => assert.deepEqual(heard({ door: { open: false } }), [0.08, 0.08]));
+test('phone sounds: silent from a room that is not joined', () => assert.deepEqual(heard({ connections: {} }), [0, 0]));
+test('phone sounds: 0.7 through an outdoor open join', () => assert.deepEqual(heard({ connections: {}, join: true }), [0.32, 0.32]));
+test('phone sounds: darkness does not silence them', () => assert.deepEqual(heard({ dark: true }), [0.32, 0.32]));
