@@ -64,6 +64,23 @@ function noSlivers(r, casebook, what) {
     assert.ok(ok.length <= 1, what);
 }
 
+/** Waits at least ms, then until the row has stopped scrolling (a busy machine draws the scroll slowly). */
+async function settle(page, ms) {
+    await page.waitForTimeout(ms);
+    await page.evaluate(() => new Promise((done) => {
+        const c = document.getElementById('inventory-container');
+        const end = performance.now() + 5000;
+        let last = c.scrollLeft, still = 0;
+        const step = () => {
+            still = c.scrollLeft === last ? still + 1 : 0;
+            last = c.scrollLeft;
+            if (still >= 15 || performance.now() > end) done();
+            else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    }));
+}
+
 /** A touch swipe to the left along the row, starting on a slot. */
 async function swipe(page) {
     const from = await page.evaluate(() => {
@@ -80,7 +97,7 @@ async function swipe(page) {
         await page.waitForTimeout(16);
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(500);
+    await settle(page, 500);
     await cdp.detach();
 }
 
@@ -110,7 +127,7 @@ for (const [w, h] of PHONE_SIZES) {
                     for (let i = 0; i < 14 && r.arrow.text === '\u25B6'; i++) {
                         const before = r.scroll;
                         await page.touchscreen.tap(r.arrow.left + r.arrow.w / 2, (await page.locator('#inventory-more-arrow').boundingBox()).y + 20);
-                        await page.waitForTimeout(350);
+                        await settle(page, 350);
                         r = await look(page);
                         what = JSON.stringify(r);
                         const moved = (r.scroll - before) / r.pitch;
@@ -146,7 +163,7 @@ for (const [w, h] of PHONE_SIZES) {
             const inv = await import('/break_escape/js/systems/inventory.js');
             inv.revealTraySlot(window.inventory.items.find(i => i.scenarioData.id === id).parentElement);
         }, last);
-        await page.waitForTimeout(900);
+        await settle(page, 900);
         const r = await look(page);
         assert.ok(r.whole.includes(last) && r.whole.includes('casebook'), `${last}: ${JSON.stringify(r)}`);
         await page.close();
@@ -163,12 +180,12 @@ test('360x640 without a casebook: the third thing shows, opens in one tap, and t
     assert.ok(r.arrow && r.arrow.hit && r.arrow.w < 32 && r.arrow.right <= r.arrow.bagLeft, what);
     const y = (await page.locator('#inventory-more-arrow').boundingBox()).y + 20;
     await page.touchscreen.tap(peek.x, y);
-    await page.waitForTimeout(350);
+    await settle(page, 350);
     assert.deepEqual(await page.evaluate(() => window.opened), ['laptop']);
     await page.evaluate(() => { document.getElementById('inventory-container').scrollLeft = 0; });
-    await page.waitForTimeout(350);
+    await settle(page, 350);
     await page.touchscreen.tap(r.arrow.left + r.arrow.w / 2, y);
-    await page.waitForTimeout(350);
+    await settle(page, 350);
     r = await look(page);
     assert.ok(r.whole.includes('laptop') && r.arrow.text === '\u25C0', JSON.stringify(r));
     assert.deepEqual(await page.evaluate(() => window.opened), ['laptop']);

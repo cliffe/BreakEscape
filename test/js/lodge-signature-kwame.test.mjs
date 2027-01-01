@@ -271,7 +271,7 @@ test('FIX1: the slip sits on the bar counter clear of Wrona and the other items,
         assert.ok(px(slip.position, o.position) > 32, `${o.id} is outside the slip's interaction range`);
     }
     const ticket = J.rooms.lodge_foyer.objects.find((o) => o.id === 'lodge_cloak_ticket');
-    assert.equal(ticket.sprite, 'notes1');
+    assert.equal(ticket.sprite, 'eh_lodge_cloakroom_ticket');
     assert.ok(!/bench/.test(ticket.observations), 'no bench in the foyer');
 });
 

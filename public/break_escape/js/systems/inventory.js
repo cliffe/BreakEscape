@@ -2057,6 +2057,8 @@ function addKeyToInventory(sprite) {
     
     // Add the key to the key ring
     window.inventory.keyRing.keys.push(sprite);
+    // The picker offers this room's keys first (minigames/lockpicking/key-order.js)
+    if (!sprite._restoredFromSave) window.keyOrder?.pickedUp(sprite.scenarioData, window.currentPlayerRoom);
     
     // Log key storage with keyPins
     console.log(`✓ Key "${sprite.scenarioData?.name}" added to key ring:`, {
