@@ -40,6 +40,14 @@ const SHORTEST_STAY_FLOOR_S = 30;
 const runs = SEEDS.map((seed) => ({ seed, r: simulate(sc, { seed, suspects: SUSPECTS }) }));
 
 test('prints the measured table', () => {
+    // shared PC sign-ins (who, at what second), and each suspect's social media uses anywhere
+    for (const { seed, r } of runs) {
+        const social = r.log.filter((e) => e.ev === 'job_start' && e.need === 'social_media' && SUSPECTS.includes(e.npc));
+        for (const pc of ['lodge_portal_pc', 'lodge_bar_pc', 'lodge_catalogue_pc']) {
+            console.log(`#P ${seed} ${pc}: ${social.filter((e) => e.target === pc).map((e) => `${e.npc.slice(6)}@${Math.round(e.t / 4)}`).join(' ')}`);
+        }
+        console.log(`#P ${seed} social uses: ${SUSPECTS.map((id) => `${id.slice(6)} ${social.filter((e) => e.npc === id).length}`).join(', ')}`);
+    }
     for (const { seed, r } of runs) {
         console.log(`# seed ${seed}: most setting off in 20 s ${r.maxIn20}, most suspects out for food ${r.maxHungerOut}`);
         for (const [id, p] of Object.entries(r.per)) {
