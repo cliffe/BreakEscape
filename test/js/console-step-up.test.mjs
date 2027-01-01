@@ -325,6 +325,59 @@ test('a server step-up through the scene prints its admin line and lands in the 
     h.end();
 });
 
+/** The same mission with the finding not checked yet: as the server sends it, with no `needs` until the check. */
+function uncheckedScene(h, body) {
+    const calls = [];
+    const now = clone(body);
+    const f = now.footholds[0].networks[0].hosts[0].findings[0];
+    const real = serverBody().footholds[0].networks[0].hosts[0].findings[0];
+    window.ApiClient.networkConfirm = async () => { calls.push('confirm'); Object.assign(f, clone(real)); return { success: true, finding: clone(real) }; };
+    window.ApiClient.networkTechnique = async () => { calls.push('technique'); now.footholds[0].networks[0].hosts[0].session = ADMIN.session; return clone(ADMIN); };
+    window.ApiClient.network = async () => clone(now);
+    return calls;
+}
+const uncheckedBody = () => {
+    const body = serverBody();
+    const f = body.footholds[0].networks[0].hosts[0].findings[0];
+    f.status = 'unconfirmed';
+    delete f.needs;
+    return body;
+};
+
+const SESSION_UNSET = ['[-] Msf::OptionValidateError One or more options failed to validate: SESSION.',
+    'This module runs inside a session you hold. Type sessions to list them, then set SESSION <number>.'];
+
+test('run on an unchecked finding: when its own check shows it needs a session, it asks for SESSION and sends no attack', async () => {
+    const body = uncheckedBody();
+    const h = await mount(body, { params: { skin: 'cli' } });
+    const calls = uncheckedScene(h, body);
+    for (const line of ['msfconsole -q', 'search', 'use 0', 'run']) await sceneType(h, line);
+    let lines = h.view().getTestState().log;
+    assert.deepEqual(calls, ['confirm'], lines.join('\n'));
+    assert.deepEqual(lines.slice(-2), SESSION_UNSET, lines.join('\n'));
+    assert.ok(!lines.some(l => /did not run/.test(l)), lines.join('\n'));
+    // The next run still waits for it, in the same words, and setting it lets the attack go
+    await sceneType(h, 'run');
+    assert.deepEqual(calls, ['confirm']);
+    for (const line of ['set SESSION 1', 'run']) await sceneType(h, line);
+    lines = h.view().getTestState().log;
+    assert.deepEqual(calls, ['confirm', 'technique'], lines.join('\n'));
+    assert.ok(lines.some(l => /^\[\+\] Session 1 is now an admin session/.test(l)), lines.join('\n'));
+    h.end();
+});
+
+test('a Panels Run on the same unchecked finding checks it and goes on, as before', async () => {
+    const body = uncheckedBody();
+    const h = await mount(body, { params: { skin: 'panels' } });
+    const calls = uncheckedScene(h, body);
+    await click(h, '[data-finding="f1"] [data-action="select-finding"]');
+    await click(h, '[data-technique="field_release_notes"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    await settle(); await settle(); await settle();
+    assert.deepEqual(calls, ['confirm', 'technique']);
+    h.end();
+});
+
 test('a Panels win with the console left at msf says sessions -i <n>', async () => {
     const body = serverBody();
     const h = await mount(body, { params: { skin: 'cli' } });
