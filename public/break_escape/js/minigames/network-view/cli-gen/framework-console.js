@@ -17,7 +17,7 @@ import {
     rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
-import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed } from '../terminal-grammar.js';
+import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed, isStepUp } from '../terminal-grammar.js';
 import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
@@ -75,6 +75,9 @@ const CHECK_YES_TEXT = 'Yes';
 // A framework run (a module with console text) reads like the real tool. The handler line keeps its trailing space.
 const HANDLER_TEXT = '[*] Started reverse TCP handler on <lhost>:4444 ';
 const SESSION_TEXT = '[*] Command shell session <n> opened';
+// A step-up from a session held on the target: the game keeps one session per machine, so the number stays
+const STEP_RUN_TEXT = '[*] Running against session <n> (<who> @ <host>)';
+const STEP_ADMIN_TEXT = '[+] Session <n> is now an admin session (<who> @ <host>)';
 const SESSION_LINK_TEXT = ' (<lhost>:4444 -> <target>)';
 const SESSION_AT_TEXT = ' at <time> +0000';
 const AUX_END = Object.freeze(['[*] Scanned 1 of 1 hosts (100% complete)', '[*] Auxiliary module execution completed']);
@@ -315,12 +318,16 @@ export function info(view, mode) {
     return lines;
 }
 
+/** The number of the session held on `row`, '' with none. */
+const heldNumber = (view, row) => (row?.session ? String(sessionNumber(view, row)) : '');
+
 /** The options of a module as rows: LHOST is the player's own address, and SESSION the session its need rests on, unless they set one. */
 function optionRows(view, m, mode) {
     const value = (o) => {
         if (o.value !== '') return o.value;
         if (o.name === 'LHOST') return localHost(view);
-        return o.name === 'SESSION' ? sessionForNeed(view, m) : o.value;
+        if (o.name !== 'SESSION') return o.value;
+        return sessionForNeed(view, m) || (isStepUp(m.finding, m.entry) ? heldNumber(view, m.row) : '');
     };
     return moduleOptions(m, mode).map(o => [o.name, value(o), o.required, o.description]);
 }
@@ -709,22 +716,38 @@ function sessionLine(aim, number, view, env) {
         + (time ? slots(SESSION_AT_TEXT, { time }) : ''));
 }
 
+/** True for a run from a session held on the target (terminal-grammar.js `isStepUp`): its lines name that session. */
+const fromSession = (offer, aim) => offer?.action === 'use' && Boolean(aim?.row?.session)
+    && !strayOnLocal(offer, aim) && isStepUp(aim.finding, aim.entry);
+
+/** The machine as a session's lines name it. */
+const machineWord = (view, row) => hostDnsName(view, row) || hostAddress(view, row);
+
+/** What an attack prints as it is sent. */
+function startLines(offer, aim, view, env) {
+    if (strayOnLocal(offer, aim)) return [];
+    // An attack with no realism entry still says it is running
+    if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
+    const lines = runningLines(aim).slice(0, -1);
+    const lhost = isFramework(aim) && !isAuxiliary(aim.m.module) ? localHost(view, env) : '';
+    if (lhost) lines.unshift(slots(HANDLER_TEXT, { lhost }));
+    return lines.map(l => bracketed(l));
+}
+
 export function started(offer, view, mode = null, env = null) {
     const aim = aimOf(offer, view, mode);
     if (!aim) return [];
     if (offer.action === 'confirm') {
         return [lineOf(span('[*]', 'note'), span(` ${target(aim)} - Checking whether ${str(aim.finding.alias)} is real`))];
     }
-    if (offer.action === 'use') {
-        if (strayOnLocal(offer, aim)) return [];
-        // An attack with no realism entry still says it is running
-        if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
-        const lines = runningLines(aim).slice(0, -1);
-        const lhost = isFramework(aim) && !isAuxiliary(aim.m.module) ? localHost(view, env) : '';
-        if (lhost) lines.unshift(slots(HANDLER_TEXT, { lhost }));
-        return lines.map(l => bracketed(l));
+    if (offer.action !== 'use') return [];
+    // A step-up names the session it runs in, read now: the answer replaces it
+    if (fromSession(offer, aim)) {
+        return [bracketed(slots(STEP_RUN_TEXT, {
+            n: heldNumber(view, aim.row), who: sessionWho(aim.row.session), host: machineWord(view, aim.row)
+        }))];
     }
-    return [];
+    return startLines(offer, aim, view, env);
 }
 
 /** `check` with this finding's module selected at the msf prompt: that module, else null. */
@@ -782,15 +805,22 @@ function useSuccess(offer, answer, view, mode, env) {
     // The next step names the session's number, so a win stays at the prompt with the command that opens it
     const openNote = answer.grant === 'session' && aim && !entersByItself(mode) ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
     const framework = isFramework(aim);
+    const local = aim ? fromSession(offer, aim) : false;
+    if (local && answer.grant === 'session' && answer.already !== true && answer.session?.access === 'admin') {
+        const who = systemFor(aim.row) === 'windows' ? sessionWho(answer.session) : 'root';
+        return [bracketed(slots(STEP_ADMIN_TEXT, { n: number, who, host: machineWord(view, aim.row) })), ...openNote];
+    }
+    // Any other win of a step-up: today's lines, with the ones held back while it was out
+    const held = local ? startLines(offer, aim, view, env) : [];
     // A framework run prints in full every time; a plain repeat reads the same sentence
-    if (!aim || (answer.already === true && !framework)) return [last, ...openNote];
+    if (!aim || (answer.already === true && !framework)) return [...held, last, ...openNote];
     const values = { ...aim.values, session: number };
     const user = answer.session && typeof answer.session === 'object' ? (answer.session.username || '') : '';
     // The account the attack signed in as (USERNAME) stays the one named; an attack with none names the one it got
     if (user && !values.user) values.user = user;
     const running = runningLines({ ...aim, values });
     const success = (aim.entry?.success?.[answer.grant] || []).map(l => realismLine(l, aim, values));
-    const lines = [...running.slice(-1), ...success].map(l => bracketed(l));
+    const lines = [...held, ...[...running.slice(-1), ...success].map(l => bracketed(l))];
     if (framework) {
         if (answer.grant === 'session') lines.push(sessionLine(aim, number, view, env));
         else if (!isAuxiliary(aim.m.module)) lines.push(bracketed(EXPLOIT_END_TEXT));

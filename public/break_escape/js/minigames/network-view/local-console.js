@@ -152,7 +152,7 @@ const emit = (name, data, id) => {
 
 /**
  * Send one move on a local finding: the typed line in the log, the request with `pc`, what it changed, the result.
- * `ctx`: `{ view(), log, mode, kindShown, changed(), refetch? }`. Resolves `{ sent, answer }`.
+ * `ctx`: `{ view(), log, mode, kindShown, changed(), refetch?, won?, landed? }`. Resolves `{ sent, answer }`.
  */
 async function sendLocal(offer, echo, ctx) {
     const api = window.ApiClient || window.APIClient;
@@ -200,7 +200,11 @@ async function sendLocal(offer, echo, ctx) {
         else emit('network_technique_used', { findingId, techniqueId: offer.ids?.techniqueId, grant: answer.grant }, findingId);
         if (answer.keyringChanged) refreshKeyring();
         // The scene's own view (the map) was not told: it asks the server again
-        ctx.refetch?.();
+        if (offer.action === 'use' && answer.grant === 'session' && ctx.won) {
+            ctx.won();
+            try { await ctx.refetch?.(); } catch (e) { console.warn('[local-console] refetch failed', e); }
+            ctx.landed(findingId);
+        } else ctx.refetch?.();
     }
     return { sent: true, answer };
 }

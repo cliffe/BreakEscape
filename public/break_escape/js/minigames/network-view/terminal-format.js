@@ -12,7 +12,7 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
-import { markPaced, takeStopped, answered } from './cli-gen/reveal.js';
+import { markPaced, takeStopped, answered, revealMs } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
@@ -441,7 +441,9 @@ function writeResult(log, offer, answer, view, { askMode = false, mode = null, n
         // What the typed line asked for: its -p list, and versions (a chip or game verb always lists them)
         ports: sent?.ports ?? null,
         versions: sent ? sent.versions !== false : true,
-        noneFit
+        noneFit,
+        // The server's answer is drawn line by line (markPaced below): the closing time counts that
+        drawMs: answer?.success !== false && Number.isFinite(sent?.at) ? revealMs : null
     };
     const lines = gen ? gen.result(offer, answer, view, mode, env) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.

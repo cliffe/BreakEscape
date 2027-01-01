@@ -101,10 +101,10 @@ test('recordResult writes the result once, directly after the sent lines', (t0) 
     const before = log.lines.length;
     now += 1500;
     FMT.recordResult(log, scanOffer, answer, swept);
-    const want = SC.result(scanOffer, answer, swept, null, { seconds: 1.5, when: '2026-12-31 09:05 UTC', networkId: swept.network?.id ?? null });
+    const want = SC.result(scanOffer, answer, swept, null, { seconds: 2.4, when: '2026-12-31 09:05 UTC', networkId: swept.network?.id ?? null });
     assert.deepEqual(log.lines.slice(before), want);
     assert.equal(log.lines.length, before + want.length);
-    assert.match(text(log.lines).at(-1), / in 1\.50 seconds$/, 'the done line carries the time the request took');
+    assert.match(text(log.lines).at(-1), / in 2\.40 seconds$/, 'the done line carries the time the request took and the 0.9s the report takes to draw');
     // A clock that cannot be read leaves the times out
     TC._setClock(() => { throw new Error('no clock'); });
     const log2 = fresh();

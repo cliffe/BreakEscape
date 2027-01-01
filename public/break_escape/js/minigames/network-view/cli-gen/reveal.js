@@ -11,6 +11,9 @@
  */
 export const PACE = Object.freeze({ sweepMs: 1500, hostMs: 900, lineMs: 150, fullScans: 3, repeatMs: 300 });
 
+/** How long a first reveal of `lines` lines takes, in ms; with no count, one long enough to take the longest. */
+export const revealMs = (action, lines = Infinity) => Math.min(lines * PACE.lineMs, action === 'sweep' ? PACE.sweepMs : PACE.hostMs);
+
 const SCAN_TYPES = Object.freeze({ sweep: 'Ping Scan', scan: 'Service Scan', check: 'Script Scan' });
 const PENDING = new WeakMap();
 
@@ -57,7 +60,8 @@ export function takeStopped(log, offer) {
 const textOf = (line) => line.map(s => s.text).join('');
 
 function clock(ms) {
-    const s = Math.max(0, Math.floor(ms / 1000));
+    // A second that has begun counts, so a scan under way never reads as having taken no time
+    const s = Math.max(0, Math.ceil(ms / 1000));
     const two = (n) => String(n).padStart(2, '0');
     return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
@@ -71,6 +75,7 @@ export class Reveal {
         this.timers = timers;
         this.onStep = onStep;
         this.onDone = onDone;
+        this.spent = 0; // ms the last reveal ran
         this.range = null; // { done, total } hosts of the range scan the last request is part of
         this.now = null; // { log, action, hidden, total, reports, elapsed, gap, timer }
         this.out = new Set(); // scans sent and not yet answered
@@ -121,11 +126,12 @@ export class Reveal {
         if (this.now) { this.now.hidden.push(...batch.lines); return false; }
         const quick = again || seen.paced >= PACE.fullScans;
         seen.paced += 1;
-        const cap = quick ? PACE.repeatMs : batch.action === 'sweep' ? PACE.sweepMs : PACE.hostMs;
+        const cap = quick ? PACE.repeatMs : revealMs(batch.action);
         const done = batch.lines.map(textOf).map(t => /^Nmap done: (\d+) IP address/.exec(t)).find(Boolean);
         this.now = {
             log, action: batch.action, hidden: batch.lines.slice(), total: done ? Number(done[1]) : 1,
-            elapsed: 0, reports: 0, gap: Math.min(PACE.lineMs, cap / batch.lines.length), timer: null
+            // A range scan's clock runs on from its earlier hosts
+            elapsed: batch.action === 'scan' && this.range?.done ? this.spent : 0, reports: 0, gap: Math.min(PACE.lineMs, cap / batch.lines.length), timer: null
         };
         this._next();
         return true;
@@ -172,6 +178,7 @@ export class Reveal {
     _end() {
         const timers = this.timers ?? globalThis;
         timers.clearTimeout(this.now.timer);
+        this.spent = this.now.elapsed;
         this.now = null;
         this.onDone?.();
     }

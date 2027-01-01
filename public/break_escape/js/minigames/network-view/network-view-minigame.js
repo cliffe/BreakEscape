@@ -100,7 +100,7 @@ import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings } from './mythos.js';
-import { TerminalRenderer } from './network-view-terminal.js';
+import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
 import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -987,7 +987,12 @@ export class NetworkViewMinigame extends MinigameScene {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode ?? this.leftAtMsf() });
+    }
+
+    /** Panels have no prompt of their own: the log's lines are worded for a console left at msf. */
+    leftAtMsf() {
+        return keptPrompt(this.footholdId || this.view?.id) === 'msf' ? { prompt: 'msf' } : null;
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */

@@ -158,7 +158,7 @@ test('a sweep is drawn line by line, within the cap, and the log keeps its order
     assert.deepEqual(t.lines(), saved);
 });
 
-const STATS = /^Stats: 0:00:00 elapsed; \d hosts completed .* undergoing Ping Scan/;
+const STATS = /^Stats: 0:00:01 elapsed; \d hosts completed .* undergoing Ping Scan/;
 const count = (lines, re) => lines.filter(l => re.test(l)).length;
 
 test('Enter or Space on an empty prompt prints a Stats line each time; a letter prints none', async () => {

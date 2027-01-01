@@ -512,9 +512,17 @@ export function moduleOf(view, mode) {
 }
 
 /**
+ * A run on the machine itself, from a session already held there: a local module or finding, or a finding that needs a
+ * user session. Such a run takes SESSION, and reads like a local module's.
+ */
+export const isStepUp = (finding, entry) => entry?.local === true || finding?.local === true
+    || (Array.isArray(finding?.needs) && finding.needs.some(n => n && n.kind === 'session' && n.level !== 'admin'));
+
+/**
  * The options of a module as `show options` lists them: `{ name, value, required, description }`, from the
  * realism entry, with RHOSTS and RPORT from the scan, label values the player set in `mode.opts`, and
- * SESSION (for a finding that needs a session) from `mode.session`.
+ * SESSION (for a finding that needs a session, and for a step-up) from `mode.session`. A step-up lists no RHOSTS or
+ * RPORT, unless its path is shared and RHOSTS is what picks the target.
  */
 export function moduleOptions(m, mode = null) {
     const md = normMode(mode);
@@ -526,7 +534,9 @@ export function moduleOptions(m, mode = null) {
         name: o.name, required: o.required, description: o.description,
         value: Object.prototype.hasOwnProperty.call(md.opts, o.name) ? md.opts[o.name] : fillRealism(o.value, values)
     }));
-    const needsSession = Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session');
+    const stepUp = isStepUp(m.finding, m.entry);
+    if (stepUp && !m.shared) rows.splice(0, rows.length, ...rows.filter(o => o.name !== 'RHOSTS' && o.name !== 'RPORT'));
+    const needsSession = stepUp || (Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session'));
     if (needsSession) rows.push({ name: 'SESSION', value: md.session ?? '', required: 'yes', description: 'Session to run in' });
     return rows;
 }

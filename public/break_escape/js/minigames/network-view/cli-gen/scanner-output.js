@@ -238,9 +238,12 @@ function serviceOf(view, hostId, serviceName) {
 
 const count = (n, one, many) => `${n}${n === 1 ? one : many}`;
 
-/** The closing line; the time taken is added only when `env` has a real one. */
-function doneLine(text, env) {
-    const seconds = env?.seconds;
+/**
+ * The closing line; the time taken is added only when `env` has a real one. An answer drawn at a pace (`env.drawMs`,
+ * from reveal.js) counts the time its `lines` take on screen too.
+ */
+function doneLine(text, env, action, lines) {
+    const seconds = env?.drawMs ? env.seconds + env.drawMs(action, lines) / 1000 : env?.seconds;
     return plain(Number.isFinite(seconds) && seconds >= 0 ? `${text} in ${seconds.toFixed(2)} seconds` : text);
 }
 
@@ -369,7 +372,7 @@ function sweepResult(offer, answer, view, env) {
     }
     // A network with no written range is given a /24 (host-address.js)
     const size = rangeSize(range) || 256;
-    out.push(doneLine(`Nmap done: ${count(size, ' IP address', ' IP addresses')} (${count(up, ' host up', ' hosts up')}) scanned`, env));
+    out.push(doneLine(`Nmap done: ${count(size, ' IP address', ' IP addresses')} (${count(up, ' host up', ' hosts up')}) scanned`, env, 'sweep', out.length + 1));
     const silent = rows.length - up;
     if (silent) out.push(plain(`${count(silent, ' listed machine', ' listed machines')} didn't answer the ping. Type hosts in msfconsole to see every listed machine.`, 'note'));
     return out;
@@ -391,7 +394,7 @@ function ending(hosts, hostId, services, env) {
         ...(versions ? serviceInfo(hosts.row(hostId), services) : []),
         [],
         ...(versions ? [plain(SERVICE_DETECTION, 'note')] : []),
-        doneLine(ONE_HOST_DONE, env)
+        doneLine(ONE_HOST_DONE, env, 'scan')
     ];
 }
 
