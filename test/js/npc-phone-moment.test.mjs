@@ -5,14 +5,16 @@ import assert from 'node:assert/strict';
 import { session, secs, quiet } from './fixtures/needs-hold-session.mjs';
 
 const {
-    NpcPhoneMoment, muffledCutoff, CALL_HOLD_CAP_MS, HANG_UP_LINGER_MS, BUZZ_BUBBLE_MS
+    NpcPhoneMoment, installNpcPhoneMoment, muffledCutoff, CALL_HOLD_CAP_MS, CALL_NO_PANEL_MS, HANG_UP_LINGER_MS, BUZZ_BUBBLE_MS
 } = await import('../../public/break_escape/js/systems/npc-phone-moment.js');
+const { needsStop } = await import('../../public/break_escape/js/systems/seating.js');
 const { wantedPose } = await import('../../public/break_escape/js/systems/npc-poses.js');
 
 // A world with one loaded person, everything switchable
 function world() {
     const f = { ko: false, hostile: false, hidden: false, offstage: false, dormant: false, chat: false };
     const sprite = { x: 10, y: 10, active: true, visible: true, scene: {}, body: { enable: true } };
+    const behavior = { sprite, roomId: 'office', _walk: null };
     const holds = [], events = [];
     const s = { job: null, call: null };
     Object.assign(window, {
@@ -20,7 +22,7 @@ function world() {
         npcManager: { isHiddenByMapping: () => f.hidden, getNPC: () => ({}) },
         npcOwnRooms: { isOffstage: () => f.offstage },
         roomDormancy: { isNpcDormant: () => f.dormant },
-        npcBehaviorManager: { getBehavior: id => (id === 'ana' ? { sprite, roomId: 'office' } : null) },
+        npcBehaviorManager: { getBehavior: id => (id === 'ana' ? behavior : null) },
         npcNeedsSystem: {
             states: new Map([['ana', s]]), world: { inChatWith: () => f.chat },
             phoneHold: (id, on, o) => holds.push([id, on, o])
@@ -28,7 +30,7 @@ function world() {
         eventDispatcher: { emit: (n, d) => events.push([n, d]) },
         MinigameFramework: null, npcOfficeVisuals: null
     });
-    return { f, s, sprite, holds, events, pm: new NpcPhoneMoment(null) };
+    return { f, s, sprite, behavior, holds, events, pm: new NpcPhoneMoment(null) };
 }
 
 test('stateOf: the state table, and what start returns for each', () => {
@@ -42,6 +44,8 @@ test('stateOf: the state table, and what start returns for each', () => {
         [w => { w.s.job = { phone: true }; }, 'busy', 'answering'],
         [w => { w.s.scriptSuspended = true; }, 'busy', 'scripted'],
         [w => { w.s.holdPending = true; }, 'busy', 'scripted'],
+        [w => { w.behavior._walk = { dir: 'in' }; }, 'busy', 'scripted'],
+        [w => { w.behavior._walk = { dir: 'in', done: true }; }, 'free', null],
         [w => { w.f.chat = true; }, 'busy', 'chat'],
         [w => { w.f.offstage = true; }, 'offscreen', 'offstage'],
         [w => { w.f.dormant = true; }, 'offscreen', 'dormant']
@@ -101,9 +105,22 @@ test('a timed read ends itself at once; the safety cap counts only with no panel
     w.pm.update(CALL_HOLD_CAP_MS * 2);
     assert.equal(w.pm.holds('ana'), true);
     window.MinigameFramework = null;
-    w.pm.update(CALL_HOLD_CAP_MS);
+    w.pm.update(CALL_NO_PANEL_MS - 1);
+    assert.equal(w.pm.holds('ana'), true);
+    window.MinigameFramework = { currentMinigame: {} };
+    w.pm.update(1);   // a panel opened from the call: the short gap starts again
+    window.MinigameFramework = null;
+    w.pm.update(CALL_NO_PANEL_MS - 1);
+    assert.equal(w.pm.holds('ana'), true);
+    w.pm.update(1);
     assert.equal(w.pm.holds('ana'), false);
     assert.equal(w.events.at(-1)[1].reason, 'cap');
+
+    w.pm.start('ana', { kind: 'read', owner: 'm' });
+    w.pm.update(CALL_HOLD_CAP_MS - 1);
+    assert.equal(w.pm.holds('ana'), true, 'an untimed read has the long cap only');
+    w.pm.update(1);
+    assert.equal(w.pm.holds('ana'), false);
 });
 
 test('ended early with no reason is never "done"; answering stops the ring and keeps the hold', () => {
@@ -119,13 +136,34 @@ test('ended early with no reason is never "done"; answering stops the ring and k
     assert.equal(w.pm.answered(call), true);
     assert.equal(stopped, 1);
     assert.equal(w.pm.isActive('ana'), true);
+    assert.equal(w.pm.owns(call), true);
+    w.pm.end(call);
+    assert.equal(w.pm.owns(call), false, 'not in the hang-up tail');
+    assert.equal(w.pm.owns(null), false);
+});
+
+test('a scene restart leaves one update listener, not two', () => {
+    world();
+    window.npcPhoneMoment = null;
+    const on = { postupdate: new Set(), shutdown: new Set() };
+    const scene = { events: {
+        on: (n, f) => on[n].add(f), once: (n, f) => on[n].add(f), off: (n, f) => on[n].delete(f)
+    } };
+    installNpcPhoneMoment(scene);
+    const down = [...on.shutdown]; on.shutdown.clear();
+    down.forEach(f => f());
+    assert.equal(on.postupdate.size, 0);
+    installNpcPhoneMoment(scene);
+    assert.equal(on.postupdate.size, 1);
+    window.npcPhoneMoment = null;
 });
 
 test('released on every interruption, and on scene end', () => {
     const cases = [['ko', w => { w.f.ko = true; }], ['hostile', w => { w.f.hostile = true; }],
         ['gone', w => { w.f.hidden = true; }], ['unloaded', w => { w.f.dormant = true; }],
         ['unloaded', w => { w.sprite.active = false; w.sprite.scene = null; }],
-        ['chat', w => { w.f.chat = true; }], ['scripted', w => { w.s.scriptSuspended = true; }]];
+        ['chat', w => { w.f.chat = true; }], ['scripted', w => { w.s.scriptSuspended = true; }],
+        ['scripted', w => { w.behavior._walk = { dir: 'out' }; }]];
     for (const [reason, set] of cases) {
         const w = world();
         w.pm.start('ana', { owner: 'c' });
@@ -244,6 +282,26 @@ test('needs: use time is what was left; a desk read sets no phone pose', () => {
     assert.equal(s.deskRead, false);
     // one tick has run since the release
     assert.ok(Math.abs((s.job.useUntil - a.sys.clockMs) - left) <= 250, `${s.job.useUntil - a.sys.clockMs} vs ${left}`);
+});
+
+test('needs: a seated person keeps the same seat through the hold and the gap after it', () => {
+    const a = walking();
+    a.manual(false);
+    a.finish('ana');
+    for (let i = 0; i < 40 && a.sys.states.get('ana').job?.phase !== 'using'; i++) a.step(1);
+    const s = a.sys.states.get('ana');
+    const seat = needsStop(s)?.key;
+    assert.ok(seat);
+    for (const opts of [{ kind: 'read', pose: false }, { kind: 'call' }]) {
+        quiet(() => a.sys.phoneHold('ana', true, opts));
+        assert.equal(needsStop(s)?.key, seat, 'held');
+        quiet(() => a.sys.phoneHold('ana', false));
+        assert.equal(s.mode, 'frozen');
+        assert.equal(needsStop(s)?.key, seat, 'released, before the next tick');
+        a.step(1);
+        assert.equal(s.momentHeld, false);
+        assert.equal(needsStop(s)?.key, seat, 'carrying on');
+    }
 });
 
 test('needs: someone with no moment ticks exactly as before', () => {

@@ -31,10 +31,14 @@
  *       keeps them still for HANG_UP_LINGER_MS more, then releases. Leave 'done' to a timed moment
  *       that ran in full: listeners take it to mean the message was read.
  *   endAll(reason)            release everyone at once
+ *   owns(handle) -> boolean   that moment is still live (not ended, not in its hang-up tail)
  *   isActive(npcId), holds(npcId) -> boolean (holds includes the hang-up tail)
  *   bubbles() -> [{ npcId, picture }] for npc-world-bubbles.js
  *
- * Released also on: the safety cap, KO, hostile, hidden, a chat with the player, a scripted hold,
+ * Ended reasons: 'done', 'ended' or the owner's own word, 'ko', 'gone', 'hostile', 'unloaded', 'cap',
+ * 'chat', 'desk-phone', 'answering', 'scripted', 'scene', 'reset'. Treat all but 'done' as cut short.
+ *
+ * Released also on: the safety cap (a call: CALL_NO_PANEL_MS with no panel open), KO, hostile, hidden, a chat with the player, a scripted hold,
  * the room unloading or going dormant, scene shutdown.
  *
  * Events: npc_phone_moment_started:<npcId> { npcId, kind, owner, where }
@@ -47,6 +51,7 @@ import { NpcOfficeVisuals, openDoorHearing } from './npc-office-visuals.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 export const CALL_HOLD_CAP_MS = 120000;
+export const CALL_NO_PANEL_MS = 4000;
 export const HANG_UP_LINGER_MS = 1500;
 export const BUZZ_BUBBLE_MS = 2000;
 export const BUZZ_RATE = 0.8;
@@ -83,10 +88,13 @@ export class NpcPhoneMoment {
         if (w.npcOwnRooms?.isOffstage?.(npcId)) return out('offscreen', 'offstage');
         if (w.npcManager?.isHiddenByMapping?.(npcId)) return out('gone', 'hidden');
         if (hs?.isNPCHostile?.(npcId)) return out('hostile', 'hostile');
-        const sprite = w.npcBehaviorManager?.getBehavior?.(npcId)?.sprite;
+        const behavior = w.npcBehaviorManager?.getBehavior?.(npcId);
+        const sprite = behavior?.sprite;
         if (!sprite || isGone(sprite)) return out('offscreen', 'not-loaded');
         if (w.roomDormancy?.isNpcDormant?.(npcId)) return out('offscreen', 'dormant');
         if (sprite.body && !sprite.body.enable) return out('gone', 'hidden');
+        // A scripted walk in or out (npc-walk.js) has a real-time limit: never stop it half way
+        if (behavior._walk && !behavior._walk.done) return out('busy', 'scripted');
         const needs = w.npcNeedsSystem;
         const s = needs?.states?.get?.(npcId);
         if (s) {
@@ -119,6 +127,11 @@ export class NpcPhoneMoment {
         return !!rec && rec.lingerMs === null;
     }
 
+    owns(handle) {
+        const rec = handle && this.active.get(handle.npcId);
+        return !!rec && rec.handle === handle && rec.lingerMs === null;
+    }
+
     holds(npcId) {
         return this.active.has(npcId);
     }
@@ -137,7 +150,7 @@ export class NpcPhoneMoment {
             where: read && where === 'pc' ? 'pc' : 'phone'
         });
         const rec = {
-            handle, sound: null, lingerMs: null, endReason: null, capMs: 0,
+            handle, sound: null, lingerMs: null, endReason: null, capMs: 0, noPanelMs: 0,
             leftMs: Number.isFinite(ms) && ms !== null ? Math.max(0, ms) : null
         };
         this.active.set(npcId, rec);
@@ -219,10 +232,15 @@ export class NpcPhoneMoment {
             } else if (rec.leftMs !== null) {
                 rec.leftMs -= dt;
                 if (rec.leftMs <= 0) this._finish(rec, 'done');
-            } else if (!panelOpen) {
-                // The cap counts only while neither the call nor a panel opened from it is open
+            } else if (panelOpen) {
+                rec.noPanelMs = 0;
+            } else {
+                // Only while neither the call nor a panel opened from it is open. A call can't be
+                // running then, so it ends after a short gap; the long cap is for an untimed read
                 rec.capMs += dt;
-                if (rec.capMs >= CALL_HOLD_CAP_MS) this._release(rec, 'cap');
+                rec.noPanelMs += dt;
+                if (rec.capMs >= CALL_HOLD_CAP_MS
+                    || (rec.handle.kind === 'call' && rec.noPanelMs >= CALL_NO_PANEL_MS)) this._release(rec, 'cap');
             }
         }
     }
@@ -320,8 +338,14 @@ export function installNpcPhoneMoment(scene) {
         inst.scene = scene;
         inst.hooked = scene;
         inst._visuals = null;
-        scene.events?.on?.('postupdate', (time, delta) => { try { inst.update(delta); } catch (e) { /* never break a frame */ } });
-        scene.events?.once?.('shutdown', () => { inst.endAll('scene'); inst.hooked = null; });
+        const tick = (time, delta) => { try { inst.update(delta); } catch (e) { /* never break a frame */ } };
+        scene.events?.on?.('postupdate', tick);
+        // scene.events outlives a restart, so the listener must go too
+        scene.events?.once?.('shutdown', () => {
+            scene.events.off?.('postupdate', tick);
+            inst.endAll('scene');
+            inst.hooked = null;
+        });
     }
     return inst;
 }

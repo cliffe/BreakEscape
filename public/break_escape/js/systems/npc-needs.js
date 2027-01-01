@@ -2128,6 +2128,7 @@ export class NPCNeedsSystem {
             // NB1: a real walk home under way now (returnMoveId alone goes stale after an arrival)
             s.frozenWalk = s.mode === 'returning' && !!s.returnMoveId;
             s.mode = 'frozen';
+            s.momentHeld = !!this._phoneHeld?.has(id);
             if (s.job?.phase === 'using') s.job.useRemaining = Math.max(0, s.job.useUntil - this.clockMs);
             // a chat at the door pauses the open_room hold, as it does a use (plan 2.3)
             if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdRemaining = Math.max(0, (s.job.holdUntil || 0) - this.clockMs);
@@ -2150,7 +2151,8 @@ export class NPCNeedsSystem {
             this._phoneHeld.delete(npcId);
             if (s) {
                 if (s.call?.mobile) s.call = null;
-                s.momentHeld = false;
+                // Still frozen until the next tick: keep their seat for that gap, or they get up and sit again
+                if (s.mode !== 'frozen') s.momentHeld = false;
                 s.deskRead = false;
             }
             return;
@@ -2205,6 +2207,7 @@ export class NPCNeedsSystem {
         if (s.mode === 'frozen') {
             s.mode = s.prevMode || 'idle';
             s.prevMode = null;
+            s.momentHeld = false;
             this._log(id, 'unfrozen');
             if (s.mode === 'job' && s.job) {
                 if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdUntil = this.clockMs + (s.job.holdRemaining ?? 0);
