@@ -72,7 +72,8 @@ export function createCrackRun(deps = {}) {
         cancel(timers.get(hashId));
         timers.delete(hashId);
         const run = Object.hasOwn(game.state.runs, hashId) ? game.state.runs[hashId] : undefined;
-        if (closed || !run || !Number.isFinite(run.deadline) || run.autoPosted) return;
+        if (closed || !run || !Number.isFinite(run.deadline) || run.autoPosted
+            || (run.answer?.status ?? run.row?.status) !== 'running') return;
         timers.set(hashId, later(() => {
             timers.delete(hashId);
             const auto = CC.autoPost(game.state, hashId, now());
@@ -164,6 +165,7 @@ export function createCrackRun(deps = {}) {
     }
 
     game.live = { arm };
-    armAll();
+    // a new console times a wait only after a fresh keyring answer
+    if (Object.keys(game.state.started).length) refresh().then(() => { if (!closed) armAll(); });
     return { run, holding, key, abort, dispose };
 }

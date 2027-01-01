@@ -136,7 +136,11 @@ function syncRuns(state, rows, crackFacts, intelFacts, nowMs) {
     // fromEntries, so an id such as __proto__ becomes an own key
     return Object.fromEntries(rows.map((row) => {
         const old = own(state.runs, row.id);
-        const base = old ? { ...old, intelFacts } : CM.initialState({ row, crackFacts, intelFacts });
+        // A wait whose time is over, on a row that no longer says running, was settled elsewhere
+        const stale = old && !CM.isBusy(old) && CM.statusOf(old) === 'running' && Number.isFinite(old.deadline)
+            && old.deadline <= nowMs && isStr(row.status) && row.status !== 'running';
+        const base = stale ? { ...old, intelFacts, answer: null, refusal: null, deadline: null, autoPosted: false }
+            : old ? { ...old, intelFacts } : CM.initialState({ row, crackFacts, intelFacts });
         return [row.id, CM.adoptRow(base, row, crackFacts, nowMs)];
     }));
 }

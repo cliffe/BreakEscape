@@ -187,8 +187,10 @@ test('a network failure says so and the hash can be tried again', async () => {
 });
 
 test('closing mid-run clears the timers; the next console times the wait again', async () => {
-    const t = setup({ answers: [{ success: true, status: 'running', readyInSeconds: 20 }, CRACKED] });
+    const rows = [clone(SALTED)];
+    const t = setup({ rows, answers: [{ success: true, status: 'running', readyInSeconds: 20 }, CRACKED] });
     await t.enter('john dchen.hash');
+    rows[0] = { ...SALTED, status: 'running', readyInSeconds: 0 }; // the server keeps the stored wait
     t.r.unmount();
     assert.equal(t.clock.timers.size, 0);
     await t.clock.advance(30000);
@@ -226,4 +228,17 @@ test('a keyring that never answers says so and gives the prompt back', async () 
     await t.enter('john rmorgan.hash');
     assert.ok(t.screen().includes(KEYRING_FAILED_TEXT));
     assert.equal(t.posts.length, 0);
+});
+
+test('a wait settled elsewhere is not posted again', async () => {
+    const rows = [clone(SALTED)];
+    const t = setup({ rows, answers: [{ success: true, status: 'running', readyInSeconds: 60 }, CRACKED] });
+    await t.enter('john dchen.hash');
+    t.r.unmount();
+    rows[0] = { ...SALTED, status: 'ready' }; // the cracker window finished it
+    await t.clock.advance(61000);
+    t.open();
+    await t.enter('ls ~/loot');
+    await t.clock.advance(0);
+    assert.equal(t.posts.length, 1);
 });
