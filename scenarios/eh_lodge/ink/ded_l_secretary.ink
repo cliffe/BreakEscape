@@ -170,7 +170,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen. She's usua
 -> topics
 
 = topics
-+ {siobhan_noticed_due()} [Getting through the minutes all right? #kind:ask] -> siobhan_noticed
+* {siobhan_noticed_due()} [Getting through the minutes all right? #kind:ask] -> siobhan_noticed
 * {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold and not siobhan_noticed_due()} [Busy night for the office? #kind:ask] -> siobhan_talk_night
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second? #kind:trick] -> siobhan_trick
 * {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold and not siobhan_noticed_due()} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
