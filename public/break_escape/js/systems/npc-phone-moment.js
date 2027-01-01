@@ -26,8 +26,10 @@
  *       Sound and phone bubble, no hold. Refused when gone or hostile. Knocked out: only
  *       'phone_ringtone' plays (a phone ringing by the body), with no bubble; otherwise refused.
  *
- *   end(handle, reason = 'done') -> boolean. Only the live handle of that moment ends it. A 'call'
- *       keeps them still for HANG_UP_LINGER_MS more, then releases.
+ *   answered(handle)          they picked up: stops the ringing, keeps the hold
+ *   end(handle, reason = 'ended') -> boolean. Only the live handle of that moment ends it. A 'call'
+ *       keeps them still for HANG_UP_LINGER_MS more, then releases. Leave 'done' to a timed moment
+ *       that ran in full: listeners take it to mean the message was read.
  *   endAll(reason)            release everyone at once
  *   isActive(npcId), holds(npcId) -> boolean (holds includes the hang-up tail)
  *   bubbles() -> [{ npcId, picture }] for npc-world-bubbles.js
@@ -160,7 +162,14 @@ export class NpcPhoneMoment {
         return { ok: true };
     }
 
-    end(handle, reason = 'done') {
+    answered(handle) {
+        const rec = handle && this.active.get(handle.npcId);
+        if (!rec || rec.handle !== handle) return false;
+        this._stopSound(rec);
+        return true;
+    }
+
+    end(handle, reason = 'ended') {
         const rec = handle && this.active.get(handle.npcId);
         if (!rec || rec.handle !== handle || rec.lingerMs !== null) return false;
         this._finish(rec, reason);

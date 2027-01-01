@@ -106,6 +106,21 @@ test('a timed read ends itself at once; the safety cap counts only with no panel
     assert.equal(w.events.at(-1)[1].reason, 'cap');
 });
 
+test('ended early with no reason is never "done"; answering stops the ring and keeps the hold', () => {
+    const w = world();
+    const read = w.pm.start('ana', { kind: 'read', ms: 5000, owner: 'm' });
+    w.pm.end(read);
+    assert.equal(w.events.at(-1)[1].reason, 'ended');
+
+    const call = w.pm.start('ana', { owner: 'c' });
+    let stopped = 0;
+    w.pm.active.get('ana').sound = { stop: () => { stopped++; }, destroy: () => {} };
+    assert.equal(w.pm.answered({ ...call }), false, 'only the live handle');
+    assert.equal(w.pm.answered(call), true);
+    assert.equal(stopped, 1);
+    assert.equal(w.pm.isActive('ana'), true);
+});
+
 test('released on every interruption, and on scene end', () => {
     const cases = [['ko', w => { w.f.ko = true; }], ['hostile', w => { w.f.hostile = true; }],
         ['gone', w => { w.f.hidden = true; }], ['unloaded', w => { w.f.dormant = true; }],
