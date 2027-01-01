@@ -66,6 +66,21 @@ module OpsGolden
     end
   end
 
+  # The bootstrap also lists who is knocked out (ids) since the favour rewards work, after main's
+  # capture. It is left out only where the captured body has no such key.
+  def without_later_keys(expected, actual)
+    if actual.is_a?(Array) && expected.is_a?(Array)
+      return actual.each_with_index.map { |value, i| without_later_keys(expected[i], value) }
+    end
+    return actual unless actual.is_a?(Hash) && expected.is_a?(Hash)
+
+    actual.each_with_object({}) do |(key, value), kept|
+      next if key == 'knockedOutNpcs' && !expected.key?(key)
+
+      kept[key] = without_later_keys(expected[key], value)
+    end
+  end
+
   def fixture_paths
     Dir[File.join(DIR, '*.json')].sort
   end

@@ -14,6 +14,8 @@ module BreakEscape
   #   writableCardsMade   { cardItemId => { 'version' => id, 'flaw' => line or nil, 'scanned' => true } },
   #                       the page each card was last made with, and whether a capture has named it.
   #   writableCardsGiven  [cardItemId], the cards the giver has handed over.
+  #   writableCardsExtraBlanks  { extraBlankId => 'taken' | 'used' }, only once an extra blank
+  #                       (extraBlanks) has been taken: each comes once, and a used one never again.
   module WritableCards
     extend ActiveSupport::Concern
 
@@ -21,6 +23,7 @@ module BreakEscape
     CARD_MEMBER_ID_MAX = 64
     CARDS_GIVEN_KEY = 'writableCardsGiven'.freeze
     CARD_MODES = %w[write print give].freeze
+    EXTRA_BLANKS_KEY = 'writableCardsExtraBlanks'.freeze
 
     def writable_cards_config
       config = scenario_data.is_a?(Hash) ? scenario_data['writableCards'] : nil
@@ -52,6 +55,62 @@ module BreakEscape
       id = writable_cards_config && writable_cards_config['blankItem']
       id.is_a?(String) && !id.empty? ? id : nil
     end
+
+    # `extraBlanks`: more blank items, each with its own id, that an NPC holds (itemsHeld with a
+    # giveRequires) and hands over as a reward. They write like the main blank. The main blank's
+    # own id is never an extra.
+    def writable_extra_blank_ids
+      ids = writable_cards_config && writable_cards_config['extraBlanks']
+      return [] unless ids.is_a?(Array)
+
+      (ids.select { |id| id.is_a?(String) && !id.empty? } - [writable_blank_id]).uniq
+    end
+
+    def writable_blank_ids
+      [writable_blank_id, *writable_extra_blank_ids].compact
+    end
+
+    # POST inventory add (the caller holds the game lock), asked once the item has been found in
+    # the scenario: nil when the item is not an extra blank, :already for a repeat of a gift the
+    # player still holds, :refused, or :ok (the take is recorded here; the add that follows saves).
+    # An extra blank comes once: from its holder (the give names it as its source) once its
+    # giveRequires is met, or off the floor once its holder has dropped it, under the same
+    # giveRequires (a koDrop card may lie there unmet, and is refused until it is). A blank the
+    # player dropped may be picked up again; one used to write a card never comes back.
+    def extra_blank_claim!(found_item, location, source_npc_id)
+      id = found_item.is_a?(Hash) ? found_item['id'] : nil
+      return nil unless id.is_a?(String) && writable_extra_blank_ids.include?(id)
+
+      taken = player_state[EXTRA_BLANKS_KEY].is_a?(Hash) ? player_state[EXTRA_BLANKS_KEY][id] : nil
+      return :already if taken == 'taken' && card_held?(id)
+
+      from_floor = location.is_a?(Hash) && location[:type] == 'room' && location[:added] == true
+      ok = taken.nil? ? extra_blank_first_take?(id, location, from_floor, source_npc_id) : taken == 'taken' && from_floor
+      return :refused unless ok
+
+      (player_state[EXTRA_BLANKS_KEY] ||= {})[id] = 'taken'
+      :ok
+    end
+
+    # The first take: from the NPC whose itemsHeld lists it, or the drop it made when knocked
+    # out, and only once that entry's giveRequires is met (koDrop does not lift it for a blank).
+    def extra_blank_first_take?(id, location, from_floor, source_npc_id)
+      holder, entry = extra_blank_holder(id)
+      return false unless holder && entry.key?('giveRequires') && npc_give_requires_met?(entry)
+      return true if from_floor
+
+      location.is_a?(Hash) && location[:type] == 'npc' && location[:npc_id] == holder['id'] && source_npc_id == holder['id']
+    end
+
+    # The scenario's own NPC record holding this id, and its itemsHeld entry.
+    def extra_blank_holder(id)
+      scenario_npc_records.each do |npc|
+        entry = Array(npc['itemsHeld']).find { |i| i.is_a?(Hash) && i['id'] == id }
+        return [npc, entry] if entry
+      end
+      nil
+    end
+    private :extra_blank_first_take?, :extra_blank_holder
 
     # The name the scenario gives the blank item (its own wording for it), or nil.
     def writable_blank_name
@@ -113,7 +172,7 @@ module BreakEscape
       { status: :ok,
         body: { success: true, noBlankLine: (more if more.is_a?(String)), blankName: writable_blank_name, blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
                 versions: writable_card_versions.map { |v| card_version_row(v) },
-                members: members } }
+                members: members }.merge(writable_extra_blank_ids.any? ? { blankCounts: held_blank_counts } : {}) }
     end
 
     # POST: make `member`'s card, from a held blank (write), on the printer (print) or from the
@@ -252,11 +311,21 @@ module BreakEscape
       writable_card_versions.find { |v| v['id'] == version }
     end
 
+    # The main blank and every extra blank held.
     def held_blank_count
-      blank_id = writable_blank_id
-      return 0 unless blank_id
+      ids = writable_blank_ids
+      return 0 if ids.empty?
 
-      Array(player_state['inventory']).count { |i| inventory_item_id(i) == blank_id }
+      Array(player_state['inventory']).count { |i| ids.include?(inventory_item_id(i)) }
+    end
+
+    # Held blanks by id, for the tray's count on each blank; only for a mission with extraBlanks.
+    def held_blank_counts
+      ids = writable_blank_ids
+      Array(player_state['inventory']).each_with_object({}) do |i, counts|
+        id = inventory_item_id(i)
+        counts[id] = counts.fetch(id, 0) + 1 if ids.include?(id)
+      end
     end
 
     def inventory_item_id(item)
@@ -312,17 +381,22 @@ module BreakEscape
       filter_requires_and_contents_recursive(item)
       add_inventory_item!(item, fact_source: true) # saves
 
-      { status: :ok,
-        body: { success: true, added: [item_for_answer(item)], removed: removed, blanksLeft: held_blank_count } }
+      body = { success: true, added: [item_for_answer(item)], removed: removed, blanksLeft: held_blank_count }
+      body[:blankCounts] = held_blank_counts if writable_extra_blank_ids.any?
+      { status: :ok, body: body }
     end
 
-    # One blank only: two blanks may share an id.
+    # One blank only: two blanks may share an id. The first held, main or extra; an extra used
+    # up is marked so it is never taken again. Returns the id removed.
     def use_up_blank!
       held = player_state['inventory']
-      index = held.index { |i| inventory_item_id(i) == writable_blank_id }
+      ids = writable_blank_ids
+      index = held.index { |i| ids.include?(inventory_item_id(i)) }
+      id = inventory_item_id(held[index])
       record_collected_item!(held[index], create_state: true)
       held.delete_at(index)
-      [writable_blank_id]
+      (player_state[EXTRA_BLANKS_KEY] ||= {})[id] = 'used' if writable_extra_blank_ids.include?(id)
+      [id]
     end
 
     def record_card_made!(card_id, page, mode)

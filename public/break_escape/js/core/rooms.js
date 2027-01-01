@@ -3719,6 +3719,8 @@ export function createRoom(roomId, roomData, position) {
         // ===== NPC SPRITE CREATION =====
         // Create NPC sprites for person-type NPCs in this room
         createNPCSpritesForRoom(roomId, rooms[roomId]);
+        // A drop lying by a knocked-out body is drawn above it again after a reload
+        window.npcHostileSystem?.liftDropsAboveBodies?.();
         // Office-life NPCs start in place (seated at their post), not walking there after the room shows
         window.seating?.settleRoomNPCs?.(roomId);
 
