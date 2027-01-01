@@ -328,7 +328,7 @@ end
   <%# The picture over a guest's head while they walk to go online (the rogue AP's catches). %>
   "actionIcons": { "online": "icon:wifi" },
   <%# Mythos tokens are what the assistant spends. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true },
     "learnHint": "You can learn more attacks in the town." },
   <%# Owner: a wrong password or attack never closes an approach in this mission. %>
   "unlimitedTries": true,
@@ -433,8 +433,11 @@ v_reveal = {
 %>
   "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "v_role_#{id}" => true }
-    start['mythos_tokens'] = 6000 if id == 'technician'
-    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
+    start['mythos_tokens'] = 6400 if id == 'technician'
+    role = { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start }
+    # The Hacker's larger count is for machines only.
+    role['assistantUses'] = ['machines'] if id == 'technician'
+    role }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["v_handler"], "observations": "My number's on speed dial." },
