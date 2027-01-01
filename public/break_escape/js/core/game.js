@@ -1441,6 +1441,7 @@ export function preload() {
     this.load.image('eh_relic_stone_close', 'objects/eh_relic_stone_close.png');
     this.load.image('eh_relic_cthulhu', 'objects/eh_relic_cthulhu.png');
     this.load.image('eh_relic_cthulhu_close', 'objects/eh_relic_cthulhu_close.png');
+    this.load.image('eh_ship_sea_boots_close', 'objects/eh_ship_sea_boots_close.png');
     this.load.image('cable_tangle1', 'objects/cable_tangle1.png');
     this.load.image('book_pile1', 'objects/book_pile1.png');
     this.load.image('zds_desk1', 'objects/zds_desk1.png');
