@@ -2981,3 +2981,18 @@
     border: 2px solid rgba(0, 0, 0, 0.5);
     cursor: pointer;
 }
+
+/* Calling someone in the building who can see you (screen text, not a message) */
+.phone-seen-notice {
+    flex: none;
+    margin: 8px;
+    padding: 8px 10px;
+    border: 2px solid #e0b040;
+    background: #1c1606;
+    color: #ffe9a8;
+    font-family: 'GNF', monospace;
+    font-size: 18px;
+    line-height: 1.2;
+    text-align: center;
+}
+.phone-call-mode #conversation-view.call-has-choices .messages-container > .phone-seen-notice { display: block; }

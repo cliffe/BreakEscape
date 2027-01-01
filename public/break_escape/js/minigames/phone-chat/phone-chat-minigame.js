@@ -28,7 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
-import { openRingView, bannerEdge, screenFractionOf, ANSWER_BEAT_MS } from './phone-ring-view.js';
+import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText } from './phone-ring-view.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
 /**
@@ -2734,13 +2734,29 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!this.gameState?.isActive || this.currentNPCId !== npcId || this._ending) return;
         this._flushPendingMessages();
         this.saveStoryState();
+        this._seenRefused = false;
         if (window.phoneRinger?.placeCall?.(npcId, {})) return;
+        if (this._seenRefused) return;
         // The dial did not start. Either the entry went away since the button was drawn (the
         // button goes too), or the call was refused while the entry still applies (a connected or
         // held call, a paused scene, a knockout): tell the player so the press is not dead (A5 n-2).
         const stillCallable = !!window.phoneRinger?.callButtonFor?.(npcId, this);
         if (stillCallable) this.ui?.showNotification?.('Can’t call right now', 'info');
         this._refreshCallButton(npcId);
+    }
+
+    /** They can see the player, so no call: one line in the thread, not voiced and not kept in history. */
+    showSeenNotice(npcId) {
+        this._seenRefused = true;
+        const box = this.ui?.elements?.messagesContainer;
+        if (!box || this.currentNPCId !== npcId) return;
+        box.querySelector('.phone-seen-notice')?.remove();
+        const line = document.createElement('div');
+        line.className = 'phone-seen-notice';
+        line.setAttribute('role', 'status');
+        line.textContent = seenText(this._shownName(this.npcManager?.getNPC?.(npcId)));
+        box.appendChild(line);
+        line.scrollIntoView?.({ block: 'nearest' });
     }
 
     /**
@@ -2760,10 +2776,15 @@ export class PhoneChatMinigame extends MinigameScene {
             this._ringback = startRingback(window);
             this._openRingView(npcId);
         }
+        // Someone in the building starts to ring (suspect-calls.js; nothing for other contacts)
+        window.suspectCalls?.onRinging?.(npcId);
         const decide = () => {
             this._dialTimer = null;
             if (!this.gameState?.isActive || this._ending) return;
+            const suspect = window.suspectCalls?.answersNow?.(npcId)?.result || 'ok';
+            if (suspect !== 'ok') return this._suspectNoCall(npcId, suspect);
             if (answers()) {
+                window.suspectCalls?.onConnected?.(npcId);
                 if (this._ringView) this._pickUp(npcId); else this._connectOutgoing(npcId);
             } else if (screen) {
                 this._dialTimer = setTimeout(() => this._ringOut(), RING_OUT_MS);
@@ -2771,7 +2792,33 @@ export class PhoneChatMinigame extends MinigameScene {
                 this._ringOut();
             }
         };
-        if (screen) this._dialTimer = setTimeout(decide, DIAL_MS); else decide();
+        if (screen) this._dialTimer = setTimeout(decide, dial.suspect === 'busy' ? BUSY_RING_MS : DIAL_MS); else decide();
+    }
+
+    /** 'noAnswer', 'busy' or 'seen' at the end of the dial: say so, then back to the thread. No story opens. */
+    _suspectNoCall(npcId, result) {
+        if (result === 'noAnswer') return this._ringOut();
+        this._stopDial();
+        if (!this.gameState?.isActive || this._callEndedPending) return;
+        this._endedByCall = true;
+        // 'seen' leaves no row, like the refused press; 'busy' takes the ringer's no-answer row
+        this._noAnswer = result === 'busy';
+        this._callEndedPending = true;
+        this.ui?.setCallStatus?.('noanswer');
+        const label = this.container?.querySelector?.('#call-status-bar .call-status-label');
+        const caption = this.container?.querySelector?.('#call-caption');
+        const word = result === 'busy' ? 'Busy' : 'Call ended';
+        if (label) label.textContent = word.toUpperCase();
+        if (caption) caption.textContent = word;
+        if (this.ui?.elements?.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
+        if (result === 'seen') this.showSeenNotice(npcId);
+        const close = () => {
+            clearTimeout(timer);
+            this._callCloseNow = null;
+            if (this.gameState?.isActive) this.complete(true);
+        };
+        const timer = setTimeout(close, result === 'seen' ? SEEN_BEAT_MS : NO_ANSWER_BEAT_MS);
+        this._callCloseNow = close;   // Hang up or Esc closes it at once
     }
 
     /** An `inRoom` contact: shrink to the banner so the player can watch them answer. */
@@ -2783,6 +2830,7 @@ export class PhoneChatMinigame extends MinigameScene {
             edge: bannerEdge(screenFractionOf(npc.inRoom)),
             onHangUp: () => this.closeConversation()
         });
+        this.roomVisible = true;   // npc-world-bubbles: their phone bubble draws over the room
     }
 
     /** They picked up: the room stays on show for a beat, then the phone comes back with the story. */
@@ -2801,6 +2849,7 @@ export class PhoneChatMinigame extends MinigameScene {
     _endRingView() {
         this._ringView?.end();
         this._ringView = null;
+        this.roomVisible = false;
     }
 
     _stopDial() {

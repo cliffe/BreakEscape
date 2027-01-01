@@ -8,6 +8,11 @@
 
 /** From the moment they pick up to the phone coming back and the story opening. */
 export const ANSWER_BEAT_MS = 1000;
+/** A busy person: one burst of the ring-back, then "Busy". */
+export const BUSY_RING_MS = 1000;
+/** How long the "can see you" sentence stays on the call screen before the call closes. */
+export const SEEN_BEAT_MS = 3000;
+export const seenText = (name) => `${name} can see you from here. Move out of sight, then call.`;
 export const RING_VIEW_CLASS = 'phone-suspect-ringing';
 
 /**

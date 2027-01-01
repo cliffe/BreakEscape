@@ -18,6 +18,7 @@ const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString(
 const lock = await import(dataUrl(readFileSync(join(chat, 'phone-call-lock.js'), 'utf8')));
 const ringConfig = await import(dataUrl(readFileSync(join(chat, 'phone-ring-config.js'), 'utf8')));
 const dialMod = await import(dataUrl(readFileSync(join(chat, 'phone-dial.js'), 'utf8')));
+const ringView = await import(dataUrl(readFileSync(join(chat, 'phone-ring-view.js'), 'utf8')));
 
 globalThis.window = { eventDispatcher: null, dismissPhoneHitNotice() {} };
 globalThis.document = { listeners: [], addEventListener(t, f) { this.listeners.push(f); }, removeEventListener(t, f) { this.listeners = this.listeners.filter((x) => x !== f); } };
@@ -26,6 +27,7 @@ globalThis.__stubs = {
     lock,
     ringConfig,
     dialMod,
+    ringView,
     startRingback: () => ({ stop() { (globalThis.__stubs.ringbackStops = (globalThis.__stubs.ringbackStops || 0) + 1); } }),
     callHomeKnot: (npc) => String(npc?.homeKnot || npc?.currentKnot || 'start').split('.')[0],
 };
@@ -37,6 +39,7 @@ const callHomeKnot = S.callHomeKnot;
 const { placeCallFromTags } = S.ringConfig;
 const { DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } = S.dialMod;
 const startRingback = (...a) => S.startRingback(...a);
+const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText } = S.ringView;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} start() { if (S.baseStart) S.baseStart.call(this); } closeByPlayer() { this.closedByPlayer = true; this.complete(false); } }
 class PhoneChatUI {} class PhoneChatHistory { constructor() { Object.assign(this, S.history); } } class InkEngine {} class PhoneCallVoice {} class TTSManager {}
 class PhoneChatConversation { constructor() {} static stepKnot(story) { return story && story.__knot || null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
@@ -851,4 +854,125 @@ test('A5 #place_call: a call placed with the continue path also runs after a lin
     inst._showStoryLine = async (line) => { log.order.push(`typed:${line}`); return true; };
     await inst._presentOutput(['One moment.'], ['place_call'], { choices: [], canContinue: false, hasEnded: true }, { tagsApplied: true });
     assert.deepEqual(log.order.filter((x) => x === 'place' || x.startsWith('typed')), ['typed:One moment.', 'place']);
+});
+
+// ---- someone in the building (inRoom): the rules' answers at the end of the dial -------------
+
+function fakeEl() {
+    const o = { children: [], parent: null, textContent: '', className: '', classes: new Set(),
+        setAttribute() {}, addEventListener() {}, scrollIntoView() {},
+        appendChild(c) { c.parent = o; o.children.push(c); },
+        remove() { if (o.parent) o.parent.children = o.parent.children.filter((c) => c !== o); },
+        querySelector: (sel) => o.children.find((c) => c.className === sel.slice(1)) || null };
+    o.classList = { add: (c) => o.classes.add(c), remove: (c) => o.classes.delete(c) };
+    return o;
+}
+
+/** A dialling call to an inRoom contact, with window.suspectCalls answering `results` in turn. */
+function suspectMake({ answer = 'ok', suspect = null } = {}) {
+    const m = dialMake();
+    const seen = [];
+    m.inst.params.dial = { when: null, callback: false, ...(suspect ? { suspect } : {}) };
+    m.inst.container = fakeEl();
+    m.inst.ui.elements.messagesContainer = fakeEl();
+    m.inst.npcManager = { getNPC: () => ({ id: 'desk', displayName: 'Nadia', inRoom: 'nadia' }) };
+    window.npcManager.getNPC = (id) => (id === 'desk' ? { id, inRoom: 'nadia' } : null);
+    window.suspectCalls = {
+        onRinging: (id) => seen.push(['ringing', id]),
+        answersNow: (id) => { seen.push(['answersNow', id]); return { result: answer }; },
+        onConnected: (id) => seen.push(['connected', id]),
+    };
+    document.createElement = fakeEl;
+    return { ...m, seen };
+}
+const cleanSuspect = (t) => { t.restore(); delete window.suspectCalls; delete window.phoneRinger; delete window.npcManager; delete document.createElement; };
+const live = (t) => t.list.filter((x) => x.live).map((x) => x.ms);
+
+test('inRoom ok: ringing at the start, the room shows, one answersNow, connected at pickup, the room flag off with the panel', () => {
+    const t = timers();
+    try {
+        const { inst, stat, seen } = suspectMake();
+        inst._runDial();
+        assert.equal(inst.roomVisible, true);
+        assert.deepEqual(seen, [['ringing', 'desk']]);
+        t.run();
+        assert.deepEqual(seen.map((s) => s[0]), ['ringing', 'answersNow', 'connected']);
+        assert.equal(inst.roomVisible, true, 'still the room while they pick up');
+        assert.deepEqual(stat.opened, []);
+        t.run();
+        assert.equal(inst.roomVisible, false);
+        assert.deepEqual(stat.opened, ['desk']);
+        assert.equal(seen.filter((s) => s[0] === 'answersNow').length, 1);
+    } finally { cleanSuspect(t); }
+});
+
+test('inRoom: End while ringing, or a forced close, turns the room flag off', () => {
+    const t = timers();
+    try {
+        const { inst } = suspectMake();
+        inst._runDial();
+        inst._stopDial();
+        assert.equal(inst.roomVisible, false);
+        assert.deepEqual(live(t), []);
+    } finally { cleanSuspect(t); }
+});
+
+test('inRoom noAnswer: "No answer" straight after the normal dial, no ring-out', () => {
+    const t = timers();
+    try {
+        const { inst, stat } = suspectMake({ answer: 'noAnswer' });
+        inst._runDial();
+        assert.deepEqual(live(t), [DIAL_MS]);
+        t.run();
+        assert.deepEqual(stat.status, ['calling', 'noanswer']);
+        assert.deepEqual(live(t), [NO_ANSWER_BEAT_MS]);
+        assert.equal(inst.roomVisible, false);
+        t.run();
+        assert.deepEqual(stat.completed, [true]);
+        assert.deepEqual(stat.opened, []);
+    } finally { cleanSuspect(t); }
+});
+
+test('inRoom busy: one ring, then Busy', () => {
+    const t = timers();
+    try {
+        const { inst, stat, seen } = suspectMake({ answer: 'busy', suspect: 'busy' });
+        inst._runDial();
+        assert.deepEqual(live(t), [ringView.BUSY_RING_MS]);
+        t.run();
+        assert.deepEqual(live(t), [NO_ANSWER_BEAT_MS]);
+        t.run();
+        assert.deepEqual(stat.completed, [true]);
+        assert.equal(inst._noAnswer, true);
+        assert.equal(seen.filter((s) => s[0] === 'answersNow').length, 1);
+    } finally { cleanSuspect(t); }
+});
+
+test('inRoom seen at the end of the dial: the sentence, no no-answer row, and Hang up closes it at once', () => {
+    const t = timers();
+    try {
+        const { inst, stat } = suspectMake({ answer: 'seen' });
+        inst._runDial();
+        t.run();
+        const box = inst.ui.elements.messagesContainer;
+        assert.deepEqual(box.children.map((c) => c.textContent), ['Nadia can see you from here. Move out of sight, then call.']);
+        assert.equal(inst._noAnswer, false);
+        assert.equal(inst._endedByCall, true);
+        assert.deepEqual(live(t), [ringView.SEEN_BEAT_MS]);
+        inst.closeConversation();
+        assert.deepEqual(stat.completed, [true]);
+        t.run();
+        assert.deepEqual(stat.completed, [true], 'once');
+    } finally { cleanSuspect(t); }
+});
+
+test('the seen notice replaces itself and is not saved to the history', () => {
+    const t = timers();
+    try {
+        const { inst } = suspectMake();
+        inst.npcManager.addMessage = () => assert.fail('saved to history');
+        inst.showSeenNotice('desk');
+        inst.showSeenNotice('desk');
+        assert.equal(inst.ui.elements.messagesContainer.children.length, 1);
+    } finally { cleanSuspect(t); }
 });

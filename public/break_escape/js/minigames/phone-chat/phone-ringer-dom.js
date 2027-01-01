@@ -599,7 +599,8 @@ export function installPhoneRinger(win = window) {
                         knot: offer.knot || null, replay: !!offer.heldByHit || !!offer.cutReplay,
                         attempts: Array.isArray(offer.attempts) ? offer.attempts : [] },
                     // An outgoing call: the entry's `when` is checked as it connects (A5)
-                    ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback } } : {})
+                    ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback,
+                        ...(info.dial?.suspect ? { suspect: info.dial.suspect } : {}) } } : {})
                 });
             } catch (err) {
                 console.error('phone ringer: the call failed to open', err);
@@ -1060,10 +1061,13 @@ export function installPhoneRinger(win = window) {
             const callback = liveCallback(npcId);
             const pick = knot ? pickPlacedCall(entries, holds, knot, callback) : pickButtonCall(entries, holds, callback);
             if (!pick) return false;
+            // Someone in the building: no dial while they can see the player; a busy one is told to the dial
+            const suspect = win.suspectCalls?.check?.(npcId)?.result;
+            if (suspect === 'seen') { open.showSeenNotice?.(npcId); return false; }
             const result = ringer.dial(npcId,
                 { knot: pick.entry.knot,
                     callLabel: (pick.kind === 'callback' && callback?.callLabel) || (typeof npc.callLabel === 'string' ? npc.callLabel : null) },
-                { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when } });
+                { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when, ...(suspect === 'busy' ? { suspect } : {}) } });
             return result === 'dialling';
         },
         /** A minigame opened: the HUD lanes hide a ringing banner while it is open. */
@@ -1085,6 +1089,8 @@ export function installPhoneRinger(win = window) {
                     hungUpEarly: ending._hungUpEarly === true,
                 });
             }
+            // However a call closed (goodbye, Hang up, X, Esc, forced), the person called is let go
+            if (rc) win.suspectCalls?.release?.(ending.params.npcId, 'callEnded');
             ringer.onMinigameEnded();
         },
         /** The workstation popups' close hook; the ringer's own close for row 11 is not a player close. */

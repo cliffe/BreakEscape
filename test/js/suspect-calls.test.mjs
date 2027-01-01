@@ -257,3 +257,12 @@ test('who the person is changes nothing', () => {
     });
     assert.deepEqual(loaded, plain);
 });
+
+test('onConnected on a held person tells the moment they answered, and starts no second hold', () => {
+    const api = setup();
+    window.npcPhoneMoment.answered = (handle) => calls.push(['answered', handle.n]);
+    api.onRinging('nadia_phone');
+    api.onConnected('nadia_phone');
+    assert.deepEqual(named('answered'), [['answered', 1]]);
+    assert.equal(named('start').length, 1);
+});

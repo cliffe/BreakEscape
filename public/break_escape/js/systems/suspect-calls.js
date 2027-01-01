@@ -121,7 +121,9 @@ export function onRinging(contactId) {
 
 export function onConnected(contactId) {
     const personId = linked(contactId);
-    if (!personId || held.has(contactId)) return;
+    if (!personId) return;
+    // Picked up: the ringing stops and the hold stays
+    if (held.has(contactId)) { window.npcPhoneMoment?.answered?.(held.get(contactId)); return; }
     // Their room may have loaded since the ring started
     if (stateOf(personId).state === 'free') startMoment(contactId, personId, null);
 }
