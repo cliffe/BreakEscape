@@ -40,7 +40,7 @@ const ENTRIES = [
 ];
 const finding = (over = {}) => ({
     id: `${ID}.this_machine.rule`, alias: 'f9', hostId: ID, service: 'this_machine', local: true,
-    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true, ...over
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true, ...over
 });
 const CARD = { local_misconfig: { id: 'local_misconfig', name: 'Local misconfiguration', itemId: 'card_local_misconfig',
     summary: 'Use a mistake on this machine', worksOn: { class: 'misconfig' } } };

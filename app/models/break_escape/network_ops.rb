@@ -57,7 +57,7 @@ module BreakEscape
       'cleartext' => 'Information may be sent without protection.'
     }.freeze
 
-    HIDDEN_SUMMARY = 'Something here looks out of place. Confirm it to see what.'.freeze
+    HIDDEN_SUMMARY = 'Something here looks out of place. Test it to see what.'.freeze
     # "ask" mode, confirmed, with no authored summary: the class lines above would name the kind.
     HIDDEN_CONFIRMED_SUMMARY = 'The weakness is real. Work out which kind it is.'.freeze
 
