@@ -309,6 +309,18 @@
       "optional": false
     },
     {
+      "id": "signin_lodge_saltgate_maint",
+      "label": "Saltgate maintenance sign-in<br/>(saltgate.maint)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_lodge_doorctl_admin",
+      "label": "Controller admin sign-in<br/>(latch.admin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_ded_l_oduya",
       "label": "Delphine Oduya sign-in<br/>(d.oduya)",
       "kind": "key",
@@ -449,6 +461,12 @@
     {
       "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "label": "Door controller PC<br/>Maintenance jobs :9090<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
@@ -657,6 +675,12 @@
       "optional": false
     },
     {
+      "id": "tech_editable_admin_jobs",
+      "label": "Jobs anyone can change",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "tech_urgency",
       "label": "Urgency",
       "kind": "key",
@@ -702,6 +726,12 @@
       "id": "cred_src_card_fake_page",
       "label": "Technique: Fake sign-in page",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@lodge_doorctl_pc",
+      "label": "Door controller PC<br/>Administrator session",
+      "kind": "key",
       "optional": false
     },
     {
@@ -1018,6 +1048,26 @@
     },
     {
       "from": "lodge_bar",
+      "to": "signin_lodge_saltgate_maint",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_saltgate_maint",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "signin_lodge_doorctl_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_doorctl_admin",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
       "to": "signin_ded_l_oduya",
       "soft": false
     },
@@ -1178,6 +1228,12 @@
       "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "soft": false,
       "label": "door_admin"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false,
+      "label": "maint_jobs"
     },
     {
       "from": "net_office_lan",
@@ -1445,6 +1501,11 @@
       "soft": false
     },
     {
+      "from": "tech_editable_admin_jobs",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_urgency",
       "to": "tech_urgency",
       "soft": false
@@ -1471,10 +1532,22 @@
       "label": "grants session"
     },
     {
+      "from": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
       "from": "weak_lodge_forum_pc_forum_web_old_build",
       "to": "lock_lodge_forum_pc",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "to": "admin@lodge_doorctl_pc",
+      "soft": false,
+      "label": "administrator"
     },
     {
       "from": "lodge_quay",
@@ -1486,6 +1559,11 @@
       "to": "lock_lodge_portal_pc",
       "soft": false,
       "label": "password reset"
+    },
+    {
+      "from": "lock_lodge_doorctl_pc",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false
     }
   ]
 }
