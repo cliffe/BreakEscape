@@ -38,14 +38,36 @@ copy('utils/sync-before-fetch.js');
 copy('systems/network-links.js');
 copy('minigames/framework/base-minigame.js');
 copy('minigames/network-view/ops-model.js');
+copy('minigames/network-view/attack-words.js');
+copy('minigames/network-view/attack-fit.js');
+copy('minigames/network-view/attack-order.js');
+copy('minigames/network-view/hail-mary.js');
 copy('minigames/network-view/view-texts.js');
 copy('minigames/network-view/view-controls.js');
 copy('minigames/network-view/network-view-panels.js');
+copy('minigames/network-view/network-view-map.js');
 copy('minigames/network-view/terminal-grammar.js');
 copy('minigames/network-view/terminal-format.js');
 copy('minigames/network-view/skin-choice.js');
 copy('minigames/network-view/network-view-terminal.js');
+copy('minigames/network-view/terminal-suggest.js');
+copy('minigames/network-view/terminal-log-lines.js');
+copy('minigames/network-view/terminal-log-panel.js');
 copy('minigames/network-view/cli-gen/defaults.js');
+copy('minigames/network-view/realism/advisory.js');
+copy('minigames/network-view/realism/borrowed-authority.js');
+copy('minigames/network-view/realism/cover-story.js');
+copy('minigames/network-view/realism/default-logins.js');
+copy('minigames/network-view/realism/failures.js');
+copy('minigames/network-view/realism/fake-page.js');
+copy('minigames/network-view/realism/fill.js');
+copy('minigames/network-view/realism/forum-module.js');
+copy('minigames/network-view/realism/index.js');
+copy('minigames/network-view/realism/leftover-accounts.js');
+copy('minigames/network-view/realism/missing-updates.js');
+copy('minigames/network-view/realism/read-in-clear.js');
+copy('minigames/network-view/realism/shared-accounts.js');
+copy('minigames/network-view/realism/urgency.js');
 copy('minigames/network-view/cli-gen/scanner-output.js');
 copy('minigames/network-view/cli-gen/framework-console.js');
 copy('minigames/network-view/cli-gen/registry.js');
@@ -211,15 +233,15 @@ test('the view lists each row with its action and the row attributes, from GET /
     const text = document.querySelector('.console-title').textContent;
     assert.equal(text, 'Drop box: comms room');
     // The subtitle names the network, so the own block is headed "Reachable" (code review R2 m1)
-    assert.equal(document.querySelector('.network-block-own .network-block-title').textContent, OWN_HEADING);
+    assert.equal(document.querySelector('.nv-net:first-child .network-block-title').textContent, OWN_HEADING);
     // The inventory line repeated the subtitle: no view shows it (code review R1 m1)
     assert.ok(document.querySelector('.network-view-observations') === null);
     assert.doesNotMatch(document.querySelector('.network-view').textContent, /Your Network drop box/);
-    // Display order: computers by host name, then shares, then printers, under group headings
+    // Display order: computers by host name, then shares, then printers, on the map and in the panels
     assert.deepEqual([...document.querySelectorAll('[data-host-id], [data-resource-id]')].map(el => el.dataset.hostId || el.dataset.resourceId),
         ['sam_pc', 'door_box', 'lena_pc', 'kiosk_pc', 'ledger_archive', 'scanned_inbox', 'print_queue']);
-    assert.deepEqual([...document.querySelectorAll('.network-row-group')].map(el => el.textContent),
-        ['Computers', 'File shares', 'Printers and devices']);
+    assert.deepEqual([...document.querySelectorAll('[data-choose]')].map(el => el.dataset.choose),
+        ['sam_pc', 'door_box', 'lena_pc', 'kiosk_pc', 'ledger_archive', 'scanned_inbox', 'print_queue']);
     assert.match(row('data-resource-id', 'ledger_archive').querySelector('.network-row-locked').textContent, /Needs account/);
     assert.equal(row('data-host-id', 'door_box').querySelector('[data-action]').dataset.action, 'sign-in');
     assert.ok(row('data-host-id', 'kiosk_pc').querySelector('[data-action]') === null);
@@ -307,9 +329,10 @@ test('a pivot-reached network renders an up block through its host, actionable a
     withBlocks([{ id: 'server_net', name: 'Server network', via: { hostId: 'lena_pc', host: 'HB-FIN-02' }, route: 'up', hosts: [{ ...SERVER_ROW }] }]);
     links.open('jack_comms_port');
     await settle();
-    const block = document.querySelector('.network-block-up');
+    const block = document.querySelector('.nv-net-further:not(.nv-net-down)');
     assert.ok(block, 'an up block is drawn');
-    assert.match(block.querySelector('.network-block-title').textContent, /Server network, through HB-FIN-02/);
+    assert.match(block.querySelector('.network-block-title').textContent, /Server network \(through HB-FIN-02\)/);
+    assert.ok(block.querySelector('[data-choose="sv_fs02"]'), 'its host is on it');
     assert.equal(row('data-host-id', 'sv_fs02').querySelector('[data-action]').dataset.action, 'sign-in');
     // The pivot network emits its own network_viewed, so a task on it completes
     assert.deepEqual(named('network_viewed:server_net'), [{ footholdId: 'jack_comms_port', networkId: 'server_net',
@@ -338,10 +361,10 @@ test('a down block is greyed with "No route" and offers no control', async () =>
     withBlocks([{ id: 'server_net', name: 'Server network', via: { hostId: 'lena_pc', host: 'HB-FIN-02' }, route: 'down', hosts: [{ ...SERVER_ROW }] }]);
     links.open('jack_comms_port');
     await settle();
-    const block = document.querySelector('.network-block-down');
+    const block = document.querySelector('.nv-net-down');
     assert.ok(block, 'a down block is drawn');
-    assert.match(block.querySelector('.network-block-title').textContent, /Server network \(down\)/);
-    assert.match(block.textContent, /SV-FS02 \(down\)/, 'the row carries the down tag');
+    assert.match(block.querySelector('.network-block-title').textContent, /Server network \(through HB-FIN-02\) \(down\)/);
+    assert.match(block.querySelector('.nv-node-name').textContent, /^SV-FS02 \(down\)$/, 'the node carries the down tag');
     assert.match(block.querySelector('.network-row-off').textContent, /^No route$/);
     assert.ok(block.querySelector('[data-action]') === null, 'a down row has no control');
     assert.deepEqual(named('network_viewed:server_net'), [], 'a down block emits no network_viewed');
@@ -352,11 +375,11 @@ test('a down block draws each row as its own kind, under group headings (code re
     withBlocks([{ id: 'server_net', name: 'Server network', via: { hostId: 'lena_pc', host: 'HB-FIN-02' }, route: 'down', hosts: [share, { ...SERVER_ROW }] }]);
     links.open('jack_comms_port');
     await settle();
-    const block = document.querySelector('.network-block-down');
-    const kinds = [...block.querySelectorAll('.network-row-down')].map(li => li.dataset.kind);
+    const block = document.querySelector('.nv-net-down');
+    const kinds = [...block.querySelectorAll('.nv-node-down')].map(li => li.dataset.kind);
     assert.deepEqual(kinds, ['pc', 'file_share'], 'computers first, the share drawn as a share');
-    assert.match(block.querySelector('[data-kind="file_share"] img').getAttribute('src'), /folder/);
-    assert.equal(block.querySelectorAll('.network-row-group').length, 2, 'a heading for each group');
+    assert.ok(block.querySelector('[data-kind="file_share"] .nv-pic-share'), 'with the share picture');
+    assert.ok(block.querySelector('[data-kind="pc"] .nv-pic-pc'), 'and the computer picture');
     assert.ok(block.querySelector('[data-action]') === null, 'still no control');
 });
 
@@ -369,10 +392,10 @@ test('a session held on the own network shows greyed while the own network is do
     answer.footholds[0].networks = [{ id: 'office_lan', name: 'Harbour office LAN', via: null, route: 'down', hosts: [lena] }];
     links.open('jack_comms_port');
     await settle();
-    const block = document.querySelector('.network-block-down');
+    const block = document.querySelector('.nv-net-down');
     assert.ok(block, 'the own network down block is drawn');
     assert.match(block.querySelector('.network-block-title').textContent, /Harbour office LAN \(down\)/);
-    assert.match(block.textContent, /HB-FIN-02 \(down\)/);
+    assert.match(block.querySelector('.nv-node-name').textContent, /^HB-FIN-02 \(down\)$/);
     assert.match(block.textContent, /No route/);
     assert.ok(document.querySelector('[data-action]') === null, 'nothing to click');
     assert.doesNotMatch(document.querySelector('.network-view').textContent, /Nothing answers on this network/);
@@ -384,8 +407,8 @@ test('with the own network up, its own block is not drawn twice', async () => {
     links.open('jack_comms_port');
     await settle();
     // UX access R2: the own rows sit in one own block with the network's heading, never a second
-    assert.equal(document.querySelectorAll('.network-block').length, 1, 'the own up block is folded into the flat rows');
-    assert.equal(document.querySelectorAll('.network-block-own').length, 1);
+    assert.equal(document.querySelectorAll('.nv-net').length, 1, 'the own up block is drawn once');
+    assert.deepEqual([...document.querySelectorAll('.nv-net-title')].map(el => el.textContent), [OWN_HEADING]);
 });
 
 test('Sign in hands over to the remote sign-in screen: network_host_opened, no network_view_closed', async () => {
@@ -637,7 +660,7 @@ test('a down block row names the session kept there', async () => {
         hosts: [{ ...SERVER_ROW, heldAs: 'Ian Shaw' }] }]);
     links.open('jack_comms_port');
     await settle();
-    assert.equal(document.querySelector('.network-block-down .network-row-kept').textContent, 'Session kept: Ian Shaw');
+    assert.equal(document.querySelector('.nv-net-down .network-row-kept').textContent, 'Session kept: Ian Shaw');
 });
 
 test('a link whose PC is off carries "(down)" on its title', async () => {
@@ -741,10 +764,9 @@ test('a joined Wi-Fi view: icon by the title, "Joined. Reaches <n> hosts." and n
     assert.ok(document.querySelector('.network-view-observations') === null, 'the observations line is replaced');
     assert.doesNotMatch(document.querySelector('.network-view').textContent, /Open it to see what it reaches/);
     assert.equal(document.querySelector('.console-subtitle').textContent, 'Access point: Guest access point, Lobby');
-    assert.deepEqual([...document.querySelectorAll('.network-row-group')].map(el => el.textContent), ['File shares'],
-        'the same group headings as the jack view, even for one kind');
+    assert.ok(document.querySelector('.nv-map [data-kind="file_share"] .nv-pic-share'), 'the same map as the jack view');
     // The title names the network, so the own block does not again (R1 n2)
-    assert.equal(document.querySelector('.network-block-own .network-block-title').textContent, OWN_HEADING);
+    assert.equal(document.querySelector('.nv-net:first-child .network-block-title').textContent, OWN_HEADING);
     assert.equal(OWN_HEADING, 'Reachable');
     // The load state and the status line are two fields (R1 m3)
     assert.equal(view().getTestState().status, 'ready');
@@ -801,7 +823,8 @@ test('the view closes with the X or Esc only: no Close button, the X in the shar
     assert.ok(!list.contains(bar) && !list.contains(x), 'neither the bar nor the X is in the scroll area');
     const header = document.querySelector('.network-view-header');
     assert.deepEqual([...win.children].map(el => el.className.split(' ')[0]).filter(c => c !== 'minigame-header' && c !== 'minigame-message-container'),
-        ['console-titlebar', 'network-view-header', list.className.split(' ')[0], 'network-view-more'], 'bar, status strip, list, More below');
+        ['console-titlebar', 'network-view-header', list.className.split(' ')[0], 'network-view-more', 'nv-sr-only', 'nv-details'],
+        'bar, status strip, map, More below, commands bar');
     assert.ok(list.classList.contains('pixel-scroll'), 'the list scrolls with the pixel-art scrollbar');
     assert.ok(document.querySelector('.console-title').textContent.trim(), 'the title is in the shared bar');
     assert.ok(win.contains(document.querySelector('.network-view')), 'the window wraps the list');
@@ -881,10 +904,10 @@ test('a down row keeps the kept name and the host with its tag on one line', asy
         hosts: [{ ...SERVER_ROW, heldAs: 'Ian Shaw' }] }]);
     links.open('jack_comms_port');
     await settle();
-    const kept = document.querySelector('.network-block-down .network-row-kept');
+    const kept = document.querySelector('.nv-net-down .network-row-kept');
     assert.equal(kept.textContent, 'Session kept: Ian Shaw', 'the whole note is one nowrap span');
-    const title = kept.closest('.network-row').querySelector('.network-row-title');
-    assert.ok(title.querySelector('.network-row-hostname'), 'the host sits in the nowrap title');
+    const title = kept.closest('.nv-node').querySelector('.nv-node-name');
+    assert.equal(title.firstChild.textContent.trim(), 'SV-FS02', 'the host and its tag are one line of the node');
     assert.equal(title.querySelector('.network-row-tag').textContent, '(down)', 'and its tag beside it');
 });
 
@@ -998,7 +1021,7 @@ test('UI PC 2 (N05): a click on the planted jack opens the view with Unplug in i
     await settle(6);
     assert.equal(out.action, 'opened');
     assert.ok(view() instanceof NetworkViewMinigame);
-    const btn = document.querySelector('.network-view-header [data-unplug]');
+    const btn = document.querySelector('.console-titlebar [data-unplug]');
     assert.ok(btn, 'Unplug sits in the header, outside the scrolling list');
     assert.equal(btn.textContent, realView.UNPLUG_TEXT);
     assert.equal(btn.disabled, false);
@@ -1035,9 +1058,8 @@ test('UI PC 2 (N05): a refused Unplug keeps the view open with the button back',
     assert.equal(links.list().length, 1, 'the box is still in');
     // Fix round 1 (m2): the reason is on the view by the button, not a toast over the header
     const note = document.querySelector('.network-view-header .network-view-unplug-notice');
-    assert.equal(note.hidden, false);
     assert.equal(note.textContent, "You can't reach that port from here.");
-    assert.ok(note.previousElementSibling.querySelector('[data-unplug]'), 'right after the button\'s row');
+    assert.ok(note.closest('.network-view-header'), 'in the strip under the title bar that holds the button');
     assert.deepEqual(toasts, [], 'no toast');
 });
 
@@ -1079,7 +1101,7 @@ test('UI PC 2 (N05): Unplug shows even when the link did not answer', async () =
     await links.interactJack(plantedJackSprite());
     await settle(6);
     assert.ok(document.querySelector('.network-view-error'));
-    assert.ok(document.querySelector('.network-view-header [data-unplug]'));
+    assert.ok(document.querySelector('.console-titlebar [data-unplug]'));
 });
 
 test('UI PC 2 (N05): the Unplug button CSS is pixel art (no radius, no shadow)', () => {
@@ -1106,7 +1128,7 @@ test('phone rows render through the real view: a Phones heading and the phone5 i
     setup({ hosts: phones });
     links.open('jack_comms_port');
     await settle();
-    assert.deepEqual([...document.querySelectorAll('.network-row-group')].map(el => el.textContent), ['Phones']);
+    assert.equal(document.querySelectorAll('.nv-map [data-kind="phone"] .nv-pic-phone').length, 2);
     const r = row('data-resource-id', 'lw_callmgr') || row('data-host-id', 'lw_callmgr');
     assert.ok(r, 'the phone row is drawn');
     assert.match(r.querySelector('.network-row-icon').getAttribute('src'), /phone5\.png$/);
@@ -1440,16 +1462,16 @@ test('R2 m1: a press on Unplug holds the redraw, and an unchanged header keeps t
     await links.interactJack(plantedJackSprite());
     await settle(6);
     const m = view();
-    const btn = document.querySelector('.network-view-header [data-unplug]');
+    const btn = document.querySelector('.console-titlebar [data-unplug]');
     // Unchanged answer: the header is not rewritten, so the button element stays
     await m.refetch();
-    assert.ok(document.querySelector('.network-view-header [data-unplug]') === btn, 'unchanged header keeps its button');
+    assert.ok(document.querySelector('.console-titlebar [data-unplug]') === btn, 'unchanged header keeps its button');
     // A press on Unplug (outside the list) holds a changed redraw
     btn.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
     answer = withNewPc();
     await m.refetch();
     assert.equal(row('data-host-id', 'new_pc'), null, 'held behind the Unplug press');
-    assert.ok(document.querySelector('.network-view-header [data-unplug]') === btn, 'same button under the press');
+    assert.ok(document.querySelector('.console-titlebar [data-unplug]') === btn, 'same button under the press');
     closeView();
 });
 

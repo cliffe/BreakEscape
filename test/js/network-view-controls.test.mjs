@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'view-controls-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 mkdirSync(join(dir, 'nv'));
-for (const f of ['ops-model.js', 'view-texts.js', 'view-controls.js']) writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
+for (const f of ['ops-model.js', 'attack-words.js', 'view-texts.js', 'view-controls.js']) writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
 const vc = await import(pathToFileURL(join(dir, 'nv/view-controls.js')));
 const { CONTROLS, LOCAL_ACTIONS, offers } = vc;
 
@@ -78,7 +78,10 @@ for (const { name, view, jack, domKeys } of views) {
         const list = offers(view, { unplugJack: jack });
         const mine = list.map(o => keyOf(o, view)).filter(k => k !== 'use');
         const dom = domKeys.filter(k => !/^select-(finding|technique)\b/.test(k) && k !== 'use');
-        assert.deepEqual(mine, dom);
+        // The map draws every network's Find machines in its own column, ahead of the machines' panels
+        const sweepsFirst = [...mine.filter(k => k === 'unplug' || k.startsWith('unplug|')), ...mine.filter(k => k.startsWith('sweep|')),
+            ...mine.filter(k => !k.startsWith('unplug') && !k.startsWith('sweep|'))];
+        assert.deepEqual(sweepsFirst, dom);
         for (const o of list) {
             assert.ok(CONTROLS[o.action], o.action);
             assert.equal(o.label, CONTROLS[o.action].label);

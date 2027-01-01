@@ -112,7 +112,8 @@ module BreakEscape
       assert_equal({ 'success' => true, 'grant' => 'record' }, body)
       assert_equal [NOS::SPOOL], ops_state['opsUsed']
       assert_equal({ 'factory_accounts' => %w[print_srv] }, ops_state['opsKnack'])
-      assert_equal before.except('opsUsed', 'opsKnack'), state_without_log.except('opsUsed', 'opsKnack')
+      assert_equal({ NOS::SPOOL => 'factory_accounts' }, ops_state['opsUsedWith'])
+      assert_equal before.except('opsUsed', 'opsKnack', 'opsUsedWith'), state_without_log.except('opsUsed', 'opsKnack', 'opsUsedWith')
       assert_empty ops_state['sessions'].to_h
       rows = ops_rows.select { |row| row['event'] == 'technique_used' }
       assert_equal ['record'], rows.map { |row| row['detail']['grant'] }
@@ -212,25 +213,32 @@ module BreakEscape
       record_game(cards: %w[card_factory card_listing])
       checked
       assert_not spool_row.key?('workedWith'), 'before it is opened'
+      assert_not spool_row.key?('workedGrant'), 'before it is opened'
       ops_confirm(OFFICE, NOS::SPOOL)
       used('card_listing')
       assert_not spool_row.key?('workedWith'), 'after a wrong try'
+      assert_not spool_row.key?('workedGrant'), 'after a wrong try'
       used
       assert_response :success, response.body
       assert_equal 'factory_accounts', spool_row['workedWith']
+      kind = spool_row['workedGrant']
+      assert_includes %w[session credential record], kind
       @game = Game.find(@game.id)
       assert_equal 'factory_accounts', spool_row['workedWith']
+      assert_equal kind, spool_row['workedGrant']
     end
 
-    test 'a used finding with no knack record of this machine leaves workedWith out' do
+    test 'an older save with no record of the card keeps the kind and leaves workedWith out' do
       record_game
       checked
       ops_confirm(OFFICE, NOS::SPOOL)
       used
       @game.reload
       @game.player_state.delete('opsKnack')
+      @game.player_state.delete('opsUsedWith')
       @game.save!
       assert_not spool_row.key?('workedWith')
+      assert spool_row.key?('workedGrant')
     end
 
     test 'an unconfirmed finding is refused' do

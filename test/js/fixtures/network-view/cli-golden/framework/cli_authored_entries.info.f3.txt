@@ -1,9 +1,12 @@
-[head|Module: ]training/filehold/link_setting
-[head|Title: ]Storage link setting left open
-[head|Target: ]files01 (10.20.0.10), port 445, filehold
+[head|Module: ]exploit/multi/smb/tarnwick_filehold_settings_review
+[head|Name: ]Settings review
+[head|Rank: ]normal
+[head|Check: ]Yes
+[head|Description: ]For a setting somebody left open by mistake.
 [head|References:]
   TRN-0000-0121
+[head|Target: ]files01 (10.20.0.10)
+[head|Port: ]445
 [head|Finding: ]f3
 [head|Status: ]Unconfirmed
 [head|Risk: ]Medium
-[head|Summary: ]A setting on the storage service was left open.

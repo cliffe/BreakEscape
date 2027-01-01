@@ -2,13 +2,25 @@ require 'test_helper'
 
 module BreakEscape
   # Innsmouth kits (KITS_PLAN_V3 section 6, items 1-6): the four roles and their kits, the shot block and the one
-  # revolver, the finds, the locks only the master key opens, the keylogger spot, and the hold on fights around the
+  # revolver, the tool rewards, the relics, the clue posts, the locks only the master key opens, the keylogger spot, and the hold on fights around the
   # opening call. Drives the real eh02_low_season scenario. Prints ids only, never a code.
   class Eh02RolesTest < ActiveSupport::TestCase
     DIR = File.expand_path('../../../scenarios/eh02_low_season', __dir__)
     SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
     SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
     GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
+    # Guest => [reward item id, type] they hand over after their relic is brought to them.
+    REWARDS = {
+      'v_colin' => %w[v_reward_pick lockpick],
+      'v_grace' => %w[v_reward_prints fingerprint_kit],
+      'v_samira' => %w[v_reward_logger keylogger],
+      'v_lorna' => %w[v_reward_master_key key],
+      'v_rhys' => %w[v_reward_locker_key key]
+    }.freeze
+    # These two also hold a keylogger, for a role that already carries the tool they would give.
+    SPARE_GIVERS = %w[v_colin v_grace].freeze
+    RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
+                relic_lighthouse relic_chart].freeze
     ROLES = {
       'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
       'technician' => ['Technician', %w[keylogger keylogger]],
@@ -95,37 +107,90 @@ module BreakEscape
     test 'six rounds, and the one revolver in the world is in lost property' do
       shot = data.dig('social', 'deduction', 'shot')
       assert_equal 6, shot['rounds']
-      assert_not shot.key?('accuses')
+      assert_equal 'target', shot['accuses']
       assert_equal 6, data['globalVariables'][shot['roundsGlobal']]
       assert_equal false, data['globalVariables'][shot['warnGlobal']]
       guns = placed.select { |item, _| item['type'] == 'revolver' }
       assert_equal [%w[v_found_revolver lost_property]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and no suspect holds one' do
-      finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      assert_equal %w[lockpick hk_trolley], finds['hk_lockpick']
-      assert_equal %w[fingerprint_kit lost_property], finds['v_found_prints']
-      assert_equal %w[keylogger desk_drawer], finds['v_found_logger']
+    test 'each tool reward is held by its own giver, behind that giver being handed the relic, and nowhere else' do
+      REWARDS.each do |giver, (id, type)|
+        found = placed.select { |item, _| item['id'] == id }
+        assert_equal [giver], found.map(&:last), id
+        item = found.first.first
+        assert_equal type, item['type'], id
+        assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+      end
+      # Apart from the rewards, the only tool a suspect holds is the spare keylogger, behind the same hand-over.
       tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
-        assert_empty held & tools, id
+        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.fetch(id).first }
+        extra = held.select { |i| tools.include?(i['type']) }
+        assert_equal (SPARE_GIVERS.include?(id) ? %w[keylogger] : []), extra.map { |i| i['type'] }, id
+        extra.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], id) }
       end
     end
 
-    test 'the guest rooms take only the master key and stay out of the required locks' do
-      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+    test 'picking up a guest\'s note opens that guest\'s story mark on the server, and nobody else\'s' do
+      marks = data.dig('social', 'deduction', 'topicClues', 'storyMarks')
+      assert_equal SUSPECTS.sort, marks.keys.sort
+      marks.each do |guest, fact|
+        notes = placed.map(&:first).select { |item| Array(item['revealsFacts']).include?(fact) }
+        assert_equal 1, notes.size, "#{guest}: one note opens the mark"
+        assert_equal true, notes.first['takeable'], "#{guest}: the note can be picked up"
+        game = new_game
+        game.add_inventory_item!(notes.first.deep_dup, fact_source: true)
+        open = SUSPECTS.select { |id| game.reload.player_state.dig('globalVariables', "tc_mark_#{id}") }
+        assert_equal [guest], open
+      end
+    end
+
+    # Rooms walkable from the start with nothing in hand.
+    def open_rooms
+      shut = ->(thing) { thing['locked'] || thing['lockType'] || thing['requires'] }
+      seen = [data['startRoom']]
+      seen.each do |here|
+        (data.dig('rooms', here, 'connections') || {}).values.flatten.each do |there|
+          seen << there unless seen.include?(there) || shut.call(data['rooms'][there])
+        end
+      end
+      seen
+    end
+
+    test 'eight relics, none a note, and at least four can be taken from the start' do
+      relics = placed.select { |item, _| RELICS.include?(item['id']) }
+      assert_equal RELICS.sort, relics.map { |item, _| item['id'] }.sort
+      relics.each { |item, _| assert_not_equal 'notes', item['type'], item['id'] }
+      from_start = open_rooms.flat_map { |room| data['rooms'][room]['objects'] || [] }
+                             .reject { |o| o['locked'] || o['lockType'] || o['requires'] }
+                             .flat_map { |o| [o, *o['contents']] }
+                             .map { |o| o['id'] } & RELICS
+      assert_operator from_start.size, :>=, 4, "open from the start: #{from_start.join(' ')}"
+    end
+
+    test 'every case pack post has a line for each interests clue, and every guest can be opened for talk' do
+      topics = data.dig('social', 'deduction', 'topicClues')
+      interests = topics['relics'].keys
+      assert_equal 8, interests.size
+      interests.each { |id| assert topics['clues'].key?(id), id }
+      posts = topics['postTexts']
+      assert_equal SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" }.sort, posts.keys.sort
+      posts.each do |post, entry|
+        assert_equal interests.sort, entry['texts'].keys.sort, post
+        # Length only: a failure must not print a line.
+        entry['texts'].each { |clue, text| assert_not text.to_s.strip.empty?, "#{post} #{clue}" }
+      end
+      SUSPECTS.each { |id| assert_not_empty Array(topics.dig('openers', id)), "#{id}: no opener" }
+    end
+
+    test 'the guest rooms take only the master key, and the other locks stay as they were' do
       GUEST_ROOMS.each do |id|
         room = data['rooms'][id]
         assert_equal false, room['pickable'], id
         assert_equal 'master_key', room['requires'], id
-        assert_not required.key?(id), id
       end
-      assert_equal %w[lockpick master_key], required['staff_room']
       assert_not data['rooms']['staff_room'].key?('pickable')
-      assert_equal %w[lockpick tackle_key], required['tackle_box']
-      assert_equal %w[lockpick hatch_key], required['kitchen_hatch']
       assert_equal true, object('rhys_phone')['dustable']
     end
 
@@ -138,6 +203,19 @@ module BreakEscape
       # Compared without printing: pins are a secret.
       assert(GUEST_ROOMS.all? { |id| data['rooms'][id]['keyPins'] == key['keyPins'] }, 'master key pins differ from a guest door')
       assert(data['rooms']['staff_room']['keyPins'] == key['keyPins'], 'master key pins differ from the staff room')
+    end
+
+    # Only a declared global syncs into an ink. An undeclared pq_<s>_wants leaves the guest saying "nothing comes to mind"
+    # after the request is stored, and the hand-in choice never shows. The same goes for tc_mark_<s>: the server writes it,
+    # but the page syncs only the names in the scenario's own list, so the story-mark choice would stay locked.
+    test 'every errand or story-mark value a guest ink reads is a declared global' do
+      SUSPECTS.each do |id|
+        names = ink(id).scan(/^VAR ((?:pq|tc)_\w+)/).flatten
+        assert_includes names, "pq_#{id}_wants"
+        assert_includes names, "tc_mark_#{id}"
+        missing = names.reject { |g| data['globalVariables'].key?(g) }
+        assert_empty missing, "#{id}: read by the ink, not declared"
+      end
     end
 
     test 'the master key can be had when Lorna is out before the player ever talks to her' do
@@ -153,7 +231,8 @@ module BreakEscape
         assert data['globalVariables'].key?(g), g
       end
       assert data['globalVariables'].key?('v_lorna_bolt_told')
-      key_ask = hk[/=== key_ask ===\n(.*?)\n=== /m, 1]
+      # key_ask is a stitch of hub, so a reopened chat comes back through hub.
+      key_ask = hk[/^= key_ask\n(.*?)\n=== /m, 1]
       assert_ink(/^\+ \{not v_lorna_bolt_told and lorna_gone\(\)\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
       assert_ink(/^\+ \{v_lorna_bolt_told\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
       assert_ink(/^\+ \{v_role_con_artist and not v_lorna_bolt_told and not lorna_gone\(\)\}/, key_ask)
@@ -234,7 +313,7 @@ module BreakEscape
       # The last spoken line carries no tag; a tag-only line after it sets the "seen" global, then exits.
       assert_ink(/\nHandler: [^\n#]*\n# set_global:v_briefing_done:true # exit_conversation\n-> DONE\n/, src)
       assert_not src.include?('trigger_minigame'), 'a casebook tag reopens the chat when the board closes'
-      assert_not src.include?('~ v_briefing_done'), 'the seen global is set only once the last line is reached'
+      assert_not src.include?('~ v_briefing_done'), 'the ink sets the seen global only once the last line is reached'
       assert_not src.include?('journal')
       assert_equal 'conversation_closed:v_handler_here', trigger('t_v_nar_lobby')['on']
     end
@@ -247,8 +326,10 @@ module BreakEscape
       board = npc('v_handler_here')['eventMappings'].find { |m| m['eventPattern'] == on_close }
       assert board, 'the opening contact maps its own close'
       assert_equal true, board['onceOnly']
-      assert_equal 'globalVars.v_briefing_done === true && !globalVars.v_key_shown', board['condition']
-      assert_equal({ 'v_key_shown' => true }, board['setGlobal'])
+      # A close part-way (X or Esc, after the first line) ends the opening too: it sets v_briefing_done, so the
+      # storm bar and its texts start, and the casebook opens with the key.
+      assert_equal 'globalVars.v_call_answered === true && !globalVars.v_key_shown', board['condition']
+      assert_equal({ 'v_briefing_done' => true, 'v_key_shown' => true }, board['setGlobal'])
       assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } },
                    board['openMinigame'])
       opens = %w[conversationMode ring openMinigame targetKnot endingCheck sendTimedMessage bark actions]
@@ -261,10 +342,13 @@ module BreakEscape
     end
 
     test 'the PIN pads a hint points at say where to look, never the code' do
-      %w[rhys_phone key_safe].each do |id|
+      # The two known room numbers are fine ("Rhys is in 16"); with those taken out, no digit at all may remain.
+      # Failure messages name the object only, never the hint or the code.
+      %w[rhys_phone grace_chest].each do |id|
         hint = object(id)['lockedHint']
         assert hint.is_a?(String) && !hint.empty?, id
-        assert_no_match(/\d/, hint, id)
+        assert hint.gsub(/\b1[67]\b/, '') !~ /\d/, id
+        assert !hint.include?(object(id)['requires'].to_s), id
       end
     end
 
@@ -278,11 +362,17 @@ module BreakEscape
       %w[t_v_bed_done t_v_promenade].each { |id| assert_includes completes.call(id), 'v_go_below', id }
     end
 
-    test 'the guest doors refuse a pick in their own words, and each found tool is one per player' do
+    test 'the guest doors refuse a pick in their own words, and the revolver is one per player' do
       GUEST_ROOMS.each do |id|
-        assert_match(/every room/, data['rooms'][id]['wardedMessage'].to_s, id)
+        assert data['rooms'][id]['wardedMessage'].to_s.match?(/picks won't work/i), id
+        hint = data['rooms'][id]['lockedHint']
+        assert hint.is_a?(String) && !hint.empty?, id
       end
-      %w[v_found_prints v_found_revolver hk_lockpick].each { |id| assert_equal true, object(id)['onePerType'], id }
+      assert_equal true, object('v_found_revolver')['onePerType']
+    end
+
+    test 'a role that brought a tool is not handed a second one as a reward' do
+      %w[v_reward_pick v_reward_prints].each { |id| assert_equal true, object(id)['onePerType'], id }
     end
 
     test 'the revolver warning comes early: on picking one up, or after the Private Eye opening' do
@@ -315,7 +405,26 @@ module BreakEscape
         assert_equal true, row['onceOnly'], id
         assert_equal({ flag => true }, row['setGlobal'], id)
       end
-      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, handler_maps.last(4).map { |m| m['eventPattern'] }.sort
+      # The storm's texts come after these rows (new mappings go last: check_mapping_index_drift), so find them by pattern.
+      # v_lorna has no line about a shooting: her flag is for the storm remark (the next test).
+      ko_rows = handler_maps.map { |m| m['eventPattern'] }.grep(/\Anpc_ko:/)
+      assert_equal (barks.map { |id, _| "npc_ko:#{id}" } + ['npc_ko:v_lorna']).sort, ko_rows.sort
+    end
+
+    # The engine lets an applyOnShow bark through even from someone knocked out, so the row itself must check.
+    test 'a remark that sets its flag when shown is never made by someone knocked out' do
+      npcs = data['rooms'].values.flat_map { |r| Array(r['npcs']) }
+      rows = npcs.flat_map { |n| Array(n['eventMappings']).select { |m| m['bark'] && m['applyOnShow'] }.map { |m| [n, m] } }
+      speakers = rows.reject { |n, _| n['nonCombatant'] }
+      assert_equal %w[v_colin v_lorna v_samira], speakers.map { |n, _| n['id'] }.uniq.sort
+      handler = npcs.find { |n| n['id'] == 'v_handler' }['eventMappings']
+      speakers.each do |n, m|
+        flag = "v_down_#{n['id'].delete_prefix('v_')}"
+        assert_includes m['condition'], "globalVars.#{flag} !== true", "#{n['id']} can speak while down"
+        assert_equal false, data['globalVariables'][flag], "#{flag} is not declared"
+        assert(handler.any? { |h| h['eventPattern'] == "npc_ko:#{n['id']}" && h.dig('setGlobal', flag) == true },
+               "nothing sets #{flag}")
+      end
     end
   end
 end

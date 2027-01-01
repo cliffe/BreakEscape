@@ -642,7 +642,9 @@ module BreakEscape
       play_whole_run
       assert_operator @recorded.length, :>, 30
       lines = @recorded.each_with_index.map { |r, i| ['run.jsonl', i + 1, r] }
-      found = AccessLeakScanner.new(scenario).scan(lines).map { |f| [f.line, f.rule, f.owner, f.route] }
+      # chidi_pc has nothing listening: its scan is recorded but answers `not_needed`, which names no
+      # host, so the scanner is told of the step
+      found = AccessLeakScanner.new(scenario).scan(lines, ops_steps: ['scan:chidi_pc']).map { |f| [f.line, f.rule, f.owner, f.route] }
       assert_equal [], found
       raw = @recorded.to_json
       [AGNIESZKA.last, 'Larkmoor-Jun-5521', 'Fernwick-Chi-3047', GRAHAM.last, 'filehold_update_lag'].each { |text| refute_includes raw, text }

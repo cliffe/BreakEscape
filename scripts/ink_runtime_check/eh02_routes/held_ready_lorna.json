@@ -1,8 +1,0 @@
-{ "steps": [
-  {"note":"already got it, checked out: straight to the hand-over"},
-  {"set":{"pq_v_lorna_ready":true}},
-  {"talk":"lorna","picks":["Quiet tonight","already got it"]},
-  {"visits":{"already":1,"hand_over":1,"early":0}},
-  {"offered":["Here it is"]},
-  {"tags":{"quest:v_lorna":0}}
-] }

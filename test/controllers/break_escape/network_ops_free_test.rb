@@ -144,8 +144,13 @@ module BreakEscape
       end
       after = ops_state
       changed = (before.keys | after.keys).reject { |key| before[key] == after[key] || key.start_with?('opsLog') }
-      assert_equal [], changed - GRANT_KEYS, 'a card use changed state outside the grants and the log'
-      assert_equal [], (after.keys - before.keys).reject { |key| key.start_with?('opsLog') } - GRANT_KEYS, 'a card use added a state key'
+      allowed = GRANT_KEYS + %w[opsUsedWith] # which card worked on each finding in opsUsed
+      assert_equal [], changed - allowed, 'a card use changed state outside the grants and the log'
+      assert_equal [], (after.keys - before.keys).reject { |key| key.start_with?('opsLog') } - allowed, 'a card use added a state key'
+      assert_equal({ 'lab_box.web.lab_open' => 'factory_accounts', 'sam_pc.web.old_build' => 'build_flaw',
+                     'sam_pc.web.patched_one' => 'factory_accounts', 'sam_pc.web.factory_login' => 'factory_accounts',
+                     'print_srv.queue.spool_default' => 'factory_accounts' }, after['opsUsedWith'])
+      assert_equal after['opsUsed'].sort, after['opsUsedWith'].keys.sort
       assert_equal before['opsFindings'], after['opsFindings'], 'trying a card never changes a status or an alias'
       assert_equal before['opsDiscovered'], after['opsDiscovered']
       assert_equal %w[sam_pc], after['sessions'].to_h.keys

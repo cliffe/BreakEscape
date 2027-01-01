@@ -1,7 +1,7 @@
 { "steps": [
   {"note":"the in-person opening: And if I get it wrong? adds one Handler line, then the same last line"},
   {"talk":"handler_here","knot":"opening","picks":["get it wrong"]},
-  {"lines":{"Handler":7}},
+  {"lines":{"Handler":9}},
   {"visits":{"opening.last":1}},
   {"tags":{"trigger_minigame:case-file mode=deduction":0,"set_global:v_briefing_done:true":1,"exit_conversation":1}},
   {"expect":{"v_briefing_done":true}}

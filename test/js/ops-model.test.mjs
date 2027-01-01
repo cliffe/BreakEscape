@@ -11,9 +11,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const file = join(here, '../../public/break_escape/js/minigames/network-view/ops-model.js');
 const M = await import(pathToFileURL(file));
 
-test('the module imports nothing and names no DOM', () => {
+test('the module imports only the pure word tables and names no DOM', () => {
     const text = readFileSync(file, 'utf8');
-    assert.doesNotMatch(text, /^\s*import\s/m);
+    assert.deepEqual([...text.matchAll(/^\s*import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]), ['./attack-words.js']);
     assert.doesNotMatch(text, /\bdocument\.|\bwindow\.|innerHTML/);
 });
 
@@ -112,7 +112,7 @@ const FVIEW = () => ({ hosts: [{ id: 'h', kind: 'device', scanned: true, service
 test('findings: sort by alias number, words, the summary as sent', () => {
     assert.deepEqual(M.sortFindings([FF(10), FF(2), FF(1)]).map(f => f.alias), ['f1', 'f2', 'f10']);
     assert.deepEqual(M.sortFindings([{ id: 'z', alias: 'x' }, FF(3)]).map(f => f.alias), ['f3', 'x']);
-    assert.equal(M.classWord('default_creds'), 'Default login');
+    assert.equal(M.classWord('default_creds'), 'Factory password still set');
     assert.equal(M.classWord('odd'), 'odd');
     assert.equal(M.severityWord('high'), 'High');
     for (const c of ['default_creds', 'unpatched', 'misconfig', 'weak_auth', 'cleartext']) {
@@ -131,8 +131,24 @@ test('findings: needs, Fixed, false reason and the offers', () => {
     assert.equal(M.needLine({ kind: 'item', label: 'VPN key', met: false }), 'You need the VPN key first.');
     assert.equal(M.needLine({ kind: 'item', label: "Sam's notebook", met: false }), "You need Sam's notebook first.");
     assert.equal(M.needLine({ kind: 'session', label: 'print01', met: false }), 'You need a session on print01 first.');
+    assert.equal(M.needLine({ kind: 'session', label: 'DC-01', met: false, level: 'admin' }),
+        'You need an administrator session on DC-01 first.');
+    const need = { kind: 'session', label: 'DC-01', level: 'admin' };
+    assert.deepEqual(M.findingNeeds({ status: 'confirmed', needs: [need] }), [{ ...need, met: false }]);
+    assert.match(M.refusalLine({ success: false, reason: 'need_unmet', need }),
+        /^You need an administrator session on DC-01 first\./);
+    assert.match(M.refusalLine({ success: false, reason: 'need_unmet', need: { kind: 'session', label: 'DC-01' } }),
+        /^You need a session on DC-01 first\./);
     assert.equal(M.needLine({ kind: 'global', label: '', met: false }), 'You need something else first.');
-    assert.equal(M.needLine({ label: 'A manual', met: true }), 'A manual: yes');
+    // a met need is a sentence too, for each kind the server sends
+    assert.equal(M.needLine({ label: 'A manual', met: true }), 'You have a manual.');
+    assert.equal(M.needLine({ kind: 'session', label: 'FRONTDESK-PC', met: true }), 'You have a session on FRONTDESK-PC.');
+    assert.equal(M.needLine({ kind: 'session', label: 'DC-01', met: true, level: 'admin' }), 'You have an administrator session on DC-01.');
+    assert.equal(M.needLine({ kind: 'item', label: 'Printer manual', met: true }), 'You have the printer manual.');
+    assert.equal(M.needLine({ kind: 'itemType', label: 'VPN key', met: true }), 'You have the VPN key.');
+    assert.equal(M.needLine({ kind: 'credential', label: "Sam's password", met: true }), "You have Sam's password.");
+    assert.equal(M.needLine({ kind: 'global', label: 'A lab pass', met: true }), 'You have a lab pass.');
+    assert.equal(M.needLine({ kind: 'session', label: '', met: true }), '');
     assert.deepEqual(M.findingNeeds({ status: 'unconfirmed', needs: [{ label: 'x', met: true }] }), []);
     assert.deepEqual(M.findingNeeds({ status: 'confirmed', needs: [{ kind: 'item', label: 'x', met: true }] }), [{ kind: 'item', label: 'x', met: true }]);
     assert.equal(M.isFixed({ status: 'confirmed', fixed: true }), true);
@@ -206,18 +222,18 @@ test('accessTag: admin only from access "admin"; isTechniqueSession only from vi
 });
 
 test('worksOnLine: class word, product, versions; a bare class is the class word alone; hostile text is passed through as text', () => {
-    assert.equal(M.worksOnLine({ class: 'default_creds' }), 'Default login');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Unpatched · Brackley ShareServe · versions 3.0, 3.1');
-    assert.equal(M.worksOnLine({ class: 'misconfig', product: 'P', versions: ['1'] }), 'Misconfigured · P · version 1');
+    assert.equal(M.worksOnLine({ class: 'default_creds' }), 'Factory password still set');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Outdated: known flaw · Brackley ShareServe · versions 3.0, 3.1');
+    assert.equal(M.worksOnLine({ class: 'misconfig', product: 'P', versions: ['1'] }), 'Unsafe setting · P · version 1');
     assert.equal(M.worksOnLine({ class: 'odd_class' }), 'odd_class');
     assert.equal(M.worksOnLine(null), '');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Unpatched');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Outdated: known flaw');
 });
 
 test('techniqueList and lookups: id order, the face fields, the item id; a missing map is no cards', () => {
     const view = { techniques: { b: { name: 'B', worksOn: { class: 'unpatched' }, itemId: 'ib' }, a: { name: 'A', summary: 's', worksOn: { class: 'weak_auth' }, itemId: 'ia' }, bad: null } };
     assert.deepEqual(M.techniqueList(view).map(t => [t.id, t.name, t.summary, t.worksOn, t.itemId]),
-        [['a', 'A', 's', 'Weak sign-in', 'ia'], ['b', 'B', '', 'Unpatched', 'ib']]);
+        [['a', 'A', 's', 'Weak passwords allowed', 'ia'], ['b', 'B', '', 'Outdated: known flaw', 'ib']]);
     assert.equal(M.techniqueItemId(view, 'a'), 'ia');
     assert.equal(M.techniqueItemId(view, 'nope'), null);
     assert.equal(M.techniqueItemId({ techniques: { x: { name: 'X', worksOn: {} } } }, 'x'), null, 'no item id to send');
@@ -238,10 +254,44 @@ test('use targets: an object, an array and a card|finding string parse alike, an
 });
 
 test('refusalLine: words from REFUSAL_TEXT; need_unmet adds the need label only when sent; no body is no_answer', () => {
-    assert.equal(M.refusalLine({ reason: 'wrong_class' }), M.REFUSAL_TEXT.wrong_class);
-    assert.equal(M.refusalLine({ reason: 'need_unmet', need: { kind: 'item', label: 'A key' } }), `${M.REFUSAL_TEXT.need_unmet} Missing: A key`);
-    assert.equal(M.refusalLine({ reason: 'need_unmet' }), M.REFUSAL_TEXT.need_unmet);
-    assert.equal(M.refusalLine({ reason: 'wrong_class', need: { label: 'x' } }), M.REFUSAL_TEXT.wrong_class);
+    const wrongClass = `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`;
+    const needUnmet = M.REFUSAL_TEXT.need_unmet;
+    assert.equal(M.refusalLine({ reason: 'wrong_class' }), wrongClass);
+    assert.equal(M.refusalLine({ reason: 'need_unmet', need: { kind: 'item', label: 'A key' } }), `${needUnmet} Missing: A key. Get that first, then try again.`);
+    assert.equal(M.refusalLine({ reason: 'need_unmet' }), `${needUnmet} Get that first, then try again.`);
+    assert.equal(M.refusalLine({ reason: 'wrong_class', need: { label: 'x' } }), wrongClass);
     assert.equal(M.refusalLine({ reason: 'brand_new' }), M.UNKNOWN_REFUSAL_TEXT);
     assert.equal(M.refusalLine(null), M.REFUSAL_TEXT.no_answer);
+});
+
+const refusalView = (worksOn, families, service) => ({
+    techniques: { c: { name: 'Card', worksOn, families } },
+    hosts: [{ id: 'h', scanned: true, services: service ? [service] : [], findings: [{ id: 'x', alias: 'f1', service: 'files' }] }]
+});
+const SHARE = { name: 'files', label: 'File share', product: 'Brackley ShareServe', version: '3.1' };
+
+test('wrong_class names what the attack is for and what the scan found, else says it plainly', () => {
+    const say = (view) => M.refusalLine({ reason: 'wrong_class' }, view, 'c|x');
+    const next = 'Read the finding again, then pick another attack.';
+    assert.equal(say(refusalView({ class: 'misconfig' }, [], SHARE)),
+        `This attack is for “Unsafe setting”. The vulnerability on Brackley ShareServe is another kind. ${next}`);
+    assert.equal(say(refusalView({ class: 'misconfig' }, [], { ...SHARE, product: '' })),
+        `This attack is for “Unsafe setting”. The vulnerability on File share is another kind. ${next}`);
+    for (const view of [refusalView({}, [], SHARE), refusalView({ class: 'misconfig' }, [], null),
+        refusalView({ class: 'misconfig' }, [], { ...SHARE, product: 'A'.repeat(80) }), null]) {
+        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_class} ${next}`);
+    }
+    assert.ok(M.REFUSAL_TEXT.wrong_class.length <= 110);
+});
+
+test('wrong_family names the variant the attack is for and what the scan found, else says it plainly', () => {
+    const say = (view) => M.refusalLine({ reason: 'wrong_family' }, view, 'c|x');
+    const next = 'Pick an attack made for this variant.';
+    const families = [{ id: 'a', name: 'Shared accounts' }];
+    assert.equal(say(refusalView({ class: 'weak_auth' }, families, SHARE)),
+        `This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
+    for (const view of [refusalView({}, [], SHARE), refusalView({}, families, null), null]) {
+        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_family} ${next}`);
+    }
+    assert.ok(M.REFUSAL_TEXT.wrong_family.length <= 110);
 });
