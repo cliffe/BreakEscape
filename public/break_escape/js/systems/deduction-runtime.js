@@ -1794,6 +1794,12 @@ export function installDeductionRuntime({
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         // Below, the case is frozen: say so before a confirm the server would only refuse
         if (kase.finale === true) { warn(S.fightRefused); return { started: false, reason: 'finale' }; }
+        // Somebody whose favour was done and who then showed their side: nothing is left to accuse them of, and the
+        // server refuses. Say so before the question. Both values are public once their speech has run
+        if (readG(`pq_${s}_handed`) === true && readG(`pq_${s}_revealed`) === true) {
+            warn(fillString(S.accuseKnown, { name: nameOf(s) }));
+            return { started: false, reason: 'revealed' };
+        }
         fightAsking = s;
         try {
             let yes = false;
