@@ -58,7 +58,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 ### T4 People reading email
 - **Does**: people check and answer email as one of their needs, as they already do with FriendFace.
 - **Use / skip**: would time phishing replies to the person's day.
-- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02).
+- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz and the timing are the same for everyone.
 - **Set**: none yet.
 - **Status**: being planned.
 
@@ -160,7 +160,7 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 ### A18b Finding your own way up to admin
 - **Does**: look round a machine, spot a believable mistake, and become admin on it.
 - **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account.
-- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. Plan only.
+- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Plan only.
 - **Set**: none yet. HACK2's plan; approved work A7.
 - **Status**: being planned. No build until the owner picks parts.
 
@@ -304,8 +304,8 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main.
 
 ### M7 No Mythos on a machine already taken
-- **Rules**: per the orchestrator's brief (1 Jan). Earlier notes from EH1 and HACK1 say Mythos was still offered on a compromised machine while findings there stay open, and that this was meant. **Sources disagree: check with BE0 before relying on either.**
-- **Status**: not settled: don't use yet.
+- **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise.
+- **Status**: check the code on main before relying on it.
 
 ### M8 Aimed at a person
 - **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part, and the player sends one.
