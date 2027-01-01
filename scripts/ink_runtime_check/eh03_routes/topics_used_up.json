@@ -75,8 +75,8 @@
   {"choiceCount": 4},
   {"set": {"pq_luis_wants": "key_bells", "pq_luis_ready": true, "s_fav_luis_refused": true}},
   {"talk": "luis"},
-  {"choiceCount": 4},
-  {"offered": ["Ask about", "Here's", "leave you to cook"]},
+  {"choiceCount": 5},
+  {"offered": ["Ask about", "after all", "Here's", "leave you to cook"]},
   {"notOffered": ["Anything I can find"]},
   {"note": "beatrix"},
   {"talk": "beatrix"},
@@ -92,7 +92,7 @@
   {"choiceCount": 4},
   {"set": {"pq_beatrix_wants": "key_bells", "pq_beatrix_ready": true, "s_fav_beatrix_refused": true}},
   {"talk": "beatrix"},
-  {"choiceCount": 4},
-  {"offered": ["Ask about", "Here's", "see you later"]},
+  {"choiceCount": 5},
+  {"offered": ["Ask about", "after all", "Here's", "see you later"]},
   {"notOffered": ["Anything I can find"]}
 ] }

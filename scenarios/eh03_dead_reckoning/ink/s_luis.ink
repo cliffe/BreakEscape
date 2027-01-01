@@ -150,6 +150,11 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {luis_relic_open() and luis_fav_undecided()} [I'll tip the pail for you. #kind:say] -> luis_yes
 + {luis_relic_open() and luis_fav_undecided()} [I'll leave the pail alone. #kind:say] -> luis_no
+// A no can be taken back until the keepsake is handed over.
++ {luis_relic_open() and luis_wants_known() and s_fav_luis_refused and not s_fav_luis_done} [I'll tip the pail after all. #kind:say]
+    #set_global:s_fav_luis_refused:false
+    ~ s_fav_luis_refused = false
+    -> luis_yes
 // After the nudge: giving the keepsake with the pail still full counts as a no (no reward).
 + {luis_nudged and pq_luis_ready and s_fav_luis_agreed and not s_fav_luis_done and not s_fav_luis_refused and luis_relic_open()} [I've changed my mind. Just take it. #kind:show]
     #set_global:s_fav_luis_refused:true

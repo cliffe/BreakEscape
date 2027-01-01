@@ -154,6 +154,11 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {beatrix_relic_open() and beatrix_fav_undecided()} [I'll post it for you. #kind:say] -> beatrix_yes
 + {beatrix_relic_open() and beatrix_fav_undecided()} [I'd rather not post where the ship is. #kind:say] -> beatrix_no
+// A no can be taken back until the keepsake is handed over.
++ {beatrix_relic_open() and beatrix_wants_known() and s_fav_beatrix_refused and not s_fav_beatrix_done} [I'll post it after all. #kind:say]
+    #set_global:s_fav_beatrix_refused:false
+    ~ s_fav_beatrix_refused = false
+    -> beatrix_yes
 // After the nudge: giving the keepsake with the photo not posted counts as a no (no reward).
 + {beatrix_nudged and pq_beatrix_ready and s_fav_beatrix_agreed and not s_fav_beatrix_done and not s_fav_beatrix_refused and beatrix_relic_open()} [I've changed my mind. Just take it. #kind:show]
     #set_global:s_fav_beatrix_refused:true
