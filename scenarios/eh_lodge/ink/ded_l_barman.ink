@@ -203,7 +203,7 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 // Favours v4: Hargreaves's errand (gone once he is back or once she has had her piece; "not now" leaves it open),
 // then the alarm, the soaking and the put-right. kwame_fav_n() counts them; the till and printout questions make way.
 + {kwame_errand_live()} [Mei Lin dropped her notebook on the quay steps. Would you fetch it? #kind:say] -> kwame_errand_truth
-+ {kwame_errand_live()} [Gwen wants a notebook fetched from the quay steps. #kind:say] -> kwame_errand_lie
++ {kwame_errand_live()} [(Lie) Gwen wants a notebook fetched from the quay steps. #kind:say] -> kwame_errand_lie
 + {kwame_errand_live()} [I won't send you out in this. #kind:leave] -> kwame_errand_drop
 * {kwame_alarm_tell_shown()} [The flood alarm's off for now. #kind:say] -> kwame_alarm_tell
 * {lodge_fav_kwame_wet and not kwame_soak_asked} [What happened down there? #kind:ask] -> kwame_soak

@@ -23,16 +23,17 @@
 }
 ->->
 
-// The lock on the way to a piece, glued onto each guest's "Where should I look" line. It names the kind of lock
-// and a way every role has, never a code.
+// The lock on the way to a piece, glued onto each guest's "Where should I look" line. It names the kind of lock,
+// never the furniture, a code or where a code is noted. Nothing for a piece that isn't locked away.
+// FIX9: the two number-locked pieces name who to ask (Gwen gives the store code to any role); never the code.
 === function fav_lock_clause(clue) ===
 { clue:
-- "key_bells": ~ return "The case has a key lock, so you'll want a key or picks."
-- "key_towns": ~ return "It has a number lock, and the raffle printer keeps a list of what it's printed."
-- "int_diving": ~ return "It has a number lock, and the raffle printer keeps a list of what it's printed."
-- "int_charts": ~ return "Her drawer isn't locked."
-- "int_songs": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and the front desk has the chest's number."
-- "int_finds": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and the front desk has the chest's number."
+- "key_bells": ~ return "It's locked away, so you'll want a key or picks."
+- "key_towns": ~ return "It's locked away with a number lock. Gwen looks after that store, so ask her."
+- "int_diving": ~ return "It's locked away with a number lock. Gwen looks after that store, so ask her."
+- "int_charts": ~ return ""
+- "int_songs": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too."
+- "int_finds": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too."
 - "int_bottles": ~ return "The cloakroom door has a key lock, so you'll want a key or picks."
 - "int_lighthouses": ~ return "The office door needs a staff card; there's a spare in the key safe."
 - else: ~ return ""

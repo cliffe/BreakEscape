@@ -30,7 +30,7 @@ module BreakEscape
     TYPES = { 'lodge_copier_menon' => 'rfid_cloner', 'lodge_picks_wrona' => 'lockpick',
               'lodge_cracker_hargreaves' => 'pin-cracker', 'lodge_prints_oduya' => 'fingerprint_kit' }.freeze
 
-    FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
+    FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool forfeit]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
                       %w[door_open alarm_off kwame_wet kwame_lied pump_off till_pw mail_open mail_left]
                         .map { |k| "lodge_fav_#{k}" }).freeze
     LASTING = %w[door_open alarm_off kwame_wet pump_off mail_open].map { |k| "lodge_fav_#{k}" }.freeze
@@ -66,6 +66,153 @@ module BreakEscape
 
     def held_entry(game, guest, id)
       Array(guest_npc(game, guest)['itemsHeld']).find { |i| i['id'] == id }
+    end
+  end
+
+  # FIX7: two rows under each guest favour aim. The piece row ticks at the hand-in after a yes or a no; the errand row
+  # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
+  class LodgeFavourRowsTest < ActiveSupport::TestCase
+    ROW_GUESTS = {
+      'menon' => ['Ravi Menon', 'Hold the piece up for his photo: terrace rail', 'What he promised, at the hand-in'],
+      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards, at the hand-in'],
+      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'What he promised, at the hand-in'],
+      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'What she promised, at the hand-in'],
+      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: vestry door', 'What she promised, at the hand-in']
+    }.freeze
+
+    def data
+      @data ||= JSON.parse(LodgeFavours.rendered)
+    end
+
+    def aim(guest)
+      data['objectives'].find { |a| a['aimId'] == "lodge_fav_#{guest}_aim" }
+    end
+
+    def trigger(id)
+      data['triggers'].find { |t| t['id'] == id }
+    end
+
+    def handler_mappings
+      data['rooms'].each_value do |room|
+        npc = Array(room['npcs']).find { |n| n['id'] == 'ded_l_handler' }
+        return npc['eventMappings'] if npc
+      end
+      flunk 'ded_l_handler: not in any room'
+    end
+
+    test 'each favour aim opens on an answer and says the tool comes at the hand-in' do
+      ROW_GUESTS.each do |guest, (name, _errand, _reward)|
+        a = aim(guest)
+        assert a['title'] == "#{name}'s favour", "#{guest}: aim title"
+        assert a['unlockCondition'] == { 'globalVariable' => "lodge_fav_#{guest}_asked" }, "#{guest}: aim opens on _asked"
+        assert a['description'].include?('when you hand the piece over'), "#{guest}: aim says when the tool comes"
+        assert data['globalVariables']["lodge_fav_#{guest}_asked"] == false, "#{guest}: _asked declared false"
+      end
+    end
+
+    test 'the piece row comes first, is required, and reads take-it-back once held or handed' do
+      ROW_GUESTS.each do |guest, (name, _errand, _reward)|
+        piece = aim(guest)['tasks'].first
+        assert piece['taskId'] == "lodge_fav_#{guest}_task", "#{guest}: piece row first"
+        assert piece['title'] == "#{name}'s keepsake", "#{guest}: piece row title"
+        assert !piece['optional'], "#{guest}: piece row not optional"
+        assert piece['reward'] == 'A thank-you', "#{guest}: piece row reward"
+        assert piece['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: piece row lost on KO"
+        twg = piece['titleWhenGlobal']
+        take = "Take what you found to #{name}"
+        assert twg["pq_ded_l_#{guest}_ready"] == take && twg["pq_ded_l_#{guest}_handed"] == take, "#{guest}: take rows"
+        w_keys = twg.keys.select { |k| k.start_with?("lodge_fav_#{guest}_w_") }
+        assert w_keys.any?, "#{guest}: piece rows kept"
+        shortest_w = w_keys.map(&:length).min
+        assert ["pq_ded_l_#{guest}_ready", "pq_ded_l_#{guest}_handed"].all? { |k| k.length < shortest_w },
+               "#{guest}: take keys sort first in jsonb"
+      end
+    end
+
+    test 'the errand row is locked, optional, carries the tool and skips as not done' do
+      ROW_GUESTS.each do |guest, (_name, errand, reward)|
+        job = aim(guest)['tasks'][1]
+        assert job['taskId'] == "lodge_fav_#{guest}_job", "#{guest}: errand row second"
+        assert job['title'] == errand, "#{guest}: errand title"
+        assert job['status'] == 'locked' && job['optional'] == true, "#{guest}: errand locked and optional"
+        assert job['reward'] == reward, "#{guest}: errand reward words"
+        assert [job['title'], job['reward']].all? { |s| s.length <= 60 }, "#{guest}: errand words fit"
+        assert job['skippedLabel'] == 'not done', "#{guest}: skipped label"
+        assert job['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: errand lost on KO"
+        assert job['lostWhenGlobal'].keys.sort == %w[beaten seen wronged].map { |k| "pq_ded_l_#{guest}_#{k}" },
+               "#{guest}: errand lost globals"
+      end
+    end
+
+    test 'triggers set _asked, tick the errand before the hand-in and tick the piece at the hand-in' do
+      ROW_GUESTS.each_key do |guest|
+        %w[yes no].each do |answer|
+          t = trigger("t_lodge_fav_#{guest}_asked_#{answer}")
+          assert t && t['on'] == "global_variable_changed:lodge_fav_#{guest}_#{answer}", "#{guest}: asked on #{answer}"
+          assert t['actions'] == [{ 'type' => 'set_global', 'key' => "lodge_fav_#{guest}_asked", 'value' => true }],
+                 "#{guest}: asked action"
+        end
+        { "t_lodge_fav_#{guest}_job_done" => 'done', "t_lodge_fav_#{guest}_job_done_yes" => 'yes' }.each do |id, on|
+          t = trigger(id)
+          assert t && t['on'] == "global_variable_changed:lodge_fav_#{guest}_#{on}", "#{guest}: #{id} event"
+          assert t['condition'].include?("globalVars.pq_ded_l_#{guest}_handed !== true"), "#{guest}: #{id} before hand-in"
+          assert t['actions'] == [{ 'type' => 'complete_task', 'taskId' => "lodge_fav_#{guest}_job" }], "#{guest}: #{id}"
+        end
+        paid = trigger("t_lodge_fav_#{guest}_paid")
+        assert paid['on'] == "global_variable_changed:pq_ded_l_#{guest}_handed", "#{guest}: paid on hand-in"
+        assert paid['condition'] == "globalVars.lodge_fav_#{guest}_yes === true || globalVars.lodge_fav_#{guest}_no === true",
+               "#{guest}: paid after yes or no"
+        assert paid['actions'] == [{ 'type' => 'complete_task', 'taskId' => "lodge_fav_#{guest}_task" }], "#{guest}: paid"
+      end
+    end
+
+    test 'the handler opens the errand on a yes and skips it at a hand-in with the errand undone, last in its list' do
+      rows = handler_mappings.last((7 * ROW_GUESTS.size) + 2)
+      { 'gwen' => %w[steward lodge_fav_gwen_tool], 'kwame' => %w[barman pq_ded_l_barman_tool] }.each do |s, (pq, tool)|
+        reload = rows.find { |m| m['completeTask'] == "lodge_fav_#{s}_task" }
+        assert reload && reload['eventPattern'] == 'game_loaded' &&
+               reload['condition'] == "globalVars.pq_ded_l_#{pq}_taken === true && globalVars.#{tool} === true",
+               "#{s}: a reload ticks a task whose tool came first"
+        t = trigger("t_lodge_fav_#{s}_paid_taken")
+        assert t && t['on'] == "global_variable_changed:pq_ded_l_#{pq}_taken" && t['condition'] == "globalVars.#{tool} === true",
+               "#{s}: _taken twin of the paid trigger"
+      end
+      ROW_GUESTS.each_key do |guest|
+        job = "lodge_fav_#{guest}_job"
+        opens = rows.select { |m| m['unlockTask'] == job }
+        skips = rows.select { |m| m['skipTask'] == job }
+        assert opens.map { |m| m['eventPattern'] }.sort == ["game_loaded", "global_variable_changed:lodge_fav_#{guest}_yes"],
+               "#{guest}: errand opens on yes and on load"
+        assert skips.map { |m| m['eventPattern'] }.sort == ["game_loaded", "global_variable_changed:pq_ded_l_#{guest}_handed"],
+               "#{guest}: errand skips on hand-in and on load"
+        assert skips.all? { |m| m['condition'].include?("globalVars.lodge_fav_#{guest}_done !== true") },
+               "#{guest}: skip only with the errand undone"
+        assert !data['triggers'].any? { |t| Array(t['actions']).any? { |a| a['type'] == 'skip_task' } }, 'no skip_task'
+      end
+    end
+
+    test 'a hand-in with the errand undone forfeits the tool, and the errand row cannot tick after it' do
+      ROW_GUESTS.each_key do |guest|
+        flag = "lodge_fav_#{guest}_forfeit"
+        assert data['globalVariables'][flag] == false, "#{guest}: forfeit declared false"
+        t = trigger("t_lodge_fav_#{guest}_forfeit")
+        assert t && t['on'] == "global_variable_changed:pq_ded_l_#{guest}_handed", "#{guest}: forfeit on hand-in"
+        assert t['condition'] == "globalVars.lodge_fav_#{guest}_done !== true", "#{guest}: only with the errand undone"
+        assert t['actions'] == [{ 'type' => 'set_global', 'key' => flag, 'value' => true }], "#{guest}: forfeit action"
+      end
+    end
+
+    test 'a reload ticks the errand and piece rows a trigger missed, in the last mappings' do
+      rows = handler_mappings.last(3 * ROW_GUESTS.size)
+      assert rows.all? { |m| m['eventPattern'] == 'game_loaded' && !m['condition'].include?('||') }, 'plain load mappings'
+      ROW_GUESTS.each_key do |guest|
+        fav = "globalVars.lodge_fav_#{guest}_"
+        handed = "globalVars.pq_ded_l_#{guest}_handed === true"
+        job = rows.select { |m| m['completeTask'] == "lodge_fav_#{guest}_job" }.map { |m| m['condition'] }
+        assert job == ["#{fav}yes === true && #{fav}done === true && #{fav}forfeit !== true"], "#{guest}: errand row"
+        piece = rows.select { |m| m['completeTask'] == "lodge_fav_#{guest}_task" }.map { |m| m['condition'] }
+        assert piece == ["#{handed} && #{fav}yes === true", "#{handed} && #{fav}no === true"], "#{guest}: piece row"
+      end
     end
   end
 
@@ -304,7 +451,9 @@ module BreakEscape
         assert aim['scored'] == false && aim['optional'] == true && aim['status'] == 'locked', "#{s}: aim locked, optional, unscored"
         task = Array(aim['tasks']).find { |t| t['taskId'] == "lodge_fav_#{s}_task" }
         assert !task.nil?, "#{s}: has a favour task"
-        assert task['scored'] == false && task['optional'] == true, "#{s}: task optional, unscored"
+        # FIX7: a guest's piece row is required (the aim completes at the hand-in); the errand row is the optional one.
+        row_guest = LodgeFavourRowsTest::ROW_GUESTS.key?(s)
+        assert task['scored'] == false && (row_guest || task['optional'] == true), "#{s}: task optional, unscored"
         assert task['reward'].is_a?(String) && !task['reward'].strip.empty?, "#{s}: task names a reward"
         assert task['lostWhenKO'] == ko_npc, "#{s}: lostWhenKO"
         if ko_npc
@@ -331,8 +480,13 @@ module BreakEscape
       shared = File.read(Engine.root.join('scenarios/eh_lodge/ink/lodge_favours_shared.ink'))
       GUESTS.each do |s|
         titles = tasks.find { |t| t['taskId'] == "lodge_fav_#{s}_task" }['titleWhenGlobal'].to_h
+        titles = titles.select { |k, _| k.start_with?("lodge_fav_#{s}_w_") } # FIX7 adds the take-it-back rows
         assert titles.size == 8, "#{s}: a title for each piece"
         assert titles.values.all? { |v| v.start_with?('Find the ') && v.include?(':') }, "#{s}: piece and place"
+        rooms = ['Great Hall', 'foyer', 'vestry', 'cloakroom', 'office']
+        vague = titles.values.count { |v| !rooms.include?(v.split(': ').last) }
+        assert vague.zero?, "#{s}: #{vague} titles name more than the room"
+        assert titles.values.uniq.size == 8, "#{s}: each piece reads differently"
         assert titles.keys.all? { |k| data['globalVariables'][k] == false }, "#{s}: globals declared false"
         assert titles.keys.all? { |k| shared.include?("set_global:#{k}:true") }, "#{s}: the shared ink sets each"
       end
