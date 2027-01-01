@@ -19,6 +19,7 @@ QUEST_KINDS = %w[fetch find_out fix message cover skill].freeze
 STAKES = %w[minds danger side doubt].freeze
 ENEMY_FIELDS = %w[helps_enemy risk_line if_guilty].freeze
 TOKENS = 'tokens'
+FOOD = 'food' # something that restores health: every role can use it
 
 path = ARGV[0]
 abort 'Usage: ruby check_approaches.rb <approaches.yml>' unless path && File.file?(path)
@@ -118,7 +119,7 @@ if quests || finds
   quests = Array(quests)
   finds = Array(finds)
   starting = kits.values.flatten.uniq
-  good_reward = ->(reward) { reward == TOKENS || starting.include?(reward) }
+  good_reward = ->(reward) { [TOKENS, FOOD].include?(reward) || starting.include?(reward) }
   quests.each_with_index do |quest, index|
     quest = quest.is_a?(Hash) ? quest : {}
     who = quest['person'] || "quest #{index + 1}"
@@ -126,14 +127,14 @@ if quests || finds
       error "#{who}: the quest needs '#{key}'." if quest[key].to_s.strip.empty?
     end
     reward = quest['reward'].to_s
-    if reward != TOKENS && quest['has_it'].to_s.strip.empty?
+    if ![TOKENS, FOOD].include?(reward) && quest['has_it'].to_s.strip.empty?
       error "#{who}: say what a role that already has #{reward} gets instead (has_it)."
     end
     if quest['kind'] && !QUEST_KINDS.include?(quest['kind'])
       error "#{who}: unknown kind '#{quest['kind']}' (use #{QUEST_KINDS.join(', ')})."
     end
     unless reward.empty? || good_reward.(reward)
-      error "#{who}: the reward #{reward} is not a tool any role starts with (or use tokens)."
+      error "#{who}: the reward #{reward} is not a tool any role starts with (or use tokens or food)."
     end
     error "#{who}: every role starts with #{reward}, so it opens nothing new." if kits.any? && kits.values.all? { |kit| Array(kit).include?(reward) }
   end
@@ -157,7 +158,7 @@ if quests || finds
     name = find['what'] || "find #{index + 1}"
     %w[what where reward].each { |key| error "#{name}: the find needs '#{key}'." if find[key].to_s.strip.empty? }
     reward = find['reward'].to_s
-    error "#{name}: the reward #{reward} is not a tool any role starts with (or use tokens)." unless reward.empty? || good_reward.(reward)
+    error "#{name}: the reward #{reward} is not a tool any role starts with (or use tokens or food)." unless reward.empty? || good_reward.(reward)
   end
 
   quests.each_with_index do |quest, index|
@@ -191,7 +192,7 @@ if quests || finds
   people.tally.each { |who, held| error "#{who}: has #{held} side quests; give them one." if held > 1 && !suspects.key?(who) }
   rewards = quests.map { |quest| quest.to_h['reward'].to_s }
   rewards.reject { |reward| reward == TOKENS }.tally.each do |tool, held|
-    error "#{tool}: given by #{held} people; no tool is given by two people in one mission." if held > 1
+    error "#{tool}: given by #{held} people; no reward is given by two people in one mission." if held > 1
   end
   kinds = quests.map { |quest| quest.to_h['kind'] }.compact
   kinds.tally.each { |kind, used| error "#{kind}: used by #{used} quests; use each kind at most twice." if used > 2 }

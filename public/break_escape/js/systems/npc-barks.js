@@ -30,6 +30,9 @@ export const PHONE_ICON_URL = '/break_escape/assets/icons/npc-phone.png';
 // (Here, not in bark-release-policy.js: the barks test harnesses stub this file's imports.)
 export const STALE_CARD_MS = 30000;
 
+// The longest a card's countdown waits for its voice to load (_holdForVoiceLoad)
+export const BARK_VOICE_LOAD_MS = 5000;
+
 /**
  * Is this card too old to draw? `waitedMs`: since it was last handed to showBark or held;
  * `speech`: a spoken card (not a phone text); the rest are the exemptions above.
@@ -236,18 +239,19 @@ export default class NPCBarkSystem {
    * @param {{ beep?: boolean }} [opts]  beep: false for a speech bubble, which never plays the
    *   phone's sound when there is no voice (slice 5 R1 m3)
    */
-  async _speakBark(npcId, text, { beep = true, delivery = null } = {}) {
+  async _speakBark(npcId, text, { beep = true, delivery = null, cancelled = null } = {}) {
     if (this.silenced) return null;
     if (!this.ttsManagers.has(npcId)) {
       this.ttsManagers.set(npcId, new TTSManager());
     }
     const mgr = this.ttsManagers.get(npcId);
-    const playing = mgr.play(npcId, text, { delivery });
+    const playing = mgr.play(npcId, text, { delivery, cancelled });
     const seq = mgr.playSeq;
     const duration = await playing;
     // A later play() on this manager took over while this one loaded: its null is not "no voice",
     // so no beep, and the newer clip's audio is not this bark's
     if (mgr.playSeq !== seq) return null;
+    if (cancelled?.()) return null;   // its card closed while it loaded: never played, and no beep
     // A clip whose length reads NaN (no duration in its metadata) is still playing: Infinity
     // means "playing, length unknown", so the hold waits for its ended/pause/error event
     // (capped by the release policy) instead of counting it as silent
@@ -1173,10 +1177,12 @@ export default class NPCBarkSystem {
     // Person NPCs with a voice config speak their bark via TTS; a toast without one gets the
     // phone's sound. A speech bubble never does: that sound belongs to phone contacts (R1 m3).
     let ttsPromise = null;
+    let drawn = null;   // the card, once drawn: a voice is not played for one that has closed
     if (voiced) {
       // A knot bark's #delivery: note (payload.tags, the line's ink tags) is part of its clip's
       // key: without it the server looks for an untagged clip that was never made (D280 live proof)
-      ttsPromise = this._speakBark(npcId, text, { beep: !handle, delivery: deliveryFromTags(payload.tags) });
+      ttsPromise = this._speakBark(npcId, text, { beep: !handle, delivery: deliveryFromTags(payload.tags),
+        cancelled: () => (drawn ? !!drawn._removing || !drawn.parentNode : !!voice?.cancelled) });
     } else if (playSound && !handle) {
       this.playBarkSound();
     }
@@ -1294,6 +1300,7 @@ export default class NPCBarkSystem {
     el._barkText = payload.text || payload.message || '';
 
     host.appendChild(el);
+    drawn = el;
     this.activeBarkCount++;
     this._updateClearAllButton();
     this._trimBarkStackToFit(host);
@@ -1305,7 +1312,17 @@ export default class NPCBarkSystem {
     // of the bubble it took over from
     // (the bubble's voice may still be loading: then hold from when it starts)
     const carried = payload.continuation ? payload.continuationVoice : null;
+    // Its voice is on the way: the top speech stack shows it at once (ui/hud-lanes.js)
+    if (ttsPromise || carried?.live?.()) {
+      el._voiceDue = true;
+      // Its countdown waits for a voice still loading (BARK_VOICE_LOAD_MS at most)
+      const loaded = !carried || carried.state === 'pending' ? this._holdForVoiceLoad(el) : null;
+      const heard = () => { el._voiceDue = false; loaded?.(); };
+      (ttsPromise || carried.started)?.then(heard, heard);
+    }
     if (carried && carried.state === 'pending' && carried.started) {
+      // Closed before the bubble's voice loaded: never play it (_removeBark)
+      el._dropVoice = () => { if (carried.state === 'pending') carried.cancel(); };
       carried.started.then(() => { if (carried.live()) this._holdToastForVoice(el, npcId); }, () => {});
     } else if (payload.continuation) this._holdToastForVoice(el, npcId);
     else if (ttsPromise) ttsPromise.then(ms => { if (ms) this._holdToastForVoice(el, npcId); }, () => {});
@@ -1508,6 +1525,27 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * Hold a toast's countdown while its voice loads, so it does not close and then play with no
+   * text. Returns the call that ends the hold; it also ends itself after BARK_VOICE_LOAD_MS.
+   */
+  _holdForVoiceLoad(el) {
+    const from = Date.now();
+    let cap = null;
+    el._voiceLoading = true;
+    clearTimeout(el._autoCloseTimer);
+    const done = () => {
+      clearTimeout(cap);
+      if (!el._voiceLoading) return;
+      el._voiceLoading = false;
+      el._shownAt += Date.now() - from;   // the wait is not reading time
+      if (el._removing || el._autoClosePaused) return;
+      this._startAutoClose(el, el._autoCloseRemaining);
+    };
+    cap = setTimeout(done, BARK_VOICE_LOAD_MS);
+    return done;
+  }
+
+  /**
    * Keep a toast up while this NPC's voice plays: no auto-close until the audio ends (or pauses,
    * fails, or HELD_BARK_VOICE_CAP_MS passes), then what is left of its reading time, at least
    * BARK_RESUME_MIN_MS. Returns true if it is holding.
@@ -1551,14 +1589,14 @@ export default class NPCBarkSystem {
     el._autoCloseRemaining = ms;
     el._autoCloseStarted = Date.now();
     // Held for a voice (_holdToastForVoice): the timer starts when the voice ends
-    if (el._voiceHold) return;
+    if (el._voiceHold || el._voiceLoading) return;
     el._autoCloseTimer = setTimeout(() => this._removeBark(el), ms);
   }
 
   _pauseAutoClose(el) {
     if (el._removing || el._autoClosePaused) return;
     clearTimeout(el._autoCloseTimer);
-    el._autoCloseRemaining = Math.max(0, el._autoCloseRemaining - (Date.now() - el._autoCloseStarted));
+    if (!el._voiceLoading) el._autoCloseRemaining = Math.max(0, el._autoCloseRemaining - (Date.now() - el._autoCloseStarted));
     el._autoClosePaused = true;
   }
 
@@ -1593,6 +1631,7 @@ export default class NPCBarkSystem {
     if (!el || !el.parentNode || el._removing) return;
     el._removing = true;
     clearTimeout(el._autoCloseTimer);
+    el._dropVoice?.();
 
     const finish = () => {
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -1648,7 +1687,10 @@ export default class NPCBarkSystem {
     const waiting = rest.filter(el => el.classList.contains('speech-waiting'));
     const notNewest = el => el !== live[live.length - 1];
     let drop;
-    if (waiting.length) {
+    if (host.dataset.top) {
+      // The wide screen's top stack: only waiting chatter goes, never a kept line or one on screen
+      drop = waiting.filter(el => notNewest(el) && !keeps(el)).slice(0, extra);
+    } else if (waiting.length) {
       const older = waiting.filter(notNewest);
       drop = older.filter(el => !keeps(el)).slice(0, extra);
       const over = waiting.length - drop.length - max;   // even kept ones have a limit

@@ -56,6 +56,23 @@ module BreakEscape
       Array(deduction_record&.dig('quests')).grep(String)
     end
 
+    # The ids of items handed in for a favour or a quest, which never come back: not listed in a container, not taken
+    # again, not in a person's hands. Derived from the case record (the favours done and quests handed, with each one's
+    # item; a relic quest's is its asked relic's, every id of it). The same for either role. Empty without a case.
+    def handed_in_item_ids
+      rec = deduction_record
+      return [] unless rec && deduction_config
+
+      ids = Array(rec['favours']).grep(String).map { |s| deduction_config.dig('favours', s, 'item') }
+      deduction_quests_handed.each do |s|
+        quest = deduction_quests[s]
+        next unless quest.is_a?(Hash)
+
+        ids.concat(quest['relic'] == true && relic_quest_case?(s) ? relic_wanted_items(s) : [quest['item']])
+      end
+      ids.grep(String).reject(&:empty?)
+    end
+
     # Whether the browser has run the effect under `token`. A cultist's reveal (`q:<s>`, with `pq_<s>_revealed`)
     # counts as run only once the reveal chat finished (`pq_<s>_seen`, set by the chat's last line): the browser
     # marks `ded_ran` when the forced chat starts, and a reload mid-chat must replay the monologue, not skip it.
