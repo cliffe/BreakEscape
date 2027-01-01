@@ -147,6 +147,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     { luis_wants_known(): -> doing_ask }
     -> topics
++ {luis_relic_open() and luis_wants_known() and not pq_luis_ready} [Where should I look for it?]
+    -> luis_where ->
+    -> topics
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {luis_relic_open() and luis_fav_undecided()} [I'll tip the pail for you. #kind:say] -> luis_yes
 + {luis_relic_open() and luis_fav_undecided()} [I'll leave the pail alone. #kind:say] -> luis_no
@@ -228,8 +231,26 @@ Luis Ferreira: Do both, and I'll see you're paid for it, my friend.
 // The risk is the player's own unvoiced thought, then the two answers.
 === doing_choice ===
 If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has to work at that rail tonight. #speaker:player
+- (answers)
 + [I'll tip the pail for you. #kind:say] -> luis_yes
 + [I'll leave the pail alone. #kind:say] -> luis_no
++ {not pq_luis_ready} [Where should I look for it?]
+    -> luis_where ->
+    -> answers
+
+// Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
+=== luis_where ===
+{
+- pq_luis_wants == "key_bells": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "key_towns": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_diving": Luis Ferreira: Try out on the deck. That's where I last saw it.
+- pq_luis_wants == "int_finds": Luis Ferreira: Try the radio room. That's where I last saw it.
+- pq_luis_wants == "int_songs": Luis Ferreira: Try the mess. That's where I last saw it.
+- pq_luis_wants == "int_bottles": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_lighthouses": Luis Ferreira: Try the radio room. That's where I last saw it.
+- pq_luis_wants == "int_charts": Luis Ferreira: Try the bridge. That's where I last saw it.
+}
+->->
 
 === luis_yes ===
 #set_global:s_fav_luis_agreed:true

@@ -133,6 +133,9 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     }
     { joan_wants_known(): -> doing_ask }
     -> topics
++ {joan_relic_open() and joan_wants_known() and not pq_joan_ready} [Where should I look for it?]
+    -> joan_where ->
+    -> topics
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {joan_relic_open() and joan_fav_undecided()} [I'll take the governor off. #kind:say] -> joan_yes
 + {joan_relic_open() and joan_fav_undecided()} [I won't touch the governor. #kind:say] -> joan_no
@@ -207,8 +210,26 @@ Joan Kettering: Got one already? Then have the first-aid kit off the engine room
 // The risk is the player's own unvoiced thought, then the two answers.
 === doing_choice ===
 If Joan's one of them, running her flat out wakes what's under us, and nobody aboard could stop the ship in time. #speaker:player
+- (answers)
 + [I'll take the governor off. #kind:say] -> joan_yes
 + [I won't touch the governor. #kind:say] -> joan_no
++ {not pq_joan_ready} [Where should I look for it?]
+    -> joan_where ->
+    -> answers
+
+// Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
+=== joan_where ===
+{
+- pq_joan_wants == "key_bells": Joan Kettering: Try the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "key_towns": Joan Kettering: Try the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_diving": Joan Kettering: Try out on the deck. That's where I last saw it.
+- pq_joan_wants == "int_finds": Joan Kettering: Try the radio room. That's where I last saw it.
+- pq_joan_wants == "int_songs": Joan Kettering: Try the mess. That's where I last saw it.
+- pq_joan_wants == "int_bottles": Joan Kettering: Try the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_lighthouses": Joan Kettering: Try the radio room. That's where I last saw it.
+- pq_joan_wants == "int_charts": Joan Kettering: Try the bridge. That's where I last saw it.
+}
+->->
 
 === joan_yes ===
 #set_global:s_fav_joan_agreed:true

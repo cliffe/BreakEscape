@@ -133,6 +133,9 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
     }
     { dev_wants_known(): -> doing_ask }
     -> topics
++ {dev_relic_open() and dev_wants_known() and not pq_dev_ready} [Where should I look for it?]
+    -> dev_where ->
+    -> topics
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {dev_relic_open() and dev_fav_undecided()} [I'll set your course. #kind:say] -> dev_yes
 + {dev_relic_open() and dev_fav_undecided()} [I'd rather not touch the course. #kind:say] -> dev_no
@@ -207,8 +210,26 @@ Dev Raman: Got one already? Then have my flask of brandy. It'll put you right if
 // The risk is the player's own unvoiced thought, then the two answers.
 === doing_choice ===
 If Dev's one of them, I'll have steered everyone aboard off the captain's line, to the exact spot they want. #speaker:player
+- (answers)
 + [I'll set your course. #kind:say] -> dev_yes
 + [I'd rather not touch the course. #kind:say] -> dev_no
++ {not pq_dev_ready} [Where should I look for it?]
+    -> dev_where ->
+    -> answers
+
+// Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
+=== dev_where ===
+{
+- pq_dev_wants == "key_bells": Dev Raman: Try the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "key_towns": Dev Raman: Try the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_diving": Dev Raman: Try out on the deck. That's where I last saw it.
+- pq_dev_wants == "int_finds": Dev Raman: Try the radio room. That's where I last saw it.
+- pq_dev_wants == "int_songs": Dev Raman: Try the mess. That's where I last saw it.
+- pq_dev_wants == "int_bottles": Dev Raman: Try the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_lighthouses": Dev Raman: Try the radio room. That's where I last saw it.
+- pq_dev_wants == "int_charts": Dev Raman: Try the bridge. That's where I last saw it.
+}
+->->
 
 === dev_yes ===
 #set_global:s_fav_dev_agreed:true

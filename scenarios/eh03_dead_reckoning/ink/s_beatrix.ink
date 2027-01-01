@@ -151,6 +151,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     }
     { beatrix_wants_known(): -> doing_ask }
     -> topics
++ {beatrix_relic_open() and beatrix_wants_known() and not pq_beatrix_ready} [Where should I look for it?]
+    -> beatrix_where ->
+    -> topics
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {beatrix_relic_open() and beatrix_fav_undecided()} [I'll post it for you. #kind:say] -> beatrix_yes
 + {beatrix_relic_open() and beatrix_fav_undecided()} [I'd rather not post where the ship is. #kind:say] -> beatrix_no
@@ -244,8 +247,26 @@ Beatrix Lund: If you've picks already, have my pizza from the galley instead. It
 // The risk is the player's own unvoiced thought, then the two answers.
 === doing_choice ===
 If Beatrix is one of them, I'll be telling the rest of them exactly where to meet the ship. #speaker:player
+- (answers)
 + [I'll post it for you. #kind:say] -> beatrix_yes
 + [I'd rather not post where the ship is. #kind:say] -> beatrix_no
++ {not pq_beatrix_ready} [Where should I look for it?]
+    -> beatrix_where ->
+    -> answers
+
+// Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
+=== beatrix_where ===
+{
+- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Try out on the deck. That's where I last saw it.
+- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
+- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the bridge. That's where I last saw it.
+}
+->->
 
 === beatrix_yes ===
 #set_global:s_fav_beatrix_agreed:true

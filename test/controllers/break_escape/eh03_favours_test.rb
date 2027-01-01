@@ -209,6 +209,46 @@ module BreakEscape
       end
     end
 
+    # Interests clue => [relic item, room id, the words for the room].
+    WHERE = {
+      'key_bells' => ['relic_bell', 'captain_cabin', "Try the captain's cabin."],
+      'key_towns' => ['relic_village', 'captain_cabin', "Try the captain's cabin."],
+      'int_diving' => ['relic_helmet', 'open_deck', 'Try out on the deck.'],
+      'int_finds' => ['relic_amphora', 'radio_room', 'Try the radio room.'],
+      'int_songs' => ['relic_concertina', 'mess', 'Try the mess.'],
+      'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the captain's cabin."],
+      'int_lighthouses' => ['relic_lighthouse', 'radio_room', 'Try the radio room.'],
+      'int_charts' => ['relic_chart', 'bridge', 'Try the bridge.']
+    }.freeze
+
+    def strings(node, found = [])
+      case node
+      when String then found << node
+      when Hash then node.each_value { |v| strings(v, found) }
+      when Array then node.each { |v| strings(v, found) }
+      end
+      found
+    end
+
+    test 'all five say the same sentence for where each keepsake is' do
+      expected = WHERE.values.map { |_, _, words| "#{words} That's where I last saw it." }.sort
+      PEOPLE.each do |person|
+        compiled = JSON.parse(File.read(PATH.dirname.join("ink/s_#{person}.json"), encoding: 'bom|utf-8'))
+        said = strings(compiled)
+        assert_includes said, '^Where should I look for it?', person
+        answers = said.grep(/That's where I last saw it\./).map { |line| line.sub(/\A\^[^:]+: /, '') }
+        assert_equal expected, answers.sort, person
+
+        ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
+        WHERE.each do |clue, (_, _, words)|
+          assert_match(/pq_#{person}_wants == "#{clue}": [^:\n]+: #{Regexp.escape(words)} That's where/, ink, person)
+        end
+      end
+      WHERE.each_value do |item, room, _|
+        assert_includes @data['rooms'].fetch(room).to_json, %("id":"#{item}"), "#{item} is in #{room}"
+      end
+    end
+
     def favour_aim
       @data['objectives'].last
     end

@@ -137,6 +137,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
     }
     { conor_wants_known(): -> doing_ask }
     -> topics
++ {conor_relic_open() and conor_wants_known() and not pq_conor_ready} [Where should I look for it?]
+    -> conor_where ->
+    -> topics
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {conor_relic_open() and conor_fav_undecided()} [I'll move the set for you. #kind:say] -> conor_yes
 + {conor_relic_open() and conor_fav_undecided()} [I'll leave the radio where it is. #kind:say] -> conor_no
@@ -216,8 +219,26 @@ Conor Devlin: Have one of your own? Then you're welcome to my Wi-Fi test box ins
 // The risk is the player's own unvoiced thought, then the two answers.
 === doing_choice ===
 If Conor's one of them, that tone calls up whatever's down there, and nobody ashore will hear us if we need help. #speaker:player
+- (answers)
 + [I'll move the set for you. #kind:say] -> conor_yes
 + [I'll leave the radio where it is. #kind:say] -> conor_no
++ {not pq_conor_ready} [Where should I look for it?]
+    -> conor_where ->
+    -> answers
+
+// Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
+=== conor_where ===
+{
+- pq_conor_wants == "key_bells": Conor Devlin: Try the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "key_towns": Conor Devlin: Try the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_diving": Conor Devlin: Try out on the deck. That's where I last saw it.
+- pq_conor_wants == "int_finds": Conor Devlin: Try the radio room. That's where I last saw it.
+- pq_conor_wants == "int_songs": Conor Devlin: Try the mess. That's where I last saw it.
+- pq_conor_wants == "int_bottles": Conor Devlin: Try the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_lighthouses": Conor Devlin: Try the radio room. That's where I last saw it.
+- pq_conor_wants == "int_charts": Conor Devlin: Try the bridge. That's where I last saw it.
+}
+->->
 
 === conor_yes ===
 #set_global:s_fav_conor_agreed:true
