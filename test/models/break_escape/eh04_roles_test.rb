@@ -260,12 +260,13 @@ module BreakEscape
 
         assert_not_includes %w[login password], item['lockType'].to_s, item['id']
       end
-      assert_equal 'r_bridge_pc_captured', object('bridge_pc_capture')['revealOnGlobal']
+      catches = npc('solheim')['eventMappings'].select { |m| m.dig('addCapture', 'targetId') == 'bridge_pc' }
+      assert_equal ['global_variable_changed:r_bridge_pc_captured'], catches.map { |m| m['eventPattern'] }
       %w[r_bridge_pc_bugged r_bridge_pc_captured].each { |g| assert_equal false, data['globalVariables'][g], g }
 
       solheim = ink('r_solheim')
       choice = solheim[/^\* \{([^}]*)\} \[[^\]]+\] -> check_log$/, 1].to_s.split(' and ')
-      ['r_bridge_pc_bugged', 'not r_bridge_pc_captured', 'cap_rules_told'].each { |term| assert_includes choice, term }
+      ['r_bridge_pc_bugged', 'not r_bridge_pc_captured', 'not solheim_done()'].each { |term| assert_includes choice, term }
       assert_ink(/=== check_log ===\n#set_global:r_bridge_pc_captured:true\n/, solheim)
     end
 
