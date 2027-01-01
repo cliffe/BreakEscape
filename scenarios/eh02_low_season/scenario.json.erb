@@ -593,7 +593,14 @@ v_reveal = {
     "se_intel_hl_samira_firm": false,
     "v_phish_samira_landed": false,
     "v_phish_grace_landed": false,
-    "v_phish_colin_landed": false
+    "v_phish_colin_landed": false,
+    "se_intel_hl_rhys_brief": false,
+    "se_intel_hl_lorna_system": false,
+    "se_intel_hl_grace_walks": false,
+    "phish_rhys_mail_attempts": 0,
+    "phish_lorna_mail_attempts": 0,
+    "v_phish_rhys_landed": false,
+    "v_phish_lorna_landed": false
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
 <%# Readers for the topic clues: the dealer appends one row per guest to each at creation (the door log shows only
@@ -746,7 +753,7 @@ v_osint = {
     # Harbour Life (PS1): two guests' public pages. Same words every game; nothing here touches a clue or a relic.
     { 'id' => 'harbour_life', 'name' => 'Harbour Life', 'url' => 'https://harbourlife.example/', 'type' => 'social',
       'profiles' => [
-        { 'person' => 'v_samira', 'name' => 'Haddad Coach Tours', 'handle' => '@haddadtours',
+        { 'person' => 'v_samira', 'npc' => 'v_samira', 'name' => 'Haddad Coach Tours', 'handle' => '@haddadtours',
           'bio' => 'Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.',
           'posts' => [
             { 'id' => 'hl_s1', 'date' => 'Sat', 'fact' => 'hl_samira_coach',
@@ -756,7 +763,7 @@ v_osint = {
             { 'id' => 'hl_s4', 'date' => 'Tue', 'fact' => 'hl_samira_firm',
               'text' => "Third email this week from Pennine Coaches about Thursday. They do fuss. At least it's Dave driving again." }
           ] },
-        { 'person' => 'v_colin', 'name' => 'Holderness Sea Anglers', 'handle' => '@holdernessanglers',
+        { 'person' => 'v_colin', 'npc' => 'v_colin', 'name' => 'Holderness Sea Anglers', 'handle' => '@holdernessanglers',
           'bio' => 'Club reports, match results and the odd tall tale. Colin Thwaite, secretary.',
           'posts' => [
             { 'id' => 'hl_c1', 'date' => 'Sun', 'fact' => 'hl_colin_catch',
@@ -764,6 +771,30 @@ v_osint = {
             { 'id' => 'hl_c2', 'date' => 'Sat', 'text' => 'AGM moved to the 14th. Subs stay at £20. Bring your own mug.' },
             { 'id' => 'hl_c3', 'date' => 'Mon', 'fact' => 'hl_lorna_bookings',
               'text' => "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast." }
+          ] },
+        { 'person' => 'v_rhys', 'npc' => 'v_rhys', 'name' => 'Rhys Morgan Photography', 'handle' => '@rhysmorganphoto',
+          'bio' => 'Rhys Morgan. Hotels, harbours and the odd wedding.',
+          'posts' => [
+            { 'id' => 'hl_r1', 'date' => 'Mon', 'fact' => 'hl_rhys_brief',
+              'text' => "Brochure job on the coast this week. Coastline Tourism still haven't sent the shot list, so I'm shooting everything. Again." },
+            { 'id' => 'hl_r2', 'date' => 'Sun', 'text' => 'Twenty minutes of perfect light on the harbour wall, then the rain came in sideways.' },
+            { 'id' => 'hl_r3', 'date' => 'Fri', 'text' => 'New lens arrived. Already dropped the cap somewhere between the car and the hotel.' }
+          ] },
+        { 'person' => 'v_lorna', 'npc' => 'v_lorna', 'name' => 'The Guest House, Innsmouth', 'handle' => '@innsmouthguesthouse',
+          'bio' => 'Rooms, breakfasts and sea views, open all year. Lorna Petrie, manager.',
+          'posts' => [
+            { 'id' => 'hl_l1', 'date' => 'Mon', 'fact' => 'hl_lorna_system',
+              'text' => 'Our new booking system goes live this week. Updates come from Brightdesk by email, so bear with us if your confirmation looks odd.' },
+            { 'id' => 'hl_l2', 'date' => 'Sat', 'text' => 'Full breakfast from half seven. Porridge for the brave.' },
+            { 'id' => 'hl_l3', 'date' => 'Thu', 'text' => 'Storm shutters up on the sea side tonight. Lounge stays open till late.' }
+          ] },
+        { 'person' => 'v_grace', 'npc' => 'v_grace', 'name' => 'Grace Adeyemi', 'handle' => '@graceonthecoast',
+          'bio' => 'Chemist on holiday. Cliff paths, rock pools, bad coffee.',
+          'posts' => [
+            { 'id' => 'hl_g1', 'date' => 'Mon', 'fact' => 'hl_grace_walks',
+              'text' => 'Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal.' },
+            { 'id' => 'hl_g2', 'date' => 'Sun', 'text' => 'Rock pools at low tide. Counted four kinds of anemone and got one wet boot.' },
+            { 'id' => 'hl_g3', 'date' => 'Fri', 'text' => 'Hotel coffee is a crime. Bringing my own tomorrow.' }
           ] }
       ] }
   ]
@@ -777,6 +808,22 @@ v_facts['hl_lorna_bookings'] = { 'subject' => 'v_lorna', 'source' => 'hl_c3', 'l
                                  'text' => "The hotel's new booking system lost Colin's room on his first night." }
 v_facts['hl_grace_lab'] = { 'subject' => 'v_grace', 'source' => 'grace_letter', 'label' => "Dr Ruth Kendal's name and email",
                             'text' => 'Grace works in the Estuary Science Group at Hull, under Dr Ruth Kendal.' }
+v_facts['hl_rhys_brief'] = { 'subject' => 'v_rhys', 'source' => 'hl_r1', 'label' => "Rhys's brochure job",
+                             'text' => 'Rhys is waiting on a shot list from Coastline Tourism for a brochure.',
+                             'provides' => [
+                               { 'type' => 'name', 'about' => 'sender', 'value' => 'coastline_full', 'label' => 'Coastline Tourism', 'kind' => 'distinctive' },
+                               { 'type' => 'address', 'value' => 'coastline_address', 'label' => 'jobs@coastlinetourism.example', 'kind' => 'distinctive' },
+                               { 'type' => 'document', 'value' => 'shot_list', 'label' => 'the shot list', 'kind' => 'distinctive' }
+                             ] }
+v_facts['hl_lorna_system'] = { 'subject' => 'v_lorna', 'source' => 'hl_l1', 'label' => "The hotel's booking system firm",
+                               'text' => 'Lorna gets booking-system updates from Brightdesk by email.',
+                               'provides' => [
+                                 { 'type' => 'name', 'about' => 'sender', 'value' => 'brightdesk_full', 'label' => 'Brightdesk Support', 'kind' => 'distinctive' },
+                                 { 'type' => 'address', 'value' => 'brightdesk_address', 'label' => 'support@brightdesk.example', 'kind' => 'distinctive' },
+                                 { 'type' => 'document', 'value' => 'system_update', 'label' => 'the booking system update', 'kind' => 'distinctive' }
+                               ] }
+v_facts['hl_grace_walks'] = { 'subject' => 'v_grace', 'source' => 'hl_g1', 'label' => "Grace's early walks",
+                              'text' => 'Grace walks the cliff path before breakfast.' }
 # Mail (S2): the noted details fill the compose menus. Value ids are <person>_full / <person>_address (phish-rules.js).
 # Same in every game; no value touches a clue, a relic or guilt. Nothing provides the harbourmaster, so Colin never lands.
 v_facts['hl_samira_firm'] = { 'subject' => 'v_samira', 'source' => 'hl_s4', 'label' => "Samira's coach firm",
@@ -802,7 +849,9 @@ v_mail_people = [
   { 'id' => 'kendal', 'kind' => 'outside', 'address' => 'r.kendal@estuaryscience.example',
     'forms' => { 'first' => 'Ruth', 'full' => 'Dr Ruth Kendal' } },
   { 'id' => 'harbourmaster', 'kind' => 'outside', 'address' => 'office@innsmouthharbour.example',
-    'forms' => { 'full' => 'Innsmouth Harbourmaster' } }
+    'forms' => { 'full' => 'Innsmouth Harbourmaster' } },
+  { 'id' => 'coastline', 'kind' => 'sender', 'address' => 'jobs@coastlinetourism.example', 'forms' => { 'full' => 'Coastline Tourism' } },
+  { 'id' => 'brightdesk', 'kind' => 'sender', 'address' => 'support@brightdesk.example', 'forms' => { 'full' => 'Brightdesk Support' } }
 ]
 v_mail_addr = { 'samira' => 'haddadtours@quaysidemail.example', 'grace' => 'g.adeyemi@estuaryscience.example',
                 'colin' => 'c.thwaite@holdernessanglers.example' }
