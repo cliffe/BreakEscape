@@ -1429,6 +1429,7 @@ module BreakEscape
 
       owner = st['owner']
       return false if present_string?(owner) && owner != npc['id']
+      return false if st['maxAttempts'] == 0
 
       max = policy_of(data, st)&.dig('maxAttempts')
       max.is_a?(Numeric) && max.positive?

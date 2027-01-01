@@ -168,7 +168,7 @@
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
-  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold idol.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine", "social_media": "icon:npc-social", "print": "icon:npc-print", "warmth": "icon:npc-rest", "look": "icon:npc-curiosity" },
   "showPressingNeeds": true,
@@ -1300,7 +1300,7 @@
               "type": "checklist",
               "id": "lodge_lv_quayle_2",
               "name": "Quayle's running order",
-              "sprite": "checklist",
+              "sprite": "notes_tucked1",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_chair_papers",
@@ -1320,7 +1320,7 @@
               "type": "checklist",
               "id": "lodge_lv_oduya_2",
               "name": "Oduya's display-case label",
-              "sprite": "checklist",
+              "sprite": "eh_lodge_display_label",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_collection",
@@ -1340,7 +1340,7 @@
               "type": "checklist",
               "id": "lodge_lv_hargreaves_2",
               "name": "Hargreaves's bookplate",
-              "sprite": "checklist",
+              "sprite": "eh_lodge_bookplate",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_signing",
@@ -1360,7 +1360,7 @@
               "type": "checklist",
               "id": "lodge_lv_quayle_4",
               "name": "Quayle's spare running order",
-              "sprite": "checklist",
+              "sprite": "notes_tucked1",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_chair_papers",
@@ -1380,7 +1380,7 @@
               "type": "checklist",
               "id": "lodge_lv_oduya_4",
               "name": "Oduya's spare display-case label",
-              "sprite": "checklist",
+              "sprite": "eh_lodge_display_label",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_collection",
@@ -1400,7 +1400,7 @@
               "type": "checklist",
               "id": "lodge_lv_hargreaves_4",
               "name": "Hargreaves's spare bookplate",
-              "sprite": "checklist",
+              "sprite": "eh_lodge_bookplate",
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_signing",
@@ -1741,11 +1741,10 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM. The office allows one flag: a wrong one locks the log.",
+                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
-                "burnOnWrongFlag": true,
-                "burnMessage": "Wrong row. The office won't take another flag from you.",
                 "flaggedNote": "Flagged. Someone opened it before the notice went out.",
+                "wrongNotes": {"named": "It doesn't show a click made before the notice went out.", "unnamed": "It doesn't show a click made before the notice went out."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -2127,7 +2126,7 @@
           "type": "checklist",
           "id": "lodge_cloak_ticket",
           "name": "Cloakroom ticket",
-          "sprite": "notes1",
+          "sprite": "eh_lodge_cloakroom_ticket",
           "takeable": true,
           "position": { "x": 8.9, "y": 2.5 },
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
@@ -2592,6 +2591,7 @@
               "type": "notes",
               "id": "lodge_item_07", "noticeStyle": "panel",
               "name": "Key-loan log",
+              "sprite": "lodge_log_terminal1",
               "takeable": true,
               "readable": true,
               "text": "Spare set of the lodge keys: R. Menon."
@@ -2614,7 +2614,7 @@
               "readable": true,
               "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
             },
-            {"type": "notes", "id": "lodge_menon_messages", "noticeStyle": "panel", "name": "Messages", "takeable": true, "readable": true, "onRead": { "setVariable": { "acct_lodge_menon": true } }, "text": "The message app from Ravi's phone, synced to the laptop. The newest message is at the top."}
+            {"type": "notes", "id": "lodge_menon_messages", "noticeStyle": "panel", "name": "Messages", "sprite": "eh_lodge_phone_chat", "takeable": true, "readable": true, "onRead": { "setVariable": { "acct_lodge_menon": true } }, "text": "The message app from Ravi's phone, synced to the laptop. The newest message is at the top."}
           ]
         },
         {
@@ -2703,7 +2703,7 @@
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
             { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
             { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." },
-            {"type": "notes", "id": "lodge_menon_lid_pocket", "name": "Lid pocket", "takeable": true, "readable": true, "text": "A mesh pocket in the lid, with something tucked into it."}
+            {"type": "notes", "id": "lodge_menon_lid_pocket", "name": "Lid pocket", "sprite": "eh_lodge_zip_pocket", "takeable": true, "readable": true, "text": "A mesh pocket in the lid, with something tucked into it."}
           ]
         },
         <%# Office life slice 1: the members' supper sideboard (the "as-type:sideboard" slot, x 7.6-9.0, top y 5.24). Tea, coffee and
@@ -2769,6 +2769,7 @@
               "type": "notes",
               "id": "lodge_item_62",
               "name": "Side pocket",
+              "sprite": "eh_lodge_zip_pocket",
               "takeable": true,
               "readable": true,
               "text": "A zipped side pocket, with something in it."
@@ -2794,6 +2795,7 @@
               "type": "notes",
               "id": "lodge_item_27",
               "name": "Lunch",
+              "sprite": "eh_lodge_sandwich",
               "takeable": true,
               "readable": true,
               "text": "A sandwich in foil."
@@ -3588,7 +3590,7 @@
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
-          "takeable": false, "locked": true, "lockType": "pin", "requires": "<%= dc_till_year %>", "maxAttempts": 3,
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "<%= dc_till_year %>",
           "wrongPinHint": "Kwame left himself a note about it on the night's cash-up slip by the bar mat.",
           "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
           "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
@@ -3616,7 +3618,7 @@
             "y": 3.3125
           },
           "observations": "A sherry glass, left on the bar.",
-          "sprite": "coffee_cups1",
+          "sprite": "eh_lodge_sherry_glass",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_a",
           "puzzle_graph_unlocks": "lodge_vestry",
@@ -3666,9 +3668,9 @@
           "takeable": false,
           "position": {
             "x": 4.6,
-            "y": 5.75, "elevation": 14
+            "y": 5.75, "elevation": 21
           },
-          "sprite": "coffee_cups1",
+          "sprite": "eh_lodge_snack_bowl",
           "affordance": {
             "satisfies": [
               "hunger"
@@ -3722,12 +3724,12 @@
           "locked": true,
           "lockType": "pin", "codeFoundIn": ["lodge_item_58"],
           "requires": "<%= dc_tablet_pin %>",
-          "maxAttempts": 3,
           "contents": [
             {
               "type": "notes",
               "id": "lodge_wrona_pin_note", "noticeStyle": "panel",
               "name": "PIN reminder",
+              "sprite": "tablet",
               "takeable": true,
               "readable": true,
               "text": "Lock screen, PIN reminder set by T. Wrona: \"On the card in the case.\"",
@@ -3779,6 +3781,7 @@
               "type": "notes",
               "id": "lodge_item_23",
               "name": "Sandwich",
+              "sprite": "eh_lodge_sandwich",
               "takeable": true,
               "readable": true,
               "text": "A cheese sandwich in paper."
@@ -3808,7 +3811,7 @@
               "readable": true,
               "text": "Ravi's AV laptop: the password is written on the booking sheet in the secretary's office."
             },
-            {"type": "notes", "id": "lodge_oduya_side_pocket", "name": "Side pocket", "takeable": true, "readable": true, "text": "A side pocket with a press stud, something small inside."}
+            {"type": "notes", "id": "lodge_oduya_side_pocket", "name": "Side pocket", "sprite": "eh_lodge_zip_pocket", "takeable": true, "readable": true, "text": "A side pocket with a press stud, something small inside."}
           ]
         },
         {
@@ -3827,12 +3830,12 @@
           "locked": true,
           "lockType": "pin",
           "requires": "<%= dc_oduya_pin %>",
-          "maxAttempts": 3,
           "contents": [
             {
               "type": "notes",
               "id": "lodge_item_08", "noticeStyle": "panel",
               "name": "Selfie",
+              "sprite": "eh_photo_print",
               "takeable": true,
               "readable": true,
               "text": "A front-row selfie at the lecture, stamped 20:40."
@@ -3841,11 +3844,12 @@
               "type": "notes",
               "id": "lodge_item_14", "noticeStyle": "panel",
               "name": "Note",
+              "sprite": "notes_postit1",
               "takeable": true,
               "readable": true,
               "text": "Insurer: Oduya Books, cover for tonight's stock is confirmed. Do not leave the stock in the van."
             },
-            {"type": "notes", "id": "lodge_oduya_draft", "noticeStyle": "panel", "name": "Draft post", "takeable": true, "readable": true, "onRead": { "setVariable": { "acct_lodge_oduya": true } }, "text": "A draft post for Tidings, written tonight and never sent."}
+            {"type": "notes", "id": "lodge_oduya_draft", "noticeStyle": "panel", "name": "Draft post", "sprite": "eh_lodge_phone_chat", "takeable": true, "readable": true, "onRead": { "setVariable": { "acct_lodge_oduya": true } }, "text": "A draft post for Tidings, written tonight and never sent."}
           ]
         },
         {
@@ -3870,6 +3874,7 @@
               "type": "notes",
               "id": "lodge_item_21",
               "name": "Oilskins",
+              "sprite": "eh_lodge_oilskins",
               "takeable": true,
               "readable": true,
               "text": "Folded oilskins, smelling of the harbour."
@@ -3878,6 +3883,7 @@
               "type": "notes",
               "id": "lodge_item_11",
               "name": "Thermos",
+              "sprite": "eh_lodge_thermos",
               "takeable": true,
               "readable": true,
               "text": "A spare steel thermos, T.W. scratched on the cap, empty."
@@ -4172,6 +4178,7 @@
               "type": "notes",
               "id": "lodge_item_55", "noticeStyle": "panel",
               "name": "Inner pouch",
+              "sprite": "eh_lodge_zip_pocket",
               "takeable": true,
               "readable": true,
               "text": "A flat pouch sewn into the lid, with something inside it."
@@ -4218,7 +4225,7 @@
             "x": 6.06,
             "y": 5.38
           },
-          "sprite": "lodge_loose_sheet1"
+          "sprite": "eh_lodge_tobacco_tin"
         },
         {
           "type": "lodge_gb_bench",
@@ -4319,6 +4326,7 @@
               "type": "id_badge",
               "id": "lodge_keepsake_quayle",
               "name": "Athenaeum tie clip",
+              "sprite": "eh_lodge_tie_clip",
               "takeable": true,
               "observations": "An enamel Athenaeum tie clip, an anchor on a blue ground."
             }
@@ -4852,6 +4860,7 @@
               "type": "notes",
               "id": "lodge_item_20", "noticeStyle": "panel",
               "name": "Zipped pouch",
+              "sprite": "eh_lodge_zip_pocket",
               "takeable": true,
               "readable": true,
               "text": "A zipped inner pocket, a cloth over whatever is in it."
@@ -4911,6 +4920,7 @@
               "type": "notes",
               "id": "lodge_item_25",
               "name": "Snacks",
+              "sprite": "eh_lodge_oat_biscuits",
               "takeable": true,
               "readable": true,
               "text": "A packet of oat biscuits."
@@ -4931,7 +4941,7 @@
               "readable": true,
               "text": "RESTRICTED SHELF, LOAN SLIP. Item: reference volume, shelf 3. Borrower: M. L. Hargreaves. Returned 11 Nov."
             },
-            {"type": "notes", "id": "lodge_hargreaves_zip_pocket", "name": "Zip pocket", "takeable": true, "readable": true, "text": "A zipped pocket inside the tote, something small inside."}
+            {"type": "notes", "id": "lodge_hargreaves_zip_pocket", "name": "Zip pocket", "sprite": "eh_lodge_zip_pocket", "takeable": true, "readable": true, "text": "A zipped pocket inside the tote, something small inside."}
           ]
         },
         {
@@ -4948,12 +4958,12 @@
           "locked": true,
           "lockType": "pin",
           "requires": "<%= dc_hargreaves_pin %>",
-          "maxAttempts": 3,
           "contents": [
             {
               "type": "notes",
               "id": "lodge_item_18", "noticeStyle": "panel",
               "name": "Photos",
+              "sprite": "eh_photo_print",
               "takeable": true,
               "readable": true,
               "text": "Her photos from tonight, newest first."
@@ -4962,6 +4972,7 @@
               "type": "notes",
               "id": "lodge_item_46", "noticeStyle": "panel",
               "name": "Photo, zoomed",
+              "sprite": "eh_photo_print",
               "takeable": true,
               "readable": true,
               "text": "Photo info for her newest shot: taken on this phone, with no location saved."
@@ -4970,6 +4981,7 @@
               "type": "notes",
               "id": "lodge_item_16", "noticeStyle": "panel",
               "name": "Message thread",
+              "sprite": "eh_lodge_phone_chat",
               "takeable": true,
               "readable": true,
               "text": "Committee message: tonight's late item is on the members' page. Check it before the lecture ends."
@@ -5021,6 +5033,7 @@
               "type": "notes",
               "id": "lodge_item_37",
               "name": "Loan register",
+              "sprite": "notes_ledger1",
               "takeable": true,
               "readable": true,
               "text": "RESTRICTED SHELF, LOAN REGISTER. Entries this term: 3 Oct, M. L. Hargreaves, thesis reading, returned. Nothing else has left the shelf."
@@ -6222,7 +6235,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it."<% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000, "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
@@ -6248,7 +6261,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
               "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -6259,7 +6272,7 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "You woke me. Now you stay.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_waking'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6279,7 +6292,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
               "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -6291,8 +6304,8 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "The sea has broken better than you.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Enough. Come down with me.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_risen'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6314,7 +6327,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -6343,7 +6356,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "roomTether": "follow", "followsBoss": "ded_l_manifest_stands", "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]
@@ -6706,6 +6719,7 @@ CREDITS
       }<% end %>
     ]
   },
+  "endChoices": { "nextMission": "eh02_low_season" },
   "logSources": {
     "forum_signins": {
       "title": "Forum sign-in log",
@@ -6739,17 +6753,14 @@ CREDITS
       "events": [
         "link_followed"
       ],
+      "noteLabel": "What happened",
       "seedRows": [
-        {
-          "id": "s1",
-          "at": "20:05",
-          "event": "link_followed",
-          "where": {
-            "kind": "object",
-            "id": "lodge_guest_pc"
-          },
-          "result": "ok"
-        }
+        { "id": "s1", "at": "20:05", "event": "link_followed", "where": { "kind": "object", "id": "lodge_guest_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s2", "at": "20:17", "event": "link_followed", "where": { "kind": "object", "id": "lodge_catalogue_pc" }, "result": "ignored", "note": "Not opened" },
+        { "id": "s3", "at": "20:19", "event": "link_followed", "where": { "kind": "object", "id": "lodge_portal_pc" }, "result": "deleted", "note": "Deleted unread" },
+        { "id": "s4", "at": "20:22", "event": "link_followed", "where": { "kind": "object", "id": "lodge_guest_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s5", "at": "20:25", "event": "link_followed", "where": { "kind": "object", "id": "lodge_portal_pc" }, "result": "ok", "note": "Opened" },
+        { "id": "s6", "at": "20:31", "event": "link_followed", "where": { "kind": "object", "id": "lodge_catalogue_pc" }, "result": "ok", "note": "Opened" }
       ]
     },
     "oduya_mail_relay": {
@@ -7810,7 +7821,7 @@ CREDITS
         "int_bottles":     { "slot": "interests",  "label": "Ships in bottles",  "icon": "bottle-ship" },
         "int_lighthouses": { "slot": "interests",  "label": "Lighthouses",       "icon": "lighthouse" },
         "int_charts":      { "slot": "interests",  "label": "Old sea charts",    "icon": "sea-chart" },
-        "key_pendant":     { "slot": "belongings", "label": "Pale-gold pendant", "icon": "gold-pendant",      "count": 1 },
+        "key_pendant":     { "slot": "belongings", "label": "Pale-gold idol",    "icon": "gold-idol",         "count": 1 },
         "key_medal":       { "slot": "belongings", "label": "Lifeboat medal",    "icon": "lifeboat-medal",    "count": 3 },
         "key_tattoo":      { "slot": "belongings", "label": "Wave tattoo",       "icon": "relic-wave-tattoo", "count": 1 },
         "bel_coin":        { "slot": "belongings", "label": "Wreck coin",        "icon": "relic-coin" },
@@ -7821,7 +7832,7 @@ CREDITS
         "bel_whistle":     { "slot": "belongings", "label": "Bosun's whistle",   "icon": "bosun-whistle" }
       },
       "profiles": [
-        { "id": "line1", "label": "The gold", "text": "Anyone with a pale-gold pendant.",
+        { "id": "line1", "label": "The gold", "text": "Anyone with a pale-gold idol.",
           "rule": { "has": "key_pendant" } },
         { "id": "line2", "label": "The bells", "text": "Anyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.",
           "rule": { "all": [ { "has": "key_tide" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
@@ -7910,7 +7921,7 @@ CREDITS
           "int_bottles": {"text": "Builds ships in bottles.", "said": "Builds ships in bottles.", "x": "ships in bottles"},
           "int_lighthouses": {"text": "Photographs old lighthouses.", "said": "Photographs the old lighthouses.", "x": "lighthouses"},
           "int_charts": {"text": "Collects old sea charts.", "said": "Collects old sea charts.", "x": "old sea charts"},
-          "key_pendant": {"text": "Keeps a pale-gold pendant out of sight.", "said": "Got a gold pendant. Keeps it hidden.", "x": "a pale-gold pendant", "hidden": true},
+          "key_pendant": {"text": "Keeps a pale-gold idol out of sight.", "said": "Got a little gold idol. Keeps it hidden.", "x": "a pale-gold idol", "hidden": true},
           "key_medal": {"text": "Has a lifeboat medal.", "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal"},
           "key_tattoo": {"text": "Has a wave tattooed on one wrist.", "said": "Has a wave tattoo on the wrist.", "x": "a wave tattoo"},
           "bel_coin": {"text": "Carries an old coin from a wreck.", "said": "Carries an old wreck coin.", "x": "a wreck coin"},
@@ -7949,7 +7960,7 @@ CREDITS
           "ded_l_hargreaves": { "object": "lodge_hargreaves_tote", "name": "Mei Lin Hargreaves's tote" }
         },
         "places": { "lodge_hall": "the great hall", "lodge_bar": "the bar", "lodge_library": "the library", "lodge_foyer": "the foyer" },
-        <%# The five coats hang on the open rail: inSight, so the pendant is never dealt to one. Notes and portal posts: chunk A2. %>
+        <%# The five coats hang on the open rail: inSight, so the idol is never dealt to one. Notes and portal posts: chunk A2. %>
         "objectTexts": {
           "lodge_coat_quayle": { "cell": "tc_ded_l_quayle_belongings_0", "field": "text", "place": "Prof. Quayle's coat on the rail", "inSight": true,
             "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
@@ -7973,15 +7984,15 @@ CREDITS
           "lodge_item_18": { "cell": "tc_ded_l_hargreaves_location_0", "place": "Mei Lin Hargreaves's photos",
             "texts": {"key_tide": "Newest photo, 21:13: the quay steps at night, one lamp on the wall.", "loc_below": "Newest photo, 21:13: the cellars, a low arch over a row of barrels.", "loc_high": "Newest photo, 21:13: the terrace at night, the bay dark below it.", "loc_hall": "Newest photo, 21:13: the great hall, the lecturer packing up.", "loc_quarters": "Newest photo, 21:13: the library, a reading lamp over open books."} },
           "lodge_item_20": { "cell": "tc_ded_l_quayle_belongings_1", "place": "Prof. Quayle's handbag",
-            "texts": {"key_pendant": "Under the cloth: a pale-gold pendant on a fine chain.", "key_medal": "Under the cloth: a lifeboat medal on a blue ribbon.", "key_tattoo": "Under the cloth: a tattooist's aftercare card for a wrist wave.", "bel_coin": "Under the cloth: an old coin from a wreck, worn thin.", "bel_badge": "Under the cloth: a museum volunteer's name badge.", "bel_compass": "Under the cloth: a brass pocket compass.", "bel_spyglass": "Under the cloth: a folding brass spyglass.", "bel_souwester": "Under the cloth: a yellow sou'wester, rolled tight.", "bel_whistle": "Under the cloth: a bosun's whistle on a cord."} },
+            "texts": {"key_pendant": "Under the cloth: a palm-sized idol of pale gold.", "key_medal": "Under the cloth: a lifeboat medal on a blue ribbon.", "key_tattoo": "Under the cloth: a tattooist's aftercare card for a wrist wave.", "bel_coin": "Under the cloth: an old coin from a wreck, worn thin.", "bel_badge": "Under the cloth: a museum volunteer's name badge.", "bel_compass": "Under the cloth: a brass pocket compass.", "bel_spyglass": "Under the cloth: a folding brass spyglass.", "bel_souwester": "Under the cloth: a yellow sou'wester, rolled tight.", "bel_whistle": "Under the cloth: a bosun's whistle on a cord."} },
           "lodge_menon_lid_pocket": { "cell": "tc_ded_l_menon_belongings_1", "place": "Ravi Menon's flight case",
-            "texts": {"key_pendant": "In the lid pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the lid pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the lid pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the lid pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the lid pocket: a museum volunteer's name badge.", "bel_compass": "In the lid pocket: a brass pocket compass.", "bel_spyglass": "In the lid pocket: a folding brass spyglass.", "bel_souwester": "In the lid pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the lid pocket: a bosun's whistle on a cord."} },
+            "texts": {"key_pendant": "In the lid pocket: a palm-sized idol of pale gold.", "key_medal": "In the lid pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the lid pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the lid pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the lid pocket: a museum volunteer's name badge.", "bel_compass": "In the lid pocket: a brass pocket compass.", "bel_spyglass": "In the lid pocket: a folding brass spyglass.", "bel_souwester": "In the lid pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the lid pocket: a bosun's whistle on a cord."} },
           "lodge_oduya_side_pocket": { "cell": "tc_ded_l_oduya_belongings_1", "place": "Delphine Oduya's briefcase",
-            "texts": {"key_pendant": "In the side pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the side pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the side pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the side pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the side pocket: a museum volunteer's name badge.", "bel_compass": "In the side pocket: a brass pocket compass.", "bel_spyglass": "In the side pocket: a folding brass spyglass.", "bel_souwester": "In the side pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the side pocket: a bosun's whistle on a cord."} },
+            "texts": {"key_pendant": "In the side pocket: a palm-sized idol of pale gold.", "key_medal": "In the side pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the side pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the side pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the side pocket: a museum volunteer's name badge.", "bel_compass": "In the side pocket: a brass pocket compass.", "bel_spyglass": "In the side pocket: a folding brass spyglass.", "bel_souwester": "In the side pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the side pocket: a bosun's whistle on a cord."} },
           "lodge_item_55": { "cell": "tc_ded_l_wrona_belongings_1", "place": "Tomasz Wrona's tablet case",
-            "texts": {"key_pendant": "In the pouch: a pale-gold pendant on a fine chain.", "key_medal": "In the pouch: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pouch: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the pouch: an old coin from a wreck, worn thin.", "bel_badge": "In the pouch: a museum volunteer's name badge.", "bel_compass": "In the pouch: a brass pocket compass.", "bel_spyglass": "In the pouch: a folding brass spyglass.", "bel_souwester": "In the pouch: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pouch: a bosun's whistle on a cord."} },
+            "texts": {"key_pendant": "In the pouch: a palm-sized idol of pale gold.", "key_medal": "In the pouch: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pouch: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the pouch: an old coin from a wreck, worn thin.", "bel_badge": "In the pouch: a museum volunteer's name badge.", "bel_compass": "In the pouch: a brass pocket compass.", "bel_spyglass": "In the pouch: a folding brass spyglass.", "bel_souwester": "In the pouch: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pouch: a bosun's whistle on a cord."} },
           "lodge_hargreaves_zip_pocket": { "cell": "tc_ded_l_hargreaves_belongings_1", "place": "Mei Lin Hargreaves's tote",
-            "texts": {"key_pendant": "In the zip pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the zip pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the zip pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the zip pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the zip pocket: a museum volunteer's name badge.", "bel_compass": "In the zip pocket: a brass pocket compass.", "bel_spyglass": "In the zip pocket: a folding brass spyglass.", "bel_souwester": "In the zip pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the zip pocket: a bosun's whistle on a cord."} }
+            "texts": {"key_pendant": "In the zip pocket: a palm-sized idol of pale gold.", "key_medal": "In the zip pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the zip pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the zip pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the zip pocket: a museum volunteer's name badge.", "bel_compass": "In the zip pocket: a brass pocket compass.", "bel_spyglass": "In the zip pocket: a folding brass spyglass.", "bel_souwester": "In the zip pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the zip pocket: a bosun's whistle on a cord."} }
         },
         <%# Members' portal posts: one per member, the dealt interest in the member's own words. Menon's is the opening cell. %>
         "postTexts": {
@@ -8919,13 +8930,12 @@ CREDITS
     }
   },
   "policies": {
-    "lodge_default": { "autoLockMin": null, "maxAttempts": 8, "usb": "allowed", "social": "allowed" }
+    "lodge_default": { "autoLockMin": null, "usb": "allowed", "social": "allowed" }
   },
   "helpdesks": {
     "lodge_desk": {
       "npc": "ded_l_secretary_line",
       "phoneLine": "ded_l_secretary_line",
-      "onFailGlobal": "lodge_reset_burned",
       "verify": "questions",
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
@@ -9406,8 +9416,6 @@ CREDITS
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
     "lodge_pair_office_said": false,
-    "ops_flag_burned:members_proxy": false,
-    "lodge_proxy_log_burned": false,
     "lodge_eddie_met": false,
     "lodge_eddie_go": false,
     "lodge_eddie_left_bar": false,
@@ -9723,14 +9731,6 @@ CREDITS
       "on": "global_variable_changed:pq_last_bell",
       "where": { "value": true },
       "actions": [ { "type": "open_rite", "trigger": "auto" } ]
-    },
-    {
-      "id": "t_lodge_pq_proxy_log_burn",
-      "_why": "R1 m1: the proxy log's one-try burn (engine global ops_flag_burned:members_proxy, whose colon no trigger condition or DL7 gate can name) is copied to a plain global, so the three proxy-log routes can close on it (closedBy) and the grant above is gated on it.",
-      "on": "global_variable_changed:ops_flag_burned:members_proxy",
-      "where": { "value": true },
-      "once": true,
-      "actions": [ { "type": "set_global", "key": "lodge_proxy_log_burned", "value": true } ]
     },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,

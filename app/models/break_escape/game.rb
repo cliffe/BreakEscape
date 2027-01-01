@@ -3572,6 +3572,14 @@ module BreakEscape
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
 
+      # The exact id wins: two held items may share a type and a name (EH1's blank raffle cards),
+      # and the name match below would answer with the first of them.
+      exact = item_id.present? && npc_data['itemsHeld'].find do |held_item|
+        held_item.is_a?(Hash) && held_item['type'] == item_type &&
+          BreakEscape::ItemIdentity.identity_candidates(held_item).first.to_s == item_id.to_s
+      end
+      return exact if exact
+
       npc_data['itemsHeld'].find do |held_item|
         held_type = held_item['type']
         held_id = BreakEscape::ItemIdentity.identity_candidates(held_item).first
@@ -5172,8 +5180,16 @@ module BreakEscape
       policy.is_a?(Hash) ? policy : {}
     end
 
+    # The mission-wide setting: no lock counts tries against the player unless it sets its own.
+    def unlimited_tries?
+      scenario_data['unlimitedTries'] == true
+    end
+
     # The policy's maxAttempts as a positive whole number, or nil for no limit.
+    # The PC's own maxAttempts of 0 also means no limit.
     def login_max_attempts(pc)
+      return nil if pc['maxAttempts'] == 0
+
       max = effective_policy(pc)['maxAttempts']
       max.is_a?(Numeric) && max.positive? ? max.to_i : nil
     end

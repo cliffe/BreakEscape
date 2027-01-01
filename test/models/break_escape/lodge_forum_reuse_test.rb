@@ -133,7 +133,9 @@ module BreakEscape
 
     test 'with a policy attached, the lockout is that PC and that name only' do
       game = build
-      game.scenario_data['rooms']['lodge_office']['objects'].find { |o| o['id'] == FORUM }['policy'] = 'lodge_default'
+      game.scenario_data['rooms']['lodge_office']['objects'].find { |o| o['id'] == FORUM }['policy'] = 'test_eight_tries'
+      # The lodge's own policy sets no limit, so the test brings one.
+      (game.scenario_data['policies'] ||= {})['test_eight_tries'] = { 'maxAttempts' => 8 }
       menon = creds(game, 'ded_l_menon')
       max = game.send(:login_max_attempts, game.find_login_pc(FORUM)[:object])
       assert_equal 8, max

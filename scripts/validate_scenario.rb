@@ -12905,6 +12905,22 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
               "#{lock['lockType'].inspect}); only a password pad reads it.")
   end
 
+  # "No limit" settings: the mission-wide switch is a real true, a lock's count is 0 or more
+  if json_data.key?('unlimitedTries') && ![true, false].include?(json_data['unlimitedTries'])
+    err.call("'unlimitedTries' is not true or false; anything but true is ignored.")
+  end
+  lockout_nodes.each do |lock, path|
+    next unless lock.key?('maxAttempts')
+
+    max = lock['maxAttempts']
+    unless max.is_a?(Integer) && max >= 0
+      err.call("'#{path}' has 'maxAttempts' that is not a whole number of 0 or more (0: no limit).")
+    end
+    next unless max == 0 && lock.key?('lockoutSeconds')
+
+    warn.call("'#{path}' has 'lockoutSeconds' with maxAttempts 0: there is no limit, so it never locks.")
+  end
+
   # ignoreCaseAndSpaces only does anything on a password lock, and only when it is a real true
   lockout_nodes.each do |lock, path|
     next unless lock.key?('ignoreCaseAndSpaces')
@@ -13166,7 +13182,7 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
     end
 
     policy = policies[(pc['policy'] || json_data['defaultPolicy']).to_s]
-    if policy.is_a?(Hash) && ai.positive_number?(policy['maxAttempts'])
+    if pc['maxAttempts'] != 0 && policy.is_a?(Hash) && ai.positive_number?(policy['maxAttempts'])
       warn.call("#{where} is under a policy with maxAttempts #{policy['maxAttempts']}: a lockout lasts the mission, " \
                 'so confirm another route exists.')
     end
@@ -13915,6 +13931,7 @@ def check_writable_cards(json_data)
   each_hash_node(elsewhere) { |n| wrong_type = true if n['id'] == blank && n['type'].is_a?(String) && n['type'] != 'blank_card' }
   issues << "❌ ERROR: the blank item '#{blank}' needs type 'blank_card', or tapping it opens nothing." if wrong_type
   issues.concat(writable_card_giver_issues(config['giver'], npc_ids, json_data))
+  issues.concat(writable_card_extra_blank_issues(config['extraBlanks'], elsewhere, item_ids, blank)) if config.key?('extraBlanks')
   host = config['printHost']
   if host && !(json_data['hosts'].is_a?(Hash) && json_data['hosts'].key?(host))
     issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
@@ -13994,6 +14011,44 @@ def writable_card_blank_issues(json_data, config, elsewhere, blank)
   starts.grep(Hash).each { |item| held += 1 if item['id'] == blank && item['type'].is_a?(String) }
   if placed > held
     issues << "❌ ERROR: the blank item '#{blank}' is placed outside 'startItemsInInventory' and role kits, where it can never be picked up."
+  end
+  issues
+end
+
+# extraBlanks: more blanks, each its own id, that an NPC holds and hands over once its
+# giveRequires is met (the server accepts them only that way, once each).
+def writable_card_extra_blank_issues(extras, elsewhere, item_ids, blank)
+  return ["❌ ERROR: 'writableCards/extraBlanks' must be a list of item ids."] unless extras.is_a?(Array)
+
+  held = {}
+  each_hash_node(elsewhere) do |n|
+    Array(n['itemsHeld']).grep(Hash).each { |i| held[i['id']] = i if i['id'].is_a?(String) }
+  end
+  issues = []
+  seen = {}
+  extras.each do |id|
+    unless id.is_a?(String) && !id.empty?
+      issues << "❌ ERROR: 'writableCards/extraBlanks' has an entry that is not an item id: #{id.inspect}."
+      next
+    end
+    issues << "❌ ERROR: 'writableCards/extraBlanks' repeats '#{id}'." if seen[id]
+    seen[id] = true
+    if id == blank
+      issues << "❌ ERROR: 'writableCards/extraBlanks' lists the main blank '#{id}'; list only the NPC-held extras."
+      next
+    end
+    unless item_ids.key?(id)
+      issues << "❌ ERROR: 'writableCards/extraBlanks' names '#{id}', which no item has as its id."
+      next
+    end
+    entry = held[id]
+    unless entry
+      issues << "❌ ERROR: 'writableCards/extraBlanks' names '#{id}', which no NPC holds in 'itemsHeld': the server takes an extra blank only from its holder."
+      next
+    end
+    issues << "❌ ERROR: the extra blank '#{id}' needs a 'giveRequires': the server hands it over only once that is met." unless entry.key?('giveRequires')
+    issues << "❌ ERROR: the extra blank '#{id}' needs type 'blank_card', or tapping it opens nothing." unless entry['type'] == 'blank_card'
+    issues << "❌ ERROR: the extra blank '#{id}' is held or placed more than once; each extra blank has its own id." if item_ids[id] > 1
   end
   issues
 end

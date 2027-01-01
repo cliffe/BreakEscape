@@ -81,6 +81,36 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     assert_includes issues, 'could not be replaced'
   end
 
+  EXTRA = { 'type' => 'blank_card', 'id' => 'extra_blank_a', 'name' => 'Raffle card', 'takeable' => true,
+            'giveRequires' => { 'npcMet' => 'test_bea' } }.freeze
+
+  def with_extras(ids, held = [EXTRA])
+    scenario do |d|
+      d['rooms']['front_room']['npcs'][0]['itemsHeld'] = held.map(&:deep_dup)
+      d['writableCards']['extraBlanks'] = ids
+      yield d if block_given?
+    end
+  end
+
+  test 'extraBlanks: an NPC-held, gated blank passes the checks and the schema' do
+    data = with_extras(['extra_blank_a'])
+    assert_empty check_writable_cards(data)
+    assert_empty validate_json(data, SCHEMA).grep(/writableCards/)
+  end
+
+  test 'extraBlanks: an id no item has, one no NPC holds, a repeat, the main blank and no giveRequires are errors' do
+    placed = EXTRA.except('giveRequires').merge('id' => 'placed_blank')
+    text = check_writable_cards(with_extras(%w[extra_blank_a extra_blank_a nothing_here test_blank placed_blank]) do |d|
+      (d['rooms']['front_room']['objects'] ||= []) << placed
+    end).join("\n")
+    ["repeats 'extra_blank_a'", "'nothing_here', which no item has", "lists the main blank 'test_blank'",
+     "'placed_blank', which no NPC holds"].each { |part| assert_includes text, part }
+
+    ungated = check_writable_cards(with_extras(['extra_blank_a'], [EXTRA.except('giveRequires')])).join("\n")
+    assert_includes ungated, 'needs a \'giveRequires\''
+    assert_includes check_writable_cards(with_extras('extra_blank_a')).join("\n"), 'must be a list'
+  end
+
   test 'the schema refuses unknown keys and a card with no item' do
     errors = validate_json(scenario { |d| d['writableCards']['cards'][0] = { 'member' => 'x', 'name' => 'X', 'pin' => 1 } }, SCHEMA)
     assert errors.grep(/writableCards/).any?

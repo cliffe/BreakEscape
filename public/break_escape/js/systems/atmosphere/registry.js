@@ -692,6 +692,8 @@ export function createRegistry(options = {}) {
         get level() { return level; },
         get autoLevel() { return autoLevel; },
         get offList() { return [...offList]; },
+        /** Whether the player switched this effect off in Settings (the chat backgrounds follow the same switches). */
+        switchedOff: (id) => offList.has(id),
         get listening() { return listening !== null; },
         stats: () => ({ ...stats, active: activeCount(), level, autoLevel, effectiveLevel: effectiveLevel() }),
         /** Room ids that currently hold an instance of the effect. */
