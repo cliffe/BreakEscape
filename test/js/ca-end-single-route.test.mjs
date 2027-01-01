@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { copyJs, fakeClock, EPISODE_STARTER_DEPS, repoRoot } from './helpers/ca-s1-harness.mjs';
 
-const imp = copyJs(['systems/ending-check.js', 'ui/success-screen.js', 'utils/display-dashes.js', 'utils/desktop-app.js', ...EPISODE_STARTER_DEPS], 'ca-end-single');
+const imp = copyJs(['systems/ending-check.js', 'ui/success-screen.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', ...EPISODE_STARTER_DEPS], 'ca-end-single');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
 globalThis.window = dom.window;

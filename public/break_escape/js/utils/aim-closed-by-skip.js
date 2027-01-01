@@ -39,16 +39,57 @@ export const LOST_DEFAULT_PHRASE = 'Too late';
  * through with the phrase (an empty phrase reads "Too late"), the pill counts it as not to do and the
  * ending warning leaves it out. A finished aim holding one stays open, and one lost during play gets
  * a plain toast. No status change, nothing sent to the server, the score is unchanged. A completed
- * task (before or after) shows its tick instead. First truthy global wins. ending-check.js keeps a copy of this rule (lostTaskPhrase) so it needs no new import.
+ * task (before or after) shows its tick instead. First truthy global wins; then lostWhenKO (below). ending-check.js uses this same function.
  */
 export function taskLostPhrase(task, aim = null) {
   if (!task || task.status !== 'active') return '';
   if (task.optional !== true && aim?.optional !== true) return '';
   const map = task.lostWhenGlobal;
-  if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
-  const globals = globalThis.window?.gameState?.globalVariables || {};
-  for (const [name, phrase] of Object.entries(map)) {
-    if (globals[name]) return (typeof phrase === 'string' && phrase.trim()) ? phrase.trim() : LOST_DEFAULT_PHRASE;
+  if (map && typeof map === 'object' && !Array.isArray(map)) {
+    const globals = globalThis.window?.gameState?.globalVariables || {};
+    for (const [name, phrase] of Object.entries(map)) {
+      if (globals[name]) return (typeof phrase === 'string' && phrase.trim()) ? phrase.trim() : LOST_DEFAULT_PHRASE;
+    }
   }
+  // lostWhenKO: "<npc id>", the person the side quest is for. Once they are knocked out (their held
+  // reward drops with everything else) the task reads "No longer needed", by the same lost rule.
+  if (typeof task.lostWhenKO === 'string' && task.lostWhenKO && koNow(task.lostWhenKO)) return KO_LOST_PHRASE;
   return '';
+}
+
+/** The words a task shows once the person it is for is knocked out (lostWhenKO). */
+export const KO_LOST_PHRASE = 'No longer needed';
+
+function koNow(npcId) {
+  try {
+    const w = globalThis.window;
+    // knockedOutNpcs (from GET /scenario) covers a reload: a room not yet loaded has restored no KO
+    return w?.npcHostileSystem?.isNPCKO?.(npcId) === true || w?.gameScenario?.knockedOutNpcs?.includes(npcId) === true;
+  } catch (e) { return false; }
+}
+
+/**
+ * True for an active aim with nothing left to do because every task neither completed nor skipped
+ * is "No longer needed" (locked ones included: they could never be done either). It reads as closed,
+ * not completed, and the pill passes over it. Display only: the aim's status does not change.
+ */
+export function aimNoLongerNeeded(aim) {
+  if (!aim || aim.status !== 'active') return false;
+  const left = (aim.tasks || []).filter(t => t.status !== 'completed' && t.status !== 'skipped');
+  return left.length > 0 && left.every(t => (t.status === 'active' || t.status === 'locked')
+    && taskLostPhrase({ ...t, status: 'active' }, aim) === KO_LOST_PHRASE);
+}
+
+/** The longest reward text shown; the validator refuses a longer one. */
+export const REWARD_MAX = 60;
+
+/**
+ * "Reward: <text>" for a task that names its reward (task.reward, scenario data, opt-in), else ''.
+ * Plain text: callers escape it or set it as text. Spaces are collapsed and it is cut at REWARD_MAX.
+ */
+export function taskRewardText(task) {
+  const raw = task?.reward;
+  if (typeof raw !== 'string') return '';
+  const text = raw.replace(/\s+/g, ' ').trim().slice(0, REWARD_MAX).trim();
+  return text ? `Reward: ${text}` : '';
 }

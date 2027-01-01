@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { copyJs, EPISODE_STARTER_DEPS } from './helpers/ca-s1-harness.mjs';
 
-const imp = copyJs(['systems/ending-check.js', 'ui/success-screen.js', 'utils/display-dashes.js', 'utils/desktop-app.js', ...EPISODE_STARTER_DEPS], 'ca-end-recap');
+const imp = copyJs(['systems/ending-check.js', 'ui/success-screen.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', ...EPISODE_STARTER_DEPS], 'ca-end-recap');
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
