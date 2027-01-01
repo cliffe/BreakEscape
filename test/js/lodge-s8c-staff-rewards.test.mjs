@@ -65,12 +65,22 @@ test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longe
     assert.ok(picks.length > kitPicks.length, 'and one can be found in play');
     for (const p of picks) assert.ok(!(p.puzzle_graph_unlocks || []).includes('lodge_door_log'), 'no Lockpick lists it');
     assert.notEqual(log.puzzle_graph_pick_only, true);
-    // CUT3: Siobhan has no personal quest, so no reward opens the log; her badge (behind her PC's password) is the way in
+    // CUT3: Siobhan has no personal quest, so no reward opens the log. Her badge stays on its lanyard all night:
+    // nothing placed in the lodge holds it (it used to sit in her PC), and the card the log wants is the one she
+    // wears, copied while she talks.
     assert.equal(quests.ded_l_secretary, undefined, 'Siobhan has no personal quest');
     assert.ok(!Object.values(quests).some((q) => (q.reward || []).some((a) => a.type === 'unlock_object' && a.objectId === 'lodge_door_log')), 'no reward opens the log');
-    const badge = find('lodge_office', 'lodge_secretary_badge');
-    assert.equal(badge.card_id, log.requires);
-    assert.ok(find('lodge_office', 'lodge_siobhan_pc').contents.includes(badge));
+    for (const room of Object.values(sc.rooms)) {
+        for (const o of allObjects(room)) assert.notEqual(o.card_id, log.requires, `${o.id} holds Siobhan's badge`);
+    }
+    const siobhan = Object.values(sc.rooms).flatMap((room) => room.npcs || []).find((n) => n.id === 'ded_l_secretary');
+    assert.equal(siobhan.rfidCard?.card_id, log.requires, 'the badge she wears is the one the log wants');
+    // Every role still reads the same log: another reader of it that is not behind her badge.
+    const source = log.minigameData?.logSource;
+    assert.ok(source, 'the log panel names its log');
+    const elsewhere = Object.values(sc.rooms).flatMap(allObjects)
+        .filter((o) => o.id !== log.id && o.minigameData?.logSource === source && o.requires !== log.requires);
+    assert.ok(elsewhere.length >= 1, 'the same log can be read without her badge');
 });
 
 test('Gwen: the cloakroom is locked until her reward; the coat tree holds one pocket per member, all read the same way', () => {
