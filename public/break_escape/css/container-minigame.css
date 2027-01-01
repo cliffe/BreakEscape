@@ -1517,7 +1517,7 @@
 .laptop-card-name,
 .laptop-card-line {
     overflow: hidden;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -1571,11 +1571,15 @@
 /* Two cards share the width: the wider first card left too little for the second one's words */
 .laptop-news-cards:has(> :nth-child(2)) .laptop-card-lead { flex-grow: 1; }
 
-/* Three cards side by side on a big screen: each button goes under its words */
+/* Wider than a phone: slim rows, one under the other, the full width beside the heading, so the strip
+   stays short and the apps under it stay on screen. Each row: picture, title, then line, then button */
 @media (min-width: 501px) and (min-height: 451px) {
-    .laptop-news-cards:has(> :nth-child(3)) .laptop-card { flex-wrap: wrap; align-content: center; }
-    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-text { flex-basis: calc(100% - 64px); }
-    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-open { flex: 1 1 100%; }
+    .laptop-news { padding: 8px 12px; }
+    .laptop-news-cards { flex-direction: column; justify-content: center; gap: 4px; }
+    .laptop-news-cards .laptop-card.laptop-card { flex: 0 0 auto; padding: 0 8px 0 0; }
+    .laptop-news-cards .laptop-card-art { flex-basis: 44px; width: 44px; height: 44px; border: 0; }
+    .laptop-card-text { flex-direction: row; flex-wrap: wrap; column-gap: 12px; }
+    .laptop-card-line { flex-basis: 100%; }
 }
 
 .laptop-card-open:focus-visible,

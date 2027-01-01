@@ -22,7 +22,7 @@
 
 import { factOrigin, factTold, originLine, factText } from './casebook-entries.js';
 import * as D from '../../systems/social-deduction.js';
-import { riteTriggerNow, deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
+import { riteTriggerNow, deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, groupNoun, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
 export { iconAlts } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
@@ -1042,7 +1042,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         // hand-in has shown (pq_<s>_revealed, the stamp, the trust count). Nothing of it before the hand-in.
         const noun = isObj(ded.verdictNoun) && typeof ded.verdictNoun.guilty === 'string' ? ded.verdictNoun.guilty.trim() : '';
         const outcome = topicCase && handed && noun && S
-            ? fillString(g[`pq_${s}_revealed`] === true ? S.questInOrder : S.questNotInOrder, { name: who1, noun }) : null;
+            ? fillString(g[`pq_${s}_revealed`] === true ? S.questInOrder : S.questNotInOrder, { name: who1, noun: groupNoun(noun) }) : null;
         // a topicClues case: handed in is every step ticked, and named steps carry the only ticks (no second column)
         const named = !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim());
         const shown = !topicCase ? t : handed ? [true, true] : t;
@@ -1077,7 +1077,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         heading: Q.heading, empty: Q.empty, rows, readyN, openN,
         // the phone fold shows only this line until opened: ready first, else how many are still open
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
-        gateLine: !gate ? null : outside && S ? fillString(S.questGateOutside, { noun: outside, n, k: gate }) : fillString(n ? Q.gate : Q.gateNone, { n, k: gate }),
+        gateLine: !gate ? null : outside && S ? fillString(S.questGateOutside, { noun: groupNoun(outside), n, k: gate }) : fillString(n ? Q.gate : Q.gateNone, { n, k: gate }),
         below,
         keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, (S && S.keyBar) || Q.keyBar],
         // a topicClues case: the rules go at the top of the Quests page, and only those about what is on it (the case's own
