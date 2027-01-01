@@ -278,6 +278,8 @@ Luis Ferreira: You found it? #quest:luis
     -> errand_done
 - pq_luis_refused == "kept":
     Luis Ferreira: No matter, my friend, it stays with you.
+- pq_luis_refused == "accused":
+    Luis Ferreira: After that? Keep it, my friend, and stay out of my mess.
 - else:
     Luis Ferreira: Wait, my hands are wet. Try again, my friend.
 }
@@ -295,6 +297,7 @@ Luis Ferreira: You found it? #quest:luis
         Luis Ferreira: Now they'll keep up with us all the way. And with the stern light out, nobody will see them.
     - else:
         Luis Ferreira: You left them hungry, my friend. I'll tip the pail for them myself.
+        Luis Ferreira: They'll follow us anyway. They always do.
     }
     Luis Ferreira: I'm going to feed them this myself, at the rail.
 - else:
@@ -302,7 +305,7 @@ Luis Ferreira: You found it? #quest:luis
     { s_fav_luis_done:
         #set_global:s_fav_luis_fixed:true
         ~ s_fav_luis_fixed = true
-        Luis Ferreira: Something came up for it? Then no more scraps over the side. I'll ask Kit to see to that light.
+        Luis Ferreira: Kit saw something come up for it? Then no more scraps over the side, and I'll get that light seen to.
     }
 }
 -> hub.topics
@@ -310,9 +313,9 @@ Luis Ferreira: You found it? #quest:luis
 // The reward, once: taken is set on the line after the give, never before. Tokens or cake by s_favour_mythos.
 === luis_gift ===
 { s_favour_mythos:
-    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #complete_task:s_favour_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 - else:
-    Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #complete_task:s_favour_luis
+    Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 }
 ~ luis_gift_taken = true
 ->->
