@@ -1,0 +1,13 @@
+{
+  "key": "cdee889a4e9ac98027d494d9c6e2e1b4",
+  "npc": "pilar",
+  "text": "Need something from the brig?",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:17Z"
+}

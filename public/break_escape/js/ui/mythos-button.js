@@ -8,7 +8,11 @@ import { installMythosCast } from '../systems/mythos-cast.js';
 export const MYTHOS_BUTTON_ID = 'hud-mythos-button';
 const REFRESH_MS = 500;
 
-export const buttonLabel = (cfg) => `${cfg.name}, ${cfg.tokens} tokens left`;
+/** `key` names the M key (player.js), left out where there is no keyboard. */
+export const buttonLabel = (cfg, key = false) => `${cfg.name}${key ? ' — M' : ''}, ${cfg.tokens} tokens left`;
+
+/** False only when the pointer is coarse and there is no fine one: a phone or a tablet. */
+const hasKeyboard = (w) => !(w.matchMedia?.('(pointer: coarse)')?.matches && !w.matchMedia('(any-pointer: fine)')?.matches);
 /** Null, and nothing on the page, when the mission has no assistant. */
 export function startMythosButton({ api, scene = null, doc = document, w = window }) {
     const cfg = api?.mythosConfig?.();
@@ -26,6 +30,8 @@ export function startMythosButton({ api, scene = null, doc = document, w = windo
     btn.setAttribute('role', 'button');
     btn.setAttribute('tabindex', '0');
     btn.setAttribute('aria-pressed', 'false');
+    const keys = hasKeyboard(w);
+    if (keys) btn.setAttribute('aria-keyshortcuts', 'M');
     const part = (cls) => {
         const el = doc.createElement('span');
         el.className = cls;
@@ -48,7 +54,7 @@ export function startMythosButton({ api, scene = null, doc = document, w = windo
     function refresh() {
         const now = api.mythosConfig();
         if (!now) return;
-        const label = buttonLabel(now);
+        const label = buttonLabel(now, keys);
         if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
         // The token bar by the portrait (health-ui.js); it may be built after this button
         const meter = api.mythosMeter?.();
@@ -57,7 +63,13 @@ export function startMythosButton({ api, scene = null, doc = document, w = windo
     refresh();
     const timer = w.setInterval(refresh, REFRESH_MS);
 
-    const press = () => { if (!w.MinigameFramework?.currentMinigame) cast.toggle(); };
+    // The one press, for the button and for M
+    const press = () => {
+        if (w.MinigameFramework?.currentMinigame || w.playerHealth?.isKO?.() === true) return;
+        if (w.getTutorialManager?.()?.isPromptShowing?.()) return;   // "Quick tutorial?" is being asked
+        cast.toggle();
+    };
+    w.mythosSwitch = { press };
     btn.addEventListener('mousedown', (e) => e.preventDefault());   // no focus left behind for Space
     btn.addEventListener('click', (e) => { e.stopPropagation(); press(); });
     btn.addEventListener('keydown', (e) => {
@@ -67,5 +79,5 @@ export function startMythosButton({ api, scene = null, doc = document, w = windo
     btn.addEventListener('mouseenter', () => setHudLabel(btn.getAttribute('aria-label'), { passThrough: true }));
     btn.addEventListener('mouseleave', () => clearHudLabel());
 
-    return { button: btn, cast, refresh, destroy() { w.clearInterval(timer); cast.destroy(); btn.remove(); } };
+    return { button: btn, cast, refresh, destroy() { delete w.mythosSwitch; w.clearInterval(timer); cast.destroy(); btn.remove(); } };
 }

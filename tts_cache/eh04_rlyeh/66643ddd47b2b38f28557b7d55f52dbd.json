@@ -1,0 +1,13 @@
+{
+  "key": "66643ddd47b2b38f28557b7d55f52dbd",
+  "npc": "kit",
+  "text": "Those steps go up for ever.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:21Z"
+}

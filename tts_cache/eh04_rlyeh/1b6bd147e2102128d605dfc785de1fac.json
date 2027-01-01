@@ -1,0 +1,13 @@
+{
+  "key": "1b6bd147e2102128d605dfc785de1fac",
+  "npc": "bell",
+  "text": "The brush and powder. Take it, please.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:31:59Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "b98d2931893ea03ba9ff8d8217bd9667",
+  "npc": "ito",
+  "text": "Thank you for the diving helmet, truly.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:15Z"
+}

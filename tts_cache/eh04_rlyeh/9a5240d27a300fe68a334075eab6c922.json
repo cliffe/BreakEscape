@@ -1,0 +1,13 @@
+{
+  "key": "9a5240d27a300fe68a334075eab6c922",
+  "npc": "bell",
+  "text": "You attacked me. Please keep it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:48Z"
+}

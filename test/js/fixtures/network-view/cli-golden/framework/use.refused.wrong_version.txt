@@ -1,2 +1,2 @@
 [bad|[-]] Exploit aborted: version 2.0 not affected.
-[bad|This attack does not work on this version. Pick an attack made for this version, or another finding.]
+[bad|This finding is real. This attack does not work on this version. Pick an attack made for this version, or another finding.]

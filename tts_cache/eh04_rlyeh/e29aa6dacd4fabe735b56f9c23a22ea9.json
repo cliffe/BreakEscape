@@ -1,0 +1,13 @@
+{
+  "key": "e29aa6dacd4fabe735b56f9c23a22ea9",
+  "npc": "brooks",
+  "text": "It had the charter's logo and their sign-off. I answer my email. That's my job.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:55Z"
+}

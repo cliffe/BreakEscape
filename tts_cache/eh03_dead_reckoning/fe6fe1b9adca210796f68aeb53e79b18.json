@@ -1,0 +1,13 @@
+{
+  "key": "fe6fe1b9adca210796f68aeb53e79b18",
+  "npc": "luis",
+  "text": "She's a passenger! What is wrong with you?",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:09Z"
+}

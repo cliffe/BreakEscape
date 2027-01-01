@@ -1,0 +1,13 @@
+{
+  "key": "5050bb8be4ea110817be8d736305ac06",
+  "npc": "bell_steps",
+  "text": "You've done your part. Go back to your ship.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:36Z"
+}

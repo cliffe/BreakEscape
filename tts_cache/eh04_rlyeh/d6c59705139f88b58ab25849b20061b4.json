@@ -1,0 +1,13 @@
+{
+  "key": "d6c59705139f88b58ab25849b20061b4",
+  "npc": "ito",
+  "text": "Never seen water this flat.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:06Z"
+}

@@ -63,8 +63,9 @@ for (const skin of ['cli', 'gui']) for (const route of ['tap', 'panel']) for (co
         assert.equal(uses(h).length, 2);
         assert.equal(left(h), 12000 - 1000);
         const lines = said(h);
-        assert.equal(lines.at(-2), fillLine(win.line, { machine: 'Web gateway' }));
-        assert.match(lines.at(-1), /^(Spent|That cost) 1000 tokens/);
+        // The win and what it cost, in one line
+        assert.ok(lines.at(-1).startsWith(`${fillLine(win.line, { machine: 'Web gateway' })} `), lines.at(-1));
+        assert.match(lines.at(-1), / (Spent|That cost) 1,000 tokens/);
         assert.ok(!lines.some(l => /got in/.test(l)), lines.join('\n'));
         assert.doesNotMatch(footer(h), /Not compromised|got in/);
         assert.equal(badge(h), win.badge, `${kind} badge is ${BADGES[win.badge]}`);
@@ -103,7 +104,7 @@ for (const [kind, ending] of [['running out of tokens', 'out'], ['every attack f
         else for (let i = 0; i < 3 && h.view().hail?.running; i++) await step(h, WRONG);
         const lines = said(h);
         assert.ok(!lines.some(l => /Nothing got in|none got in/.test(l)), lines.join('\n'));
-        if (ending === 'end') assert.match(lines.at(-2), /nothing more got in/i);
+        if (ending === 'end') assert.match(lines.at(-1), /nothing more got in/i);
         assert.doesNotMatch(footer(h), /Not compromised|Nothing got in/);
         assert.equal(badge(h), 'in');
         h.end();

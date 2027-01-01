@@ -1,0 +1,13 @@
+{
+  "key": "8ad2a9f49d070e4bc861bb9d046c3c0a",
+  "npc": "bell",
+  "text": "My laptop sent my survey plot without asking me. That's all I did.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:03Z"
+}

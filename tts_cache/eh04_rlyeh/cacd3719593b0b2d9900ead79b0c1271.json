@@ -1,0 +1,13 @@
+{
+  "key": "cacd3719593b0b2d9900ead79b0c1271",
+  "npc": "karimi_steps",
+  "text": "You've done your part. Go back to your ship.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:52Z"
+}

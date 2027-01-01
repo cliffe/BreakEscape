@@ -1,0 +1,13 @@
+{
+  "key": "60e171c99438a95fab62a3f15ef08e53",
+  "npc": "bell",
+  "text": "Wonderful. Take your time on the steps. They're slippery.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:29Z"
+}
