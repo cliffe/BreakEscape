@@ -205,7 +205,7 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 * {lodge_fav_kwame_wet and not kwame_soak_asked} [What happened down there? #kind:ask] -> kwame_soak
 * {lodge_fav_kwame_wet} [Go and get dry, Kwame. #kind:say] -> kwame_dry
 + {not pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [About getting you back into the till... #kind:help] -> kwame_till_offer
-* {not kwame_till_asked and kwame_fav_n() == 0} [What about the till? #kind:ask] -> kwame_till
+* {not kwame_till_asked and not pq_ded_l_barman_handed and kwame_fav_n() == 0} [What about the till? #kind:ask] -> kwame_till
 * {not kwame_printout_asked and kwame_fav_n() == 0} [What do you print at shift change? #kind:ask] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till. #kind:help] -> kwame_hand_over
@@ -221,7 +221,7 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 === function kwame_core() ===
 ~ temp f = kwame_fav_n()
 ~ temp n = 2 + f // "Anything here worth a closer look?" and the exit, plus the favour choices
-{ not kwame_till_asked and f == 0:
+{ not kwame_till_asked and not pq_ded_l_barman_handed and f == 0:
     ~ n = n + 1
 }
 { not kwame_printout_asked and f == 0:

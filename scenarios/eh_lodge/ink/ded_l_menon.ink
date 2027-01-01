@@ -255,7 +255,7 @@ Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry
 // thanks if the photo was never taken.
 === menon_reveal ===
 { not lodge_fav_menon_done:
-    Ravi Menon: Cheers for this. Honestly, you've been a star.
+    Ravi Menon: Honestly, you've been a star.
 }
 // The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
 -> menon_catch_up ->

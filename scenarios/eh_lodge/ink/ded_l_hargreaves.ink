@@ -251,7 +251,7 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 // thanks if Kwame never fetched the notebook.
 === hargreaves_reveal ===
 { not lodge_fav_hargreaves_done:
-    Mei Lin Hargreaves: Thank you. I really mean it.
+    Mei Lin Hargreaves: You've no idea what this means.
 }
 // The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
 -> hargreaves_catch_up ->
