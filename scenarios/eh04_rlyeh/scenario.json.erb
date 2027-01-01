@@ -2106,6 +2106,25 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         'condition' => "globalVars.pq_#{s}_helped !== true",
         'actions' => [{ 'type' => 'hint', 'title' => i_title, 'message' => i_done, 'condition' => "globalVars.#{s}_doing_done === true" },
                       { 'type' => 'hint', 'title' => i_title, 'message' => i_not, 'condition' => "globalVars.#{s}_doing_done !== true" }] }]
+   end
+   # FB4 C2 (settled call 5): one hint per person the first time their keepsake is ready to hand in. Favour done,
+   # refused or never asked: the first sentence alone. Said yes and not done yet: what is still to do, from the ask.
+   v_ready_todo = {
+     'solheim' => ['her', 'She also asked you to tell the captain she can keep the watch alone. The captain is in her cabin.'],
+     'brooks' => ['her', 'She also asked you to reset the fuse in the engine room.'],
+     'bell' => ['him', 'He also asked you to hold it up at the top of the Door steps first.'],
+     'ito' => ['him', 'He also asked you to radio the Skerry from the bridge and tell her to stand off.'],
+     'karimi' => ['him', 'He also asked you to keep the lookout at the rail on the open deck while he fetches his lamp.']
+   }
+   v_timers += v_s.map do |s|
+     pron, todo = v_ready_todo.fetch(s)
+     first = "That's what #{v_first[s]} asked for. Take it back to #{pron}."
+     pending = "globalVars.#{s}_doing_yes === true && globalVars.#{s}_doing_done !== true"
+     { 'id' => "fb4_ready_#{s}", 'startOnGlobal' => "pq_#{s}_ready", 'delayMs' => 1000, 'waitUntilIdle' => true,
+       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.pq_#{s}_handed !== true",
+       'actions' => [{ 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_done === true" },
+                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_yes !== true && globalVars.#{s}_doing_done !== true" },
+                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => "#{first} #{todo}", 'condition' => pending }] }
    end %>
   "timers": <%= v_timers.to_json %>,
 
