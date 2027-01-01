@@ -95,7 +95,7 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailPress, stopHail, hailClear, runHail } from './hail-runner.js';
+import { hailPress, stopHail, hailClear, runHail, takeCast } from './hail-runner.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
@@ -1583,13 +1583,18 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
     }
     if (!framework.mainGameScene && window.game) framework.init(window.game);
     const name = window.networkLinks?.get?.(footholdId)?.name;
+    // A cast from the room (systems/mythos-run.js): the full console at that machine, for this
+    // opening only; the player's saved choice of view is left as it is
+    const cast = takeCast(footholdId);
     return framework.startMinigame('network-view', null, {
         title: name || 'Network link',
         footholdId,
         message,
         unplugJack,
-        skin: startingSkin(),
-        hailMary: window.gameScenario?.networkView?.hailMary === true
+        skin: cast ? 'cli' : startingSkin(),
+        hailMary: window.gameScenario?.networkView?.hailMary === true,
+        assistant: window.gameScenario?.networkView?.assistant ?? null,
+        ...(cast ? { castTarget: cast.hostId } : {})
     });
 }
 
