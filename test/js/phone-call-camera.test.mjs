@@ -258,3 +258,41 @@ test('the game installs window.phoneCallCamera', () => {
     const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
     assert.match(src, /^\s*window\.phoneCallCamera = createPhoneCallCamera\(this\);/m);
 });
+
+test('the phone is turned upright and back: the ask comes before the view has its new size, and is answered after', () => {
+    const r = rig();
+    const sizeTo = (width) => { r.cam.worldView = { ...r.cam.worldView, width }; r.w.canvas = width; };
+    r.calls.start('sam', { side: 'left' });
+    r.run(400);
+    r.calls.stop();                        // upright: the phone covers the screen
+    r.run(100);
+    sizeTo(400);
+    r.run(600);
+    restored(r);
+    r.calls.start('sam', { side: 'left' });   // docked again, still the upright view
+    r.run(2000);
+    restored(r);
+    sizeTo(1000);
+    r.run(600);
+    assert.deepEqual(moved(r), LEFT);
+    r.calls.stop();
+    r.run(600);
+    restored(r);
+    sizeTo(900);
+    r.run(600);
+    restored(r);                           // nothing is asked for once the call is over
+});
+
+test('a view that changes size in steps is followed to the last one, with no resize event', () => {
+    const r = rig();
+    r.calls.start('sam', { side: 'left' });
+    r.cam.worldView = { ...r.cam.worldView, width: 1100 };
+    r.w.canvas = 1100;
+    r.run(1500);
+    const wide = { ...moved(r) };
+    r.cam.worldView = { ...r.cam.worldView, width: 1000 };
+    r.w.canvas = 1000;
+    r.run(1500);
+    assert.notDeepEqual(wide, LEFT);
+    assert.deepEqual(moved(r), LEFT);
+});

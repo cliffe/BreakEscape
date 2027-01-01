@@ -103,6 +103,7 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
     // { personId, side, saved, from, to, t0, moving, returning, resizeUntil, off }
     let held = null;
     let stoodDown = false;        // another system took the camera during this call
+    let asked = null;             // the last start() until stop(): { personId, side, size }, size the view it saw
 
     const cam = () => env.cam() || null;
     const offsetNow = () => { const o = cam()?.followOffset; return { x: o?.x ?? 0, y: o?.y ?? 0 }; };
@@ -121,6 +122,8 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
         width: c.worldView?.width || c.width / (c.zoom || 1),
         height: c.worldView?.height || c.height / (c.zoom || 1)
     });
+
+    const sizeKey = () => { const c = cam(); if (!c) return ''; const v = viewSize(c); return `${v.width}x${v.height}`; };
 
     const othersHold = () => (env.look()?.heldBy?.() || []).some(o => o !== OWNER);
 
@@ -193,6 +196,7 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
     const start = (personId, { side } = {}) => {
         try {
             if (stoodDown || !(side in PHONE_CALL_CAMERA.strip)) return;
+            asked = { personId, side, size: sizeKey() };
             const fresh = !held;
             if (fresh) {
                 if (othersHold() || !spriteOf(personId)) return;
@@ -216,6 +220,7 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
     const stop = () => {
         try {
             stoodDown = false;
+            asked = null;
             const h = held;
             if (!h || h.returning) return;
             h.returning = true;
@@ -232,7 +237,20 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
         } catch (e) { return null; }
     };
 
+    /**
+     * Turning a phone on its side docks the call before the canvas has its new size, so the first answer can be
+     * for the old view. Once the view's size changes, ask again.
+     */
+    const askAgain = () => {
+        const size = asked ? sizeKey() : '';
+        if (!asked || size === asked.size) return;
+        asked.size = size;
+        if (held && !held.returning) held.resizeUntil = env.now() + PHONE_CALL_CAMERA.resizeMs;
+        else start(asked.personId, { side: asked.side });
+    };
+
     const tick = () => {
+        askAgain();
         const h = held;
         if (!h) return;
         if (!h.returning && env.now() < h.resizeUntil) {
@@ -245,6 +263,7 @@ export function createPhoneCallCamera(scene, envOverrides = {}) {
     const onShutdown = () => {
         finish();
         stoodDown = false;
+        asked = null;
         try { env.scene?.events?.off?.('update', tick); } catch (e) { /* gone */ }
     };
     try {
