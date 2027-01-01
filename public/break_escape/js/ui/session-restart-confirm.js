@@ -189,6 +189,59 @@ export function clearBagStore(win, gameId = win?.breakEscapeConfig?.gameId) {
 }
 
 /**
+ * POST /reset for this game and, when it succeeds, reload into the new run. Shared by Start over
+ * and the end screen's Play again (ui/end-choices.js). Resolves { ok: true } once the reload is
+ * asked for, else { ok: false, error, network } with the page's saving resumed.
+ * The page still holds the old run: its saving stops first, closing saves included (stop()
+ * removes the hidden and pagehide listeners), so nothing from it reaches the new run; the new
+ * run's id refuses anything already on its way.
+ */
+export function postReset({
+  win = globalThis.window,
+  fetchFn = (...a) => globalThis.fetch(...a),
+  reload = () => globalThis.window.location.reload(),
+  apiBasePath = '',
+  csrfToken = '',
+  newCase = false
+} = {}) {
+  if (win) win.__beRestarting = true;
+  win?.stateSync?.stop?.();
+  const failed = (error, network = false) => {
+    if (win) win.__beRestarting = false;
+    win?.stateSync?.start?.();
+    return { ok: false, error, network };
+  };
+  // runIds: true only when this page's code sends the run id back on its saves and task
+  // completions (both hooks present). Otherwise it restarts as before, with no run id.
+  const runIds = typeof win?.stateSync?.runStamp === 'function' &&
+    typeof win?.objectivesManager?.abandonForRestart === 'function';
+  const request = {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
+  };
+  const body = {};
+  if (runIds) body.runIds = true;
+  if (newCase) body.newCase = true;
+  if (Object.keys(body).length) request.body = JSON.stringify(body);
+  return Promise.resolve()
+    .then(() => fetchFn(apiBasePath + '/reset', request))
+    .then((r) => r.json())
+    .then((data) => {
+      if (!(data && data.success)) return failed((data && data.error) || 'Reset failed');
+      clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
+      clearTriageRounds(); // and no workstation triage round resumes from the old run
+      clearHeardTechniques(win); // nor any technique heard of
+      clearBagStore(win);   // the scenario's own pins apply again, and nothing is left NEW
+      if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
+      // No queued task completion is re-posted, and no leave-page prompt holds the reload.
+      win?.objectivesManager?.abandonForRestart?.();
+      reload();
+      return { ok: true };
+    })
+    .catch(() => failed('Network error', true));
+}
+
+/**
  * Wire the buttons. `fetchFn` and `reload` are injectable for tests. Returns
  * { isConfirming, closeConfirm, handleEnter, handleEscape }. While the step is up, Enter
  * and Escape close it (the X does the same); the page's key guard calls these.
@@ -248,47 +301,12 @@ export function installRestartConfirm({
     status.textContent = newCase ? NEW_CASE_BUSY : 'Resetting...';
     status.style.display = 'block';
     setBusy(true);
-    // The page still holds the old run. Stop its saving first, closing saves included (stop()
-    // removes the hidden and pagehide listeners), so nothing from it reaches the new run; the
-    // new run's id refuses anything already on its way. Resumed if the reset fails.
-    if (win) win.__beRestarting = true;
-    win?.stateSync?.stop?.();
-    const failed = (text) => {
-      if (win) win.__beRestarting = false;
-      win?.stateSync?.start?.();
-      status.textContent = text;
-      setBusy(false);
-    };
-    // runIds: true only when this page's code sends the run id back on its saves and task
-    // completions (both hooks present). Otherwise it restarts as before, with no run id.
-    const runIds = typeof win?.stateSync?.runStamp === 'function' &&
-      typeof win?.objectivesManager?.abandonForRestart === 'function';
-    const request = {
-      method: 'POST',
-      headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
-    };
-    const body = {};
-    if (runIds) body.runIds = true;
-    if (newCase) body.newCase = true;
-    if (Object.keys(body).length) request.body = JSON.stringify(body);
-    Promise.resolve()
-      .then(() => fetchFn(apiBasePath + '/reset', request))
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.success) {
-          clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
-          clearTriageRounds(); // and no workstation triage round resumes from the old run
-          clearHeardTechniques(win); // nor any technique heard of
-          clearBagStore(win);   // the scenario's own pins apply again, and nothing is left NEW
-          if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
-          // No queued task completion is re-posted, and no leave-page prompt holds the reload.
-          win?.objectivesManager?.abandonForRestart?.();
-          reload();
-        } else {
-          failed('Error: ' + ((data && data.error) || 'Reset failed'));
-        }
-      })
-      .catch(() => failed('Network error. Please try again.'));
+    postReset({ win, fetchFn, reload, apiBasePath, csrfToken, newCase })
+      .then((res) => {
+        if (res.ok) return;
+        status.textContent = res.network ? 'Network error. Please try again.' : 'Error: ' + res.error;
+        setBusy(false);
+      });
   };
 
   el('go')?.addEventListener('click', () => startOver());
@@ -311,5 +329,5 @@ export function installRestartConfirm({
 }
 
 if (typeof window !== 'undefined') {
-  window.BreakEscapeSessionRestartConfirm = { installRestartConfirm, applyReleasedState };
+  window.BreakEscapeSessionRestartConfirm = { installRestartConfirm, applyReleasedState, postReset };
 }

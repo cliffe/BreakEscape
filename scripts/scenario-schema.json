@@ -292,6 +292,16 @@
         }
       }
     },
+    "endChoices": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Choices on the screen after the credits (ui/end-choices.js, Game::EndChoices): 'Play again' (a new deal of the case, by the existing reset/new_session routes) and 'Next mission: <title>'. The server answers GET /end_choices only once the run has concluded, and names the next mission only when this player may open it. Without this key the end screen is unchanged.",
+      "properties": {
+        "nextMission": { "type": "string", "minLength": 1, "description": "The mission offered next, by its name (the scenario folder). Never sent to the browser; hidden when the player may not open it." },
+        "playAgain": { "type": "boolean", "description": "Default true: offer Play again when the case can be dealt again (role sets or topicClues). false turns it off." },
+        "showLines": { "type": "boolean", "description": "Default false: show the lines \"Play again and you'll get a new mystery to solve.\" and \"Or go on to the next mission.\" above the buttons." }
+      }
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber", "eldritch"],
