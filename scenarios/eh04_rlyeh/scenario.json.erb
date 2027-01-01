@@ -1128,7 +1128,7 @@ v_objs = {
     v_spot.call('mess_bench_a', 3.4, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
     v_spot.call('mess_bench_b', 4.8, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
     v_spot.call('mess_bench_c', 6.2, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
-    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected.",
+    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
@@ -1470,7 +1470,7 @@ end
       "npcs": [
         <%= v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
               [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
-                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
+                 'observations' => "Aaliyah's card for the engine room door, kept in a shielded sleeve. She lends it only to someone who has helped her.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
               'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80 }, { 'fresh_air' => 6 }) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
         <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5.75, 3.2,
