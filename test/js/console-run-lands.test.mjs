@@ -207,3 +207,46 @@ test('staysBehind reads -z on the last command only; hidesAnswer shows a y or n 
     assert.equal(LANDS.hidesAnswer(ask, 'hunter2'), true);
     assert.equal(LANDS.hidesAnswer({ pending: null }, 'hunter2'), false);
 });
+
+const SESSION = (finding) => ({ username: 'sam', displayName: 'Sam', via: 'technique', finding });
+/** As `answer`, for request `i` winning on machine `host`. */
+async function won(t, i, host) {
+    const { offer, settle } = t.out[i];
+    t.r.showResult(offer, { success: true, grant: 'session' });
+    t.r.holdsWin(offer.ids?.findingId);
+    await tick();
+    t.view.networks[0].hosts[host].session = SESSION(`web0${host + 1}.web.x`);
+    t.draw();
+    t.r.focusWin(offer.ids?.findingId);
+    settle.resolve({ sent: true, answer: { success: true } });
+    await tick();
+}
+
+test('two runs out at once: the first session is entered and the other says how to use it', async () => {
+    const t = setup();
+    t.enter('msfconsole -q');
+    const uses = t.offers().filter(o => o.action === 'use');
+    t.r._pressUse(uses[0]);
+    t.r._pressUse(uses[1]);
+    await won(t, 0, 0);
+    await won(t, 1, 1);
+    assert.equal(t.r.testState().shell, 1);
+    assert.ok(t.lines().includes('Type sessions -i 2 to use it.'), t.lines().join('\n'));
+});
+
+test('Ctrl+C on a scan beside a won run does not drop the session it is about to enter', async () => {
+    const v = view();
+    v.networks[0].hosts[1] = { ...v.networks[0].hosts[1], scanned: false, services: [], findings: [] };
+    const t = setup(v);
+    t.enter('msfconsole -q');
+    t.r._pressUse(t.offers().find(o => o.action === 'use'));
+    t.r._press(t.offers().find(o => o.action === 'scan'));
+    await won(t, 0, 0);
+    t.key('c', { ctrlKey: true });
+    await tick();
+    assert.equal(t.r.testState().shell, 1, t.lines().join('\n'));
+});
+
+test('run -z with a trailing semicolon still stays behind', () => {
+    for (const line of ['run -z;', 'run -z ; ']) assert.equal(LANDS.staysBehind(line), true, line);
+});

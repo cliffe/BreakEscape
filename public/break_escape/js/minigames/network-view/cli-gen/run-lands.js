@@ -5,7 +5,7 @@
 
 /** `run -z` or `exploit -z`, as the last command on the line. */
 export function staysBehind(text) {
-    const last = String(text ?? '').split(';').pop();
+    const last = String(text ?? '').split(';').filter(c => c.trim()).pop() ?? '';
     return /^\s*(?:sudo\s+)?(?:run|exploit)\s(?:.*\s)?-z(?=\s|$)/i.test(last);
 }
 

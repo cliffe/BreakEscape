@@ -658,10 +658,12 @@ export class TerminalRenderer {
         const landing = this._landing.get(findingId);
         if (!landing) return;
         this._landing.delete(findingId);
-        // Where no session is entered, the run's own lines said how to use it (entersByItself)
-        if (!this._canLand()) return;
+        // Where the run's own lines said how to use it (entersByItself was false), there is nothing to add
+        const can = this._canLand();
+        if (!can && !landing.quiet) return;
         const e = this._sessionOn(landing.rowId);
-        if (!e || landing.late) {
+        // One session is entered: a second run that answers meanwhile says how to use its own
+        if (!can || !e || landing.late || this._wait?.held.some(x => x?.enter)) {
             const number = String(sessionNumberOf(this.view, landing.rowId));
             this._putLines([[span(openLine('', number, { prompt: 'msf' }), 'note')]]);
             return;
@@ -819,8 +821,9 @@ export class TerminalRenderer {
             const rowId = findFinding(this.view, id)?.row.id;
             if (rowId) {
                 finding = id;
-                this._landing.set(id, { rowId, late: false });
-                rest = [{ ...mode, enters: () => this._canLand() }];
+                const landing = { rowId, late: false, quiet: false }; // quiet: the run's lines left the hint out
+                this._landing.set(id, landing);
+                rest = [{ ...mode, enters: () => { const can = this._canLand(); landing.quiet ||= can; return can; } }];
             }
         }
         try { out = this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
@@ -1461,7 +1464,8 @@ export class TerminalRenderer {
     _interrupt() {
         if (!this.input) return;
         // Lines typed ahead are dropped, as a terminal drops them; the request out goes on and is not said to stop
-        if (this._wait) this._wait.held = [];
+        // A won session about to be entered is not a typed line: it stays
+        if (this._wait) this._wait.held = this._wait.held.filter(x => x?.enter);
         const text = this.input.value;
         // A scan asked for or still being drawn stops where it is, as nmap does: `^C` and nothing more
         if (!this._running() && (this.reveal.active || this.reveal.asked)) {
