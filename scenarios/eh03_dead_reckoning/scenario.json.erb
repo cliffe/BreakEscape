@@ -123,22 +123,22 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
       "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
       "sentence": "Takes over a remote screen on the crew Wi-Fi when its owner never set a password.",
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
-    "default_logins": { "name": "Default logins", "group": "hacking",
+    "default_logins": { "name": "Default account sign-in", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
       "sentence": "Signs in to a machine on the crew Wi-Fi with the maker's account nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
-    "shared_accounts": { "name": "Shared accounts", "group": "hacking",
+    "shared_accounts": { "name": "Shared-account sign-in", "group": "hacking",
       "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
       "sentence": "Guesses the one password a crew shares, on a machine that never limits the tries.",
       "worksOn": { "class": "weak_auth" } },
-    "missing_updates": { "name": "Missing updates", "group": "hacking",
+    "missing_updates": { "name": "Remote exploit", "group": "hacking",
       "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
       "sentence": "Uses a published fault in a machine on the crew Wi-Fi that was never updated.",
       "worksOn": { "class": "unpatched" } },
     "favour": { "name": "Favour for a favour", "group": "social", "worksOn": { "class": "talk" },
       "summary": "People who owe you a favour hand things over.",
       "sentence": "Help someone out, and they hand over things they would normally keep." },
-    "borrowed_authority": { "name": "Borrowed authority", "group": "social", "worksOn": { "class": "talk" },
+    "borrowed_authority": { "name": "Authority impersonation", "group": "social", "worksOn": { "class": "talk" },
       "summary": "Uses the name of someone in charge, so people do what you ask.",
       "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
@@ -153,7 +153,7 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
              'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 # Start screens: the Hacker's extra laptop technique, and the Con Artist's extra talk technique.
-v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
+v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Remote exploit',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 v_roles = [
@@ -168,7 +168,7 @@ v_roles = [
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
       'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' },
-    { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
+    { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Authority impersonation',
       'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
       'observations' => 'Use the name of someone in charge, and people do what you ask.' }]],
   ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
@@ -208,8 +208,8 @@ v_gifts = {
                     { "id": "app_osint", "type": "notes", "name": "Web search", "takeable": false,
                       "laptopApp": { "kind": "osint-browser" },
                       "minigameData": { "siteIds": ["s_booking"] } } ] },
-<% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
-    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
+<% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
+    ['shared_accounts', 'Shared-account sign-in','technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
       "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." },
 <% end %>
