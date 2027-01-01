@@ -425,6 +425,31 @@ test('server-judged person: one paid try, then the section 7 line; a recast is f
     close();
 });
 
+test('section 7, no draft of the player\'s own: Mythos\'s try stays in the composer to carry on by hand', async () => {
+    setup({ s: { target: { serverJudge: true } } });
+    const out = await cast();
+    assert.equal(out.ended, 'needs-more');
+    assert.equal(mg().composeOpen, true);
+    assert.equal(mg().composer.choice.greeting, 'greet_named', 'Mythos\'s greeting on screen');
+    assert.equal(mg().composer.contactId, 'ruth');
+    assert.equal(scheduler.state.drafts.guest?.templates?.greeting, 'greet_named', 'saved, so a reload keeps it');
+    assert.equal(sentCount(), 0);
+    close();
+});
+
+test('section 7, with a draft of the player\'s own: theirs comes back after the paid try', async () => {
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
+    scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+    const out = await cast();
+    assert.equal(out.ended, 'needs-more');
+    assert.equal(out.spent, 100);
+    assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT);
+    assert.equal(mg().composeOpen, true);
+    assert.equal(mg().composer.choice.greeting, 'greet_generic', 'the player\'s own draft on screen');
+    assert.equal(sentCount(), 0);
+    close();
+});
+
 test('link person: one paid try, nothing sent', async () => {
     setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
     judged.length = 0;

@@ -375,6 +375,8 @@ async function mailRun(run, state) {
     // back when the run ends with nothing settled and nothing sent.
     const origAccount = client.account?.id || null;
     const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
+    const hadOwn = Object.values(savedDrafts).some((d) => d && typeof d === 'object');
+    let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
     client._onDraftChange = () => {};
@@ -399,7 +401,7 @@ async function mailRun(run, state) {
         const byHand = sentCount() !== sentAtStart && !sent; // the player sent one themselves meanwhile
         if (!sent && !byHand) {
             const settled = plan ? plan.settled() : [];
-            if (settled.length && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
+            if ((keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
             else restoreOwn();
         }
         if (line) show(line);
@@ -476,6 +478,8 @@ async function mailRun(run, state) {
             show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
         }
         await wait(PEOPLE_PACE.tryMs);
+        // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
+        keepTry = !hadOwn;
         end('needs-more', line7);
         return;
     }
