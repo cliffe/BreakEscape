@@ -488,7 +488,8 @@ test('each app kind has a plain line; an unknown or inherited kind has none', ()
     assert.equal(home.appLine(PEOPLE), 'Look people up');
     assert.equal(home.appLine(CATCH), 'What your devices caught');
     for (const kind of ['nope', 'toString']) assert.equal(home.appLine(app('x', kind)), null);
-    assert.equal(Object.keys(home.APP_LINES).length, 10);
+    assert.equal(home.appLine(app('m', 'mail')), 'Read and write emails');
+    assert.equal(Object.keys(home.APP_LINES).length, 11);
 });
 
 test('the frame bar is one height for every app: no app draws it larger', async () => {

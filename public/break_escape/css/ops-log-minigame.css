@@ -209,6 +209,7 @@
     .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
     .ol-table-wrap { flex: none; max-height: 260px; }
     .ol-detail { max-height: none; overflow: visible; }
+    .ol-flag .ol-btn { box-sizing: border-box; min-width: 44px; min-height: 44px; }
     /* Rows stay one line high: the columns grow to their text and the frame scrolls sideways */
     .ol-table { table-layout: auto; min-width: 100%; }
     .ol-table.ol-table-notes { min-width: 100%; }

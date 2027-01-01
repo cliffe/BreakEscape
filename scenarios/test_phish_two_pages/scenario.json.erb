@@ -1,0 +1,866 @@
+{
+  "scenario_brief": "TEST: Phish two pages\n\nYour laptop has a browser, a mail program and a page builder. Two people here sign in through a page you build for each of them. Everyone here is invented.",
+  "endGoal": "Test only: get Ava's and Ben's sign-ins through their own pages.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "globalVariables": {
+    "se_intel_ava_payroll": false,
+    "se_intel_ben_itdesk": false,
+    "se_intel_cara_boss": false,
+    "se_osint_state": {},
+    "phish_ava_phish_attempts": 0,
+    "phish_ben_phish_attempts": 0,
+    "phish_cara_mail_attempts": 0,
+    "tp_ava_clicked": false,
+    "tp_ben_clicked": false,
+    "tp_cara_clicked": false,
+    "tp_logger_planted": false
+  },
+  "objectives": [
+    {
+      "aimId": "tp_people",
+      "title": "Get two sign-ins",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "tp_land_ava",
+          "title": "Get Ava Vance to sign in through your page",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "tp_land_ben",
+          "title": "Get Ben Osei to sign in through your page",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "laptop",
+      "id": "tp_laptop",
+      "name": "Your laptop",
+      "takeable": true,
+      "laptopDesktop": true,
+      "observations": "Your own laptop: networks, a browser, mail and a page builder.",
+      "contents": [
+        {
+          "id": "tp_lap_networks",
+          "type": "notes",
+          "name": "Networks",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "networks"
+          }
+        },
+        {
+          "id": "tp_lap_browser",
+          "type": "notes",
+          "name": "Browser",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "osint-browser"
+          }
+        },
+        {
+          "id": "tp_lap_mail",
+          "type": "notes",
+          "name": "Mail",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "mail"
+          },
+          "minigameData": {
+            "accountIds": [
+              "agency"
+            ],
+            "defaultAccount": "agency"
+          }
+        },
+        {
+          "id": "tp_lap_page_ava",
+          "type": "notes",
+          "name": "Page builder: payroll",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "page-builder"
+          },
+          "minigameData": {
+            "landingPageId": "ava_pay_page",
+            "targetId": "ava_phish"
+          }
+        },
+        {
+          "id": "tp_lap_page_ben",
+          "type": "notes",
+          "name": "Page builder: IT desk",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "page-builder"
+          },
+          "minigameData": {
+            "landingPageId": "ben_it_page",
+            "targetId": "ben_phish"
+          }
+        }
+      ]
+    },
+    {
+      "type": "keylogger",
+      "id": "tp_keylogger",
+      "name": "Keylogger",
+      "takeable": true,
+      "observations": "A small inline keylogger. It sits between a keyboard and its PC."
+    }
+  ],
+  "social": {
+    "captures": {
+      "revealSecret": true
+    },
+    "people": [
+      {
+        "id": "ava",
+        "kind": "cast",
+        "address": "a.vance@larkfield-freight.example",
+        "forms": {
+          "first": "Ava",
+          "full": "Ava Vance"
+        }
+      },
+      {
+        "id": "ben",
+        "kind": "cast",
+        "address": "b.osei@larkfield-freight.example",
+        "forms": {
+          "first": "Ben",
+          "full": "Ben Osei"
+        }
+      },
+      {
+        "id": "cara",
+        "kind": "cast",
+        "address": "c.lindqvist@larkfield-freight.example",
+        "forms": {
+          "first": "Cara",
+          "full": "Cara Lindqvist"
+        }
+      },
+      {
+        "id": "quill",
+        "kind": "sender",
+        "address": "payroll@quill-payroll.example",
+        "forms": {
+          "full": "Quill Payroll"
+        }
+      },
+      {
+        "id": "harbour_it",
+        "kind": "sender",
+        "address": "desk@harbour-it.example",
+        "forms": {
+          "full": "Harbour IT Desk"
+        }
+      },
+      {
+        "id": "cara_boss",
+        "kind": "outside",
+        "address": "m.ferro@larkfield-board.example",
+        "forms": {
+          "first": "Marta",
+          "full": "Marta Ferro"
+        }
+      }
+    ],
+    "intelFacts": {
+      "ava_payroll": {
+        "text": "Ava Vance is waiting for Quill Payroll's link to see her new payslip.",
+        "subject": "ava",
+        "source": "post_ava_payslip",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "quill_full",
+            "label": "Quill Payroll",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "quill_address",
+            "label": "payroll@quill-payroll.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "payslip_link",
+            "label": "the payslip link",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "ben_itdesk": {
+        "text": "Ben Osei has asked Harbour IT Desk for a password reset link.",
+        "subject": "ben",
+        "source": "post_ben_reset",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "harbour_it_full",
+            "label": "Harbour IT Desk",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "harbour_it_address",
+            "label": "desk@harbour-it.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "reset_link",
+            "label": "the reset link",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "cara_boss": {
+        "text": "Cara Lindqvist only opens links that come from Marta at the board, and she rings Marta first.",
+        "subject": "cara",
+        "source": "post_cara_rule",
+        "provides": [
+          {
+            "type": "document",
+            "value": "board_paper",
+            "label": "the board paper",
+            "kind": "distinctive"
+          }
+        ]
+      }
+    },
+    "osint": {
+      "title": "Browser",
+      "sites": [
+        {
+          "id": "social",
+          "url": "dockside.example",
+          "type": "social",
+          "name": "Dockside",
+          "profiles": [
+            {
+              "person": "ava",
+              "handle": "@ava_counts_crates",
+              "posts": [
+                {
+                  "id": "post_ava_payslip",
+                  "text": "Quill Payroll say the link to the new payslip site is coming by email today. Let's see if they've fixed my overtime.",
+                  "fact": "ava_payroll"
+                }
+              ]
+            },
+            {
+              "person": "ben",
+              "handle": "@ben_on_the_forklift",
+              "posts": [
+                {
+                  "id": "post_ben_reset",
+                  "text": "Locked out again. Harbour IT Desk are sending me a reset link. Third time this month.",
+                  "fact": "ben_itdesk"
+                }
+              ]
+            },
+            {
+              "person": "cara",
+              "handle": "@cara_l",
+              "posts": [
+                {
+                  "id": "post_cara_rule",
+                  "text": "House rule: if a link didn't come from Marta, I ring her before I click it. No exceptions.",
+                  "fact": "cara_boss"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "templates": {
+      "from_named": {
+        "part": "from",
+        "text": "{sender_name} <{sender_address}>",
+        "slots": [
+          {
+            "id": "sender_name",
+            "type": "name",
+            "about": "sender"
+          },
+          {
+            "id": "sender_address",
+            "type": "address"
+          }
+        ]
+      },
+      "greet_generic": {
+        "part": "greeting",
+        "text": "Hi,",
+        "slots": []
+      },
+      "pretext_link": {
+        "part": "pretext",
+        "text": "Here is {document} you asked for.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "pretext_move": {
+        "part": "pretext",
+        "text": "Just checking you got the note about the office move.",
+        "urgency": "low",
+        "slots": []
+      },
+      "ask_link": {
+        "part": "ask",
+        "text": "Please sign in through the link.",
+        "urgency": "low",
+        "slots": []
+      }
+    },
+    "phishTargets": [
+      {
+        "id": "ava_phish",
+        "address": "a.vance@larkfield-freight.example",
+        "displayName": "Ava Vance",
+        "subjects": [
+          {
+            "id": "s_payslip",
+            "text": "Your new payslip",
+            "topic": "payroll"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "payroll"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "payslip_link"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "quill"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link"
+          ]
+        },
+        "expectedLink": {
+          "brandId": "quill_payroll",
+          "realDomain": "quill-payroll.example"
+        },
+        "factorStrings": {
+          "senderTrust": {
+            "fail": "Ava: Who is this? I don't know this sender."
+          },
+          "pretextRelevant": {
+            "fail": "Ava: What office move? I'm waiting on my payslip, not this."
+          },
+          "linkCredible": {
+            "fail": "Ava: That link doesn't look like Quill's payslip site to me."
+          }
+        },
+        "replies": {
+          "landed": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+          "missNoPage": "Ava: There's no link in this. Where's the payslip?",
+          "missWrongService": "Ava: That's not the payroll site. Wrong link?",
+          "missWrongAddress": "Ava: That address isn't Quill's."
+        },
+        "outcome": {
+          "setGlobal": {
+            "tp_ava_clicked": true
+          }
+        }
+      },
+      {
+        "id": "ben_phish",
+        "address": "b.osei@larkfield-freight.example",
+        "displayName": "Ben Osei",
+        "subjects": [
+          {
+            "id": "s_reset",
+            "text": "Your password reset",
+            "topic": "it"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "it"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "reset_link"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "harbour_it"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link"
+          ]
+        },
+        "expectedLink": {
+          "brandId": "harbour_it",
+          "realDomain": "harbour-it.example"
+        },
+        "factorStrings": {
+          "senderTrust": {
+            "fail": "Ben: Don't know you, mate."
+          },
+          "pretextRelevant": {
+            "fail": "Ben: Office move? I just want my reset link."
+          },
+          "linkCredible": {
+            "fail": "Ben: That link isn't the IT desk's reset page."
+          }
+        },
+        "replies": {
+          "landed": "Ben: Finally. Resetting it now.",
+          "missNoPage": "Ben: Where's the link? You forgot the link.",
+          "missWrongService": "Ben: That's not the IT desk's site.",
+          "missWrongAddress": "Ben: That address isn't Harbour IT's."
+        },
+        "outcome": {
+          "setGlobal": {
+            "tp_ben_clicked": true
+          }
+        }
+      },
+      {
+        "id": "cara_mail",
+        "address": "c.lindqvist@larkfield-freight.example",
+        "displayName": "Cara Lindqvist",
+        "_note": "Trusts only Marta Ferro, and no fact gives her name or address as a sender value, so no send ever passes senderTrust.",
+        "subjects": [
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          },
+          {
+            "id": "s_board",
+            "text": "Board paper",
+            "topic": "board"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "board"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "board_paper"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "cara_boss"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link"
+          ]
+        },
+        "replies": {
+          "landed": "Cara: Thanks.",
+          "missed": "Cara: I'll ring Marta about this first."
+        },
+        "outcome": {
+          "setGlobal": {
+            "tp_cara_clicked": true
+          }
+        }
+      }
+    ],
+    "mailClient": {
+      "mailboxes": [
+        {
+          "id": "agency"
+        }
+      ],
+      "accounts": [
+        {
+          "id": "agency",
+          "address": "relay@testbox.example",
+          "displayName": "Test relay",
+          "kind": "given",
+          "person": null,
+          "mailbox": "agency",
+          "spoofsFrom": true
+        }
+      ],
+      "contacts": [
+        {
+          "id": "ava",
+          "person": "ava",
+          "name": "Ava Vance",
+          "addresses": [
+            "a.vance@larkfield-freight.example"
+          ],
+          "role": "Payroll clerk",
+          "targetId": "ava_phish"
+        },
+        {
+          "id": "ben",
+          "person": "ben",
+          "name": "Ben Osei",
+          "addresses": [
+            "b.osei@larkfield-freight.example"
+          ],
+          "role": "Warehouse",
+          "targetId": "ben_phish"
+        },
+        {
+          "id": "cara",
+          "person": "cara",
+          "name": "Cara Lindqvist",
+          "addresses": [
+            "c.lindqvist@larkfield-freight.example"
+          ],
+          "role": "Office manager",
+          "targetId": "cara_mail"
+        }
+      ],
+      "payloadKit": [
+        {
+          "id": "kit_ava_page",
+          "label": "sign-in page",
+          "kind": "link",
+          "landingPageId": "ava_pay_page"
+        },
+        {
+          "id": "kit_ben_page",
+          "label": "sign-in page",
+          "kind": "link",
+          "landingPageId": "ben_it_page"
+        }
+      ]
+    },
+    "landingPages": [
+      {
+        "id": "ava_pay_page",
+        "title": "Payslip sign-in",
+        "profile": "student",
+        "linkText": "quill-payroll.example/payslip",
+        "targets": {
+          "ava_phish": {
+            "linkThreshold": 60,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "quill_payroll",
+            "name": "Quill Payroll",
+            "look": "generic",
+            "realDomain": "quill-payroll.example",
+            "realFields": [
+              "email",
+              "password"
+            ],
+            "decoyWords": [
+              "quill-payslip"
+            ],
+            "domains": [
+              {
+                "id": "d_quill_real",
+                "domain": "quill-payroll.example",
+                "trick": "exact",
+                "tier": 3
+              },
+              {
+                "id": "d_quill_look",
+                "domain": "quill-payslip.example",
+                "trick": "subdomain",
+                "tier": 2
+              }
+            ]
+          }
+        ],
+        "pretext": {
+          "brandId": "quill_payroll",
+          "purposeId": "p_payslip",
+          "facts": [
+            "ava_payroll"
+          ]
+        },
+        "fields": ["email", "password", "one_time_code", "card_number"],
+        "purposes": [
+          {
+            "id": "p_payslip",
+            "label": "View your payslip"
+          },
+          {
+            "id": "p_reset",
+            "label": "Reset your password"
+          }
+        ],
+        "capture": {
+          "address": "ava.vance@quill-payslip.example",
+          "secret": "Lark-Payroll-2291",
+          "note": "Ava typed her work sign-in into the payslip page."
+        },
+        "strings": {
+          "purposePass": "The page offers what Ava is waiting for: her new payslip.",
+          "purposePartial": "The page is for Quill, but not for the thing Ava is waiting on.",
+          "purposeFail": "Nothing on this page matches what Ava expects from Quill.",
+          "defDomainTier2": "The address swaps a word in Quill's real one. Check the part before .example.",
+          "defDomainTier3": "This is Quill Payroll's real address."
+        }
+      },
+      {
+        "id": "ben_it_page",
+        "title": "Password reset",
+        "profile": "student",
+        "linkText": "harbour-it.example/reset",
+        "targets": {
+          "ben_phish": {
+            "linkThreshold": 60,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "harbour_it",
+            "name": "Harbour IT Desk",
+            "look": "generic",
+            "realDomain": "harbour-it.example",
+            "realFields": [
+              "email",
+              "password"
+            ],
+            "decoyWords": [
+              "harbour-it-reset"
+            ],
+            "domains": [
+              {
+                "id": "d_harbour_real",
+                "domain": "harbour-it.example",
+                "trick": "exact",
+                "tier": 3
+              },
+              {
+                "id": "d_harbour_look",
+                "domain": "harbour-it-reset.example",
+                "trick": "subdomain",
+                "tier": 2
+              }
+            ]
+          }
+        ],
+        "pretext": {
+          "brandId": "harbour_it",
+          "purposeId": "p_reset",
+          "facts": [
+            "ben_itdesk"
+          ]
+        },
+        "fields": ["email", "password", "one_time_code", "card_number"],
+        "purposes": [
+          {
+            "id": "p_reset",
+            "label": "Reset your password"
+          },
+          {
+            "id": "p_payslip",
+            "label": "View your payslip"
+          }
+        ],
+        "capture": {
+          "address": "ben.osei@harbour-it-reset.example",
+          "secret": "Osei#Desk7734",
+          "note": "Ben typed his work sign-in into the reset page."
+        },
+        "strings": {
+          "purposePass": "The page offers what Ben is waiting for: his reset link.",
+          "purposePartial": "The page is for the IT desk, but not for the thing Ben is waiting on.",
+          "purposeFail": "Nothing on this page matches what Ben expects from the IT desk.",
+          "defDomainTier2": "The address adds a word to the IT desk's real one. Check the part before .example.",
+          "defDomainTier3": "This is Harbour IT Desk's real address."
+        }
+      }
+    ]
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ava",
+          "displayName": "Ava Vance",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker",
+          "creds": {
+            "username": "avance",
+            "password": "Lark-Payroll-2291"
+          },
+          "captureProof": [
+            {
+              "planted": "tp_keylogger",
+              "on": "tp_ava_keyboard"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:tp_logger_planted",
+              "condition": "globalVars.tp_logger_planted",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ava_keylog",
+                "kind": "credential",
+                "address": "avance",
+                "host": "AVA-PC"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ben",
+          "displayName": "Ben Osei",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker",
+          "creds": {
+            "username": "bosei",
+            "password": "Osei#Desk7734"
+          }
+        },
+        {
+          "id": "cara",
+          "displayName": "Cara Lindqvist",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "female_office_worker"
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tp_signin_pc",
+          "name": "Shared office PC",
+          "lockType": "login",
+          "locked": true,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "takeable": false,
+          "observations": "A shared PC. It asks for a work sign-in."
+        },
+        {
+          "type": "notes1",
+          "id": "tp_ava_keyboard",
+          "name": "Ava's keyboard cable",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "takeable": false,
+          "observations": "The cable from Ava's keyboard to her PC.",
+          "requiresItem": "tp_keylogger",
+          "consumesItem": true,
+          "requiresItemHint": "You would need something to fit between the keyboard and the PC.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "tp_logger_planted",
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
