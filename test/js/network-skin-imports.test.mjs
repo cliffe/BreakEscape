@@ -114,7 +114,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
     'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './session-desktop.js'],
     'cli-gen/pivot.js': ['./host-address.js'],
     'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
     'cli-gen/host-address.js': ['../ops-model.js', './defaults.js'],
