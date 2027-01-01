@@ -158,6 +158,10 @@ export const MYTHOS_LINES = Object.freeze({
     // A wrong attack closes nothing and uses up nothing, so the words never say it did
     retry: 'No luck with {last}. Next: {attack}{on}.',
     won: "I'm in. Session open on {machine}.",
+    // A step up on a held machine (mythos-step-up.js). wonAdmin is printed without the name in front
+    stepUp: 'Step up to admin on {machine}.',
+    wonAdmin: '{name} is in as admin on {machine}.',
+    noStepUp: 'Nothing in your kit can step up to admin on {machine}. No attack run.',
     wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: use it where that account signs in.",
     wonRecord: 'Got what {machine} was giving away. The vulnerability that worked is marked in its panel.',
     nothing: 'Nothing got in. Tried {tried}.',

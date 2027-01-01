@@ -1,0 +1,216 @@
+{
+  "scenario_brief": "TEST: Looking round a machine\n\nA test room for finding a way to administrator from inside a sign-in PC. Sign in at the front desk PC with the receptionist's password, look round, and step up. The back office PC has its own way up. The spare desk PC is clean.",
+  "endGoal": "Test only: get an administrator session at the front desk PC and the back office PC.",
+  "startRoom": "front_office",
+  "startPosition": { "x": 5, "y": 7 },
+
+  "networks": {
+    "office_lan": { "name": "Office network", "discovery": "scan" }
+  },
+
+  "techniques": {
+    "local_misconfig": {
+      "name": "Local misconfiguration",
+      "summary": "Uses a setup mistake on the machine you're signed in to, to get admin.",
+      "worksOn": { "class": "misconfig", "families": ["sudo_rule", "root_job", "service_perms"] }
+    }
+  },
+
+  "credentials": {
+    "desk_admin_password": {
+      "kind": "password",
+      "account": "desk_admin",
+      "foundIn": "Front desk settings file",
+      "proof": { "technique_card": "fd_desk_01.this_machine.conf_password" }
+    }
+  },
+
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "network": "office_lan",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "kit_dropbox",
+          "name": "Network drop box",
+          "sprite": "drop_box1",
+          "position": { "x": 7, "y": 6 },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+        },
+        {
+          "type": "pc",
+          "id": "office_port",
+          "name": "Office wall port",
+          "sprite": "network_rack1",
+          "network": "office_lan",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug the drop box into the office port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A wall port marked Office. Something small could be plugged in here.",
+          "observations": "A wall port marked Office."
+        },
+        {
+          "type": "technique_card",
+          "id": "card_local_misconfig",
+          "name": "Field note: local setup mistakes",
+          "technique_card": "local_misconfig",
+          "position": { "x": 2, "y": 6 },
+          "takeable": true,
+          "observations": "A folded note about setup mistakes that hand out admin."
+        },
+        {
+          "type": "notes",
+          "id": "desk_sticky_note",
+          "name": "Sticky note",
+          "position": { "x": 4, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "text": "Front desk PC. User: rpatel. Password: Bluebell-Desk-14",
+          "observations": "A sticky note beside the front desk PC."
+        },
+        {
+          "type": "pc",
+          "id": "fd_desk_01",
+          "name": "Front desk PC",
+          "host": "FD-DESK-01",
+          "sprite": "pc_desktop",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": { "roles": ["staff", "it"] },
+          "observations": "The front desk PC.",
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "dbctl_rule",
+                  "class": "misconfig",
+                  "family": "sudo_rule",
+                  "severity": "high",
+                  "foundBy": "sudo",
+                  "look": {
+                    "rule": "(root) NOPASSWD: /opt/deskbook/bin/dbctl *",
+                    "help": ["Usage: dbctl <command>", "  reindex          rebuild the booking index", "  hook <script>    run a maintenance script"]
+                  },
+                  "summary": "The rule lets this account give dbctl any instruction, as admin. Fix: allow only the commands the desk needs.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "desk_admin", "access": "admin" } }
+                },
+                {
+                  "id": "conf_password",
+                  "class": "misconfig",
+                  "severity": "high",
+                  "foundBy": "config",
+                  "look": {
+                    "file": "/etc/deskbook/deskbook.conf",
+                    "lines": ["db_name = deskbook", "admin_user = deskadmin", "admin_password = Harbour-Admin-62"]
+                  },
+                  "summary": "The administrator's password is written in a settings file staff can read. Fix: let only administrators read that file, and change the password.",
+                  "grants": { "credential": "desk_admin_password" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "fd_desk_02",
+          "name": "Spare desk PC",
+          "host": "FD-DESK-02",
+          "sprite": "pc_desktop",
+          "position": { "x": 6, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": { "roles": ["staff", "it"] },
+          "observations": "A spare desk PC, set up properly.",
+          "services": [{ "name": "this_machine", "local": true }]
+        },
+        {
+          "type": "pc",
+          "id": "bo_desk_03",
+          "name": "Back office PC",
+          "host": "BO-DESK-03",
+          "sprite": "pc_desktop",
+          "position": { "x": 7, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": { "roles": ["staff", "it"] },
+          "observations": "The back office PC.",
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "report_job",
+                  "class": "misconfig",
+                  "family": "root_job",
+                  "severity": "high",
+                  "foundBy": "cron",
+                  "look": {
+                    "file": "/etc/cron.d/deskbook-report",
+                    "job": "*/5 * * * * root /opt/deskbook/jobs/report.sh",
+                    "script": "/opt/deskbook/jobs/report.sh",
+                    "mode": "-rwxrwxrwx root root"
+                  },
+                  "summary": "A job that runs as admin uses a script this account can change. Fix: let only administrators change that script.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "backoffice_admin", "access": "admin" } }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "receptionist",
+          "displayName": "Ravina Patel",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "role": "staff",
+          "creds": { "username": "rpatel", "password": "Bluebell-Desk-14" }
+        },
+        {
+          "id": "desk_admin",
+          "displayName": "Desk administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": { "username": "deskadmin", "password": "Harbour-Admin-62", "admin": true, "accountKind": "local", "localTo": ["fd_desk_01"] }
+        },
+        {
+          "id": "backoffice_admin",
+          "displayName": "Back office administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": { "username": "boadmin", "password": "Juniper-Admin-37", "admin": true, "accountKind": "local", "localTo": ["bo_desk_03"] }
+        }
+      ]
+    }
+  }
+}
