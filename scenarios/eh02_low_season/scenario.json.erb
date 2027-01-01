@@ -203,6 +203,15 @@ v_favour_rows = lambda do |g|
     hints << { 'eventPattern' => 'global_variable_changed:doom_threshold_squall', 'onceOnly' => true, 'delayMs' => 2500,
                'condition' => 'value === true && globalVars.v_sq_lorna_fixed === true', 'barkInRoomOnly' => true,
                'bark' => 'Still here, yes. Thanks for checking.' }
+    # Handed over but the chat was cut before the phone, and now she can't play it (knocked out, or the last bell has
+    # come): the phone rang and nobody answered. Her ink plays the scene on the next talk in every other case.
+    unsettled = "globalVars.pq_v_lorna_handed === true && #{call} === ''"
+    hints << { 'eventPattern' => 'npc_ko:v_lorna', 'onceOnly' => true, 'condition' => unsettled,
+               'setGlobal' => { 'v_sq_lorna_call' => 'ring' } }
+    hints << { 'eventPattern' => 'global_variable_changed:pq_last_bell', 'onceOnly' => true,
+               'condition' => "value === true && #{unsettled}", 'setGlobal' => { 'v_sq_lorna_call' => 'ring' } }
+    hints << { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.pq_last_bell === true && #{unsettled}",
+               'setGlobal' => { 'v_sq_lorna_call' => 'ring' } }
   end
   rows + hints
 end

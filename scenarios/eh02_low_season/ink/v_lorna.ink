@@ -26,6 +26,8 @@ VAR lorna_found_seen = false
 VAR lorna_cleared_seen = false
 VAR lorna_lost_seen = false
 VAR lorna_reward_got = false
+// Her speech after a revealing hand-in has been said (a cut chat plays it, with the phone scene, on the next talk).
+VAR lorna_speech_said = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR lorna_reward_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
@@ -53,6 +55,7 @@ VAR v_sq_lorna_yes = false
 VAR v_sq_lorna_no = false
 VAR v_sq_lorna_done = false
 VAR v_sq_lorna_fixed = false
+// Synced scenario global: the scenario's own rows also set it to "ring" if the scene can no longer play.
 VAR v_sq_lorna_call = ""
 // The Examiner starts with a PIN cracker, so she gives the staff supper instead.
 VAR v_role_examiner = false
@@ -410,8 +413,17 @@ Lorna Petrie: Hold on to it a minute; the phone's ringing.
 -> cleared_lines ->
 -> hub.topics
 
+// A hand-in chat cut before her speech (the phone scene too, if it never started): both now, once, then on.
+// If she was knocked out or the last bell came first, the scenario settled the call as "ring" (nobody answered).
 === after_found_out ===
 ~ back = 0
+{pq_v_lorna_handed and not lorna_speech_said:
+    -> phone ->
+    ~ lorna_found_seen = true
+    -> quest_speech ->
+    Narrator: Lorna has what she came for. It's too late to stop her now.
+    -> hub.topics
+}
 ~ lorna_found_seen = true
 Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed if I were you.
 -> hub.topics
@@ -454,6 +466,7 @@ Lorna Petrie: Yes. I booked them all in, and I signed for every crate of that wa
 // Her speech after a hand-in that reveals her, about what the lifeboat heard (favours, LINES_eh02 5). Bored.
 // A refused favour rang out like a call let ring. No call at all (a cut chat) skips the first line.
 === quest_speech ===
+~ lorna_speech_said = true
 {
 - v_sq_lorna_call == "lie":
     Lorna Petrie: You told them what I asked. The lifeboat won't be looking for anyone tonight.
