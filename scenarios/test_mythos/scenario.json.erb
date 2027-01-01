@@ -1,0 +1,641 @@
+{
+  "_comment": "Mythos test. Check and Confirm a machine's services before casting: the assistant runs attacks on confirmed vulnerabilities only, and does not check or confirm. Starting tokens: 500 a machine, 420 an attack.",
+  "scenario_brief": "TEST: Mythos\n\nJoin the office Wi-Fi with the key on the card. Plug the drop box into the lab wall port to reach the lab. In the network view, Check a machine's service and Confirm what it finds, then cast Mythos at the machine. Nothing to solve.\n\nIs on the night desk. Nothing is decided here: the case only makes the revolver work.",
+  "endGoal": "Test only: cast Mythos at each machine.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "npcNeedsSeed": "test_mythos",
+  "npcWindupMs": 0,
+  "needsDebugOverlay": true,
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 3800,
+      "tokensGlobal": "tm_tokens",
+      "cry": "Mythos!"
+    }
+  },
+  "social": {
+    "deduction": {
+      "title": "Gun test",
+      "verdictNoun": {
+        "guilty": "Intruder",
+        "clear": "Staff"
+      },
+      "suspects": [
+        "tm_rook"
+      ],
+      "slots": [
+        {
+          "id": "post",
+          "label": "Where they are",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "on_desk": {
+          "slot": "post",
+          "label": "on the night desk",
+          "count": 1
+        }
+      },
+      "profiles": [
+        {
+          "id": "nightdesk",
+          "label": "Night desk",
+          "text": "Is on the night desk.",
+          "rule": {
+            "all": [
+              {
+                "has": "on_desk"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "tm_rook": "nightdesk"
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "ko"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is decided here: the case only makes the revolver work."
+      },
+      "closeRoute": "This case is never closed: it is only here for the revolver.",
+      "shot": {
+        "roundsGlobal": "tm_rounds",
+        "rounds": 6
+      },
+      "earlyCollapse": {
+        "maxGuilty": 1,
+        "minOpen": 0
+      }
+    },
+    "people": [
+      {
+        "id": "tm_rook",
+        "name": "Rook Danby",
+        "role": "Night desk"
+      }
+    ],
+    "intelFacts": {
+      "tm_rook_post": {
+        "label": "Rook: on the night desk",
+        "subject": "tm_rook",
+        "source": "tm_dropbox",
+        "deduction": {
+          "suspect": "tm_rook",
+          "clue": "on_desk",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "tm_t_desk",
+              "place": "picking up the drop box in the lab"
+            }
+          ]
+        },
+        "text": "The lab rota puts Rook Danby on the night desk."
+      }
+    }
+  },
+  "globalVariables": {
+    "tm_tokens": 3800,
+    "tm_rounds": 6,
+    "player_role": "",
+    "deduction_closed": false,
+    "deduction_wrong_calls": 0,
+    "deduction_verdict_tm_rook": "",
+    "deduction_outcome_tm_rook": "",
+    "deduction_decidable_tm_rook": false,
+    "se_intel_tm_rook_post": false
+  },
+  "playerRoles": [
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "summary": "Starts with 9000 Mythos tokens.",
+      "startGlobals": {
+        "tm_tokens": 9000
+      },
+      "items": [
+        {
+          "type": "usb",
+          "id": "tm_badge_hacker",
+          "name": "Hacker's stick",
+          "takeable": true,
+          "observations": "A plain USB stick.",
+          "sprite": "usb_bowl1"
+        }
+      ]
+    },
+    {
+      "id": "analyst",
+      "name": "Analyst",
+      "summary": "Starts with 3800 Mythos tokens.",
+      "startGlobals": {
+        "tm_tokens": 3800
+      },
+      "items": [
+        {
+          "type": "usb",
+          "id": "tm_badge_analyst",
+          "name": "Analyst's stick",
+          "takeable": true,
+          "observations": "A plain USB stick.",
+          "sprite": "usb_bowl1"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "technique_card",
+      "id": "tm_card_default",
+      "name": "Field note: factory logins",
+      "technique_card": "tm_default",
+      "takeable": true,
+      "observations": "For a service still using the login it shipped with."
+    },
+    {
+      "type": "technique_card",
+      "id": "tm_card_misconfig",
+      "name": "Field note: open settings",
+      "technique_card": "tm_misconfig",
+      "takeable": true,
+      "observations": "For a service with a setting left unsafe."
+    },
+    {
+      "type": "technique_card",
+      "id": "tm_card_weakauth",
+      "name": "Field note: short passwords",
+      "technique_card": "tm_weakauth",
+      "takeable": true,
+      "observations": "For a service that allows weak passwords."
+    }
+  ],
+  "techniques": {
+    "tm_default": {
+      "name": "Try the factory login",
+      "summary": "For a service still using the login it shipped with.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    },
+    "tm_misconfig": {
+      "name": "Read the open settings",
+      "summary": "For a service with a setting left unsafe.",
+      "worksOn": {
+        "class": "misconfig"
+      }
+    },
+    "tm_weakauth": {
+      "name": "Guess a short password",
+      "summary": "For a service that allows weak passwords.",
+      "worksOn": {
+        "class": "weak_auth"
+      }
+    }
+  },
+  "networks": {
+    "tm_wifi": {
+      "name": "Office Wi-Fi",
+      "wifi": {
+        "ssid": "Quill Office",
+        "psk": "Teasel-Lantern-27"
+      }
+    },
+    "tm_lab": {
+      "name": "Lab network",
+      "discovery": "scan"
+    }
+  },
+  "policies": {
+    "managed": {
+      "remote": "allowed"
+    }
+  },
+  "hosts": {
+    "tm_dev_q7": {
+      "name": "Office printer",
+      "network": "tm_wifi",
+      "sprite": "pnw_portable_printer1",
+      "services": [
+        {
+          "name": "admin_page",
+          "label": "Admin page",
+          "port": 80,
+          "product": "Quillmark PagePort",
+          "version": "2.4",
+          "weaknesses": [
+            {
+              "id": "open_address_book",
+              "class": "misconfig",
+              "severity": "high",
+              "summary": "The admin page shows its stored sign-ins to anyone.",
+              "grants": {
+                "credential": "tm_stored_signin"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "credentials": {
+    "tm_stored_signin": {
+      "kind": "saved_connection",
+      "account": "tm_rook",
+      "connectsTo": "tm_pc_archive",
+      "label": "Saved: Archive PC sign-in",
+      "proof": {
+        "technique_card": "tm_dev_q7.admin_page.open_address_book"
+      }
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "tm_aim",
+      "title": "Mythos test",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "tm_take_topup",
+          "title": "Pick up the token top-up",
+          "type": "collect_items",
+          "targetItemIds": [
+            "tm_topup"
+          ],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "onComplete": {
+            "setGlobal": {
+              "tm_tokens": 12000
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "lab"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tm_ap",
+          "name": "Office access point",
+          "sprite": "lw_staff_ap",
+          "position": {
+            "x": 2,
+            "y": 1
+          },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tm_wifi",
+          "ssid": "Quill Office",
+          "wifiSignal": 4,
+          "observations": "The office Wi-Fi access point. It asks for a key."
+        },
+        {
+          "type": "notes1",
+          "id": "tm_key_card",
+          "name": "Wi-Fi key card",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Quill Office: Teasel-Lantern-27",
+          "observations": "A card with the Wi-Fi key."
+        },
+        {
+          "type": "pc",
+          "id": "tm_pc_front",
+          "name": "Front desk PC",
+          "host": "FRONT01",
+          "sprite": "pc_desktop",
+          "network": "tm_wifi",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": false,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "managed",
+          "observations": "Front desk PC.",
+          "services": [
+            {
+              "name": "remote_desk",
+              "label": "Remote desktop",
+              "port": 3389,
+              "product": "Larkspur RemoteDesk",
+              "version": "1.8",
+              "weaknesses": [
+                {
+                  "id": "factory_login",
+                  "class": "default_creds",
+                  "severity": "high",
+                  "summary": "Remote desktop still uses its factory login.",
+                  "grants": {
+                    "session": {
+                      "account": "tm_rook",
+                      "access": "user"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "tm_rota",
+              "name": "rota.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "Front desk rota: Rook has nights. The biscuits are in the bottom drawer.",
+              "observations": "A short file."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tm_pc_archive",
+          "name": "Archive PC",
+          "host": "ARCH01",
+          "sprite": "pc_desktop",
+          "network": "tm_wifi",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": false,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "managed",
+          "observations": "Archive PC.",
+          "services": [
+            {
+              "name": "files",
+              "label": "File sharing",
+              "port": 445,
+              "product": "Brackley ShareServe",
+              "version": "3.4",
+              "decoys": [
+                {
+                  "id": "old_build",
+                  "class": "unpatched",
+                  "severity": "high",
+                  "summary": "The version banner looks like an old release.",
+                  "falseBecause": "The published fix is installed; only the banner was left unchanged."
+                }
+              ]
+            }
+          ],
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "tm_archive",
+              "name": "archive.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "Archive note: patched last week. A stored password elsewhere still opens this PC.",
+              "observations": "A short file."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tm_printer",
+          "name": "Office printer",
+          "sprite": "pnw_portable_printer1",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "network": "tm_wifi",
+          "networkHost": "tm_dev_q7",
+          "observations": "The office printer. It has its own admin page."
+        },
+        {
+          "type": "plant",
+          "id": "tm_plant",
+          "name": "Potted plant",
+          "sprite": "fig_plant1",
+          "position": {
+            "x": 1,
+            "y": 6
+          },
+          "takeable": false,
+          "observations": "A potted plant. It has no network."
+        },
+        {
+          "type": "usb",
+          "id": "tm_topup",
+          "name": "Mythos token top-up",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": true,
+          "observations": "A voucher stick. Picking it up sets your Mythos tokens to 12000.",
+          "sprite": "usb_bowl1"
+        },
+        {
+          "type": "revolver",
+          "id": "tm_revolver",
+          "name": "Revolver",
+          "sprite": "lockpick",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": true,
+          "observations": "A revolver (stand-in picture)."
+        }
+      ]
+    },
+    "lab": {
+      "type": "room_servers",
+      "door_sign": "Lab",
+      "connections": {
+        "south": "office"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tm_dropbox",
+          "name": "Network drop box",
+          "sprite": "drop_box1",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "A small grey box. It plugs into a wall port."
+        },
+        {
+          "type": "pc",
+          "id": "tm_lab_port",
+          "name": "Lab wall port",
+          "sprite": "network_rack1",
+          "network": "tm_lab",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug the drop box into the lab port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A wall port marked Lab. Something small could be plugged in here.",
+          "observations": "A wall port marked Lab."
+        },
+        {
+          "type": "pc",
+          "id": "tm_pc_lab",
+          "name": "Lab PC",
+          "host": "LAB01",
+          "sprite": "pc_desktop",
+          "network": "tm_lab",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": false,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "managed",
+          "observations": "Lab PC.",
+          "services": [
+            {
+              "name": "remote_desk",
+              "label": "Remote desktop",
+              "port": 3389,
+              "product": "Larkspur RemoteDesk",
+              "version": "1.6",
+              "weaknesses": [
+                {
+                  "id": "short_password",
+                  "class": "weak_auth",
+                  "severity": "high",
+                  "summary": "The remote desktop allows very short passwords.",
+                  "grants": {
+                    "session": {
+                      "account": "tm_rook",
+                      "access": "user"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "tm_lab_note",
+              "name": "lab_note.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "Lab note: sample 12 is in the left fridge. Please label your mugs.",
+              "observations": "A short file."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "tm_rook",
+          "displayName": "Rook Danby",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mythos/ink/rook.json",
+          "currentKnot": "start",
+          "role": "staff",
+          "creds": {
+            "username": "rdanby",
+            "password": "Nightdesk-Rook-63"
+          },
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 96,
+              "aggroDistance": 48,
+              "attackDamage": 2,
+              "maxHP": 60
+            }
+          }
+        }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "id": "tm_t_desk",
+      "on": "item_picked_up:pc",
+      "where": {
+        "itemId": "tm_dropbox"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "tm_rook_post"
+          ]
+        }
+      ]
+    }
+  ]
+}
