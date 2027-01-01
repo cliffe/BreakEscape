@@ -46,6 +46,8 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             serverResponse = Object.keys(body).length
                 ? await unlockWithRouteRoomRetry(type, targetId, null, method, body)
                 : await unlockWithRouteRoomRetry(type, targetId, null, method);
+            // A key counts as used only once the server has opened the lock (key-order.js)
+            if (method === 'key') window.keyOrder?.opened(!!serverResponse?.success);
             // The answer tells the preload bookkeeping whether the server promoted the room behind a door
             if (type === 'door' && serverResponse && window.roomPreload?.enabled?.()) {
                 try { window.roomPreload.noteHandshake?.(targetId, serverResponse); } catch (e) { /* bookkeeping only */ }
