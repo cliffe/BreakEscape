@@ -1335,10 +1335,10 @@ v_objs = {
                                           # Colin's favour: the player sent him home.
                                           { 'condition' => 'globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true',
                                             'value' => "Zadok's stool. Empty. His tea has gone cold on the windowsill." }],
-                # Colin's favour: once Zadok is sent home his book lies on the stool, and stays there. It holds his
-                # three stories, so reading it counts as hearing them (every role, whether or not he comes back).
+                # Colin's favour: once Zadok is sent home his book lies on the stool. It holds his three stories, so
+                # reading it counts as hearing them (every role). Once he is back on the stool, the book is with him.
                 'text' => '',
-                'textVariants' => [{ 'condition' => 'globalVars.v_sq_colin_done === true',
+                'textVariants' => [{ 'condition' => 'globalVars.v_sq_colin_done === true && (globalVars.v_sq_colin_fixed !== true || globalVars.doom_threshold_squall === true || globalVars.pq_last_bell === true)',
                                      'value' => "A fisherman's tide book, the covers soft with damp. The last pages are in Zadok's hand.\n\n" \
                                                 "He writes: All my life. When my grandad was young the fish ran out, and the boats came back empty for years. " \
                                                 "A captain called Marsh rowed out to the reef and came back with a deal. " \
