@@ -1,0 +1,13 @@
+{
+  "key": "5abf950c22e4f28d836ee36c4866aa88",
+  "npc": "v_rhys",
+  "text": "Yes, all right. I was going to open the fire doors at two and let Father Dagon's people in.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:05Z"
+}

@@ -744,11 +744,12 @@ test('R2: state words that are also ordinary words, and the real keys they apply
     const words = new Set(['on', 'off', 'flat', 'named', 'taken', 'running']);
     const hits = allDecorKeys().filter(k => !/^room_/.test(k) && k.split(/[_-]/).slice(1)
         .some(w => words.has(w.replace(/\d+$/, '').toLowerCase()))).sort();
-    assert.deepEqual(hits, ['aw_pc_off1', 'eh03h_chart_flat', 'hq_evidence_wall_named1', 'hq_recording_on1', 'keylogger_flat',
+    assert.deepEqual(hits, ['alarm_panel2_off', 'aw_pc_off1', 'eh03h_chart_flat', 'hq_evidence_wall_named1', 'hq_recording_on1', 'keylogger_flat',
         'plant-flat-pot1', 'plant-flat-pot2', 'plant-flat-pot3', 'plant-flat-pot4', 'plant-flat-pot5', 'plant-flat-pot6',
         'plant-flat-pot7', 'pnw_countdown_running1', 'pnw_video_wall_running1', 'power_socket_drop_off1', 'power_socket_off1',
         'power_socket_off2', 'usb_badusb_flat', 'usb_storage_swivel_taken'].sort());
     assert.equal(decorDisplayName('aw_pc_off1'), 'Switched-off PC');
+    assert.equal(decorDisplayName('alarm_panel2_off'), 'Switched-off alarm panel');
     assert.equal(decorDisplayName('pnw_countdown_running1'), 'Running countdown');
     assert.equal(decorDisplayName('usb_storage_swivel_taken'), 'Empty USB slot');
     assert.equal(decorDisplayName('keylogger_flat'), 'Keylogger');

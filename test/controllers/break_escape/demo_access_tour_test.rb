@@ -231,10 +231,16 @@ module BreakEscape
     end
 
     # A four digit PIN occurs in coordinates and ids, so the check is by leaf: a leaf equal to the
-    # PIN, or a string leaf holding it as a whole token (PLAN 4.7, payload_scan.rb:19-25).
+    # PIN, or a string leaf holding it as a whole token (PLAN 4.7, payload_scan.rb:19-25). The PIN is
+    # drawn afresh for each game, so now and then it equals a wait in milliseconds: a number under one of
+    # the keys below is a time, not the PIN.
+    TIME_KEYS = /\.(delay|duration|cooldown|interval)\z/.freeze
+
     def pin_hits(body)
       token = /(?<![0-9])#{Regexp.escape(pin)}(?![0-9])/
       leaves(JSON.parse(body)).select do |path, value|
+        next if value.is_a?(Numeric) && path.match?(TIME_KEYS)
+
         value.to_s == pin || (value.is_a?(String) && value.match?(token)) || path.end_with?('.requires') && value.to_s == pin
       end
     end
@@ -249,6 +255,14 @@ module BreakEscape
     end
 
     # ---- secrets ----
+
+    test 'a wait that equals the PIN is not a leak, and the PIN anywhere else is' do
+      number = pin.to_i
+      assert_empty pin_hits({ sendTimedMessage: { delay: number } }.to_json)
+      leaks = [{ delay: pin }, { requires: pin }, { code: pin }, { text: "The code is #{pin}." }]
+      leaks << { code: number } if number.to_s == pin
+      leaks.each { |leak| assert_equal 1, pin_hits(leak.to_json).length, leak.keys.first.to_s }
+    end
 
     test 'the scenario draws a PIN and a key and gives every person a literal password' do
       assert_match(/\A\d{4}\z/, pin)

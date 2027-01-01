@@ -336,6 +336,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer?.destroy?.();
         this.composer = null;
         this.reader?.destroy?.();
+        window.mailReaders?.onMailClosed(); // whoever was sent mail reads it now (mail-readers.js)
         super.cleanup();
     }
 
@@ -1054,6 +1055,12 @@ export class MailClientMinigame extends SocialOverlayScene {
             console.error('mail send failed:', err);
         }
         if (sendInfo && !sendInfo.lockedOut) {
+            // A person in the building is seen reading it. Only the target and the message id go
+            // in, never the result, so the read looks the same whether or not the email worked.
+            if (sendInfo.target) {
+                try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed
             // global; the client shows its own checklist and reply as before and never sets the global.
             if (sendInfo.target && sendInfo.target.serverJudge === true) this._sendLure(message, sendInfo);
@@ -1157,9 +1164,15 @@ export class MailClientMinigame extends SocialOverlayScene {
     /** A landed lure, after the reply: say so, and show the new mailbox in this very terminal. */
     _onLureLanded(target, answer) {
         const o = (target && target.outcome) || {};
-        const text = (typeof answer.toast === 'string' && answer.toast) || (typeof o.landedToast === 'string' && o.landedToast)
-            || 'Your message landed. A new mailbox is now on this PC.';
-        this._notify(text, 'success');
+        // The session and capture entry the server recorded for a taken computer, mirrored here as an
+        // attack's answer is, so the computer in the room is right without a reload.
+        this._noteTaken(answer && answer.compromised);
+        // A landed attachment that took the person's computer says so in the server's own words.
+        const taken = answer && answer.compromised && typeof answer.compromised.line === 'string' ? answer.compromised.line : '';
+        const authored = (typeof answer.toast === 'string' && answer.toast) || (typeof o.landedToast === 'string' && o.landedToast);
+        const text = authored || (taken ? '' : 'Your message landed. A new mailbox is now on this PC.');
+        if (text) this._notify(text, 'success');
+        if (taken) this._notify(taken, 'success');
         if (!this.root) return; // closed meanwhile: the mailbox appears on the next open
         const before = this.accounts.length;
         this._loadAccounts(this.account?.id);
@@ -1171,6 +1184,18 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
         if (this.accounts.length !== before) this._refresh();
         return this._loadFoundMail();
+    }
+
+    _noteTaken(taken) {
+        if (!taken || typeof window === 'undefined') return;
+        try {
+            if (taken.session) {
+                window.pcSessions?.noteTechniqueSession?.(taken.pcId, taken.session, taken.endedPcIds ?? null, null, taken.already === true);
+            }
+            if (taken.capture) window.mirrorSECapture?.(taken.capture);
+        } catch (e) {
+            console.warn('noting the taken computer failed:', e);
+        }
     }
 
     // ── checklist (N17) ────────────────────────────────────────────────────────
@@ -1193,6 +1218,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             account: this.account,
             showReplyToNote,
             showReplyPending,
+            // SE-A: an "ignore" person's miss says plainly that no reply comes and why.
+            missHabit: sendInfo.missHabit || null,
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),

@@ -68,7 +68,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/session-shell.js',
     'minigames/network-view/cli-gen/framework-console.js',
     'minigames/network-view/cli-gen/registry.js',
-    'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js']) copy(f);
+    'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js', 'minigames/network-view/compromised-host.js']) copy(f);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
@@ -409,7 +409,7 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
     for (const code of Object.keys(next)) {
         const words = code === 'wrong_class'
             ? 'This attack is for “Factory password still set”. The vulnerability on Brackley PrintPanel is another kind.' : M.REFUSAL_TEXT[code];
-        const line = `${words} ${next[code]}`;
+        const line = `${code.startsWith('wrong_') ? 'This finding is real. ' : ''}${words} ${next[code]}`;
         events.length = 0;
         techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: code } }); };
         useBtn().click();
@@ -1127,7 +1127,7 @@ hintsTest('ask: a wrong pick says why in the list and leaves it open; a right on
     await tryCard('old_firmware');
     const said = () => [...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].map(e => e.textContent);
     assert.ok(said().includes(`${M.refusalLine({ reason: 'wrong_class' }, view().view, `old_firmware|${F1.id}`)}`), said().join(' | '));
-    assert.ok(said().some(t => t.startsWith('This attack is for “')), said().join(' | '));
+    assert.ok(said().some(t => t.startsWith('This finding is real. This attack is for “')), said().join(' | '));
     assert.equal(askBox().querySelectorAll('.nv-attack-pick').length, 2);
     assert.equal(askBox().querySelector('.nv-attack-fit'), null);
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: false });
@@ -1172,9 +1172,9 @@ test('wrong_family names both kinds when both are known, else says it plainly', 
     const view_ = { techniques: { factory_defaults: FAMILY_CARD, bare: { name: 'Bare', families: [] } },
         hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', family: { id: 'left', name: 'Left-behind accounts' } }, { id: 'y', alias: 'f2' }] }] };
     const say = (card, finding) => M.refusalLine({ reason: 'wrong_family' }, view_, `${card}|${finding}`);
-    assert.equal(say('factory_defaults', 'x'), 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.');
+    assert.equal(say('factory_defaults', 'x'), 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.');
     for (const line of [say('bare', 'x'), say('factory_defaults', 'y'), M.refusalLine({ reason: 'wrong_family' })]) {
-        assert.equal(line, `${M.REFUSAL_TEXT.wrong_family} Pick an attack made for this variant.`);
+        assert.equal(line, `This finding is real. ${M.REFUSAL_TEXT.wrong_family} Pick an attack made for this variant.`);
     }
 });
 
@@ -1183,7 +1183,7 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: { id: 'left', name: 'Left-behind accounts' } })] }));
     techImpl = async () => ({ success: false, reason: 'wrong_family' });
     await tryCard('factory_defaults');
-    const want = 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
+    const want = 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
     assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want.replace(' Pick an attack made for this variant.', '')), q('[data-finding="f1"]').textContent);
     // The only card held has now been tried, so the box points elsewhere
     assert.ok(q('[data-finding="f1"] .nv-result').textContent.includes('None of the attacks you hold fits this one.'));
@@ -1385,15 +1385,62 @@ test('a wrong pick says what the technique is for and what the machine shows, an
         part: card([{ id: 'a', name: 'Aye', about: 'one thing' }, { id: 'b', name: 'Bee' }]) },
         hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', summary: 'The admin page is as it left the factory.', family: KIND }] }] };
     const say = (id, reason = 'wrong_class') => M.refusalLine({ reason }, view_, `${id}|x`);
-    const want = "Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.";
+    const want = "This finding is real. Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.";
     assert.equal(say('one'), want);
     assert.equal(say('one', 'wrong_family'), want.replace('Read the finding again, then pick another attack.', 'Pick an attack made for this variant.'));
     assert.equal(M.refusalLine({ reason: 'wrong_class' }, view_, 'one|x', { findingShown: true }),
-        "Missing updates didn't fit. It's for machines missing a fix. Read the finding again, then pick another attack.", 'the finding above already says the rest');
-    assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.");
-    assert.equal(say('part'), `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`);
-    assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this variant.');
-    assert.equal(say('one', 'wrong_version'), `${M.REFUSAL_TEXT.wrong_version} Pick an attack made for this version, or another finding.`);
+        "This finding is real. Missing updates didn't fit. It's for machines missing a fix. Read the finding again, then pick another attack.", 'the finding above already says the rest');
+    assert.equal(say('two'), "This finding is real. Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.");
+    assert.equal(say('part'), `This finding is real. ${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`);
+    assert.equal(say('part', 'wrong_family'), 'This finding is real. Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this variant.');
+    assert.equal(say('one', 'wrong_version'), `This finding is real. ${M.REFUSAL_TEXT.wrong_version} Pick an attack made for this version, or another finding.`);
+});
+
+// A Run on the untested f2 whose check finds it false, with `card`: the result box, and the notice a
+// layout other than the map gets (none exists today, so the renderer's layout name is changed)
+const FALSE_LINE = 'The check shows this finding is a false positive, so no attack will work on it. Try another finding.';
+async function runFalse(card, layout = 'map') {
+    setup(ENTRY());
+    await open();
+    view().renderer.layout = layout;
+    showAll();
+    confirmImpl = async () => ({ success: true, finding: { ...F2, status: 'false', falseBecause: 'The build number is only a label.' } });
+    await pick('f2', card);
+    useBtn().click();
+    await settle();
+    assert.equal(techCalls().length, 0, 'no attack is sent on a false finding');
+}
+
+test('a check that finds a finding false: the result box is headed False positive and blames no attack, whichever was held', async () => {
+    const boxes = [];
+    // One that suits its kind, one that does not
+    for (const card of ['old_firmware', 'factory_defaults']) {
+        await runFalse(card);
+        assert.equal(q('[data-finding="f2"] .nv-result-head').textContent, 'False positive', card);
+        assert.equal(q('[data-finding="f2"] .nv-result-line').textContent, FALSE_LINE, card);
+        boxes.push(q('[data-finding="f2"] .nv-result').textContent);
+    }
+    assert.equal(boxes[0], boxes[1]);
+});
+
+test('a layout with no result box says a false check in its notice, in the same words', async () => {
+    await runFalse('old_firmware', 'panels');
+    assert.equal(q('.network-view-notice').textContent, FALSE_LINE);
+});
+
+test('a wrong pick on a confirmed finding says first that the finding is real', async () => {
+    for (const code of ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version']) {
+        setup(ENTRY());
+        await open();
+        techImpl = async () => ({ success: false, reason: code });
+        await pick('f1', 'factory_defaults');
+        useBtn().click();
+        await settle();
+        const why = M.refusalLine({ reason: code }, view().view, `factory_defaults|${F1.id}`, { next: false, findingShown: true });
+        assert.ok(why.startsWith('This finding is real. '), why);
+        assert.ok(said().startsWith(why), `${code}: ${said()}`);
+        assert.equal(q('[data-finding="f1"] .nv-result-head').textContent, 'Did not work', code);
+    }
 });
 
 

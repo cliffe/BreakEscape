@@ -534,6 +534,8 @@ export function preload() {
     window.queueDoorStyleLoads?.(this);
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
+    // The map's lightning sheet, drawn over a compromised machine in the room (compromise-marks.js)
+    this.load.spritesheet('compromise_bolts', 'icons/compromise-bolts.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
         frameWidth: 32,
         frameHeight: 32
@@ -758,6 +760,10 @@ export function preload() {
     this.load.image('lw_chair_w1', 'objects/lw_chair_w1.png');
     this.load.image('lw_chair_e1', 'objects/lw_chair_e1.png');
     this.load.image('lw_fire_door_propped1', 'objects/lw_fire_door_propped1.png');
+    // Innsmouth's back-stairs fire door: barred, wedged open, barred with a towel along the bottom
+    this.load.image('eh_fire_door_shut1', 'objects/eh_fire_door_shut1.png');
+    this.load.image('eh_fire_door_ajar1', 'objects/eh_fire_door_ajar1.png');
+    this.load.image('eh_fire_door_towel1', 'objects/eh_fire_door_towel1.png');
     this.load.image('lw_delivery_hatch1', 'objects/lw_delivery_hatch1.png');
     this.load.image('usb_badusb_flat', 'objects/usb_badusb_flat.png');
     this.load.image('usb_storage_swivel', 'objects/usb_storage_swivel.png');
@@ -1377,6 +1383,10 @@ export function preload() {
     this.load.image('lecture_ledge1', 'objects/lecture_ledge1.png');
     this.load.image('lecture_ledge2', 'objects/lecture_ledge2.png');
     this.load.image('alarm_panel2', 'objects/alarm_panel2.png');
+    this.load.image('alarm_panel2_off', 'objects/alarm_panel2_off.png');
+    // Lodge favours (Wrona): the sea steps door's storm bar, in its brackets and leaning on the wall
+    this.load.image('lodge_storm_bar_shut', 'objects/lodge_storm_bar_shut.png');
+    this.load.image('lodge_storm_bar_open', 'objects/lodge_storm_bar_open.png');
     this.load.image('pegboard_tools1', 'objects/pegboard_tools1.png');
     this.load.image('lectern1', 'objects/lectern1.png');
     this.load.image('book_trolley1', 'objects/book_trolley1.png');
@@ -1899,6 +1909,7 @@ export function preload() {
     this.load.image('eh_lodge_ladder_stub', 'objects/eh_lodge_ladder_stub.png');
     this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
     this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_caged_lantern_out', 'objects/eh_lodge_caged_lantern_out.png');
     this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
     this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
     this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');
@@ -2348,6 +2359,10 @@ export async function create() {
     // first load. A mission with no social.mailClient and nothing saved stays inactive
     // and sends no mailState (00 S9). Jobs restart their countdown from remainingMs.
     mailScheduler.init({ scenario: gameScenario, saved: gameScenario.savedMailState || null });
+    // People in the building are seen reading what the player sends them (targets with `inRoom`)
+    import('../systems/mail-readers.js')
+        .then(m => m.installMailReaders({ scheduler: mailScheduler }))
+        .catch(e => console.warn('mail readers failed to load', e));
     // Ink-email contacts' timedEmails: queued once each (marked by mail_timed_<npc>_<n>), now or
     // when their waitForEvent fires. A mission with no ink contacts schedules nothing.
     try {
@@ -2582,6 +2597,8 @@ export async function create() {
     window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
     if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
+        // The phone moment (calls, messages, email reading): needs no needs system
+        import('../systems/npc-phone-moment.js').then(m => m.installNpcPhoneMoment(this)).catch(e => console.warn('phone moment failed', e));
         import('../systems/npc-behavior.js')
             .then(module => {
                 window.npcBehaviorManager = new module.NPCBehaviorManager(this, window.npcManager);

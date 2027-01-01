@@ -1,0 +1,13 @@
+{
+  "key": "6a75f21c6db09ae1e0f096e7efd65f70",
+  "npc": "captain",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:31Z"
+}

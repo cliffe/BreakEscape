@@ -1,0 +1,13 @@
+{
+  "key": "dcc8c7d8f49623ca2cd89b1d00df950b",
+  "npc": "karimi",
+  "text": "Yes? I'm listening.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:15Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "1687f302c64be9fc1627ec8b03b56345",
+  "npc": "captain",
+  "text": "The radio's talking again. Coastguard says the wind's getting up.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:57Z"
+}

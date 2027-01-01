@@ -1,0 +1,13 @@
+{
+  "key": "81116aa407c33d5ee197240519771080",
+  "npc": "v_lorna",
+  "text": "Mind the desk. I'll be a minute.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:34Z"
+}

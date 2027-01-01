@@ -92,6 +92,11 @@
       "default": false,
       "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Rooms are built asleep and wake when the player, a door or an NPC reaches them; the validator checks eventMappings of NPCs outside the start room against that (README_scenario_design.md, Room preload)."
     },
+    "outdoorLoadAhead": {
+      "type": "boolean",
+      "default": false,
+      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+    },
     "runWhilePreviewed": {
       "type": "boolean",
       "default": false,
@@ -785,6 +790,10 @@
           "sprite": { "type": "string", "minLength": 1, "description": "Optional: a PNG name in public/break_escape/assets/objects/ (as an item's type), drawn as the row icon. The validator checks the file exists." },
           "offWhen": { "oneOf": [ { "type": "string", "minLength": 1 }, {"x-id-map": true,  "type": "object", "minProperties": 1 } ], "description": "The outage condition in the requireGlobal form, as on an object: while it holds the host is powered down. Read server-side." },
           "services": { "type": "array", "maxItems": 8, "items": { "$ref": "#/definitions/service" }, "description": "The services this host runs, shown after a host scan. At most 8; names unique on the host (the validator checks that)." },
+          "machineKind": {
+            "$ref": "#/definitions/machineKind",
+            "description": "What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+          },
           "_comment": { "type": "string" }
         },
         "required": ["name", "network"]
@@ -2389,6 +2398,7 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "machineKind": { "type": "string", "enum": ["printer", "camera", "router", "door_controller", "database", "till", "web_server", "nas", "file_server", "office_pc"] },
     "wallTop": {
       "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
@@ -2914,6 +2924,8 @@
         "sinkMs": { "type": "number", "description": "glimpse: the sink, 300 to 4000 ms (default 1050)." },
         "settleMs": { "type": "number", "description": "glimpse: the pause after the last screen closes, 0 to 3000 ms (default 500)." },
         "ripple": { "type": "boolean", "description": "glimpse: a pale ring opens where it went under (default true)." },
+        "seenGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true when it ends if the shape was on screen (systems/glimpse.js); give with missedGlobal." },
+        "missedGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true on every other ending; exactly one of the pair is set, once." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},
@@ -4115,7 +4127,10 @@
         "firstName": {"type": "string"},
         "role": {"type": "string"},
         "character": {"type": "string"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and the reply comes when they finish, never later than emailReplyDelay (systems/mail-readers.js)"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
+        "serverJudge": {"type": "boolean", "description": "True: the server judges this target's sends (POST se/lure_send) and writes the landed global (BreakEscape::LureJudge; one narrow target shape). Absent: the browser judges"},
         "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
         "redFlagMeter": {"type": "boolean"},
         "subjects": {
@@ -4228,10 +4243,15 @@
         },
         "urgency": {
           "type": "object",
-          "properties": {"advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]}},
+          "properties": {
+            "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
+            "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "nearThreshold": {"type": "number", "description": "SE-B: opt-in near-miss band for a linked page. A page that passed its gates and scored at or above this, but under the page's linkThreshold for this target, still misses, with linkCause weakPage and the reply replies.missWeakPage: the person got as far as the password box and backed out. Must be under every landingPages[].targets[<this id>].linkThreshold. Not with a character or serverJudge. Checked by validate_social/mail.rb."},
         "expectedLink": {
           "type": "object",
           "properties": {"brandId": {"type": "string"}, "realDomain": {"type": "string"}},
@@ -4245,7 +4265,9 @@
             "host": {"type": "string", "description": "A fictional host name for the compromised machine"},
             "note": {"type": "string", "description": "Short phrase for the Captures view / report, e.g. 'opened the CV attachment'"},
             "containerId": {"type": "string", "description": "Optional: a pc-container object id to open as the remote desktop payoff"},
-            "earnedBy": {"type": "string", "description": "Optional: a global that records this foothold was won. While it is true and the target has no foothold capture (the store keeps one capture per target), the report and the capture log show the foothold, display only (captures.js earnedFootholds); nothing is stored. Absent: only a stored capture shows"}
+            "earnedBy": {"type": "string", "description": "Optional: a global that records this foothold was won. While it is true and the target has no foothold capture (the store keeps one capture per target), the report and the capture log show the foothold, display only (captures.js earnedFootholds); nothing is stored. Absent: only a stored capture shows"},
+            "networkHost": {"type": "string", "description": "Optional, serverJudge targets only: a sign-in PC object id on a network. A send the server judges landed that carries an attachment (a payload-kit item that is not executable or link) takes this computer: a user session as `account`, shown Compromised on the network map (LureSends#take_phish_host!). Stripped from the bootstrap. Absent: nothing is taken"},
+            "account": {"type": "string", "description": "With networkHost: the room NPC id (with creds.username, admitted by the PC) whose account the opened attachment runs as. Stripped from the bootstrap"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -4424,8 +4446,23 @@
         },
         "replies": {
           "type": "object",
-          "description": "Reply text; the judge reads `landed`. `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
+          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWeakPage` (SE-B: a page scored in the nearThreshold band; needs nearThreshold), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
           "properties": {
+            "onMiss": {
+              "type": "object",
+              "description": "SE-A: how this person treats an odd email they opened that did not land (data-only targets only: not with a character or serverJudge). Text order on such a miss: byChoice missed, the link-cause reply, onMiss.line, missed, the factor line. Unopened mail gets none of this. Checked by validate_social/mail.rb.",
+              "properties": {
+                "habit": {"type": "string", "enum": ["ignore", "ask", "ring", "question", "report"], "description": "Fixed per person. ignore sends no reply at all (the checklist says so); the others send `line`."},
+                "line": {
+                  "description": "The reply, in the person's voice. An array is indexed by earlier failed sends to this person, holding at the last. Not allowed with ignore.",
+                  "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}]
+                },
+                "setGlobal": {"type": "string", "description": "One declared boolean global set true when the reply job is delivered, for every habit including ignore. Not a landed global of any target and not server-owned."}
+              },
+              "required": ["habit"],
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "byChoice": {
               "type": "object",
               "description": "Per-sent-pretext reply, keyed by the template id the learner picked (a social.templates id, the same pick state.sent.templateId carries). The value is a plain string (used as-is) or { landed, missed } chosen by whether the send landed. Checked by validate_social/mail.rb against social.templates.",
@@ -7515,7 +7552,10 @@
             "steps": {"type": "array", "items": {"type": "number"}, "description": "Values of `global`; reaching a higher one replays the look."},
             "ms": {"type": "number", "minimum": 800, "maximum": 4000, "description": "The whole look (pan, hold, back). Default 1800."},
             "panMs": {"type": "number", "minimum": 100, "maximum": 1500, "description": "Each pan, up and back; the rest of ms is the hold. Never more than half of ms. Without it each pan is a fixed share of ms."},
-            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view. Default 40."}
+            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view (south: the top of the bottom bar). Default 40."},
+            "side": {"type": "string", "enum": ["north", "south"], "description": "north (default): the look goes up. south: row y is brought into view marginPx above the bottom bar (the water below a deck)."},
+            "arrival": {"type": "boolean", "description": "false: never plays on arriving; only when `global` reaches a higher step while the player is here. A step reached elsewhere or before a reload is recorded and never played. Needs global."},
+            "glimpse": {"type": "object", "x-id-map": false, "description": "A glimpse action's keys (room is this room) run inside the look: it starts once the view has settled and the look holds until it ends. seenGlobal / missedGlobal: exactly one is set true when it ends (systems/glimpse.js)."}
           }
         },
         "dimensions": {"type": "object", "x-id-map": false, "description": "Room size in tiles, {width, height}. Read by the layout tools (scripts/predict_door_sides.py, scripts/room_gen/pov_prep.py); the game takes the size from the room's map."},
@@ -9174,6 +9214,7 @@
             "additionalProperties": false
           }
         },
+        "lockFirst": { "type": "boolean", "description": "For a locked object with triggerOnInteract and lockType password: the lock comes first. Nothing fires until it opens, and the opening tap goes on to the actions. Without it the actions fire on the tap, locked or not." },
         "requiresItemCondition": { "type": "string", "description": "With requiresItem and triggerOnInteract: WHEN the held item may be used, as a globals condition (the observationVariants syntax: '&&'-joined terms of globalVars.x, !globalVars.x, or globalVars.x with ===, !==, >, <, >=, <= and a literal; no '||' or parentheses). With the item held and the condition false, the actions do not fire, nothing is consumed and no plant is recorded; the player sees requiresItemConditionHint. Only the triggerOnInteract branch reads it." },
         "requiresItemConditionHint": { "type": "string", "description": "Message shown when the item is held but requiresItemCondition does not hold. Default: 'Not now.'. The toast lasts 300 ms per word, at least 6 s and at most 12 s." },
         "requiresItemConditionHintVariants": {
@@ -9271,6 +9312,10 @@
           }
         },
         "headless": { "type": "boolean", "description": "Networks 3.4: a sign-in object with no screen or keyboard (a door controller, a file server in a rack), signed in to only over the network through a foothold. A click shows its observations only. Unrelated to headless NPC records and headless browser runs." },
+        "machineKind": {
+          "$ref": "#/definitions/machineKind",
+          "description": "On a sign-in PC (lockType login) only. What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+        },
         "networkJack": { "type": "boolean", "description": "Networks 3.3: this room object is a jack; a rogue device planted in it gives a foothold on its network. Takes no triggerOnInteract, requiresItem, lock or lockType." },
         "jackConfirm": { "type": "string", "description": "Networks 3.3: the confirm text before a plant. Default: Plug <device name> into <jack name>?" },
         "plantedSprite": { "type": "string", "description": "Networks 3.3: the jack's texture while a device is in it." },
@@ -9306,7 +9351,7 @@
         "laptopDesktop": { "type": "boolean", "description": "EH1 laptop plan s3: true on a held laptop makes its desktop a desktop of apps (laptop-apps.js). No Take Container; never droppable, and never a capture log holder (holds) itself." },
         "laptopWallpaper": { "type": "string", "pattern": "\\.png$", "description": "EH1: on a laptopDesktop laptop, the picture behind its apps: a .png under assets/ that exists." },
         "laptopApp": { "type": "object", "description": "EH1 laptop plan s3: on an item inside a laptopDesktop laptop, makes it an app icon that opens the screen its kind names and returns to the laptop.", "required": ["kind"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
-          "kind": { "type": "string", "enum": ["networks", "network-view", "wifi-panel", "capture-log", "cracker", "rogue-ap", "page-builder", "osint-browser", "blank-card", "notebook"], "description": "Which screen the app opens (APP_KINDS in laptop-apps.js). networks is the one list of networks joined and nearby; network-view and wifi-panel open those screens alone." },
+          "kind": { "type": "string", "enum": ["networks", "network-view", "wifi-panel", "capture-log", "cracker", "rogue-ap", "page-builder", "osint-browser", "mail", "blank-card", "notebook"], "description": "Which screen the app opens (APP_KINDS in laptop-apps.js). networks is the one list of networks joined and nearby; network-view and wifi-panel open those screens alone. mail opens the mail client, like a mail_terminal, and needs minigameData.accountIds." },
           "target": { "type": "string", "minLength": 1, "description": "Optional: the foothold, capture log holder, hash or rogue access point id to open; default the first (newest hash)." },
           "showWhen": { "type": "object", "description": "Optional: the icon shows only once this holds; checked when the laptop opens and live while it is open. Exactly one of global (with optional value), item, itemType, arrived or hasContent.", "additionalProperties": false, "minProperties": 1, "properties": {
             "hasContent": { "type": "boolean", "enum": [true], "description": "capture-log, cracker and page-builder only: hidden until the app has something in it (a row; a hash; a name for its page), then shown from then on, also after a reload, and announced in What's new, on the icon and on the tray." },

@@ -1,0 +1,13 @@
+{
+  "key": "bfa0f38f2e0705c28bfe3be9c7d04607",
+  "npc": "v_samira",
+  "text": "What can I do for you?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:42Z"
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "Wrong-person sends: a well-built page (meetsThreshold true) mailed to someone. recordTarget is the build record's targetId (null = none saved); pageTargets is the page definition's targets map keys (null = no targets map). lands is the verdict both sides must give: se_phish_send_test.rb (server, landed) and phish-two-pages-judge.test.mjs (browser, linkInfoFor meetsThreshold).",
+  "cases": [
+    { "name": "built for lord, page lists lord, mailed to pierce", "recordTarget": "lord", "pageTargets": ["lord"], "mailTarget": "pierce", "lands": false },
+    { "name": "built for lord, page lists lord and open, mailed to pierce", "recordTarget": "lord", "pageTargets": ["lord", "open"], "mailTarget": "pierce", "lands": false },
+    { "name": "built for lord, page lists lord, mailed to lord", "recordTarget": "lord", "pageTargets": ["lord"], "mailTarget": "lord", "lands": true },
+    { "name": "built for lord, page lists lord and pierce, mailed to pierce", "recordTarget": "lord", "pageTargets": ["lord", "pierce"], "mailTarget": "pierce", "lands": true },
+    { "name": "built for lord, page has no targets map, mailed to pierce", "recordTarget": "lord", "pageTargets": null, "mailTarget": "pierce", "lands": true },
+    { "name": "built for lord, page has an empty targets map, mailed to pierce", "recordTarget": "lord", "pageTargets": [], "mailTarget": "pierce", "lands": true },
+    { "name": "no targetId saved, page lists lord, mailed to pierce", "recordTarget": null, "pageTargets": ["lord"], "mailTarget": "pierce", "lands": true },
+    { "name": "empty targetId saved, page lists lord, mailed to pierce", "recordTarget": "", "pageTargets": ["lord"], "mailTarget": "pierce", "lands": true },
+    { "name": "built for pierce, page lists lord, mailed to pierce", "recordTarget": "pierce", "pageTargets": ["lord"], "mailTarget": "pierce", "lands": true }
+  ]
+}

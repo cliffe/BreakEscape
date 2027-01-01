@@ -1,0 +1,14 @@
+{
+  "key": "3b8f5a2d0cb988c884b1a9d6c4d43330",
+  "npc": "v_rhys",
+  "text": "The ballroom; somebody wants to do weddings here, so I'm doing the brochure.",
+  "delivery": "pleased with himself",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:11Z"
+}

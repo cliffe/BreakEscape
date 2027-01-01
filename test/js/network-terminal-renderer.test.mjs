@@ -1095,6 +1095,24 @@ test('sessions -i 1 enters the shell and sends nothing; the prompt is the shell\
     assert.ok(!chips().includes('msfconsole') && !chips().includes('search'));
 });
 
+test('a version scan after the shell opened leaves what the machine already showed', () => {
+    const v = sessionView();
+    const smb = { name: 'smb', port: 445 };
+    Object.assign(v.hosts[0], { name: 'Office NAS', machineKind: 'nas', scanned: true, services: [{ name: 'ssh', port: 22 }, smb] });
+    const t = setup(v);
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const read = () => {
+        const from = t.log.lines.length;
+        for (const c of ['cat /opt/cobblestack/VERSION', 'grep -h starting /var/log/cobblestack/volmgrd.log']) t.enter(c);
+        return t.log.lines.slice(from).map(l => l.map(s => s.text).join('').replace(/^.*\$ /, '$ ')).join('\n');
+    };
+    const before = read();
+    assert.match(before, /Cobblestack 2\./);
+    Object.assign(smb, { product: 'Cobblestack', version: '9.4' });
+    assert.equal(read(), before);
+});
+
 test('desktop in the shell sends the row\'s Open offer once; background and exit return to msf', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
@@ -1392,4 +1410,24 @@ test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere
         t.r.unmount();
         assert.equal(change, null, 'the watch goes with the console');
     } finally { window.matchMedia = real; }
+});
+
+test('a card only for people is left out of the quick commands on a machine, unless the fits list names it there', () => {
+    const v = viewOf('techniques');
+    v.techniques = { ...v.techniques, borrowed_authority: { name: 'Authority impersonation', summary: '', itemId: 'card_authority' } };
+    const t = setup(v);
+    const listed = () => [...t.root.querySelectorAll('[data-action="select-technique"]')].map(b => b.closest('[data-technique]').dataset.technique);
+    assert.ok(t.offers().some(o => o.action === 'use' && o.ids?.techniqueId === 'borrowed_authority'), 'the scene still offers it');
+    assert.ok(!listed().includes('borrowed_authority'), 'not in the list');
+    assert.ok(listed().includes('phish'), 'the machine cards stay');
+    // The server's own fits list names it on one finding: listed, with that place only
+    const rows = [...(v.hosts || []), ...(v.networks || []).flatMap(n => n.hosts || [])];
+    const f = rows.flatMap(r => r.findings || []).find(x => t.offers().some(o => o.action === 'use' && o.ids?.findingId === x.id && o.ids?.techniqueId === 'borrowed_authority'));
+    f.fits = ['borrowed_authority'];
+    t.draw();
+    assert.ok(listed().includes('borrowed_authority'));
+    t.root.querySelector('[data-technique="borrowed_authority"] [data-action="select-technique"]').click();
+    const uses = t.buttons().filter(b => b.dataset.action === 'use');
+    assert.equal(uses.length, 1, 'only the finding the fits list names');
+    assert.equal(uses[0].closest('[data-finding]').dataset.finding, f.alias);
 });

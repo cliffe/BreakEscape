@@ -1,0 +1,13 @@
+{
+  "key": "9f7558c580cbfc2d14e75812387208f8",
+  "npc": "ito",
+  "text": "Cold comes straight off that stone.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:03Z"
+}

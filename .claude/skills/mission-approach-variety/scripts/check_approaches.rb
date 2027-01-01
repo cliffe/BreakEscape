@@ -10,7 +10,7 @@ require 'set'
 RESULTS = %w[yes part no].freeze
 NOTES = %w[careless careful].freeze
 KINDS = {
-  'people' => %w[talk errand phish qr call], 'open sources' => %w[osint],
+  'people' => %w[talk rapport errand phish qr call], 'open sources' => %w[osint],
   'physical' => %w[locks pin prints], 'wireless' => %w[rfid bluetooth rogue_wifi],
   'computers' => %w[keylogger written crack hack plant logs]
 }.flat_map { |kind, ids| ids.map { |id| [id, kind] } }.to_h.freeze
@@ -217,6 +217,20 @@ if quests || finds
       end
     end
   end
+end
+
+# Optional features: map (references/features.md ids): used, planned, or the reason it's left out.
+if data.key?('features')
+  register = File.read(File.expand_path('../references/features.md', __dir__))
+  known = register.scan(/^(?:### |\| )([A-Z]\d+b?)\b/).flatten.uniq
+  map = data['features'].is_a?(Hash) ? data['features'] : {}
+  error 'features must be a map of feature id to used, planned or a reason.' unless data['features'].is_a?(Hash)
+  map.each do |id, value|
+    error "features: unknown id #{id} (see references/features.md)." unless known.include?(id.to_s)
+    error "features / #{id}: say used, planned, or why it's left out." if value.to_s.strip.empty?
+  end
+  missing = known - map.keys.map(&:to_s)
+  warning "features: not yet covered: #{missing.join(', ')}." if missing.any?
 end
 
 width = approaches.map(&:size).max

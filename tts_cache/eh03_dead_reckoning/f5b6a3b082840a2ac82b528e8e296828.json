@@ -1,0 +1,13 @@
+{
+  "key": "f5b6a3b082840a2ac82b528e8e296828",
+  "npc": "luis",
+  "text": "If the ship in a bottle turns up, I would love to have it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:26Z"
+}

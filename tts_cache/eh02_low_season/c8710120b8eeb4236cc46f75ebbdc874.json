@@ -1,0 +1,13 @@
+{
+  "key": "c8710120b8eeb4236cc46f75ebbdc874",
+  "npc": "v_samira",
+  "text": "You've knocked Colin out! What for?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:44Z"
+}

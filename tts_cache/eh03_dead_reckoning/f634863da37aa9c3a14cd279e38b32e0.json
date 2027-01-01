@@ -1,0 +1,13 @@
+{
+  "key": "f634863da37aa9c3a14cd279e38b32e0",
+  "npc": "luis",
+  "text": "My friend, I would love the old concertina if it turns up.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:22Z"
+}

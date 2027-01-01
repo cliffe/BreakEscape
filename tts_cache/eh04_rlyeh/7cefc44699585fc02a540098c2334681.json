@@ -1,0 +1,13 @@
+{
+  "key": "7cefc44699585fc02a540098c2334681",
+  "npc": "ito",
+  "text": "That's all. Listen to the static, if you like.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:17:38Z"
+}

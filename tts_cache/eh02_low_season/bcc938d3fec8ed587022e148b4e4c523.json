@@ -1,0 +1,13 @@
+{
+  "key": "bcc938d3fec8ed587022e148b4e4c523",
+  "npc": "v_zadok",
+  "text": "I've left my book on the stool. Read it if you're stopping up.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:07:16Z"
+}

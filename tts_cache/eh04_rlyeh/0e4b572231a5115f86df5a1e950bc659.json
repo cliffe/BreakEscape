@@ -1,0 +1,13 @@
+{
+  "key": "0e4b572231a5115f86df5a1e950bc659",
+  "npc": "pilar",
+  "text": "Brig's still empty. That's all I've got for you.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:11Z"
+}
