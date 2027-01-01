@@ -28,6 +28,11 @@ VAR samira_found_done = false
 VAR samira_lost_seen =false
 // Her gift after the hand-in: set before the gift line, so a cut chat never gives it twice.
 VAR samira_reward_got = false
+// A mark per item, so a chat cut between the two gift lines never gives the box twice.
+VAR samira_box_got = false
+VAR samira_log_got = false
+// The last bell has rung: the housekeeper's two o'clock round is past stopping.
+VAR pq_last_bell = false // Synced scenario global
 // Her favour (scenario globals, so a reload keeps them): asked, yes or no, done (the housekeeper's round struck off),
 // put right (an innocent Samira has the round put back on). The Hacker already has a Wi-Fi box, so gets the cake.
 VAR v_sq_samira_asked = false
@@ -71,6 +76,14 @@ VAR pq_v_lorna_wronged = false
 - pq_v_samira_wants == "int_songs": ~ return "concertina"
 }
 ~ return "keepsake"
+
+// The round can no longer be stopped or walked: nobody meets her party on the landing either way.
+=== function round_gone() ===
+~ return pq_last_bell
+
+// After a yes, a round that can no longer happen counts as the favour done.
+=== function favour_done() ===
+~ return v_sq_samira_done or (v_sq_samira_yes and round_gone())
 
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
@@ -128,21 +141,22 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (the gift line sits in a choice reply). Only if the favour was done.
-+ {pq_v_samira_handed and v_sq_samira_done and not samira_reward_got} [You mentioned something for me? #kind:ask]
++ {pq_v_samira_handed and favour_done() and not samira_reward_got} [You mentioned something for me? #kind:ask]
     -> samira_gift ->
     -> hub.topics
-+ {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]
+// After a lost fight nothing can be handed to her, so none of the asking or handing shows.
++ {pq_v_samira_wants == "" and not pq_v_samira_handed and not pq_v_samira_lost} [Anything I can find for you? #kind:help]
     -> relic_ask
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
-+ {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not v_sq_samira_yes and not v_sq_samira_no} [Anything else you need tonight? #kind:help]
++ {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not v_sq_samira_yes and not v_sq_samira_no and not round_gone() and not pq_v_samira_lost} [Anything else you need tonight? #kind:help]
     -> favour_ask
 // A no can be taken back until the hand-in.
-+ {v_sq_samira_no and not v_sq_samira_yes and not pq_v_samira_handed} [I'll tell the housekeeper Lorna wants the round off. #kind:say]
++ {v_sq_samira_no and not v_sq_samira_yes and not pq_v_samira_handed and not round_gone() and not pq_v_samira_lost} [I'll tell the housekeeper Lorna wants the round off. #kind:say]
     ~ v_sq_samira_yes = true
     ~ v_sq_samira_no = false
     Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
     -> hub
-+ {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
++ {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready and not pq_v_samira_lost} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
     -> mark_talk
@@ -213,15 +227,17 @@ If Samira's one of them, her coach party follow her down to the water at two, an
     Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
 + [No. I won't lie to her in Lorna's name. #kind:say]
     ~ v_sq_samira_no = true
-    Samira Haddad: Suit yourself, love. Bring me the other thing anyway, if it turns up.
+    Samira Haddad: Suit yourself, love. Bring me what I lost anyway, if it turns up.
 - -> hub
 
 // The hand-in choice: her favour first if it was never answered, a nudge if the round is still on, else the hand-in.
 === hand_in ===
 {
-- not v_sq_samira_yes and not v_sq_samira_no:
+- pq_v_samira_lost:
+    -> keep_it
+- not v_sq_samira_yes and not v_sq_samira_no and not round_gone():
     -> favour_ask
-- v_sq_samira_yes and not v_sq_samira_done:
+- v_sq_samira_yes and not favour_done():
     Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
     -> not_done
 }
@@ -231,7 +247,7 @@ If Samira's one of them, her coach party follow her down to the water at two, an
 === not_done ===
 + [I can't do it. Take it anyway. #kind:say]
     // A chat closed on this choice can reopen after the deed, which must not become a no.
-    {not v_sq_samira_done:
+    {not favour_done():
         ~ v_sq_samira_yes = false
         ~ v_sq_samira_no = true
     }
@@ -250,7 +266,7 @@ Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 {
 - pq_v_samira_handed:
     -> quest_thanks ->
-    {v_sq_samira_done:
+    {favour_done():
         -> samira_gift ->
     }
     {pq_v_samira_revealed: -> quest_revealed}
@@ -266,8 +282,14 @@ Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 }
 -> hub
 
+// "accused": a fight was started with her, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
-Samira Haddad: Hang on to it a minute; I can't think straight just now.
+{pq_v_samira_refused == "accused": -> keep_it}
+Narrator: That didn't go through. Try again in a moment.
+-> hub
+
+=== keep_it ===
+Samira Haddad: After that? Keep it, love. I want nothing from you now.
 -> hub
 
 === quest_thanks ===
@@ -288,12 +310,16 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 // The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
 === samira_gift ===
 {v_role_technician:
-    Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake #complete_task:v_favour_samira
+    Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake #unlock_task:v_favour_samira #complete_task:v_favour_samira
 - else:
-    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #complete_task:v_favour_samira
-    {not v_log_given:
-        ~ v_log_given = true
+    {not samira_box_got:
+        Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #unlock_task:v_favour_samira #complete_task:v_favour_samira
+        ~ samira_box_got = true
+    }
+    {not v_log_given and not samira_log_got:
         Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
+        ~ v_log_given = true
+        ~ samira_log_got = true
     }
 }
 ~ samira_reward_got = true
