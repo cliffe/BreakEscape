@@ -67,10 +67,13 @@ writeFileSync(join(dir, 'ops-log-rows.js'), read('minigames/ops-log/ops-log-rows
 writeFileSync(join(dir, 'deduction-strings.js'), read('systems/deduction-strings.js'));
 writeFileSync(join(dir, 'base.mjs'), `export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; this.gameContainer = c; } start() {} cleanup() {} }`);
 writeFileSync(join(dir, 'api.mjs'), `export const ApiClient = globalThis.__api;`);
+// the Casebook button (owner point 15) is tested in casebook-peek.test.mjs: no casebook here
+writeFileSync(join(dir, 'casebook-peek.mjs'), 'export const makeCasebookPeekButton = () => null;\n');
 writeFileSync(join(dir, 'ops-log-minigame.js'), read('minigames/ops-log/ops-log-minigame.js')
     .split(`'../framework/base-minigame.js'`).join(`'./base.mjs'`)
     .split(`'../../api-client.js'`).join(`'./api.mjs'`)
-    .split(`'../../systems/deduction-strings.js'`).join(`'./deduction-strings.js'`));
+    .split(`'../../systems/deduction-strings.js'`).join(`'./deduction-strings.js'`)
+    .split(`'../../ui/casebook-peek.js'`).join(`'./casebook-peek.mjs'`));
 const rows = await import(pathToFileURL(join(dir, 'ops-log-rows.js')).href);
 const { OpsLogMinigame, clearOpsLogCache } = await import(pathToFileURL(join(dir, 'ops-log-minigame.js')).href);
 

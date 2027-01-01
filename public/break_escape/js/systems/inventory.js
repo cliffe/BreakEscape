@@ -576,13 +576,85 @@ function trayItemPinSlots(container, fixed) {
  * then any opted-in items (trayItemPinSlots).
  */
 function trayPinnedSlots(container) {
+    const base = trayBasePinned(container);
+    // Free scrolling (phones): never so many pinned that one whole slot and the arrow no longer fit
+    const fit = trayFreeMeasure(container, base.length);
+    const out = fit?.overflow ? base.slice(0, fit.pinned) : base;
+    for (const el of trayItemPinSlots(container, out)) out.push({ el, cls: TRAY_ITEM_PIN_CLASS });
+    return out;
+}
+
+/** The slot the bag puts first on a phone (the casebook: inventoryBag.trayLeadItem), or null. */
+function trayLeadSlot(container) {
+    const ask = typeof window !== 'undefined' ? window.inventoryBag?.trayLeadItem : null;
+    if (typeof ask !== 'function') return null;
+    return [...container.querySelectorAll(':scope > .inventory-slot')].find(el =>
+        !el.classList.contains(TRAY_HIDDEN_CLASS) && ask(el.querySelector?.('.inventory-item')?.scenarioData) === true) || null;
+}
+
+/** Notepad then phone; on a phone layout a held casebook goes first and takes one of their places
+ *  (never more pinned places than the Notepad and phone had: the row keeps room to scroll). */
+function trayBasePinned(container) {
     const out = [];
     const np = trayNotepadSlot(container);
     if (np) out.push({ el: np, cls: TRAY_NOTEPAD_PIN_CLASS });
     const ph = trayPhoneSlot(container);
     if (ph && ph !== np) out.push({ el: ph, cls: TRAY_PHONE_PIN_CLASS });
-    for (const el of trayItemPinSlots(container, out)) out.push({ el, cls: TRAY_ITEM_PIN_CLASS });
+    const lead = trayLeadSlot(container);
+    if (lead && !out.some(p => p.el === lead)) {
+        const n = Math.max(1, out.length);
+        out.unshift({ el: lead, cls: TRAY_ITEM_PIN_CLASS });
+        out.length = n;
+    }
     return out;
+}
+
+/** Narrowest "more" arrow on a phone: a finger's width, never a sliver beside a slot. */
+export const TRAY_ARROW_MIN_PX = 40;
+/** With no casebook held (the released missions) the arrow may narrow to this, so an item that fitted
+ *  beside the old 16px arrow stays whole; it then reaches over the gap to the Bag button. */
+export const TRAY_ARROW_NARROW_PX = 16;
+
+function trayArrowMin(container) {
+    return trayLeadSlot(container) ? TRAY_ARROW_MIN_PX : TRAY_ARROW_NARROW_PX;
+}
+
+/**
+ * Free scrolling (phones; pure, strip px). `room` is the width right of the portrait group, `count`
+ * the visible slots, `pinnedWanted` how many would be pinned. While they do not all fit: at most as
+ * many pinned as leave one whole slot plus the arrow, the k whole slots that show beside them, and
+ * the gutter (the rest, at least `arrowMin`) where the arrow sits, so no slot is ever cut at the end.
+ * `peek`: with the narrow arrow (no casebook), a rest two thirds of a slot or more shows the next
+ * slot there, tappable, with the arrow over its edge; up to one pitch of the rest is end padding,
+ * not gutter (no more, or the slot after would show as a sliver).
+ */
+export function trayFreeFit({ room, pitch, count, pinnedWanted, arrowMin = TRAY_ARROW_MIN_PX }) {
+    if (!(pitch > 0) || !Number.isFinite(room) || count * pitch <= room + 0.5) {
+        return { overflow: false, pinned: pinnedWanted, k: 0, gutter: 0 };
+    }
+    const maxPinned = Math.max(0, Math.floor((room - arrowMin) / pitch + 1e-6) - 1);
+    const pinned = Math.min(pinnedWanted, maxPinned);
+    const k = Math.max(0, Math.floor((room - pinned * pitch - arrowMin) / pitch + 1e-6));
+    const gutter = Math.max(0, room - (pinned + k) * pitch);
+    const peek = arrowMin < TRAY_ARROW_MIN_PX && gutter >= pitch * 2 / 3;
+    return { overflow: true, pinned, k, gutter, peek };
+}
+
+/** How much of the strip's end a peeking strip leaves open for the next slot (end padding). */
+function trayPeekPx(fit) {
+    return fit.peek ? Math.min(fit.gutter, fit.pitch) : 0;
+}
+
+/** trayFreeFit for the strip as laid out, with its pitch; null when not free scrolling or not laid out. */
+function trayFreeMeasure(container, pinnedWanted) {
+    if (!trayFree() || !container?.offsetWidth || typeof container.querySelectorAll !== 'function') return null;
+    const slots = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+    if (!slots.length) return null;
+    const pitch = trayPinBox(slots[0]).w;
+    // The strip snaps (trayFreeSnap), so it always rests scrolled to the stuck places.
+    const start = trayGroupRight(container);
+    const room = container.offsetWidth - start;
+    return { ...trayFreeFit({ room, pitch, count: slots.length, pinnedWanted, arrowMin: trayArrowMin(container) }), pitch };
 }
 
 /** One pinned slot's box (width plus margins, strip px); 0 when it is absent or not laid out. */
@@ -640,9 +712,12 @@ function trayFree() {
     return typeof window !== 'undefined' && window.inventoryBag?.trayFreeScroll?.() === true;
 }
 
-/** Free scrolling: which way the slots run on, or null when they all show. */
+/** Free scrolling: which way the arrow goes ('left' only once the last slot shows), or null when all show. */
 function trayFreeSide(container) {
     if (typeof container.getBoundingClientRect !== 'function') return null;
+    const fit = trayFreeMeasure(container, trayBasePinned(container).length);
+    if (fit?.overflow) return container.scrollLeft < container.scrollWidth - container.clientWidth - 1 ? 'right' : 'left';
+    if (fit) return null;   // all fit beside the pinned ones: nothing for an arrow to reach
     const c = container.getBoundingClientRect();
     const slots = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
     if (slots.some(el => el.getBoundingClientRect().right > c.right + 1)) return 'right';
@@ -662,11 +737,11 @@ function trayFreeClip(container, free) {
     }
 }
 
-/** Free scrolling on an upright phone, where the row shows about one slot past the pinned ones: a
- *  swipe rests with a slot whole at the pinned edge. Elsewhere the strip does not snap. */
+/** Free scrolling (phones, either way up): a swipe rests with a slot whole at the pinned edge, so no
+ *  sliver of the one before shows beside the pinned ones. Elsewhere the strip does not snap. */
 function trayFreeSnap(container, free) {
     if (!container.style || !container.querySelectorAll) return;
-    const on = free && typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+    const on = free;
     const type = on ? 'x mandatory' : '';
     if ((container.style.scrollSnapType || '') !== type) container.style.scrollSnapType = type;
     const scrolling = new Set(on ? trayVisibleSlots(container) : []);
@@ -681,7 +756,19 @@ function trayFreeSnap(container, free) {
 
 const TRAY_ARROW_ID = 'inventory-more-arrow';
 
-/** Free scrolling: the bag grid's small yellow arrow at the strip's end while slots are out of view. */
+/** The arrow's tap: forward by the whole slots that show, or from the end all the way back to the start. */
+export function trayPage(container, dir) {
+    const fit = trayFreeMeasure(container, trayBasePinned(container).length);
+    if (!fit?.overflow) return;
+    const page = Math.max(1, fit.k) * fit.pitch;
+    const max = Math.max(0, container.scrollWidth - container.clientWidth);
+    // from where it rests: snap positions are whole pitches apart, so this never skips one
+    container.scrollLeft = dir < 0 ? 0 : Math.min(max, container.scrollLeft + page);
+    updateTrayOverflow();
+}
+
+/** Free scrolling: a yellow arrow filling the gutter at the strip's end while slots are out of view.
+ *  It is a button: a tap pages the strip and never reaches the slot or the game beneath. */
 function trayPlaceArrow(container, side) {
     let el = document.getElementById(TRAY_ARROW_ID);
     if (!side) {
@@ -690,15 +777,42 @@ function trayPlaceArrow(container, side) {
     }
     if (!el) {
         if (!container.parentNode) return;
-        el = document.createElement('div');
+        el = document.createElement('button');
+        el.type = 'button';
         el.id = TRAY_ARROW_ID;
-        el.setAttribute('aria-hidden', 'true');
+        el.tabIndex = -1;
+        const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+        el.addEventListener('pointerdown', stop);
+        el.addEventListener('mousedown', stop);
+        el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        el.addEventListener('click', (e) => {
+            stop(e);
+            trayPage(container, el.dataset.side === 'left' ? -1 : 1);
+        });
         container.parentNode.insertBefore(el, container.nextSibling);
     }
     const r = container.getBoundingClientRect();
+    const z = r.width && container.offsetWidth ? r.width / container.offsetWidth : 1;
+    const min = trayArrowMin(container);
+    let right = r.right;
+    let w = Math.max(min, trayGutter(container) * z);
+    // A narrow arrow takes the gap beside the Bag too: a wider tap, and still over no item
+    const bag = document.getElementById('inventory-bag-button')?.getBoundingClientRect?.();
+    if (w < TRAY_ARROW_MIN_PX && bag && bag.left > right && bag.left - right < 12) {
+        w += bag.left - 1 - right;
+        right = bag.left - 1;
+    }
+    const slot = trayVisibleSlots(container)[0] || container.querySelector(':scope > .inventory-slot');
+    const s = slot?.getBoundingClientRect?.();
+    const h = Math.max(44, s?.height || 0);
+    const mid = s?.height ? s.top + s.height / 2 : r.top + r.height / 2;
+    el.dataset.side = side;
     el.textContent = side === 'right' ? '\u25B6' : '\u25C0';
-    el.style.left = `${r.right - 17}px`;
-    el.style.top = `${r.top + r.height / 2 - 12}px`;
+    el.setAttribute('aria-label', side === 'right' ? 'More items' : 'Back to the first items');
+    el.style.left = `${Math.round(right - w)}px`;
+    el.style.top = `${Math.round(mid - h / 2)}px`;
+    el.style.width = `${Math.round(w)}px`;
+    el.style.height = `${Math.round(h)}px`;
     el.hidden = false;
 }
 
@@ -766,6 +880,9 @@ function trayPinnedWidth(container) {
     return Math.max(0, group.getBoundingClientRect().right - container.getBoundingClientRect().left);
 }
 
+/** Strips whose end padding updateTrayOverflow took away. */
+const noEndPad = new WeakSet();
+
 /** Place the strip's gutter, clip and band for its current scroll. */
 export function updateTrayOverflow() {
     if (typeof document === 'undefined') return null;
@@ -775,9 +892,18 @@ export function updateTrayOverflow() {
     let side = trayOverflowSide(container);
     const layout = trayMeasure(container);
     const free = trayFree();
+    const freeFit = free ? trayFreeMeasure(container, trayBasePinned(container).length) : null;
     if (layout?.overflow) container.style.setProperty('--tray-gutter-px', `${layout.gutter}px`);
-    else if (free) container.style.setProperty('--tray-gutter-px', '0px');
+    else if (free) container.style.setProperty('--tray-gutter-px', `${freeFit?.overflow ? freeFit.gutter - trayPeekPx(freeFit) : 0}px`);
     else if (container.style.getPropertyValue?.('--tray-gutter-px') === '0px') container.style.removeProperty('--tray-gutter-px');
+    // No end padding while phones page the strip: it would put the scroll's end past the last whole
+    // slot, where a snapping strip never rests (the arrow would not turn round). A peeking strip
+    // has the gutter's width as padding instead: the same scroll end, with the next slot showing
+    if (freeFit?.overflow) {
+        const end = trayPeekPx(freeFit);
+        if (!(Math.abs(parseFloat(container.style.paddingRight) - end) < 0.5)) container.style.paddingRight = `${end}px`;
+        noEndPad.add(container);
+    } else if (noEndPad.delete(container)) container.style.paddingRight = '';
     const wasOn = container.classList.contains(TRAY_OVERFLOW_CLASS);
     container.classList.toggle(TRAY_OVERFLOW_CLASS, !!side);
     // The class adds the gutter, which changes the strip's width: read it again
@@ -832,7 +958,8 @@ export function revealTraySlot(slot) {
     const c = container.getBoundingClientRect();
     const s = slot.getBoundingClientRect();
     const zoom = c.width && container.offsetWidth ? c.width / container.offsetWidth : 1;
-    const gutter = trayGutter(container) * zoom;   // outside the scrolling area
+    // the cue's space: the border outside the scrolling area, or a peeking strip's end padding
+    const gutter = (trayGutter(container) + (trayFree() ? parseFloat(container.style.paddingRight) || 0 : 0)) * zoom;
     if (s.right > c.right - gutter) container.scrollLeft += (s.right - (c.right - gutter) + 4) / zoom;
     else if (s.left < c.left + trayPinnedWidth(container)) container.scrollLeft -= (c.left + trayPinnedWidth(container) - s.left + 4) / zoom;
     updateTrayOverflow();
@@ -857,11 +984,32 @@ export function trayBarHoverMove(container, e) {
     if (container.classList.contains(TRAY_BAR_HOVER_CLASS) !== on) container.classList.toggle(TRAY_BAR_HOVER_CLASS, on);
 }
 
+/** Pure: whether a press (down) and its click (up) were a swipe: the strip scrolled, or the point moved
+ *  further than a tap's wobble. */
+export function trayWasSwipe(down, up, { slop = 12 } = {}) {
+    return Math.abs((up.s || 0) - (down.s || 0)) > 2 || Math.hypot((up.x || 0) - (down.x || 0), (up.y || 0) - (down.y || 0)) > slop;
+}
+
 let trayOverflowWatched = null;
 export function watchTrayOverflow(container) {
     if (!container || trayOverflowWatched === container) return;
     trayOverflowWatched = container;
     container.addEventListener('scroll', () => updateTrayOverflow(), { passive: true });
+    // A swipe along the strip only scrolls it: a click that ends one (the strip moved, or the finger
+    // or mouse did) never reaches the slot it ends on. Clicks with no pointer (keys, scripts) pass.
+    let down = null;
+    container.addEventListener('pointerdown', (e) => {
+        down = { x: e.clientX, y: e.clientY, s: container.scrollLeft, t: Date.now() };
+    }, { capture: true, passive: true });
+    container.addEventListener('click', (e) => {
+        const d = down;
+        down = null;
+        if (!d || !(e.detail > 0) || Date.now() - d.t > 2000) return;
+        if (trayWasSwipe(d, { x: e.clientX, y: e.clientY, s: container.scrollLeft })) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, { capture: true });
     window.addEventListener?.('pointermove', (e) => trayBarHoverMove(container, e), { passive: true });
     // No pointermove follows a mouse that left the window, and a finger or pen on a hybrid laptop
     // sends no mouse move: either would leave the whole strip taking taps
