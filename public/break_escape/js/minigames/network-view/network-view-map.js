@@ -29,7 +29,7 @@ import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-pane
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick, accessTag
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
@@ -102,6 +102,9 @@ export const BADGES = Object.freeze({
     signin: 'Sign-in found',
     off: 'Off'
 });
+
+/** The word on a compromised machine's badge once the session held there is an administrator's. */
+export const ADMIN_BADGE = 'Admin';
 
 /** How long the bolts flicker when a machine is first compromised (the CSS animation's length). */
 export const ZAP_MS = 500;
@@ -1054,7 +1057,9 @@ export class MapRenderer extends PanelsRenderer {
         const sub = row.kind === 'pc' ? (row.name || '') : (row.host ? `on ${row.host}` : (this.kindLabels[row.kind] || ''));
         const badge = m.down ? 'off' : badgeOf(row, m.block, this.scene?.workedBy, this.view);
         const ds = downState(row, { inDownBlock: m.down });
-        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${BADGES[badge]}</span>` : '';
+        // Compromised as admin says so, as its panel does: the same red badge, with the word that says more
+        const word = badge === 'in' && accessTag(row.session) ? ADMIN_BADGE : BADGES[badge];
+        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${word}</span>` : '';
         const busy = this.isPending('scan', row.id);
         const picture = badge === 'in' ? this.ownedPictureHtml(row, 'aria-hidden="true"')
             : `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`;

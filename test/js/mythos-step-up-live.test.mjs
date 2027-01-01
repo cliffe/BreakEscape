@@ -170,6 +170,9 @@ test('(a) an attack held: sign in, Look round, cast, Test, cast, yes: the step u
     assert.equal(s.confirms.length, 1, 'the cast tested the find first');
     assert.equal(s.runs.length, 1, 'and ran the attack held');
     assert.equal(s.row.session.access, 'admin');
+    const badge = p.h.scene.container.querySelector(`.nv-node:has([data-choose="${PC}"]) .nv-badge`);
+    assert.equal(badge?.textContent, 'Admin', 'the map says admin straight away, without reopening');
+    assert.ok(badge.classList.contains('nv-badge-in'), 'still marked as compromised');
     assert.ok(viewLines(p).some(t => t.startsWith(`${NAME} is in as admin on Front desk PC.`)), viewLines(p).join('\n'));
     assert.ok(p.spent() > 0);
 });
