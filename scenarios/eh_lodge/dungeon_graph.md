@@ -15,20 +15,20 @@ Stakes: Help a member with their errand and their file fills in, but if they're 
 
 | Metric | Value |
 |---|---|
-| Story aims | 6 |
-| Total tasks | 20 (1 optional) |
+| Story aims | 13 |
+| Total tasks | 27 (8 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 40 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
 | Puzzle graph nodes / edges | 120 / 162 |
-| Story graph nodes / edges | 6 / 0 |
+| Story graph nodes / edges | 31 / 22 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**lockpick used in view → Ravi Menon's keepsake**
 
 ## How to Read These Diagrams
 
@@ -181,25 +181,25 @@ flowchart TD
   cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
-  tech_forum_module{"Forum reset module"}
+  tech_forum_module{"Password-reset bypass: Threadmill Forum"}
   cred_src_card_forum{"Field note: old forum builds"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default{"Technique: Default logins"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_leftover_accounts{"Left-behind accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  tech_leftover_accounts{"Old-account sign-in"}
   cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
-  tech_read_in_clear{"Read in the clear"}
-  tech_urgency{"Urgency"}
+  tech_read_in_clear{"Sniff sign-ins"}
+  tech_urgency{"Urgency pressure"}
   cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
-  tech_cover_story{"Cover story"}
+  tech_cover_story{"Pretexting"}
   cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_authority{"Technique: Borrowed authority"}
-  tech_fake_page{"Fake sign-in page"}
+  tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
 
@@ -404,9 +404,61 @@ flowchart TD
   aim_lodge_all_cultists_aim{{"Stop every cultist"}}
   aim_lodge_rite_stopped_aim{{"Win the night"}}
   aim_tide_events_hidden{{"Tide events"}}
+  aim_lodge_fav_menon_aim{{"Ravi Menon's keepsake"}}
+  aim_lodge_fav_quayle_aim{{"Prof. Quayle's keepsake"}}
+  aim_lodge_fav_wrona_aim{{"Tomasz Wrona's keepsake"}}
+  aim_lodge_fav_hargreaves_aim{{"Mei Lin Hargreaves's keepsake"}}
+  aim_lodge_fav_oduya_aim{{"Delphine Oduya's keepsake"}}
+  aim_lodge_fav_gwen_aim{{"The hatch card mail"}}
+  aim_lodge_fav_kwame_aim{{"Kwame's till"}}
+  story_lockpick_used_in_view>"lockpick used in view"]
+  story_quest_reveal_ded_l_menon>"quest reveal ded l menon"]
+  story_lodge_settle_beaten_ded_l_menon>"lodge settle beaten ded l menon"]
+  story_lodge_settle_wronged_ded_l_menon>"lodge settle wronged ded l menon"]
+  story_quest_reveal_ded_l_quayle>"quest reveal ded l quayle"]
+  story_lodge_settle_beaten_ded_l_quayle>"lodge settle beaten ded l quayle"]
+  story_lodge_settle_wronged_ded_l_quayle>"lodge settle wronged ded l quayle"]
+  story_quest_reveal_ded_l_wrona>"quest reveal ded l wrona"]
+  story_lodge_settle_beaten_ded_l_wrona>"lodge settle beaten ded l wrona"]
+  story_lodge_settle_wronged_ded_l_wrona>"lodge settle wronged ded l wrona"]
+  story_quest_reveal_ded_l_hargreaves>"quest reveal ded l hargreaves"]
+  story_lodge_settle_beaten_ded_l_hargreaves>"lodge settle beaten ded l hargreaves"]
+  story_lodge_settle_wronged_ded_l_hargreaves>"lodge settle wronged ded l hargreaves"]
+  story_quest_reveal_ded_l_oduya>"quest reveal ded l oduya"]
+  story_lodge_settle_beaten_ded_l_oduya>"lodge settle beaten ded l oduya"]
+  story_lodge_settle_wronged_ded_l_oduya>"lodge settle wronged ded l oduya"]
+  story_talk_to_gwen_pryce>"Talk to Gwen Pryce"]
+  story_talk_to_kwame_mensah>"Talk to Kwame Mensah"]
 
+  story_lockpick_used_in_view -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_quest_reveal_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lodge_settle_beaten_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lodge_settle_wronged_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lockpick_used_in_view -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_quest_reveal_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lodge_settle_beaten_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lodge_settle_wronged_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lockpick_used_in_view -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_quest_reveal_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lodge_settle_beaten_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lodge_settle_wronged_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lockpick_used_in_view -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_quest_reveal_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lodge_settle_beaten_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lodge_settle_wronged_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lockpick_used_in_view -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_quest_reveal_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_lodge_settle_beaten_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_lodge_settle_wronged_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_talk_to_gwen_pryce -.->|pq_ded_l_steward_taken| aim_lodge_fav_gwen_aim
+  story_talk_to_kwame_mensah -.->|pq_ded_l_barman_taken| aim_lodge_fav_kwame_aim
 
-  class aim_lodge_members_night,aim_lodge_stop_the_rite,aim_lodge_verdicts,aim_lodge_all_cultists_aim,aim_lodge_rite_stopped_aim,aim_tide_events_hidden aim
+  class aim_lodge_members_night,aim_lodge_stop_the_rite,aim_lodge_verdicts,aim_lodge_all_cultists_aim,aim_lodge_rite_stopped_aim,aim_tide_events_hidden,aim_lodge_fav_quayle_aim,aim_lodge_fav_wrona_aim,aim_lodge_fav_hargreaves_aim,aim_lodge_fav_oduya_aim,aim_lodge_fav_gwen_aim,aim_lodge_fav_kwame_aim aim
+  class aim_lodge_fav_menon_aim,story_lockpick_used_in_view critical
+  class story_quest_reveal_ded_l_menon,story_lodge_settle_beaten_ded_l_menon,story_lodge_settle_wronged_ded_l_menon,story_quest_reveal_ded_l_quayle,story_lodge_settle_beaten_ded_l_quayle,story_lodge_settle_wronged_ded_l_quayle,story_quest_reveal_ded_l_wrona,story_lodge_settle_beaten_ded_l_wrona,story_lodge_settle_wronged_ded_l_wrona,story_quest_reveal_ded_l_hargreaves,story_lodge_settle_beaten_ded_l_hargreaves,story_lodge_settle_wronged_ded_l_hargreaves,story_quest_reveal_ded_l_oduya,story_lodge_settle_beaten_ded_l_oduya,story_lodge_settle_wronged_ded_l_oduya,story_talk_to_gwen_pryce,story_talk_to_kwame_mensah action
+
+  classDef optional stroke-dasharray:5 2
+  class aim_lodge_fav_quayle_aim,aim_lodge_fav_wrona_aim,aim_lodge_fav_hargreaves_aim,aim_lodge_fav_oduya_aim,aim_lodge_fav_gwen_aim,aim_lodge_fav_kwame_aim optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -534,25 +586,25 @@ flowchart TD
   cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
-  tech_forum_module{"Forum reset module"}
+  tech_forum_module{"Password-reset bypass: Threadmill Forum"}
   cred_src_card_forum{"Field note: old forum builds"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default{"Technique: Default logins"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_leftover_accounts{"Left-behind accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  tech_leftover_accounts{"Old-account sign-in"}
   cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
-  tech_read_in_clear{"Read in the clear"}
-  tech_urgency{"Urgency"}
+  tech_read_in_clear{"Sniff sign-ins"}
+  tech_urgency{"Urgency pressure"}
   cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
-  tech_cover_story{"Cover story"}
+  tech_cover_story{"Pretexting"}
   cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_authority{"Technique: Borrowed authority"}
-  tech_fake_page{"Fake sign-in page"}
+  tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
   aim_lodge_members_night{{"Members' Night"}}
@@ -561,6 +613,31 @@ flowchart TD
   aim_lodge_all_cultists_aim{{"Stop every cultist"}}
   aim_lodge_rite_stopped_aim{{"Win the night"}}
   aim_tide_events_hidden{{"Tide events"}}
+  aim_lodge_fav_menon_aim{{"Ravi Menon's keepsake"}}
+  aim_lodge_fav_quayle_aim{{"Prof. Quayle's keepsake"}}
+  aim_lodge_fav_wrona_aim{{"Tomasz Wrona's keepsake"}}
+  aim_lodge_fav_hargreaves_aim{{"Mei Lin Hargreaves's keepsake"}}
+  aim_lodge_fav_oduya_aim{{"Delphine Oduya's keepsake"}}
+  aim_lodge_fav_gwen_aim{{"The hatch card mail"}}
+  aim_lodge_fav_kwame_aim{{"Kwame's till"}}
+  story_lockpick_used_in_view>"lockpick used in view"]
+  story_quest_reveal_ded_l_menon>"quest reveal ded l menon"]
+  story_lodge_settle_beaten_ded_l_menon>"lodge settle beaten ded l menon"]
+  story_lodge_settle_wronged_ded_l_menon>"lodge settle wronged ded l menon"]
+  story_quest_reveal_ded_l_quayle>"quest reveal ded l quayle"]
+  story_lodge_settle_beaten_ded_l_quayle>"lodge settle beaten ded l quayle"]
+  story_lodge_settle_wronged_ded_l_quayle>"lodge settle wronged ded l quayle"]
+  story_quest_reveal_ded_l_wrona>"quest reveal ded l wrona"]
+  story_lodge_settle_beaten_ded_l_wrona>"lodge settle beaten ded l wrona"]
+  story_lodge_settle_wronged_ded_l_wrona>"lodge settle wronged ded l wrona"]
+  story_quest_reveal_ded_l_hargreaves>"quest reveal ded l hargreaves"]
+  story_lodge_settle_beaten_ded_l_hargreaves>"lodge settle beaten ded l hargreaves"]
+  story_lodge_settle_wronged_ded_l_hargreaves>"lodge settle wronged ded l hargreaves"]
+  story_quest_reveal_ded_l_oduya>"quest reveal ded l oduya"]
+  story_lodge_settle_beaten_ded_l_oduya>"lodge settle beaten ded l oduya"]
+  story_lodge_settle_wronged_ded_l_oduya>"lodge settle wronged ded l oduya"]
+  story_talk_to_gwen_pryce>"Talk to Gwen Pryce"]
+  story_talk_to_kwame_mensah>"Talk to Kwame Mensah"]
 
   door_lodge_office --> lodge_office
   door_lodge_cloakroom --> lodge_cloakroom
@@ -724,6 +801,28 @@ flowchart TD
   weak_lodge_forum_pc_forum_web_old_build -->|grants session| lock_lodge_forum_pc
   lodge_quay --> desk_lodge_desk_ded_l_quayle_password
   desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
+  story_lockpick_used_in_view -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_quest_reveal_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lodge_settle_beaten_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lodge_settle_wronged_ded_l_menon -.->|lodge_fav_menon_yes| aim_lodge_fav_menon_aim
+  story_lockpick_used_in_view -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_quest_reveal_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lodge_settle_beaten_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lodge_settle_wronged_ded_l_quayle -.->|lodge_fav_quayle_yes| aim_lodge_fav_quayle_aim
+  story_lockpick_used_in_view -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_quest_reveal_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lodge_settle_beaten_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lodge_settle_wronged_ded_l_wrona -.->|lodge_fav_wrona_yes| aim_lodge_fav_wrona_aim
+  story_lockpick_used_in_view -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_quest_reveal_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lodge_settle_beaten_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lodge_settle_wronged_ded_l_hargreaves -.->|lodge_fav_hargreaves_yes| aim_lodge_fav_hargreaves_aim
+  story_lockpick_used_in_view -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_quest_reveal_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_lodge_settle_beaten_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_lodge_settle_wronged_ded_l_oduya -.->|lodge_fav_oduya_yes| aim_lodge_fav_oduya_aim
+  story_talk_to_gwen_pryce -.->|pq_ded_l_steward_taken| aim_lodge_fav_gwen_aim
+  story_talk_to_kwame_mensah -.->|pq_ded_l_barman_taken| aim_lodge_fav_kwame_aim
   door_lodge_undercroft -.-> aim_lodge_stop_the_rite
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_cupboard,lock_lodge_display_case,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_revolver_case,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,lock_lodge_robing_chest,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_catalogue01_catalogue_admin_maker_login,weak_portal01_portal_page_still_signed_in,weak_taproom01_stock_page_old_build,weak_lodge_doorctl_pc_door_admin_old_firmware,weak_lodge_forum_pc_forum_web_old_build,wifiap_lodge_guest_ap lock
@@ -733,7 +832,12 @@ flowchart TD
   class host_raffle01,host_catalogue01,host_portal01,host_taproom01,resource_lodge_files container
   class pivot_lodge_doorctl_pc,pivot_lodge_forum_pc gate
   class log_forum_signins,log_lodge_door_log,log_members_proxy,log_oduya_mail_relay note
-  class aim_lodge_members_night,aim_lodge_stop_the_rite,aim_lodge_verdicts,aim_lodge_all_cultists_aim,aim_lodge_rite_stopped_aim,aim_tide_events_hidden aim
+  class aim_lodge_members_night,aim_lodge_stop_the_rite,aim_lodge_verdicts,aim_lodge_all_cultists_aim,aim_lodge_rite_stopped_aim,aim_tide_events_hidden,aim_lodge_fav_quayle_aim,aim_lodge_fav_wrona_aim,aim_lodge_fav_hargreaves_aim,aim_lodge_fav_oduya_aim,aim_lodge_fav_gwen_aim,aim_lodge_fav_kwame_aim aim
+  class aim_lodge_fav_menon_aim,story_lockpick_used_in_view critical
+  class story_quest_reveal_ded_l_menon,story_lodge_settle_beaten_ded_l_menon,story_lodge_settle_wronged_ded_l_menon,story_quest_reveal_ded_l_quayle,story_lodge_settle_beaten_ded_l_quayle,story_lodge_settle_wronged_ded_l_quayle,story_quest_reveal_ded_l_wrona,story_lodge_settle_beaten_ded_l_wrona,story_lodge_settle_wronged_ded_l_wrona,story_quest_reveal_ded_l_hargreaves,story_lodge_settle_beaten_ded_l_hargreaves,story_lodge_settle_wronged_ded_l_hargreaves,story_quest_reveal_ded_l_oduya,story_lodge_settle_beaten_ded_l_oduya,story_lodge_settle_wronged_ded_l_oduya,story_talk_to_gwen_pryce,story_talk_to_kwame_mensah action
+
+  classDef optional stroke-dasharray:5 2
+  class aim_lodge_fav_quayle_aim,aim_lodge_fav_wrona_aim,aim_lodge_fav_hargreaves_aim,aim_lodge_fav_oduya_aim,aim_lodge_fav_gwen_aim,aim_lodge_fav_kwame_aim optional
   class node_start start
 ```
 

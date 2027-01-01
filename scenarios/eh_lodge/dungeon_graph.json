@@ -598,7 +598,7 @@
     },
     {
       "id": "tech_forum_module",
-      "label": "Forum reset module",
+      "label": "Password-reset bypass: Threadmill Forum",
       "kind": "key",
       "optional": false
     },
@@ -610,7 +610,7 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -622,7 +622,7 @@
     },
     {
       "id": "tech_missing_updates",
-      "label": "Missing updates",
+      "label": "Remote exploit",
       "kind": "key",
       "optional": false
     },
@@ -646,13 +646,13 @@
     },
     {
       "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "label": "Shared-account sign-in",
       "kind": "key",
       "optional": false
     },
     {
       "id": "tech_leftover_accounts",
-      "label": "Left-behind accounts",
+      "label": "Old-account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -664,13 +664,13 @@
     },
     {
       "id": "tech_read_in_clear",
-      "label": "Read in the clear",
+      "label": "Sniff sign-ins",
       "kind": "key",
       "optional": false
     },
     {
       "id": "tech_urgency",
-      "label": "Urgency",
+      "label": "Urgency pressure",
       "kind": "key",
       "optional": false
     },
@@ -682,7 +682,7 @@
     },
     {
       "id": "tech_cover_story",
-      "label": "Cover story",
+      "label": "Pretexting",
       "kind": "key",
       "optional": false
     },
@@ -694,7 +694,7 @@
     },
     {
       "id": "tech_borrowed_authority",
-      "label": "Borrowed authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
@@ -706,7 +706,7 @@
     },
     {
       "id": "tech_fake_page",
-      "label": "Fake sign-in page",
+      "label": "Phishing page",
       "kind": "key",
       "optional": false
     },
