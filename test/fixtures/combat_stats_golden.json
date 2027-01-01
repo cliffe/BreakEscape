@@ -8040,6 +8040,17 @@
    },
    "defaultNpcs": []
   },
+  "test_mythos_hearsay": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mh_desmond",
+    "mh_halina",
+    "mh_jun",
+    "mh_kwame",
+    "mh_noor"
+   ]
+  },
   "test_needs_attack": {
    "fightDifficulty": "standard",
    "hostile": {
