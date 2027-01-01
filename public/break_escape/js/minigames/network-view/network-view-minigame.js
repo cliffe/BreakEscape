@@ -98,7 +98,7 @@ import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACT
 import { MapRenderer } from './network-view-map.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings, roleTokens, worksOnMachines } from './mythos.js';
+import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -1421,6 +1421,11 @@ export class NetworkViewMinigame extends MinigameScene {
         this.redraw();
         Promise.resolve()
             .then(() => m.offerMail({ host: rowId }, machineName(this.allRows().find(r => r.id === rowId)), { onDone: () => this.redraw() }))
+            .then((got) => {
+                // Refused or no answer: offerMail says nothing, so the row does
+                if (got !== 'none' || this._reported || this.hail?.running) return;
+                this.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine('mailUnread', { name: this.assistant.name }) };
+            })
             .catch((e) => console.warn('[network-view] the mail offer failed', e))
             .finally(() => { this._askingMail = false; this.redraw(); });
     }

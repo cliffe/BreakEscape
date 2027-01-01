@@ -117,3 +117,13 @@ test('a machine run that starts takes a finished mail box away', async () => {
     await run;
     h.end();
 });
+
+test("a mail offer that comes to nothing says so on the machine's row", async () => {
+    const mail = fake();
+    mail.offerMail = async () => 'none';
+    const { h } = await open({ mail, name: 'Helper' });
+    q(h, MAIL).click();
+    await settle();
+    assert.equal(q(h, `${PANEL} .nv-hail-status`).textContent, "Helper can't read the mail there just now. Nothing spent.");
+    h.end();
+});

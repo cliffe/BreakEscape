@@ -138,6 +138,7 @@ export const MYTHOS_LINES = Object.freeze({
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
+    mailUnread: "{name} can't read the mail there just now. Nothing spent.",
     plan: '{vulns}. {fits}. Starting with the closest match.',
     check: 'Checking {service} on {machine}. I miss very little.',
     confirm: "Testing {finding} to see whether it's real. I don't guess.",
