@@ -14,6 +14,7 @@
  */
 import { resolvePath, nodeAt, displayPath, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
+import * as pivot from './pivot.js';
 
 export const MAX_STAGES = 8;
 export const MAX_LINES = 500;
@@ -32,6 +33,7 @@ const MAX_GLOB = 1000;
 /** This console's own notes: bracketed, so they never read as a tool's words. */
 export const NOTES = Object.freeze({
     changes: '(<cmd> changes files or reaches the network: this console leaves it out)',
+    routes: "(<cmd> would change this machine's routing table: this console leaves it out)",
     redirect: "(this console doesn't change files, so output can't be saved)",
     paged: "(<cmd> isn't paged here: the whole text is shown)",
     follow: '(tail -f would keep watching for new lines; this console stops here)',
@@ -43,7 +45,10 @@ export const NOTES = Object.freeze({
     jobs: "(background jobs with & aren't part of this console)",
     sudoPass: "(sudo would ask for this account's password first; this console skips that)",
     sudoRun: "(running commands as another user isn't part of this console)",
-    netUser: '(this console shows only your own account)'
+    netUser: '(this console shows only your own account)',
+    deskOther: "(<path> isn't text this console shows: open it on the desktop (type desktop))",
+    deskAsks: "(<path> has a question to answer before it opens: open it on the desktop (type desktop))",
+    deskSearch: "(not searched, as this console doesn't show them as text: <path>. Open them on the desktop (type desktop))"
 });
 
 const E = Object.freeze({
@@ -57,6 +62,7 @@ const E = Object.freeze({
     tryHelp: "Try '<cmd> --help' for more information.",
     missing: '<cmd>: missing operand',
     lsMissing: "ls: cannot access '<path>': No such file or directory",
+    lsNoAccess: "ls: cannot access '<path>': Permission denied",
     lsDenied: "ls: cannot open directory '<path>': Permission denied",
     findMissing: "find: '<path>': No such file or directory",
     findDenied: "find: '<path>': Permission denied",
@@ -73,6 +79,7 @@ const E = Object.freeze({
     cutOne: 'cut: fields are numbered from 1',
     sortKey: "sort: invalid number at field start: invalid count at start of '<x>'",
     fileOpen: "<path>: cannot open `<path>' (No such file or directory)",
+    fileDenied: "<path>: cannot open `<path>' (Permission denied)",
     fileUsage: 'Usage: file [-bcCdEhikLlNnprsSvzZ0] [--apple] [--extension] [--mime-encoding]',
     manWhat: 'What manual page do you want?',
     manTry: "For example, try 'man man'.",
@@ -792,21 +799,46 @@ const privileged = (c) => c.fs.user === 'root' || c.fs.admin === true;
 /** Shadow and admin-only nodes need root or an admin session; else the mode bits decide. */
 export const canRead = (c, node) => {
     if (!node) return false;
+    // A desktop folder with a lock opens for no one here, root included: the desktop itself has no bypass
+    if (node.deny === 'locked') return false;
     if (node.deny === 'shadow' || node.deny === 'admin') return privileged(c);
     return allowed(c, node, 0);
 };
-const canEnter = (c, node) => (node?.deny === 'admin' ? privileged(c) : allowed(c, node, 2));
+const canEnter = (c, node) => (node?.deny === 'locked' ? false : node?.deny === 'admin' ? privileged(c) : allowed(c, node, 2));
+/** A Windows folder or file the account can't open: admin-only without admin rights, or a desktop folder with a lock. */
+const shut = (c, node) => node?.deny === 'locked' || (node?.deny === 'admin' && !privileged(c));
+
+// Desktop files (session-desktop.js): a text file read is remembered on the run's tracker, and the lines printed
+// from one carry its key in `src`, so the shell can tell the caller which files were read. Other desktop items
+// (pictures, apps, files for taking) have no lines here: the reading tools say to open them on the desktop.
+const deskKey = (node) => (node?.desk?.read === true ? node.desk.key : null);
+const isOther = (node) => node?.desk?.other === true;
+function opened(c, node) {
+    if (deskKey(node) !== null && c.fs.desk) c.fs.desk.opened.add(node);
+}
+/** An output item, tagged with the desktop file it came from when it came from one. */
+const from = (item, node) => {
+    const key = deskKey(node);
+    return key === null ? item : { ...item, src: key };
+};
+// A file whose interactionWarning is unanswered says so: the desktop asks it first, and nothing of it is shown here
+// Desktop-only files a search passed over: named once per search, never whether the words are in them
+const skippedNote = (names) => n(fill(NOTES.deskSearch, { path: names.map(x => clip(x)).join(', ') }));
+const otherNote = (path, node) => n(fill(node?.desk?.asks === true ? NOTES.deskAsks : NOTES.deskOther, { path: clip(path) }));
 
 /** A file for a Linux tool: `{ lines, node }` or `{ err }` with the real message. */
 function openFile(c, cmd, arg) {
     const hit = resolvePath(c.fs, c.cwd, arg);
     const path = clip(arg);
     if (hit.error === 'notdir') return { err: fill(E.notDir, { cmd, path }) };
+    if (hit.error === 'denied') return { err: fill(E.denied, { cmd, path }) };
     if (!hit.node) return { err: fill(E.noFile, { cmd, path }) };
     if (hit.node.dir) return { err: fill(E.isDir, { cmd, path }), dir: true };
     // `shadow`: the account may read it, but its lines aren't simulated; every tool answers with one note
     if (hit.node.deny === 'shadow' && privileged(c)) return { shadow: true };
     if (!canRead(c, hit.node)) return { err: fill(E.denied, { cmd, path }) };
+    if (isOther(hit.node)) return { lines: [], node: hit.node, other: true };
+    opened(c, hit.node);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -864,7 +896,8 @@ const sortNames = (list) => [...list].sort((a, b) => {
     return x < y ? -1 : x > y ? 1 : (a.name < b.name ? -1 : 1);
 });
 export const bytesOf = (node) => node.bytes ?? (node.dir ? 4096 : node.lines.reduce((s, l) => s + l.length + 1, 0));
-const linksOf = (node) => (node.dir ? 2 + node.children.filter(c => c.dir).length : 1);
+// A desktop folder counts as 2: its list may not be fetched, and `ls -l ~` must not ask for it
+const linksOf = (node) => (node.dir ? (node.lazy ? 2 : 2 + node.children.filter(c => c.dir).length) : 1);
 
 /** Size with a unit as ls -h, df -h and free -h print it: rounded up, one decimal under ten. */
 function human(bytes, suffix = '') {
@@ -889,6 +922,24 @@ function columns(names) {
     return lines;
 }
 
+/** A name as GNU ls writes it to a terminal: quoted when a shell would need it. */
+export function lsQuote(name) {
+    if (!/[\s!"#$&'()*;<>?[\]\\`{|}]|^~/.test(name)) return name;
+    if (name.includes("'") && !/["$`\\!]/.test(name)) return `"${name}"`;
+    return `'${name.replace(/'/g, "'\\''")}'`;
+}
+
+/**
+ * Entries with the names ls shows. Only desktop names are quoted (the invented tree's names never need it), and
+ * only on a terminal; once one is, the rest get a space in front so the columns line up, as GNU ls does.
+ */
+function lsShown(entries, tty) {
+    if (!tty) return entries;
+    const shown = entries.map(x => (x.node?.desk ? lsQuote(x.name) : x.name));
+    if (!shown.some((t, i) => t !== entries[i].name)) return entries;
+    return entries.map((x, i) => ({ ...x, name: shown[i] !== x.name ? shown[i] : ` ${x.name}` }));
+}
+
 function longLines(c, entries, h) {
     const size = (node) => (h ? human(bytesOf(node)) : String(bytesOf(node)));
     const wl = Math.max(...entries.map(x => String(linksOf(x.node)).length));
@@ -910,6 +961,7 @@ function lsFolder(c, path, flags) {
     if (flags.t) entries.sort((a, b) => num(a.node.age) - num(b.node.age));
     if (flags.a) entries = [{ name: '.', node }, { name: '..', node: nodeAt(c.fs, path.slice(0, -1)) || node }, ...entries];
     if (flags.r) entries.reverse();
+    entries = lsShown(entries, flags.tty);
     if (!flags.l) return flags.one ? entries.map(x => o(x.name)) : columns(entries.map(x => x.name));
     const total = entries.reduce((s, x) => s + Math.ceil(bytesOf(x.node) / 4096) * 4, 0);
     const lines = [o(`total ${flags.h ? human(total * 1024) : total}`)];
@@ -939,6 +991,7 @@ function ls(c, args, st) {
     }
     // GNU ls prints one name per line when its output is not a terminal
     if (offScreen(st)) flags.one = true;
+    else flags.tty = true;
     const targets = paths.length ? paths : ['.'];
     const items = [];
     const files = [];
@@ -946,11 +999,14 @@ function ls(c, args, st) {
     let status = 0;
     for (const t of targets) {
         const hit = resolvePath(c.fs, c.cwd, t);
-        if (!hit.node) { items.push(e(fill(E.lsMissing, { path: clip(t) }))); status = 2; continue; }
+        if (!hit.node) { items.push(e(fill(hit.error === 'denied' ? E.lsNoAccess : E.lsMissing, { path: clip(t) }))); status = 2; continue; }
         if (hit.node.dir && !flags.d) folders.push({ t, path: hit.path });
         else files.push({ name: t, node: hit.node });
     }
-    if (files.length) items.push(...(flags.l ? longLines(c, sortNames(files), flags.h) : flags.one ? files.map(f => o(f.name)) : columns(files.map(f => f.name))));
+    if (files.length) {
+        const list = lsShown(sortNames(files), flags.tty);
+        items.push(...(flags.l ? longLines(c, list, flags.h) : flags.one ? list.map(f => o(f.name)) : columns(list.map(f => f.name))));
+    }
     const walk = (shown, path, header) => {
         const node = nodeAt(c.fs, path);
         if (header) { if (items.length) items.push(o('')); items.push(o(`${clip(shown)}:`)); }
@@ -980,7 +1036,8 @@ function cat(c, args, input, cmd = 'cat') {
     for (const s of src) {
         if (s.shadow) { items.push(SHADOW); status = 1; continue; }
         if (s.err) { items.push(e(s.err)); status = 1; continue; }
-        for (const l of s.lines) items.push(o(got.o.n ? `${String(++k).padStart(6)}  ${l}` : l));
+        if (s.other) { items.push(otherNote(s.name, s.node)); continue; }
+        for (const l of s.lines) items.push(from(o(got.o.n ? `${String(++k).padStart(6)}  ${l}` : l), s.node));
     }
     return R(items, status);
 }
@@ -990,10 +1047,12 @@ function headTail(c, args, input, cmd) {
     const pre = args.map((a, k) => (/^-\d+$/.test(a) && !/^(-[fqvF]*[nc]|--lines)$/.test(args[k - 1] ?? '') ? `-n${a.slice(1)}` : a));
     const got = getopts(cmd, pre, 'fqvF', 'nc', { lines: 'n', follow: 'f' });
     if (got.error) return got.error;
-    const spec = got.o.n ?? '10';
+    const chars = got.o.c !== undefined;
+    const spec = chars ? got.o.c : (got.o.n ?? '10');
     const m = /^([+-]?)(\d+)$/.exec(String(spec));
     if (!m) return R([e(fill(E.lines, { cmd, x: clip(spec) }))], 1);
     const count = Number(m[2]);
+    const sign = m[1];
     const src = sources(c, cmd, got.rest, input);
     if (!src) return waitNote(cmd);
     const items = [];
@@ -1002,11 +1061,13 @@ function headTail(c, args, input, cmd) {
     src.forEach((s, k) => {
         if (s.shadow) { items.push(SHADOW); status = 1; return; }
         if (s.err) { items.push(e(s.dir ? `${cmd}: error reading '${clip(s.name)}': Is a directory` : s.err)); status = 1; return; }
+        if (s.other) { items.push(otherNote(s.name, s.node)); return; }
         if (many) { if (k) items.push(o('')); items.push(o(`==> ${clip(s.name)} <==`)); }
         let lines = s.lines;
+        if (chars) { cutChars(items, s, cmd, sign, count); return; }
         if (cmd === 'head') lines = m[1] === '-' ? lines.slice(0, Math.max(0, lines.length - count)) : lines.slice(0, count);
         else lines = m[1] === '+' ? lines.slice(Math.max(0, count - 1)) : (count ? lines.slice(-count) : []);
-        lines.forEach(l => items.push(o(l)));
+        lines.forEach(l => items.push(from(o(l), s.node)));
     });
     if (cmd === 'tail' && got.o.f) items.push(n(NOTES.follow));
     return R(items, status);
@@ -1172,7 +1233,7 @@ function grep(c, args, input) {
         list = [];
         for (const name of rest) {
             const hit = resolvePath(c.fs, c.cwd, name);
-            if (!hit.node) { say(`grep: ${clip(name)}: ${hit.error === 'notdir' ? 'Not a directory' : 'No such file or directory'}`); continue; }
+            if (!hit.node) { say(`grep: ${clip(name)}: ${hit.error === 'notdir' ? 'Not a directory' : hit.error === 'denied' ? 'Permission denied' : 'No such file or directory'}`); continue; }
             if (hit.node.dir) {
                 if (!recursive) { say(`grep: ${clip(name)}: Is a directory`); continue; }
                 files.length = 0;
@@ -1184,20 +1245,23 @@ function grep(c, args, input) {
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
+    const others = [];
     try {
         for (const s of list) {
             let lines = s.lines;
             if (!lines) {
+                if (isOther(s.node)) { if (s.node.desk.words) others.push(s.name); continue; }
                 if (!canRead(c, s.node)) { say(`grep: ${clip(s.name)}: Permission denied`); continue; }
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
+                opened(c, s.node);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {
                 if (m.test(lines[k]) === !!f.v) continue;
                 count++;
                 if (f.q || f.l || f.c) continue;
-                items.push(o(`${prefix ? `${s.name}:` : ''}${f.n ? `${k + 1}:` : ''}${lines[k]}`));
+                items.push(from(o(`${prefix ? `${s.name}:` : ''}${f.n ? `${k + 1}:` : ''}${lines[k]}`), s.node));
             }
             if (count) status = 0;
             if (f.l && count && !f.q) items.push(o(s.name));
@@ -1208,6 +1272,7 @@ function grep(c, args, input) {
         items.push(e(fill(E.grepRe, { x: err.message })));
         return R(items, 2);
     }
+    if (others.length && !f.q) items.push(skippedNote(others));
     if (f.q) return R(items.filter(x => x.k !== 'o'), status === 0 ? 0 : errs ? 2 : 1);
     return R(items, errs && status !== 0 ? 2 : status);
 }
@@ -1258,7 +1323,7 @@ function find(c, args) {
     };
     for (const p of paths.length ? paths : ['.']) {
         const hit = resolvePath(c.fs, c.cwd, p);
-        if (!hit.node) { items.push(e(fill(E.findMissing, { path: clip(p) }))); status = 1; continue; }
+        if (!hit.node) { items.push(e(fill(hit.error === 'denied' ? E.findDenied : E.findMissing, { path: clip(p) }))); status = 1; continue; }
         walk(p, hit.path, 0);
     }
     return R(items, status);
@@ -1269,10 +1334,11 @@ function fileTool(c, args) {
     if (!names.length) return R([e(E.fileUsage), e("Try `file --help' for more information.")], 1);
     return R(names.map(a => {
         const hit = resolvePath(c.fs, c.cwd, a);
-        if (!hit.node) return o(fill(E.fileOpen, { path: clip(a) }));
+        if (!hit.node) return o(fill(hit.error === 'denied' ? E.fileDenied : E.fileOpen, { path: clip(a) }));
         if (hit.node.dir) return o(`${clip(a)}: directory`);
         if (!canRead(c, hit.node)) return o(`${clip(a)}: regular file, no read permission`);
         if (hit.node.deny === 'shadow') return o(`${clip(a)}: ASCII text`);
+        if (isOther(hit.node)) return o(`${clip(a)}: data`);
         if (hit.node.binary) return o(`${clip(a)}: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped`);
         const lines = hit.node.lines;
         if (!lines.length) return o(`${clip(a)}: empty`);
@@ -1579,6 +1645,70 @@ function crontab(c, args) {
     if (args.includes('-l')) return c.facts.cron.length ? R(c.facts.cron.map(o)) : R([e(fill(E.noCron, { user: c.fs.user }))], 1);
     return R([n(fill(NOTES.changes, { cmd: 'crontab' }))], 1);
 }
+/**
+ * `head -c N` / `tail -c N`: the file as one text (a newline after each line) cut at characters, then shown line by
+ * line. Only a line shown whole, with its newline, is tagged with its file: a cut part is not the file's text.
+ */
+function cutChars(items, s, cmd, sign, count) {
+    const full = s.lines.map(l => `${l}\n`).join('');
+    let begin = 0;
+    let to = full.length;
+    if (cmd === 'head') to = sign === '-' ? Math.max(0, full.length - count) : Math.min(full.length, count);
+    else begin = sign === '+' ? Math.min(full.length, Math.max(0, count - 1)) : Math.max(0, full.length - count);
+    const starts = new Set();
+    let at = 0;
+    for (const l of s.lines) { starts.add(at); at += l.length + 1; }
+    let p = begin;
+    while (p < to) {
+        const nl = full.indexOf('\n', p);
+        const end = nl < 0 || nl >= to ? to : nl;
+        const piece = full.slice(p, end);
+        const whole = starts.has(p) && end === nl && nl < to;
+        items.push(whole ? from(o(piece), s.node) : o(piece));
+        p = end + 1;
+    }
+}
+
+/** `tac`: each file's lines last first. */
+function tac(c, args, input) {
+    const got = getopts('tac', args, '', '', {});
+    if (got.error) return got.error;
+    const src = sources(c, 'tac', got.rest, input);
+    if (!src) return waitNote('tac');
+    const items = [];
+    let status = 0;
+    for (const s of src) {
+        if (s.shadow) { items.push(SHADOW); status = 1; continue; }
+        if (s.err) { items.push(e(s.dir ? `tac: ${clip(s.name)}: read error: Is a directory` : s.err)); status = 1; continue; }
+        if (s.other) { items.push(otherNote(s.name, s.node)); continue; }
+        for (const l of [...s.lines].reverse()) items.push(from(o(l), s.node));
+    }
+    return R(items, status);
+}
+
+/** `nl`: lines numbered, blank ones not (`-b a` numbers every line), numbering on across files as GNU nl does. */
+function nl(c, args, input) {
+    const got = getopts('nl', args, '', 'b', { 'body-numbering': 'b' });
+    if (got.error) return got.error;
+    const style = got.o.b ?? 't';
+    if (style !== 'a' && style !== 't' && style !== 'n') return R([e(`nl: invalid body numbering style: '${clip(style)}'`)], 1);
+    const src = sources(c, 'nl', got.rest, input);
+    if (!src) return waitNote('nl');
+    const items = [];
+    let status = 0;
+    let k = 0;
+    for (const s of src) {
+        if (s.shadow) { items.push(SHADOW); status = 1; continue; }
+        if (s.err) { items.push(e(s.dir ? `nl: ${clip(s.name)}: Is a directory` : s.err)); status = 1; continue; }
+        if (s.other) { items.push(otherNote(s.name, s.node)); continue; }
+        for (const l of s.lines) {
+            const numbered = style === 'a' || (style === 't' && l !== '');
+            // A line left unnumbered is still printed, indented past the number column, as GNU nl does
+            items.push(from(o(numbered ? `${String(++k).padStart(6)}  ${l}` : (l === '' ? '' : `${' '.repeat(8)}${l}`)), s.node));
+        }
+    }
+    return R(items, status);
+}
 
 // ---------------------------------------------------------------------------------------------
 // man: a short real-shaped page for each command here
@@ -1589,6 +1719,8 @@ const MAN = Object.freeze({
     cat: [1, 'concatenate files and print on the standard output', 'cat [OPTION]... [FILE]...', 'Concatenate FILE(s) to standard output.'],
     head: [1, 'output the first part of files', 'head [OPTION]... [FILE]...', 'Print the first 10 lines of each FILE to standard output.'],
     tail: [1, 'output the last part of files', 'tail [OPTION]... [FILE]...', 'Print the last 10 lines of each FILE to standard output.'],
+    tac: [1, 'concatenate and print files in reverse', 'tac [OPTION]... [FILE]...', 'Write each FILE to standard output, last line first.'],
+    nl: [1, 'number lines of files', 'nl [OPTION]... [FILE]...', 'Write each FILE to standard output, with line numbers added.'],
     grep: [1, 'print lines that match patterns', 'grep [OPTION...] PATTERNS [FILE...]', 'grep searches for PATTERNS in each FILE.'],
     find: [1, 'search for files in a directory hierarchy', 'find [starting-point...] [expression]', 'find searches the directory tree rooted at each given starting-point.'],
     wc: [1, 'print newline, word, and byte counts for each file', 'wc [OPTION]... [FILE]...', 'Print newline, word, and byte counts for each FILE, and a total line.'],
@@ -1600,6 +1732,7 @@ const MAN = Object.freeze({
     more: [1, 'display the contents of a file in a terminal', 'more [options] file ...', 'more is a filter for paging through text one screenful at a time.'],
     ps: [1, 'report a snapshot of the current processes.', 'ps [options]', 'ps displays information about a selection of the active processes.'],
     ss: [8, 'another utility to investigate sockets', 'ss [options] [ FILTER ]', 'ss is used to dump socket statistics.'],
+    arp: [8, 'manipulate the system ARP cache', 'arp [-vn] [-a] [<hostname>]', 'Arp manipulates or displays the kernel\'s IPv4 network neighbour cache.'],
     netstat: [8, 'Print network connections, routing tables, interface statistics', 'netstat [--tcp|-t] [--udp|-u] [--listening|-l]', 'Netstat prints information about the Linux networking subsystem.'],
     df: [1, 'report file system space usage', 'df [OPTION]... [FILE]...', 'df displays the amount of space available on each file system.'],
     env: [1, 'run a program in a modified environment', 'env [OPTION]... [-] [NAME=VALUE]... [COMMAND [ARG]...]', 'Set each NAME to VALUE in the environment and run COMMAND.'],
@@ -1655,6 +1788,7 @@ function dir(c, args) {
     const hit = resolvePath(c.fs, c.cwd, target);
     const serial = serialOf(c.fs.seed);
     const head = (path) => [o(WE.volume), o(fill(WE.serial, { serial })), o(''), o(fill(WE.dirOf, { path: displayPath(c.fs, path) })), o('')];
+    if (hit.error === 'denied') return R([e(WE.denied)], 1);
     if (!hit.node) {
         if (hit.error === 'missing' && hit.parentFound) {
             const t = target.replace(/\//g, '\\');
@@ -1664,7 +1798,7 @@ function dir(c, args) {
         }
         return R([e(WE.noPath)], 1);
     }
-    if (hit.node.deny === 'admin' && !privileged(c)) return R([e(WE.denied)], 1);
+    if (shut(c, hit.node)) return R([e(WE.denied)], 1);
     let entries;
     let folder;
     if (hit.node.dir) {
@@ -1694,9 +1828,12 @@ function dir(c, args) {
 /** A file for a Windows tool: `{ lines }` or `{ err }`. */
 function winOpen(c, arg) {
     const hit = resolvePath(c.fs, c.cwd, arg);
+    if (hit.error === 'denied') return { err: WE.denied };
     if (!hit.node) return { err: hit.error === 'missing' && hit.parentFound ? WE.noFile : WE.noPath, missing: true };
-    if (hit.node.dir || (hit.node.deny === 'admin' && !privileged(c))) return { err: WE.denied, dir: hit.node.dir };
-    return { lines: hit.node.lines };
+    if (hit.node.dir || shut(c, hit.node)) return { err: WE.denied, dir: hit.node.dir };
+    if (isOther(hit.node)) return { lines: [], other: true, node: hit.node };
+    opened(c, hit.node);
+    return { lines: hit.node.lines, node: hit.node };
 }
 
 function type(c, args) {
@@ -1706,7 +1843,8 @@ function type(c, args) {
     for (const a of args) {
         const f = winOpen(c, a);
         if (f.err) { items.push(e(f.err)); status = 1; continue; }
-        f.lines.forEach(l => items.push(o(l)));
+        if (f.other) { items.push(otherNote(a, f.node)); continue; }
+        f.lines.forEach(l => items.push(from(o(l), f.node)));
     }
     return R(items, status);
 }
@@ -1749,7 +1887,7 @@ function winFind(c, args, input, st) {
         if (got.length) status = 0;
         if (flags.has('c')) { items.push(o(`---------- ${clip(f).toUpperCase()}: ${got.length}`)); continue; }
         items.push(o(''), o(`---------- ${clip(f).toUpperCase()}`));
-        got.forEach(x => items.push(o(flags.has('n') ? `[${x.k + 1}]${x.l}` : x.l)));
+        got.forEach(x => items.push(from(o(flags.has('n') ? `[${x.k + 1}]${x.l}` : x.l), file.node)));
     }
     return R(items, status);
 }
@@ -1769,11 +1907,13 @@ function findstr(c, args, input) {
     const m = flags.has('l') || literal.length ? compileMatcher(needles, { fixed: true, fold: flags.has('i') }) : compileMatcher(needles, { fold: flags.has('i') });
     if (m.error) return R([e(WE.findstrBad)], 2);
     const items = [];
+    const others = [];
     let status = 1;
-    const emit = (name, lines) => lines.forEach((l, k) => {
+    const done = () => R(others.length ? [...items, skippedNote(others)] : items, status);
+    const emit = (name, lines, node = null) => lines.forEach((l, k) => {
         if (m.test(l) === flags.has('v')) return;
         status = 0;
-        items.push(o(`${name ? `${name}:` : ''}${flags.has('n') ? `${k + 1}:` : ''}${l}`));
+        items.push(from(o(`${name ? `${name}:` : ''}${flags.has('n') ? `${k + 1}:` : ''}${l}`), node));
     });
     try {
         if (!rest.length) {
@@ -1782,28 +1922,59 @@ function findstr(c, args, input) {
             return R(items, status);
         }
         if (flags.has('s')) {
-            const walk = (path, shown) => {
+            const walk = (path, shown, pats) => {
                 for (const kid of sortNames(nodeAt(c.fs, path).children)) {
                     const name = shown ? `${shown}\\${kid.name}` : kid.name;
-                    if (kid.deny === 'admin' && !privileged(c)) continue;
-                    if (kid.dir) walk([...path, kid.name], name);
-                    else if (rest.some(f => globMatch(f, kid.name, true))) emit(name, kid.lines);
+                    if (shut(c, kid)) continue;
+                    if (kid.dir) walk([...path, kid.name], name, pats);
+                    else if (pats.some(f => globMatch(f, kid.name, true))) {
+                        if (isOther(kid)) { if (kid.desk.words) others.push(name); }
+                        else { opened(c, kid); emit(name, kid.lines, kid); }
+                    }
                     if (items.length > MAX_FLOW) return;
                 }
             };
-            walk(c.cwd, '');
-            return R(items, status);
+            // `Desktop\\*.txt`: the folder part is where the search starts, the last part the names it takes
+            const starts = new Map();
+            for (const f of rest) {
+                const cut = Math.max(f.lastIndexOf('\\'), f.lastIndexOf('/'));
+                const dir = cut < 0 ? '' : f.slice(0, cut) || '\\';
+                if (!starts.has(dir)) starts.set(dir, []);
+                starts.get(dir).push(cut < 0 ? f : f.slice(cut + 1));
+            }
+            for (const [dir, pats] of starts) {
+                if (dir === '') { walk(c.cwd, '', pats); continue; }
+                const hit = resolvePath(c.fs, c.cwd, dir);
+                if (hit.error === 'denied') continue;
+                if (!hit.node || !hit.node.dir) { items.push(e(fill(WE.findstrOpen, { path: clip(`${dir}\\${pats[0]}`) }))); continue; }
+                if (shut(c, hit.node)) continue;
+                walk(hit.path, dir.replace(/[\\/]+$/, ''), pats);
+            }
+            return done();
         }
+        // A wildcard in the last part takes every file there that matches, each line named by its file
+        const named = [];
         for (const f of rest) {
+            const cut = Math.max(f.lastIndexOf('\\'), f.lastIndexOf('/'));
+            const last = f.slice(cut + 1);
+            if (!/[*?]/.test(last)) { named.push({ f, wild: false }); continue; }
+            const dir = cut < 0 ? null : f.slice(0, cut) || '\\';
+            const hit = dir === null ? { path: c.cwd, node: nodeAt(c.fs, c.cwd) } : resolvePath(c.fs, c.cwd, dir);
+            const kids = hit.node?.dir && !shut(c, hit.node) ? sortNames(hit.node.children).filter(k => !k.dir && globMatch(last, k.name, true)) : [];
+            if (!kids.length) { named.push({ f, wild: false }); continue; }
+            for (const k of kids) named.push({ f: dir === null ? k.name : `${dir.replace(/[\\/]+$/, '')}\\${k.name}`, wild: true });
+        }
+        for (const { f, wild } of named) {
             const file = winOpen(c, f);
             if (file.err) { items.push(e(fill(WE.findstrOpen, { path: clip(f) }))); continue; }
-            emit(rest.length > 1 ? f : '', file.lines);
+            if (file.other) { if (file.node.desk.words) others.push(f); continue; }
+            emit(named.length > 1 || wild ? f : '', file.lines, file.node);
         }
     } catch (err) {
         if (!isPatternError(err)) throw err;
         return R([...items, e(WE.findstrBad)], 2);
     }
-    return R(items, status);
+    return done();
 }
 
 /** The services each shared Windows process hosts, by its command line. */
@@ -1859,7 +2030,16 @@ function netstatWin(c, args) {
     }
     const items = [o(''), o('Active Connections'), o(''), o(`  Proto  Local Address          Foreign Address        State           ${flags.has('o') ? 'PID' : ''}`.trimEnd())];
     const host = c.fs.host.toUpperCase();
+    // NetBIOS binds 139 on each card's own address: an extra card (pivot.js) gets its own line after the first
+    const list = [];
+    const cards = cardsOf(c);
     for (const s of sockets(c)) {
+        list.push(s);
+        if (s.port === 139 && s.proto === 'tcp' && s.listen && !s.address.includes(':') && s.address !== '0.0.0.0') {
+            for (const card of cards) list.push({ ...s, address: card.address });
+        }
+    }
+    for (const s of list) {
         if (!flags.has('a') && s.listen) continue;
         const v6 = s.address.includes(':');
         const local = `${v6 ? `[${s.address}]` : s.address}:${s.port}`;
@@ -1887,7 +2067,7 @@ const WIN_SYS = Object.freeze({
     windows: 'C:\\Windows', system32: 'C:\\Windows\\system32', volume: '\\Device\\HarddiskVolume1',
     locale: 'en-gb;English (United Kingdom)', london: '(UTC+00:00) Dublin, Edinburgh, Lisbon, London', mb: '<mb> MB',
     paging: 'C:\\pagefile.sys', workgroup: 'WORKGROUP', hotfixes: '<n> Hotfix(s) Installed.', kb: '[<i>]: KB<n>',
-    nics: '1 NIC(s) Installed.', adapter: '[01]: Red Hat VirtIO Ethernet Adapter', connection: 'Connection Name: Ethernet',
+    nics: '<n> NIC(s) Installed.', adapter: '[<i>]: Red Hat VirtIO Ethernet Adapter<k>', connection: 'Connection Name: Ethernet<k>',
     dhcp: 'DHCP Enabled:    No', addresses: 'IP address(es)', address: '[01]: <address>'
 });
 
@@ -1903,6 +2083,7 @@ function systeminfo(c) {
     const m = c.facts.memory || { total: [4193848, 8387640, 16776824][seed % 3], free: 2000000, swapTotal: 1048576, swapFree: 1000000 };
     const mb = (kb) => fill(W.mb, { mb: thousands(Math.floor(kb / 1024)) });
     const net = netOf(c.fs);
+    const cards = cardsOf(c);
     const host = c.fs.host.toUpperCase();
     const kbs = [0, 1, 2].map(i => 5011000 + ((seed >>> (i * 5)) % 9000) + i * 9000);
     const rows = [
@@ -1917,10 +2098,13 @@ function systeminfo(c) {
         [W.vused, mb(m.total + m.swapTotal - m.free - m.swapFree)], [W.pageFile, W.paging], [W.domain, W.workgroup],
         [W.logon, `\\\\${host}`], [W.hotfix, fill(W.hotfixes, { n: kbs.length })],
         ...kbs.map((n, i) => ['', fill(W.kb, { i: two(i + 1), n })]),
-        [W.nic, W.nics], ['', W.adapter], ['', `      ${W.connection}`], ['', `      ${W.dhcp}`],
-        ...(net.address ? [['', `      ${W.addresses}`], ['', `      ${fill(W.address, { address: net.address })}`]] : [])
+        [W.nic, fill(W.nics, { n: 1 + cards.length })], ['', fill(W.adapter, { i: '01', k: '' })], ['', `      ${fill(W.connection, { k: '' })}`], ['', `      ${W.dhcp}`],
+        ...(net.address ? [['', `      ${W.addresses}`], ['', `      ${fill(W.address, { address: net.address })}`]] : []),
+        // each extra card (pivot.js) as Windows lists a second adapter: #2, Ethernet 2
+        ...cards.flatMap((card, i) => [['', fill(W.adapter, { i: two(i + 2), k: ` #${i + 2}` })], ['', `      ${fill(W.connection, { k: ` ${i + 2}` })}`],
+            ['', `      ${W.dhcp}`], ['', `      ${W.addresses}`], ['', `      ${fill(W.address, { address: card.address })}`]])
     ];
-    return R([o(''), ...rows.map(([k, v]) => o(`${(k ? `${k}:` : '').padEnd(27)}${v}`))]);
+    return withCards(cards, ['', ...rows.map(([k, v]) => `${(k ? `${k}:` : '').padEnd(27)}${v}`)]);
 }
 
 const WELL_KNOWN = Object.freeze({
@@ -2001,7 +2185,7 @@ function tree(c, args) {
     const items = [o(WE.treeHead), o(fill(WE.treeSerial, { serial: serialOf(c.fs.seed) })), o(displayPath(c.fs, hit.path).toUpperCase())];
     let any = false;
     const walk = (node, lead) => {
-        if (node.deny === 'admin' && !privileged(c)) return;
+        if (shut(c, node)) return;
         const kids = sortNames(node.children);
         const dirs = kids.filter(k => k.dir);
         if (files) kids.filter(k => !k.dir).forEach(k => items.push(o(`${lead}${dirs.length ? '│   ' : '    '}${k.name}`)));
@@ -2083,6 +2267,8 @@ function which(c, args, vars = {}) {
 
 const IP_USAGE = 'Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }';
 const IP_OTHER = "<cmd> isn't part of this console. Type help for what is.";
+const IP_NO_DEVICE = 'Device "<dev>" does not exist.';
+const IP_GARBAGE = 'Error: either "dev" is duplicate, or "<x>" is a garbage.';
 const IP_LINES = Object.freeze([
     '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN',
     '    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00',
@@ -2105,6 +2291,8 @@ const WIN_IP = Object.freeze({
     routing: '   IP Routing Enabled. . . . . . . . : No',
     wins: '   WINS Proxy Enabled. . . . . . . . : No',
     adapter: 'Ethernet adapter Ethernet:',
+    adapterN: 'Ethernet adapter Ethernet <k>:',
+    descriptionN: '   Description . . . . . . . . . . . : Red Hat VirtIO Ethernet Adapter #<k>',
     suffix: '   Connection-specific DNS Suffix  . :',
     description: '   Description . . . . . . . . . . . : Red Hat VirtIO Ethernet Adapter',
     physical: '   Physical Address. . . . . . . . . : <mac>',
@@ -2153,19 +2341,203 @@ function netOf(fs) {
     return net;
 }
 
-function ipAddr(c, args) {
+/** The host's extra network cards (pivot.js), from the shell's hook; [] when the shell gives none. */
+const cardsOf = (c) => {
+    try { return typeof c.links === 'function' ? c.links() : []; } catch (err) { return []; }
+};
+/**
+ * Lines, then our note about a second card when there is one: held by the shell (session-shell.js runPipeline) and
+ * shown after the last stage only when a printed line shows a card (its address, or its device name).
+ */
+const withCards = (cards, lines, status = 0) => {
+    const text = cards.length ? pivot.pivotNote(cards) : null;
+    const held = text ? [{ k: 'pivot', text, marks: cards.flatMap(card => [card.address, card.iface]) }] : [];
+    return R([...lines.map(o), ...held], status);
+};
+
+function ipAddr(c, all) {
+    // options before the object: -4 keeps the IPv4 lines (the only family routed here), -6 is left out
+    let v4 = false;
+    let k = 0;
+    for (; k < all.length && /^-/.test(all[k]); k++) {
+        if (all[k] === '-4') v4 = true;
+        else return R([n(fill(IP_OTHER, { cmd: clip(`ip ${all[k]}`) }))], 1);
+    }
+    const args = all.slice(k);
     const [obj, sub] = args;
     if (obj === undefined) return R([e(IP_USAGE)], 255);
-    if (!['a', 'addr', 'address'].includes(obj) || !(sub === undefined || sub === 'show' || sub === 'list')) {
+    if (['r', 'ro', 'rou', 'rout', 'route'].includes(obj)) {
+        const cards = cardsOf(c);
+        if ((sub === undefined || sub === 'show' || sub === 'list') && args.length <= 2) return withCards(cards, pivot.ipRouteLines(netOf(c.fs), cards));
+        if (['add', 'a', 'del', 'delete', 'd', 'flush', 'f', 'change', 'replace', 'append'].includes(sub)) return R([n(fill(NOTES.routes, { cmd: 'ip route' }))], 1);
+        if (sub === 'get' || sub === 'g') {
+            const uid = c.fs.user === 'root' ? 0 : c.fs.uid;
+            const r = pivot.ipRouteGetLines(netOf(c.fs), cards, args[2], uid);
+            return r.error ? R([e(r.error)], 1) : withCards(cards, r.lines);
+        }
+        return R([n(fill(IP_OTHER, { cmd: clip(`ip route ${sub}`) }))], 1);
+    }
+    if (['l', 'li', 'lin', 'link'].includes(obj) && (sub === undefined || sub === 'show' || sub === 'list')) {
+        // the devices as `ip a` has them, with no addresses: the head line and the link line
+        const rest = args.slice(2);
+        if (rest[0] === 'dev') rest.shift();
+        const cards = cardsOf(c);
+        const blocks = ipBlocks(c, cards).filter(b => !rest.length || b.dev === rest[0]);
+        if (rest.length && !blocks.length) return R([e(fill(IP_NO_DEVICE, { dev: clip(rest[0]) }))], 1);
+        return withCards(cards, blocks.flatMap(b => b.lines.filter(l => /^\d+: |^ {4}link\//.test(l))));
+    }
+    if (!['a', 'ad', 'add', 'addr', 'address'].includes(obj) || !(sub === undefined || sub === 'show' || sub === 'list')) {
         return R([n(fill(IP_OTHER, { cmd: clip(`ip ${obj}`) }))], 1);
     }
+    // `ip a show [dev] <device>`: that device's lines only; a name no card has is the real tool's error
+    const rest = args.slice(2);
+    if (rest[0] === 'dev') rest.shift();
+    if (rest.length > 1) return R([e(fill(IP_GARBAGE, { x: clip(rest[1]) }))], 1);
+    const cards = cardsOf(c);
+    const blocks = ipBlocks(c, cards).map(b => (v4 ? { ...b, lines: ipv4Only(b.lines) } : b));
+    if (rest.length) {
+        const one = blocks.find(b => b.dev === rest[0]);
+        if (!one) return R([e(fill(IP_NO_DEVICE, { dev: clip(rest[0]) }))], 1);
+        return withCards(cards, one.lines);
+    }
+    return withCards(cards, blocks.flatMap(b => b.lines));
+}
+
+/** `ip -4 a`: the head and inet lines of each device, each with its lifetime line. */
+function ipv4Only(lines) {
+    const out = [];
+    lines.forEach((l, i) => {
+        if (/^\d+: /.test(l)) out.push(l);
+        else if (/^ {4}inet /.test(l)) out.push(l, ...(lines[i + 1] === LFT ? [LFT] : []));
+    });
+    return out;
+}
+
+/** `ip a`'s lines per device, in index order: `[{ dev, lines }]` (lo, eth0, then the extra cards). */
+function ipBlocks(c, cards) {
     const net = netOf(c.fs);
-    const lines = [...IP_LINES.slice(0, 5), LFT, IP_LINES[5]];
-    if (net.mac) lines.push(fill(IP_LINES[6], { mac: net.mac }));
-    if (net.address && !net.v6) lines.push(fill(IP_LINES[net.broadcast ? 8 : 7], net), LFT);
-    if (net.address && net.v6) lines.push(fill(IP_LINES[9], net), LFT);
-    if (net.linkLocal) lines.push(fill(IP_LINES[10], { address: net.linkLocal }), LFT);
-    return R(lines.map(o));
+    const eth = [IP_LINES[5]];
+    if (net.mac) eth.push(fill(IP_LINES[6], { mac: net.mac }));
+    if (net.address && !net.v6) eth.push(fill(IP_LINES[net.broadcast ? 8 : 7], net), LFT);
+    if (net.address && net.v6) eth.push(fill(IP_LINES[9], net), LFT);
+    if (net.linkLocal) eth.push(fill(IP_LINES[10], { address: net.linkLocal }), LFT);
+    const blocks = [{ dev: 'lo', lines: [...IP_LINES.slice(0, 5), LFT] }, { dev: 'eth0', lines: eth }];
+    for (const line of pivot.ipCardLines(cards)) {
+        const head = /^\d+: ([^:]+):/.exec(line);
+        if (head) blocks.push({ dev: head[1], lines: [] });
+        blocks[blocks.length - 1].lines.push(line);
+    }
+    return blocks;
+}
+
+/** `hostname` with an option: `-I` prints every address the machine holds (eth0's, then each card's), as the real tool does. */
+export function hostnameTool(c, args, upper = false) {
+    const name = upper ? String(c.fs.host).toUpperCase() : String(c.fs.host);
+    if (args[0] !== '-I' || args.length > 1) return R([o(name)]);
+    const net = netOf(c.fs);
+    const all = [...(net.address ? [net.address] : []), ...cardsOf(c).map(card => card.address)];
+    return withCards(cardsOf(c), all.length ? [`${all.join(' ')} `] : ['']);
+}
+
+const ROUTE_USAGE = Object.freeze([
+    'Usage: route [-nNvee] [-FC] [<AF>]           List kernel routing tables',
+    '       route [-v] [-FC] {add|del|flush} ...  Modify routing table for AF.',
+    '',
+    '       route {-h|--help} [<AF>]              Detailed usage syntax for specified AF.',
+    '       route {-V|--version}                  Display version/author and exit.'
+]);
+
+/** `route` and `route -n` on Linux (net-tools): the kernel table. Changing a route is left out; any other word is the usage. */
+function routeLinux(c, args) {
+    const flags = args.filter(a => a.startsWith('-'));
+    const words = args.filter(a => !a.startsWith('-'));
+    if (words.length) {
+        return ['add', 'del', 'flush'].includes(words[0]) ? R([n(fill(NOTES.routes, { cmd: 'route' }))], 1) : R(ROUTE_USAGE.map(l => e(l)), 4);
+    }
+    const bad = flags.find(f => !['-n', '-e', '-v', '-4', '--numeric'].includes(f));
+    if (bad) return usageErr('route', 'badOption', bad.replace(/^-+/, '').slice(0, 1));
+    const cards = cardsOf(c);
+    const numeric = flags.includes('-n') || flags.includes('--numeric');
+    return withCards(cards, pivot.kernelRouteLines(netOf(c.fs), cards, numeric, flags.includes('-e')));
+}
+
+/** `ifconfig [-a] [iface]`: the cards as net-tools prints them. Setting an address is left out. */
+function ifconfig(c, args) {
+    const rest = args.filter(a => a !== '-a' && a !== '-s');
+    if (rest.length > 1) return R([n(fill(NOTES.changes, { cmd: 'ifconfig' }))], 1);
+    const cards = cardsOf(c);
+    const short = args.includes('-s');
+    const r = (short ? pivot.ifconfigShortLines : pivot.ifconfigLines)(netOf(c.fs), cards, c.fs.seed, rest.length ? rest[0] : null);
+    if (r.error) return R([e(r.error)], 1);
+    return withCards(cards, r.lines);
+}
+
+/** `route print` on Windows (`-4` for the IPv4 half); other forms change routes, or print the usage. */
+function routeWin(c, args) {
+    const words = args.map(a => a.toLowerCase());
+    if (!words.length) return R(pivot.routeUsageLines().map(o), 1);
+    if (words.includes('/?') || words.includes('-?')) return R(pivot.routeUsageLines().map(o));
+    // switches before the command: -f, -p, -4, -6
+    const command = words.find(w => !/^-[fp46]$/.test(w));
+    if (['add', 'delete', 'change'].includes(command) || words.includes('-f')) return R([n(fill(NOTES.routes, { cmd: 'route' }))], 1);
+    if (command !== 'print') return R(pivot.routeUsageLines().map(o), 1);
+    const cards = cardsOf(c);
+    const index = 3 + ((Number(c.fs.seed) >>> 0) % 14);
+    return withCards(cards, pivot.routePrintLines(netOf(c.fs), cards, index, words.includes('-4')));
+}
+
+// `arp`: the neighbours the map already shows on this machine's networks (pivot.js arpNeighbours)
+const ARP = Object.freeze({
+    bsd: '? (<address>) at <mac> [ether] on <iface>',
+    head: 'Address                  HWtype  HWaddress           Flags Mask            Iface',
+    winIface: 'Interface: <address> --- 0x<index>',
+    winHead: '  Internet Address      Physical Address      Type',
+    winNone: 'No ARP Entries Found.',
+    winUsage: 'Displays and modifies the IP-to-Physical address translation tables used by',
+    winUsage2: 'address resolution protocol (ARP).',
+    winUsage3: 'ARP -a [inet_addr] [-N if_addr] [-v]',
+    dynamic: 'dynamic', static: 'static', badOpt: "arp: invalid option -- '<x>'", noEntry: '<address> (<address>) -- no entry'
+});
+const neighboursOf = (c) => {
+    try { return typeof c.neighbours === 'function' ? c.neighbours() : []; } catch (err) { return []; }
+};
+
+/** `arp`, `arp -n`, `arp -a` on Linux (net-tools); -d and -s would change the cache. */
+function arpLinux(c, args) {
+    if (args.some(a => /^-[a-z]*[dsf]/.test(a) || a === '--delete' || a === '--set')) return R([n(fill(NOTES.changes, { cmd: 'arp' }))], 1);
+    const bad = args.find(a => a.startsWith('-') && !/^-[aenv]+$/.test(a) && !/^--(all|numeric|verbose)$/.test(a));
+    if (bad) return R([e(fill(ARP.badOpt, { x: clip(bad.replace(/^-+/, '').slice(0, 1)) }))], 255);
+    const named = args.filter(a => !a.startsWith('-')).map(a => clip(a));
+    const list = neighboursOf(c).filter(x => !named.length || named.includes(x.address));
+    if (named.length && !list.length) return R(named.map(a => e(fill(ARP.noEntry, { address: a }))), 1);
+    if (args.some(a => a === '--all' || (/^-[a-z]+$/.test(a) && a.includes('a')))) return R(list.map(x => o(fill(ARP.bsd, x))));
+    if (!list.length) return R([]);
+    return R([o(ARP.head), ...list.map(x => o(`${x.address.padEnd(25)}${'ether'.padEnd(8)}${x.mac.padEnd(20)}${'C'.padEnd(22)}${x.iface}`))]);
+}
+
+/** `arp -a` (or -g) on Windows: one block per card, the neighbours then the broadcast and multicast entries. */
+function arpWin(c, args) {
+    const words = args.map(a => a.toLowerCase().replace(/^\//, '-'));
+    if (words.includes('-d') || words.includes('-s')) return R([n(fill(NOTES.changes, { cmd: 'arp' }))], 1);
+    if (!words.some(w => w === '-a' || w === '-g')) return R([o(ARP.winUsage), o(ARP.winUsage2), o(''), o(ARP.winUsage3)], words.includes('-?') ? 0 : 1);
+    const net = netOf(c.fs);
+    const cards = cardsOf(c);
+    const index = 3 + ((Number(c.fs.seed) >>> 0) % 14);
+    const ifaces = [...(net.address && !net.v6 && net.broadcast ? [{ iface: 'eth0', address: net.address, broadcast: net.broadcast, index }] : []),
+        ...cards.map((card, i) => ({ iface: card.iface, address: card.address, broadcast: card.broadcast, index: index + 2 + i }))];
+    if (!ifaces.length) return R([o(ARP.winNone)], 1);
+    const list = neighboursOf(c);
+    const win = (mac) => mac.replace(/:/g, '-');
+    const row = (address, mac, type) => o(`  ${address.padEnd(22)}${mac.padEnd(22)}${type}`);
+    const lines = [];
+    for (const f of ifaces) {
+        lines.push(o(''), o(fill(ARP.winIface, { address: f.address, index: f.index.toString(16) })), o(ARP.winHead));
+        for (const x of list.filter(x => x.iface === f.iface)) lines.push(row(x.address, win(x.mac), ARP.dynamic));
+        lines.push(row(f.broadcast, 'ff-ff-ff-ff-ff-ff', ARP.static));
+        for (const [m, mac] of [['224.0.0.22', '01-00-5e-00-00-16'], ['224.0.0.251', '01-00-5e-00-00-fb'], ['224.0.0.252', '01-00-5e-00-00-fc'],
+            ['239.255.255.250', '01-00-5e-7f-ff-fa'], ['255.255.255.255', 'ff-ff-ff-ff-ff-ff']]) lines.push(row(m, mac, ARP.static));
+    }
+    return R(lines);
 }
 
 function ipconfig(c, args) {
@@ -2194,7 +2566,15 @@ function ipconfig(c, args) {
         if (net.gateway) lines.push(fill(WIN_IP.dns, net));
         lines.push(WIN_IP.netbios);
     }
-    return R(lines.map(o));
+    const cards = cardsOf(c);
+    cards.forEach((card, i) => {
+        lines.push('', fill(WIN_IP.adapterN, { k: i + 2 }), '', WIN_IP.suffix);
+        if (all) lines.push(fill(WIN_IP.descriptionN, { k: i + 2 }), fill(WIN_IP.physical, { mac: card.mac.toUpperCase().replace(/:/g, '-') }), WIN_IP.dhcp, WIN_IP.auto);
+        if (card.linkLocal) lines.push(fill(WIN_IP.linkLocal, { address: `${card.linkLocal}%${index + 2 + i}${pref}` }));
+        lines.push(fill(WIN_IP.ipv4, { address: `${card.address}${pref}` }), fill(WIN_IP.mask, card), WIN_IP.gateway.replace(' <gateway>', ''));
+        if (all) lines.push(WIN_IP.netbios);
+    });
+    return withCards(cards, lines);
 }
 
 /** `ver`: the one Windows build the machine carries (the same one setupapi and systeminfo print). */
@@ -2224,6 +2604,7 @@ function date(c, args) {
 }
 
 const WHERE_NONE = 'INFO: Could not find files for the given pattern(s).';
+const WHERE_NO_DIR = 'ERROR: The system cannot find the file specified.';
 const SYSTEM32 = 'C:\\Windows\\System32';
 const SYSTEM32_EXES = Object.freeze(['attrib', 'certutil', 'cmd', 'curl', 'find', 'findstr', 'hostname', 'icacls', 'ipconfig', 'more',
     'mstsc', 'net', 'netsh', 'netstat', 'notepad', 'nslookup', 'ping', 'reg', 'runas', 'sc', 'schtasks', 'sort', 'systeminfo',
@@ -2241,6 +2622,30 @@ function where(c, args) {
     const here = nodeAt(c.fs, c.cwd);
     const items = [];
     let status = 0;
+    const lower = args.map(a => a.toLowerCase());
+    const r = lower.indexOf('/r');
+    if (r >= 0) {
+        // `where /r <folder> <pattern>...`: every file under the folder whose name matches, by its full path
+        const dir = args[r + 1];
+        const pats = args.filter((a, k) => k !== r && k !== r + 1 && !a.startsWith('/'));
+        if (dir === undefined || !pats.length) return R([e(WE.syntax)], 2);
+        const hit = resolvePath(c.fs, c.cwd, dir);
+        if (!hit.node || !hit.node.dir) return R([e(WHERE_NO_DIR)], 2);
+        const walk = (path) => {
+            if (items.length > MAX_FLOW) return;
+            for (const kid of sortNames(nodeAt(c.fs, path).children)) {
+                if (shut(c, kid)) continue;
+                if (kid.dir) walk([...path, kid.name]);
+                else if (pats.some(p => globMatch(p, kid.name, true) || (!/[.*?]/.test(p) && /\.(exe|bat|cmd|com)$/i.test(kid.name)
+                    && kid.name.toLowerCase().replace(/\.[^.]+$/, '') === p.toLowerCase()))) {
+                    items.push(o(`${displayPath(c.fs, path).replace(/\\$/, '')}\\${kid.name}`));
+                }
+            }
+        };
+        if (!shut(c, hit.node)) walk(hit.path);
+        return items.length ? R(items, 0) : R([e(WHERE_NONE)], 1);
+    }
+    let missed = false;
     for (const name of names) {
         const want = name.toLowerCase();
         const isIt = (file) => file.toLowerCase() === want || file.toLowerCase() === `${want}.exe`;
@@ -2251,8 +2656,10 @@ function where(c, args) {
         ];
         const unique = hits.filter((p, i) => hits.findIndex(q => q.toLowerCase() === p.toLowerCase()) === i);
         if (unique.length) items.push(...unique.map(o));
-        else { items.push(e(WHERE_NONE)); status = 1; }
+        else { missed = true; status = 1; }
     }
+    // One line for every pattern that found nothing, as where says it
+    if (missed) items.push(e(WHERE_NONE));
     return R(items, status);
 }
 
@@ -2281,6 +2688,8 @@ export const TOOLS = Object.freeze({
         cat: (c, a, i) => cat(c, a, i),
         head: (c, a, i) => headTail(c, a, i, 'head'),
         tail: (c, a, i) => headTail(c, a, i, 'tail'),
+        tac: (c, a, i) => tac(c, a, i),
+        nl: (c, a, i) => nl(c, a, i),
         grep: (c, a, i) => grep(c, a, i),
         egrep: (c, a, i) => grep(c, ['-E', ...a], i),
         fgrep: (c, a, i) => grep(c, ['-F', ...a], i),
@@ -2316,7 +2725,10 @@ export const TOOLS = Object.freeze({
         sudo: (c, a) => sudo(c, a),
         crontab: (c, a) => crontab(c, a),
         man: (c, a) => man(c, a),
-        ip: (c, a) => ipAddr(c, a)
+        ip: (c, a) => ipAddr(c, a),
+        route: (c, a) => routeLinux(c, a),
+        arp: (c, a) => arpLinux(c, a),
+        ifconfig: (c, a) => ifconfig(c, a)
     }),
     windows: Object.freeze({
         where: (c, a) => where(c, a),
@@ -2335,30 +2747,33 @@ export const TOOLS = Object.freeze({
         schtasks: (c, a) => schtasks(c, a),
         net: (c, a) => net(c, a),
         ipconfig: (c, a) => ipconfig(c, a),
-        ver: (c) => ver(c)
+        ver: (c) => ver(c),
+        route: (c, a) => routeWin(c, a),
+        arp: (c, a) => arpWin(c, a)
     })
 });
 
 /** Options offered by tab completion, per command. */
 export const OPTIONS = Object.freeze({
     linux: Object.freeze({
-        ls: ['-a', '-A', '-h', '-l', '-R', '-r', '-t', '-1', '--all'], cat: ['-n', '-A'], head: ['-n'], tail: ['-f', '-n'],
+        ls: ['-a', '-A', '-h', '-l', '-R', '-r', '-t', '-1', '--all'], cat: ['-n', '-A'], head: ['-c', '-n'], tail: ['-c', '-f', '-n'], nl: ['-b'],
         grep: ['-c', '-E', '-F', '-i', '-l', '-n', '-r', '-v'], find: ['-iname', '-maxdepth', '-mindepth', '-name', '-type'],
         wc: ['-c', '-l', '-w'], sort: ['-k', '-n', '-r', '-t', '-u'], uniq: ['-c', '-d', '-u'], cut: ['-c', '-d', '-f'],
         ps: ['-ef', 'aux'], ss: ['-tulpn', '-a', '-l', '-n', '-p', '-t', '-u'], netstat: ['-tulpn', '-a', '-l', '-n', '-p'],
-        df: ['-h'], free: ['-h'], sudo: ['-l'], crontab: ['-l'], uname: ['-a', '-m', '-n', '-r', '-s'], id: ['-G', '-g', '-n', '-u']
+        df: ['-h'], free: ['-h'], sudo: ['-l'], crontab: ['-l'], uname: ['-a', '-m', '-n', '-r', '-s'], id: ['-G', '-g', '-n', '-u'],
+        ip: ['addr', 'route'], route: ['-n'], ifconfig: ['-a'], arp: ['-a', '-n']
     }),
     windows: Object.freeze({
         dir: ['/b'], find: ['/c', '/i', '/n', '/v'], findstr: ['/c:', '/i', '/n', '/s', '/v'], tasklist: ['/svc', '/v'],
         netstat: ['-ano', '-a', '-n', '-o'], whoami: ['/all', '/groups', '/priv', '/user'], tree: ['/f'], sort: ['/r'],
-        schtasks: ['/query'], net: ['user']
+        schtasks: ['/query'], net: ['user'], ipconfig: ['/all'], route: ['print'], where: ['/r'], arp: ['-a']
     })
 });
 
 /** Every fixed string these tools can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    DATE_INVALID, NO_CLOCK, WHERE_NONE, IP_USAGE, IP_OTHER, ...IP_LINES, ...Object.values(WIN_IP), ...Object.values(WIN_SYS), ...Object.values(WIN_HOSTED),
-    ...Object.values(NOTES), ...Object.values(E), ...Object.values(WE), SYNTAX, EOF_QUOTE, EOF_END, CMD_UNEXPECTED,
+    DATE_INVALID, NO_CLOCK, WHERE_NONE, WHERE_NO_DIR, IP_USAGE, IP_OTHER, ...IP_LINES, ...pivot.TEMPLATES, ...Object.values(WIN_IP), ...Object.values(WIN_SYS), ...Object.values(WIN_HOSTED),
+    ...Object.values(NOTES), ...Object.values(ARP), ...Object.values(E), ...Object.values(WE), SYNTAX, EOF_QUOTE, EOF_END, CMD_UNEXPECTED,
     'USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND', 'UID          PID    PPID  C STIME TTY          TIME CMD',
     '    PID TTY          TIME CMD', 'USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT',
     'Active Internet connections (servers and established)', 'Active Internet connections (only servers)',

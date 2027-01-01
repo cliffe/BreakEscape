@@ -111,29 +111,16 @@
 .network-term .network-term-hint,
 .network-term .network-term-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* A narrow log (a phone upright): a table row wider than the log wraps, as msfconsole wraps at the terminal's width.
-   A cell too wide for the line breaks onto the next (a module path is never cut), the last column (Description)
-   wraps under itself, and a row's later lines sit in from its first, so each row starts where it can be seen.
-   An empty network-term-break span (msf-table.js breakAt) starts a row's second line at a chosen column.
-   Wider logs keep one line per row and scroll sideways, as before. */
+/* A table row keeps its columns on any width, as a real terminal's output does once it is wide enough: where the
+   log is narrower (a phone upright) the log swipes sideways inside itself, never the page; sentences still wrap. */
 .network-term-log { container: term-log / inline-size; }
 
 /* A reference id (vulns: CVE-2027-924117) never breaks at its hyphens (a hyphen is a break point even under
    break-word): too long for what is left of the line, it moves down whole. Ids are short, so pre (no wrap, its two leading spaces kept) is safe. */
 .network-term-span.network-term-id { display: inline-block; max-width: 100%; white-space: pre; }
-
-@container term-log (max-width: 64ch) {
-    .network-term-row { display: flex; flex-wrap: wrap; align-items: flex-start; white-space: normal; padding-left: 5ch; }
-    .network-term-row > :first-child { margin-left: -5ch; }
-    /* An id, an address or a host name breaks only when it is longer than the whole line (break-word, not anywhere) */
-    .network-term-row > .network-term-cell { min-width: min(var(--cell-w, 0px), 100%); max-width: 100%; white-space: pre-wrap; overflow-wrap: break-word; }
-    /* The last column keeps its longest word whole: when that does not fit beside the cells before it, it moves down */
-    .network-term-row > .network-term-span:last-child:not(.network-term-cell) { flex: 1 1 14ch; max-width: 100%; white-space: pre-wrap; overflow-wrap: break-word; }
-    /* A table's chosen second line (sessions: Information and Connection; hosts: info and comments) */
-    .network-term-row > .network-term-break { flex: 0 0 100%; height: 0; }
-    /* On that line the cells keep their text's own width, so Information and Connection share it when they fit */
-    .network-term-row > .network-term-break ~ .network-term-cell { min-width: 0; }
-}
+/* The same id inside any other line (info, a script's output, a note): the line drawer puts it in this span, so it
+   never splits at a hyphen, and the line's text (and what is copied) stays as it was */
+.network-term-nobreak { white-space: nowrap; }
 
 /* A small screen with the commands list open: the list takes the log's place (the log comes back when the list
    folds, and a command pressed in it folds it). Keep SMALL_SCREEN_QUERY in network-view-terminal.js the same.

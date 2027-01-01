@@ -211,11 +211,15 @@ function hostsOf(view, env, rows = [], network = null, netId = network?.id) {
     const ownId = all?.network?.id;
     const elsewhere = new Set(viewBlocks(all).filter(b => ownId && b.id !== ownId)
         .flatMap(b => (Array.isArray(b.hosts) ? b.hosts : [])).map(r => r?.id));
+    // a machine's extra card on `netId` (the eth1 its shell shows): it answers there on that address, off this segment
+    const card = (hostId) => (typeof book.byNetwork?.[netId]?.[hostId] === 'string' ? null : book.bridges?.[netId]?.[hostId] ?? null);
     return {
         row: (hostId) => rowOf(all, hostId),
-        address: (hostId) => book.byNetwork?.[netId]?.[hostId] ?? book.addresses?.[hostId] ?? null,
+        address: (hostId) => book.byNetwork?.[netId]?.[hostId] ?? card(hostId) ?? book.addresses?.[hostId] ?? null,
         name: (hostId) => book.names?.[hostId] ?? '',
-        local: (hostId) => !elsewhere.has(hostId)
+        local: (hostId) => !elsewhere.has(hostId) && !card(hostId),
+        /** The rows with an extra card on `netId`, as the view lists them. */
+        carded: () => Object.keys(book.bridges?.[netId] ?? {}).map(id => rowOf(all, id)).filter(r => r && isHostRow(r))
     };
 }
 
@@ -349,6 +353,9 @@ function sweepResult(offer, answer, view, env) {
     const rows = (Array.isArray(net.hosts) ? net.hosts : []).filter(r => r && typeof r === 'object' && isHostRow(r));
     const range = rangeOf(net.id ?? own(offer.ids).networkId, view, answer);
     const hosts = hostsOf(view, env, rows, { ...net, id: net.id ?? own(offer.ids).networkId });
+    // a machine the player holds that has a card on this network answers the ping there too
+    const listed = new Set(rows.map(r => r.id));
+    rows.push(...hosts.carded().filter(r => !listed.has(r.id)));
     const out = [];
     let up = 0;
     // A ping sweep reports only the machines that answer, and nothing about them but that: their names, state and

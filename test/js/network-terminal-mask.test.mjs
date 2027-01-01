@@ -117,7 +117,18 @@ test('a module path and number, and confirm <alias>, send the same offer before 
             const m = G.modulesOf(M.maskKinds(w, new Set())).find(x => x.findingId === id);
             if (!m) continue;
             for (const shown of [new Set(), new Set([id])]) {
-                const lines = [`msf > use ${m.number}; check`, `confirm ${m.alias}`, ...(m.shared ? [] : [`msf > use ${m.module}; check`])];
+                // A path several targets share loads with RHOSTS unset: the offer's own line sets it, by path and by number
+                const own = G.commandFor(offer, M.maskKinds(w, shown));
+                // (where no address and port tell its modules apart the offer's line is `confirm <alias>`)
+                const viaPath = m.shared && own.startsWith(`msf > use ${m.module};`);
+                const lines = m.shared
+                    ? [`confirm ${m.alias}`, ...(viaPath ? [own, own.replace(`use ${m.module};`, `use ${m.number};`)] : [])]
+                    : [`msf > use ${m.number}; check`, `confirm ${m.alias}`, `msf > use ${m.module}; check`];
+                if (m.shared) {
+                    const bare = G.parse(`msf > use ${m.number}; check`, offers, M.maskKinds(w, shown), SHELL);
+                    assert.equal(bare.kind, 'message', 'with RHOSTS unset check sends nothing');
+                    assert.match(JSON.stringify(bare), /failed to validate: RHOSTS/);
+                }
                 for (const line of lines) {
                     const r = G.parse(line, offers, M.maskKinds(w, shown), SHELL);
                     assert.equal(r.kind, 'offer', `${line} ${JSON.stringify(r)}`);

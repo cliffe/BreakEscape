@@ -103,6 +103,9 @@ export const ZAP_MS = 500;
 /** How often a flicker still owed is looked for on screen. */
 const ZAP_LOOK_MS = 200;
 
+/** After the player moves the map, how long it is left where they put it. */
+export const MAP_HELD_MS = 3000;
+
 // What the player has seen of each machine, kept while the game page is open, so a screen opened again
 // knows: 'no' (not compromised), 'owed' (compromised, its flicker not yet seen) or 'seen'
 const OWNED = new WeakMap();
@@ -241,6 +244,10 @@ export class MapRenderer extends PanelsRenderer {
         this.owned = ownedMemory();
         this.zappedAt = new Map();
         this.zapTimer = null;
+        // The networks already drawn (null before the first view), the new ones still to be shown, and when the player last moved the map
+        this.netsSeen = null;
+        this.netsOwed = new Set();
+        this.mapMovedAt = -Infinity;
     }
 
     mount(root, ctx) {
@@ -250,12 +257,29 @@ export class MapRenderer extends PanelsRenderer {
         this.live = this.buildLive('nv-said');
         // A held Enter repeats: the second would land on the Stop that has just taken the focus
         this._on(root, 'keydown', (e) => { if (e.repeat && e.target?.closest?.('[data-hail]')) e.preventDefault?.(); });
+        // Passive: watching the map move never slows the scrolling
+        const moved = (e) => { if (e.target?.closest?.('.nv-map')) this.mapMovedAt = Date.now(); };
+        for (const type of ['wheel', 'touchmove', 'keydown']) {
+            root.addEventListener(type, moved, { passive: type !== 'keydown' });
+            this._listeners.push([root, type, moved]);
+        }
+        // The map scrolling while it is pressed is a drag of its scrollbar (a redraw scrolls it too, with nothing pressed).
+        // A scrollbar may send no release, so a move with no button down counts as one
+        this.mapPressed = false;
+        this._on(root, 'pointerdown', (e) => { this.mapPressed = !!e.target?.closest?.('.nv-map'); moved(e); });
+        for (const type of ['pointerup', 'pointercancel']) this._on(root, type, () => { this.mapPressed = false; });
+        this._on(root, 'pointermove', (e) => { if (!e.buttons) this.mapPressed = false; });
+        this.mapScrolled = (e) => { if (this.mapPressed) moved(e); };
+        this.scrollRoot = root;
+        root.addEventListener('scroll', this.mapScrolled, { capture: true, passive: true });
         this.buildDetails();
     }
 
     unmount() {
         clearTimeout(this.zapTimer);
         this.zapTimer = null;
+        this.scrollRoot?.removeEventListener?.('scroll', this.mapScrolled, true);
+        this.scrollRoot = null;
         this.hailLive?.remove?.();
         this.hailLive = null;
         this.live?.remove?.();
@@ -683,6 +707,7 @@ export class MapRenderer extends PanelsRenderer {
                 </div>
             </div>`;
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
+        this.showNewNets(blocks);
         this.paintBolts();
         this.placeUnplug();
         this.lockForHail();
@@ -690,6 +715,30 @@ export class MapRenderer extends PanelsRenderer {
         this.applyPendingStep();
         this.updateDetails();
         this.lookForZaps();
+    }
+
+    /**
+     * A network just reached can be drawn below the map column's fold: scroll it into view once. Never under the
+     * player's finger: it waits while they are moving the map or have an attack picked and not yet run.
+     */
+    showNewNets(blocks) {
+        const ids = blocks.filter(m => m.block && !m.down).map(m => m.block.id);
+        // No view yet: the first one drawn is where the player starts, not something new
+        if (!ids.length && !blocks.some(m => m.rows.length)) return;
+        if (this.netsSeen) for (const id of ids) if (!this.netsSeen.has(id)) this.netsOwed.add(id);
+        this.netsSeen = new Set([...(this.netsSeen || []), ...ids]);
+        // An attack that has worked stays picked, with nothing left to run: that is not choosing
+        const hit = this.selectedTechnique && this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
+        const choosing = !!hit && this.offersAttacks(hit.row, hit.finding);
+        if (!this.netsOwed.size || choosing || Date.now() - this.mapMovedAt < MAP_HELD_MS) return;
+        const box = this.game.querySelector?.('.nv-map');
+        const nets = [...(box?.querySelectorAll?.('.nv-net') || [])].filter((el, i) => this.netsOwed.has(blocks[i]?.block?.id));
+        this.netsOwed.clear();
+        if (!nets.length) return;
+        const view = box.getBoundingClientRect();
+        const over = nets[nets.length - 1].getBoundingClientRect().bottom - view.bottom;
+        // Down until the last new one shows, never past the first one's name
+        if (over > 0) box.scrollTop += Math.min(over, Math.max(0, nets[0].getBoundingClientRect().top - view.top));
     }
 
     /** How far each of the two columns is scrolled. */

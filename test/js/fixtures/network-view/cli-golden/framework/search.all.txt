@@ -4,12 +4,9 @@
 
 [@3|   ][head@3|#  ][head@50|Name                                              ][head@17|Disclosure Date  ][head@8|Rank    ][head@7|Check  ][head|Description]
 [@3|   ][@3|-  ][@50|----                                              ][@17|---------------  ][@8|----    ][@7|-----  ]-----------
-[@3|   ][@3|0  ][@50|exploit/multi/http/brackley_printpanel_phish      ][@17|                 ][@8|normal  ][@7|Yes    ]Phishing note (f1)
-[@3|   ][@3|1  ][@50|exploit/multi/http/brackley_printpanel_phish_sms  ][@17|2026-09-03       ][@8|normal  ][@7|Yes    ]Text message note (f2)
-[@3|   ][@3|2  ][@50|exploit/multi/http/brackley_printpanel_phish_sms  ][@17|2026-01-09       ][@8|normal  ][@7|Yes    ]Text message note (f3)
-[@3|   ][@3|3  ][@50|exploit/multi/http/brackley_printpanel_phish_sms  ][@17|2026-05-26       ][@8|normal  ][@7|Yes    ]Text message note (f4)
+[@3|   ][@3|0  ][@50|exploit/multi/http/brackley_printpanel_phish      ][@17|                 ][@8|normal  ][@7|Yes    ]Phishing note
+[@3|   ][@3|1  ][@50|exploit/multi/http/brackley_printpanel_phish_sms  ][@17|                 ][@8|normal  ][@7|Yes    ]Text message note
 
 
-Interact with a module by name or index. For example info 3, use 3 or use exploit/multi/http/brackley_printpanel_phish_sms
+Interact with a module by name or index. For example info 1, use 1 or use exploit/multi/http/brackley_printpanel_phish_sms
 
-[note|4 more modules match. Type search <word> or search all to list them.]

@@ -207,8 +207,11 @@ const frameworkLines = (offer, view) => {
     // A module is one held attack aimed at one finding, picked by its number (two may share a path)
     const mods = GRAMMAR.modulesOf(view).filter(m => m.findingId === i.findingId);
     const mod = mods.find(m => offer.action !== 'use' || m.attackId === i.techniqueId);
-    if (offer.action === 'confirm' && mod) return ['msfconsole', `use ${mod.number}`, 'check'];
-    if (offer.action === 'use' && mod) return ['msfconsole', `use ${mod.number}`, 'run'];
+    // A path several targets share loads with RHOSTS unset: the offer's own line says which to set (none: the verb)
+    const sets = mod?.shared ? String(offer.command || '').split(/;\s*/).filter(l => /^set /.test(l)) : [];
+    const loaded = mod && (!mod.shared || sets.length);
+    if (offer.action === 'confirm' && loaded) return ['msfconsole', `use ${mod.number}`, ...sets, 'check'];
+    if (offer.action === 'use' && loaded) return ['msfconsole', `use ${mod.number}`, ...sets, 'run'];
     // No held attack suits it: no module, so the game's own verb, which the console takes too
     // check <host> <service> is the module check inside the framework console, so the scanner line stands for it there
     return ['msfconsole', offer.action === 'check' ? offer.command : verbLine(offer, view)];

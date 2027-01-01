@@ -264,15 +264,18 @@ export function hostWord(book, view, rowOrId, networkId = null) {
     const by = book.byNetwork || {};
     for (const net of [networkId, view?.network?.id]) {
         if (str(net) && typeof by[net]?.[id] === 'string') return by[net][id];
+        if (str(net) && net === networkId && typeof book.bridges?.[net]?.[id] === 'string') return book.bridges[net][id];
     }
     return str(book.addresses?.[id]) ?? str(book.names?.[id]) ?? '';
 }
 
-/** The network a typed word reaches a host on: the network whose address for the host it is, else null. */
+/** The network a typed word reaches a host on: the network whose address (or extra card's) for the host it is, else null. */
 export function networkOfWord(book, hostId, word) {
     const w = String(word ?? '').trim();
     if (!w || !isObj(book?.byNetwork)) return null;
     for (const [net, rows] of Object.entries(book.byNetwork)) if (isObj(rows) && rows[hostId] === w) return net || null;
+    // the address of a machine's extra card (the eth1 its shell shows)
+    for (const [net, rows] of Object.entries(isObj(book.bridges) ? book.bridges : {})) if (isObj(rows) && rows[hostId] === w) return net || null;
     return null;
 }
 

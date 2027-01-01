@@ -311,7 +311,8 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     /^\S+:\d+ - The target (?:appears to be vulnerable|is not vulnerable)\.$/,
     /^\S+:\d+ - f\d+ is (?:not )?real\.(?: .+)?$/,            // the console's answer to a check
     /^Session opened on \S+ as .+$/,
-    /^Type: use .+ on <finding>$/                            // a technique card's command: Panels give only the name
+    /^Type: use .+ on <finding>$/,                           // a technique card's command: Panels give only the name
+    /^\d+ (?:exploit|auxiliary|post)\/\S+ .+$/                  // a search row: a path several targets share names no finding
 ]);
 
 /**
@@ -480,6 +481,8 @@ function context(h) {
     Object.values(WORDS.SUCCESS_NEXT).filter(Boolean).forEach(t => modules.add(t));
     for (const m of GRAMMAR.modulesOf(view.view)) {
         for (const t of [m.module, m.title, `${m.title} (${m.alias})`]) { modules.add(collapse(t)); wordsOf(t).forEach(x => defaults.add(x)); }
+        // a search row's rank, the module's own word
+        wordsOf(String(m.rank ?? '')).forEach(x => defaults.add(x));
     }
     // The console's lines for each held attack, filled as it fills them (running, refused, worked)
     for (const m of GRAMMAR.modulesOf(view.view)) {
@@ -498,7 +501,7 @@ function context(h) {
     for (const b of [view.ownOpsBlock?.(), ...(view.networkBlocks?.() || [])].filter(Boolean)) if (b.cli?.range) served.add(String(b.cli.range));
     // The scanner's own made-up addresses, DNS names and latency (host-address.js): the map shows none of them
     const book = HA.hostAddressBook(view.view);
-    [...Object.values(book.addresses), ...Object.values(book.byNetwork).flatMap(n => Object.values(n)), ...Object.values(book.names), ...Object.values(book.ranges)]
+    [...Object.values(book.addresses), ...Object.values(book.byNetwork).flatMap(n => Object.values(n)), ...Object.values(book.bridges ?? {}).flatMap(n => Object.values(n)), ...Object.values(book.names), ...Object.values(book.ranges)]
         .filter(Boolean).forEach(v => served.add(String(v)));
     for (const r of view.allRows()) served.add(HA.latencyOf(r));
     for (const v of served) wordsOf(v).forEach(x => defaults.add(x));
