@@ -3592,7 +3592,15 @@
           "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
-          "minigameData": {}
+          "minigameData": {},
+          "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
+          "contents": [
+            {
+              "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller, for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service left on (port 9090) so we can change the nightly job from the van.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "observations": "A job sheet the alarm engineer saved on the bar PC."
+            }
+          ]
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
