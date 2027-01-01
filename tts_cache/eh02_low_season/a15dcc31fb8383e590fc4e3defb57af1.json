@@ -1,0 +1,13 @@
+{
+  "key": "a15dcc31fb8383e590fc4e3defb57af1",
+  "npc": "v_samira",
+  "text": "You're a star. She's usually on the second landing with her trolley.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:46Z"
+}

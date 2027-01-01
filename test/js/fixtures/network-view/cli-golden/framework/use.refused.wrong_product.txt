@@ -1,2 +1,2 @@
 [bad|[-]] Exploit aborted: target is Brackley PrintPanel.
-[bad|This attack is made for a different product. Pick an attack made for this product.]
+[bad|This finding is real. This attack is made for a different product. Pick an attack made for this product.]

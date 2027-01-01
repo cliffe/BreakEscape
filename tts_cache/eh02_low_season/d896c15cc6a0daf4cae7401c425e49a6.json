@@ -1,0 +1,13 @@
+{
+  "key": "d896c15cc6a0daf4cae7401c425e49a6",
+  "npc": "v_colin",
+  "text": "Oh, it's you.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:01:53Z"
+}

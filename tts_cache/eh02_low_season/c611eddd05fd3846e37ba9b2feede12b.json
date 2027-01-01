@@ -1,0 +1,13 @@
+{
+  "key": "c611eddd05fd3846e37ba9b2feede12b",
+  "npc": "v_rhys",
+  "text": "The diving helmet, wow, cheers for lugging that.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:01Z"
+}

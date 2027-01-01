@@ -43,6 +43,13 @@ export const TRY_NEXT = Object.freeze({
     no_answer: ''
 });
 
+/**
+ * The lead of a refusal that says an attack didn't fit a finding (wrong_class, wrong_family,
+ * wrong_product, wrong_version). Those reach only a confirmed finding: the server checks the finding
+ * first, so the player is told the finding itself is sound before being told why the attack is not.
+ */
+export const REAL_FINDING_TEXT = 'This finding is real.';
+
 /** In place of a try-next line once every matching attack held has been tried on a finding. */
 export const NONE_FIT_TEXT = 'None of the attacks you hold fits this one. Another machine, or another way in, may work.';
 

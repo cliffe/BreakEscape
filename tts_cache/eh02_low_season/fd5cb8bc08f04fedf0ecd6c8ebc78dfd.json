@@ -1,0 +1,13 @@
+{
+  "key": "fd5cb8bc08f04fedf0ecd6c8ebc78dfd",
+  "npc": "v_samira",
+  "text": "Suit yourself, love. Bring me what I lost anyway, if it turns up.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:03Z"
+}

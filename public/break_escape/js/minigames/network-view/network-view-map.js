@@ -24,6 +24,7 @@
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
+import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
@@ -86,6 +87,8 @@ export const MAP_TEXT = Object.freeze({
     hailTrying: (i, n, name) => `Trying ${i} of ${n}: ${name}`,
     worked: 'Worked',
     failed: 'Did not work',
+    // A Run whose check found the finding false: the finding's own status word, not an attack that failed
+    falseFound: 'False positive',
     through: (host) => `through ${host}`
 });
 
@@ -142,13 +145,11 @@ function stillOpen(view, row, f, workedBy) {
 export function badgeOf(row, block, workedBy = null, view = null) {
     if (!row) return null;
     if (downState(row).down) return 'off';
-    if (isTechniqueSession(row.session)) return 'in';
+    // Compromised: the one rule the room's marks use too (compromised-host.js)
+    if (rowCompromised(row, view, workedBy)) return 'in';
     const findings = rowFindings(row);
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'in';
-    // A saved sign-in on its own is not yet a way in
-    // A session win counts only while held (a record read is kept for good)
     const wins = findings.map(f => workedOn(view, f, workedBy)).filter(Boolean);
-    if (findings.some(f => { const w = workedOn(view, f, workedBy); return w?.grant === 'record' || (w?.grant === 'session' && sessionHeld(row, f, w)); })) return 'in';
+    // A saved sign-in on its own is not yet a way in
     if (wins.some(w => w.grant === 'credential')) return 'signin';
     if (findings.some(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy))) return 'weak';
     if (rowServices(row).length || wins.length || nothingListening(row)) return 'scanned';
@@ -222,22 +223,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
 
 const plain = (list) => (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object' && r.id);
 
-/** The networks of a view, in drawing order: the own one first, then each further one. */
-export function mapBlocks(view) {
-    const own = view?.network?.id ?? null;
-    const nets = (Array.isArray(view?.networks) ? view.networks : []).filter(b => b && typeof b === 'object' && b.id);
-    const ownBlock = nets.find(b => b.id === own && b.route !== 'down') || null;
-    const down = view?.responding === false;
-    // The own network down with a session kept there: its greyed block says it, not "Nothing answers" as well
-    const hosts = plain(view?.hosts);
-    const ownDown = !down && !hosts.length && nets.some(b => b.id === own && b.route === 'down');
-    const out = ownDown ? [] : [{ block: ownBlock, own: true, rows: hosts, down }];
-    for (const b of nets) {
-        if (b.id === own && b.route !== 'down') continue;
-        out.push({ block: b, own: false, rows: plain(b.hosts), down: b.route === 'down' });
-    }
-    return out;
-}
+export { mapBlocks }; // the networks of a view, in drawing order (compromised-host.js)
 
 function readDetailsOpen() {
     try { return window.localStorage?.getItem(DETAILS_KEY) === 'open'; } catch (e) { return false; }
@@ -1161,7 +1147,7 @@ export class MapRenderer extends PanelsRenderer {
         const open = r.ok && r.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open'
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" data-result="${r.ok ? 'ok' : 'fail'}">`
-            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
+            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : r.falseFound ? MAP_TEXT.falseFound : MAP_TEXT.failed}</p>`
             + (r.bare && this.allTried(row, f) ? [r.bare, NONE_FIT_TEXT] : r.lines).filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
             + open + '</div>';
     }
@@ -1256,10 +1242,11 @@ export class MapRenderer extends PanelsRenderer {
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
             if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
-            const lines = answer?.finding?.status === 'false'
+            const falseFound = answer?.finding?.status === 'false';
+            const lines = falseFound
                 ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
                 : [refusalLine(answer, seen, findingId)];
-            this.results.set(findingId, { ok: false, lines });
+            this.results.set(findingId, { ok: false, falseFound, lines });
             return;
         }
         if (answer && answer.success !== false) {

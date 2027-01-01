@@ -1,0 +1,13 @@
+{
+  "key": "76b1a3b43a300b73f6e4dcb1acf511c0",
+  "npc": "v_housekeeper",
+  "text": "She never can. Go on, then. It saves my knees the stairs.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:09:36Z"
+}
