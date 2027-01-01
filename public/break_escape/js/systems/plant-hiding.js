@@ -68,6 +68,10 @@ export const MSG_RETRY = 'Could not hide it. Try again.';
 export const MSG_RETIRED = 'That is not here any more.';
 export const HIDE_LABEL = 'Hide it';
 export const LEAVE_LABEL = 'Leave it';
+// Rogue WiFi: taking a retrievable device back (hideable.retrievable)
+export const TAKE_BACK_LABEL = 'Take it back';
+export const MSG_TAKE_BACK_RETRY = 'Could not take it back. Try again.';
+export const takeBackConfirmText = (name) => `Take the ${name || 'device'} back out of this plant?`;
 export const OVERLAY_DEPTH_STEP = 0.005;
 /** Console fields kept from a hiddenWith room object (server: CaptureProofs::DEVICE_DATA_FIELDS). */
 const DEVICE_DATA_FIELDS = ['id', 'type', 'name', 'observations', 'wifiTwin', 'apScan', 'apPortal', 'apCaptureLog'];
@@ -161,7 +165,10 @@ export class PlantHiding {
                 spotAt: def.spotAt && typeof def.spotAt === 'object' ? def.spotAt : {},
                 confirm: typeof def.confirm === 'string' ? def.confirm : null,
                 // ca20 E4: while this global is true the device is retired: no hide offer, no console tap, no overlay
-                retireOnGlobal: typeof def.retireOnGlobal === 'string' && def.retireOnGlobal ? def.retireOnGlobal : null
+                retireOnGlobal: typeof def.retireOnGlobal === 'string' && def.retireOnGlobal ? def.retireOnGlobal : null,
+                // Rogue WiFi: the player can take it back; roomGlobal names a string global for its room
+                retrievable: def.retrievable === true,
+                roomGlobal: typeof def.roomGlobal === 'string' && def.roomGlobal ? def.roomGlobal : null
             });
         }
         for (const h of Array.isArray(hiddenDevices) ? hiddenDevices : []) {
@@ -171,6 +178,20 @@ export class PlantHiding {
         }
         this._subscribe();
         this._heldKey = this._heldIds().join('|');
+        this._roomGlobalsDue = true;
+    }
+
+    /** Once after a load: each roomGlobal says what the server's hiddenDevices says ('' if none). */
+    _restoreRoomGlobals() {
+        if (!this._roomGlobalsDue || !win().applyActions) return;
+        this._roomGlobalsDue = false;
+        const values = new Map();
+        for (const [id, def] of this.hideables) {
+            if (def.roomGlobal) values.set(def.roomGlobal, this.hidden.get(id)?.room || values.get(def.roomGlobal) || '');
+        }
+        for (const [name, value] of values) {
+            if ((win().gameState?.globalVariables?.[name] || '') !== value) this._setRoomGlobal({ roomGlobal: name }, value, { reconcile: true });
+        }
     }
 
     _subscribe() {
@@ -221,6 +242,21 @@ export class PlantHiding {
     }
 
     hiddenMap() { return Object.fromEntries(this.hidden); }
+
+    /** The hidden item id whose console object is deviceId, when that item can be taken back; else null. */
+    retrievableItemForDevice(deviceId) {
+        for (const [itemId, entry] of this.hidden) {
+            const def = this.hideables.get(itemId);
+            if (def?.retrievable && def.device === deviceId && !this._retired(def)) return entry.item;
+        }
+        return null;
+    }
+
+    /** The console's "Take it back" (rogue-ap-minigame.js): retrieve the item behind deviceId. */
+    retrieveDevice(deviceId) {
+        const itemId = this.retrievableItemForDevice(deviceId);
+        return itemId ? this.retrieve(itemId) : Promise.resolve({ action: 'none' });
+    }
 
     /** The plant a hidden device's overlay stands on (the fallback host when `on` is gone), for the test bridge. */
     spotForDevice(deviceId) {
@@ -344,6 +380,7 @@ export class PlantHiding {
     /** A room's sprites have been made (core/rooms.js, core/game.js for the start room). */
     syncRoom(roomId) {
         if (this.hideables.size === 0) return;
+        this._restoreRoomGlobals();
         for (const entry of this.hidden.values()) {
             if (entry.room === roomId) this.drawOverlay(entry);
         }
@@ -448,11 +485,13 @@ export class PlantHiding {
 
     _gameId() { return win().breakEscapeConfig?.gameId || null; }
 
-    /** POST the hide, with one retry on a network error or a 5xx. { status, body } or { error }. */
-    async _post(itemId, spotId) {
+    /** POST the hide (or a retrieve), with one retry on a network error or a 5xx. { status, body } or { error }. */
+    async _post(itemId, spotId, actionType = 'hide', extra = null) {
         const gid = this._gameId();
         if (!gid || typeof fetch !== 'function') return { error: true };
-        const payload = { action_type: 'hide', item: { id: itemId }, hidden_in: spotId };
+        const payload = actionType === 'hide'
+            ? { action_type: 'hide', item: { id: itemId }, hidden_in: spotId }
+            : { action_type: actionType, item: { id: itemId }, ...(extra || {}) };
         const csrf = win().document?.querySelector?.('meta[name="csrf-token"]')?.content || '';
         let last = { error: true };
         const clientTs = win().stateSync?.nextClientTs?.();
@@ -502,6 +541,14 @@ export class PlantHiding {
             const def = this.hideables.get(entry.item);
             const overlay = def && win().rooms?.[entry.room]?.objects?.[def.device];
             if (overlay?._plantOverlay && overlay.scenarioData?.wifiTwin === true) return this._openConsole(overlay);
+            // A retrievable device with no console: offer the take-back on the plant itself
+            if (def?.retrievable) {
+                const confirmFn = win().gameConfirm;
+                const name = overlay?.scenarioData?.name || entry.item;
+                const ok = typeof confirmFn === 'function'
+                    ? await confirmFn(takeBackConfirmText(name), TAKE_BACK_LABEL, LEAVE_LABEL, { plainText: true }) : false;
+                return ok ? this.retrieve(entry.item) : { action: 'cancelled' };
+            }
             if (held.length === 0) return { action: 'none' };
             this._toast(MSG_OCCUPIED);
             return { action: 'refused', reason: 'occupied' };
@@ -525,7 +572,9 @@ export class PlantHiding {
 
         this._busy = true;
         try {
-            return await this._hide(item, itemId, info);
+            const result = await this._hide(item, itemId, info);
+            if (result.action === 'hidden') win().spotChanged?.(sprite);
+            return result;
         } finally {
             this._busy = false;
         }
@@ -550,7 +599,8 @@ export class PlantHiding {
             return { action: 'hidden', spotId: hidden.on };
         }
         if (reason === 'already_hidden' && hidden) {
-            this._finish(item, itemId, hidden);
+            // Learn where it is, but take nothing from the tray: this hide was refused
+            this._finish(null, itemId, hidden);
             this._toast(MSG_ALREADY_HIDDEN);
             return { action: 'refused', reason: 'already_hidden' };
         }
@@ -558,10 +608,82 @@ export class PlantHiding {
         return { action: 'refused', reason };
     }
 
-    /** The tray item goes (the server already removed it), the entry is stored, the overlay drawn. */
+    /**
+     * Take a hidden device back (POST retrieve). Resolves to { action, reason? }: retrieved |
+     * refused | error | busy | none. The server refuses anything not hidden by this player or not
+     * retrievable; a refusal that says it is not hidden drops the stale local entry too.
+     */
+    async retrieve(itemId) {
+        const entry = this.hidden.get(itemId);
+        const def = this.hideables.get(itemId);
+        if (!entry || !def?.retrievable) return { action: 'none' };
+        if (this._busy) return { action: 'busy' };
+        this._busy = true;
+        try {
+            // A capture made while the device was hidden must reach the server first
+            if (await win().stateSync?.settlePart?.('captures') === false) {
+                this._toast(MSG_TAKE_BACK_RETRY, 'error');
+                return { action: 'error' };
+            }
+            const res = await this._post(itemId, null, 'retrieve');
+            if (res.error || res.status >= 500 || !res.body) {
+                this._toast(MSG_TAKE_BACK_RETRY, 'error');
+                return { action: 'error' };
+            }
+            const body = res.body;
+            if (res.status >= 200 && res.status < 300 && body.success) {
+                this._afterRetrieve(itemId, entry, def, body.item);
+                return { action: 'retrieved', roomId: entry.room };
+            }
+            if (body.reason === 'not_hidden') {
+                // body.item: the server already gave it back (the first answer was lost)
+                this._afterRetrieve(itemId, entry, def, body.item);
+                if (body.item) return { action: 'retrieved', roomId: entry.room };
+            }
+            this._toast(body.message || MSG_TAKE_BACK_RETRY, 'info', 4000);
+            return { action: 'refused', reason: body.reason || null };
+        } finally {
+            this._busy = false;
+        }
+    }
+
+    /** Drop the entry and the overlay, show the server's item in the tray, clear the room global. */
+    _afterRetrieve(itemId, entry, def, item) {
+        this.hidden.delete(itemId);
+        const deviceId = def.device || `${itemId}_hidden`;
+        const room = win().rooms?.[entry.room];
+        const overlay = room?.objects?.[deviceId];
+        const host = overlay?._fadeOwner || room?.objects?.[entry.on];
+        if (overlay?._plantOverlay) {
+            overlay._fadeOwner?._fadeCompanions?.delete?.(overlay);
+            overlay.destroy?.();
+            delete room.objects[deviceId];
+        }
+        if (item && typeof item === 'object' && !this._heldIds().includes(itemId)) {
+            try { win().showServerItem?.(item); } catch (e) { console.warn('[plantHiding] tray add failed:', e); }
+        }
+        this._setRoomGlobal(def, '');
+        this._heldKey = this._heldIds().join('|');
+        this._affectedRooms().forEach(r => this.applySpots(r));
+        win().spotChanged?.(host);
+        this._emit('device_retrieved', { itemId, roomId: entry.room, deviceId: def.device || null }, itemId);
+    }
+
+    /**
+     * hideable.roomGlobal: the room id after a hide, '' after a take-back (a synced story global).
+     * reconcile: catching the global up after a load, so mappings show nothing for it.
+     */
+    _setRoomGlobal(def, value, { reconcile = false } = {}) {
+        if (!def?.roomGlobal) return;
+        if (win().gameState?.globalVariables?.[def.roomGlobal] === value) return;
+        win().applyActions?.([{ type: 'set_global', key: def.roomGlobal, value }], { source: 'object_interact', reconcile });
+    }
+
+    /** The tray item, if given, goes (the server removed it), the entry is stored, the overlay drawn. */
     _finish(item, itemId, hidden) {
         this.hidden.set(itemId, { item: itemId, on: hidden.on, room: hidden.room });
-        try { win().removeFromInventory?.(item); } catch (e) { console.warn('[plantHiding] tray removal failed:', e); }
+        this._setRoomGlobal(this.hideables.get(itemId), hidden.room);
+        try { if (item) win().removeFromInventory?.(item); } catch (e) { console.warn('[plantHiding] tray removal failed:', e); }
         this.drawOverlay(this.hidden.get(itemId));
         this._heldKey = this._heldIds().join('|');
         this._affectedRooms().forEach(r => this.applySpots(r));

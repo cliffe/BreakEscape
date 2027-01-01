@@ -46,6 +46,19 @@ def plant_hiding_proofs(node, out = [])
   out
 end
 
+# Every [item id, authored hideable block], wherever the item sits. HidingSpots.normalise drops a
+# wrongly typed retrievable or roomGlobal, so those are checked on the block as written.
+def plant_hiding_blocks(node, out = [])
+  case node
+  when Hash
+    out << [node['id'].to_s, node['hideable']] if node['hideable'].is_a?(Hash)
+    node.each_value { |v| plant_hiding_blocks(v, out) }
+  when Array
+    node.each { |v| plant_hiding_blocks(v, out) }
+  end
+  out
+end
+
 def check_plant_hiding(json_data, repo_root)
   issues = []
   return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
@@ -67,6 +80,23 @@ def check_plant_hiding(json_data, repo_root)
     path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
     map = path && File.exist?(path) ? (JSON.parse(File.read(path)) rescue nil) : nil
     hs.decor_spots(map, room_id, json_data)
+  end
+
+  # Take-back and the room global (rogue WiFi).
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  plant_hiding_blocks(json_data).each do |item_id, block|
+    label = "item '#{item_id}'"
+    if block.key?('retrievable') && ![true, false].include?(block['retrievable'])
+      err.call("#{label} hideable.retrievable must be true or false.")
+    end
+    next unless block.key?('roomGlobal')
+
+    name = block['roomGlobal']
+    if !name.is_a?(String) || name.empty?
+      err.call("#{label} hideable.roomGlobal must be the name of a global.")
+    elsif !declared[name].is_a?(String)
+      err.call("#{label} hideable.roomGlobal '#{name}' must be declared in globalVariables with a string default (usually \"\").")
+    end
   end
 
   # Objects that declare hiddenWith.

@@ -112,6 +112,9 @@ module BreakEscape
       # retireOnGlobal (ca20): once this global is true the hide is refused and the client offers
       # nothing. Only present when set, so a lab-shaped definition is unchanged.
       out['retireOnGlobal'] = block['retireOnGlobal'] if block['retireOnGlobal'].is_a?(String) && !block['retireOnGlobal'].empty?
+      # Rogue WiFi: a device the player can take back, and the string global naming its room
+      out['retrievable'] = true if block['retrievable'] == true
+      out['roomGlobal'] = block['roomGlobal'] if block['roomGlobal'].is_a?(String) && !block['roomGlobal'].empty?
       out
     end
 
