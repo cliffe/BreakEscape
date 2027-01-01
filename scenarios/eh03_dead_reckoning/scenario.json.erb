@@ -231,7 +231,9 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+<%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
+  "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
     casebook or cards. Each kit gives at most one shortcut, and every tool can also be found aboard. %>
 <%
@@ -1012,7 +1014,8 @@ v_objs = {
                     { 'condition' => 'globalVars.s_fav_dev_fixed', 'value' => 'COURSE. Autopilot holding the laid course.' },
                     { 'condition' => 'globalVars.s_fav_dev_done',
                       'value' => 'COURSE. Autopilot holding a new course, two degrees to port of the laid line.' }] },
-                { 'type' => 'notes', 'id' => 'autopilot_set_course', 'name' => 'Enter the pencilled course', 'takeable' => false,
+                # text_file, not notes: a PC's desktop only makes this icon tappable for a text file (nothing to read, it only acts).
+                { 'type' => 'text_file', 'id' => 'autopilot_set_course', 'name' => 'Enter the pencilled course', 'takeable' => false,
                   'observations' => "The pencilled course, ready to enter.",
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
@@ -1112,7 +1115,7 @@ v_objs = {
                     { 'condition' => 'globalVars.s_fav_conor_fixed', 'value' => 'RADIO. Channel 16 (distress). Listening.' },
                     { 'condition' => 'globalVars.pq_conor_revealed', 'value' => 'RADIO. Old band. Transmitting. Reply received.' },
                     { 'condition' => 'globalVars.s_fav_conor_done', 'value' => 'RADIO. Old band. Transmitting.' }] },
-                { 'type' => 'notes', 'id' => 'scanner_radio_move', 'name' => 'Move the radio off sixteen', 'takeable' => false,
+                { 'type' => 'text_file', 'id' => 'scanner_radio_move', 'name' => 'Move the radio off sixteen', 'takeable' => false,
                   'observations' => 'The channel switch on the radio page.',
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
@@ -1252,7 +1255,7 @@ v_objs = {
                               'confirmLabel' => 'Post it', 'cancelLabel' => 'Not now',
                               'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_beatrix_done', 'value' => true },
                                               { 'type' => 'hint', 'title' => "Beatrix's tablet",
-                                                'message' => 'Posted. Her photo and the little map are up for anyone to see.' }] }] }, 9.0, 6.0)),
+                                                'message' => 'Posted. Her photo and the little map are up for anyone to see.' }] }] }, 10.7, 4.7)),
     # Slice 5 (CS10D): the galley tablet by the counter (v_galley_lock). Its notes are served only after a session
     # (GET /container); one of them holds the cash tin's code.
     v_on.call(v_box.call('pc', 'galley_tablet', 'Galley tablet', 'tablet', 3.0, 1.9,
@@ -1381,7 +1384,7 @@ v_objs = {
                   'textVariants' => [
                     { 'condition' => 'globalVars.s_fav_joan_fixed', 'value' => 'GOVERNOR: ON. Engine speed limited.' },
                     { 'condition' => 'globalVars.s_fav_joan_done', 'value' => 'GOVERNOR: OFF. Engine speed unlimited.' }] },
-                { 'type' => 'notes', 'id' => 'engine_governor_off', 'name' => 'Take the governor off', 'takeable' => false,
+                { 'type' => 'text_file', 'id' => 'engine_governor_off', 'name' => 'Take the governor off', 'takeable' => false,
                   'observations' => 'The governor switch on the engine PC.',
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
