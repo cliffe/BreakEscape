@@ -76,6 +76,8 @@ export async function mythosReach(hostId) {
         return { ok: false, reason: 'no_route' };
     }
     const enough = (row) => canStart(assistantWallet(s).left(), { looking: owesLooking(s, hostId, row) });
+    // The refusal says what is left and what beginning on this machine takes
+    const tooFew = (row) => ({ ok: false, reason: 'no_tokens', left: assistantWallet(s).left(), need: largestCost(1, { started: !owesLooking(s, hostId, row) }) });
     let timer = null;
     const LATE = Symbol('late');
     const late = new Promise(resolve => { timer = setTimeout(() => resolve(LATE), links.reachLimitMs ?? REACH_LIMIT_MS); });
@@ -101,14 +103,14 @@ export async function mythosReach(hostId) {
             if (row.session) return { ok: true, footholdId: id, session: true };
             const seen = seenMachine(answer.view, hostId);
             if (nothingLeft(s, seen.view, seen.row)) return { ok: true, footholdId: id };
-            return enough(row) ? { ok: true, footholdId: id } : { ok: false, reason: 'no_tokens' };
+            return enough(row) ? { ok: true, footholdId: id } : tooFew(row);
         }
         if (canSweep(answer.view)) unseen.push(id);
     }
     if (!unseen.length) return { ok: false, reason: slow.length || synced === LATE ? 'slow' : 'no_route' };
     // A link that has not answered may still hold it: the run goes on to it after the others
     const [footholdId, ...others] = [...unseen, ...slow];
-    return enough(null) ? { ok: true, footholdId, unseen: true, ...(others.length ? { others } : {}) } : { ok: false, reason: 'no_tokens' };
+    return enough(null) ? { ok: true, footholdId, unseen: true, ...(others.length ? { others } : {}) } : tooFew(null);
 }
 
 /** Open the network view in the full console at this machine, and start the run there. */

@@ -70,7 +70,11 @@ export const OVERRIDABLE_KEYS = [
     // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
     'bookWhyNo', 'bookWhyNoClue', 'bookHeadingTold',
     // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
-    'originIn', 'originPhone', 'originEmail'
+    'originIn', 'originPhone', 'originEmail',
+    // the rite screen's last-mistake warning: how it ends the mission, e.g. "ends the evening"
+    'lastMistakeEnds',
+    // searchBody: said once, when the first body is there to search
+    'searchTip'
 ];
 
 // A mission's own reasons for `#needs_reason:<key>` (choice-gate.js): any key that starts with `needs_`.
@@ -253,6 +257,7 @@ const TABLE = {
     searchNothing: 'Nothing on <name>.',
     searchPockets: "You went through <name>'s pockets on the way out.",
     searchKnown: 'You already have everything on <name>.',
+    searchTip: 'Search <name> before you move on.',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
@@ -376,6 +381,8 @@ const TABLE = {
     viewDebrief: 'View the debrief',
     finish: 'Finish',
     finishEndsLine: 'Finish ends the mission.',
+    // the rite screen's last-mistake warning: "One more mistake, here or below, <this>."
+    lastMistakeEnds: 'ends the mission',
     finishGoesOnLine: 'Finish closes the case file. The mission goes on.',
     // retry
     retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',

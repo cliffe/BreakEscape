@@ -33,6 +33,7 @@ const QUEST_READY_MS = 2500;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
 export const IDLE_MS = 1000;
 export const POLL_MS = 250;
+const SEARCH_TIP_MS = 1500; // a knockout's own messages come first
 /**
  * The tide entries added since a snapshot of `doomBar.getView().recent` (the last three entries, oldest first).
  * A local mirror of doom-bar.js `newEntries`, kept here so this module imports nothing from doom-bar.js (four
@@ -143,7 +144,7 @@ function defaultApi(finishLimitMs, load) {
  *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
- * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs], [opts.finishLimitMs]  timings (tests shorten them)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs], [opts.finishLimitMs], [opts.searchTipMs]  timings (tests shorten them)
  * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
@@ -152,7 +153,7 @@ function defaultApi(finishLimitMs, load) {
  */
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
-    idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
+    idleMs = IDLE_MS, pollMs = POLL_MS, searchTipMs = SEARCH_TIP_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
     gateWaitMs = 60000, finishLimitMs = 30000, loadApiClient = () => import('../api-client.js'), loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
@@ -1506,11 +1507,22 @@ export function installDeductionRuntime({
         const s = data && data.npcId;
         if (!installed || !suspects.includes(s) || !koVerdicts()) return;
         if (Array.isArray(kase.quests)) { // a fight, not a verdict (S5)
-            if (bodySearch) placeSpot(s); // searchBody: the search settles it, never the KO
+            if (bodySearch) { placeSpot(s); tipSearch(s); } // searchBody: the search settles it, never the KO
             else settleAfterKo(s);
             return;
         }
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
+    }
+    // One line a session, at the first knockout that leaves a body to search: nothing settles until it is searched.
+    // The same for every suspect. Held back so the fight's own messages come first; memory only.
+    let searchTipped = false;
+    function tipSearch(s) {
+        if (searchTipped || !openAccusations.has(s)) return;
+        searchTipped = true;
+        const stale = () => !installed || !openAccusations.has(s) || searchBusy.has(s);
+        setTimeout(() => {
+            if (!stale()) toast(fillString(S.searchTip, { name: nameOf(s) }), { options: { staleIf: stale } });
+        }, searchTipMs);
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
     // Suspects whose fight has started from an engine-worded confirm: that box already said it counts as naming
@@ -2913,7 +2925,7 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, ends: deductionStrings(deduction.strings).lastMistakeEnds, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
             // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
             if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
             riteDrawn = true;
