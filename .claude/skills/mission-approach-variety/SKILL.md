@@ -1,0 +1,82 @@
+---
+name: mission-approach-variety
+description: Designs which approaches (talking, lock picking, card copying, keylogger, rogue Wi-Fi, phishing, hacking and the rest) work on which suspect in a Break Escape deduction mission, so that players can choose how to investigate but can't finish by repeating one trick on everybody. Builds a person-by-approach table, gives every "no" a believable security reason the player can find out cheaply, checks it with a script, then plans, builds and proves the changes. Trigger when the user asks to "vary the approaches", "give players different ways to get clues", "stop one approach solving everything", "not everyone should fall for phishing", "which approaches work on which suspect", "design the attack routes for a deduction game", "improve the approaches in an Eldritch Hacker mission", or when planning a new deduction or Eldritch Hacker mission.
+---
+
+# Mission approach variety
+
+For a deduction game: several suspects, clues about each, and a player who chooses how to get them. The player should always have a choice of approach, and should have to change approach as they go from person to person. Many people fall for a phishing email. Some won't, because nothing about them is online to make the email convincing, or because they check. Many computers have a vulnerability the player can use. Some are patched.
+
+Aims, in this order: fun, realistic Cyber Security, fair deduction. The lesson the player takes away is that people and systems are weak in different places, and that the defence that stopped them was a real one.
+
+## The rules
+
+1. **Everyone can be reached at least three ways**, and at least two of those are different in kind (people, physical, wireless, computers, open sources). At least two need no special starting kit, so every role can investigate everyone.
+2. **Every approach is worth having.** A tool the mission hands out works on at least two suspects, and on most of them if the mission makes a feature of it.
+3. **No approach works on everyone.** With five suspects, a tool works on two to four. Talking is the exception: anyone can be talked to, but talking alone never gives enough to decide about anyone.
+4. **No approach alone solves the case.** Take any single approach and use it everywhere: it must leave at least two suspects undecided.
+5. **A "no" is a fact about the person or the machine**, and it fits who they are: the careful one uses a second sign-in step, the retired one has no social media, the engineer patched their laptop. Never "it just doesn't work". `references/reasons.md` has a list.
+6. **The player can find out cheaply.** Something seen beforehand suggests it (an empty profile, a sticker, a remark), or the first try shows it at once. A failed try says plainly what stopped it, and costs little.
+7. **A "no" never closes anything.** The same approach still works on others, other approaches still work on this person, and nothing is used up, locked out or ended. No failed try spends an item for good.
+8. **It says nothing about guilt.** Which approaches work belongs to the person and is the same in every game, whoever is guilty. A guilty person is never the hard one to reach. No wording, cost or refusal differs with guilt.
+9. **Clever shortcuts stay.** Vary what works by who people are. Never add a rule, limit or cost to stop a player who works something out early.
+10. **Don't point at the answer.** The game never tells the player which approach to use on whom unless they turn hints on or ask for one. The reasons are there to be noticed.
+11. **Clues, dealing and story stay put.** This skill changes how sources are reached, not what the clues are or how the case deals them. If a source must move, that is a story change and goes in the plan as one.
+
+Rules 3 and 4 are the owner's "ideally": if a mission can't meet one without spoiling something better, say so in the plan with the reason.
+
+## Words used here
+
+- **Source**: the thing that gives a clue: a drawer, a PC, a log, a person's answer.
+- **Approach**: how the player gets to it. `references/approaches.md` lists the ones the engine has, their settings, and what makes each say no.
+- **Topic**: the kind of clue (in Eldritch Hacker: location, interests, belongings).
+- **The table**: `approaches.yml`, one cell per suspect and approach. `references/example.yml` is a complete one to copy.
+
+A log that lists every suspect is one source reached by one approach. It is fine for it to show one topic about everyone. It breaks rule 4 only if that approach, with everything else it reaches, is enough to decide about nearly everyone.
+
+## Stage 1: the table as it is
+
+- [ ] Work from the mission's own planning notes and existing approach tables first. Then fill the gaps from the mission file, following the project's current file-access rules exactly (for closed files, ask the orchestrator; never work round a closed file).
+- [ ] Write `approaches.yml`, code-free: no passwords, PINs, keys, clue answers or who is guilty. It lives in the stream's `tmp/handover/<stream>/` folder, not in the repo, because it lists every route.
+- [ ] Fill every cell, "no" included. A cell nobody designed is `no` with an empty `why`: those are the ones to fix.
+- [ ] Run the checker and keep the output as the baseline:
+  `ruby .claude/skills/mission-approach-variety/scripts/check_approaches.rb <approaches.yml>`
+- [ ] Mark each cell "seen in play" or "from the file only". Engine limits (login tries, PIN tries) count as part of the cell.
+
+## Stage 2: design
+
+Go person by person before going tool by tool. For each suspect, write two lines: what they are careless about, and what they are careful about. Both must follow from the person as already written (job, age, habits, home life), and neither may be a stereotype: age, disability, gender and where someone is from never decide who is careless.
+
+Then fill the table from those lines, and check it from the player's side:
+
+- [ ] Walk each role through it: first ten minutes, the first "no", and what they would try next. If the answer is "I don't know", the "no" needs a better reason or a better tell.
+- [ ] Walk one approach through everyone. Where does it stop, and is stopping there interesting?
+- [ ] Give each suspect a different pattern, so that what worked on the last person is a guess and not a plan.
+- [ ] Spread the tools: a tool handed out as a reward must open something still worth opening at that point.
+- [ ] Prefer changing a setting on something already in the room (a second sign-in step, a patched service, an empty profile, a different lock) to adding objects. Prefer adding a route to removing one the player already has.
+- [ ] Reuse engine features that exist. A gap in the engine goes to the orchestrator as a request, never into the mission as a workaround.
+
+Run the checker until it has no errors. Explain every warning you keep.
+
+## Stage 3: the plan
+
+One page: the table before and after, each changed cell with its reason, tell and refusal line, what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
+
+## Stage 4: build
+
+- [ ] One suspect at a time, a commit each.
+- [ ] Refusal lines are plain and short: what stopped it, in the words the person or machine would use. New speech goes through `npc-dialog-review` before it is voiced.
+- [ ] Update the walkthrough, the hints and the lab sheet for every route added or changed.
+- [ ] Validator with no new errors; the mission's own route tests; the lock and key graph.
+- [ ] If the case deals clues, check that every deal can still be finished by every role.
+
+## Stage 5: proof in a browser
+
+- [ ] Every new "yes" is played once through the real controls. So is every "no": the reason reads clearly, and afterwards the player can carry on at once with the same tool elsewhere and another approach here.
+- [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
+- [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
+- [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.
+
+## Report
+
+Per mission: the before and after tables, checker output, what a one-trick player can now reach (as "2 of 5"), what was left out and why, and the testers' own words on whether the choice felt real.
