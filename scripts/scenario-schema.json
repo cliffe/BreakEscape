@@ -2818,6 +2818,7 @@
         "emptyText": { "type": "string", "description": "deduction_tamper: the optional text shown when the faded evidence leaves nothing to name (deduction plan 4.1)." },
         "value": {"x-free-data": true},
         "event_name": { "type": "string" },
+        "callOut": { "type": "object", "x-id-map": false, "description": "emit_event with event_name call_out:<npcId>: { to, staySeconds, urgent }." },
         "text": { 
           "type": "string",
           "description": "Confirmation text (for confirm_action)"
@@ -7210,6 +7211,36 @@
                       "viaCredential": { "$ref": "#/definitions/gateCreditBlock" }
                     },
                     "additionalProperties": false
+                  },
+                  "ownRoom": { "type": "boolean", "description": "An own room (a guest bedroom, a private office): the openFor NPCs go in offstage to use it, the player never tailgates them and no NPC unlock ever opens it for the player (the server refuses every one). The player earns it once by the room's own lock (key, pick, password, PIN, card) and may then come and go. Needs a locked room with a lockType and a non-empty openFor; no NPC may list the room in unlockable or an unlockDoor mapping. The gate always splits." },
+                  "knock": {
+                    "type": "object",
+                    "description": "Own rooms only (BRIEF_CALLOUT): a Knock entry on the shut door's lock screen (lockpicking, PIN, password) or refusal toast. A press sends call_out:<owner> for the first openFor guest inside (else the first openFor); one knock per door every 10 s. The mission hears call_out_answered:<npcId> or call_out_no_answer:<npcId>.",
+                    "properties": {
+                      "event": { "type": "boolean", "const": true, "description": "Must be true" },
+                      "label": { "type": "string", "minLength": 1, "description": "Button text (default Knock)" }
+                    },
+                    "required": ["event"],
+                    "additionalProperties": false
+                  },
+                  "serves": {
+                    "type": "array",
+                    "description": "Own rooms only: the needs the room meets for its guests while they are inside (npc-own-rooms.js). Each entry is a preset name (bed: rest, sink: thirst) or an object.",
+                    "items": {
+                      "oneOf": [
+                        { "type": "string", "enum": ["bed", "sink"] },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "need": { "type": "string", "minLength": 1, "description": "The need served; defaults to the officeType preset's need" },
+                            "restores": { "type": "number", "minimum": 0, "description": "Level restored (preset or 60 by default)" },
+                            "seconds": { "type": "number", "minimum": 0, "description": "Seconds inside for this need (preset or 30 by default)" },
+                            "officeType": { "type": "string", "enum": ["bed", "sink"], "description": "A preset to take need, restores and seconds from" }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
                   },
                   "sound": {
                     "oneOf": [
