@@ -238,6 +238,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 - pq_ded_l_quayle_wants == "int_lighthouses":
     Prof. Harriet Quayle: Last I heard, Siobhan had it in her desk, in the office.
 }
+<> {fav_lock_clause(pq_ded_l_quayle_wants)}
 -> hub.topics
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
@@ -518,6 +519,7 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 === quayle_fav_choices ===
 * [I'll read them for you. #kind:help]
     ~ lodge_fav_quayle_yes = true
+    -> fav_row_quayle(pq_ded_l_quayle_wants) ->
     Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true
 * [No, I'd rather not. #kind:say]
     ~ lodge_fav_quayle_no = true

@@ -369,6 +369,21 @@ module BreakEscape
       end
     end
 
+    # The row names the piece and place: a global per guest and piece, picked by titleWhenGlobal and set by the
+    # guest's ink on the yes.
+    test 'each guest\'s task row has a title for all eight pieces, declared and set by the shared ink' do
+      data = JSON.parse(LodgeFavours.rendered)
+      tasks = Array(data['objectives']).flat_map { |a| Array(a['tasks']) }
+      shared = File.read(Engine.root.join('scenarios/eh_lodge/ink/lodge_favours_shared.ink'))
+      GUESTS.each do |s|
+        titles = tasks.find { |t| t['taskId'] == "lodge_fav_#{s}_task" }['titleWhenGlobal'].to_h
+        assert titles.size == 8, "#{s}: a title for each piece"
+        assert titles.values.all? { |v| v.start_with?('Find the ') && v.include?(':') }, "#{s}: piece and place"
+        assert titles.keys.all? { |k| data['globalVariables'][k] == false }, "#{s}: globals declared false"
+        assert titles.keys.all? { |k| shared.include?("set_global:#{k}:true") }, "#{s}: the shared ink sets each"
+      end
+    end
+
     # Mythos: the assistant keeps its count in mythos_tokens, 3200 at the start, 6000 for The Hacker, and the
     # licence file on the library desk adds 1400 once.
     test 'Mythos tokens: the global, The Hacker\'s start and the licence file' do

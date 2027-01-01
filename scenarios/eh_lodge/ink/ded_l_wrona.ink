@@ -240,6 +240,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - pq_ded_l_wrona_wants == "int_lighthouses":
     Tomasz Wrona: Last I heard, Siobhan had it in her desk, in the office.
 }
+<> {fav_lock_clause(pq_ded_l_wrona_wants)}
 -> hub.topics
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
@@ -540,6 +541,7 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 === wrona_fav_choices ===
 * [I'll free it for you. #kind:help]
     ~ lodge_fav_wrona_yes = true
+    -> fav_row_wrona(pq_ded_l_wrona_wants) ->
     Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true
 * [No, not that door. #kind:say]
     ~ lodge_fav_wrona_no = true

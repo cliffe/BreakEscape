@@ -23,6 +23,21 @@
 }
 ->->
 
+// The lock on the way to a piece, glued onto each guest's "Where should I look" line. It names the kind of lock
+// and a way every role has, never a code.
+=== function fav_lock_clause(clue) ===
+{ clue:
+- "key_bells": ~ return "The case has a key lock, so you'll want a key or picks."
+- "key_towns": ~ return "It has a number lock, and the raffle printer keeps a list of what it's printed."
+- "int_diving": ~ return "It has a number lock, and the raffle printer keeps a list of what it's printed."
+- "int_charts": ~ return "Her drawer isn't locked."
+- "int_songs": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and the front desk has the chest's number."
+- "int_finds": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and the front desk has the chest's number."
+- "int_bottles": ~ return "The cloakroom door has a key lock, so you'll want a key or picks."
+- "int_lighthouses": ~ return "The office door needs a staff card; there's a spare in the key safe."
+- else: ~ return ""
+}
+
 // The piece's short name, for guests' text-only lines.
 === function fav_piece_name(clue) ===
 { clue:
@@ -36,3 +51,111 @@
 - "int_lighthouses": ~ return "the lighthouse album"
 - else: ~ return "the piece"
 }
+
+// Names the piece and place on the favour's task row: a tag on the yes, which the task's titleWhenGlobal reads.
+// Call as a tunnel just before the yes line, so the tag goes out with it.
+
+=== fav_row_menon(clue) ===
+{ clue:
+- "key_bells":
+    # set_global:lodge_fav_menon_w_key_bells:true
+- "key_towns":
+    # set_global:lodge_fav_menon_w_key_towns:true
+- "int_diving":
+    # set_global:lodge_fav_menon_w_int_diving:true
+- "int_charts":
+    # set_global:lodge_fav_menon_w_int_charts:true
+- "int_songs":
+    # set_global:lodge_fav_menon_w_int_songs:true
+- "int_finds":
+    # set_global:lodge_fav_menon_w_int_finds:true
+- "int_bottles":
+    # set_global:lodge_fav_menon_w_int_bottles:true
+- "int_lighthouses":
+    # set_global:lodge_fav_menon_w_int_lighthouses:true
+}
+->->
+
+=== fav_row_quayle(clue) ===
+{ clue:
+- "key_bells":
+    # set_global:lodge_fav_quayle_w_key_bells:true
+- "key_towns":
+    # set_global:lodge_fav_quayle_w_key_towns:true
+- "int_diving":
+    # set_global:lodge_fav_quayle_w_int_diving:true
+- "int_charts":
+    # set_global:lodge_fav_quayle_w_int_charts:true
+- "int_songs":
+    # set_global:lodge_fav_quayle_w_int_songs:true
+- "int_finds":
+    # set_global:lodge_fav_quayle_w_int_finds:true
+- "int_bottles":
+    # set_global:lodge_fav_quayle_w_int_bottles:true
+- "int_lighthouses":
+    # set_global:lodge_fav_quayle_w_int_lighthouses:true
+}
+->->
+
+=== fav_row_wrona(clue) ===
+{ clue:
+- "key_bells":
+    # set_global:lodge_fav_wrona_w_key_bells:true
+- "key_towns":
+    # set_global:lodge_fav_wrona_w_key_towns:true
+- "int_diving":
+    # set_global:lodge_fav_wrona_w_int_diving:true
+- "int_charts":
+    # set_global:lodge_fav_wrona_w_int_charts:true
+- "int_songs":
+    # set_global:lodge_fav_wrona_w_int_songs:true
+- "int_finds":
+    # set_global:lodge_fav_wrona_w_int_finds:true
+- "int_bottles":
+    # set_global:lodge_fav_wrona_w_int_bottles:true
+- "int_lighthouses":
+    # set_global:lodge_fav_wrona_w_int_lighthouses:true
+}
+->->
+
+=== fav_row_hargreaves(clue) ===
+{ clue:
+- "key_bells":
+    # set_global:lodge_fav_hargreaves_w_key_bells:true
+- "key_towns":
+    # set_global:lodge_fav_hargreaves_w_key_towns:true
+- "int_diving":
+    # set_global:lodge_fav_hargreaves_w_int_diving:true
+- "int_charts":
+    # set_global:lodge_fav_hargreaves_w_int_charts:true
+- "int_songs":
+    # set_global:lodge_fav_hargreaves_w_int_songs:true
+- "int_finds":
+    # set_global:lodge_fav_hargreaves_w_int_finds:true
+- "int_bottles":
+    # set_global:lodge_fav_hargreaves_w_int_bottles:true
+- "int_lighthouses":
+    # set_global:lodge_fav_hargreaves_w_int_lighthouses:true
+}
+->->
+
+=== fav_row_oduya(clue) ===
+{ clue:
+- "key_bells":
+    # set_global:lodge_fav_oduya_w_key_bells:true
+- "key_towns":
+    # set_global:lodge_fav_oduya_w_key_towns:true
+- "int_diving":
+    # set_global:lodge_fav_oduya_w_int_diving:true
+- "int_charts":
+    # set_global:lodge_fav_oduya_w_int_charts:true
+- "int_songs":
+    # set_global:lodge_fav_oduya_w_int_songs:true
+- "int_finds":
+    # set_global:lodge_fav_oduya_w_int_finds:true
+- "int_bottles":
+    # set_global:lodge_fav_oduya_w_int_bottles:true
+- "int_lighthouses":
+    # set_global:lodge_fav_oduya_w_int_lighthouses:true
+}
+->->
