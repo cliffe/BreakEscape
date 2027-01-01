@@ -1,0 +1,17 @@
+{ "steps": [
+  {"note":"no: the ask does not come back, the hand-in goes straight through, the phone rings out unanswered"},
+  {"talk":"lorna","picks":["find my own way"]},
+  {"set":{"pq_v_lorna_wants":"key_towns"}},
+  {"talk":"lorna","picks":["help with anything","won't tell the lifeboat"]},
+  {"expect":{"v_sq_lorna_no":true,"v_sq_lorna_yes":false}},
+  {"notOffered":["help with anything","mind the desk"]},
+  {"talk":"lorna","reload":"page"},
+  {"notOffered":["help with anything","mind the desk"]},
+  {"set":{"pq_v_lorna_ready":true}},
+  {"answer":{"pq_v_lorna_handed":true}},
+  {"talk":"lorna","picks":["I found your"]},
+  {"notOffered":["mind the desk","Answer it","Let it ring"]},
+  {"expect":{"v_sq_lorna_call":"ring","v_sq_lorna_done":false,"v_sq_lorna_yes":false,"v_sq_lorna_fixed":true}},
+  {"visits":{"cleared_lines":1}},
+  {"tags":{"quest:v_lorna":1,"give_item:pin-cracker:v_reward_pin_cracker":1}}
+] }
