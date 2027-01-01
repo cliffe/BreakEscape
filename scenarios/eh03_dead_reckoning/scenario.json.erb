@@ -234,7 +234,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
     "default_logins": { "name": "Default account sign-in", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
-      "sentence": "Signs in to a machine on the crew Wi-Fi with the maker's account nobody changed.",
+      "sentence": "Signs in to a machine aboard with the maker's account nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
     "shared_accounts": { "name": "Shared-account sign-in", "group": "hacking",
       "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
@@ -252,9 +252,10 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
       "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
-  "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+  "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
+                "bridge_lan": { "name": "Bridge network", "discovery": "scan" } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something aboard may teach you." },
 <%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
   "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
@@ -280,6 +281,11 @@ v_rogue_ap = { 'type' => 'rogue_ap', 'sprite' => 'rogue_ap', 'id' => 'kit_rogue_
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Remote exploit',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
+# The drop box (S1): plugged into a live port in the corridor cabinet, it puts the laptop on that port's network.
+# A rogue device must never be droppable.
+v_drop_box = { 'type' => 'pc', 'name' => 'Drop box', 'sprite' => 'drop_box1', 'takeable' => true, 'rogueDevice' => true,
+               'droppable' => false,
+               'observations' => 'A small network box. Plug it into a live port and your laptop can reach what is on the other end.' }
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence and locks: reads what people leave behind.',
    [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
@@ -289,6 +295,7 @@ v_roles = [
   ['technician', 'The Hacker', 'Laptop and Wi-Fi: extra hacking tools.',
    [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b'),
     v_rogue_ap,
+    v_drop_box.merge('id' => 's_role_drop_box'),
     v_card_missing_updates]],
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
@@ -937,9 +944,10 @@ v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
 # Laptop slice: a ship PC that signs in with an account-only account and can also be reached over the crew Wi-Fi.
 # Clue slice 2 (decision 19d): the sat-link uses the shared crew account (ship_watch, its own dealt word); the autopilot
 # uses the bridge watch account (bridge_watch, the ship login). The tile shows the account's name at the keyboard.
-v_laptop_target = lambda do |account, host, services|
+# S1: the engine and scanner PCs sit on the bridge network, reached only through the corridor cabinet.
+v_laptop_target = lambda do |account, host, services, network = 'crew_wifi'|
   { 'lockType' => 'login', 'access' => { 'people' => [account] }, 'sharedTile' => account,
-    'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'services' => services }
+    'policy' => 'laptop_target', 'network' => network, 'host' => host, 'services' => services }
 end
 v_weak = lambda do |pc, account, id, cls, summary, family = nil|
   { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
@@ -1138,7 +1146,7 @@ v_objs = {
                     { 'condition' => 'globalVars.s_fav_conor_fixed', 'value' => 'RADIO. Channel 16 (distress). Listening.' },
                     { 'condition' => 'globalVars.pq_conor_revealed', 'value' => 'RADIO. Old band. Transmitting. Reply received.' },
                     { 'condition' => 'globalVars.s_fav_conor_done', 'value' => 'RADIO. Old band. Transmitting.' }] },
-                { 'type' => 'text_file', 'id' => 'scanner_radio_move', 'name' => 'Move the radio off sixteen', 'takeable' => false,
+                { 'type' => 'text_file', 'id' => 'scanner_radio_move', 'name' => 'Channel switch', 'takeable' => false,
                   'observations' => 'The channel switch on the radio page.',
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
@@ -1157,7 +1165,13 @@ v_objs = {
                       'title' => 'Radio', 'message' => "The radio has been moved off sixteen." },
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_conor_done === true && globalVars.s_fav_conor_fixed === true',
                       'title' => 'Radio', 'message' => "The radio is listening on sixteen again." }] }],
-               v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
+               # S1: the keyboard takes the scanner login for the radio watch; over the bridge network the maker's
+               # account opens the same desktop. Either way the player is signed in as radio_watch.
+               v_laptop_target.call('radio_watch', 'radio-scanner', [
+                 { 'name' => 'console', 'label' => 'Scanner console', 'port' => 8443, 'product' => 'Seaband Console', 'version' => '2.0',
+                   'weaknesses' => [v_weak.call('scanner_pc', 'radio_watch', 'scanner_maker', 'default_creds',
+                                                "The scan found the scanner console still letting in the maker's own account, which opens the radio watch's desktop.", 'maker_account')] }
+               ], 'bridge_lan').merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
                v_satlink_lock)),
@@ -1172,7 +1186,9 @@ v_objs = {
     # on the note Kit hands the Con Artist who asks in the captain's name (s_kit.ink).
     v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
                [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
-                v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.')],
+                v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.'),
+                # S1: a found drop box for the roles without one in their kit (the Hacker's kit already has one).
+                v_drop_box.merge('id' => 's_found_drop_box', 'onePerType' => true)],
                { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => %w[autopilot_maintenance kit_spares_note] })
   ],
   'mess' => [
@@ -1407,7 +1423,7 @@ v_objs = {
                   'textVariants' => [
                     { 'condition' => 'globalVars.s_fav_joan_fixed', 'value' => 'GOVERNOR: ON. Engine speed limited.' },
                     { 'condition' => 'globalVars.s_fav_joan_done', 'value' => 'GOVERNOR: OFF. Engine speed unlimited.' }] },
-                { 'type' => 'text_file', 'id' => 'engine_governor_off', 'name' => 'Take the governor off', 'takeable' => false,
+                { 'type' => 'text_file', 'id' => 'engine_governor_off', 'name' => 'Governor switch', 'takeable' => false,
                   'observations' => 'The governor switch on the engine PC.',
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
@@ -1426,7 +1442,15 @@ v_objs = {
                       'title' => 'Governor', 'message' => "The governor is off. The engine speed isn't limited." },
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_joan_done === true && globalVars.s_fav_joan_fixed === true',
                       'title' => 'Governor', 'message' => "The governor is back on, and the engine speed is limited." }] }],
-               v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
+               # S1: the keyboard takes the ship login for the bridge watch; over the bridge network the same account
+               # falls to guessing, as the sign-in page never limits the tries.
+               v_laptop_target.call('bridge_watch', 'engine-pc', [
+                 { 'name' => 'signin', 'label' => 'Remote sign-in', 'port' => 3389, 'product' => 'Halyard RemoteDesk', 'version' => '4.2',
+                   'weaknesses' => [v_weak.call('engine_pc', 'bridge_watch', 'ship_login', 'weak_auth',
+                                                'The scan found a sign-in page for the bridge watch account, with no limit on tries.')],
+                   'decoys' => [v_decoy.call('engine_plain', 'A sign-in typed here may cross the bridge network unprotected.',
+                                             'The sign-in page uses an encrypted connection, so nothing typed can be read off the wire.')] }
+               ], 'bridge_lan').merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
     # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
     v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 4.6, 2.8,
@@ -1438,6 +1462,42 @@ v_objs = {
     v_at.call({ 'type' => 'empty_spot1', 'id' => 'engine_bench', 'name' => 'Seat', 'takeable' => false, 'private' => true, 'owner' => 'joan',
                 'affordance' => { 'satisfies' => 'rest', 'restores' => 60, 'useSeconds' => 45, 'capacity' => 1,
                                   'useFrom' => { 'dx' => 0, 'dy' => 0 } } }, 3.5, 8.2)
+  ],
+  # S1: the network cabinet on the corridor bulkhead, in the gap between the vent fan and the crate. Four managed
+  # ports refuse a strange device and say why; the spare port on the bridge switch takes it and opens the bridge network.
+  # MES and CAB have no jack, so they answer "Nothing at the other end." Nothing on the critical path needs this.
+  'crew_corridor' => [
+    v_at.call({ 'type' => 'notes', 'id' => 'corridor_panel', 'name' => 'Network cabinet', 'sprite' => 'network_port_cabinet',
+                'wallMounted' => true, 'takeable' => false,
+                'observations' => 'A network cabinet on the bulkhead. Every cable aboard runs through the patch panel inside, each port with a paper label.',
+                'panelPorts' => [
+                  { 'port' => 1, 'label' => 'BRG', 'desk' => 'Bridge', 'jack' => 'corridor_port_brg' },
+                  { 'port' => 2, 'label' => 'ENG', 'desk' => 'Engine control', 'jack' => 'corridor_port_eng' },
+                  { 'port' => 3, 'label' => 'RAD', 'desk' => 'Radio room', 'jack' => 'corridor_port_rad' },
+                  { 'port' => 4, 'label' => 'WIF', 'desk' => 'Crew Wi-Fi box', 'jack' => 'corridor_port_wif' },
+                  { 'port' => 5, 'label' => 'MES', 'desk' => 'Mess' },
+                  { 'port' => 6, 'label' => 'CAB', 'desk' => 'Cabins' },
+                  { 'port' => 12, 'label' => 'SPR', 'desk' => 'Spare, bridge switch', 'jack' => 'corridor_port_spare' }] }, 12.34, 0.24),
+    { 'type' => 'pc', 'id' => 'corridor_port_brg', 'name' => 'Bridge port', 'takeable' => false, 'networkJack' => true,
+      'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
+      'portSecurityMessage' => 'This port only talks to the machine on the bridge it was set up for. The switch shuts it to anything else.',
+      'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the bridge.' },
+    { 'type' => 'pc', 'id' => 'corridor_port_eng', 'name' => 'Engine control port', 'takeable' => false, 'networkJack' => true,
+      'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
+      'portSecurityMessage' => 'This port only talks to the engine PC it was set up for. The switch shuts it to anything else.',
+      'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for engine control.' },
+    { 'type' => 'pc', 'id' => 'corridor_port_rad', 'name' => 'Radio room port', 'takeable' => false, 'networkJack' => true,
+      'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
+      'portSecurityMessage' => 'This port only talks to the scanner PC it was set up for. The switch shuts it to anything else.',
+      'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the radio room.' },
+    { 'type' => 'pc', 'id' => 'corridor_port_wif', 'name' => 'Crew Wi-Fi port', 'takeable' => false, 'networkJack' => true,
+      'panelOf' => 'corridor_panel', 'network' => 'crew_wifi', 'portSecurity' => true,
+      'portSecurityMessage' => 'This port only talks to the crew Wi-Fi box. The switch shuts it to anything else.',
+      'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the crew Wi-Fi box.' },
+    { 'type' => 'pc', 'id' => 'corridor_port_spare', 'name' => 'Spare port', 'takeable' => false, 'networkJack' => true,
+      'panelOf' => 'corridor_panel', 'network' => 'bridge_lan',
+      'jackConfirm' => 'Plug the drop box into the spare port?', 'linkName' => 'Drop box: crew corridor',
+      'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'A spare port on the bridge switch.' }
   ],
   'foredeck' => []
 }
@@ -2000,7 +2060,10 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
           "creds": { "username": "ormecrew", "password": <%= v_satlink_login.to_json %> } },
         { "id": "bridge_watch", "displayName": "Bridge watch", "npcType": "person", "accountOnly": true, "staff": true,
-          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } }
+          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } },
+<%# S1: the radio watch sign-in on the scanner PC (the scanner login). The keyboard and the maker's-account hack both land here. %>
+        { "id": "radio_watch", "displayName": "Radio watch", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "ormeradio", "password": <%= v_scanner_login.to_json %> } }
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
@@ -2075,7 +2138,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#767990", "darkAmbient": "#383c53"}
         ]},
-      "objects": []
+      "objects": <%= v_objs['crew_corridor'].to_json %>
     },
 <%# The five cabins, one footlocker each (v_objs). Door signs name whose cabin it is, as the record places do. %>
 <% v_cabin_light = {
