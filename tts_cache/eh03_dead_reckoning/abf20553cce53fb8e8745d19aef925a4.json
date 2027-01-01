@@ -1,0 +1,13 @@
+{
+  "key": "abf20553cce53fb8e8745d19aef925a4",
+  "npc": "kit",
+  "text": "That boat's near enough to hear now. Still no lights.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:42Z"
+}

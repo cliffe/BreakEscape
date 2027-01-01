@@ -1,0 +1,13 @@
+{
+  "key": "7292d56930ad4da5357664dcc9a0c9f3",
+  "npc": "beatrix",
+  "text": "Keep it, then.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:37Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "80018835aee87981cd8e0f2b57a878c4",
+  "npc": "beatrix",
+  "text": "My photo hasn't gone up yet, dear. Post it first, then I'll take that.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:01Z"
+}

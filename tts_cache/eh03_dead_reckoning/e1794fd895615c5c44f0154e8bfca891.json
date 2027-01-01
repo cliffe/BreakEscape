@@ -1,0 +1,13 @@
+{
+  "key": "e1794fd895615c5c44f0154e8bfca891",
+  "npc": "joan",
+  "text": "There's an old brass diving helmet aboard, and I want it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:53Z"
+}

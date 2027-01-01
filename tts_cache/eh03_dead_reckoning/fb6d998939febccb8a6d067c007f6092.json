@@ -1,0 +1,13 @@
+{
+  "key": "fb6d998939febccb8a6d067c007f6092",
+  "npc": "kit",
+  "text": "Somebody help, Luis is out cold!",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:35Z"
+}
