@@ -91,12 +91,14 @@ export const DEFAULT_ICONS = Object.freeze({
     ...Object.fromEntries(NPC_ICON_NAMES.map(n => [n, `icon:npc-${n}`])),
     // Slice 19 (OFFICE_LIFE_PLAN 12.5): on a desk-phone call, the desk phone itself (20x17, native size)
     phone: Object.freeze({ sprite: 'phone1' }),
+    // Break and mend: walking to mend and mending, the red toolbox
+    mend: 'icon:npc-upkeep',
     fallback: '•'
 });
 
 // Text shown while a default texture loads (or if it fails)
 const TEXT_STANDIN = { caffeine: 'C', thirst: 'W', hunger: 'F', rest: 'Z', work: 'PC', social: 'S', curiosity: '?',
-    post: 'P', printout: 'P', print: 'Pr', queue: '…', file: 'Fi', blocked: 'X', noticed: '!', avoid: '~', closed: '#', phone: 'Ph',
+    post: 'P', printout: 'P', print: 'Pr', queue: '…', file: 'Fi', blocked: 'X', noticed: '!', avoid: '~', closed: '#', phone: 'Ph', mend: 'Fx',
     workaround: 'Wa', barrier: '=' };
 
 /** Pure: is this object a copier or printer (its preset, officeType or type)? */
@@ -146,6 +148,7 @@ export function pickIconEntry(job, actionIcons = {}, target = null) {
     // Access slice 9.2 A (plan 5.5): any other visit (a check) shows the work picture
     // An open_room visit (a closed room opened to reach a need source) shows the need's own picture
     if (job.kind === 'visit' && job.visitKind === 'open_room') return firstIcon([job.need], actionIcons, { fallback: false }) || firstIcon(['work'], actionIcons);
+    if (job.kind === 'visit' && job.visitKind === 'mend') return firstIcon(['mend'], actionIcons);
     if (job.kind === 'visit') return firstIcon(['work'], actionIcons);
     // Access slice 9.2 C (plan 8.2): social_media (a phone use or a PC) shows the npc-social picture
     const social = job.need === 'social_media' ? 'social' : null;

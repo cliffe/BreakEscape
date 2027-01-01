@@ -59,7 +59,13 @@ export const ROOM_LIGHTING_MODES = [
     { value: 'steady', label: 'Steady (no flicker)' },
     { value: 'off', label: 'Off' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false };
+// shadowStyle: how drop shadows are painted (systems/atmosphere/shadows.js): 'gradient' fades smoothly, 'checkered'
+// is the older dithered look, kept for comparison. It reaches the engine as window.beShadowStyle and applies at once.
+export const SHADOW_STYLES = [
+    { value: 'gradient', label: 'Gradient' },
+    { value: 'checkered', label: 'Checkered' },
+];
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient' };
 
 /** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
 export function textAdvanceMode(value = settings.textAdvance) {
@@ -69,6 +75,11 @@ export function textAdvanceMode(value = settings.textAdvance) {
 /** The room lighting mode for a stored value: anything but a known mode is 'full'. */
 export function roomLightingMode(value = settings.roomLighting) {
     return ROOM_LIGHTING_MODES.some(m => m.value === value) ? value : DEFAULTS.roomLighting;
+}
+
+/** The shadow finish for a stored value: anything but a known one is 'gradient'. */
+export function shadowStyleMode(value = settings.shadowStyle) {
+    return SHADOW_STYLES.some(m => m.value === value) ? value : DEFAULTS.shadowStyle;
 }
 
 function read() {
@@ -145,6 +156,7 @@ function publish() {
     window.bePasswordHints = s.passwordHints === true;
     window.beHintLayers = gameSettings ? gameSettings.hintLayers !== false : true;
     window.beRoomLighting = roomLightingMode();
+    window.beShadowStyle = shadowStyleMode();
 }
 
 if (typeof window !== 'undefined') publish();

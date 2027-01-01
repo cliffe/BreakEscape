@@ -16,6 +16,9 @@ const ANCHOR_ID = 'music-widget-btn-anchor';
 const heldCards = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items : [])
     .filter((el) => el?.scenarioData?.type === 'technique_card');
 
+/** Its own picture (a mask and a speech bubble), not the card's QR-style face: objects/, 32x32, shown at 2x. */
+export const ICON_FILE = 'technique_social.png';
+
 const labelFor = (count) => (count > 0 ? `Techniques: ${count} new` : 'Techniques');
 
 export function startTechniquesButton(doc = document, w = window) {
@@ -40,7 +43,7 @@ export function startTechniquesButton(doc = document, w = window) {
         const assetsPath = w.breakEscapeConfig?.assetsPath || '/break_escape/assets';
         el.innerHTML = '<img class="hud-techniques-icon" alt="" aria-hidden="true">'
             + '<span class="tray-badge" style="display:none"></span>';
-        el.querySelector('img').setAttribute('src', `${assetsPath}/objects/technique_card.png`);
+        el.querySelector('img').setAttribute('src', `${assetsPath}/objects/${ICON_FILE}`);
         badge = el.querySelector('.tray-badge');
         el.addEventListener('mouseenter', () => setHudLabel(labelFor(count)));
         el.addEventListener('mouseleave', () => clearHudLabel());

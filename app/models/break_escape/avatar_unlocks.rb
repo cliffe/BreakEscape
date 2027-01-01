@@ -77,22 +77,25 @@ module BreakEscape
       #
       # A pattern that names one avatar sprite exactly also offers it when no
       # NPC wears it (see listed_avatars), so a mission can add starting
-      # characters of its own. Sprites come in the order the patterns list them.
+      # characters of its own. Sprites come in the order the patterns list them. A named set
+      # ("@spy_starters", PlayerPreference::STARTER_SETS) stands for its keys.
       def mission_sprites(scenario_data, catalogue_entries = catalogue)
-        patterns = scenario_data.is_a?(Hash) ? Array(scenario_data['validSprites']) : []
+        patterns = scenario_data.is_a?(Hash) ? PlayerPreference.expand_sprite_patterns(scenario_data['validSprites']) : []
         return PlayerPreference::AVAILABLE_SPRITES.dup if patterns.empty?
 
         pool = catalogue_entries.keys | listed_avatars(scenario_data).keys
-        patterns.flat_map do |pattern|
+        found = patterns.flat_map do |pattern|
           pool.select { |sprite| PlayerPreference.sprite_matches_pattern?(sprite, pattern) }
         end.uniq
+        # Never an empty menu, whatever the patterns match
+        found.presence || PlayerPreference::AVAILABLE_SPRITES.dup
       end
 
       # validSprites entries that name an avatar sprite exactly (no wildcard,
       # not a legacy or retired key): sprite => { 'sprite', 'name', 'missions' },
       # named from the key ("mei_lin_chow" -> "Mei Lin Chow").
       def listed_avatars(scenario_data)
-        patterns = scenario_data.is_a?(Hash) ? Array(scenario_data['validSprites']) : []
+        patterns = scenario_data.is_a?(Hash) ? PlayerPreference.expand_sprite_patterns(scenario_data['validSprites']) : []
         patterns.each_with_object({}) do |sprite, acc|
           next unless sprite.is_a?(String) && !sprite.include?('*')
           next unless PlayerPreference.current_sprite(sprite) == sprite && unlockable_sprite?(sprite)
