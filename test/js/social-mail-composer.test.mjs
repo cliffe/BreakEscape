@@ -702,3 +702,8 @@ test('each person keeps their own subject: picking someone else never carries th
     composer.changeContact(first);
     assert.equal(composer.subjectId, 's_quick', 'and the draft left behind still has its own');
 });
+
+test('a contact nobody answers says the message is kept in Sent', () => {
+    const { host } = makeComposer({}, { contacts: [{ id: 'lena', name: 'Lena Okafor', addresses: ['lena@ledgerwell.example'] }] });
+    assert.equal(host.querySelector('.mail-compose-note').textContent, "They won't reply. Your message is kept in Sent.");
+});
