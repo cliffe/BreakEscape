@@ -80,6 +80,38 @@ export function isHintDoor(door) {
 const BRACKET_LINE = 2;
 const BRACKET_GAP = 3;
 
+/**
+ * How a hint's question and saved note name a locked door, from what the player has been shown: its
+ * sign, or the room's name once they have been in, else its side of the room it is in. A room not yet
+ * shown is never named. Two doors that would read the same are told apart.
+ */
+export function hintDoorLabel(door, w = window) {
+    const p = door?.doorProperties || {};
+    const rooms = w.gameScenario?.rooms || {};
+    const nameOf = (id) => String(rooms[id]?.door_sign || rooms[id]?.name || '');
+    // The room they stand in, named as utils/room-display-name.js does (this module imports only its fx)
+    const titled = (id) => String(id || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const here = (nameOf(p.roomId) || titled(p.roomId)).replace(/^the\s+/i, '');
+    const shown = String(p.door_sign || (w.discoveredRooms?.has?.(p.connectedRoom) ? nameOf(p.connectedRoom) : '')).trim();
+    if (shown) {
+        const bare = shown.replace(/^the\s+/i, '');
+        const label = `the ${bare}${/\bdoor$/i.test(bare) ? '' : ' door'}`;
+        const twice = Object.keys(rooms).some(id => id !== p.connectedRoom && nameOf(id).trim().toLowerCase() === shown.toLowerCase());
+        return twice && here ? `${label} off the ${here}` : label;
+    }
+    if (!p.direction || !here) return 'this door';
+    // Two shut doors on one wall: left to right along a north or south wall, top to bottom on a side one
+    const side = p.direction === 'north' || p.direction === 'south';
+    const wall = (w.rooms?.[p.roomId]?.doorSprites || [])
+        .filter(d => d?.doorProperties?.direction === p.direction)
+        .sort((a, b) => side ? a.x - b.x : a.y - b.y);
+    const at = wall.indexOf(door);
+    let which = '';
+    if (wall.length === 2 && at >= 0) which = (side ? ['left-hand ', 'right-hand '] : ['upper ', 'lower '])[at];
+    else if (wall.length > 2 && at >= 0) which = `${['first', 'second', 'third', 'fourth'][at] || 'last'} `;
+    return `the ${which}${p.direction} door of the ${here}`;
+}
+
 export function installMythosCast({ api, scene = null, w = window, doc = document, onChange = () => {}, fx = {} }) {
     let armed = false;
     let pending = null;    // the device being walked to
@@ -148,7 +180,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         if (hinting) return true;
         const door = isHintDoor(target) && !target.scenarioData;
         const d = door ? null : target.scenarioData;
-        const label = door ? 'this door' : (typeof d?.name === 'string' && d.name.trim() ? `the ${d.name.trim()}` : 'this lock');
+        const label = door ? hintDoorLabel(target, w) : (typeof d?.name === 'string' && d.name.trim() ? `the ${d.name.trim()}` : 'this lock');
         const startRoom = w.currentPlayerRoom;
         hinting = true;
         Promise.resolve()

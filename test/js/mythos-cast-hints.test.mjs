@@ -329,3 +329,29 @@ test('both ordinary uses ask takeUse first', async () => {
     assert.ok(body.indexOf('mythosCast?.takeUse?.(doorSprite)) return;') < body.indexOf('handleUnlock('));
     assert.match(js('core/game.js'), /function useObjectInReach\(obj\) \{.{0,200}?mythosCast\?\.takeUse\?\.\(obj\)\) return;/s);
 });
+
+test('a door is named by what the player has been shown, and two doors do not read the same', () => {
+    const at = (dr, x, y) => Object.assign(dr, { x, y });
+    const props = (more) => ({ roomId: 'office', direction: 'north', ...more });
+    const a = at(door('archive', props()), 10, 0);
+    const b = at(door('vault', props()), 90, 0);
+    const c = at(door('store', props({ direction: 'east' })), 0, 0);
+    const w = {
+        discoveredRooms: new Set(['office']),
+        rooms: { office: { doorSprites: [b, c, a] } },
+        gameScenario: { rooms: { office: { name: 'Office' }, archive: { name: 'Archive' }, vault: { name: 'Vault' }, store: {} } }
+    };
+    // Rooms not yet seen are never named
+    assert.equal(C.hintDoorLabel(a, w), 'the left-hand north door of the Office');
+    assert.equal(C.hintDoorLabel(b, w), 'the right-hand north door of the Office');
+    assert.equal(C.hintDoorLabel(c, w), 'the east door of the Office');
+    w.discoveredRooms.add('archive');
+    assert.equal(C.hintDoorLabel(a, w), 'the Archive door');
+    // A sign is used as shown; one that two rooms share says which side it is on
+    c.doorProperties.door_sign = 'The Store';
+    assert.equal(C.hintDoorLabel(c, w), 'the Store door');
+    c.doorProperties.door_sign = 'Staff only';
+    w.gameScenario.rooms.store.door_sign = 'Staff only';
+    w.gameScenario.rooms.vault.door_sign = 'Staff only';
+    assert.equal(C.hintDoorLabel(c, w), 'the Staff only door off the Office');
+});
