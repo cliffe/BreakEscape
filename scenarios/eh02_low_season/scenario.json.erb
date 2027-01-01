@@ -1701,7 +1701,7 @@ end
               "bark": "Round's back on. I'll be up those stairs at two." },
             { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.v_sq_rhys_open === true",
-              "bark": "Who's had that fire door open? The back stairs are soaked." },
+              "bark": "Who's had that fire door open? The back stairs are freezing." },
             { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.v_sq_rhys_fixed === true && globalVars.v_sq_rhys_open !== true",
               "bark": "Fire door's barred again. Good." }
@@ -1731,7 +1731,7 @@ end
           "position": { "x": 4.2, "y": 1.0 }, "wallMounted": true,
           "observations": "A steel bar across the back-stairs fire door. Stencilled on it: KEEP BARRED IN BAD WEATHER.",
           "observationVariants": [
-            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel over the wet top step." },
+            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel along the bottom of the door to stop the draught." },
             { "condition": "globalVars.v_sq_rhys_open === true", "value": "The bar leans against the wall. The fire door is wedged open a hand's width, and the wind is coming in." }
           ],
           "triggerOnInteract": [
