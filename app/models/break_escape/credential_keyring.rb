@@ -60,13 +60,21 @@ module BreakEscape
     # H7b L1: whether a finding id names a settings-file weakness (foundBy config, no family) on a
     # sign-in PC's local service.
     def local_config_finding?(finding_id)
-      return false unless finding_id.is_a?(String)
+      !local_config_found(finding_id).nil?
+    end
 
-      NetworkModel.local_hosts(scenario_data).any? do |rec|
-        NetworkModel.local_findings_of(rec[:id], rec).any? do |found|
-          found[:finding_id] == finding_id && found[:entry]['foundBy'] == 'config' && !found[:entry].key?('family')
-        end
+    # That weakness with its PC, { pc_id:, entry: }, or nil.
+    def local_config_found(finding_id)
+      return nil unless finding_id.is_a?(String)
+
+      NetworkModel.local_hosts(scenario_data).each do |rec|
+        found = NetworkModel.local_findings_of(rec[:id], rec).find { |f| f[:finding_id] == finding_id }
+        next unless found
+        return nil unless found[:entry]['foundBy'] == 'config' && !found[:entry].key?('family')
+
+        return { pc_id: rec[:id].to_s, entry: found[:entry] }
       end
+      nil
     end
 
     def technique_finding_used?(finding_id)
@@ -607,18 +615,32 @@ module BreakEscape
 
     # forThisPc and accepted for a named screen (section 6.2). A pc_id the player cannot open a
     # screen for is not pre-judged here (the sign-in answers admission); the client passes only a
-    # screen it is drawing.
+    # screen it is drawing. `foundHere: true` marks a password read in a settings file on this same PC:
+    # its picker shows that account even when it does not list it (an administrator never is). Sent only when true.
     def keyring_scope_to_pc(entries, pc_id)
       pc = CredentialModel.sign_in_pc(scenario_data, pc_id)
       policy = pc ? CredentialModel.policy_for(scenario_data, pc) : nil
       entries.map do |entry|
         kind = entry['kind']
         for_this = kind == 'password' ? true : entry['connectsTo'].to_s == pc_id.to_s
-        entry.merge(
+        scoped = entry.merge(
           'forThisPc' => for_this,
           'accepted' => CredentialModel.accepts?(policy, kind)
         )
+        scoped['foundHere'] = true if kind == 'password' && keyring_found_on_pc?(entry, pc_id)
+        scoped
       end
+    end
+
+    # Whether a served registry password came from a settings file on this PC.
+    def keyring_found_on_pc?(entry, pc_id)
+      return false unless entry['source'] == 'registry'
+
+      proof = CredentialModel.registry(scenario_data).dig(entry['id'], 'proof')
+      return false unless CredentialModel.proof_kind(proof) == 'technique_card'
+
+      found = local_config_found(proof['technique_card'])
+      !found.nil? && found[:pc_id] == pc_id.to_s
     end
 
     def account_block(npc, username)

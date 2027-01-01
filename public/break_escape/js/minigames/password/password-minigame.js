@@ -411,7 +411,8 @@ export function mergeRemoteTiles({ picker, headless = false, remoteScreen, tiles
         if (!kind) continue;
         let tile = byUser.get(username);
         if (!tile) {
-            if (dropUnlisted) continue;
+            // `foundHere`: read in a settings file on this very PC, so the account is known to be one of its own
+            if (dropUnlisted && e.foundHere !== true) continue;
             tile = { username, displayName: e.account.displayName || username,
                 portrait: null, avatar: null, kinds: [], capture: null, targetId: e.account.npcId ?? null,
                 credentials: [], found: [] };
