@@ -378,3 +378,37 @@ test('never in answer mode, so no wrong-answer mark; the mail half is a stub tha
     close();
     assert.equal(await workOnMail({}, {}), undefined);
 });
+
+// ── pacing (BRIEF_PEOPLE_PACE) ──
+
+test('a post with something noted stays in view for notedMs with its clue marked; Skip ends that wait too', async () => {
+    setup();
+    PEOPLE_PACE.notedMs = 40;
+    const t0 = Date.now();
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(out.posts, 3);
+    assert.ok(Date.now() - t0 >= 3 * 40 - 5, 'three noted posts, each held');
+    close();
+    setup();
+    PEOPLE_PACE.notedMs = 60000;
+    const p = runOnPerson(runFor('ruth', 'Ruth'));
+    await until(() => /Noted|noted/.test(strip()?.querySelector('.ob-mythos-line')?.textContent || ''));
+    const t1 = Date.now();
+    strip().querySelector('.ob-mythos-skip').click();
+    const out2 = await p;
+    assert.ok(Date.now() - t1 < 2000, 'no waiting');
+    assert.equal(out2.posts, 3, 'same result');
+    assert.equal(out2.spent, 300, 'same price');
+    close();
+});
+
+test('a person Mythos can read but has no mail address for: the last line says so', async () => {
+    setup();
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.match(out.line, / You have no mail address for Ruth\.$/);
+    close();
+    setup();
+    const withMail = await runOnPerson(runFor('ruth', 'Ruth', { targetId: 'ruth' }));
+    assert.doesNotMatch(withMail.line || '', /no mail address/);
+    close();
+});

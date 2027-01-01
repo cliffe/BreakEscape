@@ -688,11 +688,12 @@ async function mailRun(run, state) {
             const named = values.map((val) => entryOf(val)?.label).filter((x) => typeof x === 'string' && x);
             const subj = arr(target.subjects).find((x) => x && x.id === opt?.subject)?.text;
             const what = named.length ? andList(named) : `"${text}"`;
-            return `Reason: ${what}${from}.${typeof subj === 'string' && subj ? ` Subject: "${subj}".` : ''}`;
+            const subjLine = typeof subj === 'string' && subj ? ` Subject: "${subj}"` : '';
+            return `Reason: ${what}${from}${named.length || from ? '.' : ''}${subjLine}`;
         }
-        if (st === 'greeting') return `Greeting: "${text}"${from}.`;
+        if (st === 'greeting') return `Greeting: "${text}"${from}`;
         const file = opt?.attachment ? arr(client.config?.payloadKit).find((k) => k && k.id === opt.attachment)?.label : null;
-        return `Request: "${text}"${typeof file === 'string' && file ? `, with ${file} attached` : ''}${from}.`;
+        return `Request: "${text}"${typeof file === 'string' && file ? `, with ${file} attached` : ''}${from}`;
     }
 
     function tryLine(parts, result, v) {

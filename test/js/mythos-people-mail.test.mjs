@@ -90,7 +90,7 @@ window.gameAlert = (text) => { alerts.push(text); };
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
-const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory } = await imp('systems/mythos-people.js');
+const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs } = await imp('systems/mythos-people.js');
 const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 const { buildMailOptions, subjectsFor } = await imp('systems/mythos-mail-options.js');
@@ -129,7 +129,7 @@ window.startMailClientMinigame = () => {
  * Ruth works in Finance at Ledger. The player can send as `guest` (may write any From) or `freemail`
  * (sends as itself, Sam's old mailbox in one test). Names held: Sam, a decoy and the help desk.
  */
-function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, freemailPerson = null, names = ['sam', 'decoy', 'helpdesk'], ruthName = 'Ruth', events = 0 } = {}) {
+function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, freemailPerson = null, names = ['sam', 'decoy', 'helpdesk'], ruthName = 'Ruth', events = 0, posts = null, otherContact = false } = {}) {
     const person = (id, full) => ({ id, address: `${id}@ledger.example`, forms: { full } });
     const nameFact = (id, label) => ({ text: `${label} works here.`, subject: id, provides: [{ type: 'name', about: 'sender', value: `${id}_full`, label }] });
     const labels = { sam: 'Sam Okoro', decoy: 'Dee Coy', helpdesk: 'IT Help Desk' };
@@ -159,11 +159,14 @@ function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, fre
                 { id: 'freemail', address: freemailPerson ? `${freemailPerson}@ledger.example` : 'x@freemail.example', displayName: 'Old mailbox', kind: 'given', person: freemailPerson, mailbox: 'freemail', spoofsFrom: false }
             ],
             mailboxes: [{ id: 'guest' }, { id: 'freemail' }],
-            contacts: [{ id: 'ruth', person: 'ruth', name: 'Ruth Dale', addresses: ['ruth@ledger.example'], role: 'Finance', targetId: 'ruth', accountIds: ['guest', 'freemail'] }],
+            contacts: [...(otherContact ? [{ id: 'zed', person: 'zed', name: 'Zed Other', addresses: ['zed@ledger.example'], role: 'Sales', targetId: null, accountIds: ['guest', 'freemail'] }] : []),
+                { id: 'ruth', person: 'ruth', name: 'Ruth Dale', addresses: ['ruth@ledger.example'], role: 'Finance', targetId: 'ruth', accountIds: ['guest', 'freemail'] }],
             payloadKit: [{ id: 'kit_sheet', label: 'Sponsors.xlsx', kind: 'spreadsheet' }, { id: 'kit_link', label: 'Page', kind: 'link' }],
             checklistTiming: 'onSend'
         },
         characters: { ruth_npc: { channels: { email: 'ruth_npc' } } },
+        // Ruth's feed: where the player's clues came from, for the strip's "from Ruth Dale's post of 3 May"
+        ...(posts ? { osint: { sites: [{ id: 'ff', type: 'social', url: 'ff.example', name: 'friendface', profiles: [{ person: 'ruth', handle: '@ruth', posts }] }] } } : {}),
         phishTargets: [{
             id: 'ruth', address: 'ruth@ledger.example', character: null,
             subjects: [{ id: 's_event', text: 'Sponsorship', topic: 'charity' }],
@@ -371,6 +374,15 @@ test('Stop partway: ends at once, nothing sent, own draft back, player can send 
     assert.equal(mg().canSend().ok, true);
     assert.equal(typeof mg()._onDraftChange, 'function');
     assert.equal(Object.prototype.hasOwnProperty.call(mg(), '_onDraftChange'), false, 'draft saving handed back');
+    // Finished and sent by hand: the "Stopped after ..." line goes
+    const c = mg().composer;
+    c.chooseTemplate('pretext', 'pretext_event');
+    c.setSlot('event', 'office_party');
+    c.chooseTemplate('ask', 'ask_reply');
+    assert.notEqual(strip(), null, 'the strip is still there before the send');
+    assert.equal(c.send(), true, JSON.stringify(c.evaluateGate()));
+    assert.equal(sentCount(), 1);
+    assert.equal(strip(), null, 'the strip is gone once the player sends by hand');
     close();
 });
 
@@ -679,3 +691,147 @@ test('no pronouns authored: the learning line says them', async () => {
     assert.match(stripText(), / The details came from what you found out about them\.$/);
     close();
 });
+
+// ── pacing (PASS: BRIEF_PEOPLE_PACE) ──────────────────────────────────────────
+
+const POSTS = [{ id: 'p1', text: 'Sam Okoro is sorting the 10k.', fact: 'sam_name', date: '3 May' }, { id: 'p2', text: 'The 10k!', fact: 'ruth_10k', date: '3 May' }];
+const PART = /^(From|Greeting|Reason|Request): /;
+// Every line the strip showed, in order, from the moment the mail program opens (textContent swaps a text node)
+function watchLines() {
+    const lines = [];
+    opts.afterOpen = (scene) => {
+        new window.MutationObserver((recs) => {
+            for (const r of recs) {
+                if (!r.target?.classList?.contains?.('ob-mythos-line')) continue;
+                for (const n of r.addedNodes) if (n.data && lines.at(-1) !== n.data) lines.push(n.data);
+            }
+        }).observe(scene.root, { subtree: true, childList: true });
+    };
+    return lines;
+}
+
+test('a try is put together one changed part at a time, each with what it was built from; judged once with the whole draft', async () => {
+    setup({ s: { posts: POSTS } });
+    judged.length = 0;
+    const lines = watchLines();
+    const out = await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.drafts, 2, 'same tries as before');
+    assert.equal(g()[TOKENS], 6400 - 200, 'same price');
+    assert.equal(judged.length, 3, 'judged once a try (and once at the send), never part-way');
+    const first = lines.indexOf('From: Operator.');
+    assert.ok(first >= 0, lines.join('\n'));
+    assert.deepEqual(lines.slice(first, first + 4).map((l) => l.split(':')[0]), ['From', 'Greeting', 'Reason', 'Request'], 'the four parts, in order');
+    assert.ok(lines.includes('Greeting: "Hi Ruth,"'), lines.join('\n'));
+    assert.ok(lines.includes('Reason: the 10k, from Ruth Dale\'s post of 3 May. Subject: "Sponsorship"'), lines.join('\n'));
+    assert.ok(lines.includes('Request: "Could you reply?"'), lines.join('\n'));
+    // Try 2 changes only the sender: one part line, then the result
+    const second = lines.indexOf('From: Sam Okoro, named in Ruth Dale\'s post of 3 May.');
+    assert.ok(second > first, lines.join('\n'));
+    assert.ok(!PART.test(lines[second + 1]), 'only the changed part goes in again');
+    assert.match(lines.at(-1), /^Sent\. It worked because/);
+    if (process.env.SHOW_STRIP) process.stderr.write(`STRIP ${JSON.stringify(lines)}\n`);
+    close();
+});
+
+test('no post behind a clue: nothing said about a source', async () => {
+    setup();
+    const lines = watchLines();
+    await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(lines.includes('Reason: the 10k. Subject: "Sponsorship"'), lines.join('\n'));
+    assert.ok(lines.includes('From: Sam Okoro.'), lines.join('\n'));
+    assert.ok(!lines.some((l) => /post/.test(l)), 'no source named');
+    close();
+});
+
+test('from the fourth try on, only the changed part (in the result) and the result show', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    const lines = watchLines();
+    const out = await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(out.drafts > 4);
+    // Results are the lines that are neither part lines nor the opening line
+    const isResult = (l) => !PART.test(l) && !/^Writing to/.test(l);
+    const results = lines.map((l, i) => ({ l, i })).filter((x) => isResult(x.l));
+    const fourth = results[3].i;
+    assert.ok(lines.slice(0, fourth).some((l) => PART.test(l)), 'the first tries are put together in view');
+    assert.ok(!lines.slice(results[2].i + 1).some((l) => PART.test(l)), 'none after the third try');
+    close();
+});
+
+test('Stop while a try is being put together costs nothing for that try', async () => {
+    setup({ s: { posts: POSTS } });
+    PEOPLE_PACE.partMs = 60000;
+    const p = cast();
+    await until(() => PART.test(stripText()));
+    strip().querySelector('.ob-mythos-stop').click();
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.equal(out.drafts, 0);
+    assert.equal(g()[TOKENS], 6400, 'nothing charged');
+    assert.equal(sentCount(), 0);
+    close();
+});
+
+test('Skip on the mail: straight to the finished email and its last line, same result and price', async () => {
+    setup({ s: { posts: POSTS } });
+    Object.assign(PEOPLE_PACE, { partMs: 60000, resultMs: 60000, resultMaxMs: 60000, quickTryMs: 60000 });
+    const p = cast();
+    await until(() => PART.test(stripText()));
+    const t0 = Date.now();
+    assert.equal(strip().querySelector('.ob-mythos-skip').hidden, false, 'Skip beside Stop');
+    strip().querySelector('.ob-mythos-skip').click();
+    const out = await p;
+    assert.ok(Date.now() - t0 < 2000, 'no waiting');
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.drafts, 2);
+    assert.equal(g()[TOKENS], 6400 - 200);
+    assert.match(stripText(), /^Sent\. It worked because it came from someone Ruth knows/);
+    close();
+});
+
+test('Skip by key (S), not while typing', async () => {
+    setup();
+    Object.assign(PEOPLE_PACE, { partMs: 60000, resultMs: 60000, resultMaxMs: 60000 });
+    const p = cast();
+    await until(() => PART.test(stripText()));
+    const input = document.createElement('input');
+    mg().root.appendChild(input);
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 's', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 20));
+    assert.notEqual(stripText().slice(0, 5), 'Sent.', 'typing an s does not skip');
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 's', bubbles: true }));
+    const out = await p;
+    assert.equal(out.ended, 'sent');
+    assert.equal(g()[TOKENS], 6400 - 200);
+    close();
+});
+
+test('the waits, with small numbers: parts apart, results held to read, the landing try its full time', async () => {
+    setup();
+    Object.assign(PEOPLE_PACE, { partMs: 20, resultMs: 30, charMs: 0, resultMaxMs: 40, quickTryMs: 10, sliceMs: 1 });
+    const t0 = Date.now();
+    const out = await cast();
+    const took = Date.now() - t0;
+    assert.equal(out.ended, 'sent');
+    // try 1: 4 parts + result; try 2 (lands): 1 part + result
+    assert.ok(took >= 5 * 20 + 2 * 30 - 5, `took ${took} ms`);
+    assert.ok(took < 2000, `took ${took} ms`);
+    close();
+    // readMs: 1.5 s plus 30 ms a character, at most 4 s (the live defaults)
+    Object.assign(PEOPLE_PACE, { resultMs: 1500, charMs: 30, resultMaxMs: 4000, tryMs: 0 });
+    assert.equal(readMs('x'.repeat(10)), 1800);
+    assert.equal(readMs('x'.repeat(200)), 4000);
+});
+
+test('after a failed cast the composer stays on the person cast at, not the first contact', async () => {
+    setup({ s: { distinct: ['nothing_held'], names: ['sam'], otherContact: true } });
+    const out = await cast();
+    assert.equal(out.ended, 'unconvincing');
+    assert.ok(mg().composeOpen);
+    assert.equal(mg().composer.contactId, 'ruth');
+    close();
+});
+
