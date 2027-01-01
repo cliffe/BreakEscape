@@ -1663,7 +1663,7 @@ export class PersonChatMinigame extends MinigameScene {
         const portrait = this.ui?.portraitRenderer;
         if (portrait) {
             portrait._holdingForContent = false;
-            portrait.render();
+            portrait.render?.();
         }
         // Nothing else is on screen yet, so the note comes almost at once
         await this._waitNote(Promise.resolve(pending).catch(() => {}), { firstMs: 200 });
