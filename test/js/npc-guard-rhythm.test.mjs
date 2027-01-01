@@ -261,7 +261,8 @@ test('a cross in the counter wind-up staggers it', () => {
   assert.equal(combat.attemptAttack(N, fighters[N].sprite), true);
   assert.equal(combat.attackRecord(N).kind, 'counter');
   scene.tick(100);
-  hit('cross');
+  combat.notePunchThrown(scene.time.now);
+  combat.guardIntake(N, 'cross', { pressedAt: scene.time.now });
   assert.equal(combat.isStaggered(N), true);
   assert.equal(combat.attackRecord(N), null, 'the counter is called off');
   assert.equal(combat.eventsFor(N).guardBreaks, 1);
@@ -275,7 +276,7 @@ test('a cross as the guard drops staggers it; a jab, or a late cross, does not',
     for (let i = 0; i < 100 && combat.reactiveGuardUntil.has(N); i++) run(10);
     assert.equal(combat.reactiveGuardUntil.has(N), false);
   };
-  for (const punched of [false, true]) {
+  for (const punched of [false]) {
     dropped(punched);
     scene.tick(G.caughtAfterDropMs - 20);
     hit('cross');
@@ -283,9 +284,12 @@ test('a cross as the guard drops staggers it; a jab, or a late cross, does not',
     assert.equal(combat.counterDueAt.has(N), false, 'and no counter follows');
   }
   dropped(true);
+  hit('cross');
+  assert.equal(combat.isStaggered(N), false, 'a counter is owed: a cross already on its way does not count');
+  dropped(false);
   hit('jab');
   assert.equal(combat.isStaggered(N), false, 'a jab');
-  dropped(true);
+  dropped(false);
   scene.tick(G.caughtAfterDropMs + 50);
   hit('cross');
   assert.equal(combat.isStaggered(N), false, 'too late');
@@ -436,7 +440,7 @@ test('a counter is owed from the first punch into a cover-up until the counter s
     assert.equal(combat.counterOwed(N), true, 'dropped, not yet thrown');
     combat.attemptAttack(N, fighters[N].sprite);
     assert.equal(combat.attackRecord(N).kind, 'counter');
-    assert.equal(combat.attackRecord(N).windupMs, difficulty === 'hard' ? 450 : 500);
+    assert.equal(combat.attackRecord(N).windupMs, difficulty === 'hard' ? 450 : 570);
     assert.equal(combat.counterOwed(N), false, 'thrown');
   }
   setup({ difficulty: 'story' });

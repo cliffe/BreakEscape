@@ -7,6 +7,7 @@
  *    the counter's wind-up starts or it is called off (npcCombat.counterOwed); grey means none is owed
  *  - hit: a clink (a lockpick sound pitched well up, higher with each punch on the same guard) and a small spark
  *    where the fist met the guard; no blood, no hurt flash, no shake (the number is left to player-combat.js)
+ *  - dropped with no counter: a small yellow down-arrow (no motion, its own shape) for as long as the fighter is left open
  *  - broken: a white flash and a shake (neither with reduced motion), a heavier knock, and an amber cracked
  *    shield held for the stagger, the still sign that shows with reduced motion too
  *  - the first blocked punch of a game in this browser: one fight tip, unless hints are off
@@ -32,7 +33,7 @@ export const CLINK_STEP = 0.08;
 export const CLINK_MAX_RATE = 2.1;
 export const CLINK_VOLUME = 0.3;    // quieter than a punch that lands (hit_impact plays at 0.35)
 export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
-export const MARK_LIFT = 50;         // the "!" mark's height over the sprite's centre
+export const MARK_LIFT = 58;         // over the sprite's centre: the shield's foot clears the top of the health bar (y - 47)
 export const MARK_DEPTH = 900;
 export const SPARK_MS = 90;
 export const MARK_SAFETY_MS = 4000;  // a shield nothing hid goes anyway
@@ -76,6 +77,15 @@ export const SHIELD_BROKEN = [
   '...#o#...',
   '....#....'
 ];
+// The guard is down: an arrow pointing at the fighter
+export const OPEN_MARK = [
+  '#########',
+  '#ooooooo#',
+  '.#ooooo#.',
+  '..#ooo#..',
+  '...#o#...',
+  '....#....'
+];
 export const SPARK = [
   '..t..',
   '.t.t.',
@@ -110,6 +120,7 @@ export function markCells(rows, palette) {
 const SHIELD_PALETTE = { '#': COLOURS.outline, o: COLOURS.shield, h: COLOURS.shine };
 const OWED_PALETTE = { '#': COLOURS.outline, o: COLOURS.owed, h: COLOURS.shine };
 const BROKEN_PALETTE = { '#': COLOURS.crack, o: COLOURS.broken, h: COLOURS.shine };
+const OPEN_PALETTE = { '#': COLOURS.outline, o: COLOURS.sparkTip };
 const SPARK_PALETTE = { s: COLOURS.spark, t: COLOURS.sparkTip };
 
 function storage(win) {
@@ -178,7 +189,12 @@ export class NPCGuardLook {
   /** The guard dropped: its shield goes, unless a counter is owed, when it stays red until the counter starts. */
   onDropped(d) {
     const mark = d?.counter === true && this.marks.get(d.npcId);
-    if (!mark) { this.clear(d?.npcId, 'guard'); return; }
+    if (!mark) {
+      this.clear(d?.npcId, 'guard');
+      const sprite = d?.openMs > 0 && this.spriteOf(d.npcId);
+      if (sprite && sprite.active !== false) this.showMark(d.npcId, sprite, 'open', d.openMs);
+      return;
+    }
     if (mark.kind !== 'guard') return;
     mark.until = this.now() + MARK_SAFETY_MS;
     this.redraw(d.npcId, mark, true);
@@ -248,8 +264,10 @@ export class NPCGuardLook {
   showMark(npcId, sprite, kind, ms = MARK_SAFETY_MS) {
     this.clear(npcId);
     const owed = kind === 'guard' && this.owed(npcId);
-    const rows = kind === 'broken' ? SHIELD_BROKEN : (owed ? SHIELD_OWED : SHIELD);
-    const g = this.drawMap(rows, kind === 'broken' ? BROKEN_PALETTE : (owed ? OWED_PALETTE : SHIELD_PALETTE));
+    const [rows, palette] = kind === 'broken' ? [SHIELD_BROKEN, BROKEN_PALETTE]
+      : kind === 'open' ? [OPEN_MARK, OPEN_PALETTE]
+        : owed ? [SHIELD_OWED, OWED_PALETTE] : [SHIELD, SHIELD_PALETTE];
+    const g = this.drawMap(rows, palette);
     if (!g) return;
     const mark = { g, sprite, kind, owed, until: this.now() + ms, w: rows[0].length * MARK_CELL, h: rows.length * MARK_CELL };
     this.marks.set(npcId, mark);

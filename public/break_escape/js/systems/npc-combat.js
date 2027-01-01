@@ -115,6 +115,7 @@ export class NPCCombat {
     this.coverChecked = new Map();       // npcId -> the punishEnd whose window-end cover-up was already decided
     this.guardDroppedAt = new Map();     // npcId -> when a covered-up guard last dropped on its time or the player going idle
     this.counterDueAt = new Map();       // npcId -> when its guard dropped and a counter-jab is owed
+    this.dropOpenUntil = new Map();      // npcId -> open until then after a guard dropped with no counter
     this.strain = new Map();             // npcId -> { value, lastAddAt }
     this.doublePunchUntil = new Map();   // npcId -> the next punch does double damage until this time (after a guard break)
     this.events = new Map();             // npcId -> { guardsRaised, guardedHits, guardBreaks, counters } (debug counters)
@@ -462,7 +463,28 @@ export class NPCCombat {
     this.guardHitsBase.delete(npcId);
     if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, droppedAt);
     if (!this.styleFor(npcId).guards) this.strain.delete(npcId);
-    this.emitGuard(CombatEvents.NPC_GUARD_DROPPED, { npcId, reason, counter: counter === true });
+    const openMs = counter !== true && (reason === 'time' || reason === 'idle') ? this.openAfterDrop(npcId, droppedAt) : 0;
+    this.emitGuard(CombatEvents.NPC_GUARD_DROPPED, { npcId, reason, counter: counter === true, openMs });
+  }
+
+  /**
+   * A guard has just dropped with no counter to follow: for the row's openAfterDropMs the fighter is open (hits land in
+   * full), starts no swing and raises no guard. Returns that time, or 0 when the drop was noticed too late to matter.
+   */
+  openAfterDrop(npcId, droppedAt) {
+    const ms = this.guardRowFor(npcId)?.openAfterDropMs ?? 0;
+    const now = this.sceneNow();
+    if (!(ms > 0) || now - droppedAt > COVER_UP_LATE_MS) return 0;
+    const until = now + ms;
+    this.dropOpenUntil.set(npcId, until);
+    this.npcOpenUntil.set(npcId, Math.max(this.npcOpenUntil.get(npcId) || 0, until));
+    this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, until));
+    return ms;
+  }
+
+  /** Inside the open beat after a guard dropped with no counter. */
+  isOpenAfterDrop(npcId) {
+    return this.sceneNow() < (this.dropOpenUntil.get(npcId) || 0);
   }
 
   /**
@@ -482,13 +504,14 @@ export class NPCCombat {
     this.lastPunchAt.set(npcId, now);
     const style = this.styleFor(npcId);
     this.hitsSinceSwing.set(npcId, (this.hitsSinceSwing.get(npcId) || 0) + 1);
-    // Caught dropping: a cross that lands in a counter-jab's wind-up, or just as a covered-up guard drops, breaks the guard
-    // (full damage, then the stagger and double)
+    // Caught dropping: the punch that answers a counter-jab's "!" (any kind, notePunchThrown) landing before the counter
+    // does, or a cross just as a guard drops with no counter owed, breaks the guard (full damage, then the stagger and double)
     const rec = this.attacks.get(npcId);
-    const justDropped = !rec && now - (this.guardDroppedAt.get(npcId) ?? -Infinity) <= COMBAT_CONFIG.npcGuard.caughtAfterDropMs;
-    if (kind === 'cross' && ((rec?.kind === 'counter' && rec.phase === 'windup') || justDropped) && this.guardRowFor(npcId)) {
+    const answered = rec?.kind === 'counter' && rec.answerPressedAt !== undefined && opts.pressedAt === rec.answerPressedAt;
+    const justDropped = kind === 'cross' && !rec && !this.counterDueAt.has(npcId) &&
+      now - (this.guardDroppedAt.get(npcId) ?? -Infinity) <= COMBAT_CONFIG.npcGuard.caughtAfterDropMs;
+    if ((answered || justDropped) && this.guardRowFor(npcId)) {
       this.guardDroppedAt.delete(npcId);
-      this.counterDueAt.delete(npcId);
       this.strain.delete(npcId);
       this.breakGuard(npcId, { caught: true });
       return { guarded: true, scale: 1, broke: true, raised: false, caught: true };
@@ -614,7 +637,7 @@ export class NPCCombat {
   raiseCoverUp(npcId, now, row, hitsInRaise) {
     if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
-    if (window.npcAreaAttacks?.isResting?.(npcId)) return false;
+    if (window.npcAreaAttacks?.isResting?.(npcId) || this.isOpenAfterDrop(npcId)) return false;
     if (this.reactiveGuardUntil.has(npcId) && this.reactiveGuardActive(npcId)) return false;
     if (this.anotherGuardUp(npcId)) return false;
     if (now < (this.reactiveGuardCooldownUntil.get(npcId) || 0)) return false;
@@ -746,7 +769,7 @@ export class NPCCombat {
     const rec = this.attacks.get(npcId);
     if (!rec) return null;
     const now = this.sceneNow();
-    if (rec.phase === 'windup') return Math.max(0, (rec.startedAt + (rec.windupMs ?? 0)) - now) + (this.swingMs.get(npcId) ?? COMBAT_CONFIG.player.punchAnimationDuration);
+    if (rec.phase === 'windup') return Math.max(0, (rec.startedAt + (rec.windupMs ?? 0)) - now) + (rec.expectedSwingMs ?? this.swingMs.get(npcId) ?? COMBAT_CONFIG.player.punchAnimationDuration);
     if (rec.landAt != null && !rec.animSprite) return Math.max(0, rec.landAt - now);
     const left = animRemainingMs(rec.animSprite?.anims);
     if (left != null) return left;
@@ -817,6 +840,7 @@ export class NPCCombat {
     this.coverCycle.delete(npcId);
     this.coverChecked.delete(npcId);
     this.guardDroppedAt.delete(npcId);
+    this.dropOpenUntil.delete(npcId);
     this.strain.delete(npcId);
     this.resetGlancing(npcId);
     this.attackTokens.release(npcId);
@@ -863,7 +887,8 @@ export class NPCCombat {
 
   /** Is the foe open now: staggered, in a ring wind-up, or inside its punish window. */
   isOpenNow(npcId) {
-    return this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId) === true || this.isInPunishWindow(npcId);
+    return this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId) === true || this.isInPunishWindow(npcId) ||
+      this.isOpenAfterDrop(npcId);
   }
 
   /** The debug counters of glancing hits for an NPC (a copy). */
@@ -1285,9 +1310,9 @@ export class NPCCombat {
       this.restUntil.set(npcId, this.sceneNow() + Math.round(cooldown * restJitterFactor(npcId, this.attackCount.get(npcId) || 0, COMBAT_CONFIG.npc.restJitter)));
     }
 
-    // Show telegraph, as long as the NPC's style winds up for
-    const windup = kind === 'counter' ? (this.guardRowFor(npcId)?.counterWindupMs ?? COMBAT_CONFIG.npc.counterWindupMs)
-      : (this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration);
+    // Show telegraph, as long as the NPC's style winds up for (a counter-jab: long enough to be answered)
+    const answer = kind === 'counter' ? this.counterWindupFor(npcId, npcSprite) : null;
+    const windup = answer ? answer.windupMs : (this.styleFor(npcId).windupMs || COMBAT_CONFIG.npc.attackWindupDuration);
     if (window.attackTelegraph) {
       window.attackTelegraph.show(npcId, npcSprite, { holdUntilLanding: true });
     }
@@ -1299,6 +1324,12 @@ export class NPCCombat {
       // isArmoured, poiseLimit, the jab/cross choice and resolveStaggerMs are still read live mid-windup, which is
       // fine while phases don't change fightStyle or poise.
       attackDamage: state?.attackDamage, attackRange: state?.attackRange };
+    if (answer) {
+      // Only a punch thrown for a press made after the "!" can break the guard, and only the first such punch
+      rec.spoiled = answer.spoiled;
+      rec.expectedSwingMs = answer.swingMs;
+      rec.answerPressedAt = undefined;
+    }
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
 
@@ -1307,6 +1338,45 @@ export class NPCCombat {
       if (this.attacks.get(npcId)?.id !== id) return;
       this.startAttackAnimation(npcId, npcSprite, state);
     });
+  }
+
+  /** The animation this NPC's swing plays: 'attack' is the cross-punch; a jabbing style or a counter uses lead-jab when it has one. */
+  attackAnimKeyFor(npcId, npcSprite, kind) {
+    const direction = getNPCDirection(npcId, npcSprite);
+    if ((this.styleFor(npcId).attack === 'jab' || kind === 'counter') && npcSprite.scene.anims.exists(`npc-${npcId}-jab-${direction}`)) {
+      return `npc-${npcId}-jab-${direction}`;
+    }
+    return `npc-${npcId}-attack-${direction}`;
+  }
+
+  /**
+   * A counter-jab's wind-up: the row's counterWindupMs, stretched so that a punch pressed counterAnswerMs after the "!"
+   * (or as soon as the player's last punch lets one be thrown) lands before the counter does. A press in the last
+   * counterSpoilMs before the "!" was mashing: no stretch, and this wind-up cannot be broken.
+   * Returns { windupMs, swingMs, spoiled }.
+   */
+  counterWindupFor(npcId, npcSprite) {
+    const cfg = COMBAT_CONFIG.npc;
+    const row = this.guardRowFor(npcId);
+    const base = row?.counterWindupMs ?? cfg.counterWindupMs;
+    const anims = npcSprite?.scene?.anims;
+    const own = anims ? anims.get?.(this.attackAnimKeyFor(npcId, npcSprite, 'counter'))?.duration : undefined;
+    const swingMs = typeof own === 'number' && own > 0 ? own : COMBAT_CONFIG.player.punchAnimationDuration;
+    const pc = window.playerCombat;
+    const now = this.sceneNow();
+    const spoiled = pc?.pressedBetween?.(now - cfg.counterSpoilMs, now) === true;
+    if (spoiled || !row) return { windupMs: base, swingMs, spoiled };
+    const pressBy = Math.max(row.counterAnswerMs, pc?.recoveryLeftMs?.() ?? 0);
+    const hitMs = pc?.hitDelayMs?.() ?? COMBAT_CONFIG.player.punchAnimationDuration;
+    return { windupMs: Math.max(base, Math.round(pressBy + hitMs + cfg.counterAnswerMarginMs - swingMs)), swingMs, spoiled };
+  }
+
+  /** The player has thrown a punch for the press made at `pressedAt` (scene time): the first one after a "!" is its answer. */
+  notePunchThrown(pressedAt) {
+    if (pressedAt === undefined) return;
+    for (const rec of this.attacks.values()) {
+      if (rec.kind === 'counter' && !rec.spoiled && rec.answerPressedAt === undefined && pressedAt >= rec.startedAt) rec.answerPressedAt = pressedAt;
+    }
   }
 
   /**
@@ -1590,11 +1660,7 @@ export class NPCCombat {
     const current = () => !!rec && this.attacks.get(npcId)?.id === id;
 
     const direction = getNPCDirection(npcId, npcSprite);
-    // 'attack' is the cross-punch; a jabbing style uses lead-jab when the sprite has it
-    let attackAnimKey = `npc-${npcId}-attack-${direction}`;
-    if ((this.styleFor(npcId).attack === 'jab' || rec?.kind === 'counter') && npcSprite.scene.anims.exists(`npc-${npcId}-jab-${direction}`)) {
-      attackAnimKey = `npc-${npcId}-jab-${direction}`;
-    }
+    const attackAnimKey = this.attackAnimKeyFor(npcId, npcSprite, rec?.kind);
 
     console.log(`🥊 NPC ${npcId} attempting attack animation: ${attackAnimKey}`);
 

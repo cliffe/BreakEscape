@@ -530,3 +530,13 @@ test('a queued punch carries its press time to the guard', () => {
   scene.time.now = 900;
   assert.equal(pc.makeThrow(0, false).pressedAt, 100);
 });
+
+test('a drop with no counter shows the open mark for as long as the fighter is open', () => {
+  setup();
+  const l = new L.NPCGuardLook(scene, { win: { eventDispatcher: dispatcher }, dispatcher, spriteOf: () => sprite });
+  dispatcher.emit(E.NPC_GUARD_DROPPED, { npcId: 'n', reason: 'time', counter: false, openMs: 500 });
+  assert.equal(l.marks.get('n')?.kind, 'open');
+  assert.equal(l.marks.get('n').until - scene.time.now, 500);
+  scene.tick(500);
+  assert.equal(l.marks.has('n'), false);
+});

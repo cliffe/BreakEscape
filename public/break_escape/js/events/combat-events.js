@@ -11,8 +11,9 @@ export const CombatEvents = {
   // NPC blocking (npc-combat.js), for the look of a covered-up fighter. All carry { npcId }:
   // up { npcId, own } (own: a guarded style's own guard was already up), hit { npcId, count, kind, strain, breakAt }
   // (count: punches taken on this guard, 1 for the one that raised it), dropped { npcId, reason: 'time' | 'idle' |
-  // 'attack' | 'stagger' | 'moved' | 'parry' | 'beat' | 'rest' | 'reset', counter } (counter: a counter-jab is owed), broken { npcId, caught }
-  // (caught: a cross landed in the counter-jab's wind-up)
+  // 'attack' | 'stagger' | 'moved' | 'parry' | 'beat' | 'rest' | 'reset', counter, openMs } (counter: a counter-jab is owed;
+  // openMs: how long it is left open, 0 for none), broken { npcId, caught }
+  // (caught: the answer to a counter-jab's "!" landed first, or a cross landed as the guard dropped)
   NPC_GUARD_UP: 'npc_guard_up',
   NPC_GUARD_HIT: 'npc_guard_hit', // not sent for the punch that breaks the guard
   NPC_GUARD_DROPPED: 'npc_guard_dropped',

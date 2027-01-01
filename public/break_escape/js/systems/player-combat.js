@@ -805,10 +805,31 @@ export class PlayerCombat {
     this.lastPunchTime = Date.now();
     window.notePlayerPunched?.();   // the "Tap Punch" hint goes (ui/combat-hint-callout.js)
 
+    window.npcCombat?.notePunchThrown?.(this.throwRecord?.pressedAt); // it may answer a counter's "!"
+
     // Play punch animation and wait for completion
     this.playPunchAnimation();
 
     return true;
+  }
+
+  /** Ms from a punch being thrown to its hit: the longer of the jab's and cross's animations, the way the player faces. */
+  hitDelayMs() {
+    const compass = this.mapDirectionToCompass(window.player?.lastDirection || 'down');
+    return Math.max(...['jab', 'cross'].map((kind) => {
+      const ms = this.scene?.anims?.get?.(`${COMBAT_CONFIG.interactionModes[kind].animationKey}_${compass}`)?.duration;
+      return typeof ms === 'number' && ms > 0 ? ms : COMBAT_CONFIG.player.punchAnimationDuration;
+    }));
+  }
+
+  /** Ms before the last punch lets another be thrown. */
+  recoveryLeftMs() {
+    return this.lastPunchTime ? Math.max(0, this.recoveryAfterLastPunch() - (Date.now() - this.lastPunchTime)) : 0;
+  }
+
+  /** Was attack pressed in [from, to) (scene time)? */
+  pressedBetween(from, to) {
+    return this.pressLog.some((e) => e.t >= from && e.t < to);
   }
 
   /**
