@@ -52,7 +52,7 @@ const toRest = (conv) => {
 };
 
 /** Play to the #quest line, run the hand-in, close. `answerFirst`: the answer lands before the close. */
-async function handInAndClose({ answerFirst, ok = true }) {
+async function handInAndClose({ answerFirst, ok = true, open, meanwhile }) {
     stateManager.clearAllNPCStates?.() ?? stateManager.conversationStates.clear();
     window.gameState = { globalVariables: { [`pq_${ID}_handed`]: false, [`pq_${ID}_revealed`]: false, [`pq_${ID}_refused`]: '' } };
     window.eventDispatcher = { emit() {}, on: () => () => {}, off() {} };
@@ -85,9 +85,13 @@ async function handInAndClose({ answerFirst, ok = true }) {
     assert.ok(line.tags.some(t => t.startsWith('quest')), 'on the tag line');
     mg._trackTags(window.chatTags(line.tags, mg), line.tags);
     // answerFirst: closed with the first thank-you line on screen, more of the speech to come
-    if (answerFirst) { land(); await tick(); conv.continue(); mg._displayInFlight = { tags: [], choices: [], text: 'x' }; mg.cleanup(); }
-    else { mg.cleanup(); land(); }
+    window.MinigameFramework = undefined;
+    // open: the chat stays up, as `open` leaves it, while the answer lands
+    if (open) { open(mg); land(); }
+    else if (answerFirst) { land(); await tick(); conv.continue(); mg._displayInFlight = { tags: [], choices: [], text: 'x' }; mg.cleanup(); }
+    else { mg.cleanup(); meanwhile?.(conv); land(); }
     await tick(); await tick();
+    return mg;
 }
 const { processGameActionTags } = await imp('minigames/helpers/chat-helpers.js');
 window.chatTags = (tags, mg) => processGameActionTags(tags, mg.ui, { npcId: mg.npcId });
@@ -119,4 +123,27 @@ test('a refused hand-in keeps the rest the click was made from', async () => {
     await handInAndClose({ answerFirst: true, ok: false });
     const conv = await reload();
     assert.ok(conv.engine.story.currentChoices.some(c => c.text.includes('Give her')));
+});
+
+const stored = () => stateManager.getNPCState(ID).settled;
+
+test('an answer landing on an open chat with a reply waiting leaves the settle to the chat', async () => {
+    let before;
+    const mg = await handInAndClose({ open: (chat) => { before = stored(); chat._pendingReply = {}; } });
+    assert.equal(stored(), before);
+    assert.ok(mg._settleWanted, 'asked for, not run');
+});
+
+test('an answer landing on a closed chat does not save while this person is being talked to again', async () => {
+    let before;
+    await handInAndClose({ meanwhile: () => { before = stored(); window.MinigameFramework = { currentMinigame: { npcId: ID } }; } });
+    assert.equal(stored(), before);
+});
+
+test('an answer landing on a closed chat does not save over a position stored since', async () => {
+    let newer;
+    await handInAndClose({
+        meanwhile: (conv) => { newer = stateManager.settleNPCState(ID, conv.engine.story, { k: 'start', c: 'later' }); }
+    });
+    assert.equal(stored(), newer);
 });

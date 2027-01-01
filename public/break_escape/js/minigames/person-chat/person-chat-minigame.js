@@ -1583,6 +1583,13 @@ export class PersonChatMinigame extends MinigameScene {
     _settleLandedHandIn(ids, story) {
         const g = window.gameState?.globalVariables;
         if (!story?.canContinue || !ids.some(id => g?.[`pq_${id}_handed`] === true && !g[`pq_${id}_refused`])) return;
+        // Still open: the usual settle, which waits for a reply or a later tag batch
+        if (!this._cleanedUp) { this._settle({ sync: true }); return; }
+        // A later chat with this person holds the newer position: never save this one over it
+        const open = window.MinigameFramework?.currentMinigame;
+        if (open?.npcId === this.npcId || open?.currentNPCId === this.npcId) return;
+        const stored = npcConversationStateManager.getNPCState?.(this.npcId);
+        if (this._left && (stored !== this._left.entry || stored?.settled !== this._left.settled)) return;
         pushDeductionGlobalsToStory(story);
         try {
             npcConversationStateManager.settleNPCState(this.npcId, story, {
@@ -1652,7 +1659,12 @@ export class PersonChatMinigame extends MinigameScene {
         // Held like the chat that sent it: leaving again during the wait must not settle past the hand-in line
         this._holdQuestTags(pending, [`quest:${this.npcId}`]);
         // The portrait holds black until the first line, which is behind this wait: show the background now
-        this.ui?.revealPortrait?.();
+        // Background only: the opening may be a scene shot, and the first line brings the person in
+        const portrait = this.ui?.portraitRenderer;
+        if (portrait) {
+            portrait._holdingForContent = false;
+            portrait.render?.();
+        }
         // Nothing else is on screen yet, so the note comes almost at once
         await this._waitNote(Promise.resolve(pending).catch(() => {}), { firstMs: 200 });
         if (this._cleanedUp) return false;
@@ -3325,6 +3337,9 @@ export class PersonChatMinigame extends MinigameScene {
             this._revertAfterCleanupSave = false;
             npcConversationStateManager.revertToSettled?.(this.npcId, this._clickRestId);
         }
+        // What this chat leaves stored: a hand-in landing later may only settle over that
+        const left = npcConversationStateManager.getNPCState?.(this.npcId);
+        this._left = { entry: left, settled: left?.settled };
 
         // Emit event when conversation closes (for triggering timed messages or other events)
         // cleanup() can be reached from more than one teardown path; emit once per instance.

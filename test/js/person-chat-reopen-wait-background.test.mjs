@@ -19,16 +19,20 @@ function run(pending) {
     const wait = new AsyncFunction('questTagPending', 'pushDeductionGlobalsToStory', m[1]);
     const calls = [];
     const chat = {
-        npcId: 'n', ui: { revealPortrait: () => calls.push('reveal') }, _holdQuestTags() {},
+        npcId: 'n', _holdQuestTags() {},
+        ui: {
+            revealPortrait: () => calls.push('reveal'), // brings the person in: not during the wait
+            portraitRenderer: { _holdingForContent: true, render() { calls.push(this._holdingForContent ? 'black' : 'background'); } }
+        },
         _waitNote: async (p) => { calls.push('note'); await p; }
     };
     return { calls, done: wait.call(chat, () => pending, () => {}) };
 }
 
-test('with an answer out: the background is shown before the waiting note', async () => {
+test('with an answer out: the background alone is shown before the waiting note', async () => {
     const { calls, done } = run(Promise.resolve());
     assert.equal(await done, true);
-    assert.deepEqual(calls, ['reveal', 'note']);
+    assert.deepEqual(calls, ['background', 'note']);
 });
 
 test('with nothing out: the first line decides what is shown, as before', async () => {
