@@ -194,6 +194,7 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_uni_special', 'rooms/room_uni_special.json'), // Special Collections: bookcases, reading table on a rug, archive safe slot (2x2 GU)
     tilemapTiledJSON('room_uni_seminar', 'rooms/room_uni_seminar.json'), // Seminar room: whiteboard between blinds, long table, flip chart (2x2 GU)
     tilemapTiledJSON('room_uni_staff', 'rooms/room_uni_staff.json'), // Open-plan staff office: three desk pods, kitchenette, pigeonholes, photocopier (4x2 GU)
+    tilemapTiledJSON('room_eh02_lounge', 'rooms/room_eh02_lounge.json'), // eh02's Guest Lounge: room_uni_staff's shell with sofas, club chairs and lounge tables (4x2 GU)
     tilemapTiledJSON('room_uni_foyer_night', 'rooms/room_uni_foyer_night.json'), // Foyer in the evening, fair taken down: crest, display, waiting seats (2x2 GU; crypto4)
     tilemapTiledJSON('room_uni_common_dropin', 'rooms/room_uni_common_dropin.json'), // Common room round a drop-in table, wall screen and sofa (2x2 GU; crypto4)
     tilemapTiledJSON('room_uni_lab3', 'rooms/room_uni_lab3.json'), // Lab 3: two PC benches, shared PC by the S door with notice and sign-in sheet (2x2 GU; crypto4)
@@ -1192,6 +1193,7 @@ export function preload() {
     this.load.image('chart', 'objects/chart.png');
     this.load.image('chart2', 'objects/chart2.png');
     this.load.image('bed_empty', 'objects/bed_empty.png');
+    this.load.image('hotel_bed1', 'objects/hotel_bed1.png'); // eh02 room 12: a wooden hotel bed (static, no rotation frames)
 
     // SIS02 Energy scenario assets
     this.load.image('emergency-button',    'objects/emergency-button.png');
@@ -1250,6 +1252,25 @@ export function preload() {
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
     this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
+    this.load.image('eh_keylogger', 'objects/eh_keylogger.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_oat_biscuits', 'objects/eh_lodge_oat_biscuits.png');
+    this.load.image('eh_lodge_oilskins', 'objects/eh_lodge_oilskins.png');
+    this.load.image('eh_lodge_phone_chat', 'objects/eh_lodge_phone_chat.png');
+    this.load.image('eh_lodge_sandwich', 'objects/eh_lodge_sandwich.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_thermos', 'objects/eh_lodge_thermos.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
+    this.load.image('eh_lodge_zip_pocket', 'objects/eh_lodge_zip_pocket.png');
+    this.load.image('eh_photo_print', 'objects/eh_photo_print.png');
+    this.load.image('eh_ship_cloth_bundle', 'objects/eh_ship_cloth_bundle.png');
+    this.load.image('eh_ship_fish_finder', 'objects/eh_ship_fish_finder.png');
+    this.load.image('eh_ship_sample_bottle', 'objects/eh_ship_sample_bottle.png');
+    this.load.image('eh_ship_sea_boots', 'objects/eh_ship_sea_boots.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');
@@ -3639,6 +3660,7 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    window.updateWallTopBand?.();
     // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
     window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 
@@ -4507,7 +4529,7 @@ if (typeof window !== 'undefined') {
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
     window.stopPlayerWalk = () => { window.cancelClickToMove?.(); stopClickToMove(); };
-    window.__clearPendingTapUse = () => { window.mythosCast?.newTap(); pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); window.mythosCast?.newTap(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 

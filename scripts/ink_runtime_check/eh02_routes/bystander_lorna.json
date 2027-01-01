@@ -1,6 +1,6 @@
 { "steps": [
   {"note":"one line after someone else goes down, once only"},
-  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"talk":"lorna","picks":["find my own way"]},
   {"visits":{"saw_ko":0}},
   {"set":{"pq_v_rhys_beaten":true}},
   {"talk":"lorna"},

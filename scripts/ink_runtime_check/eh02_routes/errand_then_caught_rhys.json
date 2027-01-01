@@ -1,9 +1,11 @@
 { "steps": [
   {"note":"hand-in reveal, then knocked out: each speech once"},
   {"talk":"rhys","picks":[]},
-  {"set":{"pq_v_rhys_taken":true,"pq_v_rhys_ready":true}},
+  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true}},
   {"answer":{"pq_v_rhys_handed":true,"pq_v_rhys_revealed":true}},
-  {"talk":"rhys","picks":["got your memory card","There you go"]},
+  {"talk":"rhys","picks":["I found your"]},
+  {"tags":{"quest:v_rhys":1,"give_item:key:v_reward_locker_key":1}},
+  {"expect":{"pq_v_rhys_handed":true,"pq_v_rhys_revealed":true}},
   {"visits":{"quest_speech":1,"caught_speech":0}},
   {"set":{"pq_v_rhys_beaten":true}},
   {"talk":"rhys"},

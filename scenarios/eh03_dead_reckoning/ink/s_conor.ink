@@ -1,43 +1,33 @@
 // Conor Devlin: electrical officer, in the radio room. Cheeky, quick, says "Cheers".
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
-// Quest: his Wi-Fi price list from his toolbox here; the toolbox key hangs on the engine-control hook board (item conor_price_list; steps conor_p, conor_r).
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+// Quest: a relic from the deal (pq_conor_wants, set by #quest_ask:conor). His thank-you is the print kit, or a
+// keylogger for the two roles that start with a print kit (examiner, private eye).
+
+// Topic clues: story mark, written by the server
+VAR tc_mark_conor = false
+
+// Relic quest: the clue id he asks for. The engine sets pq_conor_ready while the player holds it.
+VAR pq_conor_wants = ""
+VAR pq_conor_ready = false
+VAR pq_conor_handed = false
+// Kits: these roles start with a print kit, so his thank-you is a keylogger
+VAR s_role_examiner = false
+VAR s_role_private_eye = false
 
 // Server and engine globals
-VAR pq_conor_taken = false
-VAR pq_conor_handed = false
 VAR pq_conor_revealed = false
 VAR pq_conor_helped = false
 VAR pq_conor_lost = false
 VAR pq_finale = false
 VAR pq_conor_beaten = false
 VAR pq_conor_wronged = false
-VAR pq_conor_ready = false
-VAR pq_conor_early = false
 VAR pq_conor_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_conor_fought = false
-VAR se_intel_conor_n = false
-VAR se_intel_conor_v = false
-VAR se_intel_conor_p = false
-VAR se_intel_conor_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_luis_p = false
-VAR s_hs_mark_joan_r = false
-VAR se_intel_hs_luis_p = false
-VAR se_intel_hs_joan_r = false
-VAR pq_luis_beaten = false
-VAR pq_luis_wronged = false
-VAR pq_joan_beaten = false
-VAR pq_joan_wronged = false
 
 // Story state
 VAR conor_met = false
 VAR conor_job_heard = false
-VAR conor_asked_n = false
-VAR conor_asked_v = false
-VAR conor_asked_p = false
-VAR conor_asked_r = false
 VAR conor_beaten_seen = false
 VAR conor_wronged_seen = false
 VAR conor_found_seen = false
@@ -45,6 +35,9 @@ VAR conor_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR conor_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR conor_reward_told = false
+VAR conor_gift_taken = false
 
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
@@ -57,31 +50,11 @@ VAR conor_lost_seen = false
 === function conor_cold() ===
 ~ return conor_fought() or pq_conor_refused == "accused"
 
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function conor_marks_open() ===
-~ return (se_intel_conor_n and not conor_asked_n) or (se_intel_conor_v and not conor_asked_v) or (se_intel_conor_p and not conor_asked_p) or (se_intel_conor_r and not conor_asked_r)
-
-=== function conor_rumour_luis_open() ===
-~ return hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged
-
-=== function conor_rumour_joan_open() ===
-~ return hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged
-
-=== function conor_rumours_open() ===
-~ return conor_rumour_luis_open() or conor_rumour_joan_open()
-
 === start ===
 { conor_met or conor_done(): -> hub }
 ~ conor_met = true
 { conor_fought(): -> hub }
 Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
-{ pq_conor_early or pq_conor_ready:
-    Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
-    ~ pq_conor_taken = true
-    -> hub
-}
-Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Joan's hook board. She won't let me in. #set_global:pq_conor_taken:true
-~ pq_conor_taken = true
 -> hub
 
 === hub ===
@@ -94,7 +67,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 ~ back = 0
 { pq_conor_beaten and not conor_beaten_seen: -> after_beaten }
 { pq_conor_wronged and not conor_wronged_seen: -> after_wronged }
-{ pq_conor_helped and not conor_found_seen: -> errand_done }
+{ pq_conor_helped and not conor_found_seen: -> reveal -> }
 {
 - conor_done():
     {
@@ -103,7 +76,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
     - pq_conor_wronged:
         Conor Devlin: Don't. Just don't.
     - else:
-        Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
+        Conor Devlin: I'm off the clock, mate. Go on.
     }
 - conor_fought() and not conor_lost_seen:
     ~ conor_lost_seen = true
@@ -116,14 +89,159 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 }
 -> topics
 
-// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
+// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the job, goodbye.
+// Hand-in: one tap. The engine's popup is the only warning; #quest:conor sits on the spoken look line.
+// The thanks and the tool are the same whatever his role; the reveal follows only if it gave him away.
 = topics
-+ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list. #kind:show] -> give
-+ {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list. #kind:show] -> early
-+ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed? #kind:help] -> reminder
-* {not conor_done() and not conor_job_heard} [What does the electrical officer do? #kind:ask] -> job
-+ {not conor_done() and conor_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ {not conor_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the gift; it stays on offer until taken.
++ {conor_reward_told and not conor_gift_taken and not pq_conor_beaten and not pq_conor_wronged} [Was there something else? #kind:help]
+    -> conor_gift ->
+    -> topics
++ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_wants == "" and not pq_conor_handed} [Anything I can find for you? #kind:help]
+    Conor Devlin: Funny you should ask. #quest_ask:conor
+    {
+    - pq_conor_wants == "key_bells": Conor Devlin: Here, there's a bell from a drowned chapel aboard, and I'd love it.
+    - pq_conor_wants == "key_towns": Conor Devlin: Grab me the map of the drowned villages if you see it, go on.
+    - pq_conor_wants == "int_diving": Conor Devlin: If you find an old brass diving helmet, I'd love it, honestly.
+    - pq_conor_wants == "int_finds": Conor Devlin: There's a clay pot off the seabed somewhere, and I'd give anything for it.
+    - pq_conor_wants == "int_songs": Conor Devlin: Fetch me the old concertina if you find it, would you?
+    - pq_conor_wants == "int_bottles": Conor Devlin: There's a ship in a bottle knocking about, and I'd love it.
+    - pq_conor_wants == "int_lighthouses": Conor Devlin: Any chance you'd find me the brass lamp from an old lighthouse?
+    - pq_conor_wants == "int_charts": Conor Devlin: Keep an eye out for the old chart of the approaches for me, would you?
+    - else: Conor Devlin: Nothing comes to mind. Ask me later.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "key_bells" && not conor_done() && not conor_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: Ah, the chapel bell, you're a star!
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "key_towns" && not conor_done() && not conor_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: You found the village map, you absolute star.
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_diving" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: Ah, the diving helmet, you're a star!
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_finds" && not conor_done() && not conor_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: You found the seabed pot, you absolute star.
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_songs" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old concertina. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: Ah, the concertina, you're a star!
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_bottles" && not conor_done() && not conor_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: You found the ship in a bottle, you absolute star.
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_lighthouses" && not conor_done() && not conor_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: Ah, the lighthouse lamp, you're a star!
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_charts" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {
+    - pq_conor_handed:
+        ~ conor_reward_told = true
+        Conor Devlin: You found the old chart, you absolute star.
+        -> conor_gift ->
+        {pq_conor_revealed:
+            -> reveal ->
+        }
+    - pq_conor_refused == "kept":
+        Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
+    }
+    -> topics
+* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
+* {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 + [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { conor_cold() and not conor_done():
@@ -140,133 +258,36 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
     }
     -> hub
 
-= marks
-{ not conor_marks_open(): -> topics }
-+ {se_intel_conor_n and not conor_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet. #kind:ask] -> ask_p
-+ {se_intel_conor_r and not conor_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
+// The reveal after a hand-in that gives him away (a tunnel; no choices).
+= reveal
+~ conor_found_seen = true
+Conor Devlin: The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
+Conor Devlin: We'll be over the spot on time, whatever the captain orders.->->
 
-= rumours
-{ not conor_rumours_open(): -> topics }
-* {conor_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
-* {conor_rumour_joan_open()} [What do you make of Joan? #kind:ask] -> rumour_joan
-+ [That's all I wanted to ask. #kind:say] -> topics
+// The story mark (an open admin page). The same words whatever his role; two replies, each with its own answer.
+= mark_talk
+Conor Devlin: All right, the Wi-Fi's mine. A little earner on the side, and the captain doesn't need the details.
++ [Anyone can open its settings page. #kind:say]
+    Conor Devlin: Who'd go looking? Ah. You did. Right, it gets a password tonight.
+    -> topics
++ [Who looks after the box? #kind:ask]
+    Conor Devlin: Me, when I remember. It came out of the packet working, so I left it as it was.
+    -> topics
 
 === job ===
 ~ conor_job_heard = true
 Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
-Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captain what I charge.
+Conor Devlin: And the crew Wi-Fi, when it behaves.
 -> hub.topics
 
-// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
-=== ask_n ===
-Conor Devlin: Go on, then.
-* [You were down in the steering gear room last night. #kind:show]
-    ~ conor_asked_n = true
-    Conor Devlin: There's a junction box that trips.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Checking. Course you are.
-    -> hub.topics
-
-=== ask_v ===
-Conor Devlin: Ooh, the scanner. What's it say?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ conor_asked_v = true
-    Conor Devlin: It's a test phone. For the Wi-Fi.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Shame. I was hoping I'd done something interesting.
-    -> hub.topics
-
-=== ask_p ===
-Conor Devlin: You've been in my toolbox? Bold.
-* [Network cable and cable ties the colour of the bridge cabinet's. #kind:show]
-    ~ conor_asked_p = true
-    Conor Devlin: I fix things. Things have cable ties on.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Put the screwdrivers back the right way round, yeah?
-    -> hub.topics
-
-=== ask_r ===
-Conor Devlin: My cabin? It's a tip, I know.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ conor_asked_r = true
-    Conor Devlin: I got soaked on the aerials. The chart's the captain's.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Fair. Find my other sock while you're in there.
-    -> hub.topics
-
-=== rumour_luis ===
-~ se_intel_hs_luis_p = true
-Conor Devlin: Luis? Best cook I've sailed with.
-{ s_hs_mark_luis_p:
-    Conor Devlin: Luis goes down to the hold after the galley shuts. I've heard the hold door. #grant_fact:hs_luis_p
+=== conor_gift ===
+~ conor_gift_taken = true
+{s_role_examiner or s_role_private_eye:
+    Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
 - else:
-    Conor Devlin: Luis only goes down to the hold in the day, for stores. Never after the galley shuts. #grant_fact:hs_luis_p
+    Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
 }
--> hub.rumours
-
-=== rumour_joan ===
-~ se_intel_hs_joan_r = true
-Conor Devlin: Joan? She'd marry that engine if it asked.
-{ s_hs_mark_joan_r:
-    Conor Devlin: Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand. #grant_fact:hs_joan_r
-- else:
-    Conor Devlin: Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals. #grant_fact:hs_joan_r
-}
--> hub.rumours
-
-=== reminder ===
-Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Conor.
--> hub
-
-=== give ===
-Narrator: You hold out the price list. #quest:conor
-{ pq_conor_refused == "kept":
-    Conor Devlin: Your call. You know where I am.
-    -> hub.topics
-}
-{ pq_conor_refused == "accused":
-    ~ conor_lost_seen = true
-    Conor Devlin: Not after that, mate. I'll sort myself out.
-    -> hub.topics
-}
-{ pq_conor_refused != "":
-    -> refused
-}
-{ pq_conor_beaten:
-    -> after_beaten
-}
-{ pq_conor_helped:
-    -> errand_done
-}
-{ pq_conor_handed:
-    Conor Devlin: Cheers. All right, the Wi-Fi's mine and the prices are a scandal. I'll halve them. That's the whole crime.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ conor_found_seen = true
-Conor Devlin: Cheers. The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
-Conor Devlin: We'll be over the spot on time, whatever the captain orders.
-Conor Devlin: Enjoy the free Wi-Fi.
--> hub.topics
-
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
+->->
 
 === after_beaten ===
 ~ conor_beaten_seen = true
@@ -310,7 +331,7 @@ Conor Devlin: She gets there on time with or without me.
 === won_speech ===
 ~ back = 0
 { conor_won_seen:
-    Conor Devlin: Wi-Fi's still free, by the way.
+    Conor Devlin: Your laptop's still on my Wi-Fi, by the way.
 - else:
     ~ conor_won_seen = true
     Conor Devlin: Right on time. I said I'd get her here.
@@ -322,7 +343,7 @@ Conor Devlin: She gets there on time with or without me.
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
 ~ back = 0
-Conor Devlin: Cheers for the price list. I'll keep the radio going till we're clear.
+Conor Devlin: Cheers for finding that for me. I'll keep the radio going till we're clear.
 + [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow

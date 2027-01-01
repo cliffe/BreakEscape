@@ -6616,7 +6616,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it."<% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000 }<% end %>
             }
@@ -6642,7 +6642,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
               "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %> },
@@ -6653,7 +6653,7 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "You woke me. Now you stay.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_waking'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6673,7 +6673,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
               "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %> },
@@ -6685,8 +6685,8 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "The sea has broken better than you.", "onceOnly": true },
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Enough. Come down with me.", "onceOnly": true },
             { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_risen'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
@@ -6708,7 +6708,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %> },
@@ -6737,7 +6737,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "roomTether": "follow", "followsBoss": "ded_l_manifest_stands", "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]
@@ -7100,6 +7100,7 @@ CREDITS
       }<% end %>
     ]
   },
+  "endChoices": { "nextMission": "eh02_low_season" },
   "logSources": {
     "forum_signins": {
       "title": "Forum sign-in log",

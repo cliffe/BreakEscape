@@ -14,6 +14,7 @@ import { influenceTintFilter } from '../../ui/pretext-chrome.js';
 import { V2_USING_BASE_TALK } from '../../utils/player-avatar.js';
 import { backgroundRect, portraitRect, canvasBackingSize, containFit } from './person-chat-camera.js';
 import { startGesture, gestureFrameAt } from './gesture-timeline.js';
+import { createChatBackgroundFx } from './chat-background-fx.js';
 
 // `_v2` sprite keys redrawn without a talk sheet of their own; they use the original's `_talk.png`.
 const BASE_TALK_SPRITES = new Set(V2_USING_BASE_TALK);
@@ -153,6 +154,8 @@ export default class PersonChatPortraits {
         
         // Background image
         this.backgroundImage = null; // Loaded background image
+        this._backgroundLoading = null; // The image whose load still counts; a late one is ignored
+        this._fx = null; // Moving effects for a listed background (chat-background-fx.js)
         this.parallaxStartTime = Date.now(); // Track time for parallax animation
         this.animationFrameId = null; // Track animation frame for cleanup
         
@@ -704,9 +707,15 @@ export default class PersonChatPortraits {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         
+        this._backgroundLoading = img;
+
         img.onload = () => {
+            // The background changed, or the chat closed, while this one loaded
+            if (this._backgroundLoading !== img) return;
             this.backgroundImage = img;
             console.log(`✅ Background image loaded: ${this.backgroundPath}`);
+            this._destroyBackgroundFx();
+            this._fx = createChatBackgroundFx({ path: this.backgroundPath, image: img, onFrame: () => this.render() });
             // Re-render when background loads
             this.render();
             // Start parallax animation now that background is loaded
@@ -714,6 +723,7 @@ export default class PersonChatPortraits {
         };
         
         img.onerror = () => {
+            if (this._backgroundLoading !== img) return;
             console.error(`❌ Failed to load background image: ${this.backgroundPath}`);
             this.backgroundImage = null;
         };
@@ -729,6 +739,12 @@ export default class PersonChatPortraits {
             }
         }
         img.src = bgSrc;
+    }
+
+    /** Stop the background's moving effects: their timer, listeners and layer. */
+    _destroyBackgroundFx() {
+        this._fx?.destroy();
+        this._fx = null;
     }
     
     /**
@@ -746,12 +762,16 @@ export default class PersonChatPortraits {
         if (newBackgroundPath.trim().toLowerCase() === 'none') {
             this.backgroundPath = null;
             this.backgroundImage = null;
+            this._backgroundLoading = null;
+            this._destroyBackgroundFx();
             this.render();
             return;
         }
 
         this.backgroundPath = newBackgroundPath;
         this.backgroundImage = null; // Clear old image
+        this._backgroundLoading = null;
+        this._destroyBackgroundFx();
         console.log(`🎨 Setting new background: ${newBackgroundPath}`);
         this.loadBackgroundImage();
     }
@@ -809,6 +829,8 @@ export default class PersonChatPortraits {
             x, y, // Destination position (with parallax offset)
             scaledWidth, scaledHeight // Destination size (scaled to match sprite scale exactly)
         );
+        // Moving effects go over the picture, on its own rectangle, and under the portrait
+        this._fx?.draw(this.ctx, x, y, scaledWidth, scaledHeight);
     }
     
     /**
@@ -881,8 +903,6 @@ export default class PersonChatPortraits {
                 this.renderSpriteTalkImage();
                 return;
             }
-            
-            console.log(`🎨 Rendering spriteSheet path - spriteSheet: ${this.spriteSheet}, frame: ${this.frameIndex}`);
             
             // Get Phaser texture
             const texture = this.game.textures.get(this.spriteSheet);
@@ -1312,6 +1332,10 @@ export default class PersonChatPortraits {
     destroy() {
         // Stop parallax / mouth animation loop
         this.stopParallaxAnimation();
+
+        // Background effects, and any background still loading
+        this._backgroundLoading = null;
+        this._destroyBackgroundFx();
 
         // Remove the resize listener registered in init() (otherwise it leaks per conversation)
         if (this._resizeHandler) {

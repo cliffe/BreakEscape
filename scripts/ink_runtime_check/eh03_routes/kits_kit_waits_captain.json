@@ -1,16 +1,16 @@
 { "steps": [
-  {"note":"kits: before the captain has been seen, Kit refuses the reports and hands nothing over"},
+  {"note":"kits: before the captain has been seen, Kit refuses the cabinet and hands nothing over"},
   {"talk":"kit","picks":["keep an eye on the cabins"]},
-  {"offered":["read your cabin reports"]},
-  {"talk":"kit","picks":["read your cabin reports"]},
+  {"offered":["look in the key cabinet"]},
+  {"talk":"kit","picks":["look in the key cabinet"]},
   {"visits":{"key":0}},
   {"expect":{"kit_key_given":false}},
   {"note":"after the captain's first talk the same words get the key, once"},
   {"talk":"captain","picks":[]},
   {"expect":{"cap_range_told":true}},
-  {"talk":"kit","picks":["read your cabin reports"]},
+  {"talk":"kit","picks":["look in the key cabinet"]},
   {"visits":{"key":1}},
   {"expect":{"kit_key_given":true}},
   {"tags":{"give_item:key:cabinet_key":1}},
-  {"notOffered":["read your cabin reports"]}
+  {"notOffered":["look in the key cabinet"]}
 ] }
