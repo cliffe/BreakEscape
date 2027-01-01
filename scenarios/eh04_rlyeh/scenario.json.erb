@@ -869,9 +869,9 @@ v_recorder_lock = {
       ] }
   ]
 }
-# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). Over the Wi-Fi it takes the shared crew
-# login and never limits the tries; the recorder's upload note gives the account name. A wrong technique only warns, and
-# nothing closes. The captain's note, the incident card and the keylogger capture open it at the keyboard.
+# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). RA1: the Wi-Fi scan only reports the
+# shared watch account (a fitting card is logged and opens nothing); the PC opens at the keyboard. A wrong technique only warns, and nothing
+# closes. The captain's note, the incident card, Ingrid's thank-you and the keylogger capture open it at the keyboard.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
@@ -879,9 +879,10 @@ v_bridge_pc_lock = {
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
       'weaknesses' => [
         { 'id' => 'shared_login', 'class' => 'weak_auth', 'severity' => 'medium',
-          'summary' => 'The remote desktop takes the crew\'s shared bridge login and never limits how many passwords are tried.',
-          'needs' => { 'item' => 'recorder_upload_note' },
-          'grants' => { 'session' => { 'account' => 'solheim', 'access' => 'user' } } }
+          'summary' => 'Shared watch account. Remote sign-in needs the watch password.',
+          # RA1: report-only. A weakness with no grants is a validator error under techniqueHints, so the fitting card
+          # is only written down (record) and opens nothing.
+          'grants' => { 'record' => true } }
       ],
       'decoys' => [
         { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
@@ -1316,7 +1317,8 @@ end
             { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
 <%# CR3C: a wrong technique on the bridge PC's real weakness only warns, twice; nothing closes. Second row first, so one
-    refusal fires one row. Only Jun's tablet rows (CR6A) come after these. %>
+    refusal fires one row. Only Jun's tablet rows (CR6A) come after these. RA1: the finding is now report-only
+    (grants a record, opens nothing); a wrong card still warns here, the fitting card is only logged. %>
 <% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
             <%= [["#{v_bpc_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
                  ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt."]].map { |cond, flag, msg|
