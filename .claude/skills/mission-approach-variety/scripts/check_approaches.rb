@@ -92,7 +92,14 @@ approaches.each do |id|
   hits = suspects.keys.count { |who| works.(who, id) }
   solved = decided.([id]).size
   error "#{id}: works on #{hits} of #{count}; a tool should work on at least 2." if hits < 2
-  warning "#{id}: works on everyone." if hits == count && id != 'talk'
+  shared = suspects.keys.any? { |who| (cells[who][id] || {})['shared'] == true }
+  if hits == count && id != 'talk'
+    if shared || %w[errand osint logs].include?(id)
+      warning "#{id}: works on everyone."
+    else
+      error "#{id}: works on everyone; someone should be too careful for it (or mark the cells that only use a shared record)."
+    end
+  end
   error 'talk: alone, it is enough to decide about someone.' if id == 'talk' && solved.positive?
   error "#{id}: alone, it decides #{solved} of #{count}; at least 2 must stay undecided." if solved > count - 2
 end

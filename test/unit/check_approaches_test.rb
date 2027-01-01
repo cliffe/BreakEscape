@@ -51,6 +51,28 @@ class CheckApproachesTest < Minitest::Test
     assert_equal "0 errors, 0 warnings\n", out.lines.last
   end
 
+  def test_a_tool_that_works_on_everyone
+    data = example
+    data['suspects'].each_value { |ways| ways['hack'] = { 'result' => 'yes', 'gives' => ['interests'] } }
+    assert_refused(data, 'hack: works on everyone')
+  end
+
+  def test_a_tool_that_reaches_someone_only_through_a_shared_record
+    data = example
+    data['suspects'].each_value { |ways| ways['hack'] = { 'result' => 'yes', 'gives' => ['interests'] } }
+    data['suspects']['cole']['hack']['shared'] = true
+    out, = run_checker(data)
+    assert_includes out, 'WARN   hack: works on everyone.'
+    refute_includes out, 'ERROR  hack'
+  end
+
+  def test_an_approach_that_needs_no_kit_may_work_on_everyone
+    data = example
+    data['suspects'].each_value { |ways| ways['logs'] = { 'result' => 'yes', 'gives' => ['location'] } }
+    out, = run_checker(data)
+    assert_includes out, 'WARN   logs: works on everyone.'
+  end
+
   def test_a_suspect_without_a_quest
     data = example
     data['quests'].reject! { |entry| entry['person'] == 'cole' }
