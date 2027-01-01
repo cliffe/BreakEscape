@@ -535,7 +535,7 @@ end
 # opens on a server-owned pass (walk in behind the guard wearing it) or on a cloned/held requires
 # card at the reader, and the server credits the passage itself. Label it so the structure is
 # visible: the holdsDoors block above skips a gate with a playerMayPassIf, so these get no label
-# otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or a room rfid_cloner.
+# otherwise. Mirrors Game#gate_splits?: ownRoom, a server-owned playerMayPassIf, or a room rfid_cloner.
 # The shared server-owned list (scripts/server_owned_globals.rb, mirroring Game#client_unwritable_global_names):
 # a global outside it is client-writable and must not be drawn as a server pass.
 DG_SERVER_OWNED_GLOBALS = scenario_server_owned_globals(scenario)
@@ -556,11 +556,18 @@ dg_has_cloner = BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario)
   # splits only on a cloner with no card is labelled 'route only' (a shape no deployed scenario
   # ships, which the validator errors on). Keep in step with Game#gate_splits? and the validator.
   has_credential = dg_has_cloner && room_requires.any?
-  splits = pass_server_owned || dg_has_cloner
+  own_room = gate['ownRoom'] == true
+  splits = own_room || pass_server_owned || dg_has_cloner
   next unless splits
 
   node = $nodes["door_#{entry[:connected_room]}"]
   next unless node
+
+  # An own room (gate.ownRoom): its guests pass, the player opens it only by its own lock
+  if own_room
+    node[:label] = "#{node[:label]}<br/>own room"
+    next
+  end
 
   label_parts = []
   label_parts << 'credential' if has_credential
