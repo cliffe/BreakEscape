@@ -168,7 +168,7 @@ module BreakEscape
       answers = PEOPLE.to_h do |s|
         compiled = File.read(PATH.dirname.join('ink', "r_#{s}.json"))
         assert_includes compiled, 'Where should I look for it?', "#{s}: the choice is in the compiled ink"
-        [s, compiled.scan(/Try [^"\\]+?\. That's where I last saw it\./).sort]
+        [s, compiled.scan(/(?:Try|Look) [^"\\]+?\. That's where I last saw it\./).sort]
       end
       # One sentence per keepsake: eight, two of them in the captain's cabin, so seven different sentences.
       assert_equal 8, answers['solheim'].size, answers['solheim'].inspect

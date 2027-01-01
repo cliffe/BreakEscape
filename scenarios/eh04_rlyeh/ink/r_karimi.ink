@@ -182,7 +182,7 @@ If Hamid's one of them, that keepsake on the rail shows them where to climb aboa
 {
 - pq_karimi_wants == "key_bells": Hamid Karimi: Try the captain's cabin. That's where I last saw it.
 - pq_karimi_wants == "key_towns": Hamid Karimi: Try the engine room. That's where I last saw it.
-- pq_karimi_wants == "int_diving": Hamid Karimi: Try out on the open deck. That's where I last saw it.
+- pq_karimi_wants == "int_diving": Hamid Karimi: Look out on the open deck. That's where I last saw it.
 - pq_karimi_wants == "int_songs": Hamid Karimi: Try the mess. That's where I last saw it.
 - pq_karimi_wants == "int_finds": Hamid Karimi: Try down in the basin. That's where I last saw it.
 - pq_karimi_wants == "int_bottles": Hamid Karimi: Try the captain's cabin. That's where I last saw it.
@@ -272,10 +272,13 @@ Hamid Karimi: Show me. #quest:karimi
 }
 -> hub.topics
 
-// The hand-in speech: thanks, then the pay (only once the lookout was kept), then the rest. Each mark is set with the
-// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// The hand-in speech: the pay first (only once the lookout was kept), then the thanks and the rest. Each mark is set with
+// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
 // second thank-you or pay.
 === speech ===
+{ karimi_doing_done and not karimi_gift_taken:
+    -> karimi_gift ->
+}
 { not karimi_reward_told:
     ~ karimi_reward_told = true
     {
@@ -288,9 +291,6 @@ Hamid Karimi: Show me. #quest:karimi
     - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Ta for the lighthouse.
     - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
     }
-}
-{ karimi_doing_done and not karimi_gift_taken:
-    -> karimi_gift ->
 }
 -> errand_done
 
