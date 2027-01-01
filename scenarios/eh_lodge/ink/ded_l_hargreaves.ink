@@ -224,7 +224,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 === hargreaves_rapport ===
 ~ hargreaves_rapport_done = true
 Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
-Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? I'm making it private tonight. #delivery: uneasy
+Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy
 -> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.

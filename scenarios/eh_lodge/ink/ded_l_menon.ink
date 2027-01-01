@@ -238,7 +238,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - tc_open_ded_l_menon:
     Ravi Menon: Would you? Brilliant. I'll shout if it fights me.
 - else:
-    Ravi Menon: Would you? Brilliant. Go on then, ask me anything. #grant_fact:lodge_ask_ded_l_menon
+    Ravi Menon: Would you? Brilliant. I'll shout when it's due. Ask me anything meanwhile. #grant_fact:lodge_ask_ded_l_menon
 }
 -> hub.topics
 

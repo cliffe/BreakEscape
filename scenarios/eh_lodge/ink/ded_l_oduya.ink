@@ -324,8 +324,9 @@ Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coas
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: You saw that? Hardly anyone here reads it. Thank you. #delivery: pleased, a little surprised
-{ not tc_open_ded_l_oduya:
+Delphine Oduya: {oduya_trade_heard:You looked it up? Hardly anyone here reads Tidings. Thank you.|You saw that? Hardly anyone here reads it. Thank you.} #delivery: pleased, a little surprised
+// No card after a failed push: that choice says she refuses for the night
+{ not tc_open_ded_l_oduya and not oduya_trick_done and not oduya_trick_won:
     ~ oduya_rapport_gave = true
     Narrator: She gives you her business card. #grant_fact:lodge_ask_ded_l_oduya
     Delphine Oduya: Ask me about the others, if you like. I've sold books to most of them.
