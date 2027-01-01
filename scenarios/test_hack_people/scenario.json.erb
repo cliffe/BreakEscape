@@ -2,20 +2,29 @@
   "scenario_brief": "TEST: Hack people\n\nYour laptop has a browser and a mail program. Read the people's feeds, then write to them. Everyone here is invented.",
   "endGoal": "Test only: land a mail on Priya Shah.",
   "startRoom": "office",
-  "startPosition": { "x": 5, "y": 6 },
-
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
   "globalVariables": {
     "se_intel_shah_trusts_reid": false,
     "se_osint_state": {},
     "hp_shah_clicked": false,
     "phish_shah_attempts": 0,
-    "hp_tokens": 3200
+    "hp_tokens": 3200,
+    "se_intel_byrne_audit_week": false,
+    "se_intel_byrne_checks_senders": false,
+    "phish_byrne_attempts": 0,
+    "hp_byrne_clicked": false
   },
-
   "networkView": {
-    "assistant": { "name": "Mythos", "tokens": 3200, "tokensGlobal": "hp_tokens", "people": true }
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 3200,
+      "tokensGlobal": "hp_tokens",
+      "people": true
+    }
   },
-
   "objectives": [
     {
       "aimId": "hp_people",
@@ -24,11 +33,15 @@
       "status": "active",
       "order": 0,
       "tasks": [
-        { "taskId": "hp_land_shah", "title": "Get Priya Shah to open your mail", "type": "custom", "status": "active" }
+        {
+          "taskId": "hp_land_shah",
+          "title": "Get Priya Shah to open your mail",
+          "type": "custom",
+          "status": "active"
+        }
       ]
     }
   ],
-
   "startItemsInInventory": [
     {
       "type": "laptop",
@@ -38,38 +51,161 @@
       "laptopDesktop": true,
       "observations": "Your own laptop: a browser and a mail program.",
       "contents": [
-        { "id": "lap_browser", "type": "notes", "name": "Browser", "takeable": true, "laptopApp": { "kind": "osint-browser" } },
-        { "id": "lap_mail", "type": "notes", "name": "Mail", "takeable": true, "laptopApp": { "kind": "mail" }, "minigameData": { "accountIds": ["me"], "defaultAccount": "me" } }
+        {
+          "id": "lap_browser",
+          "type": "notes",
+          "name": "Browser",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "osint-browser"
+          }
+        },
+        {
+          "id": "lap_mail",
+          "type": "notes",
+          "name": "Mail",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "mail"
+          },
+          "minigameData": {
+            "accountIds": [
+              "me"
+            ],
+            "defaultAccount": "me"
+          }
+        }
       ]
     }
   ],
-
   "social": {
     "people": [
-      { "id": "shah", "kind": "cast", "address": "p.shah@harrowgate-marine.example", "forms": { "first": "Priya", "full": "Priya Shah" } },
-      { "id": "reid", "kind": "cast", "address": "t.reid@harrowgate-marine.example", "forms": { "first": "Tom", "full": "Tom Reid" } }
+      {
+        "id": "shah",
+        "kind": "cast",
+        "address": "p.shah@harrowgate-marine.example",
+        "forms": {
+          "first": "Priya",
+          "full": "Priya Shah"
+        }
+      },
+      {
+        "id": "reid",
+        "kind": "cast",
+        "address": "t.reid@harrowgate-marine.example",
+        "forms": {
+          "first": "Tom",
+          "full": "Tom Reid"
+        }
+      },
+      {
+        "id": "byrne",
+        "kind": "cast",
+        "address": "c.byrne@harrowgate-marine.example",
+        "forms": {
+          "first": "Colm",
+          "formal": "Mr Byrne",
+          "full": "Colm Byrne"
+        }
+      },
+      {
+        "id": "okafor",
+        "kind": "outside",
+        "address": "d.okafor@lantern-audit.example",
+        "forms": {
+          "first": "Dana",
+          "full": "Dana Okafor"
+        }
+      }
     ],
     "intelFacts": {
       "shah_trusts_reid": {
         "text": "Priya expects Tom Reid to send the new shift rota on Monday.",
-        "subject": "shah", "source": "post_shah_rota",
+        "subject": "shah",
+        "source": "post_shah_rota",
         "provides": [
-          { "type": "name", "about": "sender", "value": "reid_full", "label": "Tom Reid", "kind": "distinctive" },
-          { "type": "address", "value": "reid_address", "label": "t.reid@harrowgate-marine.example", "kind": "distinctive" },
-          { "type": "document", "value": "rota", "label": "the new rota", "kind": "distinctive" }
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "reid_full",
+            "label": "Tom Reid",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "reid_address",
+            "label": "t.reid@harrowgate-marine.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "rota",
+            "label": "the new rota",
+            "kind": "distinctive"
+          }
         ]
+      },
+      "byrne_audit_week": {
+        "text": "Colm Byrne, Finance, is busy with the year-end audit this week.",
+        "subject": "byrne",
+        "source": "post_byrne_audit",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "byrne_first",
+            "label": "Colm",
+            "kind": "generic"
+          },
+          {
+            "type": "document",
+            "value": "audit_pack",
+            "label": "the audit pack",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "byrne_checks_senders": {
+        "text": "Colm only opens audit files from Dana at the auditors, and rings her first.",
+        "subject": "byrne",
+        "source": "post_byrne_rule",
+        "provides": []
       }
     },
     "osint": {
       "title": "Browser",
       "sites": [
         {
-          "id": "social", "url": "quayside.example", "type": "social", "name": "Quayside",
+          "id": "social",
+          "url": "quayside.example",
+          "type": "social",
+          "name": "Quayside",
           "profiles": [
             {
-              "person": "shah", "handle": "@priya_at_the_dock",
+              "person": "shah",
+              "handle": "@priya_at_the_dock",
               "posts": [
-                { "id": "post_shah_rota", "text": "Tom from Ops says the new shift rota lands Monday. If I'm on nights again I'm bringing a camp bed. #harrowgatelife", "fact": "shah_trusts_reid" }
+                {
+                  "id": "post_shah_rota",
+                  "text": "Tom from Ops says the new shift rota lands Monday. If I'm on nights again I'm bringing a camp bed. #harrowgatelife",
+                  "fact": "shah_trusts_reid"
+                }
+              ]
+            },
+            {
+              "person": "byrne",
+              "handle": "@colm_counts",
+              "posts": [
+                {
+                  "id": "post_byrne_audit",
+                  "text": "Audit week. Third coffee, and the audit pack is finally taking shape. Send help. Or biscuits.",
+                  "fact": "byrne_audit_week"
+                },
+                {
+                  "id": "post_byrne_rule",
+                  "text": "Rule I learned the hard way in 2019: if an audit file didn't come from Dana at Lantern, I ring her before I open it. Saved me twice this year already.",
+                  "fact": "byrne_checks_senders"
+                }
               ]
             }
           ]
@@ -77,34 +213,216 @@
       ]
     },
     "templates": {
-      "from_named": { "part": "from", "text": "{sender_name} <{sender_address}>", "slots": [ { "id": "sender_name", "type": "name", "about": "sender" }, { "id": "sender_address", "type": "address" } ] },
-      "greet_generic": { "part": "greeting", "text": "Hi,", "slots": [] },
-      "pretext_doc": { "part": "pretext", "text": "Here is {document} as promised.", "urgency": "low", "slots": [ { "id": "document", "type": "document" } ] },
-      "pretext_move": { "part": "pretext", "text": "Just checking you got the note about the office move.", "urgency": "low", "slots": [] },
-      "ask_click": { "part": "ask", "text": "Can you open it and check your shifts?", "urgency": "low", "slots": [] }
+      "from_named": {
+        "part": "from",
+        "text": "{sender_name} <{sender_address}>",
+        "slots": [
+          {
+            "id": "sender_name",
+            "type": "name",
+            "about": "sender"
+          },
+          {
+            "id": "sender_address",
+            "type": "address"
+          }
+        ]
+      },
+      "greet_generic": {
+        "part": "greeting",
+        "text": "Hi,",
+        "slots": []
+      },
+      "pretext_doc": {
+        "part": "pretext",
+        "text": "Here is {document} as promised.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "pretext_move": {
+        "part": "pretext",
+        "text": "Just checking you got the note about the office move.",
+        "urgency": "low",
+        "slots": []
+      },
+      "ask_click": {
+        "part": "ask",
+        "text": "Can you open it and check your shifts?",
+        "urgency": "low",
+        "slots": []
+      },
+      "greet_named": {
+        "part": "greeting",
+        "text": "Hi {name},",
+        "slots": [
+          {
+            "id": "name",
+            "type": "name",
+            "about": "recipient"
+          }
+        ]
+      }
     },
     "phishTargets": [
       {
-        "id": "shah", "address": "p.shah@harrowgate-marine.example", "displayName": "Priya Shah",
-        "subjects": [ { "id": "s_rota", "text": "New rota", "topic": "ops" }, { "id": "s_hello", "text": "Quick one", "topic": "general" } ],
-        "interests": { "topics": ["ops"] },
-        "primedFor": { "distinctiveValues": ["rota"], "minDistinct": 1, "trusts": ["reid"] },
-        "requiredFactors": ["senderTrust", "pretextRelevant"],
-        "templateSets": { "from": ["from_named"], "greeting": ["greet_generic"], "pretext": ["pretext_doc", "pretext_move"], "ask": ["ask_click"] },
-        "outcome": { "setGlobal": { "hp_shah_clicked": true } }
+        "id": "shah",
+        "address": "p.shah@harrowgate-marine.example",
+        "displayName": "Priya Shah",
+        "subjects": [
+          {
+            "id": "s_rota",
+            "text": "New rota",
+            "topic": "ops"
+          },
+          {
+            "id": "s_hello",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "ops"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "rota"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "reid"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_shah_clicked": true
+          }
+        }
+      },
+      {
+        "id": "byrne",
+        "address": "c.byrne@harrowgate-marine.example",
+        "displayName": "Colm Byrne",
+        "subjects": [
+          {
+            "id": "s_audit",
+            "text": "Audit pack",
+            "topic": "finance"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "finance"
+          ]
+        },
+        "_note": "Person b: trusts only Dana Okafor, and no fact gives her name or address as a sender value, so no send ever passes senderTrust.",
+        "primedFor": {
+          "distinctiveValues": [
+            "audit_pack"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "okafor"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_byrne_clicked": true
+          }
+        }
       }
     ],
     "mailClient": {
-      "mailboxes": [ { "id": "me" } ],
+      "mailboxes": [
+        {
+          "id": "me"
+        }
+      ],
       "accounts": [
-        { "id": "me", "address": "relay@testbox.example", "displayName": "Test relay", "kind": "given", "person": null, "mailbox": "me", "spoofsFrom": true }
+        {
+          "id": "me",
+          "address": "relay@testbox.example",
+          "displayName": "Test relay",
+          "kind": "given",
+          "person": null,
+          "mailbox": "me",
+          "spoofsFrom": true
+        }
       ],
       "contacts": [
-        { "id": "shah", "person": "shah", "name": "Priya Shah", "addresses": ["p.shah@harrowgate-marine.example"], "role": "Operations", "targetId": "shah" }
+        {
+          "id": "shah",
+          "person": "shah",
+          "name": "Priya Shah",
+          "addresses": [
+            "p.shah@harrowgate-marine.example"
+          ],
+          "role": "Operations",
+          "targetId": "shah"
+        },
+        {
+          "id": "byrne",
+          "person": "byrne",
+          "name": "Colm Byrne",
+          "addresses": [
+            "c.byrne@harrowgate-marine.example"
+          ],
+          "role": "Finance",
+          "targetId": "byrne"
+        }
       ]
     }
   },
-
   "rooms": {
     "office": {
       "type": "room_office",
