@@ -1294,6 +1294,17 @@ v_objs = {
   'open_deck' => [
     # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
     v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
+    # FB4 favour (Hamid's doing): keep the lookout while he fetches a lamp. A clear marker beside the rail spot; tappable
+    # only while the player has agreed and not yet done it. Same in every deal. Position not rendered yet.
+    { 'type' => 'empty_spot1', 'id' => 'lookout_rail', 'name' => 'Lookout rail', 'takeable' => false,
+      'position' => { 'x' => 10.0, 'y' => 8.8 },
+      'observations' => 'The lookout rail. The basin is flat and black below it.',
+      'triggerOnInteractWhen' => 'globalVars.karimi_doing_yes && !globalVars.karimi_doing_done',
+      'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Keep the lookout while Hamid fetches his lamp?',
+                                'confirmLabel' => 'Keep watch', 'cancelLabel' => 'Not now',
+                                'onConfirm' => [{ 'type' => 'set_global', 'key' => 'karimi_doing_done', 'value' => true },
+                                                { 'type' => 'hint', 'title' => 'Lookout rail',
+                                                  'message' => 'Hamid goes below. The basin is flat and black, and the lamp on the rail is out. A head comes up out of the water, turns to the ship, and goes under.' }] }] },
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],

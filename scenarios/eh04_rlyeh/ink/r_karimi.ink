@@ -38,6 +38,7 @@ VAR karimi_doing_yes = false
 VAR karimi_doing_no = false
 VAR karimi_doing_done = false
 VAR r_favour_mythos = false
+VAR karimi_back_said = false
 
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
@@ -57,6 +58,13 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 { pq_karimi_beaten and not karimi_beaten_seen: -> after_beaten }
 { pq_karimi_wronged and not karimi_wronged_seen: -> after_wronged }
 { pq_karimi_helped and not karimi_found_seen: -> errand_done }
+// FB4: back from fetching his lamp, the first talk after the player kept the lookout.
+{ karimi_doing_done and not karimi_back_said and not karimi_done() and not pq_karimi_lost:
+    ~ karimi_back_said = true
+    ~ back = 0
+    Hamid Karimi: Lamp's lit. Thanks for minding the rail.
+    -> topics
+}
 // Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
 {
 - karimi_done():
