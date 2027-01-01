@@ -531,6 +531,10 @@
      into --hud-pill-room; the fallback is the 14px + 132px buttons). The whole pill is the
      button; the count comes first and never shrinks (review R1 M2). K12 B: the desktop chevron
      (pointing right while folded) sits at the pill's right end as a tap cue. */
+  /* Portrait phone with four or more top buttons: the pill has its own row under them (ui/hud-lanes.js pillRowTwo) */
+  body.hud-pill-row2 .objectives-panel.collapsed {
+    top: var(--hud-pill-top, 80px);
+  }
   .objectives-panel.collapsed {
     box-sizing: border-box;
     width: var(--hud-pill-room, calc(100vw / var(--hud-zoom, 1) - 174px));
