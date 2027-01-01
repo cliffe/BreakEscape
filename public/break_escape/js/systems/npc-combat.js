@@ -543,7 +543,8 @@ export class NPCCombat {
     // A punch pressed before the shield rose (a queued one) was never a choice to punch into it: it earns no counter
     if (reactive && !raised && opts.pressedAt < this.guardRaisedAt.get(npcId)) this.guardHitsBase.set(npcId, (this.guardHitsBase.get(npcId) || 0) + 1);
     if (reactive) this.turnRed(npcId, now);
-    if (value >= limit && !this.guardHeld.has(npcId)) {
+    // A red guard (a counter owed) never breaks under strain: only the answer to its "!" breaks it
+    if (value >= limit && !this.shieldRedAt.has(npcId)) {
       this.strain.delete(npcId);
       this.breakGuard(npcId);
       return { guarded: true, scale, broke: true, raised };
@@ -657,6 +658,8 @@ export class NPCCombat {
     this.guardDroppedAt.delete(npcId);
     this.reactiveGuardCooldownUntil.set(npcId, now + row.cooldownMs);
     this.countEvent(npcId, 'guardsRaised');
+    // A guard that will counter is red from the moment it rises, so every player sees red before the "!", however they punch
+    this.turnRed(npcId, now);
     this.emitGuard(CombatEvents.NPC_GUARD_UP, { npcId, own: this.ownGuardUp(npcId) });
     return true;
   }
@@ -727,8 +730,8 @@ export class NPCCombat {
   }
 
   /**
-   * Is a counter-jab owed: punched into a covered-up guard that will counter (or has just dropped and not yet thrown it)?
-   * The shield is red for as long as this is true.
+   * Is a counter-jab owed: a covered-up guard of a row that counters, standing still (or one just dropped that has not yet
+   * thrown it)? The shield is red for as long as this is true, from the moment the guard rises.
    */
   counterOwed(npcId) {
     const now = this.sceneNow();
@@ -738,13 +741,13 @@ export class NPCCombat {
     const until = this.reactiveGuardUntil.get(npcId);
     if (until === undefined) return false;
     if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
-    if (this.guardRowFor(npcId)?.counter !== true || !((this.guardHits.get(npcId) || 0) > (this.guardHitsBase.get(npcId) || 0))) return false;
+    if (this.guardRowFor(npcId)?.counter !== true) return false;
     return now - Math.min(until, this.guardIdleAt(npcId)) <= windowMs;
   }
 
   /**
-   * The punch just taken may have turned the shield red: note when, and keep the guard up long enough after it
-   * (counterRedMinMs) for a player to see red and stop before the "!".
+   * The guard has just risen (or a punch landed on it): if a counter is owed the shield is red; note when, and keep the guard
+   * up long enough after it (counterRedMinMs) for a player to see red and stop before the "!".
    */
   turnRed(npcId, now) {
     if (this.shieldRedAt.has(npcId) || !this.counterOwed(npcId)) return;
@@ -792,9 +795,8 @@ export class NPCCombat {
     // so counterWindowMs forgets a counter the NPC could not throw because the player was out of range
     const idleAt = this.guardIdleAt(npcId);
     const dropAt = Math.min(until, idleAt);
-    // A counter only for a guard punched after it rose: a player who lands a combo and stops is never punished for it
-    const punchedInto = (this.guardHits.get(npcId) || 0) > (this.guardHitsBase.get(npcId) || 0);
-    const counter = this.guardRowFor(npcId)?.counter === true && punchedInto;
+    // Every guard of a row that counters owes one from the moment it rises (it was red all along)
+    const counter = this.guardRowFor(npcId)?.counter === true;
     this.dropReactiveGuard(npcId, idleAt < until ? 'idle' : 'time', counter);
     if (counter) this.counterDueAt.set(npcId, Number.isFinite(dropAt) ? dropAt : this.sceneNow());
   }
