@@ -697,3 +697,9 @@ app/models/break_escape/topic_post_serve.rb#topic_post_laptop_apps:
 lib/break_escape/topic_object_texts.rb#suspect_words:
   action: keep
   why: validator helper; reads the names of the case's suspects only, by id
+app/models/break_escape/mythos_hints.rb#mythos_each_item:
+  action: skip
+  why: a hint names who holds a key or card and where they are; an account has nobody to hold it
+app/models/break_escape/mythos_hints.rb#mythos_npc:
+  action: skip
+  why: a hint names a person who lends or trades a tool; an account as a giver is no giver, so the route is dropped
