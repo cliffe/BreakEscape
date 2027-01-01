@@ -51,6 +51,8 @@ VAR back = 0
 // Kits: the keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
 VAR v_samira_mail_bugged = false
 VAR v_samira_mail_captured = false
+// Harbour Life: the player noted her coach times from her tour page (scenario global, set by the engine on noting)
+VAR se_intel_hl_samira_coach = false
 
 // The other four, for her one line after anyone is knocked out (v_samira_saw_ko) and to drop rumours about anyone down
 VAR v_samira_saw_ko = false
@@ -186,6 +188,9 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 // Held back while the change of mind and the hand-in are both showing, to keep the menu at six.
 * {not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [You run a tour? Here, this time of year? #kind:ask]
     -> job
+// Harbour Life: after the job question, in its place, with its guards. Same words every game.
+* {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [Nine-fifteen sharp on Thursday, then lunch in Whitby? #kind:say]
+    -> coach_talk
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -203,6 +208,12 @@ Samira Haddad: You started that, and you lost. Keep your distance.
 
 === job ===
 Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lunch. #delivery: dry
+-> hub.checks(false)
+
+// Harbour Life: the player quotes her tour page. She warms up and over-shares where her spare bag key is (room 15 desk).
+=== coach_talk ===
+Samira Haddad: You've seen our page! Doreen posts most of it. Same fish shop every year, or they'd riot. #delivery: warm
+Samira Haddad: I'm that scatty this trip, I've left the spare key to my bag in the desk in my room.
 -> hub.checks(false)
 
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
