@@ -35,6 +35,9 @@ v_store_code   = v_code.call
 # Account words for the two computer break-ins; no note shows them (the laptop routes go round them).
 v_rhys_cam     = v_word.call
 v_colin_finder = v_word.call
+# Booking laptop (SP2): the relief-staff login and its local administrator. The admin word is never shown: the card grants it.
+v_booking_pc    = v_word.call
+v_booking_admin = "#{v_word.call}-#{v_word.call}"
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
@@ -319,7 +322,11 @@ end
     "favour": { "name": "Favour for a favour", "group": "social",
       "summary": "People who owe you a favour hand things over.",
       "sentence": "Help someone out, and they hand over things they would normally keep.",
-      "worksOn": { "class": "talk" } }
+      "worksOn": { "class": "talk" } },
+    "local_misconfig": { "name": "Local misconfiguration", "group": "hacking",
+      "summary": "For a setting on the machine itself that lets an ordinary account do what only an administrator should.",
+      "sentence": "Turns an ordinary sign-in into the administrator's, through a setting on the machine itself.",
+      "worksOn": { "class": "misconfig", "families": ["sudo_rule", "root_job", "service_perms"] } }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": {
@@ -1434,9 +1441,9 @@ v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' =
 # Laptop slice: a sign-in PC the laptop can reach on the hotel Wi-Fi. The owner signs in at the keyboard with the
 # password their note gives (their creds); one card fits the real weakness, none fits the decoy. A wrong card never
 # closes the weakness; the Handler only comments on the first two (handler mappings).
-v_target = lambda do |g, host, services|
+v_target = lambda do |g, host, services, system = 'linux'|
   { 'lockType' => 'login', 'access' => { 'people' => ["v_#{g}"] }, 'policy' => 'laptop_target',
-    'network' => 'hotel_wifi', 'host' => host, 'services' => services }
+    'network' => 'hotel_wifi', 'host' => host, 'system' => system, 'services' => services }
 end
 v_weak = lambda do |g, id, klass, family, summary|
   { 'id' => id, 'class' => klass, 'family' => family, 'severity' => 'medium', 'summary' => summary,
@@ -1521,7 +1528,10 @@ v_objs = {
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.0, 3.2, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Someone never changed the password it came with.',
-                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." }]),
+                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." },
+                { 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
+                  'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_password', 'takeable' => true,
+                  'observations' => 'A page from a security course, folded into the manual.' }]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 4.4, 0.4, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
@@ -1554,7 +1564,7 @@ v_objs = {
                  { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
                    'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
-               ]).merge('codeFoundIn' => ['luggage_tag'])),
+               ], 'windows').merge('codeFoundIn' => ['luggage_tag'])),
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 14.75, 2.3, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
                [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true, 'codeFoundIn' => ['bag_lid'],
