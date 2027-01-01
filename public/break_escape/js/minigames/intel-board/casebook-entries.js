@@ -14,7 +14,7 @@ import { fillString, relicOriginLine } from '../../systems/deduction-strings.js'
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 /** A person's display name from `people` (the id when there is none). */
-const nameOf = (people, id) => (people && people[id] && str(people[id].name)) || str(id) || '';
+const nameOf = (people, id) => (people && people[id] && str(people[id].name)) || (id === 'mythos' ? 'Mythos' : str(id)) || '';
 
 // The source lines and the proof sentences. Each has to read well whatever the source is called.
 const WORDS = {
@@ -209,7 +209,9 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
                 : x.state === 'struck' ? same.map((t) => proofOf(t)) : [];
             const label = clueName(clues, x.clue, x.label);
             const text = x.said ? `"${x.said}"` : (x.text || label || '');
-            return { ...x, label, by, entry: { certain: false, text, label, origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
+            // Mythos only, and only once the player's own cells settle it: how the check came out
+            const checked = x.source !== 'mythos' ? '' : x.state === 'inked' ? S.mythosWasRight : x.state === 'struck' ? S.mythosWasWrong : '';
+            return { ...x, label, by, entry: { certain: false, ...(checked ? { checked } : {}), text, label, origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
         });
         const fresh = list.filter((e) => e.about === r.suspect && once({ clue: e.clue, source: e.from })).map((e) => {
             const inTopic = cellsIn(e.topic);
@@ -289,6 +291,7 @@ export function clueText(item, S, topic = false) {
     if (e.origin) parts.push(endStop(e.origin));
     const by = !e.certain && Array.isArray(item.by) ? item.by : [];
     if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by, topic ? S : null));
+    if (e.checked) parts.push(e.checked);
     return parts.join(' ');
 }
 
@@ -310,13 +313,16 @@ export function sourcesText(items, S, topic = false) {
     if (lead.entry.certain) {
         const names = [...new Set(list.filter((x) => x !== lead).map((x) => str(x.sourceName)).filter(Boolean))];
         const base = clueText(lead, S, topic);
-        return names.length && S.bookToldSame ? `${base} ${fillString(S.bookToldSame, { source: joinNames(names) })}` : base;
+        const told = names.length && S.bookToldSame ? [fillString(S.bookToldSame, { source: joinNames(names) })] : [];
+        return [base, ...told, ...checkedLines(list.filter((x) => x !== lead))].join(' ');
     }
     const head = `${S.bookHearsay}: ${endStop(lead.entry.text || lead.entry.label || '')}`;
     const lines = [...new Set(list.map((x) => (str(x.entry.origin) ? endStop(str(x.entry.origin)) : null)).filter(Boolean))];
-    if (lines.length <= 1) return [head, ...lines].join(' ');
-    return [head, ...lines.map((l) => `- ${l}`)].join('\n');
+    if (lines.length <= 1) return [head, ...lines, ...checkedLines(list)].join(' ');
+    return [head, ...lines.map((l) => `- ${l}`), ...checkedLines(list)].join('\n');
 }
+
+const checkedLines = (items) => [...new Set(items.map((x) => x.entry.checked).filter(Boolean))];
 
 /** The words of every clue under one ledger box (`groups`: one item list per clue, the box's own first), a blank line apart. */
 export function cluesText(groups, S, topic = false) {

@@ -19,7 +19,7 @@ import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
-import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX } from '../minigames/osint-browser/osint-model.js';
+import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -31,8 +31,12 @@ import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWith
 export const PEOPLE_PACE = {
     postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, notedMs: 1800,
     partMs: 400, resultMs: 1200, charMs: 25, resultMaxMs: 3500, quickFrom: 2, quickTryMs: 1200, tryMs: 0,
-    replyWaitMs: 45000
+    replyWaitMs: 45000, teachMs: 6000,
+    answerMs: 6000 // the longest wait for a hearsay note, as long as for a post's text
 };
+
+/** Said once a game, after the first hearsay note Mythos files. */
+export const HEARSAY_TEACH = "Mythos got this one itself, so it's hearsay. Check it another way before you rely on it.";
 
 /** How long a result line stays: long enough to read it. */
 export function readMs(text) {
@@ -63,8 +67,20 @@ function markReadByMythos(settings, person, blockId) {
     try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
 }
 
+const TAUGHT = new Set(); // games whose player has seen HEARSAY_TEACH, as this page's copy
+const taughtKey = (settings) => `mythos-looked:${gameId()}:${settings.name}:hearsay-taught`;
+function hearsayTaught(settings) {
+    const k = taughtKey(settings);
+    try { return TAUGHT.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return TAUGHT.has(k); }
+}
+function markHearsayTaught(settings) {
+    const k = taughtKey(settings);
+    TAUGHT.add(k);
+    try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); LEFT.clear(); }
+export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); LEFT.clear(); TAUGHT.clear(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
@@ -294,72 +310,143 @@ async function readFeed(run, state) {
         }
     };
     const fresh = (id) => mg.drawnBlocks().find((b) => b.id === id) || null;
-    // Worth reading: a fact not held, not withdrawn
-    const worth = (b) => !!b?.fact && !NOT_SELECTABLE.has(b.kind) && !isHeld(globalsNow(), b.fact)
-        && !feedFactWithdrawn(globalsNow(), feedFactOf(b));
+    // A post with a case-board clue is never read through the browser: Mythos asks the server for a hearsay note
+    const cellOf = (b) => cellOfBlock(b, win.gameScenario?.social);
+    // Worth reading: a fact not held, not withdrawn. A clue post also needs no note from Mythos yet; a claimOnOpen
+    // one is left to the browser, which claims it as the page opens, and one from a live NPC feed is passed over:
+    // the server only answers for the posts the mission wrote on a profile.
+    const worth = (b) => {
+        if (!b?.fact || NOT_SELECTABLE.has(b.kind) || feedFactWithdrawn(globalsNow(), feedFactOf(b))) return false;
+        const cell = cellOf(b);
+        if (!cell) return !isHeld(globalsNow(), b.fact);
+        return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
+    };
 
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
-        show(state.ended === 'all-read' ? `Nothing new to note on ${name}'s feed: every post is read. Nothing spent.${noMail}` : `${name} has no public feed.`);
+        // A live clue post passed over is still unread, so don't say every post is read
+        const left = mg.drawnBlocks().some((b) => b.fromFeed === true && cellOf(b) && !isHeld(globalsNow(), cellOf(b)));
+        const none = left ? `Nothing for Mythos to note on ${name}'s feed.` : `Nothing new to note on ${name}'s feed: every post is read.`;
+        show(state.ended === 'all-read' ? `${none} Nothing spent.${noMail}` : `${name} has no public feed.`);
         strip.done();
         return;
     }
 
     let passed = 0;
-    for (const id of ids) {
-        if (over()) break;
-        let block = fresh(id);
-        if (!worth(block)) continue; // noted meanwhile (another post gave the same fact)
-        if (mg._dealtWaitLine?.(block)) { await waitForText(block); block = fresh(id); }
-        if (over()) break;
-        if (!block || mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
-        const paid = postReadByMythos(settings, person, id);
-        if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
-            state.ended = 'cap';
-            show(`Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
-            strip.done();
-            return;
+    let refused = 0; // of those passed: clue posts Mythos got no note from
+    let teach = false; // HEARSAY_TEACH is owed and has not yet stayed on screen
+    let unshown = ''; // a note that arrived after Stop, for the closing line
+    const end = (ended, text) => {
+        state.ended = ended;
+        if (!mg._gone) {
+            show(teach ? `${text} ${HEARSAY_TEACH}` : text);
+            if (teach) markHearsayTaught(settings);
         }
-        if (!paid && wallet.left() < PEOPLE_COSTS.post) {
-            state.ended = 'tokens';
-            show(`Not enough tokens for the next post (${tokensText(PEOPLE_COSTS.post)}). Stopped after ${postsWord(state.posts)}.`);
-            strip.done();
-            return;
-        }
-        const feedFact = feedFactOf(block);
-        const needsDwell = !!feedFact && !feedFactRead(globalsNow(), feedFact);
-        if (!skipping) {
-            const el = [...(mg.main?.querySelectorAll?.('[data-id]') || [])].find((n) => n.getAttribute('data-id') === id);
-            el?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-            await wait(needsDwell ? PEOPLE_PACE.dwellMs : PEOPLE_PACE.postMs);
-            if (over()) break; // not read: not charged
-        }
-        // Skip, or a dwell the tracker had no time to see: the same read mark the dwell writes
-        if (needsDwell && !feedFactRead(globalsNow(), feedFact)) mg.markFeedRead?.(feedFact);
-        const picked = mg.selectBlock(fresh(id) || block);
-        if (!picked) { passed += 1; continue; }
-        if (!paid) {
-            markReadByMythos(settings, person, id);
-            wallet.charge(PEOPLE_COSTS.post);
-            state.spent += PEOPLE_COSTS.post;
-            state.posts += 1;
-        }
-        const noted = picked.outcome === 'noted' && typeof mg._liveText === 'string' && mg._liveText;
-        show(noted ? mg._liveText : 'Nothing to note in that post.');
-        // Something noted: the post stays in view with its clue marked, long enough to see it
-        if (noted && !skipping) await wait(PEOPLE_PACE.notedMs);
-    }
-    if (over()) {
-        state.ended = stopped ? 'stopped' : 'closed';
-        if (!mg._gone) show(`Stopped. Read ${postsWord(state.posts)}.`);
         strip.done();
-        return;
+    };
+    const charge = (id) => {
+        markReadByMythos(settings, person, id);
+        wallet.charge(PEOPLE_COSTS.post);
+        state.spent += PEOPLE_COSTS.post;
+        state.posts += 1;
+    };
+    // Clue posts on this profile stay folded while the run is on, however it ends
+    mg.mythosFold?.(true);
+    try {
+        for (const id of ids) {
+            if (over()) break;
+            let block = fresh(id);
+            if (!worth(block)) continue; // noted meanwhile (another post gave the same fact)
+            if (mg._dealtWaitLine?.(block)) { await waitForText(block); block = fresh(id); }
+            if (over()) break;
+            if (!block || mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
+            const paid = postReadByMythos(settings, person, id);
+            if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
+                end('cap', `Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
+                return;
+            }
+            if (!paid && wallet.left() < PEOPLE_COSTS.post) {
+                end('tokens', `Not enough tokens for the next post (${tokensText(PEOPLE_COSTS.post)}). Stopped after ${postsWord(state.posts)}.`);
+                return;
+            }
+            const cell = cellOf(block);
+            const feedFact = feedFactOf(block);
+            const needsDwell = !!feedFact && !feedFactRead(globalsNow(), feedFact);
+            if (!skipping) {
+                const el = [...(mg.main?.querySelectorAll?.('[data-id]') || [])].find((n) => n.getAttribute('data-id') === id);
+                el?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+                await wait(needsDwell ? PEOPLE_PACE.dwellMs : PEOPLE_PACE.postMs);
+                if (over()) break; // not read: not charged
+            }
+            if (cell) {
+                const note = await fileHearsay(win, person, id, mg.params?.launcherId);
+                if (!note) { passed += 1; refused += 1; continue; }
+                // The note has been given, so it is charged even if Stop or a close came while it was on its way
+                if (!paid) charge(id);
+                if (!hearsayTaught(settings)) teach = true;
+                mg.mythosFold?.(true); // the post now offers to be opened
+                if (over()) { unshown = `${note} `; break; }
+                if (teach && !skipping) {
+                    show(`${note} ${HEARSAY_TEACH}`);
+                    await wait(PEOPLE_PACE.teachMs);
+                    if (!over() && !skipping) { markHearsayTaught(settings); teach = false; }
+                } else {
+                    show(note);
+                    if (!skipping) await wait(PEOPLE_PACE.notedMs);
+                }
+                continue;
+            }
+            // Skip, or a dwell the tracker had no time to see: the same read mark the dwell writes
+            if (needsDwell && !feedFactRead(globalsNow(), feedFact)) mg.markFeedRead?.(feedFact);
+            const picked = mg.selectBlock(fresh(id) || block);
+            if (!picked) { passed += 1; continue; }
+            if (!paid) charge(id);
+            const noted = picked.outcome === 'noted' && typeof mg._liveText === 'string' && mg._liveText;
+            show(noted ? mg._liveText : 'Nothing to note in that post.');
+            // Something noted: the post stays in view with its clue marked, long enough to see it
+            if (noted && !skipping) await wait(PEOPLE_PACE.notedMs);
+        }
+        if (over()) {
+            // A note that arrived as Stop was pressed is still shown
+            end(stopped ? 'stopped' : 'closed', `${unshown}Stopped. Read ${postsWord(state.posts)}.`);
+            return;
+        }
+        const them = passed === 1 ? 'it' : 'them';
+        const tail = !passed ? '' : refused
+            ? ` Mythos got nothing from ${postsWord(passed)}: nothing spent on ${them}.`
+            : ` ${postsWord(passed)} would not load: nothing spent on ${them}.`;
+        end('done', `Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${noMail}`);
+    } finally {
+        mg.mythosFold?.(false);
     }
-    state.ended = 'done';
-    const tail = passed ? ` ${postsWord(passed)} would not load: nothing spent on ${passed === 1 ? 'it' : 'them'}.` : '';
-    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${noMail}`);
-    strip.done();
+}
+
+/**
+ * Asks for the hearsay note on one clue post and files it: the note's text, or '' when none was given (refused,
+ * failed, too slow, or an answer that doesn't fit). One request, never retried here. The server keeps its note, so
+ * a lost answer is asked again on the next cast, and only a note that is filed is charged.
+ */
+async function fileHearsay(win, person, postId, launcher) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
+    try {
+        const late = new Promise((resolve) => {
+            timer = setTimeout(() => { controller?.abort(); resolve(null); }, PEOPLE_PACE.answerMs);
+        });
+        const ask = (win.ApiClient || win.APIClient).mythosClue(person, postId, launcher, { signal: controller?.signal });
+        const res = await Promise.race([ask, late]);
+        if (res?.granted !== true || !isObj(res.facts) || typeof win.applyActions !== 'function') return '';
+        const entries = Object.entries(res.facts);
+        if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
+        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+        return entries.map(([, e]) => e.text).join(' ');
+    } catch (e) {
+        console.warn('Mythos: no note for that post', e);
+        return '';
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 // ── the mail half ─────────────────────────────────────────────────────────────

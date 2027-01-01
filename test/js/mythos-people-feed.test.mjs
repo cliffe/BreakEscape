@@ -33,7 +33,7 @@ for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'sys
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
-    'systems/mythos-run.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
     'minigames/mail-client/mail-data.js']) copy(f); // mythos-people imports mythos-run, which reads mail contacts
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
@@ -119,7 +119,7 @@ function setup({ tokens = 6400, held = ['ruth_held'], feedPosts = [], globals = 
     window.gameState = { globalVariables: { [TOKENS]: tokens, ...Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])), ...globals } };
     window.breakEscapeConfig = { gameId: 'g1' };
     window.MinigameFramework.currentMinigame = null;
-    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, notedMs: 0, partMs: 0, resultMs: 0, charMs: 0, quickTryMs: 0, tryMs: 0 });
+    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, notedMs: 0, partMs: 0, resultMs: 0, charMs: 0, quickTryMs: 0, tryMs: 0, teachMs: 0 });
     alerts.length = 0;
 }
 
@@ -412,4 +412,267 @@ test('a person Mythos can read but has no mail address for: the last line says s
     const withMail = await runOnPerson(runFor('ruth', 'Ruth', { targetId: 'ruth' }));
     assert.doesNotMatch(withMail.line || '', /no mail address/);
     close();
+});
+
+// ── clue posts as hearsay ───────────────────────────────────────────────
+const { applyActions } = await imp('systems/apply-actions.js');
+const { forgetUnfolded, FOLD_OPEN, FOLD_READING } = await imp('minigames/osint-browser/osint-browser-minigame.js');
+const { HEARSAY_TEACH } = people;
+
+const noteFor = (cell, text = `Mythos read Ruth Dale's feed: ${cell}.`) => ({ granted: true, facts: { [`mythos_${cell}`]: {
+    label: text, text, subject: 'ruth', source: 'mythos', hearsay: { suspect: 'ruth', clue: 'c', slot: 's', source: 'mythos' } } } });
+const CELL_OF = { p_10k: 'ruth_10k', p_dog: 'ruth_dog', p_open: 'ruth_feed' };
+let calls = [];
+/** A clue case where Mythos may work on people; `answer(post)` is the fake route. */
+function clueSetup({ answer = (post) => noteFor(CELL_OF[post]), posts = [], ...opts } = {}) {
+    document.body.innerHTML = ''; // earlier tests' closed browsers still hold their posts
+    setup(opts);
+    forgetUnfolded();
+    const s = window.gameScenario.social;
+    s.deduction = { skeleton: { ruth_10k: {}, ruth_dog: {}, ruth_feed: {} } };
+    s.osint.sites[1].profiles[0].posts.push(...posts);
+    window.gameScenario.networkView = { assistant: { people: true } };
+    window.applyActions = applyActions;
+    calls = [];
+    window.ApiClient = { mythosClue: async (person, post, launcher) => { calls.push([person, post, launcher]); return answer(post); } };
+}
+const mg = () => window.MinigameFramework.currentMinigame;
+const domText = () => document.body.textContent + document.body.innerHTML;
+const item = (id) => mg().main.querySelector(`.ob-item[data-id="${id}"]`);
+const openProfile = (key = 'ff.ruth') => { window.startOsintBrowserMinigame(laptop); mg().go(key); };
+
+test('clue posts: never earned by the run; one request, one note and one charge each; plain posts as before', async () => {
+    clueSetup();
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.deepEqual(calls, [['ruth', 'p_10k', 'laptop_app_osint'], ['ruth', 'p_dog', 'laptop_app_osint']]);
+    for (const f of ['ruth_10k', 'ruth_dog']) {
+        assert.equal(g()[`se_intel_${f}`], undefined, f);
+        assert.equal(g()[`se_feed_read_${f}`], undefined, f);
+        assert.ok(held(`mythos_${f}`), `mythos_${f}`);
+    }
+    assert.ok(held('ruth_boss'), 'a plain post is still noted');
+    assert.equal(out.posts, 3);
+    assert.equal(g()[TOKENS], 6100);
+    close();
+    const again = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(again.ended, 'all-read');
+    assert.equal(calls.length, 2, 'a held note is not asked for again');
+    assert.equal(g()[TOKENS], 6100);
+    close();
+});
+
+test('clue posts: selectBlock and markFeedRead never run for one, a feed post included', async () => {
+    clueSetup({ posts: [{ id: 'p_open', kind: 'post', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }] });
+    const touched = [];
+    const { selectBlock, markFeedRead } = OsintBrowserMinigame.prototype;
+    OsintBrowserMinigame.prototype.selectBlock = function (b) { touched.push(b.id); return selectBlock.call(this, b); };
+    OsintBrowserMinigame.prototype.markFeedRead = function (f) { touched.push(f); return markFeedRead.call(this, f); };
+    try {
+        await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.deepEqual(touched, ['p_boss']);
+        assert.ok(calls.some((c) => c[1] === 'p_open'));
+        assert.equal(g().se_feed_read_ruth_feed, undefined);
+    } finally { Object.assign(OsintBrowserMinigame.prototype, { selectBlock, markFeedRead }); close(); }
+});
+
+test('clue posts: refused, failed or broken answers cost nothing and the run goes on', async () => {
+    for (const answer of [() => ({ granted: false, facts: {} }), () => { throw new Error('offline'); },
+        () => undefined, () => ({ granted: true, facts: {} }), () => ({ granted: true, facts: { mythos_ruth_10k: null } })]) {
+        clueSetup({ answer });
+        const out = await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.equal(out.posts, 1);
+        assert.equal(g()[TOKENS], 6300);
+        assert.equal(calls.length, 2, 'one request a post, no retry');
+        assert.ok(!held('mythos_ruth_10k') && !held('ruth_10k'));
+        assert.match(strip().textContent, /Mythos got nothing from 2 posts: nothing spent on them\./);
+        assert.ok(!strip().textContent.includes(HEARSAY_TEACH));
+        close();
+    }
+});
+
+test('clue posts: Stop while the answer is on its way still files and charges the note, then stops', async () => {
+    let release;
+    clueSetup({ answer: () => new Promise((r) => { release = r; }) });
+    const run = runOnPerson(runFor('ruth', 'Ruth'));
+    await until(() => release);
+    strip().querySelector('.ob-mythos-stop').click();
+    assert.equal(g()[TOKENS], 6400, 'nothing before the answer');
+    release(noteFor('ruth_10k'));
+    const out = await run;
+    assert.equal(out.ended, 'stopped');
+    assert.equal(g()[TOKENS], 6300);
+    assert.ok(held('mythos_ruth_10k'));
+    assert.equal(calls.length, 1);
+    assert.match(strip().textContent, /feed: ruth_10k\. Stopped\. Read 1 post\./);
+    assert.ok(strip().textContent.includes(HEARSAY_TEACH));
+    assert.ok(!domText().includes(FOLD_READING), 'unfolded once the run ends');
+    close();
+});
+
+test('clue posts: a claimOnOpen one is not asked for, charged, counted or folded', async () => {
+    clueSetup({ posts: [{ id: 'p_open', kind: 'post', text: 'Neutral opening words.', fact: 'ruth_feed', claimOnOpen: true }] });
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.deepEqual(calls.map((c) => c[1]), ['p_10k', 'p_dog']);
+    assert.equal(out.posts, 3);
+    assert.ok(!item('p_open').classList.contains('ob-folded-item'));
+    close();
+});
+
+test('folding: during the run no clue post text is on the page; after it only the noted ones stay folded', async () => {
+    const seen = [];
+    clueSetup({ answer: (post) => {
+        seen.push({ text: domText(), n10k: item('p_10k').textContent, dog: item('p_dog').textContent,
+            drawn: mg().drawnBlocks().map((b) => b.id), attr: item('p_dog').hasAttribute('data-feed-fact') });
+        return post === 'p_dog' ? { granted: false, facts: {} } : noteFor(CELL_OF[post]);
+    } });
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.ok(!seen[0].text.includes('Training for the charity') && !seen[0].text.includes('Biscuit stole'));
+    assert.ok(seen[0].n10k.includes(FOLD_READING) && seen[0].dog.includes(FOLD_READING));
+    assert.ok(seen[0].drawn.includes('p_10k') && seen[0].drawn.includes('p_dog'));
+    assert.equal(seen[0].attr, false);
+    assert.ok(seen[1].n10k.includes(FOLD_OPEN), 'the noted post offers to be opened while the run goes on');
+    assert.ok(!domText().includes('Training for the charity'));
+    assert.ok(item('p_dog').textContent.includes('Biscuit stole'), 'the refused post is back');
+    assert.ok(!domText().includes(FOLD_READING));
+    close();
+});
+
+test('folding: folded again after a reload; opening keeps focus; then the player\'s own tap earns the clue', async () => {
+    clueSetup({ posts: [{ id: 'p_open', kind: 'post', author: 'ruth', text: 'Off to Leeds on Friday!', fact: 'se_intel_ruth_feed' }] });
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    close();
+    forgetPeopleMemory();
+    forgetUnfolded();
+    openProfile();
+    for (const [id, text] of [['p_open', 'Off to Leeds'], ['p_10k', 'Training for the charity'], ['p_dog', 'Biscuit stole']]) {
+        assert.ok(!mg().main.innerHTML.includes(text), id);
+        assert.ok(mg().drawnBlocks().some((b) => b.id === id));
+        assert.equal(item(id).querySelector('button').textContent, FOLD_OPEN);
+        assert.ok(!item(id).hasAttribute('data-feed-fact'));
+        assert.equal(mg().selectBlock(mg().drawnBlocks().find((b) => b.id === id)), null);
+    }
+    assert.ok(item('p_open').querySelector('.ob-post-author'), 'the author line stays');
+    const btn = item('p_10k').querySelector('button');
+    btn.focus();
+    btn.click();
+    assert.ok(item('p_10k').textContent.includes('Training for the charity'));
+    assert.equal(document.activeElement, item('p_10k').querySelector('button'));
+    assert.ok(!held('ruth_10k'), 'opening earns nothing');
+    item('p_10k').querySelector('button').click();
+    assert.ok(held('ruth_10k'), 'the tap does');
+    close();
+    openProfile();
+    assert.ok(item('p_10k').textContent.includes('Training for the charity'), 'stays open until a reload');
+    close();
+});
+
+test('folding: never where Mythos cannot work on people', () => {
+    clueSetup({ held: ['ruth_held', 'mythos_ruth_10k'] });
+    delete window.gameScenario.networkView;
+    openProfile();
+    mg().mythosFold(true);
+    assert.ok(item('p_10k').textContent.includes('Training for the charity'));
+    assert.ok(item('p_dog').textContent.includes('Biscuit stole'));
+    close();
+});
+
+test('the teaching line: follows the first note, and is said once a game, a reload included', async () => {
+    const lines = [];
+    clueSetup({ answer: (post) => { lines.push(strip().textContent); return noteFor(CELL_OF[post]); } });
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.ok(lines[1].includes(`ruth_10k. ${HEARSAY_TEACH}`), lines[1]);
+    close();
+    forgetPeopleMemory(); // a reload: storage keeps the mark
+    delete g().se_intel_mythos_ruth_10k;
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.ok(!strip().textContent.includes(HEARSAY_TEACH));
+    close();
+});
+
+test('the teaching line goes on the closing line when skipping', async () => {
+    let release = null;
+    clueSetup({ answer: (post) => new Promise((r) => { release = () => r(noteFor(CELL_OF[post])); }) });
+    const run = runOnPerson(runFor('ruth', 'Ruth'));
+    await until(() => release);
+    strip().querySelector('.ob-mythos-skip').click();
+    const first = release;
+    release = null;
+    first();
+    await until(() => release);
+    release();
+    await run;
+    assert.ok(strip().textContent.includes(HEARSAY_TEACH));
+    assert.match(strip().textContent, /Done: read 3 posts/);
+    close();
+});
+
+test('a note holding HTML shows as plain text', async () => {
+    const lines = [];
+    clueSetup({ answer: (post) => { lines.push(strip().innerHTML); return noteFor(CELL_OF[post], HOSTILE); } });
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.ok(lines[1].includes('&lt;img'), 'shown as text');
+    assert.equal(document.querySelector('img[src="x"]'), null);
+    assert.ok(!window.__pwned);
+    close();
+});
+
+test('live feed clue posts: passed over free, never asked for or earned, and folded only while the run is on', async () => {
+    const feedPosts = [{ id: 'p_live', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }];
+    const seen = [];
+    clueSetup({ feedPosts, answer: (post) => { seen.push(item('p_live').textContent); return noteFor(CELL_OF[post]); } });
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.deepEqual(calls.map((c) => c[1]), ['p_10k', 'p_dog']);
+    assert.ok(seen[0].includes(FOLD_READING));
+    assert.equal(out.posts, 3);
+    assert.equal(g()[TOKENS], 6100);
+    assert.match(strip().textContent, /Done: read 3 posts/);
+    assert.ok(!strip().textContent.includes('nothing spent'));
+    assert.ok(!held('ruth_feed') && !held('mythos_ruth_feed'));
+    assert.equal(g().se_feed_read_ruth_feed, undefined);
+    assert.ok(item('p_live').textContent.includes('Off to Leeds'), 'the ordinary post again');
+    close();
+    const again = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(again.ended, 'all-read');
+    assert.match(strip().textContent, /Nothing for Mythos to note on Ruth's feed\. Nothing spent\./);
+    assert.equal(g()[TOKENS], 6100);
+    close();
+});
+
+test('live feed clue posts: never shown as read by Mythos, even when another post noted the same clue', () => {
+    clueSetup({ feedPosts: [{ id: 'p_live', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }], held: ['ruth_held', 'mythos_ruth_feed'] });
+    openProfile();
+    assert.ok(item('p_live').textContent.includes('Off to Leeds'));
+    close();
+});
+
+test('a lost answer: given up on, nothing charged, asked again on the next cast and charged once', async () => {
+    let lost = true;
+    let signal = null;
+    clueSetup({ answer: (post) => (lost ? new Promise(() => {}) : noteFor(CELL_OF[post])) });
+    const ask = window.ApiClient.mythosClue;
+    window.ApiClient.mythosClue = (person, post, launcher, options) => { signal = options?.signal; return ask(person, post, launcher); };
+    const was = PEOPLE_PACE.answerMs;
+    PEOPLE_PACE.answerMs = 20;
+    try {
+        await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.equal(g()[TOKENS], 6300, 'only the plain post');
+        assert.equal(signal.aborted, true);
+        assert.match(strip().textContent, /Mythos got nothing from 2 posts/);
+        close();
+        lost = false;
+        PEOPLE_PACE.answerMs = was;
+        await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.equal(g()[TOKENS], 6100);
+        assert.equal(calls.length, 4);
+        close();
+    } finally { PEOPLE_PACE.answerMs = was; }
+});
+
+test('CSS: the folded post has a 2 px border, no radius, 16 px text and the 44 px button', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/osint-browser-minigame.css'), 'utf8');
+    const fold = css.slice(css.indexOf('.ob-folded-item'), css.indexOf('/* Mythos at a person'));
+    assert.match(fold, /border: 2px/);
+    assert.match(fold, /font-size: 16px/);
+    assert.ok(!/border-radius: [1-9]/.test(fold));
+    assert.match(css, /\.ob-block \{[^}]*min-height: 44px/);
 });

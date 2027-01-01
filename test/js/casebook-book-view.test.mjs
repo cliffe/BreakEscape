@@ -1103,3 +1103,56 @@ test('the clue card counts what the person\'s casebook page counts, something on
         rt.uninstall();
     }
 });
+
+// A clue Mythos gave: once the player's own find settles it, its casebook entry says how the check came out.
+const RIGHT = 'You checked this another way. Mythos was right.';
+const WRONG = 'You checked this another way. Mythos was wrong. Always check what an AI tells you.';
+const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
+    const f = bookFx();
+    if (topic) f.deduction.topicClues = {};
+    f.intelFacts.mythos_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
+    const { social, globals } = pub([...held, 'mythos_want'], null, f);
+    const { scene } = await open({ social, globals });
+    return { scene, page: scene.container.querySelector('.ded-book-person') };
+};
+const checkedOf = (page) => [...page.querySelectorAll('.ded-book-checked')].map((p) => p.textContent);
+
+test('Mythos clue backed by a find: the entry says Mythos was right, once, on the card and the ledger box', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_want']);
+    assert.deepEqual(checkedOf(page), [RIGHT]);
+    assert.match(page.textContent, /Heard from Mythos/);
+    assert.doesNotMatch(page.textContent, /\bmythos\b/);
+    hover(wantBoxes(scene)[0]);
+    assert.equal(tipText(scene).split(RIGHT).length, 2);
+});
+
+test('Mythos clue contradicted by a find: the entry says Mythos was wrong', async () => {
+    const { page } = await mythosBook('wants_promotion', ['a_okafor_want']);
+    assert.deepEqual(checkedOf(page), [WRONG]);
+    assert.match(page.textContent, /Heard from Mythos/);
+});
+
+test('Mythos clue not settled: no extra line', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_pass']);
+    assert.match(page.textContent, /Heard from Mythos/);
+    assert.deepEqual(checkedOf(page), []);
+    hover(wantBoxes(scene)[0]);
+    assert.doesNotMatch(tipText(scene), /checked this/);
+});
+
+test('what a person told the player gets no check line, right or wrong', async () => {
+    for (const clue of ['wants_codex', 'wants_promotion']) {
+        const { scene, page } = await mythosBook(clue, ['a_okafor_want'], `${A}venn`);
+        assert.deepEqual(checkedOf(page), []);
+        hover(wantBoxes(scene)[0]);
+        assert.doesNotMatch(tipText(scene), /checked this|Mythos/);
+    }
+});
+
+test('a topic case folds the backed clue into the certain card: the line goes with it', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_want'], 'mythos', true);
+    assert.match(page.textContent, /Mythos told you the same\./);
+    assert.deepEqual(checkedOf(page), [RIGHT]);
+    hover(wantBoxes(scene)[0]);
+    assert.equal(tipText(scene).split(RIGHT).length, 2);
+});

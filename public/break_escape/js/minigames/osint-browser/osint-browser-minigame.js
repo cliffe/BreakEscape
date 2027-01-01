@@ -36,8 +36,18 @@ import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
-    FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView
+    FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView,
+    MYTHOS_FACT_PREFIX, cellOfBlock
 } from './osint-model.js';
+
+// A clue post Mythos has read (the player may open it), and one it has not reached while a run is on the profile
+export const FOLD_OPEN = 'Read by Mythos. Open it to check.';
+export const FOLD_READING = 'Mythos is reading this feed';
+// Posts the player has opened, until the page is reloaded
+const UNFOLDED = new Set();
+const unfoldKey = (blockId) => `${(typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || ''}:${blockId}`;
+/** Tests: forget the opened posts, as a reload does. */
+export function forgetUnfolded() { UNFOLDED.clear(); }
 
 const ICON = '/break_escape/assets/icons/';
 // Block `src` and concept-card `image` are relative to assets/ (e.g. "social/osint/foo.png"); site `logo` to assets/logos/.
@@ -131,6 +141,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._noteToasted = new Set();  // fact ids already toasted by noteToast
         this._shown = new Map();        // fact id -> block, for every noteable block drawn this session (leaveReminder)
         this._openClaimed = new Set();  // claimOnOpen block ids already claimed this session
+        this._mythosReading = null;     // the profile a Mythos run is reading now (mythosFold)
         this._openWaiting = new Set();  // claimOnOpen fact ids whose server claim has not landed yet
         this._notedWaiting = new Map(); // withheld cell id -> block id: its Noted line names the clue once the server's entry lands
         this._openCards = new Set();
@@ -388,6 +399,53 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!site) return '';
         const page = this.place.view === 'page' ? (site.pages || []).find((p) => p.id === this.place.pageId) : null;
         return formatAddress(site, page);
+    }
+
+    // ── Mythos hearsay: folded clue posts ─────────────────────────────────
+    /** A Mythos run calls this on the profile it is reading (true), again after each note, and when it ends (false). */
+    mythosFold(on) {
+        this._mythosReading = on ? this.place?.pageId || null : null;
+        if (!this._gone && this.main) this._redrawInPlace();
+    }
+
+    _redrawInPlace() {
+        const top = this.main.scrollTop;
+        this._renderMain();
+        this.main.scrollTop = top;
+    }
+
+    /**
+     * How a clue post is folded: 'note' (Mythos has a note on it; the player may open it), 'reading' (a run on this
+     * profile is on) or null (drawn as ever). Only where the mission lets Mythos work on people.
+     */
+    _foldState(block) {
+        if (!block?.id || this.place?.view !== 'social' || block.claimOnOpen === true) return null;
+        if (window.gameScenario?.networkView?.assistant?.people !== true) return null;
+        const cell = cellOfBlock(block, this.social);
+        if (!cell || isHeld(this.globals, cell) || UNFOLDED.has(unfoldKey(block.id))) return null;
+        // Mythos never reads a live feed post, so one is never shown as read by it
+        if (!block.fromFeed && isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)) return 'note';
+        return this._mythosReading && this._mythosReading === this.place.pageId ? 'reading' : null;
+    }
+
+    /** A folded post: its author and its place, none of its text, and no feed-read mark. */
+    _foldedPost(block, state) {
+        const id = block.id;
+        const item = h('div', { class: `ob-item ob-${block.kind || 'p'} ob-folded-item`, 'data-id': id },
+            block.author ? this._postAuthor(block) : null);
+        if (state === 'reading') {
+            item.appendChild(h('p', { class: 'ob-text ob-folded-wait', text: FOLD_READING }));
+            return item;
+        }
+        const btn = h('button', { type: 'button', class: 'ob-block ob-folded', 'data-id': id, 'data-focus': `block:${id}`,
+            text: FOLD_OPEN });
+        this.addEventListener(btn, 'click', (e) => {
+            e.preventDefault?.();
+            UNFOLDED.add(unfoldKey(id));
+            this._redrawInPlace();
+        });
+        item.appendChild(btn);
+        return item;
     }
 
     // ── drawing ───────────────────────────────────────────────────────────
@@ -1103,6 +1161,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _addBlock(parent, block, site) {
         if (!block || !showIfHolds(block.showIf, this.globals)) return;
         if (block.id) this._drawn?.push(block);
+        const fold = this._foldState(block);
+        if (fold) {
+            parent.appendChild(this._foldedPost(block, fold));
+            return;
+        }
         const wait = this._dealtWaitLine(block);
         if (wait) {
             // Plain text and no feed-read mark: nothing to read, claim or note until the post is here
@@ -1301,6 +1364,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     selectBlock(block) {
         if (!block?.id) return null;
         if (this._dealtWaitLine(block)) return null; // an empty dealt post is never noted (the test bridge included)
+        if (this._foldState(block)) return null; // nor a folded one: it has not been read
         let outcome;
         let text;
         let unpinned = false;
