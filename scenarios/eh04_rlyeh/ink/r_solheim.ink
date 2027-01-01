@@ -191,7 +191,7 @@ Ingrid Solheim: You can have the bridge's spare Wi-Fi point for it. If you've on
 === doing_choice ===
 If Ingrid's one of them, that goes on the wheel and the Orme can't leave the basin. And I'll have sent the captain to bed. #speaker:player
 + [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
-+ [The captain should stay up here. Sorry. #kind:say] -> doing_no
++ [The captain should stay up. Sorry. #kind:say] -> doing_no
 
 === doing_yes ===
 #set_global:solheim_doing_yes:true
@@ -248,9 +248,9 @@ Ingrid Solheim: Let me see. #quest:solheim
 { pq_solheim_helped:
     ~ solheim_found_seen = true
     { solheim_doing_done:
-        Ingrid Solheim: You sent the captain to her cabin. Nobody's watching this wheel but me.
+        Ingrid Solheim: You sent the captain to bed. Nobody's watching this wheel but me.
     - else:
-        Ingrid Solheim: You kept the captain up here. She can sit there all night. The wheel won't turn for her.
+        Ingrid Solheim: You kept the captain up. She can sit in her cabin all night. The wheel won't turn for her.
     }
     Narrator: Ingrid lashes it to the wheel and pulls the knot tight.
     Ingrid Solheim: Twenty years I kept this ship off the rocks. Tonight she stays where she's put.
