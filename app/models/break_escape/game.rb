@@ -10579,6 +10579,8 @@ module BreakEscape
         if lock_type && !CARD_REFERENCE_LOCK_TYPES.include?(lock_type)
           obj.delete('requires')
         end
+        # Which mailbox Mythos reads from a machine (MythosReads) is read by the server only.
+        obj.delete('mythosReads')
 
         # A sign-in PC's contents are served only by GET /container against a
         # session (access model 5.3), so they leave every room response whether
