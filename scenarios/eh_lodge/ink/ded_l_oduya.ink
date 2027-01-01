@@ -189,9 +189,9 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 - lodge_fav_oduya_yes and lodge_fav_oduya_done and lodge_fav_alarm_off and not pq_ded_l_oduya_handed and not pq_finale and not lodge_fav_oduya_off and not oduya_done_noted:
     ~ oduya_done_noted = true
     { pq_ded_l_oduya_ready:
-        Delphine Oduya: The alarm's quiet at last. Thank you. Hand me {fav_piece_name(pq_ded_l_oduya_wants)} and the {oduya_tool_name()}'s yours.
+        Delphine Oduya: The alarm's quiet at last. Thank you. Hand me the piece and {player_role == "examiner" or player_role == "private_eye" or player_role == "technician":the first-aid tin|the print kit}'s yours.
     - else:
-        Delphine Oduya: The alarm's quiet at last. Thank you. Bring me {fav_piece_name(pq_ded_l_oduya_wants)} and the {oduya_tool_name()}'s yours.
+        Delphine Oduya: The alarm's quiet at last. Thank you. Bring me the piece and {player_role == "examiner" or player_role == "private_eye" or player_role == "technician":the first-aid tin|the print kit}'s yours.
     }
 - ded_l_oduya_wary and ded_l_oduya_influence < -10:
     { not oduya_cool_noted:
@@ -243,19 +243,18 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 === oduya_where ===
 {
 - pq_ded_l_oduya_wants == "key_bells":
-    Delphine Oduya: Last I heard, it was in the Great Hall.
+    Delphine Oduya: Last I heard, it was in the Great Hall. It's locked away, so you'll want a key or picks.
 - pq_ded_l_oduya_wants == "key_towns" or pq_ded_l_oduya_wants == "int_diving":
-    Delphine Oduya: Last I heard, it was in the foyer.
+    Delphine Oduya: Last I heard, it was in the foyer. It's locked away with a number lock. Gwen looks after the collection, so ask her.
 - pq_ded_l_oduya_wants == "int_charts":
     Delphine Oduya: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_oduya_wants == "int_songs" or pq_ded_l_oduya_wants == "int_finds":
-    Delphine Oduya: Last I heard, it was in the vestry.
+    Delphine Oduya: Last I heard, it was in the vestry. The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too.
 - pq_ded_l_oduya_wants == "int_bottles":
-    Delphine Oduya: Last I heard, it was in the cloakroom.
+    Delphine Oduya: Last I heard, it was in the cloakroom. The cloakroom door has a key lock, so you'll want a key or picks.
 - pq_ded_l_oduya_wants == "int_lighthouses":
-    Delphine Oduya: Last I heard, Siobhan had it in the office.
+    Delphine Oduya: Last I heard, Siobhan had it in the office. The office door needs a staff card; there's a spare in the key safe, which wants a PIN.
 }
-<> {fav_lock_clause(pq_ded_l_oduya_wants)}
 { lodge_fav_oduya_no and not lodge_fav_oduya_yes: -> oduya_after_all }
 -> hub.topics
 
@@ -571,7 +570,7 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === oduya_fav_offer ===
 ~ oduya_fav_heard = true
-Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}. One more thing: I have a call to take, and the flood alarm in the Great Hall keeps going off.
+Delphine Oduya: Bring me that if you find it. One more thing: I have a call to take, and the flood alarm in the Great Hall keeps going off.
 Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
 { player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
     Delphine Oduya: Do that, and when you bring me the piece, the first-aid tin from my bag is yours. You may need it tonight.

@@ -23,7 +23,7 @@
  {"talk":"hargreaves","knot":"hub","reload":"wipe","picks":["field notebook","ask Kwame for you"]},
  {"set":{"lodge_fav_hargreaves_done":true}},
  {"talk":"hargreaves","knot":"hub","reload":true,"picks":[]},
- {"said":["Now bring me the 1801 chart and the PIN cracker's yours"]},
+ {"said":["Now bring me the piece and the PIN cracker's yours"]},
  {"set":{"pq_ded_l_hargreaves_ready":true}},
  {"talk":"hargreaves","knot":"hub","reload":true,"picks":["found what you asked for"]},
  {"notSaid":["Kwame got my notebook back"]},

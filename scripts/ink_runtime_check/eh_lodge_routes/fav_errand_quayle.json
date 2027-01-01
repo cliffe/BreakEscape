@@ -23,7 +23,7 @@
  {"talk":"quayle","knot":"hub","reload":"wipe","picks":["lectern","read them for you"]},
  {"set":{"lodge_fav_quayle_done":true}},
  {"talk":"quayle","knot":"hub","reload":true,"picks":[]},
- {"said":["Now bring me the 1801 chart and the cards are yours"]},
+ {"said":["Now bring me the piece and the cards are yours"]},
  {"set":{"pq_ded_l_quayle_ready":true}},
  {"talk":"quayle","knot":"hub","reload":true,"picks":["found what you asked for"]},
  {"notSaid":["You read the words for me"]},

@@ -160,7 +160,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
     { pq_ded_l_hargreaves_ready:
         Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Hand me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
     - else:
-        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
     }
 - ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
@@ -215,19 +215,18 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 === hargreaves_where ===
 {
 - pq_ded_l_hargreaves_wants == "key_bells":
-    Mei Lin Hargreaves: Last I heard, it was in the Great Hall.
+    Mei Lin Hargreaves: Last I heard, it was in the Great Hall. It's locked away, so you'll want a key or picks.
 - pq_ded_l_hargreaves_wants == "key_towns" or pq_ded_l_hargreaves_wants == "int_diving":
-    Mei Lin Hargreaves: Last I heard, it was in the foyer.
+    Mei Lin Hargreaves: Last I heard, it was in the foyer. It's locked away with a number lock. Gwen looks after the collection, so ask her.
 - pq_ded_l_hargreaves_wants == "int_charts":
     Mei Lin Hargreaves: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_hargreaves_wants == "int_songs" or pq_ded_l_hargreaves_wants == "int_finds":
-    Mei Lin Hargreaves: Last I heard, it was in the vestry.
+    Mei Lin Hargreaves: Last I heard, it was in the vestry. The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too.
 - pq_ded_l_hargreaves_wants == "int_bottles":
-    Mei Lin Hargreaves: Last I heard, it was in the cloakroom.
+    Mei Lin Hargreaves: Last I heard, it was in the cloakroom. The cloakroom door has a key lock, so you'll want a key or picks.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
-    Mei Lin Hargreaves: Last I heard, Siobhan had it in the office.
+    Mei Lin Hargreaves: Last I heard, Siobhan had it in the office. The office door needs a staff card; there's a spare in the key safe, which wants a PIN.
 }
-<> {fav_lock_clause(pq_ded_l_hargreaves_wants)}
 -> hub.topics
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
@@ -449,7 +448,7 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === hargreaves_fav_offer ===
 ~ hargreaves_fav_heard = true
-Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)}. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
+Mei Lin Hargreaves: Bring me that if you find it. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
 { player_role == "examiner":
     Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that, bring me the piece, and have my brandy.
