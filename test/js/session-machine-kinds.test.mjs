@@ -259,7 +259,14 @@ const TILL_WORDS = [
     [{ name: 'Checkout lane 2' }, 'till'],
     [{ name: 'Self-checkout 4' }, 'till'],
     [{ name: 'POS terminal' }, 'till'],
-    [{ label: 'POS 2' }, 'till']
+    [{ label: 'POS 2' }, 'till'],
+    // Till words count only in the first three words of the name or label
+    [{ name: 'Ground floor second till' }, 'unknown'],
+    [{ name: 'Spare box beside the till' }, 'unknown'],
+    [{ name: 'Box kept for the POS' }, 'unknown'],
+    [{ label: 'Screen above checkout 3' }, 'unknown'],
+    [{ name: 'Shop floor till' }, 'till'],
+    [{ name: 'Box', label: 'Front till 2' }, 'till']
 ];
 
 test('the words that choose a till, and the rows that stay what they were', () => {

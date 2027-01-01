@@ -274,7 +274,7 @@ const HOME_ALL = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Pub
 /**
  * The kinds, in the order they are tried. `words` is matched against the row's own words (purpose, role, name,
  * host name, sprite, product names); `nameWords` against the name and label only; `not` words rule the kind out;
- * a `machineOnly` kind is never a `pc` row's. `ports` against its scanned ports when no words match. `home` is the
+ * a `machineOnly` kind is never a `pc` row's; `lead` reads only the first three words of the name and of the label. `ports` against its scanned ports when no words match. `home` is the
  * folders an account's home may hold, `procs` extra system processes `[user, command]`, `groups` extra groups
  * the account is in, `disk` an extra mount, `settings` keys of T.confKind lines for a service's config, `files` extra paths.
  */
@@ -303,7 +303,7 @@ export const KINDS = Object.freeze([
     },
     // A shop till (before web_server, whose words take "shop")
     {
-        id: 'till', machineOnly: true, ports: [],
+        id: 'till', machineOnly: true, lead: true, ports: [],
         // "checkout" needs a lane, a till, self- or a number; a bare "pos" counts in the name or label only
         words: /\b(till|tills|epos|point of sale|cash register)\b|\btill-?\d|\bself[- ]?checkouts?\b|\bcheckouts?[- ]?(\d|lane\b|till\b)|\b(lane|till)[- ]checkout\b/i,
         nameWords: /\bpos\b|\bpos-?\d/i,
@@ -345,9 +345,12 @@ function rowWords(row, products = false) {
 export function kindFor(row) {
     const words = rowWords(row);
     const named = rowWords({ name: row?.name, label: row?.label });
+    const first = (v) => str(v, 80).replace(/_/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');
+    const leadNamed = rowWords({ name: first(row?.name), label: first(row?.label) });
+    const leadWords = rowWords({ name: first(row?.name), label: first(row?.label), type: row?.type, host: row?.host });
     // A pc row is never a kind that only dresses a machine (till, NAS, door controller)
     const open = (k) => !(k.machineOnly && (row?.kind === 'pc' || k.not?.test(words)));
-    for (const k of KINDS) if (open(k) && (k.words?.test(words) || k.nameWords?.test(named))) return k.id;
+    for (const k of KINDS) if (open(k) && (k.words?.test(k.lead ? leadWords : words) || k.nameWords?.test(k.lead ? leadNamed : named))) return k.id;
     // A pc row stays an office PC whatever a later scan finds on it
     if (row?.kind === 'pc') return 'office_pc';
     const products = rowWords(row, true);
