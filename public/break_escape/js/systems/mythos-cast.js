@@ -265,13 +265,15 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
 
     const mailOn = () => typeof api.mythosOfferMail === 'function' && typeof api.mythosMailWaiting === 'function';
     const machineName = (obj) => obj.scenarioData?.name || 'that machine';
+    // Unread mail, or a box the page does not hold yet: only the server can say, so it is asked
+    const askMail = (hostId) => api.mythosMailWaiting(hostId, { held: true }) > 0 || api.mythosMailUnloaded?.(hostId) === true;
     /**
      * A tap or key at a machine held by hand. Unread mail: Mythos takes it (`go` walks into reach and casts,
      * and the cast offers the mail) and it is true. Else false, and the device opens as today: with a mail
      * program it says nothing is unread, without one today's words.
      */
     function heldTap(obj, go) {
-        if (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: true }) > 0) { go(); return true; }
+        if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
         if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
         else say('already');
         handle.disarm();
@@ -283,7 +285,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
      */
     async function heldMail(obj, hostId) {
         if (!mailOn()) return false;
-        if (api.mythosMailWaiting(hostId, { held: true }) > 0) {
+        if (askMail(hostId)) {
             const got = await api.mythosOfferMail({ host: hostId }, machineName(obj));
             if (got === 'none') return false;
             if (got === 'empty' && !interrupted()) w.handleObjectInteraction?.(obj);

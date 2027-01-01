@@ -433,6 +433,7 @@ export async function mythosPersonOpen(run) {
 //
 //   mythosMailWaiting(hostId, { held })  unread mail on a machine the player holds (`held`: by hand; else a held
 //                                  link's fetched view shows a session on it), 0 otherwise. No request.
+//   mythosMailUnloaded(hostId)     true when only the server knows what is unread there. No request.
 //   mythosMailDevice(hostId)       true when the machine has a mail device giving a usable account. No request.
 //   mythosOfferMail(source, name)  mythos-mailbox.js offerMail: 'none' | 'empty' | 'no' | 'started' | 'busy'
 //   mythosPersonMail(npcId)        the same for a person whose account the player opened: 'none' when there is none
@@ -462,6 +463,11 @@ export function mythosMailWaiting(hostId, { held = false } = {}) {
     if (!m || typeof hostId !== 'string' || !hostId) return 0;
     if (!held && !sessionInViews(hostId)) return 0;
     return m.mailWaiting(hostId);
+}
+
+export function mythosMailUnloaded(hostId) {
+    const m = mailbox();
+    return !!m && typeof hostId === 'string' && !!hostId && m.mailUnloaded(hostId);
 }
 
 export function mythosMailDevice(hostId) {

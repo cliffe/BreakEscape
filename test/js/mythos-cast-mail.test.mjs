@@ -56,6 +56,7 @@ function setup({ mail, reach = { ok: true, footholdId: 'wifi', session: true }, 
         Object.assign(api, {
             mythosMailWaiting: (host, opts) => { s.waited.push([host, opts?.held === true]); return mail.waiting?.(host, opts) ?? 0; },
             mythosMailDevice: (host) => mail.device?.(host) === true,
+            mythosMailUnloaded: (host) => mail.unloaded?.(host) === true,
             mythosOfferMail: async (source, name) => { s.offers.push({ source, name }); return mail.offer ? mail.offer(source, name) : 'started'; },
             mythosPersonMail: async (id) => { s.persons.push(id); return mail.person ? mail.person(id) : 'none'; },
             mythosBusyNow: () => (mail.busy?.() === true ? (s.lines.push('busy'), true) : false)
@@ -299,4 +300,14 @@ test('an api without the mail functions behaves exactly as today', async () => {
     await flush();
     assert.deepEqual(n.s.lines, ['Already in. Nothing spent.']);
     assert.deepEqual(n.s.interacted, ['pc1']);
+});
+
+test('a box the page does not hold is asked about, never called empty from page data', async () => {
+    const t = setup({ session: 'pc1', mail: { waiting: () => 0, device: () => true, unloaded: () => true, offer: () => 'empty' } });
+    t.cast.arm();
+    assert.equal(t.tap(t.pc), true);
+    await flush();
+    assert.equal(t.s.offers.length, 1);
+    assert.deepEqual(t.s.lines, []);
+    assert.deepEqual(t.s.interacted, ['pc1']);
 });
