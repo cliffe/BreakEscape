@@ -94,9 +94,9 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 ### S2 Phishing that fits the person
 - **Does**: each person reacts to a miss in their own fixed way (ignores it, asks, rings to check, questions it, reports it), and a sign-in page built for one person doesn't work on somebody else.
 - **Use / skip**: every mission with phishing. A reported email is the defence the lesson is about.
-- **Rules**: a miss never closes phishing on that person (31 Dec).
+- **Rules**: a miss never closes phishing on that person (31 Dec). Anybody who is rushed or careful has at least one clue to it that the player can find before sending, such as a board post; without one, failing is the only way to learn it (1 Jan).
 - **Set**: page for one person: #1433. Miss habits: `onMiss` (`habit`, `line`, `setGlobal`) on a phish target, branch `se1/reactions`. Busy and careful people: `rushed`, `gates` under urgency, branch `se1/urgency`.
-- **Status**: built, landing (#1433; `se1/reactions` and `se1/urgency`, no PRs yet).
+- **Status**: built, landing (#1433, #1449, #1452).
 
 ### S3 A page that nearly works
 - **Does**: a fake sign-in page that is close but not good enough: the person gets as far as the password box and backs out, with a reply that says so.

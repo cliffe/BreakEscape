@@ -27,11 +27,11 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | A15 | Keyring | full | planned | none | none |
 | A16 | Capture proof | full | full | full | full |
 | A17 | Plants and hiding spots | full | full | full | full |
-| A18 | Privilege on a session | planned | none | none | planned |
-| A18b | Own way up to admin | planned | none | none | planned |
+| A18 | Privilege on a session | slight | none | none | planned |
+| A18b | Own way up to admin | planned | planned | planned | none |
 | A19 | Cached accounts | planned | none | none | none |
-| A20 | Account-only accounts | none | none | slight | full |
-| A21 | Cracker | planned | none | none | none |
+| A20 | Account-only accounts | slight | none | slight | full |
+| A21 | Cracker | slight | none | none | none |
 | A22 | Multi-factor | planned | none | none | none |
 | A23 | Helpdesk | full | planned | none | none |
 | A24 | Ops log | full | none | slight | slight |
@@ -44,9 +44,9 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | N1 / D2 | Jack and drop box | full | none | planned | planned |
 | N2 | Remote sign-in | slight | full | full | full |
 | N3 | Headless hosts | none | none | full | full |
-| N4 | File shares | planned | none | slight | planned |
+| N4 | File shares | slight | none | slight | planned |
 | N5 | Unplugging ends sessions | slight | none | planned | planned |
-| N6 / H7 | Pivot | planned | none | planned | planned |
+| N6 | Pivot | full | none | planned | planned |
 | N7 | Outages | none | none | none | planned |
 | N8 / D1 | Wi-Fi and rogue access point | full | full | full | full |
 | N9 | Port security | none | none | planned | none |
@@ -57,7 +57,7 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | N14 | Findings | full | full | full | full |
 | N15 | Technique cards | full | full | full | full |
 | N16 | Console | slight | slight | slight | slight |
-| H7 | Explore a machine | planned | none | planned | planned |
+| H7 | Explore a machine | slight | none | planned | planned |
 | D3 | Keylogger and take-back | full | full | full | full |
 
 ## People, phishing, Mythos, favours
@@ -68,16 +68,18 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | O1 | OSINT browser | full | full | slight | slight |
 | A11 | Feeds | full | planned | none | slight |
 | O2 | Parts that hide | planned | none | none | none |
-| S1–S3 | Phishing, fitted to the person | ? | planned | none | none |
-| S4 | Attachment takeover | ? | none | none | none |
+| S1–S3 | Phishing, fitted to the person | planned | planned | none | none |
+| S4 | Attachment takeover | none | none | none | none |
 | M6 | Mythos at machines | full | full | full | full |
-| M8 | Mythos at people | ? | none | none | none |
-| M9 | Mythos hints | ? | none | none | none |
+| M8 | Mythos at people | planned | none | none | none |
+| M9 | Mythos hints | planned | none | none | none |
 | F1–F3 | Favours, rewards, drops | full | full | full | full |
 | F4 | Token file on a PC | full | none | none | none |
-| C1 | NPCs blocking | ? | none | none | none |
+| C1 | NPCs blocking | planned | none | none | none |
 
 T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
+
+Lodge: A18, A20, A21, N4, N6 and H7 are true once #1427, #1428 and #1444 land. A19, A22, S1–S3 and M8 are planned for after the 4 January release; A22 only if it adds a choice and not just a step.
 
 ## Why "none" (deliberate)
 
@@ -87,6 +89,7 @@ T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 - **A12 gated doors (I, S, R)**: guest doors or open doors; tailgating would repeat a master key.
 - **A13 disguises**: the player is an invited guest everywhere.
 - **A15 keyring (S, R)**: technique cards and the capture log already carry earned sign-ins.
+- **A18b own way up (R)**: no staff-only machine there.
 - **A18, A19, A21 (I, S)**: the lodge teaches cracking and the collect; those machines hold nothing an admin session would add.
 - **A22 multi-factor (I, S, R)**: would need a code device with no art yet; a push would add waiting, not a choice.
 - **A24 write side (I, S, R)**: rows written with a copied card show under the card owner's name and could read as evidence against them. Open question.
@@ -94,8 +97,9 @@ T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 - **N7 outages (I, S)**: tide events already cut the power there.
 - **N9, N11 (I, R)**: one patch panel in the game is enough, and the ship is where one belongs.
 - **N10 keystroke stick**: the drop box, Wi-Fi and access point already give footholds.
-- **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (L, I)**: no place for it in that setting; revisit when the mission's favours are settled.
+- **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (I)**: no place for it in that setting; revisit when the mission's favours are settled.
 - **S1–S3 phishing (S, R)**: nobody there can be emailed yet.
+- **S4 attachments (L)**: the guests read mail on their phones, so there is no guest computer to take over.
 - **S4 attachments (I, S, R)**, **M9 hints (I, S, R)**: for later; the feature hasn't landed.
 - **M8 Mythos at people (I, S, R)**: waits until the rule that Mythos's clues are hearsay (M10) is on main.
 - **F4 token file (I, S, R)**: tokens come as a favour's reward there.
