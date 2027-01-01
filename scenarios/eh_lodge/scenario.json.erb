@@ -1656,7 +1656,7 @@
         },
         {
           "type": "notes", "id": "lodge_wifi_card", "noticeStyle": "paper", "sprite": "lw_guest_card", "name": "Wi-Fi card", "position": { "x": 3.5, "y": 4.25, "elevation": 32 }, "takeable": true, "readable": true,
-          "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
+          "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.\n\nJoin on your laptop, then open People to see what members post.",
           "observations": "A laminated card."
         },
         {
@@ -4538,7 +4538,7 @@
            menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready"
            menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
         {
-          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 8.6, "y": 7.6 },
+          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 6.5, "y": 7.6 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The rail above the water, wet with spray. The sea steps run down at the far end.",
           "triggerOnInteract": [
@@ -10025,7 +10025,8 @@ CREDITS
     "mythos_tokens": 3200,
     "lodge_bar_box_in": false,
     "lodge_bar_reach_told": false,
-    "lodge_saltgate_sheet_read": false
+    "lodge_saltgate_sheet_read": false,
+    "lodge_below_asked": false
   },
   "accountProfiles": {
     "lodge_doorctl_admin_files": {
@@ -10184,6 +10185,7 @@ CREDITS
           "taskId": "lodge_open_way",
           "scored": false,
           "title": "Find the way below the lodge. Ask your handler about it.",
+          "titleWhenGlobal": { "lodge_below_asked": "Accuse someone who matches the key and win, then ask your handler again" },
           "type": "manual",
           "status": "active"
         },

@@ -180,9 +180,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - lodge_fav_menon_yes and lodge_fav_menon_done and not pq_ded_l_menon_handed and not pq_finale and not lodge_fav_menon_off and not menon_done_noted:
     ~ menon_done_noted = true
     { pq_ded_l_menon_ready:
-        Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|{player_role == "examiner":the Mythos tokens are yours|the card copier's yours}}.
     - else:
-        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|{player_role == "examiner":the Mythos tokens are yours|the card copier's yours}}.
     }
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
@@ -242,6 +242,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - lodge_lure_forum_landed:
     Ravi Menon: After tonight's fake renewal email? Kind of you, but I'll do it myself. #delivery: wry, a bit wary
 - tc_open_ded_l_menon:
+    // He takes questions already, so the offer warms him instead
+    { not ded_l_menon_cold:
+        ~ se_influence(5, "talk")
+    }
     Ravi Menon: Would you? Brilliant. I'll shout if it fights me.
 - else:
     Ravi Menon: Would you? Brilliant. I'll shout when it's due. Ask me anything meanwhile. #grant_fact:lodge_ask_ded_l_menon
