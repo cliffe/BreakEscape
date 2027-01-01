@@ -274,7 +274,7 @@ function ranging(v = rangeView()) {
     const t = setup(v);
     const perform = t.ctx.perform;
     t.ctx.perform = (offer, echo) => { FMT.recordSent(t.log, offer, echo, t.view); return perform(offer, echo); };
-    t.answer = async (i) => {
+    t.answer = async (i, { draw = true } = {}) => {
         const { offer, settle } = t.out[i];
         const row = t.view.networks[0].hosts.find(h => h.id === offer.ids.hostId);
         const host = { ...row, scanned: true, services: [{ name: 'web', label: 'web', port: 80, product: 'Prod', version: '2' }] };
@@ -284,7 +284,7 @@ function ranging(v = rangeView()) {
         t.draw();
         settle.resolve({ sent: true });
         await tick();
-        run(t);
+        if (draw) run(t);
     };
     return t;
 }
@@ -329,4 +329,14 @@ test('db_nmap takes the same path; a typed line runs after the range, Ctrl+C dro
     assert.deepEqual(sent(stop), ['scan:early']);
     assert.ok(!has(stop.lines(), /scan report|Nmap done/), stop.lines().join('\n'));
     assert.equal(stop.lines().at(-1), '^C');
+});
+
+// Review fixes
+test('an answer written while no Terminal is up is shown whole when it opens', async () => {
+    const t = await sweeping({ land: false });
+    t.r.unmount();
+    t.land();
+    t.mount();
+    assert.ok(has(t.r.testState().log, /Nmap done/), t.r.testState().log.join('\n'));
+    assert.equal(t.timers.size, 0, 'nothing is being typed out');
 });

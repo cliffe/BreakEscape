@@ -586,6 +586,9 @@ export class TerminalRenderer {
         const key = this._logKey;
         if (typeof key !== 'string' || key === '') return;
         this._restored = true;
+        // An answer written while no Terminal was up (a Panels scan, a console closed) is shown whole, not typed out
+        const log = this._log(false);
+        if (log) this.reveal.take(log, true);
         const kept = KEPT_MODES.get(key);
         KEPT_MODES.delete(key);
         if (!kept || IN_SHELL.has(key) || this.mode.prompt !== 'shell') return;
