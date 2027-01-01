@@ -71,6 +71,7 @@ BreakEscape::Engine.routes.draw do
       post 'technique_hints', to: 'games#set_technique_hints', as: 'set_technique_hints' # EH1: set it
       post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
+      post 'mythos/hint', to: 'games#mythos_hint', as: 'mythos_hint' # Mythos hint on a locked door or object (MythosHints)
       # S8b unit 13: helpdesk recovery
       post 'helpdesk/request', to: 'games#helpdesk_request', as: 'helpdesk_request' # A desk resets a password or second step (S8b)
       post 'login'           # Sign in at a sign-in PC (password, or claim the owner's open session)
