@@ -1065,12 +1065,14 @@
     "beatrix_bow",
     "beatrix_bow_helped",
     "beatrix_bow_twist",
+    "bridge_watch",
     "captain",
     "captain_bow",
     "conor_bow",
     "conor_bow_helped",
     "dev_bow",
     "dev_bow_helped",
+    "engine_laptop",
     "handler",
     "handler_quay",
     "joan_bow",
@@ -1563,7 +1565,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -1590,7 +1597,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -1617,7 +1629,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
@@ -6082,6 +6099,104 @@
    },
    "defaultNpcs": []
   },
+  "test_boss_tether": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "test_tether_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "guarded",
+     "maxHP": 120,
+     "currentHP": 120,
+     "startHP": null,
+     "attackDamage": 6,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 6,
+     "bystander": false,
+     "poise": 0,
+     "staggerMs": 900,
+     "guardReactivity": 0,
+     "guardBreakAt": 50,
+     "restMs": 1600,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "areaAttack": {
+      "radius": 2,
+      "windUpMs": 2000,
+      "damage": 10,
+      "cooldownMs": 7000,
+      "hitMessage": "Get clear of the cracks!",
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
+     },
+     "bossBar": "Test Boss",
+     "keepDamageOnRespawn": true
+    },
+    "test_tether_follower_a": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 3500,
+     "attackDamageResolved": 5,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 1850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "test_tether_follower_b": {
+     "chaseSpeed": 110,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "brawler",
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 3500,
+     "attackDamageResolved": 5,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 2250,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_ca01_panel": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6945,6 +7060,23 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_end_choices": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gate_npc"
+   ]
+  },
+  "test_end_choices_case": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ash",
+    "birch",
+    "cedar",
+    "dale"
+   ]
   },
   "test_ending_check_early": {
    "fightDifficulty": "standard",
@@ -8470,6 +8602,15 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_own_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "amira",
+    "ben",
+    "cora"
+   ]
+  },
   "test_pc_desktop_observations": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9600,6 +9741,15 @@
    "defaultNpcs": [
     "caller"
    ]
+  },
+  "test_rogue_wifi": {
+    "fightDifficulty": "story",
+    "hostile": {},
+    "defaultNpcs": [
+      "dev",
+      "mira",
+      "tom"
+    ]
   },
   "test_room_effects": {
    "fightDifficulty": "story",

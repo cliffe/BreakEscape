@@ -36,7 +36,7 @@ module BreakEscape
       policy.worker_src  :self, :blob
     end
 
-    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :captured_passwords, :found_mail, :osint_texts, :case_outcome, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
+    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :captured_passwords, :found_mail, :osint_texts, :case_outcome, :end_choices, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
@@ -351,6 +351,13 @@ module BreakEscape
       # can_continue_in_slot refuses (an event that has ended) still gets an unlinked practice game.
       authorize @game if defined?(Pundit)
 
+      # Play again pressed twice (the first answer lost or slow): the game just made from this finished one.
+      # with_game_lock holds @game, so a second request waits for the first. Only on endChoices cases, and without
+      # skip_resume, so the Resume/Start over screen is not skipped.
+      if @game.status == 'completed' && @game.scenario_data['endChoices'] && (made = game_made_from(@game))
+        return render json: { success: true, redirect_url: game_page_path_for(made) }
+      end
+
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags]
       initial_state = @game.player_state.is_a?(Hash) ? @game.player_state.slice(*preserved_keys) : {}
 
@@ -362,18 +369,23 @@ module BreakEscape
                       status: :unprocessable_entity
       end
 
-      # Abandon the current game before creating a new one.
-      # The unique partial index allows only one in_progress game per player+mission.
-      @game.update!(status: 'abandoned') if @game.status == 'in_progress'
+      # A deal that fails makes no game and leaves this one as it was, so both writes share a savepoint.
+      new_game = nil
+      Game.transaction(requires_new: true) do
+        # Abandon the current game before creating a new one.
+        # The unique partial index allows only one in_progress game per player+mission.
+        @game.update!(status: 'abandoned') if @game.status == 'in_progress'
 
-      callback = BreakEscape.configuration&.can_continue_in_slot
-      slot = @game.game_slot if @game.respond_to?(:game_slot)
-      inherit_slot = slot && callback && callback.call(current_player, slot)
+        callback = BreakEscape.configuration&.can_continue_in_slot
+        slot = @game.game_slot if @game.respond_to?(:game_slot)
+        inherit_slot = slot && callback && callback.call(current_player, slot)
 
-      new_game = Game.new(player: current_player, mission: @game.mission)
-      new_game.player_state = initial_state
-      new_game.game_slot = slot if inherit_slot && new_game.respond_to?(:game_slot=)
-      new_game.save!
+        new_game = Game.new(player: current_player, mission: @game.mission)
+        new_game.player_state = initial_state.merge(Game::PLAYED_AGAIN_FROM_KEY => @game.id)
+        new_game.game_slot = slot if inherit_slot && new_game.respond_to?(:game_slot=)
+        new_game.played_again_from = @game
+        new_game.save!
+      end
 
       # A restart keeps a tooling-pinned avatar (server-side copy; the client sends nothing).
       new_game.carry_pinned_sprite_from(@game)
@@ -381,6 +393,11 @@ module BreakEscape
       render json: { success: true, redirect_url: game_page_path_for(new_game, skip_resume: 1) }
     rescue Pundit::NotAuthorizedError
       raise
+    rescue BreakEscape::TopicClues::DealFailed, BreakEscape::TopicClues::BadConfig,
+           BreakEscape::DeductionDealer::BadRoleSets => e
+      Rails.logger.error "[BreakEscape] new_session: case not dealt (#{e.class.name.demodulize})"
+      render json: { success: false, reason: 'new_case_failed', error: 'The new case could not be set up. Your game has not changed.' },
+             status: :internal_server_error
     rescue => e
       Rails.logger.error "[BreakEscape] new_session error: #{e.message}"
       render json: { success: false, error: e.message }, status: :internal_server_error
@@ -593,6 +610,9 @@ module BreakEscape
             end
           end
         end
+        # Keylogger take-back: fitted items on takeBack objects, from the server's record
+        take_back = @game.take_back_fitted_for_client
+        filtered['takeBackFitted'] = take_back if take_back.any?
         # Frustration per NPC (slice 9.2, 5.4): level, tell, settled and each need's hold
         filtered['npcFrustration'] = @game.npc_frustration_for_client
         # Feed posts revealed so far, with their facts (slice 9.2 C, 9.4)
@@ -1521,6 +1541,12 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Own rooms: every NPC unlock of an ownRoom door is refused before anything is read or written.
+      # No unlockedRooms, no npcRouteRooms, no room data; the guests go in offstage on the client.
+      if target_type == 'door' && target_id.is_a?(String) && (method == 'npc' || params[:opener].to_s == 'npc') &&
+         @game.own_room?(target_id)
+        return render json: { success: false, reason: 'own_room' }, status: :forbidden
+      end
       # Room preload (3.3): an NPC opening a lockless door into a room the player may preview gets
       # the room as a read-only preview. Downgrade only: nothing is unlocked, no encounter is
       # recorded, nothing is written. A forged opener never promotes; anything outside
@@ -1849,6 +1875,10 @@ module BreakEscape
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
           end
+          # Hidden in a room: the player still has this one. Only a take-back returns it.
+          if @game.device_hidden?((@collectible_item.is_a?(Hash) && @collectible_item['id']) || client_item['id'])
+            return render json: { success: false, message: 'Already in inventory' }, status: :unprocessable_entity
+          end
 
           Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and
@@ -1901,7 +1931,8 @@ module BreakEscape
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
           @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           answer = { success: true }
-          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # EH1: held-item flags
+          # EH1: held-item flags; a takeBack fit's clearGlobal set true (serverGlobals)
+          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? || @game.server_write_record[:globals].any?
           render json: answer
 
         when 'hide'
@@ -1919,6 +1950,26 @@ module BreakEscape
             # Say why in the log: a retired hide is a deliberate 403, and the request line alone does not show it
             Rails.logger.info "[BreakEscape] inventory hide refused: #{log_safe(result[:reason])} (item #{log_safe(item.respond_to?(:[]) ? item['id'] : nil)})"
             render json: body, status: result[:reason] == 'retired' ? :forbidden : :unprocessable_entity
+          end
+
+        when 'retrieve'
+          # Take a hidden device back (rogue WiFi; Game#retrieve_device!). Under with_game_lock,
+          # so two take-backs at once give one item.
+          item_id = (item.is_a?(Hash) || item.is_a?(ActionController::Parameters)) ? item['id'] : params[:item_id]
+          # used_on (keylogger take-back): the object the item was fitted to
+          result = @game.retrieve_device!(item_id, on: params[:used_on] || params[:usedOn])
+          if result[:ok]
+            # item: the held entry the hide kept, for the tray (plant-hiding.js showServerItem)
+            answer = { success: true, retrieved: result[:retrieved], item: @game.item_for_answer(result[:item]) }
+            # takeBack.clearGlobal went false on the server: the answer carries it (serverGlobals)
+            @game.add_server_writes_to_answer!(answer) if @game.deduction_case? || result[:cleared_global]
+            render json: answer
+          else
+            Rails.logger.info "[BreakEscape] inventory retrieve refused: #{log_safe(result[:reason])} (item #{log_safe(item_id)})"
+            body = { success: false, reason: result[:reason], message: result[:message] }
+            # not_hidden / not_fitted with the item already held: the retry of a take-back whose answer was lost
+            body[:item] = @game.item_for_answer(result[:item]) if result[:item]
+            render json: body, status: :unprocessable_entity
           end
 
         when 'update_saved_cards'
@@ -2285,7 +2336,10 @@ module BreakEscape
         result = @game.complete_npc_workaround!(npc_id: params[:npc_id], index: params[:index], hand: params[:hand],
                                                 dropped: dropped, heard: heard, room_id: room_id, cut: cut)
         body = result[:body]
-        body = body.merge('roomData' => serve_opened_room(result[:open_room])) if result[:status] == :ok && result[:open_room]
+        # An own room is never propped open for the player (no NPC opens it; the validator errors too)
+        if result[:status] == :ok && result[:open_room] && !@game.own_room?(result[:open_room])
+          body = body.merge('roomData' => serve_opened_room(result[:open_room]))
+        end
         render json: body, status: result[:status]
       end
     end
@@ -2850,6 +2904,14 @@ module BreakEscape
       render json: { available: true, rows: rows, aims: @game.topic_case_outcome_aims,
                      score: @game.score_for_client, # nil when a host (Hacktivity) owns scoring
                      scoreCounts: @game.score_counts_for_client }
+    end
+
+    # GET /games/:id/end_choices -- the choices after a case's credits (scenario endChoices, Game::EndChoices):
+    # { available: false } until the run has concluded; a next mission only when this player may open it.
+    def end_choices
+      authorize @game if defined?(Pundit)
+
+      render json: @game.end_choices_for_client(current_player)
     end
 
     # GET /games/:id/found_mail -- the seeded messages of found-account mailboxes the player has reached
@@ -3592,6 +3654,15 @@ module BreakEscape
     end
 
     private
+
+    # The unfinished game new_session already made from this one, or nil.
+    # Made from `game` in the last 2 minutes and not played since: no save after creation, no progress.
+    def game_made_from(game)
+      made = Game.where(player: current_player, mission: game.mission, status: 'in_progress')
+                 .where('player_state ->> ? = ?', Game::PLAYED_AGAIN_FROM_KEY, game.id.to_s)
+                 .where('created_at > ?', 2.minutes.ago).order(:id).last
+      made if made && made.updated_at - made.created_at < 2 && !made.has_progress?
+    end
 
     # The four P10-S2 deduction routes: the player's own game (as show, so GamePolicy is unchanged), the
     # body read itself (params[:id] is the game), and the request's server writes on a 2xx answer.

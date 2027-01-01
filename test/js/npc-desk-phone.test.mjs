@@ -495,3 +495,16 @@ test('validator: phoneCalls knots exist, are the NPC\'s own lines, voiced, heard
     assert.ok(has(vScen({ chatter: { phone: ['Tom speaking.'] } }), /names Tom/, 'WARNING'));
     assert.ok(!has(vScen({ chatter: { phone: ['Hello, who is this?'] } }), /names/, 'WARNING'));
 });
+
+test('a speaker told to walk home and hold ends the call at once, on the walk home too', () => {
+    const o = office({ arrive: false });
+    o.ring();
+    o.until(() => o.spoken.length === 1);
+    o.w.pos.tom.x = 500;              // on the call, away from the post: the walk home takes a while
+    o.st('tom').atPost = false;
+    o.sys.control('tom', 'suspend_at_post');
+    assert.ok(o.st('tom').holdPending);
+    o.ticks(1);
+    assert.deepEqual(o.emitted('desk_phone_hung_up:').map(e => e.data.reason), ['unavailable']);
+    assert.equal(o.st('tom').call, null);
+});

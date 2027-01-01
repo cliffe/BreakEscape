@@ -7,6 +7,7 @@
 554/udp open viewline
 [note|| ][head|viewline-stock-account:]
 [note||   ]Stream account left at its default
+[note|| ][note|IDs: ]CVE-0000-19939
 [note||     ][note|Finding: ]f4
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]High

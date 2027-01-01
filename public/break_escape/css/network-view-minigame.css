@@ -129,8 +129,14 @@
     font-size: 16px;
 }
 
-.network-view-unplug-notice[hidden] {
-    display: none;
+.network-view-unplug-notice:empty {
+    margin: 0;
+}
+
+/* Nothing to show: no box, but still in the page for the notice's live region */
+.network-view-header.network-view-header-empty {
+    padding: 0;
+    border: 0;
 }
 
 /* Short landscape (667x375, 844x390): Unplug sits at the right of the strip's first lines, so
@@ -210,8 +216,6 @@
     align-items: start;
 }
 
-.network-view-rows > .network-row-group,
-.network-view-rows > .network-row-empty,
 .network-view-rows > .network-row-wide,
 .network-view-rows > .network-row:has(.network-finding) {
     grid-column: 1 / -1;
@@ -262,13 +266,6 @@
     height: 48px;
     margin: 0 12px;
     flex-basis: 48px;
-}
-
-.network-row-group {
-    margin: 2px 0 0 0;
-    color: #9ee6ff;
-    font-size: 16px;
-    text-transform: none;
 }
 
 .network-row-note {
@@ -450,7 +447,6 @@
     image-rendering: pixelated;
 }
 
-.network-row-empty,
 .network-view-loading,
 .network-view-error {
     color: #b8c4cc;
@@ -493,16 +489,7 @@
     border-bottom: 2px solid #2d3a44;
 }
 
-/* No route: the block and its rows are greyed, and the icon is drawn grey */
-.network-block-down {
-    border-color: #3a3f44;
-    background: #15181b;
-}
-
-.network-block-down .network-block-title {
-    color: #868d93;
-}
-
+/* No route: the rows are greyed, and the icon is drawn grey */
 .network-row-down {
     background: #1e2226;
     color: #868d93;
@@ -736,74 +723,6 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 .network-finding-selected { border-color: #4aa3d8; }
 .network-finding-selected .network-finding-alias { border-color: #4aa3d8; background: #1b3a4d; }
 
-.network-techniques {
-    box-sizing: border-box;
-    max-width: 100%;
-}
-
-.network-technique-list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    margin: 4px 0;
-    padding: 0;
-    list-style: none;
-}
-
-.network-technique {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    box-sizing: border-box;
-    max-width: 100%;
-    min-width: 0;
-    padding: 6px;
-    border: 2px solid #2d3a44;
-    background: #0e151b;
-    color: #cfe9f5;
-    overflow-wrap: anywhere;
-    cursor: grab;
-}
-
-.network-technique-selected { border-color: #4aa3d8; background: #12232d; }
-
-.network-technique .network-technique-select {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    text-align: left;
-    white-space: normal;
-}
-
-.network-technique-summary,
-.network-technique-works {
-    display: block;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.network-technique-works { color: #a9b4bb; }
-
-.network-technique-use {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 4px 0;
-}
-
-.network-technique-pick {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.network-technique-grant {
-    margin: 4px 0 0;
-    overflow-wrap: anywhere;
-}
-
 .network-access-tag {
     display: inline-block;
     padding: 0 4px;
@@ -925,6 +844,9 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 .network-term-span { display: inline; }
 /* A table cell: one span, as wide as its column (min-width in ch is set by the renderer), spaces kept */
 .network-term-cell { display: inline-block; white-space: pre; vertical-align: top; }
+/* creds: a held password, drawn from data-value as the Captured passwords list draws it, never page text */
+.network-term-secret { padding-right: 1ch; }
+.network-term-secret::before { content: attr(data-value); }
 .network-term-row { white-space: pre; overflow-wrap: normal; }
 .network-term-log:has(.network-term-row) { overflow-x: auto; }
 .network-term-span.prompt { color: #9ee6ff; }
@@ -968,6 +890,43 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 }
 
 .network-term-quick:disabled code { color: #868d93; }
+
+/* The suggestion bar (mock-up C1, terminal-suggest.js): one row of chips in the flow under the output,
+   so it never covers it; a row too long for the screen scrolls sideways instead of growing taller. */
+.network-term-suggest {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 0;
+}
+
+.network-term-suggest[hidden] { display: none; }
+
+.network-term-chip {
+    flex: 0 0 auto;
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 10px;
+    border: 2px solid #4aa3d8;
+    border-radius: 0;
+    background: #0a0f13;
+    color: #9ee6ff;
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    white-space: pre;
+    cursor: pointer;
+}
+
+.network-term-chip[data-run="fill"] { border-color: #2d3a44; color: #e8eef2; }
+.network-term-chip:hover,
+.network-term-chip:focus-visible { border-color: #ffe680; outline: 0; }
+
+@media (pointer: coarse) {
+    .network-term-chip { min-height: 44px; }
+}
 
 .network-term-label {
     display: block;
@@ -1041,37 +1000,9 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 /* Under a finding: the knack's note and ask mode's list of held techniques */
 .network-finding-glance, .network-finding-kind, .network-ask-reason, .network-ask-none { margin: 4px 0 0; }
 .network-ask-reason:empty { display: none; }
-.network-finding-ask { margin-top: 6px; }
-.network-finding-ask .minigame-button { min-height: 44px; white-space: normal; }
-/* The held cards in their own grid: one across upright on a phone, two from 601px, three on a wide screen */
-.network-ask-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.network-ask-list li { display: flex; flex-direction: column; min-width: 0; }
-.network-finding-ask .network-ask-pick { display: block; width: 100%; text-align: left; }
 .network-technique-mastery { display: block; }
-.network-ask-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.network-ask-name { flex: 1 1 8em; min-width: 0; }
 .network-card-art { flex: none; width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
-.network-ask-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 18px; }
-/* A plain 2px frame, not the button art: shorter cards, and the fitting one can be coloured */
-.network-view-minigame .network-finding-ask .network-ask-list .network-ask-pick {
-    flex: 1 0 auto; min-height: 44px; margin: 0; padding: 4px 6px;
-    border: 2px solid #4aa3d8; border-image: none; background: #1b3a4d;
-}
-.network-view-minigame .network-finding-ask .network-ask-list .network-ask-pick:disabled { opacity: 0.6; cursor: default; }
-.network-view-minigame .network-finding-ask .network-ask-list .network-ask-pick:hover { background: #24506b; }
-.network-view-minigame .network-finding-ask .network-ask-list .network-ask-pick:focus-visible { outline: 2px solid #ffe680; outline-offset: 2px; }
-.network-view-minigame .network-finding-ask .network-ask-list .network-ask-fits .network-ask-pick { border-color: #8fe08f; background: #1d4a2c; }
-.network-ask-fit { display: inline-block; flex: none; margin-left: auto; border: 2px solid currentColor; padding: 0 4px; }
-.network-ask-fit-shown { color: #8fe08f; }
-.network-ask-fit-shown img { vertical-align: middle; image-rendering: pixelated; }
 .network-ask-missing { margin: 0 0 4px; color: #ffd166; }
-@media (min-width: 601px) {
-    .network-ask-list, .network-technique-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1100px) {
-    .network-ask-list, .network-technique-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.network-ask-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 
 .network-ask-worked {
     align-self: center;

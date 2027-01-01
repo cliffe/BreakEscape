@@ -351,6 +351,7 @@ UNI_FLOOR_SHEETS = {
     "room_uni_special": "room_uni_special",
     "room_uni_seminar": "room_uni_carpet",
     "room_uni_staff": "room_uni_carpet",
+    "room_eh02_lounge": "room_uni_carpet",      # eh02's Guest Lounge (room_uni_staff's shell)
 }
 
 # Zero Day Syndicate's offices (m03): room6 repainted by room_gen/make_zds_tileset.py,
@@ -2337,8 +2338,8 @@ def room_hospital_storage_1x1gu():
         ("supply_boxes1", 96.0, 124.0),
         # oxygen cylinders chained in their rack beside the safe, the crash
         # cart parked in the south-east corner
-        ("cylinder_rack1", 65.0, 180.0),
-        ("crash_cart2", 108.0, 178.0),
+        ("cylinder_rack1", 65.0, 172.0),
+        ("crash_cart2", 108.0, 176.0),
     ]:
         items.append(make_obj("objects", sprite, x, y, oid))
         oid += 1
@@ -3046,6 +3047,61 @@ def room_uni_staff():
     r.on(fridge, "microwave1", 0.5, 0.18)
     r.on(coffee, "mugs_tray1", 0.5, 0.35)
     return r.build("room_uni_staff", "20x10")
+
+
+def room_eh02_lounge():
+    """
+    eh02 (Low Season) only: the Innsmouth hotel's Guest Lounge. room_uni_staff's shell
+    (4×2 GU, 20×10, same floor, walls and windows) with the office desk pods swapped for
+    lounge furniture: a writing table for the guest PC (west), a sofa and two club chairs
+    round a glass coffee table (middle), an oval table for the lounge laptop with a tea
+    sideboard behind it, and an armchair by a side table (SE). The side doors (W and E,
+    rows 2-4) keep two clear tiles in front of them, and the row y 200-256 is a clear walk
+    from door to door.
+
+    pc slots (the guest PC and the lounge laptop claim them by type): pc7 on the writing
+    table, pc12 on the oval table, pc12 on the side table. The NE corner is left
+    for the scenario's glass-fronted bookcase, which draws itself there.
+    """
+    r = _Uni()
+    # west: the guest PC's writing table
+    writing = r.table("m01_conf_side_table1", 124.0, 140.0, kind="objects")
+    # middle: sofa under the window, club chairs facing in, coffee table between
+    r.table("leather_sofa1", 256.0, 108.0, kind="objects")
+    coffee = r.table("glass_coffee_table1", 268.0, 172.0, kind="objects")
+    r.item("club_chair_e1", 222.0, 178.0)
+    r.item("club_chair_w1", 330.0, 178.0)
+    r.item("lamp-stand1", 236.0, 104.0)                # a standard lamp each side of the sofa
+    r.item("lamp-stand1", 324.0, 104.0)
+    r.item("bookcase", 180.0, 106.0)
+    # east-middle: the laptop's oval table, a tea sideboard against the wall behind it
+    oval = r.table("lw_oval_table1", 410.0, 144.0, kind="objects")
+    side = r.table("sideboard1", 452.0, 102.0, kind="objects")
+    # east: an armchair and side table in the SE corner, clear of the east door
+    corner = r.table("cafe_table_round1", 540.0, 254.0, kind="objects")
+    r.item("club_chair_w1", 572.0, 254.0)
+    # back wall
+    r.item("uni_sign_staff1", 72.0, 34.0)           # the slot the seascape claims (as-type:uni_sign_staff)
+    r.item("window_blinds1", 150.0, 50.0)
+    r.item("notice_board1", 200.0, 50.0)
+    r.item("window_blinds1", 284.0, 50.0)
+    r.item("wall_clock1", 388.0, 46.0)
+    r.item("window_blinds1", 424.0, 50.0)
+    # floor edges
+    r.item("plant-large12-top-ani1", 120.0, 306.0)
+    r.item("plant-large11-top-ani3", 400.0, 306.0)
+    r.item("bin8", 40.0, 290.0)
+    # table tops
+    r.on(writing, "pc7", 0.30, 0.30)
+    r.on(writing, "office-misc-lamp3", 0.88, 0.20)
+    r.on(coffee, "mugs_tray1", 0.25, 0.30)
+    r.on(oval, "pc12", 0.40, 0.25)
+    r.on(oval, "office-misc-cup", 0.80, 0.30)
+    r.on(side, "kettle1", 0.25, 0.20)
+    r.on(side, "mugs_tray1", 0.70, 0.25)
+    r.on(corner, "pc12", 0.10, 0.15)
+    r.on(corner, "m01_brass_lamp1", 0.65, 0.10)
+    return r.build("room_eh02_lounge", "20x10")
 
 
 # ---------------------------------------------------------------------------
@@ -4911,6 +4967,7 @@ def main():
         "room_uni_special": room_uni_special,
         "room_uni_seminar": room_uni_seminar,
         "room_uni_staff": room_uni_staff,
+        "room_eh02_lounge": room_eh02_lounge,         # eh02 only: room_uni_staff with lounge furniture
         "room_zds_reception": room_zds_reception,
         "room_zds_conference": room_zds_conference,
         "room_zds_office": room_zds_office,

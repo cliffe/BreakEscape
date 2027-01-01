@@ -12,14 +12,11 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Who opened it",
     "Go on"
    ]
   },
   {
    "said": [
-    "same minute",
-    "The sensor only saw the door move",
     "The staff aren't involved. Leave them out of it",
     "five cards in your casebook"
    ],
@@ -29,6 +26,7 @@
     "accuse",
     "Took your sweet time",
     "You called back",
+    "tide bell",
     "Nobody's badge",
     "four signs"
    ]
@@ -54,7 +52,7 @@
     "[choice] Talk me through the first few clues",
     "[choice] I'll work it out myself",
     "Yes, this is the tutorial",
-    "Find Professor Quayle in the library",
+    "Professor Quayle usually sits in the library",
     "I'll text you",
     "Beat one of them and the water drops"
    ],

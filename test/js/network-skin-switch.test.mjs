@@ -241,7 +241,8 @@ test('Panels\' header lines come back when Panels is mounted again; the Terminal
     assert.ok(q(h, '.network-term [data-unplug]'));
     switchBtn(h).click();
     await settle();
-    assert.ok(q(h, '.network-view-header-body [data-unplug]'), 'Unplug in the header again');
+    // The map puts Unplug in the window's title bar, beside the switch (friendly view, round 2)
+    assert.ok(q(h, '.console-titlebar [data-unplug]'), 'Unplug in the title bar again');
     assert.deepEqual(h.calls, []);
     h.end();
 });

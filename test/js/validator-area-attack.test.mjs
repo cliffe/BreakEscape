@@ -127,3 +127,29 @@ test('the validator runs the rule', () => {
     assert.match(src, /require_relative 'validate_area_attack'/);
     assert.match(src, /run\.call\('ValidateAreaAttack'\) \{ ValidateAreaAttack\.check\(json_data, repo_root\) \}/);
 });
+
+test('AA6/AA7 (point 32): cracks only means something on a stomp, and should name an image that exists', { skip }, () => {
+    assert.deepEqual(check(base({ ...OK, tell: 'stomp' })), [], 'a stomp without cracks is clean');
+    assert.deepEqual(codes(check(base({ ...OK, cracks: 'vfx/stomp_cracks.png' }))), ['AA6']);
+    assert.deepEqual(check(base({ ...OK, tell: 'stomp', cracks: 'vfx/stomp_cracks.png' })), [], 'no repo root: no file check');
+    const missing = check(base({ ...OK, tell: 'stomp', cracks: 'vfx/no_such_cracks.png' }), true);
+    assert.ok(codes(missing).includes('AA7'), missing.join('\n'));
+    assert.ok(missing.every(l => l.startsWith('⚠️')), 'a warning, not an error');
+});
+
+test('schema (point 32): tell is ring or stomp; cracks is a png path with no ..', () => {
+    const schema = readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8');
+    assert.match(schema, /"tell": \{"type": "string", "enum": \["ring", "stomp"\]/);
+    assert.match(schema, /"cracks": \{"type": "string", "pattern"/);
+});
+
+test('AA8: restMs is a number from 0 to 3000', { skip }, () => {
+    for (const restMs of [0, 1000, 3000]) assert.deepEqual(check(base({ ...OK, restMs })), [], String(restMs));
+    for (const restMs of [-1, 3001, '1000', null]) {
+        const list = check(base({ ...OK, restMs }));
+        assert.deepEqual(codes(list), ['AA8'], String(restMs));
+        assert.ok(list[0].startsWith('❌'));
+    }
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+    assert.match(JSON.stringify(schema), /"restMs":\{"type":"number","minimum":0,"maximum":3000,/);
+});

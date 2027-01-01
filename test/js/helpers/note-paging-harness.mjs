@@ -35,6 +35,7 @@ put('systems/inventory.js',
     'export async function addToInventory(sprite) {\n' +
     '  adds.push(sprite);\n' +
     '  const L = globalThis.window && globalThis.window.__harnessLog; const d = sprite && sprite.scenarioData;\n' +
+    '  if (L && L.holdAdds) await new Promise(release => L.heldAdds.push({ id: d.id, release }));\n' +
     '  if (L && L.addDelayMs) await new Promise(r => setTimeout(r, L.addDelayMs));\n' +
     '  if (L && L.refuseAdd) return { ok: false, reason: "refused" };\n' +
     '  if (L && d && !/^notes\\d*$/.test(d.type)) { L.taken.add(d.id); L.events.push("item_picked_up:" + d.type); }\n' +
@@ -45,7 +46,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js',
     'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js',
     'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
-    'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
+    'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
     'minigames/framework/minigame-manager.js', 'minigames/notes/notes-minigame.js', 'minigames/text-file/text-file-minigame.js',
     'systems/test-bridge/minigames.js', 'systems/test-bridge/input.js', 'utils/overlay-open.js']) copy(rel);
 put('systems/test-bridge/log.js', 'export const logAction = () => {};\n');
@@ -83,11 +84,11 @@ const { TextFileMinigame, returnToTextFileAfterNotes } = textMod;
 export const settle = async (ms = 250) => { await new Promise(r => setTimeout(r, ms)); };
 export const note = (id, name, extra = {}) => ({ type: 'notes', id, name, takeable: true, readable: true, text: `Text of ${name}`, ...extra });
 
-export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, addDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false };
+export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, addDelayMs: 0, holdAdds: false, heldAdds: [], sprites: [], fileOpens: [], refuseAdd: false };
 
 /** Reset the world; serverContents is what the fake server lists (minus what was registered as taken). */
 export function setup(serverContents) {
-    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, addDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false });
+    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, addDelayMs: 0, holdAdds: false, heldAdds: [], sprites: [], fileOpens: [], refuseAdd: false });
     window.__harnessLog = log;
     warns.length = 0;
     adds.length = 0;
@@ -162,6 +163,16 @@ function routeTextFile(sprite) {
     }
 }
 
+/** With log.holdAdds on, no add is answered until the test says so: wait for the `n`th to be sent. */
+export async function addSent(n) {
+    for (let i = 0; i < 1000 && log.heldAdds.length < n; i++) await settle(5);
+    if (log.heldAdds.length < n) throw new Error(`add ${n} was never sent`);
+}
+/** Answer the `n`th add sent (from 1) and let what follows it run. */
+export async function answerAdd(n) {
+    log.heldAdds[n - 1].release();
+    await settle(20);
+}
 export const current = () => MinigameFramework.currentMinigame;
 export const slots = () => [...document.querySelectorAll('.container-content-item')];
 export const BOX = () => ({ scenarioData: { id: 'box1', name: 'Desk drawer', type: 'suitcase', locked: false } });

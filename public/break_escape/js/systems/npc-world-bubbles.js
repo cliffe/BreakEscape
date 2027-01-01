@@ -92,7 +92,7 @@ const HUD_EVERY_MS = 200;          // how often the HUD panels' screen rects are
 const BAR_CLEAR = 9;                 // px: a hostile health bar's half height (7) and a 2 px gap
 const HUD_GAP = 2;                  // px: kept between a bubble and a HUD panel
 export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#health-ui-container', '#hud-info-label',
-    '#scenario-timer-display', '#music-widget-btn-anchor', '#toggle-buttons-container', '#combat-buttons',
+    '#scenario-timer-display', '#music-widget-btn-anchor', '#hud-torch-button', '#toggle-buttons-container', '#combat-buttons',
     '.phone-access-button', '#doom-bar', '#boss-bar', '.tutorial-panel', '#combat-hint',
     // R3 n2: the open music panel, an incoming call, the talk prompt, the VM controls, the
     // scanner panels, and each toast on screen (not the stacks, which can be empty and large)

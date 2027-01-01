@@ -450,7 +450,8 @@ export function charPaddingBottom(s) {
 /** A character's shadow row before rounding: the bottom of the standing boots, from the feet row (see the header). */
 function charRow(s) {
     const h = s.displayHeight ?? s.height ?? 0;
-    const bottom = s.y + h * (1 - (s.originY ?? 0.5));
+    // A stomp's rear-up moves the origin, not the feet: the shadow stays on the floor
+    const bottom = s.y + h * (1 - (s.originY ?? 0.5)) + (s._stompLiftPx || 0);
     const feet = bottom - charPaddingBottom(s) - 5;
     if (s.isAtlas === false) return feet + LEGACY_FEET_DROP;
     return feet - (h > SPRITE_SIZE_ATLAS ? LARGE_FEET_LIFT : FEET_LIFT);
@@ -807,7 +808,8 @@ const NO_LIGHTS = Object.freeze([]);
 function placeChar(rec, owner, view, alpha, lights, lit, roomTop, level, square) {
     const row = charRow(owner);
     const cx = Math.round(owner.x), cy = Math.round(personRow(row, roomTop));   // the floor limit first, then the lean
-    const show = onScreen(view, cx, cy);
+    // A stomping NPC in the air has his own shrinking oval (npc-area-attack.js): never two at once
+    const show = onScreen(view, cx, cy) && !(owner._stompLiftPx > 0);
     rec.img.setVisible(show);
     if (!show) { rec.placed = false; return; }
     let k = 1, dx = 0, dy = 0, sy = 1;
@@ -838,6 +840,7 @@ function placeChar(rec, owner, view, alpha, lights, lit, roomTop, level, square)
 /** Every frame: keep a shown shadow under an owner that moved since it was placed. Never shows or hides one. */
 function followChar(rec) {
     const o = rec.owner, img = rec.img;
+    if (o?._stompLiftPx > 0) { img.setVisible(false); return; }
     if (!img.visible || !alive(o) || o.visible === false && !o.hiddenForPose) return;
     if (o.x === rec.x && o.y === rec.y && o.depth === rec.depth) return;
     img.setPosition(Math.round(o.x) + rec.dx, Math.round(personRow(o.y + rec.fy, rec.roomTop)) + rec.dy).setDepth(shadowDepth(o));

@@ -1,0 +1,60 @@
+{
+  "scenario": "test_end_choices_case",
+  "start_room": "club_room",
+  "nodes": [
+    {
+      "id": "club_room",
+      "label": "Club Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_loan_list",
+      "label": "Library loan list<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_bag_list",
+      "label": "Cloakroom list<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_loan_list_reader",
+      "label": "Library loan list<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_bag_list_reader",
+      "label": "Cloakroom list<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "club_room",
+      "to": "reader_loan_list_reader",
+      "soft": false
+    },
+    {
+      "from": "log_loan_list",
+      "to": "reader_loan_list_reader",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "club_room",
+      "to": "reader_bag_list_reader",
+      "soft": false
+    },
+    {
+      "from": "log_bag_list",
+      "to": "reader_bag_list_reader",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

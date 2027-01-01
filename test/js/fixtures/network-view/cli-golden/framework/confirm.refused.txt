@@ -1,1 +1,2 @@
-[bad|[-]] That host is not responding.
+[bad|[-]] print01:80 (Second floor printer) - Connection timed out
+[bad|That host is not responding. Find out why it is switched off.]

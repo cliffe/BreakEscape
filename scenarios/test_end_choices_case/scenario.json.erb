@@ -1,0 +1,856 @@
+{
+  "scenario_id": "test_end_choices_case",
+  "scenario_name": "Test: End choices case",
+  "scenario_brief": "END CHOICES CASE\n\nThe seed cup has gone from the club room. Read the two lists and the four pairs of boots, then make your final call in the casebook. Anyone who was in the potting shed and likes kite flying. Anyone who was in the potting shed and carries a brass key. The committee will write to anyone you name.\n\nAfter the credits press EXIT MISSION: the end screen offers Play again and Next mission.",
+  "show_scenario_brief": "once",
+  "endGoal": "Name whoever took the seed cup.",
+  "startRoom": "club_room",
+  "disableAttacks": true,
+  "gameClock": {
+    "start": "Tue 09:00"
+  },
+  "logSources": {
+    "loan_list": {
+      "title": "Library loan list",
+      "events": [
+        "camera"
+      ],
+      "seedRows": [],
+      "noteLabel": "Borrowed"
+    },
+    "bag_list": {
+      "title": "Cloakroom list",
+      "events": [
+        "camera"
+      ],
+      "seedRows": [],
+      "noteLabel": "Noted"
+    }
+  },
+  "globalVariables": {
+    "deduction_closed": false,
+    "deduction_verdict_ash": "",
+    "deduction_verdict_birch": "",
+    "deduction_verdict_cedar": "",
+    "deduction_verdict_dale": "",
+    "deduction_outcome_ash": "",
+    "deduction_outcome_birch": "",
+    "deduction_outcome_cedar": "",
+    "deduction_outcome_dale": "",
+    "deduction_decidable_ash": false,
+    "deduction_decidable_birch": false,
+    "deduction_decidable_cedar": false,
+    "deduction_decidable_dale": false,
+    "se_intel_tc_ash_location_0": false,
+    "se_intel_tc_ash_interests_0": false,
+    "se_intel_tc_ash_belongings_0": false,
+    "se_intel_tc_birch_location_0": false,
+    "se_intel_tc_birch_interests_0": false,
+    "se_intel_tc_birch_belongings_0": false,
+    "se_intel_tc_cedar_location_0": false,
+    "se_intel_tc_cedar_interests_0": false,
+    "se_intel_tc_cedar_belongings_0": false,
+    "se_intel_tc_dale_location_0": false,
+    "se_intel_tc_dale_interests_0": false,
+    "se_intel_tc_dale_belongings_0": false
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "objectives": [
+    {
+      "aimId": "cup_aim",
+      "title": "The missing seed cup",
+      "description": "Make your final call in the casebook.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "bond_visualiser"
+      },
+      "tasks": [
+        {
+          "taskId": "t_close",
+          "title": "Make the final call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "club_room": {
+      "type": "room_office",
+      "door_sign": "Club Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ash",
+          "displayName": "Ash Fennick",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "storyPath": "scenarios/test_end_choices_case/ink/ash.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Kore",
+            "style": "Calm club member.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          }
+        },
+        {
+          "id": "birch",
+          "displayName": "Birch Okafor",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "male_office_worker",
+          "storyPath": "scenarios/test_end_choices_case/ink/birch.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Kore",
+            "style": "Calm club member.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          }
+        },
+        {
+          "id": "cedar",
+          "displayName": "Cedar Lomax",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "spriteSheet": "female_blowse_v2",
+          "storyPath": "scenarios/test_end_choices_case/ink/cedar.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Kore",
+            "style": "Calm club member.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          }
+        },
+        {
+          "id": "dale",
+          "displayName": "Dale Imani",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/test_end_choices_case/ink/dale.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Kore",
+            "style": "Calm club member.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "club_casebook",
+          "name": "Casebook",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "takeable": false,
+          "observations": "The casebook for the missing cup.",
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "loan_list_reader",
+          "name": "Library loan list",
+          "position": {
+            "x": 4,
+            "y": 6
+          },
+          "takeable": false,
+          "observations": "What members borrowed this month.",
+          "minigameData": {
+            "logSource": "loan_list"
+          }
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "bag_list_reader",
+          "name": "Cloakroom list",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "takeable": false,
+          "observations": "What was noted at the cloakroom.",
+          "minigameData": {
+            "logSource": "bag_list"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "ash_boots",
+          "name": "Ash's boots",
+          "position": {
+            "x": 2,
+            "y": 8
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "A pair of boots.",
+          "observations": "Boots left by the door."
+        },
+        {
+          "type": "notes",
+          "id": "birch_boots",
+          "name": "Birch's boots",
+          "position": {
+            "x": 4,
+            "y": 8
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "A pair of boots.",
+          "observations": "Boots left by the door."
+        },
+        {
+          "type": "notes",
+          "id": "cedar_boots",
+          "name": "Cedar's boots",
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "A pair of boots.",
+          "observations": "Boots left by the door."
+        },
+        {
+          "type": "notes",
+          "id": "dale_boots",
+          "name": "Dale's boots",
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "A pair of boots.",
+          "observations": "Boots left by the door."
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "ash",
+        "name": "Ash Fennick",
+        "role": "Club member"
+      },
+      {
+        "id": "birch",
+        "name": "Birch Okafor",
+        "role": "Club member"
+      },
+      {
+        "id": "cedar",
+        "name": "Cedar Lomax",
+        "role": "Club member"
+      },
+      {
+        "id": "dale",
+        "name": "Dale Imani",
+        "role": "Club member"
+      }
+    ],
+    "intelFacts": {
+      "tc_ash_location_0": {
+        "subject": "ash",
+        "label": "Ash: clue",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ash_boots",
+              "place": "Ash's boots",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_ash_interests_0": {
+        "subject": "ash",
+        "label": "Ash: clue",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "loan_list",
+              "place": "The library loan list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_ash_belongings_0": {
+        "subject": "ash",
+        "label": "Ash: clue",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "bag_list",
+              "place": "The cloakroom list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_birch_location_0": {
+        "subject": "birch",
+        "label": "Birch: clue",
+        "deduction": {
+          "suspect": "birch",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "object",
+              "id": "birch_boots",
+              "place": "Birch's boots",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_birch_interests_0": {
+        "subject": "birch",
+        "label": "Birch: clue",
+        "deduction": {
+          "suspect": "birch",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "loan_list",
+              "place": "The library loan list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_birch_belongings_0": {
+        "subject": "birch",
+        "label": "Birch: clue",
+        "deduction": {
+          "suspect": "birch",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "bag_list",
+              "place": "The cloakroom list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_cedar_location_0": {
+        "subject": "cedar",
+        "label": "Cedar: clue",
+        "deduction": {
+          "suspect": "cedar",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "object",
+              "id": "cedar_boots",
+              "place": "Cedar's boots",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_cedar_interests_0": {
+        "subject": "cedar",
+        "label": "Cedar: clue",
+        "deduction": {
+          "suspect": "cedar",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "loan_list",
+              "place": "The library loan list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_cedar_belongings_0": {
+        "subject": "cedar",
+        "label": "Cedar: clue",
+        "deduction": {
+          "suspect": "cedar",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "bag_list",
+              "place": "The cloakroom list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_dale_location_0": {
+        "subject": "dale",
+        "label": "Dale: clue",
+        "deduction": {
+          "suspect": "dale",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "object",
+              "id": "dale_boots",
+              "place": "Dale's boots",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_dale_interests_0": {
+        "subject": "dale",
+        "label": "Dale: clue",
+        "deduction": {
+          "suspect": "dale",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "loan_list",
+              "place": "The library loan list",
+              "room": "club_room"
+            }
+          ]
+        }
+      },
+      "tc_dale_belongings_0": {
+        "subject": "dale",
+        "label": "Dale: clue",
+        "deduction": {
+          "suspect": "dale",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "bag_list",
+              "place": "The cloakroom list",
+              "room": "club_room"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The missing seed cup",
+      "verdictNoun": {
+        "guilty": "Cup taker",
+        "clear": "Not involved"
+      },
+      "suspects": [
+        "ash",
+        "birch",
+        "cedar",
+        "dale"
+      ],
+      "solution": {},
+      "casebook": "book",
+      "slots": [
+        {
+          "id": "location",
+          "label": "Last night",
+          "perSuspect": "exactlyOne",
+          "icon": "relic-where"
+        },
+        {
+          "id": "interests",
+          "label": "Hobby",
+          "perSuspect": "oneOrMore",
+          "icon": "relic-want"
+        },
+        {
+          "id": "belongings",
+          "label": "Carries",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-carry"
+        }
+      ],
+      "clues": {
+        "key_shed": {
+          "slot": "location",
+          "label": "Potting shed",
+          "icon": "relic-stairs",
+          "count": 2
+        },
+        "loc_pond": {
+          "slot": "location",
+          "label": "By the pond",
+          "icon": "relic-tide"
+        },
+        "loc_hall": {
+          "slot": "location",
+          "label": "The hall",
+          "icon": "relic-hall"
+        },
+        "loc_lane": {
+          "slot": "location",
+          "label": "The lane",
+          "icon": "ladder"
+        },
+        "key_kites": {
+          "slot": "interests",
+          "label": "Kite flying",
+          "icon": "bottle-ship",
+          "count": 2
+        },
+        "int_chess": {
+          "slot": "interests",
+          "label": "Chess",
+          "icon": "sea-chart"
+        },
+        "int_baking": {
+          "slot": "interests",
+          "label": "Baking",
+          "icon": "amphora"
+        },
+        "int_birds": {
+          "slot": "interests",
+          "label": "Birdwatching",
+          "icon": "lighthouse"
+        },
+        "key_key": {
+          "slot": "belongings",
+          "label": "Brass key",
+          "icon": "gold-pendant",
+          "count": 2
+        },
+        "bel_torch": {
+          "slot": "belongings",
+          "label": "Torch",
+          "icon": "spyglass"
+        },
+        "bel_twine": {
+          "slot": "belongings",
+          "label": "Twine",
+          "icon": "compass"
+        },
+        "bel_whistle": {
+          "slot": "belongings",
+          "label": "Whistle",
+          "icon": "bosun-whistle"
+        }
+      },
+      "profiles": [
+        {
+          "id": "line1",
+          "label": "The kite string",
+          "text": "Anyone who was in the potting shed and likes kite flying.",
+          "rule": {
+            "all": [
+              {
+                "has": "key_shed"
+              },
+              {
+                "has": "key_kites"
+              }
+            ]
+          }
+        },
+        {
+          "id": "line2",
+          "label": "The cabinet",
+          "text": "Anyone who was in the potting shed and carries a brass key.",
+          "rule": {
+            "all": [
+              {
+                "has": "key_shed"
+              },
+              {
+                "has": "key_key"
+              }
+            ]
+          }
+        }
+      ],
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "The committee will write to anyone you name.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "t_close"
+          }
+        ]
+      },
+      "closeRoute": "Make your final call from the casebook on the committee table.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "The committee has your answer."
+      },
+      "topicClues": {
+        "cultists": {
+          "min": 1,
+          "max": 2
+        },
+        "tiles": {
+          "location": 1,
+          "interests": 1,
+          "belongings": 1
+        },
+        "clues": {
+          "key_shed": {
+            "text": "Was in the potting shed.",
+            "said": "In the potting shed, late on.",
+            "x": "the potting shed"
+          },
+          "loc_pond": {
+            "text": "Was down by the pond.",
+            "said": "Down by the pond.",
+            "x": "the pond"
+          },
+          "loc_hall": {
+            "text": "Was in the village hall.",
+            "said": "In the hall with the rest.",
+            "x": "the hall"
+          },
+          "loc_lane": {
+            "text": "Was out on the lane.",
+            "said": "Out on the lane.",
+            "x": "the lane"
+          },
+          "key_kites": {
+            "text": "Flies kites at weekends.",
+            "said": "Always out flying kites.",
+            "x": "kite flying"
+          },
+          "int_chess": {
+            "text": "Plays in the chess league.",
+            "said": "Plays league chess.",
+            "x": "chess"
+          },
+          "int_baking": {
+            "text": "Bakes bread for the fete.",
+            "said": "Bakes for the fete.",
+            "x": "baking"
+          },
+          "int_birds": {
+            "text": "Keeps a list of garden birds.",
+            "said": "Forever watching the birds.",
+            "x": "birdwatching"
+          },
+          "key_key": {
+            "text": "Carries a small brass key.",
+            "said": "Has a little brass key.",
+            "x": "a brass key"
+          },
+          "bel_torch": {
+            "text": "Carries a pocket torch.",
+            "said": "Never without a torch.",
+            "x": "a torch"
+          },
+          "bel_twine": {
+            "text": "Has a ball of garden twine.",
+            "said": "Got twine in a pocket.",
+            "x": "garden twine"
+          },
+          "bel_whistle": {
+            "text": "Keeps a tin whistle.",
+            "said": "Got an old tin whistle.",
+            "x": "a tin whistle"
+          }
+        },
+        "readers": {
+          "loan_list": {
+            "topic": "interests",
+            "index": 0,
+            "place": "The library loan list",
+            "row": {
+              "at": "Mon 17:00",
+              "event": "camera",
+              "as": "{suspect}",
+              "result": "ok",
+              "note": "{words}"
+            },
+            "words": {
+              "key_kites": "Kites, monthly",
+              "int_chess": "Chess openings",
+              "int_baking": "Bread baking",
+              "int_birds": "Garden birds"
+            },
+            "notSeen": "No loans"
+          },
+          "bag_list": {
+            "topic": "belongings",
+            "index": 0,
+            "place": "The cloakroom list",
+            "row": {
+              "at": "Mon 18:00",
+              "event": "camera",
+              "as": "{suspect}",
+              "result": "ok",
+              "note": "{words}"
+            },
+            "words": {
+              "key_key": "Small brass key",
+              "bel_torch": "Pocket torch",
+              "bel_twine": "Ball of twine",
+              "bel_whistle": "Old tin whistle"
+            },
+            "notSeen": "Nothing noted"
+          }
+        },
+        "objectTexts": {
+          "ash_boots": {
+            "cell": "tc_ash_location_0",
+            "place": "Ash's boots",
+            "inSight": true,
+            "texts": {
+              "key_shed": "Dry compost in the treads.",
+              "loc_pond": "Green pondweed on the toes.",
+              "loc_hall": "Floor polish on the soles.",
+              "loc_lane": "Road grit stuck to the heels."
+            }
+          },
+          "birch_boots": {
+            "cell": "tc_birch_location_0",
+            "place": "Birch's boots",
+            "inSight": true,
+            "texts": {
+              "key_shed": "Dry compost in the treads.",
+              "loc_pond": "Green pondweed on the toes.",
+              "loc_hall": "Floor polish on the soles.",
+              "loc_lane": "Road grit stuck to the heels."
+            }
+          },
+          "cedar_boots": {
+            "cell": "tc_cedar_location_0",
+            "place": "Cedar's boots",
+            "inSight": true,
+            "texts": {
+              "key_shed": "Dry compost in the treads.",
+              "loc_pond": "Green pondweed on the toes.",
+              "loc_hall": "Floor polish on the soles.",
+              "loc_lane": "Road grit stuck to the heels."
+            }
+          },
+          "dale_boots": {
+            "cell": "tc_dale_location_0",
+            "place": "Dale's boots",
+            "inSight": true,
+            "texts": {
+              "key_shed": "Dry compost in the treads.",
+              "loc_pond": "Green pondweed on the toes.",
+              "loc_hall": "Floor polish on the soles.",
+              "loc_lane": "Road grit stuck to the heels."
+            }
+          }
+        },
+        "opening": {
+          "cell": "tc_ash_interests_0",
+          "place": "The committee note"
+        },
+        "openers": {
+          "ash": [
+            "tc_ash_interests_0"
+          ],
+          "birch": [
+            "tc_birch_interests_0"
+          ],
+          "cedar": [
+            "tc_cedar_interests_0"
+          ],
+          "dale": [
+            "tc_dale_interests_0"
+          ]
+        },
+        "askCap": {
+          "perSpeaker": 2
+        },
+        "chat": {
+          "questions": {
+            "location": {
+              "other": "Where was {name} last night?",
+              "self": "Where were you last night?"
+            },
+            "interests": {
+              "other": "What is {name} into?",
+              "self": "What are you into?"
+            },
+            "belongings": {
+              "other": "What does {name} carry?",
+              "self": "What do you carry?"
+            }
+          }
+        }
+      }
+    }
+  },
+  "endChoices": {
+    "nextMission": "test_conclude_race",
+    "playAgain": true,
+    "showLines": true
+  },
+  "creditsTheme": "cyber"
+}

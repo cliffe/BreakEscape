@@ -1,5 +1,5 @@
 // The deduction runtime's clueCard / cluePopupCovers (slice 6a): the card data the popup reads. A case that has not
-// set cluePopup gets none (so its "Noted" toast stands, as the live lodge's does); a cell's total is the cells of that
+// set cluePopup gets none (so its "Noted" toast stands; the lodge opts in, so its clues show the card); a cell's total is the cells of that
 // suspect the player holds right now (never unseen ones, never role-dependent); hearsay gives a card with no total.
 // Run with: bin/test-js test/js/clue-popup-runtime.test.mjs
 import test from 'node:test';
@@ -17,7 +17,9 @@ const evalUrl = dataUrl(read('systems/social-deduction.js'));
 const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
 const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
+const entriesUrl = dataUrl(read('minigames/intel-board/casebook-entries.js').split("'../../systems/deduction-strings.js'").join(`'${stringsUrl}'`));
 const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'../minigames/intel-board/casebook-entries.js'").join(`'${entriesUrl}'`)
     .split("'./body-search.js'").join(`'${dataUrl(read('systems/body-search.js'))}'`)
     .split("'./social-deduction.js'").join(`'${evalUrl}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
@@ -25,7 +27,7 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
     .split("'./global-writer.js'").join(`'${writerUrl}'`)
     .split("'./social-intel.js'").join(`'${intelUrl}'`)));
 
-const scenario = (cluePopup) => ({
+const scenario = (cluePopup, extra = {}) => ({
     social: {
         people: [{ id: 's1', name: 'Ngozi Okoro' }, { id: 's2', name: 'Erik Lindqvist' }],
         intelFacts: {
@@ -41,13 +43,14 @@ const scenario = (cluePopup) => ({
             clues: { c_a: { slot: 'one' }, c_b: { slot: 'two' } },
             profiles: [{ id: 'p', label: 'P', text: 't', rule: { all: [{ has: 'c_a' }] } }],
             verdicts: { allowed: ['accuse', 'report'], when: 'anytime', reveal: 'end' },
-            ...(cluePopup === undefined ? {} : { cluePopup })
+            ...(cluePopup === undefined ? {} : { cluePopup }),
+            ...extra
         }
     }
 });
 
-function install(cluePopup, held = []) {
-    const sc = scenario(cluePopup);
+function install(cluePopup, held = [], extra = {}) {
+    const sc = scenario(cluePopup, extra);
     const g = {};
     for (const f of held) g[`se_intel_${f}`] = true;
     globalThis.document = undefined; delete globalThis.document;
@@ -152,9 +155,9 @@ test('the board grantFact path shows no Noted toast for a covered clue, and stil
     off.rt.uninstall();
 });
 
-test('lodge unchanged: eh_lodge does not opt in, so its "Noted" toast stays as it is', () => {
+test('eh_lodge opts in to the clue popup', () => {
     const lodge = readFileSync(join(here, '../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-    assert.ok(!/cluePopup/.test(lodge));
+    assert.ok(/"cluePopup":\s*true/.test(lodge));
 });
 
 test('the real grant path: social-intel grantFact writes the global, then emits intel_collected, so clueCard counts the clue just earned', async () => {
@@ -200,11 +203,126 @@ test('a claim answer (source deduction_claim) runs through to one merged popup c
     rt.grantFact('a2', { source: 'deduction_claim' });
     const cards = [...dw.document.querySelectorAll('.clue-popup-card')];
     assert.equal(cards.length, 1, 'two cells of one person are one card');
-    assert.equal(cards[0].querySelector('.clue-popup-count').textContent, '2/2 clues from Ngozi Okoro');
+    assert.equal(cards[0].querySelector('.clue-popup-count').textContent, '2/2 clues about Ngozi Okoro');
     assert.equal(cards[0].querySelectorAll('.clue-popup-pip.on').length, 2);
     // a restore re-send of a fact the player already holds stays silent: emit it as the runtime does
     dispatcher.emit('intel_collected', { id: 'b1', fact: 'b1', label: 'B1', source: 'deduction_restore' });
     assert.equal(dw.document.querySelectorAll('.clue-popup-card').length, 1);
     rt.uninstall();
     delete window.eventDispatcher;
+});
+
+// Owner playtest 29 Dec, point 5: a clue found on a social page (the OSINT browser's direct grant) or earned by the
+// server without a claim of this page (a live reconcile) gets the clue notice, held until the open window closes.
+test('noteClue raises the Noted toast for a case clue when no popup covers it, and nothing for a non-clue fact', () => {
+    const { rt } = install(undefined, ['a1']);
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    assert.equal(rt.noteClue('a1', 'A1 found'), true);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0][0], 'A1 found');
+    assert.equal(alerts[0][2], 'Noted');
+    assert.equal(rt.noteClue('other', 'Other'), false, 'a fact outside the case keeps its old behaviour');
+    assert.equal(rt.noteClue('hs', 'Said to be late'), true, 'hearsay is a clue too');
+    assert.equal(alerts.length, 2);
+    rt.uninstall();
+});
+
+test('noteClue leaves the notice to the popup when the popup covers the clue', () => {
+    const { rt } = install(true, ['a1']);
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    assert.equal(rt.noteClue('a1', 'A1'), true);
+    assert.equal(alerts.length, 0);
+    rt.uninstall();
+});
+
+function installEarned(earned) {
+    const sc = { ...scenario(undefined), deductionCase: { earned } };
+    const alerts = [];
+    const events = [];
+    globalThis.window = { __cluePopupStarted: {}, gameState: { globalVariables: {} }, gameScenario: sc, stateSync: { sync() {}, nextClientTs: () => 1 },
+        addEventListener() {}, removeEventListener() {}, gameAlert: (...a) => alerts.push(a), eventDispatcher: { emit: (n, d) => events.push([n, d]), on() {}, off() {} } };
+    const rt = RT.installDeductionRuntime({ scenario: sc, api: { post: async () => ({}) } });
+    return { rt, alerts, events, g: window.gameState.globalVariables };
+}
+
+test('reconcileEarned is quiet on a restore (load) and raises the clue notice when live', () => {
+    const quiet = installEarned(['a1']);
+    assert.deepEqual(quiet.rt.reconcileEarned(), ['a1']);
+    assert.equal(quiet.g.se_intel_a1, true);
+    assert.equal(quiet.alerts.length, 0, 'a restore after a load stays quiet');
+    assert.equal(quiet.events.find(([n]) => n === 'intel_collected')?.[1]?.source, 'deduction_restore');
+    quiet.rt.uninstall();
+
+    const live = installEarned(['a1']);
+    assert.deepEqual(live.rt.reconcileEarned({ live: true }), ['a1']);
+    assert.equal(live.alerts.length, 1, 'a cell the server earned in play is news: one Noted toast');
+    assert.equal(live.alerts[0][2], 'Noted');
+    assert.equal(live.events.find(([n]) => n === 'intel_collected')?.[1]?.source, 'deduction_reconcile', 'the popup hears it (it skips only restores)');
+    assert.deepEqual(live.rt.reconcileEarned({ live: true }), [], 'held now: no second notice');
+    assert.equal(live.alerts.length, 1);
+    live.rt.uninstall();
+});
+
+test('a cell card carries its clue picture id only under the icon board view; hearsay and bad ids carry none', () => {
+    const clues = { c_a: { slot: 'one', icon: 'scar' }, c_b: { slot: 'two', icon: 'ring/none' } };
+    const on = install(true, ['a1', 'a2', 'hs'], { boardView: 'icons', clues });
+    assert.equal(on.rt.clueCard('a1').icon, 'scar');
+    assert.equal(on.rt.clueCard('a2').icon, 'ring/none', 'a "/none" clue keeps its suffix so the popup draws the slash');
+    assert.ok(!('icon' in on.rt.clueCard('hs')), 'hearsay has no picture');
+    on.rt.uninstall();
+    const words = install(true, ['a1'], { clues });
+    assert.ok(!('icon' in words.rt.clueCard('a1')), 'a case whose casebook shows no pictures gives the popup none');
+    words.rt.uninstall();
+    const bad = install(true, ['a1'], { boardView: 'icons', clues: { c_a: { slot: 'one', icon: '../x' }, c_b: { slot: 'two' } } });
+    assert.ok(!('icon' in bad.rt.clueCard('a1')), 'an id that is not a plain icon name is dropped');
+    bad.rt.uninstall();
+});
+
+test('a card says who or what the clue came from, and never shows an id', async () => {
+    const { rt } = install(true, ['a1', 'a2', 'hs']);
+    await import(entriesUrl);
+    await new Promise((r) => setTimeout(r, 0));
+    const facts = window.gameScenario.social.intelFacts;
+    facts.a1.origin = { how: 'talk', from: 's2' };
+    facts.a2.origin = { how: 'found', place: 'The locker' };
+    facts.hs.origin = { how: 'talk', from: 'npc_unnamed_7' };
+    assert.equal(rt.clueCard('a1').from, 'Erik Lindqvist said so.');
+    assert.equal(rt.clueCard('a2').from, 'From the locker.');
+    assert.ok(!('from' in rt.clueCard('hs')));
+    rt.uninstall();
+});
+
+test('a fact with an origin record keeps its source line even when a route names an unnamed NPC', async () => {
+    const { rt } = install(true, ['a1']);
+    const f = window.gameScenario.social.intelFacts.a1;
+    f.origin = { how: 'found', place: 'the locker' };
+    f.deduction.routes = [{ via: 'npc', id: 'nobody' }];
+    for (let i = 0; i < 50 && !rt.clueCard('a1').from; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(rt.clueCard('a1').from, 'From the locker.');
+    rt.uninstall();
+});
+
+test('a heard answer is never silent: the "Noted" message without the card, the card (no message) with it', () => {
+    for (const cluePopup of [false, true]) {
+        const { rt } = install(cluePopup);
+        const alerts = [];
+        window.gameAlert = (...a) => alerts.push(a);
+        if (!cluePopup) delete window.__cluePopupStarted;
+        assert.equal(rt.grantFact('hs', { source: 'ink', npcId: 's1' }).granted, true);
+        assert.deepEqual(alerts.map((a) => [a[0], a[2]]), cluePopup ? [] : [['Said to be late', 'Noted']]);
+        assert.equal(rt.clueCard('hs')?.kind, cluePopup ? 'hearsay' : undefined);
+        rt.uninstall();
+    }
+});
+
+test('clueCard marks a clue only told as the casebook does: the book only', async () => {
+    for (const [casebook, origin, told] of [['book', { how: 'talk', from: 's2' }, true], ['book', { how: 'search' }, false], [undefined, { how: 'talk', from: 's2' }, false]]) {
+        const { rt } = install(true, ['a1'], { casebook });
+        window.gameScenario.social.intelFacts.a1.origin = origin;
+        await new Promise((r) => setTimeout(r, 30));
+        assert.equal(rt.clueCard('a1').told === true, told, `${casebook} ${origin.how}`);
+        rt.uninstall();
+    }
 });

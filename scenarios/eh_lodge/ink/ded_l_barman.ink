@@ -110,7 +110,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
     Kwame Mensah: She's gone from the terrace, and nobody's seen her come back. I don't like that.
 - tide_guest_warned and not tide_guest_cost and not tide_guest_left and not tide_guest_safe and not kwame_guest_asked:
     ~ kwame_guest_asked = true
-    Kwame Mensah: Would you look on the terrace for her? I can't leave the bar.
+    Kwame Mensah: Would you look on the terrace for her? I've the bar to run.
 }
 {
 - ded_l_barman_wary:
@@ -217,7 +217,7 @@ Kwame Mensah: One told me his bank password was his boat. Then he told me what t
 === kwame_tryon ===
 ~ kwame_tryon_heard = true
 Kwame Mensah: A man came in last month. Said the chairman had sent him to take the takings to the bank.
-Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man. #give_item:technique_card:card_authority
+Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man.
 -> hub.topics
 
 === kwame_glasses ===
@@ -338,7 +338,7 @@ Kwame Mensah: The vote of thanks card, hers.
 #give_item:pnw_batteries:lodge_lv_menon_3
 Kwame Mensah: Microphone batteries, Ravi's.
 { not (pq_ded_l_menon_wronged or pq_ded_l_menon_beaten):
-    Kwame Mensah: Ravi's in the hall. He'll be glad of those.
+    Kwame Mensah: Ravi's usually in the hall. He'll be glad of those.
 }
 -> kwame_lp_menu
 
@@ -347,7 +347,7 @@ Kwame Mensah: Microphone batteries, Ravi's.
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
 { not (pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten):
-    Kwame Mensah: She's in the bar, just there.
+    Kwame Mensah: She's usually in the bar.
 }
 -> kwame_lp_menu
 
@@ -356,7 +356,7 @@ Kwame Mensah: The display case gloves, Delphine's.
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
 { not (pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten):
-    Kwame Mensah: He's in the bar, or out on the terrace.
+    Kwame Mensah: He's usually in the bar, or out on the terrace.
 }
 -> kwame_lp_menu
 
@@ -365,7 +365,7 @@ Kwame Mensah: The pilots' night rota, Tomasz's.
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
 { not (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten):
-    Kwame Mensah: She's in the library.
+    Kwame Mensah: She's mostly in the library.
 }
 -> kwame_lp_menu
 

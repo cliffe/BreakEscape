@@ -1,5 +1,12 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, resolveAttemptLimit, missionHasUnlimitedTries } from '../../utils/lock-scope-refusal.js';
+
+// The lock's maxAttempts, read only where it changes the answer (no limit)
+function lockOwnAttempts(params) {
+    const lk = params?.lockable || params?.sprite;
+    const own = lk?.maxAttempts ?? lk?.scenarioData?.maxAttempts ?? lk?.doorProperties?.maxAttempts;
+    return own === 0 || missionHasUnlimitedTries() ? own : undefined;
+}
 
 export class CombinationMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
@@ -19,7 +26,8 @@ export class CombinationMinigame extends MinigameScene {
         this.dials = [0, 0, 0];           // Current position of each dial
         this.activeDial = 0;              // The dial the arrows turn now (0 to 2)
         this.attemptCount = 0;
-        this.maxAttempts = 3;
+        // The lock's own maxAttempts counts only for "no limit": 0, or to win over unlimitedTries
+        this.maxAttempts = resolveAttemptLimit(lockOwnAttempts(params), 3);
         this.isLocked = false;
         this.isSubmitting = false;
         this.serverResponse = null;
@@ -297,6 +305,7 @@ export class CombinationMinigame extends MinigameScene {
         this.scopeRefusal = null;
         this.networkError = false;
         const success = await this._validateWithServer();
+        if (this.lateYes) return;
 
         if (success) {
             this._handleSuccess();
@@ -343,6 +352,10 @@ export class CombinationMinigame extends MinigameScene {
             // Through the shared object-unlock retry so a correct combination on a route-room
             // object is not refused during the pre-promotion window (§3.6).
             const response = await unlockWithRouteRoomRetry(targetType, targetId, combinationStr, 'combination');
+            // Closed while the server was answering: the yes still counts (unlock-system.js)
+            if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
+                window.applyLatePadUnlock?.(lockable, targetType, response, 'combination');
+            }
 
             if (response.success && response.hasContents && response.contents && lockable.scenarioData) {
                 lockable.scenarioData.contents = response.contents;
@@ -385,6 +398,14 @@ export class CombinationMinigame extends MinigameScene {
         setTimeout(() => this.complete(false), 2000);
     }
 
+    /** An earlier pad's yes for this lock arrived while this one is open: succeed as normal. */
+    acceptLateYes(response) {
+        if (this.lateYes || this.gameResult?.success) return;
+        this.lateYes = true;
+        this.serverResponse = response;
+        this._handleSuccess();
+    }
+
     _handleSuccess() {
         this.isLocked = true;
         this._stopHold();
@@ -425,13 +446,14 @@ export class CombinationMinigame extends MinigameScene {
         } else {
             const remaining = this.maxAttempts - this.attemptCount;
             const tried = this._combo();
+            const left = Number.isFinite(remaining) ? ` ${remaining} attempt${remaining > 1 ? 's' : ''} left.` : '';
             if (window.playUISound) window.playUISound('reject');
 
             // The lock only says the whole combination is wrong, so no dial stays
             // green. The dials go back to 00 and the message says how to retry.
             this.isSubmitting = false;
             this._handleReset();
-            this._setStatus(`✗ ${tried} did not open it. ${remaining} attempt${remaining > 1 ? 's' : ''} left. Dials back at 00: set dial 1 again.`, 'wrong');
+            this._setStatus(`✗ ${tried} did not open it.${left} Dials back at 00: set dial 1 again.`, 'wrong');
         }
     }
 }

@@ -117,11 +117,19 @@ function keepsEntry(error) {
 /** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
 function defaultApi(finishLimitMs, load) {
     let mod = null;
+    let finishCtl = null;
     return {
+        abortFinish() { finishCtl?.abort(); },
         async post(endpoint, body) {
             if (!mod) mod = await load();
             // Finish is bounded: the ending gate waits for it, so a request that hangs must end in an error
-            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
+            let signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
+            if (signal) {
+                const limit = signal;
+                const ctl = finishCtl = new AbortController();
+                limit.addEventListener?.('abort', () => ctl.abort(limit.reason));
+                signal = ctl.signal;
+            }
             return mod.ApiClient.post(endpoint, body, { signal });
         }
     };
@@ -188,6 +196,8 @@ export function installDeductionRuntime({
     let finishEnds = scenario.deductionFinishEnds ?? scenario.deductionCase?.finishEnds ?? null;
     let revealMerged = false;
     let installed = true;
+    // Set once the load chain has settled: a reconcile after it is live play (noteClue), one before it a restore
+    let loadIsSettled = false;
 
     // ---- globals --------------------------------------------------------------------------------
     const globals = () => window.gameState?.globalVariables || {};
@@ -229,7 +239,7 @@ export function installDeductionRuntime({
         try { window.gameAlert?.(text, type, title, ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
         announce(text, { alert });
     }
-    const warn = (text) => toast(text, { type: 'warning', ms: 10000, alert: true });
+    const warn = (text, options = null) => toast(text, { type: 'warning', ms: 10000, alert: true, options });
 
     // ---- names ------------------------------------------------------------------------------------
     function nameOf(s) {
@@ -253,7 +263,7 @@ export function installDeductionRuntime({
      * make it held now, through writeGlobal, from the entry the server sent. No toast: one quiet log line.
      * A cell with no entry here is left alone (its answer's own handler merges the entry and grants it).
      */
-    function reconcileEarned() {
+    function reconcileEarned({ live = false } = {}) {
         if (!installed) return [];
         const facts = intelFacts();
         const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
@@ -276,8 +286,11 @@ export function installDeductionRuntime({
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
-            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_restore' });
-            if (r.granted) fixed.push(f);
+            // Live (a route answer after the load has settled): a cell the server earned without a claim of this
+            // page (a feed post read, a flag reward) is news to the player, so it gets the clue notice; held while a
+            // chat, laptop or social page is open and shown when it closes (owner playtest 29 Dec, point 5)
+            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: live ? 'deduction_reconcile' : 'deduction_restore' });
+            if (r.granted) { fixed.push(f); if (live) noteClue(f, r.label); }
         }
         if (fixed.length) console.log('[deduction] restored server-earned cells', fixed);
         return fixed;
@@ -295,7 +308,7 @@ export function installDeductionRuntime({
         if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
-        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); clearDeducedSeen(); }
+        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned({ live: loadIsSettled }); clearDeducedSeen(); }
         syncPoll();
         return answer;
     }
@@ -680,6 +693,26 @@ export function installDeductionRuntime({
         return sent.finally(() => { if (routeClaims.get(key) === sent) routeClaims.delete(key); });
     }
 
+    /**
+     * The clue notice for a fact granted by a caller that raises none of its own (the OSINT browser's direct grant, a
+     * live reconcile): the clue popup when it covers the fact (it hears intel_collected itself), else the "Noted" toast,
+     * which waits while a chat, laptop or page is open and shows when it closes. Only for this case's cells and hearsay.
+     * Returns true when a notice is due.
+     */
+    function noteClue(factId, label) {
+        if (!installed) return false;
+        const bare = String(factId || '').replace(/^(se_)?intel_/, '');
+        const facts = intelFacts();
+        const isClue = D.cellsOf(deduction, facts).some((c) => c.clue && c.fact === bare)
+            || D.hearsayOf(deduction, facts).some((h) => h.fact === bare);
+        if (!isClue) return false;
+        if (cluePopupCovers(bare)) return true;
+        const text = typeof label === 'string' && label ? label : '';
+        if (!text) return false;
+        window.gameAlert?.(text, 'info', 'Noted', 4000, clueToastOptions(bare));
+        return true;
+    }
+
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
@@ -867,7 +900,7 @@ export function installDeductionRuntime({
 
     /**
      * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
-     * { kind: 'cell', suspect, name, npcId, total, of }, `total` being the cells of that suspect the player holds now (never a
+     * { kind: 'cell', suspect, name, npcId, total, of, icon? }, `total` being the cells of that suspect the player holds now (never a
      * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
      */
     function clueCard(factId) {
@@ -875,17 +908,74 @@ export function installDeductionRuntime({
         const bare = String(factId || '').replace(/^(se_)?intel_/, '');
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
         if (cell) {
-            const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
-            // `of`: the public slot count (the same for every suspect and every role), never a count of unseen cells
-            const of = Array.isArray(deduction.slots) && deduction.slots.length > 0 ? deduction.slots.length : null;
-            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of };
+            // the casebook's own count for this person: its boxes filled, of the boxes it shows
+            const { total, of } = casebookCount(cell.suspect);
+            // `icon`: the clue's casebook picture id ("x" or "x/none"), only where the casebook shows pictures (boardView icons)
+            const def = isObj(deduction.clues) ? deduction.clues[cell.clue] : null;
+            const icon = deduction.boardView === 'icons' && isObj(def) && typeof def.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(def.icon) ? def.icon : null;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of, ...(icon ? { icon } : {}), ...(pencilled(bare) ? { told: true } : {}), ...cameFrom(bare) };
         }
         const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
-        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
+        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect), ...cameFrom(bare) };
         return null;
     }
+    // The casebook's own test for a clue drawn in pencil: the book only, a clue that came from someone's words
+    const pencilled = (bare) => deduction.casebook === 'book' && !!bookEntries?.factTold(intelFacts()[bare]);
     // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
     const cluePopupCovers = (factId) => !!window.__cluePopupStarted && clueCard(factId) !== null;
+    // The casebook's own source wording, loaded only for a case with the clue popup (not a static import: most
+    // test harnesses load this file alone). Until it arrives a card has no source line.
+    let factOrigin = null;
+    let bookEntries = null;
+    let boardModel = null;
+    if (deduction.cluePopup === true) {
+        import('../minigames/intel-board/casebook-entries.js').then((m) => { bookEntries = m; factOrigin = m.factOrigin; }).catch(() => {});
+        import('../minigames/intel-board/deduction-model.js').then((m) => { boardModel = m; }).catch(() => {});
+    }
+
+    /**
+     * { total, of } for a person as their casebook page counts them: `of` is the boxes it shows for them, `total` the
+     * boxes filled. The book (`casebook: 'book'`) also fills a box with something only heard, so its own model is asked;
+     * any other board, or before the modules load, counts the cells held.
+     */
+    function casebookCount(suspect) {
+        const of = D.cellsOf(deduction, intelFacts()).filter((c) => c.suspect === suspect).length;
+        const held = heldCells().filter((c) => c.suspect === suspect).length;
+        if (deduction.casebook !== 'book' || deduction.boardView !== 'icons' || !bookEntries || !boardModel) return { total: held, of };
+        try {
+            const social = window.gameScenario?.social || scenario?.social || {};
+            const ib = boardModel.buildDeductionModel(social, globals(), kase).iconBoard;
+            const people = Object.fromEntries((Array.isArray(social.people) ? social.people : []).filter((p) => p?.id).map((p) => [p.id, p]));
+            const heard = Array.isArray(kase?.heard) ? kase.heard : window.gameState?.deductionCase?.heard;
+            const row = bookEntries.bookRows(ib, deductionStrings(deduction.strings), { heard, clues: deduction.clues || {}, people }).rows.find((r) => r.suspect === suspect);
+            if (row) return { total: bookEntries.boxesFilled(row), of: row.tiles.length };
+        } catch (e) { console.warn('[deduction] clue card count:', e); }
+        return { total: held, of };
+    }
+
+    /**
+     * The card's "who or what it came from" line, in the casebook's own words: { from } or {} when the fact's record and
+     * routes say nothing, or name someone with no display name (an id is never shown).
+     */
+    function cameFrom(bare) {
+        const fact = intelFacts()[bare];
+        if (!fact) return {};
+        const social = window.gameScenario?.social || scenario?.social || {};
+        const people = {};
+        for (const p of Array.isArray(social.people) ? social.people : []) if (p?.id) people[p.id] = p;
+        const origin = fact.origin;
+        // a record says how the clue came; a route's NPC is only a stand-in when there is no record
+        const who = origin ? origin.from : (Array.isArray(fact.deduction?.routes) ? fact.deduction.routes.find((r) => r?.via === 'npc')?.id : null);
+        if (who && !people[who]?.name) {
+            const npc = (window.npcManager?.getNPC?.(who));
+            if (!npc?.displayName) return {};
+            people[who] = { name: npc.displayName };
+        }
+        let from = null;
+        try { from = factOrigin ? factOrigin(S, fact, people) : null; } catch (e) { from = null; }
+        return from ? { from } : {};
+    }
+
     function personNpcId(s) {
         const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
         return p.npcId || p.npc || s;
@@ -1043,6 +1133,7 @@ export function installDeductionRuntime({
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         retryArmed = false;
         if (!installed || !closedNotFinished() || finishing || concludedRunning) return;
+        if (unsavedFinish && !missionConcluded()) { finishDebrief({ again: unsavedFinish }); return; }
         onConcluded();
     }
     if (typeof window.addEventListener === 'function') window.addEventListener('online', onOnline);
@@ -1221,13 +1312,34 @@ export function installDeductionRuntime({
         setTimeout(() => { try { if (installed && !finishing && closedNotFinished()) openDebrief(); } catch (e) { /* the toast stands */ } }, 0);
     }
 
-    async function finishDebrief({ concluded = false } = {}) {
+    /** A Finish that ends the mission and got no answer: { endingConfirmed }, sent again until it does. */
+    let unsavedFinish = null;
+    let cutSync = null;
+    /** "Try again" on the "not saved yet" box: give up on what is out, then send at once. */
+    async function sendFinishNow() {
+        if (finishing) {
+            cutSync?.(true);
+            transport.abortFinish?.();
+            for (let i = 0; i < 100 && finishing; i++) await new Promise((r) => setTimeout(r, 20));
+        }
+        if (finishing || !unsavedFinish) return;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        await finishDebrief({ again: unsavedFinish });
+    }
+
+    // The "could not be closed" toast belongs to one Finish: held behind the reopened case file, it is
+    // dropped once another Finish starts, which says its own thing
+    let finishRuns = 0;
+    const warnStopped = () => { const run = finishRuns; warn(S.toastFinishStopped, { staleIf: () => run !== finishRuns }); };
+
+    async function finishDebrief({ concluded = false, again = null } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
+        finishRuns++;
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
         // The story still holds the debrief (the fate is undecided): leaving the board is only a look. Park
         // the debrief, if nothing has yet (the case locked in on this open board), so the hold's release
         // brings the board back.
-        if (!concluded && !missionConcluded() && debriefHeld()) {
+        if (!again && !concluded && !missionConcluded() && debriefHeld()) {
             heldView = heldView ?? 'debrief';
             toast(S.toastFinishHeld);
             return { ok: false, reason: 'held' };
@@ -1243,9 +1355,9 @@ export function installDeductionRuntime({
         const giveBack = () => { if (player) player.disableMovement = found; };
         try {
             // 0. the engine's ending warning
-            let endingConfirmed = false;
+            let endingConfirmed = again?.endingConfirmed === true;
             // noGate: Finish is what the gate waits for, so it must not wait on the gate
-            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
+            if (!again && !over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
                 const endNow = await window.endingCheck.confirm({ reason: 'deduction' }, { noGate: true });
                 if (!endNow) {
                     keptCount++;
@@ -1254,19 +1366,30 @@ export function installDeductionRuntime({
                 }
                 endingConfirmed = true;
             }
-            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
+            if (!again && !over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
             // 1. the browser's globals on the server first
+            // This Finish ends the mission: say so if it is still unanswered after 6 seconds
+            const notice = !over && finishEnds !== false && window.objectivesManager?.watchUnsavedResult ? window.objectivesManager : null;
+            notice?.watchUnsavedResult(() => finishing || !!unsavedFinish, sendFinishNow);
             // A sync that hangs ends Finish like a failed request: nothing is sent, however late it answers
             let timer;
             const hung = await Promise.race([
                 Promise.resolve().then(() => window.stateSync?.syncConfirmed?.()).then(() => false, () => false /* Finish still asks; the server rechecks */),
-                new Promise((resolve) => { timer = setTimeout(resolve, finishLimitMs, true); })
+                new Promise((resolve) => { cutSync = resolve; timer = setTimeout(resolve, finishLimitMs, true); })
             ]);
             clearTimeout(timer);
             // 2. the request
             const { answer, error } = hung ? { error: new Error('state sync timed out') } : await queued('finish', { endingConfirmed });
+            if (notice && (error || !answer) && (!error || unreached(error))) {
+                // No answer: keep the ending committed and send it again (the server replays a repeat)
+                unsavedFinish = { endingConfirmed };
+                scheduleFinishRetry();
+                return { ok: false, reason: 'request' };
+            }
+            unsavedFinish = null;
+            notice?.clearUnsavedResult();
             if (error || !answer) {
-                if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warnStopped(); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
                 else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
@@ -1280,7 +1403,7 @@ export function installDeductionRuntime({
             await runEffects(list);
             // 4. settled or not
             if (answer.settled !== true) {
-                if (over) scheduleFinishRetry(); else { window.endingCheck?.uncommit?.('deduction-unsettled'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (over) scheduleFinishRetry(); else { window.endingCheck?.uncommit?.('deduction-unsettled'); warnStopped(); reopenDebriefSoon(); }
                 return { ok: false, reason: 'unsettled' };
             }
             const credits = creditsGlobals();
@@ -1329,7 +1452,7 @@ export function installDeductionRuntime({
     // loadSettled(): the game_loaded chain, then a sentinel on the ordered queue (so every claim already queued has
     // settled); never rejects; capped 10 s after game_loaded (request has no timeout). Created here, not on demand.
     let settleLoad = () => {};
-    const loadSettledPromise = new Promise((resolve) => { settleLoad = resolve; });
+    const loadSettledPromise = new Promise((resolve) => { settleLoad = () => { loadIsSettled = true; resolve(); }; });
     let loadCapTimer = null;
     on('game_loaded', () => {
         if (!loadCapTimer && installed) loadCapTimer = setTimeout(() => { loadCapTimer = null; settleLoad(); }, LOAD_SETTLED_CAP_MS);
@@ -2882,6 +3005,7 @@ export function installDeductionRuntime({
         lastVerdict,
         clueCard,
         cluePopupCovers,
+        noteClue,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
