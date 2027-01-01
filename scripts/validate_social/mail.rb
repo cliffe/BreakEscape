@@ -14,6 +14,8 @@
 require_relative '../../lib/break_escape/scenario_schema' unless defined?(BreakEscape::ScenarioSchema)
 require_relative '../../lib/break_escape/author_notes' unless defined?(BreakEscape::AuthorNotes)
 require_relative '../../lib/break_escape/lure_judge' unless defined?(BreakEscape::LureJudge)
+require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
+require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 
 module ValidateSocial
   module Mail
@@ -253,6 +255,7 @@ module ValidateSocial
         issues.concat(target_expected_link(t, where))
         issues.concat(target_requires_intel(ctx, t, where))
         issues.concat(server_judge_target(ctx, t, tpls, where))
+        issues.concat(attachment_foothold(ctx, t, where))
         issues.concat(target_sender_values(ctx, t, tpls, where))
         issues.concat(target_factor_bias(ctx, t, where))
         issues.concat(target_replies(t, tpls, where))
@@ -931,6 +934,64 @@ module ValidateSocial
       issues.concat(server_judge_values(ctx, t, tpls, where, verifiable))
       issues.concat(server_grant_rows(ctx, t, own, where))
       issues
+    end
+
+    # ---- attachment foothold: `foothold.networkHost` (a landed attachment takes that computer) ----------------
+    # LureSends#take_phish_host! starts a user session as `foothold.account` at the sign-in PC `networkHost`
+    # when the server judged a send with an attachment landed. Only a serverJudge target is judged by the server,
+    # so only one may carry it; the host must be a sign-in PC on a network the map shows; the account must be an
+    # account holder the PC admits; and the mail client must offer an attachment the judge can pass.
+    ATTACHABLE_REFUSED_KINDS = %w[executable link].freeze
+
+    def self.attachment_foothold(ctx, t, where)
+      fh = t['foothold']
+      return [] unless fh.is_a?(Hash) && (fh.key?('networkHost') || fh.key?('account'))
+
+      at = "#{where}.foothold"
+      issues = []
+      unless t['serverJudge'] == true
+        issues << err("#{at}.networkHost needs serverJudge: true on the target: only a send the server judges can take a computer")
+      end
+      # serverJudge reaches the browser, so if every such target has a computer to take, the flag says who can be taken
+      judged = hash_list(ctx.social['phishTargets']).select { |o| o['serverJudge'] == true }
+      if judged.first.equal?(t) && judged.all? { |o| o['foothold'].is_a?(Hash) && o['foothold'].key?('networkHost') }
+        issues << warn_("#{at}.networkHost: every serverJudge target has one, so the browser can tell beforehand whose computer can be taken. Add a serverJudge target without it")
+      end
+      host = fh['networkHost']
+      entry = host.is_a?(String) ? BreakEscape::NetworkModel.room_objects(ctx.json).find { |e| e[:object]['id'] == host } : nil
+      if !host.is_a?(String) || host.empty?
+        issues << err("#{at}.networkHost must name a sign-in PC's object id")
+      elsif entry.nil? || !BreakEscape::NetworkModel.sign_in_object?(entry[:object])
+        issues << err("#{at}.networkHost '#{host}' is not a sign-in PC (an object with lockType login) in any room")
+      elsif entry[:network].nil?
+        issues << err("#{at}.networkHost '#{host}' is on no network, so the network map could never show it taken")
+      end
+      acct = fh['account']
+      npc = acct.is_a?(String) ? room_npcs_for_foothold(ctx.json).find { |n| n['id'] == acct } : nil
+      if npc.nil? || !(npc['creds'].is_a?(Hash) && npc['creds']['username'].is_a?(String) && !npc['creds']['username'].empty?)
+        issues << err("#{at}.account '#{acct}' must be a room NPC with creds.username (the account the opened attachment runs as)")
+      elsif entry && BreakEscape::NetworkModel.sign_in_object?(entry[:object]) && !BreakEscape::CredentialModel.pc_admits_account?(entry[:object], npc)
+        issues << err("#{at}.account '#{acct}' is not admitted by '#{host}' (its access list or account kind), so no session could start")
+      end
+      kits = hash_list(mail_client(ctx)['payloadKit'])
+      sendable = kits.select { |k| k['id'].is_a?(String) && !ATTACHABLE_REFUSED_KINDS.include?(k['kind']) }
+      if sendable.empty?
+        issues << err("#{at}.networkHost is set, but social.mailClient.payloadKit has no attachment the server judge can pass (a kind other than executable or link), so no attachment could ever take the computer")
+      else
+        # An ask with needsAttachment passes only that kind: when every ask this target offers names one,
+        # the kit must hold one of those kinds.
+        tpls = templates(ctx)
+        needed = list(t.dig('templateSets', 'ask')).map { |id| tpls[id].is_a?(Hash) ? tpls[id]['needsAttachment'] : nil }
+        if !needed.empty? && needed.all? { |k| k.is_a?(String) && !k.empty? } && sendable.none? { |k| needed.include?(k['kind']) }
+          issues << err("#{at}.networkHost is set, but every ask this target offers needs an attachment of kind #{needed.uniq.join(' or ')}, and social.mailClient.payloadKit has none the server judge can pass")
+        end
+      end
+      issues
+    end
+
+    def self.room_npcs_for_foothold(json)
+      rooms = json['rooms'].is_a?(Hash) ? json['rooms'].values : []
+      rooms.flat_map { |r| r.is_a?(Hash) ? hash_list(r['npcs']) : [] }
     end
 
     # Adapter so mail.rb needs only the shape list from the judge itself (one definition of the shape).

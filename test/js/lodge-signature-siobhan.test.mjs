@@ -73,9 +73,13 @@ test('(b) rendered scenario: the start cloner, globals, synced vars, roll and tr
     };
     const kit = cloners(J.playerRoles), spot = cloners(J.rooms);
     assert.equal(kit.length, 1, 'one role kit holds the copier');
-    assert.equal(spot.length, 1, 'and it has one find spot');
+    // Two places outside the kit: the key safe, and Ravi Menon's favour reward. onePerType on both, so never two held.
+    assert.deepEqual(spot.map((c) => c.id).sort(), ['card_copier', 'lodge_copier_menon'], 'the key safe and the favour, no other');
     for (const c of [...kit, ...spot]) assert.ok(c.takeable && Array.isArray(c.saved_cards) && c.saved_cards.length === 0);
-    assert.equal(spot[0].onPickup.setVariable.lodge_card_copier_held, true);
+    for (const c of spot) {
+        assert.equal(c.onPickup?.setVariable?.lodge_card_copier_held, true, `${c.id} sets the held flag`);
+        assert.equal(c.onePerType, true, `${c.id}: only one of its type can be held`);
+    }
     for (const k of ['lodge_door_log_tried', 'lodge_siobhan_clone_done', 'siobhan_trick_done', 'lodge_siobhan_push_owed', 'lodge_door_log_done']) assert.equal(J.globalVariables[k], false, k);
     assert.equal(J.globalVariables.lodge_card_copier_held, false, 'nobody holds the copier until the kit or the find spot says so');
     const r = J.globalVariables.lodge_push_secretary_trick;

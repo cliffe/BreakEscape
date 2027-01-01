@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: a malicious attachment",
+  "description": "Email an attachment to two office staff from a supplier's look-alike mailbox. One opens it and their computer shows as Compromised on the network map, with two files to read. The other refuses and says why. All values are made up.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "attachment_foothold",
+  "test_objective": "Prove that a landed attachment takes the named computer, that a wrong email takes nothing, that it is still taken after a reload, and that a person who refuses is never taken."
+}
