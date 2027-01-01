@@ -7,13 +7,15 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { applySetVariables, readSetVariables, readWaitsForOpen, setPendingRead } from '../../utils/read-action.js';
+import { readWaitsForOpen, setPendingRead } from '../../utils/read-action.js';
 import { isBagType, mentionsComputer, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import { handedNoteWording } from '../../utils/note-read-on-open.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
+import { applyContainerItemRead } from '../../utils/container-read.js';
+import { desktopRouteQuery, containerAnswerUrl } from '../../utils/desktop-answer.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { mountCachedAccountsPanel } from './cached-accounts-panel.js';
@@ -620,34 +622,8 @@ export function isPageableFile(item) {
         && item.textWithheld !== true && !item.minigameId;
 }
 
-/**
- * A container item's read: its onRead.setVariable (or onPickup's), then item_picked_up for an
- * item that is read in place. A note is announced only once the server has stored it, so who
- * emits depends on the route:
- *  - viewer route (readable note with text) that the return on close adds: the world handler
- *    (takeable) or the return (takeNoteAndAnnounce) emits, once, after the add;
- *  - a takeable note with no readable text goes through takeItem: its caller emits after the add
- *    answers ok (addToInventory emits nothing for notes), so this returns true;
- *  - a takeable item of another type: addToInventory emits when it is stored;
- *  - anything else (a note read in place) is not added, so it emits here.
- * An item with no read action does nothing. Returns whether the caller owes the note's emit.
- */
-export function applyContainerItemRead(item) {
-    if (!applySetVariables(readSetVariables(item), { log: '📖 onRead.setVariable' })) return false;
-    const isNote = /^notes\d*$/.test(item.type);
-    const viewerRoute = isNote && item.readable && item.text;
-    if (viewerRoute && item.takeable === true) return false;
-    if (item.takeable && !isNote) return false;
-    if (item.takeable && isNote) return true;
-    window.eventDispatcher?.emit(`item_picked_up:${item.type}`, {
-        itemType: item.type,
-        itemName: item.name,
-        itemId: item.id || item.name,
-        collectionGroup: item.collection_group || null,
-        roomId: window.currentPlayerRoom
-    });
-    return false;
-}
+// The read moved to utils/container-read.js (the console's session shell applies it too); exported here as before
+export { applyContainerItemRead };
 
 /** A note or a file that pages. */
 export function isPageableItem(item) {
@@ -1447,13 +1423,12 @@ export class ContainerMinigame extends MinigameScene {
         // A remote desktop names its foothold on every fetch (slice 9.3a, 4.4)
         // A relay desktop says relay=1 on every fetch (K3c, 8.3)
         // A desktop reached from another desktop says from= on every fetch (K4)
-        const query = this.remote ? `?foothold=${encodeURIComponent(this.remote.footholdId)}`
-            : (this.relay ? '?relay=1' : (this.fromRoute ? `?from=${encodeURIComponent(this.fromRoute.fromPcId)}` : ''));
+        const query = desktopRouteQuery({ remote: this.remote, relay: this.relay, fromRoute: this.fromRoute });
         try {
             // A remote or routed desktop is judged on the server's copy of the globals: send
             // the latest first (9.3b plan 5.2). A walk-up desktop and a relay need no sync.
             if (this.remote || this.fromRoute) await syncBeforeFetch();
-            const response = await fetch(`/break_escape/games/${gameId}/container/${encodeURIComponent(pcId)}${query}`, {
+            const response = await fetch(containerAnswerUrl(gameId, pcId, query), {
                 headers: { 'Accept': 'application/json' }
             });
             const folderNote = pendingRelayFolderNote === pcId;

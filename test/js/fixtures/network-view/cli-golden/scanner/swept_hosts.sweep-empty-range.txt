@@ -1,2 +1,2 @@
-[head|Starting Nmap against 10.20.30.0/24]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
 Nmap done: 256 IP addresses (0 hosts up) scanned

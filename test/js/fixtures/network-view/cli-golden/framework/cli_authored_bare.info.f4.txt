@@ -1,13 +1,28 @@
-[head|Module: ]exploit/multi/rtsp/tarnwick_viewline_settings_review
-[head|Name: ]Settings review
-[head|Rank: ]normal
-[head|Disclosed: ]2024-06-25
-[head|Check: ]Yes
-[head|Description: ]For a setting somebody left open by mistake.
-[head|References:]
-  CVE-0000-19939
-[head|Target: ]guest_cam01 (10.40.0.4)
-[head|Port: ]554
-[head|Finding: ]f4
-[head|Status: ]Unconfirmed
-[head|Risk: ]High
+
+[head|       Name: ]Settings review
+[head|     Module: ]exploit/multi/rtsp/tarnwick_viewline_settings_review
+[head|    License: ]Metasploit Framework License (BSD)
+[head|       Rank: ]Normal
+
+[head|Check supported:]
+  Yes
+
+[head|Basic options:]
+  [head|Name    ][head|Current Setting  ][head|Required  ][head|Description]
+  ----    ---------------  --------  -----------
+  RHOSTS  10.40.0.4        yes       The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+  RPORT   554              yes       The target port
+
+[head|Description:]
+  For a setting somebody left open by mistake.
+
+[head|Finding (this console only):]
+[head|  Target: ]guest-lounge-camera.guest.lan (10.40.0.4)
+[head|  Port: ]554
+[head|  Finding: ]f4
+[head|  Status: ]Unconfirmed
+[head|  Risk: ]High
+
+
+View the full module info with the info -d command.
+

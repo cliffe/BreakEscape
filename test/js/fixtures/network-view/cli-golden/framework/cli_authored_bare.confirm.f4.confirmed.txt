@@ -1,4 +1,4 @@
 [prompt|msf > ]use exploit/multi/rtsp/tarnwick_viewline_settings_review; check
-[note|[*]] 10.40.0.4:554 (Guest lounge camera) - Checking whether f4 is real
-[ok|[+]] 10.40.0.4:554 (Guest lounge camera) - f4 is real.
-[note|In this console, check tests the finding; a real module's check looks for its own flaw.]
+[note|[*]] 10.40.0.4:554 - Checking whether f4 is real
+[ok|[+]] 10.40.0.4:554 - f4 is real.
+[note|In this console, check tests the finding itself. It doesn't tell you whether this attack fits it.]

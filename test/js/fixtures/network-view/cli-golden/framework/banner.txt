@@ -1,2 +1,14 @@
-[head|Metasploit Framework console]
-[note|Type help for the console's commands.]
+Metasploit tip: Use hosts and services to list what your scans have found
+[*] Starting the Metasploit Framework console...
+
+[note|          .-------------------------.]
+[note|          |  >_                     |]
+[note|          |     knock, knock...     |]
+[note|          |                         |]
+[note|          '------------.------------']
+[note|                  _____|_____]
+
+       =[ metasploit v6.4.0-dev                                 ]
++ -- --=[ 2 exploits - 0 auxiliary - 1 payloads                 ]
++ -- --=[ 0 post - 0 encoders - 0 nops - 0 evasion              ]
+

@@ -1,2 +1,8 @@
-[head@4|Id ][head@9|Host ][head@9|Account ][head|Access]
-[@4|1 ][@9|desk_pc ][@9|Sam ]admin
+
+[head|Active sessions]
+[head|===============]
+
+[@3|   ][head@4|Id  ][head@6|Name  ][head@15|Type           ][network-term-break|][head@30|Information                   ][head|Connection]
+[@3|   ][@4|--  ][@6|----  ][@15|----           ][network-term-break|][@30|-----------                   ]----------
+[@3|   ][@4|1   ][@6|      ][@15|shell windows  ][network-term-break|][@30|Sam @ lab-01.lab.lan (admin)  ]10.221.42.164
+

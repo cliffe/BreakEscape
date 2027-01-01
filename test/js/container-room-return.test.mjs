@@ -47,7 +47,7 @@ put('systems/inventory.js',
     'export function inventoryImageKey(d) { return d?.type; }\n');
 for (const rel of ['utils/display-dashes.js', 'utils/read-action.js', 'utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js',
     'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js',
-    'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'utils/sync-before-fetch.js', 'minigames/container/container-item-image.js',
+    'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'utils/sync-before-fetch.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'minigames/container/container-item-image.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js',
     'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
     'systems/forced-minigame-guard.js', 'systems/consumables.js']) copy(rel);
