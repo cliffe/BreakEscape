@@ -84,6 +84,11 @@ test('lock state is given in words as well as the icon, and signal as bars plus 
     assert.equal(rows[2].querySelectorAll('.tri-wifi-bar.on').length, 1);
 });
 
+test('a network with no bars reads No signal once, not twice', () => {
+    const node = surface({ state: 'wifiList', networks: [{ ssid: 'A', signal: 0 }] });
+    assert.equal(node.querySelector('.tri-wifi-signal-word').textContent, 'No signal');
+});
+
 test('the lock words can be overridden by data, and a row with no secured flag shows no lock', () => {
     const node = surface({ state: 'wifiList', labels: { secured: 'Locked', open: 'Unlocked' },
         networks: [{ ssid: 'A', signal: 2, secured: true }, { ssid: 'B', signal: 2, secured: false }, { ssid: 'C', signal: 2 }] });

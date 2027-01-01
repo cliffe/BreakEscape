@@ -1,0 +1,13 @@
+{
+  "key": "88c328a9c4fd87e0b02df98d385e7d3c",
+  "npc": "ito",
+  "text": "I'm off the air. Find someone else.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:17:44Z"
+}

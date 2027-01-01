@@ -1,0 +1,13 @@
+{
+  "key": "cea08ea67796a338712e6e8a8e155659",
+  "npc": "pilar",
+  "text": "Mm-hm.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:29Z"
+}

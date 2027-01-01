@@ -1,0 +1,13 @@
+{
+  "key": "c902a1267d941d652f2fb43abaf9fb41",
+  "npc": "bell",
+  "text": "Try the lab hut. That's where I last saw it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:22Z"
+}

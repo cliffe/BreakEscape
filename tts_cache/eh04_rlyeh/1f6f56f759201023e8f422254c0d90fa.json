@@ -1,0 +1,13 @@
+{
+  "key": "1f6f56f759201023e8f422254c0d90fa",
+  "npc": "kit",
+  "text": "Tide's still coming in. It should have turned an hour ago.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:40:28Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "68acf5732cea9777eb54a26efadc3525",
+  "npc": "karimi",
+  "text": "Fine, leave the lamp. Just bring the keepsake if you find it.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:35:58Z"
+}

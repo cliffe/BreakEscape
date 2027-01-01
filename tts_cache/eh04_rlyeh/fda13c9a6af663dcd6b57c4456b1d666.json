@@ -1,0 +1,13 @@
+{
+  "key": "fda13c9a6af663dcd6b57c4456b1d666",
+  "npc": "brooks",
+  "text": "I've said my piece. Enjoy your engine.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:10Z"
+}

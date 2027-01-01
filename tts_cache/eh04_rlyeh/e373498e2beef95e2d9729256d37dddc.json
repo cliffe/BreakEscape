@@ -1,0 +1,13 @@
+{
+  "key": "e373498e2beef95e2d9729256d37dddc",
+  "npc": "solheim",
+  "text": "I said I'd keep it by the wheel. I've changed my mind. It stays in my pocket till we're home.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:47Z"
+}
