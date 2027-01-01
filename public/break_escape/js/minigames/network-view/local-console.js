@@ -3,10 +3,10 @@
  * those findings laid into the view, the moves on them (sent with `pc`, no foothold), and the look itself.
  * Everything here is off unless the view carries `localLook: true`.
  */
-import { offers as viewOffers, runAttack } from './view-controls.js';
+import { offers as viewOffers, runAttack, sessionLive } from './view-controls.js';
 import { findFinding, parseUseTarget, isWrongPick, hintMode } from './ops-model.js';
 import { allHeldTried } from './hail-mary.js';
-import { recordSent, recordResult } from './terminal-format.js';
+import { recordSent, recordResult, appendLine } from './terminal-format.js';
 import { VIAS } from './cli-gen/local-look.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -17,6 +17,15 @@ const LEARNT = new Map();
 
 export const lookOn = (view) => view?.localLook === true;
 export function resetLocal() { LEARNT.clear(); }
+
+/** A look, check or attack refused with 404: the server holds no session there. */
+export const NO_SESSION_TEXT = 'You are no longer signed in there.';
+
+/** The server said there is no session at this PC: forget what was learnt there and mark it. */
+export function noteGone(pcId) {
+    LEARNT.delete(pcId);
+    try { window.pcSessions?.markGone?.(pcId); } catch (e) { console.warn('[local-console] session not marked', e); }
+}
 
 const learnt = (pcId) => {
     let s = LEARNT.get(pcId);
@@ -78,6 +87,11 @@ export function learn(pcId, { findings = [], looked = [], session = null } = {})
 /** A PC's row with its own findings among the others, and the admin account once this page has been given it. */
 function localRow(row) {
     if (!isObj(row) || row.kind !== 'pc') return row;
+    // No session there now: its finds are not listed or offered (the server refuses them), nor kept from before
+    if (!sessionLive(row)) {
+        LEARNT.delete(row.id);
+        return list(row.findings).some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
+    }
     const mine = localFindingsOf(row);
     const admin = LEARNT.get(row.id)?.session;
     const now = held(row.id);
@@ -137,7 +151,7 @@ const emit = (name, data, id) => {
 
 /**
  * Send one move on a local finding: the typed line in the log, the request with `pc`, what it changed, the result.
- * `ctx`: `{ view(), log, mode, kindShown, changed() }`. Resolves `{ sent, answer }`.
+ * `ctx`: `{ view(), log, mode, kindShown, changed(), refetch? }`. Resolves `{ sent, answer }`.
  */
 async function sendLocal(offer, echo, ctx) {
     const api = window.ApiClient || window.APIClient;
@@ -147,12 +161,21 @@ async function sendLocal(offer, echo, ctx) {
     const pc = hit.row.id;
     recordSent(ctx.log, offer, echo, ctx.view(), ctx.mode);
     let answer = null;
+    let status = null;
     try {
         answer = offer.action === 'confirm'
             ? await api.networkConfirm(null, { findingId, pc })
             : await api.networkTechnique(null, { findingId, itemId: offer.ids?.itemId, pc });
     } catch (err) {
         answer = isObj(err?.body) ? err.body : null;
+        status = err?.status ?? null;
+    }
+    if (status === 404) {
+        noteGone(pc);
+        appendLine(ctx.log, [{ text: NO_SESSION_TEXT, cls: 'note' }]);
+        ctx.changed();
+        ctx.refetch?.();
+        return { sent: true, answer };
     }
     const before = ctx.view();
     const s = learnt(pc);
@@ -175,6 +198,8 @@ async function sendLocal(offer, echo, ctx) {
         if (offer.action === 'confirm') emit('network_finding_confirmed', { findingId, status: answer.finding?.status }, findingId);
         else emit('network_technique_used', { findingId, techniqueId: offer.ids?.techniqueId, grant: answer.grant }, findingId);
         if (answer.keyringChanged) refreshKeyring();
+        // The scene's own view (the map) was not told: it asks the server again
+        ctx.refetch?.();
     }
     return { sent: true, answer };
 }
@@ -194,17 +219,26 @@ export function performLocal(offer, echo, ctx) {
 }
 
 /**
- * Post a look: `{ ok, added }`, `added` when it put a finding on the list that was not there. A failed post changes
- * nothing, so the next look sends it again.
+ * Post a look: `{ ok, added, keyringChanged? }`, `added` when it put a finding on the list that was not there,
+ * `gone` on a 404. Any other failed post changes nothing, so the next look sends it again.
  */
 export async function postLook(row, via) {
     const api = window.ApiClient || window.APIClient;
     let body = null;
-    try { body = await api.networkLook(row.id, via); } catch (e) { body = null; }
+    let status = null;
+    try { body = await api.networkLook(row.id, via); } catch (e) { body = null; status = e?.status ?? null; }
+    if (status === 404) {
+        noteGone(row.id);
+        return { ok: false, added: false, gone: true };
+    }
     if (!body || body.success !== true) return { ok: false, added: false };
     const known = new Set(localFindingsOf(row).map(f => f.id));
     const added = list(body.findings).some(f => typeof f?.id === 'string' && !known.has(f.id));
-    learn(row.id, { findings: body.findings, looked: list(body.looked).length ? body.looked : via });
-    if (body.keyringChanged) refreshKeyring();
-    return { ok: true, added };
+    const looked = list(body.looked).length ? body.looked : via;
+    learn(row.id, { findings: body.findings, looked });
+    // The map reads the looks done from pcSessions
+    window.pcSessions?.noteLooked?.(row.id, looked);
+    const keyringChanged = body.keyringChanged === true;
+    if (keyringChanged) refreshKeyring();
+    return { ok: true, added, keyringChanged };
 }
