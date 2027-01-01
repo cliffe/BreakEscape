@@ -108,13 +108,16 @@ module BreakEscape
       npc = AccessWork.room_npc(scenario_data, id)
       if npc
         proofs = capture_proofs_for(npc)
-        return proofs.any? { |proof| capture_proof_holds?(proof) } if proofs.is_a?(Array) && proofs.any?
+        if proofs.is_a?(Array) && proofs.any?
+          taken = Array(player_state['takenBackPlants']).flat_map { |e| Array(e['held']) }
+          return proofs.any? { |proof| capture_proof_holds?(proof) || taken.include?(proof) }
+        end
       end
       planted_capture?(id, nil) || Array(player_state['droppedItems']).include?(id)
     end
 
     def planted_capture?(object_id, item_id)
-      Array(player_state['plantedItems']).any? do |e|
+      (Array(player_state['plantedItems']) + Array(player_state['takenBackPlants'])).any? do |e|
         next false unless e.is_a?(Hash) && e['on'] == object_id
 
         item_id ? e['item'] == item_id : CAPTURE_DEVICE_TYPES.include?(scenario_item_type(e['item']))

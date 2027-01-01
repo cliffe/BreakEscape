@@ -1,0 +1,383 @@
+{
+  "scenario_brief": "TEST: a rogue access point in two rooms.\n\nMira works in the lounge and Tom works in the cafe. Both join the guest Wi-Fi on their laptops every so often. Hide the pocket rogue AP in a plant in one of those rooms, copy the guest network from its console, and wait. Then take it back and try the other room. Each caught password opens that person's PC. Dev never goes online. Your keylogger is a second way in: fit it to a keyboard lead beside one of the laptops, wait, then take it back and fit it in the other room. All names and values are made up.",
+  "endGoal": "Engine test. Open Mira's PC and Tom's PC.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lounge",
+  "officePresets": true,
+  "npcNeedsSeed": "test_rogue_wifi",
+  "showPressingNeeds": true,
+  "actionIcons": { "online": "icon:wifi" },
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "social": { "captures": { "revealSecret": true } },
+
+  "globalVariables": {
+    "ap_room": "",
+    "ap_clone_guest": false,
+    "mira_caught": false,
+    "tom_caught": false,
+    "logger_planted": false,
+    "logger_on": ""
+  },
+
+  "objectives": [
+    {
+      "aimId": "catch_them",
+      "title": "Catch two logins",
+      "description": "Both PCs want a password only their owner knows.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_mira_pc", "title": "Open Mira's PC", "type": "unlock_object", "targetObject": "mira_pc", "status": "active" },
+        { "taskId": "open_tom_pc", "title": "Open Tom's PC", "type": "unlock_object", "targetObject": "tom_pc", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "capture_log",
+      "id": "capture_log",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": { "captures": true, "items": true },
+      "observations": "Your engagement device: captures are filed here."
+    },
+    {
+      "type": "usb",
+      "id": "kit_logger",
+      "name": "Hardware keylogger",
+      "sprite": "icon_deviceA",
+      "takeable": true,
+      "droppable": false,
+      "observations": "An inline keylogger. Clip it onto a keyboard lead, and tap that lead again to take it back."
+    },
+    {
+      "type": "rogue_ap",
+      "id": "kit_rogue_ap",
+      "name": "Pocket rogue AP",
+      "sprite": "rogue_ap",
+      "takeable": true,
+      "droppable": false,
+      "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in a plant in the lounge or the cafe, then set it up from its console.",
+      "hideable": {
+        "rooms": ["lounge", "cafe"],
+        "spots": "plants",
+        "device": "planted_rogue_ap",
+        "overlay": { "sprite": "rogue_ap_tucked" },
+        "confirm": "Hide the pocket rogue AP in this plant?",
+        "retrievable": true,
+        "roomGlobal": "ap_room"
+      }
+    }
+  ],
+
+  "rooms": {
+    "lounge": {
+      "type": "room_reception",
+      "door_sign": "Lounge",
+      "connections": { "north": "cafe" },
+      "lighting": {
+        "emitters": {
+          "planted_rogue_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 }
+        }
+      },
+      "objects": [
+        {
+          "type": "plant",
+          "id": "lounge_plant",
+          "name": "Large plant by the lounge wall",
+          "sprite": "plant-large11",
+          "position": { "x": 7, "y": 2.6 },
+          "takeable": false
+        },
+        {
+          "type": "pc",
+          "id": "planted_rogue_ap",
+          "name": "Planted rogue AP",
+          "sprite": "rogue_ap_planted",
+          "hiddenWith": "kit_rogue_ap",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "wifiTwin": true,
+          "observations": "Your pocket rogue AP, tucked into a plant.",
+          "apScan": [
+            {
+              "ssid": "Bramble-Guest", "security": "WPA2", "signal": 4, "clients": 2, "inScope": true,
+              "cloneGlobals": { "ap_clone_guest": true },
+              "cloneLog": "Copy of Bramble-Guest up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.",
+              "knownClients": [ { "npcId": "mira", "label": "Mira's laptop" }, { "npcId": "tom", "label": "Tom's laptop" } ]
+            },
+            { "ssid": "Larkfield-Flat-2", "security": "WPA2", "signal": 1, "clients": 1, "inScope": false,
+              "refusal": "Out of scope. Larkfield-Flat-2 is a neighbour's network." }
+          ],
+          "apPortal": {
+            "templates": [
+              {
+                "id": "guest_signin", "label": "Sign-in page", "setGlobals": {},
+                "page": {
+                  "brands": [ { "id": "bramble", "name": "Bramble", "look": "generic", "realDomain": "bramble.example", "domains": [ { "id": "d_wifi", "domain": "wifi-login.example", "trick": "unrelated", "tier": 0 } ] } ],
+                  "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
+                  "wordings": [ { "id": "w_signin", "match": true, "text": "Bramble-Guest: sign in with your work username and password to get online." } ],
+                  "fields": ["email", "password"],
+                  "fieldLabels": { "email": "Work username" },
+                  "choices": { "brand": "bramble", "purpose": "wifi", "domainId": "d_wifi", "wording": "w_signin", "fields": ["email", "password"], "logo": false, "padlock": false }
+                }
+              }
+            ]
+          },
+          "apCaptureLog": [
+            { "global": "mira_caught", "text": "Mira's laptop joined the copy; sign-in page submitted.", "npcId": "mira" },
+            { "global": "tom_caught", "text": "Tom's laptop joined the copy; sign-in page submitted.", "npcId": "tom" }
+          ]
+        },
+        {
+          "type": "keyboard1",
+          "id": "mira_keyboard",
+          "name": "Mira's keyboard lead in the lounge",
+          "position": { "x": 3.7, "y": 7 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The keyboard lead for the lounge laptop. A keylogger would clip in here.",
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in your bag.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "logger_planted" },
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "logger_planted", "value": true },
+            { "type": "set_global", "key": "logger_on", "value": "lounge" },
+            { "type": "hint", "title": "Keylogger fitted", "message": "It will record what Mira types next time they use the laptop." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "mira_laptop",
+          "name": "Shared laptop in the lounge",
+          "sprite": "laptop1",
+          "position": { "x": 3.6, "y": 5.2, "elevation": 30 },
+          "takeable": false,
+          "affordance": { "satisfies": "online", "restores": 80, "useSeconds": 5, "useFrom": { "dx": 0, "dy": -1 } },
+          "observations": "Mira uses this laptop to get online."
+        },
+        {
+          "type": "pc",
+          "id": "mira_pc",
+          "name": "Mira's PC",
+          "position": { "x": 7, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "owner": "mira",
+          "requires": "Test-Mira-Otter-7",
+          "showKeyboard": true,
+          "private": true,
+          "observations": "Mira's PC. It asks for a password.",
+          "contents": [
+            { "type": "text_file", "id": "mira_note", "name": "todo.txt", "takeable": false, "readable": true, "text": "MIRA'S PC (test)\n\nThe caught password worked." }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "mira",
+          "displayName": "Mira Holloway",
+          "npcType": "person",
+          "position": { "x": 6.2, "y": 3.8 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsRooms": ["lounge"],
+          "needsDeferMin": 0.5,
+          "needs": { "online": { "decayPerMin": 90, "urgentAt": 50, "initial": 55 } },
+          "eventMappings": [
+            {
+              "eventPattern": "npc_used:mira_laptop",
+              "condition": "globalVars.ap_room === 'lounge' && globalVars.ap_clone_guest === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "mira_pc_password",
+                "roleLabel": "Test building, lounge",
+                "kind": "credential",
+                "address": "mira.holloway",
+                "host": "Bramble-Guest, rogue access point",
+                "note": "Typed into the copied guest Wi-Fi sign-in page.",
+                "secret": "Test-Mira-Otter-7",
+                "proof": { "planted": "kit_rogue_ap", "inRoom": "lounge", "whileGlobals": { "ap_clone_guest": true } }
+              },
+              "setGlobal": { "mira_caught": true },
+              "actions": [ { "type": "hint", "openCapture": "mira_pc_password", "title": "Rogue AP: login caught", "message": "Mira has signed in to your copy. The password is in your capture log." } ]
+            },
+            {
+              "eventPattern": "npc_used:mira_laptop",
+              "condition": "globalVars.logger_planted === true && globalVars.logger_on === 'lounge'",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "mira_keylog_password",
+                "roleLabel": "Test building, lounge",
+                "kind": "credential",
+                "address": "mira.holloway",
+                "host": "Keylogger, lounge keyboard",
+                "note": "Recorded by the keylogger as they typed.",
+                "secret": "Test-Mira-Otter-7",
+                "proof": { "planted": "kit_logger", "on": "mira_keyboard" }
+              },
+              "actions": [ { "type": "hint", "openCapture": "mira_keylog_password", "title": "Keylogger: password caught", "message": "Mira has typed their password. It is in your capture log." } ]
+            }
+          ]
+        }
+      ]
+    },
+    "cafe": {
+      "type": "room_break",
+      "door_sign": "Cafe",
+      "connections": { "south": "lounge" },
+      "lighting": {
+        "emitters": {
+          "planted_rogue_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 }
+        }
+      },
+      "objects": [
+        {
+          "type": "plant",
+          "id": "cafe_plant",
+          "name": "Large plant in the cafe",
+          "sprite": "plant-large11",
+          "position": { "x": 7, "y": 4 },
+          "takeable": false
+        },
+        {
+          "type": "keyboard1",
+          "id": "tom_keyboard",
+          "name": "Tom's keyboard lead in the cafe",
+          "position": { "x": 3, "y": 6.7 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The keyboard lead for the cafe laptop. A keylogger would clip in here.",
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in your bag.",
+          "consumesItem": true,
+          "takeBack": { "clearGlobal": "logger_planted" },
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "logger_planted", "value": true },
+            { "type": "set_global", "key": "logger_on", "value": "cafe" },
+            { "type": "hint", "title": "Keylogger fitted", "message": "It will record what Tom types next time they use the laptop." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tom_laptop",
+          "name": "Shared laptop in the cafe",
+          "sprite": "laptop1",
+          "position": { "x": 3, "y": 4, "elevation": 30 },
+          "takeable": false,
+          "affordance": { "satisfies": "online", "restores": 80, "useSeconds": 5, "useFrom": { "dx": 0, "dy": -1 } },
+          "observations": "Tom uses this laptop to get online."
+        },
+        {
+          "type": "pc",
+          "id": "tom_pc",
+          "name": "Tom's PC",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "owner": "tom",
+          "requires": "Test-Tom-Badger-2",
+          "showKeyboard": true,
+          "private": true,
+          "observations": "Tom's PC. It asks for a password.",
+          "contents": [
+            { "type": "text_file", "id": "tom_note", "name": "todo.txt", "takeable": false, "readable": true, "text": "TOM'S PC (test)\n\nThe caught password worked." }
+          ]
+        },
+        {
+          "type": "leather_sofa1",
+          "id": "cafe_sofa",
+          "name": "Sofa",
+          "position": { "x": 5, "y": 2 },
+          "takeable": false,
+          "observations": "A sofa in the corner of the cafe."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "tom",
+          "displayName": "Tom Ferreira",
+          "npcType": "person",
+          "position": { "x": 5, "y": 7 },
+          "spriteSheet": "kieran_doyle",
+          "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+          "spriteVisemes": "assets/characters/kieran_doyle_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsRooms": ["cafe"],
+          "needsDeferMin": 0.5,
+          "needs": { "online": { "decayPerMin": 90, "urgentAt": 50, "initial": 55 } },
+          "eventMappings": [
+            {
+              "eventPattern": "npc_used:tom_laptop",
+              "condition": "globalVars.ap_room === 'cafe' && globalVars.ap_clone_guest === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "tom_pc_password",
+                "roleLabel": "Test building, cafe",
+                "kind": "credential",
+                "address": "tom.ferreira",
+                "host": "Bramble-Guest, rogue access point",
+                "note": "Typed into the copied guest Wi-Fi sign-in page.",
+                "secret": "Test-Tom-Badger-2",
+                "proof": { "planted": "kit_rogue_ap", "inRoom": "cafe", "whileGlobals": { "ap_clone_guest": true } }
+              },
+              "setGlobal": { "tom_caught": true },
+              "actions": [ { "type": "hint", "openCapture": "tom_pc_password", "title": "Rogue AP: login caught", "message": "Tom has signed in to your copy. The password is in your capture log." } ]
+            },
+            {
+              "eventPattern": "npc_used:tom_laptop",
+              "condition": "globalVars.logger_planted === true && globalVars.logger_on === 'cafe'",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "tom_keylog_password",
+                "roleLabel": "Test building, cafe",
+                "kind": "credential",
+                "address": "tom.ferreira",
+                "host": "Keylogger, cafe keyboard",
+                "note": "Recorded by the keylogger as they typed.",
+                "secret": "Test-Tom-Badger-2",
+                "proof": { "planted": "kit_logger", "on": "tom_keyboard" }
+              },
+              "actions": [ { "type": "hint", "openCapture": "tom_keylog_password", "title": "Keylogger: password caught", "message": "Tom has typed their password. It is in your capture log." } ]
+            }
+          ]
+        },
+        {
+          "id": "dev",
+          "displayName": "Dev Lindqvist",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needs": { "rest": { "decayPerMin": 30, "urgentAt": 40, "initial": 60 } }
+        }
+      ]
+    }
+  }
+}
