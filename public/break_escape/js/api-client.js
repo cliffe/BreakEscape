@@ -341,21 +341,6 @@ export class ApiClient {
     return this.get(query ? `/network?${query}` : '/network');
   }
 
-  // A Mythos hint at a locked door or object (systems/mythos-hints.js). `kind` is 'door' (id: the
-  // locked room's id) or 'object' (id: the object's id). Without `buy` it is the free quote:
-  // { success, cost: 0|100, bought, line?, more? } (line only when cost is 0). With `buy`:
-  // { success, line, charged, more }; `charged` true means the page takes the price from the wallet.
-  // 404 when the mission has no assistant. No retry: one press is one request.
-  static async mythosHint(kind, id, { buy = false } = {}) {
-    return this.post('/mythos/hint', { kind, id, buy: buy === true });
-  }
-
-  // The hearsay note for a case-board post Mythos has read. One press, one request, no retry.
-  // `options.signal` bounds the wait; asking again for the same post gets the same note.
-  static async mythosClue(person, post, launcher = null, options = {}) {
-    return this.post('/mythos/clue', launcher ? { person, post, launcher } : { person, post }, options);
-  }
-
   // End the session at a sign-in PC. Answers { success: true }.
   static async logout(pcId) {
     return this.post('/logout', { pc_id: pcId });

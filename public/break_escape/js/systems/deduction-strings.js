@@ -283,11 +283,6 @@ const TABLE = {
     hearsayInked: 'Confirmed',
     hearsayStruck: 'Wrong',
     hearsayHeading: 'What you were told',
-    // a clue Mythos gave: its source is no person, and its casebook entry says how the player's own check came out
-    mythosName: 'Mythos',
-    mythosWasRight: 'You checked this another way, and Mythos was right.',
-    mythosWasWrong: 'Mythos was wrong: always check what an AI tells you.',
-    mythosCheckIt: 'Always check what an AI tells you.', // after a line that has just said Mythos was wrong
     // the casebook as a book: a clue's text reads "<lead>: <text>. <source>." then the backed or proved-false clause.
     // <by> is one or more sources joined by "; " (today's cases: "<label> found").
     bookCertain: 'Certain',

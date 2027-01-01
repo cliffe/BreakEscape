@@ -1850,24 +1850,3 @@ test('a session win marks the machine Compromised only while held; a record win 
     assert.equal(badgeOf(ended, null, new Map([[F1.id, { grant: 'session', fresh: true }]]), {}), 'in', 'just won, not yet refetched');
     assert.equal(badgeOf({ ...ended, findings: [{ ...F1, workedGrant: 'record' }] }, null, null, {}), 'in');
 });
-
-test('console: a wrong pick with every matching attack tried says none fits, as the map does', async () => {
-    setup(ENTRY({ techniques: { factory_defaults: CARD_A } }));
-    await openCli();
-    const input = q('input');
-    const type = async (text) => {
-        input.value = text;
-        input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await settle();
-    };
-    techImpl = async () => ({ success: false, reason: 'wrong_class' });
-    const mod = G.allModules(view().view).find(m => m.attackId === 'factory_defaults');
-    await type(`use ${mod.module}`);
-    await type('set RHOSTS 10.221.42.123');
-    await type('run');
-    assert.equal(techCalls().length, 1, 'the Run was sent');
-    const log = view().renderer.testState().log.join('\n');
-    assert.match(log, /None of the attacks you hold fits this one\. Another machine, or another way in, may work\./);
-    assert.doesNotMatch(log, /pick another attack/);
-    assert.doesNotMatch(view().notice || '', /pick another attack/);
-});

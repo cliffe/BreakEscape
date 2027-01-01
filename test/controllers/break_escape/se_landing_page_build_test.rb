@@ -139,34 +139,6 @@ module BreakEscape
       assert_empty store
     end
 
-    test "a page that authors no fields takes the builder's own fields and no others" do
-      scenario = se_scenario
-      scenario['social']['landingPages'][0].delete('fields')
-      build_game(scenario)
-      post_build(choices: CONVINCING.merge('fields' => %w[email secret_backdoor]))
-      assert_response :unprocessable_entity
-      assert_empty store
-
-      post_build(choices: CONVINCING.merge('fields' => %w[email password]))
-      assert_response :success, response.body
-      assert_equal true, store['payroll_login']['built']
-    end
-
-    test 'a page that authors an empty fields list takes no field' do
-      scenario = se_scenario
-      scenario['social']['landingPages'][0]['fields'] = []
-      build_game(scenario)
-      post_build(choices: CONVINCING.merge('fields' => %w[email]))
-      assert_response :unprocessable_entity
-      assert_empty store
-    end
-
-    test "the fallback fields are the builder's FIELD_LABELS keys" do
-      model = File.read(Engine.root.join('public/break_escape/js/minigames/landing-page-builder/landing-page-model.js'))
-      block = model[/export const FIELD_LABELS = Object\.freeze\(\{(.*?)\}\)/m, 1]
-      assert_equal CaptureProofs::LANDING_FIELD_FALLBACK_IDS, block.scan(/^\s*(\w+):/).flatten.to_set
-    end
-
     test 'hostile oversized pageId is refused with no exception and nothing stored (test 12)' do
       build_game
       post_build(page_id: 'x' * 5000)

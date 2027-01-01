@@ -52,9 +52,6 @@ function el(tag, className, text) {
     return node;
 }
 
-// Drafts kept per recipient (see keptDrafts), by mail scheduler
-const KEPT = new WeakMap();
-
 export class MailClientMinigame extends SocialOverlayScene {
     // The global that remembers which account the client was last on, so a reload
     // reopens there rather than on the first listed one (lab R1 F11).
@@ -602,8 +599,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._refresh();
         if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
-        // With Compose open the old composer has gone: hand back the new one.
-        return (hadCompose && this.composer) || true;
+        return true;
     }
 
     openCreateAccount(accountId) {
@@ -896,7 +892,6 @@ export class MailClientMinigame extends SocialOverlayScene {
             landingPages: social.landingPages,
             account: this.account,
             accounts: this.accounts,
-            keptDrafts: this.keptDrafts(),
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
@@ -1013,17 +1008,6 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     /**
-     * One kept draft per recipient, for this page only (never saved or sent to the server). Keyed
-     * by the scheduler, so it outlives the mail window as the per-account drafts do.
-     */
-    keptDrafts() {
-        const owner = this.scheduler || this.mailState;
-        let kept = KEPT.get(owner);
-        if (!kept) KEPT.set(owner, (kept = new Map()));
-        return kept;
-    }
-
-    /**
      * Draft persistence (01 §2 "Drafts", 00 §10a): one draft per account in
      * mailState, written on every change and before any nested launch. The
      * scheduler owns mailState.drafts; also forward to any params hook.
@@ -1053,41 +1037,6 @@ export class MailClientMinigame extends SocialOverlayScene {
         const ctx = { accounts: this.accounts, people: social.people, templates: social.templates,
                       payloadKit: this.config.payloadKit, priorFailures };
         try { return evaluateMessage(judged, message, ctx); } catch (err) { console.error('mail meter judge failed:', err); return null; }
-    }
-
-    // ── hooks for a program working the mail for the player (Mythos at a person) ──
-
-    /** What the send path would make of this message. No side effects and nothing shown. */
-    judgeDraft(message) {
-        return this._liveJudge(message);
-    }
-
-    /**
-     * Whether a send would go now: { ok, why }. Covers the send cap, a read-only mailbox and a
-     * recipient who has stopped reading (the bridge's lockout, without its alert). The draft's own
-     * blanks are the composer's evaluateGate(). Pass the message, or the open draft's target is used.
-     */
-    canSend(message = null) {
-        const no = (why) => ({ ok: false, why });
-        if (this._sendCapReached()) return no('No more messages can be sent from here.');
-        if (this.params.readOnly === true) return no('This mailbox is read only.');
-        const target = resolveTarget(this.social || {}, message ? message.targetId : this.composer?.target?.id);
-        const svc = typeof window !== 'undefined' ? window.socialInfluence : null;
-        const character = target && target.character;
-        if (typeof character === 'string' && character && typeof svc?.isLockedOut === 'function'
-            && svc.isLockedOut(character, 'email')) {
-            const name = svc.getCharacterConfig?.(character)?.displayName || 'They';
-            return no(`${name} will not read your mail right now.`);
-        }
-        return { ok: true, why: '' };
-    }
-
-    /** Put a status strip at the foot of the mail program; the stylesheet keeps the composer above it. */
-    mountFoot(el) {
-        if (!this.root || !el) return false;
-        this.root.classList.add('mail-client--mythos');
-        this.root.appendChild(el);
-        return true;
     }
 
     /**
@@ -1280,7 +1229,6 @@ export class MailClientMinigame extends SocialOverlayScene {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);
                 if (landed || this._sendCapReached()) this.closeCompose();
-                else if (this.composer) this.composer.filled = true; // kept if "To" is changed before an edit
                 // Opt-in (mailClient.doneClosesClient): after a landing, "Done" leaves the client,
                 // as the concern form's "Done" leaves its window. Default off: "Done" returns to the inbox.
                 if (landed && this.config.doneClosesClient === true) this.requestClose();
@@ -1317,15 +1265,6 @@ export class MailClientMinigame extends SocialOverlayScene {
         const id = this.account?.id;
         if (!id) return;
         const from = this.composer?.carriedFrom;
-        // That person's kept draft goes too, and the form left open is not kept again unless edited
-        const c = this.composer;
-        if (c?.contactId) {
-            this.keptDrafts().delete(c.contactId);
-            c.edited = false;
-            c.filled = false;
-            c._draftRestored = false;
-            c.carriedFrom = null;
-        }
         for (const k of (typeof from === 'string' && from && from !== id ? [id, from] : [id])) {
             if (this.scheduler?.setDraft) this.scheduler.setDraft(k, null);
             else if (this.mailState.drafts) delete this.mailState.drafts[k];

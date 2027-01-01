@@ -22,7 +22,7 @@ module BreakEscape
     # stays on the server and never ships. C3: `replyTo` is set by the server from the resolved
     # thread (`to.post`), never sliced from the authored post; `insteadOf`, `complaint` and
     # `replyToComplaint` are server-only, and a reply's item never carries `fact`.
-    POST_KEYS = %w[id text fact date note replyTo hideIf].freeze
+    POST_KEYS = %w[id text fact date note replyTo].freeze
 
     # Reactions (FRIENDFACE_REACTIONS_PLAN.md section 5.3): a derivation fault is rescued and
     # reported so the post's own answer survives, but in the test environment it re-raises unless
@@ -470,9 +470,6 @@ module BreakEscape
       # Heard-of techniques: the one list field a post carries, strings only
       mentions = raw && raw['mentionsTechniques']
       post['mentionsTechniques'] = mentions.grep(String) if mentions.is_a?(Array)
-      # hideIf may be a list of names; the browser does the hiding
-      hide = raw && raw['hideIf']
-      post['hideIf'] = hide if hide.is_a?(Array) && hide.all?(String)
       extra = {}
       if reply
         return nil unless to.is_a?(Hash)

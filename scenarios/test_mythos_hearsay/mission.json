@@ -1,9 +1,0 @@
-{
-  "display_name": "Test: Mythos feeds",
-  "description": "Test of the AI assistant reading public feeds: two profiles on a small invented social site, a casebook, a few people to ask, and three roles. Everything is invented.",
-  "difficulty_level": 1,
-  "collection": "test_scenarios",
-  "estimated_duration_minutes": 10,
-  "test_type": "mythos_hearsay",
-  "test_objective": "Prove a clue the assistant brings back from a feed is noted as heard, and can be confirmed or struck by reading the post or asking"
-}

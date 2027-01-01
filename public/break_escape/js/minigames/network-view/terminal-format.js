@@ -408,7 +408,7 @@ export function emptyScanRepeat(log, result, word = '', view = null) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
+export function recordResult(log, offer, answer, view, { askMode = false, mode = null } = {}) {
     if (!alive(log)) return;
     const action = offer?.action;
     const gen = generatorFor(action);
@@ -424,8 +424,7 @@ export function recordResult(log, offer, answer, view, { askMode = false, mode =
         networkId: sent?.networkId ?? networkFor(book, offer, view, null),
         // What the typed line asked for: its -p list, and versions (a chip or game verb always lists them)
         ports: sent?.ports ?? null,
-        versions: sent ? sent.versions !== false : true,
-        noneFit
+        versions: sent ? sent.versions !== false : true
     };
     const lines = gen ? gen.result(offer, answer, view, mode, env) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.

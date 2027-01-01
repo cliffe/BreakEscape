@@ -35,7 +35,7 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.MouseEvent = dom.window.MouseEvent;
 globalThis.KeyboardEvent = dom.window.KeyboardEvent;
 
-const { factLabel, cardFacts, callWords, heldOnBoard } = await import(pathToFileURL(join(dir, 'minigames/pretext-prep/pretext-card.js')));
+const { factLabel, cardFacts, callWords } = await import(pathToFileURL(join(dir, 'minigames/pretext-prep/pretext-card.js')));
 const { PretextPrepMinigame } = await import(pathToFileURL(join(dir, 'minigames/pretext-prep/pretext-prep-minigame.js')));
 
 const call = {
@@ -115,12 +115,4 @@ test('prepLabels: title, in-person title and the held-facts heading are overrida
     const soc2 = social();
     soc2.pretextNpcs[0].prepLabels = { title: 'Plan the visit' };
     assert.equal(open({ soc: soc2, npc: person }).container.querySelector('.pretext-title').textContent, 'Plan the visit');
-});
-
-test('the card lists what a person told the player, and leaves out Mythos\'s own notes', () => {
-    const soc = { intelFacts: {
-        told: { text: 'The starter begins on Monday, someone said.', hearsay: { source: 'ink' } },
-        mythos_x: { text: 'Mythos read a feed.', hearsay: { source: 'mythos' } }
-    } };
-    assert.deepEqual(heldOnBoard(soc, { se_intel_told: true, se_intel_mythos_x: true }).map((r) => r.id), ['told']);
 });

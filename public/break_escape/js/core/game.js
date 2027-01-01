@@ -3063,10 +3063,7 @@ export async function create() {
                 onNpc: (n) => opaqueNear(n, worldX, worldY, alpha),
                 onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
                 inReach: (o) => isObjectInInteractionRange(o),
-                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } }),
-                // A person, where the mission casts at people: walked to as a tap on them would, and their talk reach
-                walkToPerson: (n) => walkTowardNpc(n, { tap: { x: worldX, y: worldY } }),
-                personInReach: (n) => tappedInRange(n)
+                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })
             })) return;
         }
 
@@ -4250,7 +4247,6 @@ const pendingNpcTalk = createPendingTapUse({
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },   // also drops a replan still in flight
     isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
     use: (npc, how) => {
-        if (window.mythosCast?.takeArrival?.(npc)) return;   // the walk was to cast Mythos at her
         window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();

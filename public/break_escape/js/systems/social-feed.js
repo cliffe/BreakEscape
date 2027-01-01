@@ -11,8 +11,7 @@
  * - A post's fact entry is merged into the live gameScenario.social.intelFacts before the post is
  *   listed, so grantFact, the intel board and the evidence note read it as any other fact.
  * - npc_posted:<npcId> { npcId, postId, index, site, person } fires for a live post; an open osint
- *   browser re-renders on it. `hidden: true` marks a post nobody sees (hideIf): no toast, and the
- *   phone does not count it.
+ *   browser re-renders on it.
  * - A toast "<name> posted on <site name>" shows when the poster's profile is shown on that site
  *   now (profileShown), visit or not, unless social.osint.postToasts is false. It names who and
  *   where, never the post or its fact. Plain text. When a held Friendface phone can show the post
@@ -44,16 +43,11 @@ export const POST_RUN_FRESH_MS = 1000;
 export const REACTION_KEYS = ['like', 'laugh', 'sad', 'angry'];
 export const REACTION_LABELS = { like: 'Like', laugh: 'Laugh', sad: 'Sad', angry: 'Angry' };
 
-/**
- * A post block as the browser renders it: string fields only (and `hideIf`, a name or a list of
- * names, as social_feed.rb serves it), an id required; else null.
- */
+/** A post block as the browser renders it: string fields only, an id required; else null. */
 export function cleanPost(raw) {
     if (!raw || typeof raw !== 'object' || !isStr(raw.id)) return null;
     const out = {};
     for (const k of POST_FIELDS) if (typeof raw[k] === 'string') out[k] = raw[k];
-    const hideIf = Array.isArray(raw.hideIf) ? raw.hideIf.filter(isStr) : raw.hideIf;
-    if ((isStr(hideIf) || Array.isArray(hideIf)) && hideIf.length) out.hideIf = hideIf;
     if (Array.isArray(raw.mentionsTechniques)) out.mentionsTechniques = raw.mentionsTechniques.filter((id) => typeof id === 'string');
     return out;
 }
@@ -118,7 +112,7 @@ export const MAX_WAIT_S = 2147483;
 export class SocialFeed {
     /**
      * deps: { send(npcId, source) -> Promise<body>, hasFeed(npcId), mergeFact(id, entry), emit(name, data),
-     *         toast(message, title, ctx, siteLabel), profileShown(siteId, personId), postShown(post), toastsOn(), npcName(npcId) (null for an NPC
+     *         toast(message, title, ctx, siteLabel), profileShown(siteId, personId), toastsOn(), npcName(npcId) (null for an NPC
      *         with no record), siteName(siteId), profileName(siteId, personId),
      *         later(fn, ms) (optional; setTimeout) }
      */
@@ -239,22 +233,6 @@ export class SocialFeed {
         return null;
     }
 
-    /** A copy of the stored post with this id (a reply's thread post), or null. */
-    postById(postId) {
-        const found = isStr(postId) ? this._stored(postId) : null;
-        return found ? { ...found.entry.post } : null;
-    }
-
-    /**
-     * The feed's own rule for a post nobody sees: hidden by its own hideIf, or a reply to a stored
-     * post that is. A reply whose thread post is not stored is judged on its own.
-     */
-    _postHidden(post) {
-        const shown = (p) => this.deps.postShown?.(p) !== false;
-        const parent = this.postById(post.replyTo);
-        return !shown(post) || (!!parent && !shown(parent));
-    }
-
     /**
      * A post's reactions: [{ key, label, people: [{ npcId, person }] }] in key order, empty keys
      * left out, people sorted by NPC id (so live and restored give the same list).
@@ -315,12 +293,10 @@ export class SocialFeed {
                 data.replyTo = post.replyTo;
                 for (const k of REPLY_IDS) if (isStr(entry[k])) data[k] = entry[k];
             }
-            const hidden = this._postHidden(post);
-            if (hidden) data.hidden = true;
             this.deps.emit?.(`npc_posted:${npcId}`, data);
             const shown = this.deps.profileShown;
             const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
-            if (this.deps.toastsOn?.() !== false && !hidden && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
+            if (this.deps.toastsOn?.() !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 // Ids only (nothing from the post's text): what the toast's Open button needs
                 const ctx = { npcId, postId: post.id, site: item.site, person: item.person };
@@ -436,19 +412,12 @@ export function liveDeps(api, w) {
             }
             return w.gameAlert(message, 'info', title, 5000, opts);
         },
-        // Same test as osint-model.js entryShown (inlined to keep this file import-free)
+        // Same test as osint-model.js showIfHolds (inlined to keep this file import-free)
         profileShown(siteId, personId) {
             const site = (Array.isArray(osint().sites) ? osint().sites : []).find((s) => s?.id === siteId);
             const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
             if (!prof) return false;
-            const on = (name) => !!w.gameState?.globalVariables?.[name];
-            const hide = [].concat(prof.hideIf ?? []);
-            return (!isStr(prof.showIf) || on(prof.showIf)) && !(hide.length && hide.every((n) => isStr(n) && on(n)));
-        },
-        // A post already hidden by its own hideIf gets no toast
-        postShown(post) {
-            const hide = [].concat(post?.hideIf ?? []);
-            return !(hide.length && hide.every((n) => isStr(n) && !!w.gameState?.globalVariables?.[n]));
+            return !isStr(prof.showIf) || !!w.gameState?.globalVariables?.[prof.showIf];
         },
         toastsOn: () => osint().postToasts !== false,
         npcName(npcId) {

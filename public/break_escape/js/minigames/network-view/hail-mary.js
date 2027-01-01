@@ -23,14 +23,6 @@ export function everyAttack(view, row, finding, kindShown = null) {
     return [...shown, ...more];
 }
 
-/** Whether every matching attack held has been tried on a finding and did not fit (`failed`: finding id to card ids). */
-export function allHeldTried(view, row, finding, failed, kindShown = null) {
-    const tried = failed?.get(finding.id);
-    if (!tried) return false;
-    const ids = everyAttack(view, row, finding, kindShown).filter(id => findTechnique(view, id)?.itemId);
-    return ids.length > 0 && ids.every(id => tried.has(id));
-}
-
 /**
  * The runs for a machine, in order: `[{ findingId, attackId }]`. The best attack of every open weak
  * spot first, then every second best, and so on. A card with no item cannot be run and is left out.
