@@ -449,6 +449,9 @@ v_reveal = {
         { "id": "app_osint", "type": "notes", "name": "Case pack", "takeable": false,
           "laptopApp": { "kind": "osint-browser" },
           "minigameData": { "siteIds": ["v_case_pack", "harbour_life"], "start": "~tools" } },
+        { "id": "agency_mail", "type": "notes", "name": "Mail", "takeable": false, "observations": "The agency's mail account.",
+          "laptopApp": { "kind": "mail" },
+          "minigameData": { "accountIds": ["agency"], "defaultAccount": "agency" } },
         { "id": "app_page_samira", "type": "notes", "name": "Page builder: Samira's webmail", "takeable": false,
           "laptopApp": { "kind": "page-builder" },
           "minigameData": { "landingPageId": "samira_tour_login", "targetId": "samira_mail_phish" } },
@@ -459,11 +462,7 @@ v_reveal = {
     <%= [['no_password', 'No password set', 'technique_icon_visible', 'A remote screen nobody set a password on.'],
          ['favour', 'Favour for a favour', 'technique_icon_pc-user-silhouette', 'People who owe you a favour hand things over.']].map { |id, name, sprite, obs|
           { 'type' => 'technique_card', 'id' => "card_#{id}", 'name' => "Technique: #{name}", 'technique_card' => id,
-            'sprite' => sprite, 'takeable' => true, 'observations' => obs }.to_json }.join(",\n    ") %>,
-<%# Mail (S2): carried until laptop apps take kind "mail" (PR #1418); then it moves onto the laptop. %>
-    { "type": "mail_terminal", "id": "agency_mail", "name": "Mail", "takeable": true,
-      "observations": "The agency's mail account.",
-      "minigameData": { "accountIds": ["agency"], "defaultAccount": "agency" } }
+            'sprite' => sprite, 'takeable' => true, 'observations' => obs }.to_json }.join(",\n    ") %>
   ],
   "globalVariables": {
     "player_role": "",
