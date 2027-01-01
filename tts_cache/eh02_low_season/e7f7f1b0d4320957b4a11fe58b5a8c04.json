@@ -1,0 +1,13 @@
+{
+  "key": "e7f7f1b0d4320957b4a11fe58b5a8c04",
+  "npc": "v_grace",
+  "text": "Please find me the old chart of the bay.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:33Z"
+}

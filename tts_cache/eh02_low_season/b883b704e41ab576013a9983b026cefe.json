@@ -1,0 +1,13 @@
+{
+  "key": "b883b704e41ab576013a9983b026cefe",
+  "npc": "v_housekeeper",
+  "text": "Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:09:24Z"
+}

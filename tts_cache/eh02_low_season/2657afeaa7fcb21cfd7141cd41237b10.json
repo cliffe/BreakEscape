@@ -1,0 +1,13 @@
+{
+  "key": "2657afeaa7fcb21cfd7141cd41237b10",
+  "npc": "v_housekeeper",
+  "text": "All right, if it's from her. I'll put it on the sheet.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:08:34Z"
+}

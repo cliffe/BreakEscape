@@ -1,0 +1,13 @@
+{
+  "key": "6f46a485f5e87dca7775b47d11795727",
+  "npc": "v_lorna",
+  "text": "You're in twelve, off the landing. The door's open.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:40:48Z"
+}
