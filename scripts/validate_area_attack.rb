@@ -15,6 +15,9 @@ require_relative 'validate_network_ops' # network_ops_credit_globals
 #   AA4 warning  windUpMs (or windupMs) below the fair minimum for its radius: the game raises it.
 #   AA5 warning  the ring is about as wide as the room's free floor (radius above half the shorter
 #                interior side, less half a tile), so there may be no outside to step into.
+#   AA6 warning  cracks on a tell other than "stomp": the game ignores it.
+#   AA7 warning  cracks names an image not under public/break_escape/assets/ (repo_root only): the
+#                landing skips it, so the stomp leaves no cracks.
 #
 # Mirrors npc-area-attack.js minimumWindUpMs: radius * 32 / 150 * 1000 + 500, rounded up.
 module ValidateAreaAttack
@@ -92,6 +95,16 @@ module ValidateAreaAttack
           if wind < floor
             issues << "⚠️ WARNING: '#{at}' windUpMs #{wind} is shorter than the #{floor} ms it takes to walk out of " \
                       "a #{radius}-tile ring and react; the game raises it to #{floor}. [AA4]"
+          end
+        end
+
+        cracks = area['cracks']
+        if cracks.is_a?(String) && !cracks.strip.empty?
+          if area['tell'] != 'stomp'
+            issues << "⚠️ WARNING: '#{at}/cracks' is set but tell is not \"stomp\": the game ignores it. [AA6]"
+          elsif repo_root && !File.file?(File.join(repo_root, 'public/break_escape/assets', cracks.strip))
+            issues << "⚠️ WARNING: '#{at}/cracks' names '#{cracks.strip}', which is not under " \
+                      'public/break_escape/assets/: the stomp lands with no cracks until the image is added. [AA7]'
           end
         end
 

@@ -22,8 +22,11 @@ test('playerResumeAnimKey returns walk when moving, idle otherwise', () => {
   assert.equal(playerResumeAnimKey(false, 'up', has), null);
 });
 
-test('player.js gives the mapped "hit" type a non-looping config', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../../public/break_escape/js/core/player.js', import.meta.url), 'utf8');
-  assert.match(src, /'hit':\s*\{\s*frameRate:\s*12,\s*repeat:\s*0/);
+test('player.js gives the mapped "hit" type a non-looping config (utils/player-anim-keys.js)', async () => {
+  const { createPlayerAtlasAnims } = await import('../../public/break_escape/js/utils/player-anim-keys.js');
+  const made = new Map();
+  const anims = { exists: (k) => made.has(k), get: (k) => made.get(k), remove: (k) => made.delete(k), create: (c) => made.set(c.key, c) };
+  createPlayerAtlasAnims(anims, 'x', ['taking-punch_south_frame_000', 'taking-punch_south_frame_001']);
+  assert.equal(made.get('hit_south').frameRate, 12);
+  assert.equal(made.get('hit_south').repeat, 0);
 });
