@@ -299,7 +299,8 @@ test('linux ip a: the real layout, only the row address on eth0', () => {
     assert.deepEqual(texts(one(linuxRow(), 'ip addr')), out);
     const bare = texts(one({ ...linuxRow(), address: '' }, 'ip a'));
     assert.equal(bare.filter(l => /^\s+inet /.test(l)).length, 1);
-    assert.match(texts(one(linuxRow(), 'ip route'))[0], /^ip route isn't part of this console/);
+    assert.deepEqual(texts(one(linuxRow(), 'ip route')), ['default via 10.20.0.1 dev eth0', '10.20.0.0/24 dev eth0 proto kernel scope link src 10.20.0.12'],
+        'one card: the default route and the link route, as ip route prints them');
 });
 
 test('linux help lists the commands', () => {
@@ -909,4 +910,66 @@ test('find /c "/" counts slashes, and ~root is /root', () => {
     assert.deepEqual(texts(one(win, 'echo a | find /q "a"')), ['FIND: Invalid switch']);
     assert.deepEqual(said(linuxRow(), 'cd ~root')[0], ['bash: cd: /root: Permission denied']);
     assert.deepEqual(said(linuxRow({ access: 'admin' }), 'cd ~root', 'pwd')[1], ['/root']);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Account folders (live-g2 item 2): one for every account the shell shows, none for any other; a folder it
+// can't open says so, never "not found"
+// ---------------------------------------------------------------------------------------------
+
+const dbRow = (session = {}, scanned = true) => ({
+    id: 'zq_row_db', host: 'DB-02', kind: 'server', name: 'Database server', address: '10.20.0.41', scanned,
+    services: [{ name: 'ssh', port: 22 }, { name: 'http', port: 80, product: 'Apache httpd' }, { name: 'mysql', port: 3306, product: 'MySQL' }],
+    session: { username: 'dbops', ...session }
+});
+const homeDirs = (passwd, re) => passwd.map(l => l.split(':')).filter(f => f.length === 7 && re.test(f[5])).map(f => [f[0], f[5]]);
+
+test('account folders: /home and every service home passwd lists are there; nothing else is', () => {
+    for (const row of [linuxRow(), dbRow(), dbRow({ access: 'admin' })]) {
+        const [passwd, homes] = session(row, ['cat /etc/passwd', 'ls -1 /home']).map(texts);
+        assert.deepEqual(homes, homeDirs(passwd, /^\/home\//).map(([, h]) => h.split('/')[2]).sort());
+        for (const [name, dir] of homeDirs(passwd, /^\/var\/lib\//)) {
+            const [got] = session(row, [`ls -ld ${dir}`]).map(texts);
+            assert.match(got[0], new RegExp(`^drwx------ \\d+ ${name} ${name} .* ${dir}$`), got.join('\n'));
+        }
+    }
+    // the service account's folder, as that account can't share it
+    assert.ok(homeDirs(texts(one(dbRow(), 'cat /etc/passwd')), /^\/var\/lib\//).length >= 1, 'a service account with its own home');
+    const mine = dbRow();
+    const dir = homeDirs(texts(one(mine, 'cat /etc/passwd')), /^\/var\/lib\//)[0][1];
+    assert.deepEqual(said(mine, `ls ${dir}`, `cd ${dir}`)[0], [`ls: cannot open directory '${dir}': Permission denied`]);
+    assert.deepEqual(said(mine, `cd ${dir}`)[0], [`bash: cd: ${dir}: Permission denied`]);
+    assert.deepEqual(said(dbRow({ access: 'admin' }), `ls ${dir}`)[0], []);
+    const win = texts(one(winRow(), 'dir /b C:\\Users'));
+    assert.deepEqual(win, ['Public', 'raffle']);
+    assert.deepEqual(texts(one(winRow({ access: 'admin' }), 'dir /b C:\\Users')), ['Public', 'raffle']);
+});
+
+test('account folders: an unscanned row prints the same with or without services', () => {
+    const lines = ['cat /etc/passwd', 'ls -la /home', 'ls -la /var/lib', 'ls -la /var/lib/mysql', 'ls /'];
+    const bare = { ...dbRow({}, false) };
+    delete bare.services;
+    assert.deepEqual(session(dbRow({}, false), lines).map(texts), session(bare, lines).map(texts));
+    const winLines = ['dir C:\\Users', 'dir /b C:\\Users\\raffle', 'dir /b C:\\'];
+    const winBare = { ...winRow(), scanned: false };
+    delete winBare.services;
+    assert.deepEqual(session({ ...winRow(), scanned: false }, winLines).map(texts), session(winBare, winLines).map(texts));
+});
+
+test('account folders: below a folder the session cannot open, every tool says denied, never not found', () => {
+    const row = linuxRow();
+    for (const p of ['/root/.bashrc', '/root/no_such_file']) {
+        assert.deepEqual(said(row, `cat ${p}`)[0], [`cat: ${p}: Permission denied`]);
+        assert.deepEqual(said(row, `ls ${p}`)[0], [`ls: cannot access '${p}': Permission denied`]);
+        assert.deepEqual(said(row, `cd ${p}`)[0], [`bash: cd: ${p}: Permission denied`]);
+        assert.deepEqual(said(row, `find ${p}`)[0], [`find: '${p}': Permission denied`]);
+        assert.deepEqual(said(row, `grep x ${p}`)[0], [`grep: ${p}: Permission denied`]);
+    }
+    assert.ok(said(linuxRow({ access: 'admin' }), 'cat /root/.bashrc')[0].length > 3, 'root reads its own files');
+    const win = winRow();
+    for (const p of ['C:\\Windows\\Temp\\x.log', 'C:\\Windows\\Temp\\sub\\x.log']) {
+        for (const cmd of ['dir', 'type', 'cd']) assert.deepEqual(said(win, `${cmd} ${p}`)[0], ['Access is denied.'], `${cmd} ${p}`);
+    }
+    // a folder that is not there at all still says so
+    assert.deepEqual(said(win, 'dir C:\\Users\\nobody_here\\Desktop')[0], ['The system cannot find the path specified.']);
 });

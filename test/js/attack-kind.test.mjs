@@ -60,7 +60,9 @@ test('the run-everything order and the console search put the same kind first', 
     const found = modulesOf(view, 'all').map(m => m.attackId);
     assert.equal(found[0], mine);
     assert.deepEqual(modulesOf(view).map(m => m.attackId), [mine], 'search alone lists the kind on show');
-    assert.deepEqual(sorted(found), sorted(all));
+    // search all: the matching ones first, then every other held attack a word could list
+    assert.deepEqual(sorted(found.slice(0, all.length)), sorted(all));
+    assert.deepEqual(sorted(found), sorted(Object.keys(view.techniques).filter(id => !onPeople(view, id))));
 });
 
 test('an ask game whose kind is hidden lists the same whatever the kind is', () => {
@@ -74,7 +76,7 @@ test('an ask game whose kind is hidden lists the same whatever the kind is', () 
     for (const cls of CLASSES) {
         assert.deepEqual(orderedAttacks(view, row, of(cls)), plain, cls);
         assert.equal(kindMatched(view, row, of(cls)), null);
-        assert.deepEqual(ids(game(cls), 'all'), attacksFor(view, row, of()), cls);
+        assert.deepEqual(ids(game(cls), 'all').slice(0, attacksFor(view, row, of()).length), attacksFor(view, row, of()), cls);
         assert.deepEqual(ids(game(cls)), plain.shown, `search alone, ${cls}`);
     }
     // Once the window has opened the kind, it counts

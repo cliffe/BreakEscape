@@ -14,7 +14,7 @@
  */
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
-    findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
+    findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
     techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
 } from './ops-model.js';
 import {
@@ -22,12 +22,13 @@ import {
     COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
-import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT } from './terminal-grammar.js';
+import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
 import { generatorFor } from './cli-gen/registry.js';
 import * as scanner from './cli-gen/scanner-output.js';
 import * as framework from './cli-gen/framework-console.js';
 import { cleanText, clipField } from './cli-gen/clean-text.js';
 import { helpPage } from './cli-gen/help-pages.js';
+import { route } from './cli-gen/msf-route.js';
 import { addressBook, answerBook, hostWord, networkOfWord } from './terminal-addresses.js';
 import { nowMs } from './terminal-clock.js';
 
@@ -45,12 +46,17 @@ export const STRIP_OPEN_LABEL = 'Hide commands';
 // framework prompt; inside a session's shell neither is there, so it says where the listing is.
 export const CHANGE_LINE_TEXT = 'The network has changed. Type show to list it again.';
 export const CHANGE_LINE_MSF_TEXT = 'The network has changed. Type hosts to list it again.';
+// Networks alone came or went: `hosts` would list nothing new, so neither line sends the player there
+export const CHANGE_LINE_NET_TEXT = 'A new network can be reached.';
+export const CHANGE_LINE_NET_OTHER_TEXT = 'The network map has changed.';
 export const CHANGE_LINE_SESSION_TEXT = 'The network has changed. It can be listed again from the framework prompt.';
 
 /** The change note for where the player types now: in a session's shell, at the framework prompt, or at the shell. */
-export function changeLineText(mode, inSession = false) {
+export function changeLineText(mode, inSession = false, change = 'hosts') {
     if (inSession) return CHANGE_LINE_SESSION_TEXT;
-    return mode?.prompt && mode.prompt !== 'shell' ? CHANGE_LINE_MSF_TEXT : CHANGE_LINE_TEXT;
+    if (!mode?.prompt || mode.prompt === 'shell') return CHANGE_LINE_TEXT;
+    if (change === 'reached') return CHANGE_LINE_NET_TEXT;
+    return change === 'networks' ? CHANGE_LINE_NET_OTHER_TEXT : CHANGE_LINE_MSF_TEXT;
 }
 export const PROMPT_LABEL = 'Type a command';
 const SET_TEXT = '<name> => <value>';
@@ -80,7 +86,7 @@ const KIND_GROUPS = Object.freeze({
 
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
-    OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, STRIP_OPEN_LABEL, CHANGE_LINE_TEXT, CHANGE_LINE_MSF_TEXT, CHANGE_LINE_SESSION_TEXT,
+    OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, STRIP_OPEN_LABEL, CHANGE_LINE_TEXT, CHANGE_LINE_MSF_TEXT, CHANGE_LINE_NET_TEXT, CHANGE_LINE_NET_OTHER_TEXT, CHANGE_LINE_SESSION_TEXT,
     PROMPT_LABEL, SET_TEXT, UNSET_TEXT, PAYLOAD_TEXT,
     '$', 'msf >', 'msf <type>(<module>) >', ...framework.BANNER_SHOWN,
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
@@ -189,14 +195,19 @@ export function addSwept(log, answer) {
     if (keys) for (const h of answer?.network?.hosts || []) keys.add(`host:${h.id}`);
 }
 
-/** Whether a network or machine has come or gone since the last listing; the view then counts as listed. */
+/**
+ * What has come or gone since the last listing: 'hosts' (a machine, which `hosts` lists), 'reached' (only networks, one
+ * of them newly open), 'networks' (only networks), or false. The view then counts as listed.
+ */
 export function listingChanged(log, view) {
     const was = log && LISTED.get(log);
     if (!was || !view) return false;
     const now = listingKeys(view);
     if (now.size === was.size && [...now].every(k => was.has(k))) return false;
     LISTED.set(log, now);
-    return true;
+    const moved = [...now].filter(k => !was.has(k));
+    if ([...moved, ...[...was].filter(k => !now.has(k))].some(k => k.startsWith('host:'))) return 'hosts';
+    return moved.some(k => k.startsWith('open:')) ? 'reached' : 'networks';
 }
 
 const alive = (log) => isObj(log) && log.dropped !== true && Array.isArray(log.lines);
@@ -560,7 +571,8 @@ function hostStatus(row, ds) {
         if (action === 'locked') list.push(span(HOST_LOCKED_LABEL, 'bad'));
         if (action === 'open') {
             list.push(span(openWho(row.session), 'ok'));
-            if (accessTag(row.session)) list.push(span(accessTag(row.session), 'ok'));
+            const tag = tagBeside(sessionWho(row.session), row.session);
+            if (tag) list.push(span(tag, 'ok'));
         }
     }
     return joinSpans(list);
@@ -646,7 +658,7 @@ function techniqueLines(view, scene) {
         out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
     }
     const g = scene?.lastGrant;
-    if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), accessTag({ access: g.access }) ? span(accessTag({ access: g.access }), 'ok') : null]));
+    if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), tagBeside(g.who, { access: g.access }) ? span(tagBeside(g.who, { access: g.access }), 'ok') : null]));
     return out;
 }
 
@@ -682,10 +694,24 @@ export function formatListing(view, scene = {}) {
 }
 
 export const EARLIER_TEXT = 'Earlier output: what you had already found before this console.';
+// After the earlier output, only when sessions are open (a reload keeps them): how many, and where to see them
+export const SESSIONS_OPEN_TEXT = 'Sessions still open: <n>. In msfconsole, sessions lists them.';
+
+// The log key to the number of the session whose shell a console on that log is in (network-view-terminal.js says so on
+// entering and leaving), for the life of the page: a console that reopens straight into a shell is told here
+const SHELL_OF_LOG = new Map();
+
+/** Which session's shell a console on log `key` is in: a whole number, or null when it is at a prompt. */
+export function markShell(key, number) {
+    if (typeof key !== 'string') return;
+    if (Number.isInteger(number)) SHELL_OF_LOG.set(key, number);
+    else SHELL_OF_LOG.delete(key);
+}
 
 /**
  * A console that has said nothing yet gets what the player already knows: the scanned hosts and their confirmed
  * findings, under a line marking it as earlier. Does nothing once the log holds anything but the opening line.
+ * The open sessions are counted unless the console reopens straight into the shell of the only one.
  */
 export function recordEarlier(log, view) {
     if (!alive(log) || log.lines.length !== 1) return;
@@ -693,6 +719,12 @@ export function recordEarlier(log, view) {
     const rows = [...plainRows(v.hosts), ...furtherBlocks(v).flatMap(b => plainRows(b.hosts))];
     const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed', v));
     if (lines.length) appendLines(log, [note(EARLIER_TEXT), ...lines]);
+    let sessions = [];
+    try { sessions = numberedSessions(v); } catch (e) { sessions = []; }
+    const open = sessions.length;
+    const inShell = SHELL_OF_LOG.get(log.footholdId);
+    const onlyOneInShell = open === 1 && sessions[0].number === inShell && !sessions[0].kept;
+    if (open > 0 && !onlyOneInShell) appendLines(log, [note(SESSIONS_OPEN_TEXT.replace('<n>', () => String(open)))]);
 }
 
 /** The Look layout: the resource's name, then its observations (or the notice the scene holds). */
@@ -782,9 +814,11 @@ function commandLines(result, view, mode, scene) {
         case 'msf.jobs': return framework.jobs();
         case 'msf.version': return framework.version();
         // `info <n>` on a module other than the selected one: its own defaults, not the selected module's settings
-        case 'msf.info': return framework.info(view, args.other ? { ...inMode, opts: {}, session: null } : inMode);
+        // (a shared path's: RHOSTS unset, as `use <n>` loads it)
+        case 'msf.info': return framework.info(view, args.other ? { ...inMode, opts: args.unset ? { RHOSTS: '' } : {}, session: null } : inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
+        case 'msf.route': return route(view, args.words);
         case 'msf.hosts': return framework.hosts(view, { ...args, game: listedGame() });
         case 'msf.services': return framework.services(view, { ...args, game: listedGame() });
         case 'msf.vulns': return framework.vulns(view);

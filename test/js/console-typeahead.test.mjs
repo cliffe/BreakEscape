@@ -23,6 +23,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer, _resetShells, TYPEAHEAD_WAIT_MS } = await load('network-view-terminal.js');
 const { offers: offersOf } = await load('view-controls.js');
@@ -103,7 +109,9 @@ function setup(v = view()) {
     };
     return t;
 }
-const atModule = (t) => { t.enter('msfconsole -q'); t.enter('search'); t.enter('use 0'); };
+// Both machines share the module's path: search lists it once, and `use 0` loads it with RHOSTS unset until one is set
+const atModule = (t) => { t.enter('msfconsole -q'); t.enter('search'); t.enter('use 0'); t.enter('set RHOSTS 10.0.0.5'); };
+const WEB02 = 'use 0; set RHOSTS 10.0.0.6';
 
 // ---- A: typed ahead ----
 
@@ -136,7 +144,7 @@ for (const how of ['plain', 'null', 'reject']) {
         t.enter('run');
         const at = t.lines().length;
         t.enter('back');
-        t.enter('use 1');
+        t.enter(WEB02);
         t.enter('run');
         assert.equal(t.calls.length, 1);
         await t.reply(0, how);
@@ -181,7 +189,7 @@ test('A: a button pressed behind typed lines that wait goes to the end of their 
     atModule(t);
     t.enter('run');
     t.enter('back');
-    t.enter('use 1');
+    t.enter(WEB02);
     t.enter('run');
     const offer = pressable(t);
     assert.ok(offer, 'an offer to press');
@@ -225,7 +233,7 @@ test('A: Ctrl+C drops the waiting lines with ^C and claims nothing about the req
     atModule(t);
     t.enter('run');
     t.enter('back');
-    t.enter('use 1');
+    t.enter(WEB02);
     const at = t.lines().length;
     t.type('sessions');
     t.key('c', { ctrlKey: true });
@@ -234,7 +242,7 @@ test('A: Ctrl+C drops the waiting lines with ^C and claims nothing about the req
     assert.ok(!said.some(l => /cancel|abort|stopped|tr(y|ies) (was |were )?used/i.test(l)), said.join('\n'));
     await t.reply(0, 'plain');
     assert.equal(t.calls.length, 1);
-    assert.equal(t.r.testState().mode.module, 'web01.web.x', 'back and use 1 never ran');
+    assert.equal(t.r.testState().mode.module, 'web01.web.x', 'back and the use on web02 never ran');
     // The console is not stuck: a new line runs at once
     t.enter('back');
     assert.equal(t.r.testState().mode.module, null);
@@ -267,7 +275,7 @@ test('A: unmount clears the waiting lines and the timer; after a remount nothing
     atModule(t);
     t.enter('run');
     t.enter('back');
-    t.enter('use 1');
+    t.enter(WEB02);
     t.enter('run');
     t.r.unmount();
     t.mount();

@@ -21,6 +21,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const S = await load('terminal-suggest.js');
 const C = await load('view-controls.js');
@@ -102,9 +108,10 @@ test('a pending offer is not suggested', () => {
     assert.ok(!S.suggestions(v, offers, MSF).some(x => x.command.startsWith('db_nmap')));
 });
 
-test('in a session: look around, the desktop only when it opens, and the way out', () => {
-    assert.deepEqual(cmds(S.shellSuggestions('linux', true)), ['ls', 'help', 'desktop', 'exit']);
-    assert.deepEqual(cmds(S.shellSuggestions('windows', false)), ['dir', 'help', 'exit']);
+test('in a session: look around, read and search (starts only), the addresses, the desktop only when it opens, and the way out', () => {
+    assert.deepEqual(cmds(S.shellSuggestions('linux', true)), ['ls', 'cat ', 'grep -i ', 'find .', 'ip a', 'help', 'desktop', 'exit']);
+    assert.deepEqual(cmds(S.shellSuggestions('windows', false)), ['dir', 'type ', 'findstr /i ', 'tree', 'ipconfig', 'help', 'exit']);
+    assert.deepEqual(S.shellSuggestions('windows', false).filter(x => x.fill).map(x => x.command), ['type ', 'findstr /i ']);
 });
 
 test('bad input gives no chip and no throw', () => {
@@ -242,14 +249,30 @@ test('a quick second tap never runs the chip that has just replaced the one pres
     assert.deepEqual(picks, ['one']);
     tap(0);
     assert.deepEqual(picks, ['one', 'after one'], 'a key press is never held');
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise(r => setTimeout(r, 650));
     tap(1);
     assert.equal(picks.length, 3, 'a later tap works');
     // Slower taps, each soon after the last: still one burst
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise(r => setTimeout(r, 650));
     tap(1);
-    for (const n of [2, 3]) { await new Promise(r => setTimeout(r, 250)); tap(n); }
+    for (const n of [2, 1]) { await new Promise(r => setTimeout(r, 450)); tap(n); }
     assert.equal(picks.length, 4, 'a slow triple tap runs one command');
+    bar.destroy();
+});
+
+test('a tap just after a late answer changes the chips runs nothing; one a moment later runs', async () => {
+    const picks = [];
+    const bar = new S.SuggestBar(document, (item) => picks.push(item.command));
+    bar.update([{ command: 'one' }]);
+    const tap = () => bar.el.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+    tap();
+    await new Promise(r => setTimeout(r, 700));
+    bar.update([{ command: 'two' }]);
+    tap();
+    assert.deepEqual(picks, ['one']);
+    await new Promise(r => setTimeout(r, 650));
+    tap();
+    assert.deepEqual(picks, ['one', 'two']);
     bar.destroy();
 });
 

@@ -37,7 +37,7 @@
  * null) and whether the scanner lists versions. The renderer hands both to the scanner's `env`.
  */
 import {
-    findFinding, rowFindings, techniqueList, isHostRow, refusalText
+    findFinding, rowFindings, techniqueList, isHostRow, refusalText, accessTag
 } from './ops-model.js';
 import {
     REMOTE_OFF_TEXT, NOT_RESPONDING_TEXT, NO_ROUTE_TEXT, SHARE_LOCKED_TEXT
@@ -86,6 +86,9 @@ const T = Object.freeze({
     UNKNOWN_OPTION_NOTE: 'This module does not use <name>. Type show options.',
     GLOBAL_IGNORED: 'This console ignores <name>.',
     RHOSTS_RPORT: 'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.',
+    // run or check with RHOSTS unset (a path several targets share, loaded by number or path), as the real tool says it
+    RHOSTS_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.',
+    RHOSTS_REQUIRED_NOTE: 'This module fits more than one listed target. Type set RHOSTS <address> first.',
     NO_OPTION: 'No such option in this console. Type show options.',
     NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
     NO_HOST: 'No host <host> is listed. Type hosts or search.',
@@ -146,6 +149,7 @@ const T = Object.freeze({
     HELP_SET: 'set <option> <value>: RHOSTS or RPORT moves the module to another host or port; SESSION picks a session; the rest are labels. setg does the same.',
     HELP_UNSET: 'unset <option>: put an option back as it was.',
     HELP_SESSIONS: 'sessions: list the sessions you hold. sessions -i <number> opens one.',
+    HELP_ROUTE: 'route: list the routes through your sessions. route -h for the rest.',
     HELP_JOBS: 'jobs: list background jobs. Every run here finishes in the foreground, so there are none.',
     HELP_VERSION: 'version: print the framework and console versions.',
     HELP_BACK: 'back: leave the selected module.',
@@ -356,12 +360,33 @@ export function allModules(view) {
 }
 
 /**
- * The type of each held attack's module (`exploit`, `auxiliary`, `post`), in held order: attacks on people make no
- * module. Reads the held cards only, never a finding, so a count of them says nothing about what fits (the banner's).
+ * The type (`exploit`, `auxiliary`, `post`) of each module the banner counts: every path `search all` lists, once, so
+ * the count agrees with it and marks nothing. With nothing scanned yet, one for each held attack (attacks on people
+ * make no module).
  */
 export function heldModuleTypes(view) {
+    const paths = new Set(allModules(view).map(m => norm(m.module)));
+    if (paths.size) return [...paths].map(p => p.split('/')[0]);
     return techniqueList(view).filter(t => t && typeof t.id === 'string' && !onPeople(view, t.id))
         .map(t => String(realismFor(t.id)?.module || 'exploit/').split('/')[0]);
+}
+
+/** The access tag to print after an account's name: none when the name already says it ("Ledgerline administrator"). */
+export function tagBeside(who, session) {
+    return /\badmin(istrator)?\b/i.test(String(who ?? '')) ? '' : accessTag(session);
+}
+
+/**
+ * The number of the session a module's session need rests on, while that need holds: the session on the machine the
+ * need names, else the only one open. '' while it is not met, or when the view cannot tell which.
+ */
+export function sessionForNeed(view, m) {
+    const need = (Array.isArray(m?.finding?.needs) ? m.finding.needs : []).find(n => n?.kind === 'session');
+    if (need?.met !== true) return '';
+    const live = numberedSessions(view).filter(e => !e.kept);
+    const named = live.filter(e => need.label && [e.row.name, e.row.label, e.row.id].includes(need.label));
+    const one = named.length === 1 ? named[0] : (live.length === 1 ? live[0] : null);
+    return one ? String(one.number) : '';
 }
 
 /** The listing a `search` word makes: '' (no word), 'all', or the word itself, trimmed, lower case and short. */
@@ -392,7 +417,7 @@ export function advisoryOf(view) {
  * search word; the mode keeps the rows printed, and `use <n>` and Tab read those.
  *   ''     the attacks shown per finding (attack-order.js `shown`): 3 each up to 4 findings with matches,
  *          2 each up to 8, then 1 each
- *   'all'  every matching attack per finding
+ *   'all'  every module any search can list (every held attack per finding), matching ones first as a word lists them
  *   word   every held attack whose module answers the word, as the real tool lists them, matching ones first
  * Each is a module of allModules with `number`.
  */
@@ -401,11 +426,21 @@ export function modulesOf(view, listing = '') {
     const w = listingOf(listing);
     let rows;
     if (!w) rows = all.filter(m => m.shownByDefault);
-    else if (w === 'all') rows = all.filter(m => m.matching);
+    else if (w === 'all') rows = [...all.filter(m => m.matching), ...all.filter(m => !m.matching)];
     else {
         const hits = all.filter(m => searchHit(view, m, w));
         rows = [...hits.filter(m => m.matching), ...hits.filter(m => !m.matching)];
     }
+    // One row per path, as the real tool lists a module once: the first of a shared path stands for all of them, and
+    // `use <n>` loads it with RHOSTS unset (selectModule), so the row says nothing about which target it is
+    // The row prints the path's stand-in's date, rank and description (its first module in finding order, as `use` and
+    // `info` load it), never the first that fits, so they agree with info and say nothing of the fit
+    const seen = new Set();
+    rows = rows.filter(m => !seen.has(norm(m.module)) && seen.add(norm(m.module)))
+        .map(m => {
+            const s = m.shared ? all.find(x => norm(x.module) === norm(m.module)) : null;
+            return s ? { ...m, disclosure: s.disclosure, title: s.title, rank: s.rank } : m;
+        });
     return rows.map((m, i) => ({ ...m, number: i }));
 }
 
@@ -421,9 +456,31 @@ function listedModules(view, all, rows) {
     });
 }
 
-/** How many matching modules the default list leaves out (the note under `search` says so). */
+/** How many module paths the default list leaves out that `search all` lists (the note under `search` says so). */
 export function modulesCut(view) {
-    return allModules(view).filter(m => m.matching && !m.shownByDefault).length;
+    const shown = new Set(modulesOf(view, '').map(m => norm(m.module)));
+    return new Set(modulesOf(view, 'all').filter(m => !shown.has(norm(m.module))).map(m => norm(m.module))).size;
+}
+
+/** Whether the loaded module's RHOSTS is unset (a shared path loaded by number or path, or unset RHOSTS on one). */
+const rhostsUnset = (st) => st.mode.opts.RHOSTS === '';
+
+/**
+ * With RHOSTS unset on the loaded module (a path several targets share): the address of every machine a module on that
+ * path is aimed at, once each, in address order, so the chips offer them all and single none out. [] otherwise.
+ */
+export function rhostsTargets(view, mode) {
+    const md = normMode(mode);
+    if (md.prompt !== 'msf' || md.opts?.RHOSTS !== '') return [];
+    const m = moduleOf(view, md);
+    if (!m) return [];
+    const words = [...new Set(allModules(view).filter(x => norm(x.module) === norm(m.module)).map(x => hostWord(addressBook(view), view, x.row)).filter(Boolean))];
+    const parts = (w) => (/^\d+(\.\d+){3}$/.test(w) ? w.split('.').map(Number) : null);
+    return words.sort((a, b) => {
+        const x = parts(a), y = parts(b);
+        if (x && y) { for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
+        return x ? -1 : y ? 1 : a < b ? -1 : a > b ? 1 : 0;
+    });
 }
 
 /** The address the console prints for a host row (or row id) of this view, on `networkId` when given; else its DNS-style name. Never the row id. */
@@ -434,6 +491,11 @@ export function hostAddress(view, row, networkId = null) {
 /** The player's own address as the console prints it, '' when they have no network. */
 export function playerWord(view) {
     return addressBook(view).player || '';
+}
+
+/** The address record kept for this view's game (what a bridge host's second address reads), or null. */
+export function addressRecord(view) {
+    return addressBook(view).record ?? null;
 }
 
 /** The DNS-style name the console prints for a host row of this view, '' when it has none. */
@@ -518,7 +580,7 @@ function lookup(token, ents, verbWord, names = null) {
 const GAME_VERBS = ['sweep', 'scan', 'confirm', 'signin', 'open', 'look', 'unplug'];
 const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'help', 'show', 'clear', 'exit', 'panels']);
 const MSF_VERBS = Object.freeze([...GAME_VERBS, 'nmap', 'db_nmap', 'hosts', 'services', 'vulns', 'check', 'use', 'run', 'search', 'info', 'set', 'unset',
-    'sessions', 'jobs', 'version', 'desktop', 'creds', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
+    'sessions', 'route', 'jobs', 'version', 'desktop', 'creds', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
 const ALIASES = Object.freeze({
     shell: Object.freeze({ login: 'signin', connect: 'signin', ls: 'show', run: 'use', quit: 'exit' }),
     msf: Object.freeze({ login: 'signin', connect: 'signin', ls: 'show', exploit: 'run', quit: 'exit', setg: 'set', unsetg: 'unset' })
@@ -696,7 +758,7 @@ function hostEnts(st, verb, action, kinds) {
     return ents;
 }
 
-/** Every word that names a row exactly: its addresses (a resource: also its printed name), every name it has had and their unique first labels, its old id. */
+/** Every word that names a row exactly: its addresses and extra cards' (a resource: also its printed name), every name it has had and their unique first labels, its old id. */
 function hostWords(st, row) {
     const out = [row.id];
     if (str(row.address)) out.push(row.address);
@@ -704,6 +766,8 @@ function hostWords(st, row) {
     if (!isHostRow(row)) out.push(resourceWord(st.view, row.id), ...(str(row.name) ? [row.name] : []));
     const book = st.book || {};
     for (const net of Object.values(book.byNetwork || {})) if (isObj(net) && typeof net[row.id] === 'string') out.push(net[row.id]);
+    // the address of an extra network card its shell shows (eth1)
+    for (const net of Object.values(book.bridges || {})) if (isObj(net) && typeof net[row.id] === 'string') out.push(net[row.id]);
     const aliases = book.aliases || {};
     for (const [name, id] of Object.entries(aliases)) {
         if (id !== row.id) continue;
@@ -869,7 +933,7 @@ export function helpFor(verb, mode) {
         check: prompt === 'msf' ? T.HELP_CHECK_MSF : T.HELP_CHECK_SHELL,
         use: prompt === 'msf' ? T.HELP_USE_MSF : T.HELP_USE_SHELL,
         run: T.HELP_RUN, search: T.HELP_SEARCH, info: T.HELP_INFO, set: T.HELP_SET, unset: T.HELP_UNSET,
-        sessions: T.HELP_SESSIONS, back: T.HELP_BACK, show: prompt === 'msf' ? T.HELP_SHOW_MSF : T.HELP_SHOW_SHELL,
+        sessions: T.HELP_SESSIONS, route: T.HELP_ROUTE, back: T.HELP_BACK, show: prompt === 'msf' ? T.HELP_SHOW_MSF : T.HELP_SHOW_SHELL,
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
         msfconsole: T.HELP_MSFCONSOLE, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
@@ -1266,10 +1330,25 @@ function doNmap(st, args) {
 const currentModule = (st) => (st.mode.module && st.mode.technique
     ? st.all.find(m => m.findingId === st.mode.module && m.attackId === st.mode.technique) || null : null);
 
-/** Select a module: the mode keeps its finding and attack; label options and the session start afresh. */
-function selectModule(st, m) {
-    st.mode = { ...st.mode, prompt: 'msf', module: m.findingId, technique: m.attackId, session: null, opts: {} };
-    return { kind: 'local', name: 'msf.use', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId, module: m.module, number: m.number }, mode: { ...st.mode } };
+/**
+ * Select a module: the mode keeps its finding and attack; label options and the session start afresh. A path several
+ * targets share loads with RHOSTS unset (opts RHOSTS ''), as the real tool loads a module with no target, unless a
+ * finding alias named the target.
+ */
+function selectModule(st, picked, { byAlias = false } = {}) {
+    const unset = picked.shared && !byAlias;
+    const m = unset ? standIn(st, picked) : picked;
+    const opts = unset ? { RHOSTS: '' } : {};
+    st.mode = { ...st.mode, prompt: 'msf', module: m.findingId, technique: m.attackId, session: null, opts };
+    return { kind: 'local', name: 'msf.use', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId, module: m.module, number: picked.number }, mode: { ...st.mode } };
+}
+
+/**
+ * The module that stands for a shared path while RHOSTS is unset: the first on that path in finding order (allModules),
+ * never the listing's row, so nothing the console then shows (RPORT, info) follows which target fits.
+ */
+function standIn(st, m) {
+    return st.all.find(x => norm(x.module) === norm(m.module)) || m;
 }
 
 /** `search`: the table is drawn by framework-console.js; the mode keeps the rows it prints, so `use <n>` reads those. */
@@ -1298,7 +1377,7 @@ function chooseModule(st, args) {
     if (args.length > 1) return needNoMore(args.slice(1));
     if (!args.length) return noModuleLoaded(T.SELECT_MODULE);
     const pick = pickModule(st, args[0]);
-    return pick.m ? selectModule(st, pick.m) : (pick.r || noModule(args[0]));
+    return pick.m ? selectModule(st, pick.m, { byAlias: pick.byAlias === true }) : (pick.r || noModule(args[0]));
 }
 
 /** The module a word names, as `use` reads it: `{ m }`, `{ r }` (a result that asks for a number), or `{}` for none. */
@@ -1306,10 +1385,10 @@ function pickModule(st, word) {
     // A finding alias picks its module when the last table lists one (with several, the player picks by number);
     // when that table has none for it, the finding's first module
     const byAlias = st.modules.filter(m => norm(m.alias) === norm(word));
-    if (byAlias.length === 1) return { m: byAlias[0] };
+    if (byAlias.length === 1) return { m: byAlias[0], byAlias: true };
     if (byAlias.length > 1) return { r: message(fill(T.PICK_NUMBER, { ids: numberList(byAlias) })) };
     const unlisted = st.all.find(m => norm(m.alias) === norm(word));
-    if (unlisted) return { m: unlisted };
+    if (unlisted) return { m: unlisted, byAlias: true };
     const r = resolveWord(word, moduleEnts(st));
     if (r.kind === 'one') return { m: r.ent.m };
     if (r.kind === 'many' || r.kind === 'ambiguous') {
@@ -1325,6 +1404,7 @@ function doModuleCheck(st, args, typed = 'check') {
     const m = currentModule(st);
     if (!m) return noCommand(typed);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doModuleCheck(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'check' }));
+    if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
     const offer = st.offers.find(o => o.action === 'confirm' && o.ids?.findingId === m.findingId);
     if (!offer) return checkedAgain(st, { finding: m.finding, row: m.row });
     return offerResult(st, offer);
@@ -1336,6 +1416,7 @@ function doRun(st, args, typed = 'run') {
     const m = currentModule(st);
     if (!m) return noCommand(typed, heldIds(st).length ? T.SELECT_NOTE : T.HOLD_NONE);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doRun(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'run' }));
+    if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
     const offer = useOfferFor(st, m.attackId, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
     return offerResult(st, offer);
@@ -1350,8 +1431,13 @@ function doInfo(st, args) {
         if (!pick.m) return refused(fill(T.INFO_NO_MODULE, { path: safeWords(args[0]) }),
             /^\d+$/.test(String(args[0])) ? fill(T.NO_NUMBER_NOTE, { n: String(args[0]) }) : T.NO_MODULE_NOTE);
         const cur = currentModule(st);
-        const other = !cur || cur.findingId !== pick.m.findingId || cur.attackId !== pick.m.attackId;
-        return { kind: 'local', name: 'msf.info', args: { findingId: pick.m.findingId, alias: pick.m.alias, attackId: pick.m.attackId, ...(other ? { other: true } : {}) } };
+        const pathOnly = pick.m.shared && !pick.byAlias;
+        // A shared path's row is the module loaded when that path is loaded, whichever target it now points at
+        const same = cur && ((cur.findingId === pick.m.findingId && cur.attackId === pick.m.attackId) || (pathOnly && norm(cur.module) === norm(pick.m.module)));
+        const other = !same;
+        const unset = other ? pathOnly : rhostsUnset(st);
+        const shown = other ? (unset ? standIn(st, pick.m) : pick.m) : cur;
+        return { kind: 'local', name: 'msf.info', args: { findingId: shown.findingId, alias: shown.alias, attackId: shown.attackId, ...(other ? { other: true } : {}), ...(unset ? { unset: true } : {}) } };
     }
     const m = currentModule(st);
     if (!m) return noModuleLoaded(T.SELECT_MODULE);
@@ -1623,7 +1709,14 @@ function moveToHost(st, m, value) {
     const named = rowIdOf(st.book, value);
     const e = st.listed.rows.find(x => !x.down && (x.row.id === named || [x.row.id, x.row.address].some(k => k && norm(k) === norm(value))));
     if (!e) return ours(fill(T.NO_HOST, { host: safeEcho(value) }));
-    return retarget(st, m, e.row, null);
+    const unset = rhostsUnset(st);
+    const port = unset && typeof st.mode.opts.RPORT === 'string' ? st.mode.opts.RPORT : null;
+    const out = retarget(st, m, e.row, port);
+    if (!out && unset) {
+        const { RHOSTS, RPORT, ...opts } = st.mode.opts;
+        st.mode = { ...st.mode, opts };
+    }
+    return out;
 }
 
 function doSet(st, args, typed = 'set') {
@@ -1647,6 +1740,8 @@ function doSet(st, args, typed = 'set') {
         // setg holds even where this module cannot take the host: say it was set, then why the module stays
         if (out && global) return { kind: 'local', name: 'msf.set', args: { name, value, then: out }, mode: { ...st.mode } };
         if (out) return out;
+    } else if (name === 'RPORT' && rhostsUnset(st)) {
+        st.mode = { ...st.mode, opts: { ...st.mode.opts, RPORT: value } };
     } else if (name === 'RPORT') {
         const out = retarget(st, m, m.row, value);
         if (out) return out;
@@ -1668,6 +1763,12 @@ function doUnset(st, args, typed = 'unset') {
     if (!name) return m ? message(T.NO_OPTION) : noModuleLoaded(T.SELECT_MODULE);
     // RHOSTS and RPORT stay as the scan gave them, and our note says so after the tool's line
     let note = null;
+    if (name === 'RHOSTS' && m?.shared && typed !== 'unsetg') {
+        const { RPORT, ...opts } = st.mode.opts;
+        st.mode = { ...st.mode, opts: { ...opts, RHOSTS: '' } };
+        keepExtra(st, name, null);
+        return { kind: 'local', name: 'msf.unset', args: { name, note: null }, mode: { ...st.mode } };
+    }
     if (name === 'RHOSTS' || name === 'RPORT') note = m ? T.RHOSTS_RPORT : T.SELECT_NOTE;
     if (typed === 'unsetg' && name === 'RHOSTS') {
         const { globals, ...mode } = st.mode;
@@ -1815,6 +1916,7 @@ function runVerb(verb, args, st, typed) {
         case 'set': return doSet(st, args, typed);
         case 'unset': return doUnset(st, args, typed);
         case 'sessions': return doSessions(st, args);
+        case 'route': return { kind: 'local', name: 'msf.route', args: { words: args } };
         case 'jobs': {
             // -l and -v list the jobs, which is what jobs does on its own
             const words = args.filter(w => w !== '-l' && w !== '-v');
@@ -1880,8 +1982,11 @@ function parseInner(line, offers, view, mode) {
                 // A copied prompt names a module by its path (or number): one module, else the player picks by number
                 const hits = moduleEnts(st).map(e => e.m).filter(x => norm(x.module) === norm(named) || String(x.number) === named);
                 if (!hits.length) return noModule(named);
-                st.mode.module = hits[0].findingId;
-                st.mode.technique = hits[0].attackId;
+                // A path several targets share: loaded as `use` loads it, RHOSTS unset
+                const one = hits[0].shared ? standIn(st, hits[0]) : hits[0];
+                st.mode.module = one.findingId;
+                st.mode.technique = one.attackId;
+                if (hits[0].shared) st.mode.opts = { RHOSTS: '' };
             }
         }
     }
@@ -2341,15 +2446,25 @@ function argumentCandidates(st, verb, index, before, token = '') {
             const hostId = index === 1 ? (rowIdOf(st.book, before[0]) ?? before[0]) : null;
             return index === 1 ? serviceEnts(st, hostId).map(s => s.ids[0]) : [];
         }
+        case 'info':
         case 'use': {
-            // A digit completes the last table's numbers (from 0), anything else every held module's path
+            // A digit completes the last table's numbers (from 0), anything else every held module's path; info as use
             if (st.mode.prompt === 'msf') return index === 0 ? unique(/^\d/.test(token) ? st.modules.map(m => String(m.number)) : st.all.map(m => m.module)) : [];
+            if (verb === 'info') return [];
             if (index === 0) return heldIds(st);
             if (index === 1) return ['on', ...findingEnts(st, 'use').map(e => e.ids[0])];
             return index === 2 ? findingEnts(st, 'use').map(e => e.ids[0]) : [];
         }
         case 'nmap': case 'db_nmap': return unique([...names(networkEnts(st)), ...names(hostEnts(st, 'scan', 'scan', isHostRow))]);
         case 'desktop': return index === 0 ? liveNumbers(st.view) : [];
+        case 'route': {
+            // as the real tool: the actions, then session numbers as the last word of an add (or a remove)
+            if (st.mode.prompt !== 'msf') return [];
+            if (index === 0) return ['add', 'remove', 'get', 'flush', 'print'];
+            if (!['add', 'remove', 'del'].includes(before[0])) return [];
+            const gatewayAt = String(before[1] ?? '').includes('/') ? 2 : 3;
+            return index === gatewayAt ? liveNumbers(st.view) : [];
+        }
         case 'set': case 'unset': {
             const m = currentModule(st);
             if (!m) return [];

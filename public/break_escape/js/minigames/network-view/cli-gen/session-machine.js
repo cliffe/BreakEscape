@@ -438,9 +438,9 @@ const SYSTEM_GROUPS = [['root', 0], ['daemon', 1], ['bin', 2], ['sys', 3], ['adm
 
 /** Programs an ordinary install has in /usr/bin; shell built-ins such as cd have no file. */
 const USR_BIN = Object.freeze(['awk', 'basename', 'bash', 'cat', 'chmod', 'chown', 'cp', 'crontab', 'cut', 'date', 'df', 'dirname',
-    'echo', 'egrep', 'env', 'false', 'fgrep', 'file', 'find', 'free', 'grep', 'groups', 'gzip', 'head', 'hostname', 'id', 'ip', 'last',
-    'less', 'ln', 'ls', 'man', 'mkdir', 'more', 'mount', 'mv', 'netstat', 'passwd', 'printenv', 'ps', 'pwd', 'rm', 'sed', 'sh', 'sort',
-    'ss', 'ssh', 'su', 'sudo', 'systemctl', 'tail', 'tar', 'touch', 'true', 'uname', 'uniq', 'uptime', 'w', 'wc', 'which', 'who', 'whoami']);
+    'echo', 'egrep', 'env', 'false', 'fgrep', 'file', 'find', 'free', 'grep', 'groups', 'gzip', 'head', 'hostname', 'id', 'ifconfig', 'ip', 'last',
+    'less', 'ln', 'ls', 'man', 'mkdir', 'more', 'mount', 'mv', 'netstat', 'nl', 'passwd', 'printenv', 'ps', 'pwd', 'rm', 'route', 'sed', 'sh', 'sort',
+    'ss', 'ssh', 'su', 'sudo', 'systemctl', 'tac', 'tail', 'tar', 'touch', 'true', 'uname', 'uniq', 'uptime', 'w', 'wc', 'which', 'who', 'whoami']);
 const DEVICES = Object.freeze([['null', 'crw-rw-rw-', 'root'], ['zero', 'crw-rw-rw-', 'root'], ['urandom', 'crw-rw-rw-', 'root'],
     ['tty', 'crw-rw-rw-', 'tty'], ['sda', 'brw-rw----', 'disk'], ['sda1', 'brw-rw----', 'disk']]);
 const ROOT_DIRS = Object.freeze([['boot', 'grub'], ['dev', 'pts'], ['lib', 'modules'], ['lib', 'systemd'], ['run', 'lock'], ['run', 'user'],
@@ -498,6 +498,33 @@ function extraAccounts(programs, R) {
     }
     return mine.filter((p, i) => mine.findIndex(q => q.user === p.user) === i)
         .map(p => [p.user, uids.get(p.user), uids.get(p.user), '', `/var/lib/${p.daemon}`, '/usr/sbin/nologin']);
+}
+
+/** The session's own port: the one both ends agree on when it came through another machine, else the drawn one. */
+const linkEnd = (f, drawn) => (Number.isInteger(f.fromPort) && f.fromPort > 0 && f.fromPort < 65536 ? f.fromPort : drawn);
+
+/** The program a sign-in going out runs, by the port it goes to (remote desktop, else ssh) and this machine's system. */
+function signinClient(t, windows) {
+    const { address, port } = t.peer;
+    if (port === 3389) return windows ? { program: 'mstsc.exe', command: `mstsc.exe /v:${address}` } : { program: 'xfreerdp', command: `xfreerdp /v:${address}` };
+    return windows ? { program: 'ssh.exe', command: `ssh.exe ${address}` } : { program: 'ssh', command: `ssh ${address}` };
+}
+
+/** The first number from `pid` up, in steps of `step`, that no listed process has. */
+function freePid(procs, pid, step) {
+    while (procs.some(p => p.pid === pid)) pid += step;
+    return pid;
+}
+
+/**
+ * This machine's end of each session that came through it (session-fs.js linkFacts): an attack's on the session's
+ * shell, a sign-in's on the client program `client(t)` starts for it.
+ */
+function throughSockets(sockets, f, shell, program, client) {
+    for (const t of (Array.isArray(f.through) ? f.through : [])) {
+        const owner = t.signin ? client(t) : { pid: shell.pid, program };
+        sockets.push({ proto: 'tcp', address: t.address, port: t.port, state: 'ESTABLISHED', pid: owner.pid, program: owner.program, peer: { address: t.peer.address, port: t.peer.port } });
+    }
 }
 
 function linuxMachine(ctx) {
@@ -637,9 +664,18 @@ function linuxMachine(ctx) {
     } else {
         shell = proc(f.user, 'bash', 1, login, { session: true }, sessionPid++);
     }
+    // Each sign-in going out through this machine has its own client program, started from the session's shell
+    const clients = new Map();
+    for (const t of (Array.isArray(f.through) ? f.through : []).filter(x => x.signin)) {
+        const address = t.peer.address;
+        const { program, command } = signinClient(t, false);
+        const pid = freePid(procs, shell.pid + R(`hop:${address}`).int(2, 90), 1);
+        clients.set(t, { program, pid: proc(f.user, command, shell.pid, login, { tty: shell.tty, session: true }, pid).pid });
+    }
+    const newest = Math.max(shell.pid, ...[...clients.values()].map(p => p.pid));
     procs.sort((x, y) => x.pid - y.pid);
     const processes = procs.map(p => procFact(p, R(`proc:${p.pid}:${p.command}`), now, memKb));
-    const lastPid = shell.pid + rs.int(1, 30);
+    const lastPid = newest + rs.int(1, 30);
 
     // Sockets: each scanned service on its program; the player's own connection
     const sockets = [];
@@ -648,12 +684,13 @@ function linuxMachine(ctx) {
     }
     // A scanned row listens only where its scan showed a port open: a sign-in it never saw keeps its connection alone
     if (sshProg?.implied && !ctx.scanned) sockets.push({ proto: 'tcp', address: '0.0.0.0', port: 22, state: 'LISTEN', pid: sshProg.pid, program: 'sshd' });
-    const ephemeral = rs.int(40000, 60999);
+    const ephemeral = linkEnd(f, rs.int(40000, 60999));
     if (f.address && f.from && ctx.opened === 'signin') {
-        sockets.push({ proto: 'tcp', address: f.address, port: 22, state: 'ESTABLISHED', pid: sshUser.pid, program: 'sshd', peer: { address: f.from, port: ephemeral } });
+        sockets.push({ proto: 'tcp', address: f.at || f.address, port: 22, state: 'ESTABLISHED', pid: sshUser.pid, program: 'sshd', peer: { address: f.from, port: ephemeral } });
     } else if (f.address && f.from) {
-        sockets.push({ proto: 'tcp', address: f.address, port: ephemeral, state: 'ESTABLISHED', pid: shell.pid, program: 'bash', peer: { address: f.from, port: ctx.lport } });
+        sockets.push({ proto: 'tcp', address: f.at || f.address, port: ephemeral, state: 'ESTABLISHED', pid: shell.pid, program: 'bash', peer: { address: f.from, port: ctx.lport } });
     }
+    throughSockets(sockets, f, shell, 'bash', t => clients.get(t));
 
     // /etc per program, logs
     for (const p of programs) {
@@ -688,7 +725,10 @@ function linuxMachine(ctx) {
         if (kind.id === 'web_server' || p.user === 'www-data') {
             b.put(['var', 'www', 'html', 'index.html'], fileNode('index.html', T.indexHtml.map(t => fill(t, { product: p.title })), 'www-data', 'www-data'));
         }
-        if (kind.id === 'database') b.put(['var', 'lib', p.daemon], dirNode(p.daemon, p.user, p.user, 'drwx------', { deny: 'admin' }));
+        // A service account's home (passwd lists it, extraAccounts) is there too, closed to everyone but it and root
+        if (kind.id === 'database' || extraUsers.some(u => u[0] === p.user && u[4] === `/var/lib/${p.daemon}`)) {
+            b.put(['var', 'lib', p.daemon], dirNode(p.daemon, p.user, p.user, 'drwx------', { deny: 'admin' }));
+        }
         if (kind.id === 'printer') b.put(['var', 'spool', p.daemon], dirNode(p.daemon, p.user, p.user, 'drwx--x---', { deny: 'admin' }));
         if (p.product) {
             b.put(['opt', p.daemon], dirNode(p.daemon));
@@ -831,7 +871,7 @@ function linuxMachine(ctx) {
         ['MAIL', `/var/mail/${f.user}`]];
     // An ssh sign-in sets the SSH_* and XDG_* variables; a reverse shell has none of them
     if (ctx.opened === 'signin') {
-        if (f.address && f.from) env.push(['SSH_CLIENT', `${f.from} ${ephemeral} 22`], ['SSH_CONNECTION', `${f.from} ${ephemeral} ${f.address} 22`]);
+        if (f.address && f.from) env.push(['SSH_CLIENT', `${f.from} ${ephemeral} 22`], ['SSH_CONNECTION', `${f.from} ${ephemeral} ${f.at || f.address} 22`]);
         env.push(['SSH_TTY', '/dev/pts/0'], ['XDG_SESSION_ID', String(sessionNo)], ['XDG_SESSION_TYPE', 'tty'], ['XDG_SESSION_CLASS', 'user'],
             ['XDG_RUNTIME_DIR', `/run/user/${isRoot ? 0 : uid}`]);
     }
@@ -1018,6 +1058,14 @@ function windowsMachine(ctx) {
     const explorer = signin || kind.id === 'office_pc' ? proc(acct, 'explorer.exe', explorerParent, login, desk, sessionPid) : null;
     const shell = proc(acct, 'cmd.exe', explorer ? explorer.pid : services.pid, login, explorer ? desk : 'Services', sessionPid + 4 * rs.int(8, 60));
     proc(acct, 'conhost.exe 0x4', shell.pid, login, shell.tty, shell.pid + 4 * rs.int(1, 6));
+    // Each sign-in going out through this machine has its own client program, started from the session
+    const clients = new Map();
+    for (const t of (Array.isArray(f.through) ? f.through : []).filter(x => x.signin)) {
+        const address = t.peer.address;
+        const { program, command } = signinClient(t, true);
+        const pid = freePid(procs, shell.pid + 4 * R(`hop:${address}`).int(8, 90), 4);
+        clients.set(t, { program, pid: proc(acct, command, shell.pid, login, shell.tty, pid).pid });
+    }
     procs.sort((x, y) => x.pid - y.pid);
     const memKb = R('memory').pick([4193848, 8387640, 16776824]);
     const rm = R('memory:use');
@@ -1042,14 +1090,15 @@ function windowsMachine(ctx) {
     if (f.address && !f.address.includes(':')) listen(139, system.pid, 'System', f.address);
     [['lsass.exe'], ['wininit.exe'], [svchosts[3]], [svchosts[2]], ['spoolsv.exe'], ['services.exe']]
         .forEach(([command], i) => listen(49664 + i, own(command), command.split(' ')[0]));
-    const ephemeral = rs.int(49152 + 700, 65000);
+    const ephemeral = linkEnd(f, rs.int(49152 + 700, 65000));
     // Remote sign-in off: the scan shows 3389 filtered (a firewall's drop), so a listener behind it fits the scan
     if (rdp?.implied && (!ctx.scanned || ctx.remoteFiltered)) sockets.push({ proto: 'tcp', address: '0.0.0.0', port: 3389, state: 'LISTENING', pid: rdp.pid, program: 'svchost.exe' });
     if (f.address && f.from && signin) {
-        sockets.push({ proto: 'tcp', address: f.address, port: 3389, state: 'ESTABLISHED', pid: rdp.pid, program: 'svchost.exe', peer: { address: f.from, port: ephemeral } });
+        sockets.push({ proto: 'tcp', address: f.at || f.address, port: 3389, state: 'ESTABLISHED', pid: rdp.pid, program: 'svchost.exe', peer: { address: f.from, port: ephemeral } });
     } else if (f.address && f.from) {
-        sockets.push({ proto: 'tcp', address: f.address, port: ephemeral, state: 'ESTABLISHED', pid: shell.pid, program: 'cmd.exe', peer: { address: f.from, port: ctx.lport } });
+        sockets.push({ proto: 'tcp', address: f.at || f.address, port: ephemeral, state: 'ESTABLISHED', pid: shell.pid, program: 'cmd.exe', peer: { address: f.from, port: ctx.lport } });
     }
+    throughSockets(sockets, f, shell, 'cmd.exe', t => clients.get(t));
 
     const rd = R('disks');
     const size = rd.pick([126986236, 253972476, 499512316]);

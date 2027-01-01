@@ -51,6 +51,39 @@ test('banner, search, info, show options, sessions', () => {
     golden('sessions.none', F.sessions(states));
 });
 
+test('the banner counts the modules search all lists, each path once', () => {
+    const counts = show(F.banner(states)).match(/(\d+) exploits?(?: - (\d+) auxiliary)?(?: - (\d+) post)?/);
+    const paths = new Set(show(F.search(states, 'all')).split('\n').map(l => l.match(/\b(exploit|auxiliary|post)\/\S+/)?.[0]).filter(Boolean));
+    assert.ok(paths.size > 0);
+    assert.equal([1, 2, 3].reduce((n, i) => n + Number(counts[i] || 0), 0), paths.size);
+});
+
+test('show options fills SESSION with the session the need rests on, and leaves it blank when none or no one fits', () => {
+    const sessionRow = (view, m) => show(F.showOptions(view, m)).split('\n').find(l => l.includes('SESSION'));
+    const build = (need, rows) => {
+        const v = structuredClone(states);
+        // The fixture shows the finding in the flat list and again under its network
+        for (const r of [...v.hosts, ...v.networks.flatMap(b => b.hosts)]) {
+            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', label: 'Desk PC', met: true, ...need }];
+        }
+        for (const [i, name] of rows.entries()) v.hosts.push({ id: `desk_${i}`, kind: 'pc', name, host: `DESK-${i}`, session: { username: 'kim', access: 'user', via: 'technique' } });
+        return v;
+    };
+    const held = F.sessions(build({}, ['Desk PC', 'Other PC']));
+    assert.match(show(held), /desk-0/);
+    assert.match(sessionRow(build({}, ['Other PC', 'Desk PC']), mode('f1')), /SESSION +2 +yes/);
+    assert.match(sessionRow(build({ label: 'the desk' }, ['Desk PC']), mode('f1')), /SESSION +1 +yes/);
+    assert.match(sessionRow(build({ label: 'the desk' }, ['Desk PC', 'Other PC']), mode('f1')), /SESSION +yes/);
+    assert.match(sessionRow(build({ met: false }, ['Other PC']), mode('f1')), /SESSION +yes/);
+    assert.match(sessionRow(build({}, ['Desk PC', 'Other PC']), { ...mode('f1'), session: '2' }), /SESSION +2 +yes/);
+});
+
+test('an account whose name says administrator takes no second admin tag', () => {
+    const row = (name, username) => ({ kind: 'pc', responding: true, session: { displayName: name, username, access: 'admin', via: 'technique' } });
+    assert.equal(F.hostAccount(row('Ledgerline administrator', 'ledgeradmin')), 'Ledgerline administrator');
+    assert.equal(F.hostAccount(row('Kim', 'kim')), 'Kim admin');
+});
+
 test('show options names the module options, with no TECHNIQUE', () => {
     const lines = show(F.showOptions(states, mode('f1'))).split('\n');
     const names = lines.map(l => l.trim()).filter(l => /^[A-Z]{4,}\b/.test(l)).map(l => l.split(' ')[0]);
@@ -275,9 +308,11 @@ test('a decoy and a weakness read the same before a confirm', () => {
     }
     const one = (alias) => norm(F.started(offer('confirm', alias), v).concat(F.started(offer('use', alias, 'phish'), v)), alias);
     assert.equal(one('f7'), one('f8'));
-    const rows = show(F.search(v)).split('\n').map(l => l.trim()).filter(l => /^\d/.test(l)).map(l => l.replace(/f[78]/g, 'fX').replace(/^\d+/, 'N').replace(/\d{4}-\d\d-\d\d/, 'DATE').replace(/auxiliary\/scanner\/web\/\w+/, 'MOD'));
-    assert.ok(rows.length >= 2 && rows.length % 2 === 0);
-    assert.deepEqual(rows.slice(0, rows.length / 2), rows.slice(rows.length / 2));
+    // Both sit on one path: search lists it once, as the real tool does, and the row names neither finding
+    const rows = show(F.search(v)).split('\n').map(l => l.trim()).filter(l => /^\d/.test(l));
+    assert.ok(rows.length >= 1, show(F.search(v)));
+    assert.equal(new Set(rows.map(l => l.split(/\s+/)[1])).size, rows.length, 'one row per path');
+    assert.ok(!rows.some(l => /\bf[78]\b/.test(l)), rows.join('\n'));
 });
 
 test('every fixed string is listed, pure and safe', () => {
@@ -396,7 +431,8 @@ test('authored fixtures: a decoy and a weakness with entries of equal form read 
                 confirmStarted: show(F.started(offerC, v)),
                 useStarted: show(F.started(offerU, v)),
                 useBefore: AU.show(AU.moveLines(v, offerU, { success: false, reason: 'not_confirmed' })),
-                row: show(F.search(v)).split('\n').filter(l => l.includes('_update_notes ') && l.includes(`(${f.alias})`)).join('\n')
+                // one row for the path both share, naming neither
+                row: show(F.search(v)).split('\n').filter(l => l.includes('_update_notes ') && !l.includes(`(${f.alias})`)).join('\n')
             };
         };
         const x = lines(a), y = lines(d);

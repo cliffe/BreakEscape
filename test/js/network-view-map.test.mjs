@@ -673,3 +673,69 @@ test('after a reload a scanned PC with nothing listening shows as done, with the
     assert.equal(panel(h, 'bare').querySelector('[data-action="scan"]'), null);
     h.end();
 });
+
+test('a network just reached scrolls into view once; never while the player moves the map or has an attack waiting to run', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const r = h.view().renderer;
+    const map = () => root(h).querySelector('.nv-map');
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    const now = Date.now;
+    const own = r.view;
+    const net = (id) => ({ id, name: `Net ${id}`, scope: 'net', via: { host: 'web' }, hosts: [{ id: `${id}-pc`, kind: 'pc', scanned: false, services: [], findings: [] }] });
+    const withNets = (...ids) => ({ ...own, networks: [...(own.networks || []), ...ids.map(net)] });
+    // The column shows 0 to 400; each further network is 300 tall, from 300 down, less the scroll
+    proto.getBoundingClientRect = function () {
+        const nets = this.matches?.('.nv-net') ? [...this.parentNode.querySelectorAll('.nv-net')] : null;
+        const top = nets ? nets.indexOf(this) * 300 - this.parentNode.scrollTop : 0;
+        const tall = nets ? 300 : 400;
+        return { top, bottom: top + tall, height: tall, left: 0, right: 0, width: 10 };
+    };
+    try {
+        const draw = (v) => { r.view = v; r.draw(v); };
+        draw(own);
+        assert.equal(map().scrollTop, 0, 'nothing new on the first view');
+        const at = root(h).querySelectorAll('.nv-net').length;
+        draw(withNets('far'));
+        const shown = map().scrollTop;
+        assert.equal(shown, (at + 1) * 300 - 400, 'down until the new network shows');
+        map().scrollTop = 0;
+        draw(withNets('far'));
+        assert.equal(map().scrollTop, 0, 'once only');
+        // The player is moving the map: it waits, and comes once they have let go
+        map().dispatchEvent(new window.Event('wheel', { bubbles: true }));
+        draw(withNets('far', 'office'));
+        assert.equal(map().scrollTop, 0, 'not while they move it');
+        Date.now = () => now() + 5000;
+        draw(withNets('far', 'office'));
+        assert.ok(map().scrollTop > 0, 'after that it does');
+        map().scrollTop = 0;
+        // An attack picked and not yet run
+        r.selectedFinding = r.view.hosts.flatMap(x => x.findings || [])[0].id;
+        r.selectedTechnique = 'phish';
+        draw(withNets('far', 'office', 'third'));
+        assert.equal(map().scrollTop, 0, 'not while an attack waits to run');
+        r.selectedTechnique = null;
+        draw(withNets('far', 'office', 'third'));
+        assert.ok(map().scrollTop > 0);
+        // A long drag of the scrollbar: pressed once, then only scroll events
+        let t = now() + 20000;
+        Date.now = () => t;
+        map().dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+        t += 5000;
+        map().scrollTop = 0;
+        map().dispatchEvent(new window.Event('scroll'));
+        draw(withNets('far', 'office', 'third', 'fourth'));
+        assert.equal(map().scrollTop, 0, 'not while they drag the scrollbar, however long');
+        // Let go: a scroll the redraw makes is not the player's
+        map().dispatchEvent(new window.Event('pointerup', { bubbles: true }));
+        t += 5000;
+        map().dispatchEvent(new window.Event('scroll'));
+        draw(withNets('far', 'office', 'third', 'fourth'));
+        assert.ok(map().scrollTop > 0, 'after that it does');
+    } finally {
+        proto.getBoundingClientRect = real;
+        Date.now = now;
+    }
+    h.end();
+});

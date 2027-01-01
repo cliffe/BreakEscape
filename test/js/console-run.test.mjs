@@ -89,6 +89,22 @@ test('a failed run names a session need as check does, with or without the kind 
     assert.match(text(F.result(use, { success: false, reason: 'need_unmet', need: { label: 'Printer manual' } }, v, mode)), /You need the printer manual first\./);
 });
 
+test('a need is said once per refusal, in run and in check', () => {
+    const v = view('confirmed');
+    const f = v.hosts[0].findings[0];
+    f.needs = [{ kind: 'session', label: 'FILESRV01', met: false }];
+    const m = G.modulesOf(v).find(x => x.attackId === 'default_logins');
+    const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId };
+    const once = (out, label) => assert.equal((out.match(/You need (a|an administrator) session on FILESRV01 first\./g) || []).length, 1, `${label}: ${out}`);
+    for (const need of [{ kind: 'session', label: 'FILESRV01' }, { label: 'FILESRV01' }, { kind: 'session', label: 'FILESRV01', level: 'admin' }]) {
+        for (const m2 of [mode, null]) {
+            for (const [name, offer] of [['use', use], ['confirm', confirm]]) {
+                once(text(F.result(offer, { success: false, reason: 'need_unmet', need }, v, m2)), `${name} ${JSON.stringify([need, m2])}`);
+            }
+        }
+    }
+});
+
 test('an administrator session need reads the same in check, run and the friendly view', () => {
     const v = view('confirmed');
     const f = v.hosts[0].findings[0];

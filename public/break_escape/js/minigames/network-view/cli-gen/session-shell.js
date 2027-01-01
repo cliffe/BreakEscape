@@ -17,15 +17,18 @@
  * `opts` (all optional): `hostname`, `address`, `mac` and `prefix` (what the caller's address book
  * says about this machine, so the shell and a scan agree; see `fsFor`), `env` (`{ when }`, SPEC 1.1:
  * file times; missing, the date is left out), `from` (the player's address, for logins and sockets)
- * and `session` (the session number; else its place in `sessions`).
+ * `session` (the session number; else its place in `sessions`) and `addressRecord` (the address record the
+ * caller keeps, host-address.js, so a bridge host's second card shows the address the book reserved).
  */
 import { cleanText } from './clean-text.js';
+import { isPivotNote, linkCards, arpNeighbours, PIVOT_NOTE } from './pivot.js';
 import { sessionNumberOf } from '../terminal-grammar.js';
 import { fsFor, displayPath, resolvePath, cwdOf, nodeAt, OS_NAME, KERNEL } from './session-fs.js';
 import {
     readLine, expandGlob, factsOf, canRead, bytesOf, fileTimes, globMatch, TOOLS, CHANGES, OPTIONS, NOTES,
-    MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip
+    MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip, hostnameTool
 } from './session-tools.js';
+import { MAX_FETCHES, DESKTOP_DIR } from './session-desktop.js';
 
 export const id = 'session-shell';
 
@@ -47,6 +50,9 @@ const LINUX_WORDS = Object.freeze(['ls', 'cat', 'pwd', 'ifconfig', 'clear', 'gre
 const WINDOWS_WORDS = Object.freeze(['dir', 'ipconfig', 'type', 'cls', 'findstr', 'tasklist']);
 const CONSOLE_WORDS = Object.freeze(['sessions', 'back', 'msfconsole', 'use', 'search']);
 const DESKTOP_NOTE = 'The desktop is separate: type desktop to open it.';
+// With the desktop served (opts.desktop): Desktop holds its files, and some only open there
+const DESK_NOTE = "(Desktop here holds the files on this PC's desktop; type desktop for the desktop view)";
+const DESK_MISSED = '(this console opens at most <n> desktop folders for one line: the rest show as empty)';
 const DESKTOP_OPENING = '[*] Opening the desktop...';
 const READS_ONLY = '(<cmd> only reads, but this console leaves it out)';
 const LONG_CUT = '(line too long: only its first <n> characters were read)';
@@ -88,6 +94,12 @@ const W = Object.freeze({
     helpNone: 'This command is not supported by the help utility.',
     helpHead: 'Commands in this shell:'
 });
+/** The beginner's note under a second network card (a template naming the networks); the console shows it once (network-view-terminal.js). */
+export const SHELL_PIVOT_NOTE = PIVOT_NOTE;
+export { isPivotNote };
+/** The notes after a folder listing about where the desktop is: shown once per console (network-view-terminal.js). */
+export const SHELL_DESK_NOTES = Object.freeze([DESK_NOTE, DESKTOP_NOTE]);
+
 /** What `help` lists, per system, in order: `[command, description]`. Game commands say so. */
 const HELP = Object.freeze({
     linux: Object.freeze([
@@ -96,11 +108,14 @@ const HELP = Object.freeze({
         ['hostname', "print this machine's name"],
         ['uname -a', 'print the system name and kernel'],
         ['ip a', "print this machine's network addresses"],
+        ['route -n, ip route', "print this machine's routes"],
+        ['ifconfig [<card>]', "print this machine's network cards"],
+        ['arp [-a] [-n]', 'print the nearby machines this one has talked to'],
         ['pwd', 'print the folder you are in'],
         ['cd <folder>', 'change folder (.., ~ and / work)'],
         ['ls [-l] [-a]', 'list a folder'],
         ['cat <file>', 'print a file'],
-        ['head, tail', 'print the start or end of a file'],
+        ['head, tail, tac, nl', 'print the start or end of a file, backwards or numbered'],
         ['grep <text>', 'print the lines that match'],
         ['find <folder>', 'list files by name or type'],
         ['wc, sort, uniq, cut', 'count, sort and cut lines'],
@@ -120,7 +135,9 @@ const HELP = Object.freeze({
         ['hostname', "print this machine's name"],
         ['ver', 'print the Windows version'],
         ['systeminfo', "print this machine's details"],
-        ['ipconfig', "print this machine's network addresses"],
+        ['ipconfig [/all]', "print this machine's network addresses"],
+        ['route print', "print this machine's routes"],
+        ['arp -a', 'print the nearby machines this one has talked to'],
         ['cd <folder>', 'print or change the folder (.. and \\ work)'],
         ['dir [/b]', 'list a folder'],
         ['tree [/f]', 'draw the folders'],
@@ -151,14 +168,14 @@ const COMMANDS = Object.freeze({
 /** Real commands this console doesn't have, that change nothing: one honest line, not a false "command not found". */
 const ABSENT = Object.freeze({
     linux: Object.freeze(['top', 'htop', 'whereis', 'stat', 'du', 'dmesg', 'journalctl', 'lsof', 'xxd', 'strings',
-        'base64', 'diff', 'tr', 'xargs', 'watch', 'lscpu', 'lsblk', 'route', 'arp', 'dir', 'type', 'yes', 'meterpreter', 'shell']),
-    windows: Object.freeze(['query', 'quser', 'arp', 'route', 'wmic', 'for', 'meterpreter', 'shell'])
+        'base64', 'diff', 'tr', 'xargs', 'watch', 'lscpu', 'lsblk', 'dir', 'type', 'yes', 'meterpreter', 'shell']),
+    windows: Object.freeze(['query', 'quser', 'wmic', 'for', 'meterpreter', 'shell'])
 });
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
     STARTING, PROMPT_NOTE, CLOSED, '[*] Command shell session <n> closed.  Reason: User exit', BACKGROUND_ASK, NOT_HERE,
-    IN_SESSION, ON_WINDOWS, ON_LINUX, DESKTOP_NOTE, DESKTOP_OPENING, SHADOW_NOTE, HELP_DESKTOP, READS_ONLY, LONG_CUT, LONG_STOP,
+    IN_SESSION, ON_WINDOWS, ON_LINUX, DESKTOP_NOTE, DESK_NOTE, DESK_MISSED, DESKTOP_OPENING, SHADOW_NOTE, HELP_DESKTOP, READS_ONLY, LONG_CUT, LONG_STOP,
     DIR_ATTRS, ...Object.values(L), ...Object.values(W),
     '<cmd>: <description>', '<user>@<host>:<path>$', '<user>@<host>:<path>#', '<path>>', '<n>  <line>', 'Linux',
     'Linux <host> <release> <version> x86_64 GNU/Linux', KERNEL, 'unknown', 'GNU/Linux', `PRETTY_NAME="${OS_NAME} <version>"`,
@@ -368,7 +385,7 @@ function dirTree(c, target, bare) {
     const line = (name, node) => O(`${fileTimes(c.opts, node.age)?.windows || ''.padEnd(17)}    ${node.dir ? '<DIR>'.padEnd(14) : commas(bytesOf(node)).padStart(14)} ${name}`);
     const walk = (path) => {
         const node = nodeAt(fs, path);
-        if (!node?.dir || (node.deny === 'admin' && !fs.admin) || items.length > MAX_FLOW) return;
+        if (!node?.dir || (node.deny === 'admin' && !fs.admin) || node.deny === 'locked' || items.length > MAX_FLOW) return;
         const kids = [...node.children].sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
         const dots = path.length ? [{ name: '.', node }, { name: '..', node }] : [];
         const here = [...dots, ...kids.map(k => ({ name: k.name, node: k }))].filter(x => matches(x.name) && !(bare && /^\.\.?$/.test(x.name)));
@@ -449,12 +466,12 @@ function histLines(history, args, base) {
 /** A Linux command: `{ items, status, action?, cwd?, history? }`. `alone` is false inside a pipe (no cd or exit there). */
 function linuxCommand(ctx, cmd, args, input, stage, alone) {
     const { fs, cwd } = ctx;
-    const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts };
+    const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
     if (args.includes('--help') && helpEntry('linux', cmd)) return done(help(fs, [cmd]).map(O));
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 127);
     switch (cmd) {
     case 'whoami': return done([O(fs.user)]);
-    case 'hostname': return done([O(fs.host)]);
+    case 'hostname': return args.length ? hostnameTool(c, args) : done([O(fs.host)]);
     case 'pwd': return done([O(displayPath(fs, cwd))]);
     case 'uname': return uname(fs, args);
     case 'cd': {
@@ -464,6 +481,7 @@ function linuxCommand(ctx, cmd, args, input, stage, alone) {
         const target = back ? ctx.oldpwd : args[0] ?? '~';
         const hit = resolvePath(fs, cwd, target === '' ? '.' : target === '~' ? displayPath(fs, fs.home) : target);
         if (hit.error === 'notdir' || (hit.node && !hit.node.dir)) return done([E(fill(L.cdNotDir, { path: clip(target) }))], 1);
+        if (hit.error === 'denied') return done([E(fill(L.cdDenied, { path: clip(target) }))], 1);
         if (!hit.node) return done([E(fill(L.cdMissing, { path: clip(target) }))], 1);
         if (!canRead(c, hit.node) && hit.node.deny) return done([E(fill(L.cdDenied, { path: clip(target) }))], 1);
         return done(back ? [O(displayPath(fs, hit.path))] : [], 0, alone ? { cwd: hit.path } : {});
@@ -497,7 +515,7 @@ function linuxCommand(ctx, cmd, args, input, stage, alone) {
 /** A Windows command, as linuxCommand. `cmd` is already lower case without `.exe`. */
 function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
     const { fs, cwd } = ctx;
-    const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts };
+    const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
     if (/^[a-z]:$/.test(cmd) && !args.length) return done(cmd === 'c:' ? [] : [E(W.noDrive)], cmd === 'c:' ? 0 : 1);
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 9009);
     switch (cmd) {
@@ -509,6 +527,7 @@ function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
         const hit = resolvePath(fs, cwd, rest);
         if (hit.error === 'drive') return done([E(W.noDrive)], 1);
         if (hit.node && !hit.node.dir) return done([E(W.badDir)], 1);
+        if (hit.error === 'denied') return done([E(W.denied)], 1);
         if (!hit.node) return done([E(W.noPath)], 1);
         if (!canRead(c, hit.node)) return done([E(W.denied)], 1);
         return done([], 0, alone ? { cwd: hit.path } : {});
@@ -551,7 +570,7 @@ const isNull = (fs, t) => (fs.system === 'windows' ? /^nul$/i.test(t) : t === '/
 function redirectsOf(ctx, redirects) {
     const { fs } = ctx;
     const r = { drop: new Set(), merge: null, input: null, refused: null, saved: false };
-    const c = { fs, facts: ctx.facts, cwd: ctx.cwd, opts: ctx.opts };
+    const c = { fs, facts: ctx.facts, cwd: ctx.cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
     for (const x of redirects) {
         const target = String(x.target ?? '');
         if (x.op === 'dup') {
@@ -563,15 +582,18 @@ function redirectsOf(ctx, redirects) {
             const hit = resolvePath(fs, ctx.cwd, target);
             const shown = clip(target);
             if (fs.system === 'windows') {
+                if (hit.error === 'denied') { r.refused = [E(W.denied)]; return r; }
                 if (!hit.node || hit.node.dir) { r.refused = [E(W.noFile)]; return r; }
                 if (!canRead(c, hit.node)) { r.refused = [E(W.denied)]; return r; }
             } else {
+                if (hit.error === 'denied') { r.refused = [E(fill(L.redirect, { path: shown }))]; return r; }
                 if (!hit.node) { r.refused = [E(fill(L.inMissing, { path: shown }))]; return r; }
                 if (hit.node.dir) { r.refused = [E(fill(L.inDir, { path: shown }))]; return r; }
                 if (!canRead(c, hit.node)) { r.refused = [E(fill(L.redirect, { path: shown }))]; return r; }
                 if (hit.node.deny === 'shadow') { r.refused = [{ k: 'shadow' }]; return r; }
             }
             r.input = hit.node.lines.slice(0, MAX_FLOW);
+            deskOpened(fs, hit.node);
             continue;
         }
         if (x.fd === 'both') { r.drop.add('o'); r.drop.add('e'); } else r.drop.add(x.fd === 2 ? 'e' : 'o');
@@ -611,13 +633,28 @@ function windowsWords(words) {
     return { first, args: rest };
 }
 
+/** True when a screen line shows one of `marks` (an address, or a device name) as a whole word. */
+function shows(lines, marks) {
+    const words = (Array.isArray(marks) ? marks : []).filter(m => typeof m === 'string' && m);
+    if (!words.length) return false;
+    const texts = lines.map(l => (Array.isArray(l) ? l.map(s => s?.text ?? '').join('') : ''));
+    return words.some(w => texts.some(t => {
+        for (let i = t.indexOf(w); i !== -1; i = t.indexOf(w, i + 1)) {
+            const before = t[i - 1];
+            const after = t[i + w.length];
+            if (!/[\w.]/.test(before ?? '') && !/[\w]/.test(after ?? '') && !(after === '.' && /\d/.test(t[i + w.length + 1] ?? ''))) return true;
+        }
+        return false;
+    }));
+}
+
 /** Span lines from a stage's items for the screen. */
 function show(ctx, item, last) {
     switch (item.k) {
     case 'o': case 'e': return [out(clip2(item.text))];
     case 'n': return [note(item.text)];
     case 'shadow': return [note(SHADOW_NOTE)];
-    case 'desk': return last ? [note(DESKTOP_NOTE)] : [];
+    case 'desk': return last ? [note(ctx.fs.desk ? DESK_NOTE : DESKTOP_NOTE)] : [];
     default: return [];
     }
 }
@@ -632,6 +669,9 @@ function runPipeline(ctx, pipeline) {
     let effect = {};
     const many = pipeline.stages.length > 1;
     let over = false;
+    // the second-card note: held to the end, then shown once if a line on the screen shows a card
+    const held = [];
+    const shown = [];
     pipeline.stages.forEach((typed, i) => {
         if (over) return;
         // bash expands a command's variables when it runs, not when the line is read; cmd does it on reading
@@ -665,7 +705,10 @@ function runPipeline(ctx, pipeline) {
         if (!many) effect = { cwd: r.cwd, action: r.action, history: r.history };
         const passed = [];
         for (const it of items) {
+            if (it.k === 'pivot') { held.push(it); continue; }
             if (!last && it.k === 'o') { if (passed.length < MAX_FLOW) passed.push(String(it.text)); continue; }
+            // standard error is never piped: a file sent there with 1>&2 reaches the screen as it is
+            if (it.k === 'o' || (it.k === 'e' && red.merge === 'o>e')) shown.push(it);
             lines.push(...show(ctx, it, last));
             if (lines.length > MAX_LINES) break;
         }
@@ -673,6 +716,9 @@ function runPipeline(ctx, pipeline) {
         // The note about the shadow file is the whole answer: nothing further down the pipe counts the gap
         if (!last && !passed.length && items.some(it => it.k === 'shadow')) over = true;
     });
+    const note1 = held.find(it => shows(lines, it.marks));
+    if (note1) lines.push(note(note1.text));
+    creditReads(ctx.fs, shown);
     return { lines, status, effect };
 }
 
@@ -693,7 +739,9 @@ function runText(fs, text, state, row, view, opts, long = false) {
     if (read.error) { status = win ? 1 : 2; return result(read.error.map(out), keep()); }
     if (read.note) return result([note(fill(NOTES[read.note] ?? NOTES.chain, { n: read.note === 'stages' ? MAX_STAGES : MAX_COMMANDS }))], keep());
     const ctx = {
-        fs, facts, cwd, opts, history, base, vars: null, oldpwd, n: () => sessionNumber(row, view, opts)
+        fs, facts, cwd, opts, history, base, vars: null, oldpwd, n: () => sessionNumber(row, view, opts),
+        links: () => linkCards(row, view, opts?.addressRecord ?? null),
+        neighbours: () => arpNeighbours(row, view, opts?.addressRecord ?? null, linkCards(row, view, opts?.addressRecord ?? null))
     };
     let lines = [];
     let action = null;
@@ -718,7 +766,8 @@ function runText(fs, text, state, row, view, opts, long = false) {
         if (r.effect.history) { hist = r.effect.history; ctx.history = hist; ctx.base = 0; }
         if (lines.length > MAX_LINES) { capped = true; break; }
         const a = r.effect.action;
-        if (a === 'clear') { lines = []; action = 'clear'; continue; }
+        // What clear wiped never stayed on the screen: no read before it counts
+        if (a === 'clear') { lines = []; action = 'clear'; fs.desk?.reads.clear(); continue; }
         if (a === 'desktop') { lines.push(bracketed(DESKTOP_OPENING)); action = 'desktop'; break; }
         if (a === 'background') {
             return { lines, state: { ...keep(ctx.cwd, hist, ctx.base), pending: 'background' }, action: action === 'clear' ? 'clear' : null };
@@ -741,7 +790,7 @@ export function run(line, state, row, view = null, opts = {}) {
         const yes = /^\s*y(es)?\s*$/i.test(text);
         return result([], stateFor(fs, state), yes ? 'background' : null);
     }
-    return runText(fs, text, state, row, view, opts, String(line ?? '').length > MAX_INPUT);
+    return deskOutcome(fs, runText(fs, text, state, row, view, opts, String(line ?? '').length > MAX_INPUT), state);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -781,10 +830,18 @@ function segmentStart(text, win) {
  * can't read offers nothing.
  */
 export function complete(line, state, row, view = null, opts = {}) {
+    if (!isObj(opts?.desktop) || (isObj(state) && state.pending)) return completeBase(line, state, row, view, opts);
+    const fs = fsFor(row, view, opts);
+    const text = cleanInput(line);
+    const r = deskComplete(fs, text, state, opts) ?? completeBase(line, state, row, view, opts, fs);
+    return fs.desk?.needs.length ? { completed: text, matches: [], action: 'request', request: requestOf(fs.desk.needs[0]) } : r;
+}
+
+function completeBase(line, state, row, view, opts, given = null) {
     const text = cleanInput(line);
     const none = { completed: text, matches: [] };
     if (isObj(state) && state.pending) return none;
-    const fs = fsFor(row, view, opts);
+    const fs = given || fsFor(row, view, opts);
     const win = fs.system === 'windows';
     const fold = win;
     const starts = (s, p) => (fold ? s.toLowerCase().startsWith(p.toLowerCase()) : s.startsWith(p));
@@ -828,7 +885,142 @@ export function complete(line, state, row, view = null, opts = {}) {
     return { completed: `${before}${dirPart}${prefix}`, matches };
 }
 
+/**
+ * Whether `arp -a` here has more to print than the player's own machine: a second card, or another machine the map
+ * already shows with an address on this one's network (pivot.js arpNeighbours reads nothing the map hides).
+ */
+export function hasNeighbours(row, view, opts = {}) {
+    try {
+        const record = opts?.addressRecord ?? null;
+        const cards = linkCards(row, view, record);
+        if (cards.length) return true;
+        const player = typeof record?.player === 'string' ? record.player : null;
+        return arpNeighbours(row, view, record, cards).some(x => x.address !== player);
+    } catch (e) {
+        return false;
+    }
+}
+
 /** The commands a system knows (for a caller's own lists). */
 export function commandsFor(row) {
     return COMMANDS[fsFor(row, null).system];
+}
+
+// ---------------------------------------------------------------------------------------------
+// The desktop (stage 2a): asking the caller for folders, reporting what was read, completing its names
+// ---------------------------------------------------------------------------------------------
+
+/** What the caller must get: `{ kind: 'desktop' }` or `{ kind: 'folder', id }`. */
+const requestOf = (need) => (need.kind === 'folder' ? { kind: 'folder', id: need.id } : { kind: 'desktop' });
+
+/** A desktop text file a redirect read (`grep x < notes.txt`). */
+function deskOpened(fs, node) {
+    if (fs.desk && node?.desk?.read === true) fs.desk.opened.add(node);
+}
+
+/**
+ * After one pipeline: the desktop files whose text reached the screen. A line a tool tagged with its file counts;
+ * so does a shown line that is exactly a line of a desktop file this pipeline opened (what reached the screen
+ * through a pipe or `sort`). A blank line proves nothing. `ls` and `find` print names only, so never count.
+ */
+function creditReads(fs, shown) {
+    const t = fs.desk;
+    if (!t) return;
+    for (const it of shown) if (typeof it.src === 'string') t.reads.add(it.src);
+    const plain = new Set(shown.filter(it => typeof it.src !== 'string').map(it => String(it.text)).filter(x => x.trim() !== ''));
+    if (plain.size) {
+        for (const node of t.opened) if (!t.reads.has(node.desk.key) && node.lines.some(l => plain.has(l))) t.reads.add(node.desk.key);
+    }
+    t.opened.clear();
+}
+
+/**
+ * A run's result once the desktop is counted in. A folder looked into and not fetched: nothing is shown and the
+ * state passed in comes back as it was, with action 'request' (the caller fetches, then runs the same line again).
+ * Else `reads` lists the desktop files whose text was shown, and a line that met a folder past the limit
+ * ends with a note. No desktop: the result as it was.
+ */
+function deskOutcome(fs, r, state) {
+    const t = fs.desk;
+    if (!t) return r;
+    if (t.needs.length) return { lines: [], state, action: 'request', request: requestOf(t.needs[0]) };
+    const lines = t.missed ? [...r.lines, note(fill(DESK_MISSED, { n: MAX_FETCHES }))] : r.lines;
+    return t.reads.size ? { ...r, lines, reads: [...t.reads] } : { ...r, lines };
+}
+
+/** Whether a path is the desktop folder or inside it. */
+const inDesk = (fs, path) => path.length > fs.home.length && fs.home.every((h, i) => path[i] === h)
+    && (fs.system === 'windows' ? path[fs.home.length].toLowerCase() === 'desktop' : path[fs.home.length] === DESKTOP_DIR);
+
+/** Characters bash completion puts a backslash before. */
+const BASH_SPECIAL = /[\s!"#$&'()*;<>?[\]\\`{|}]/g;
+
+/**
+ * The word being typed, read as the shell reads it: `{ start, value, quote }`. `value` has its escapes and quotes
+ * taken out; `quote` is the quote still open at the end (bash `'` or `"`, cmd `"`), else ''.
+ */
+function typedWord(text, win) {
+    let start = 0;
+    let value = '';
+    let quote = '';
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quote) {
+            if (ch === quote) quote = '';
+            else if (!win && quote === '"' && ch === '\\' && i + 1 < text.length) value += text[++i];
+            else value += ch;
+            continue;
+        }
+        if (ch === '"' || (ch === "'" && !win)) { quote = ch; continue; }
+        if (ch === '\\' && !win && i + 1 < text.length) { value += text[++i]; continue; }
+        if (/\s/.test(ch) || ch === '|' || ch === '&' || (ch === ';' && !win)) { start = i + 1; value = ''; continue; }
+        value += ch;
+    }
+    return { start, value, quote };
+}
+
+/**
+ * Tab on a path inside the desktop folder, or on a word with a quote or an escape in it: bash escapes what a shell
+ * would split (`My\ notes.txt`), cmd puts the path in quotes. Null when the word is not one of these (the usual
+ * completion runs).
+ */
+function deskComplete(fs, text, state, opts) {
+    const win = fs.system === 'windows';
+    const word = typedWord(text, win);
+    const before = text.slice(0, word.start);
+    const segment = before.slice(segmentStart(before, win));
+    if (!segment.trim() || (!word.quote && /^-/.test(word.value)) || word.value.length > MAX_TOKEN) return null;
+    const sep = win ? '\\' : '/';
+    const norm = win ? word.value.replace(/\//g, '\\') : word.value;
+    const cut = norm.lastIndexOf(sep);
+    const dirPart = cut >= 0 ? norm.slice(0, cut + 1) : '';
+    const base = cut >= 0 ? norm.slice(cut + 1) : norm;
+    const cwd = cwdOf(fs, state);
+    const look = !win && dirPart.startsWith('~/') ? `${displayPath(fs, fs.home)}/${dirPart.slice(2)}` : dirPart;
+    const hit = resolvePath(fs, cwd, look || '.');
+    const typedOdd = word.quote !== '' || text.slice(word.start) !== word.value;
+    if (!hit.node?.dir || (!inDesk(fs, hit.path) && !typedOdd)) return null;
+    const none = { completed: text, matches: [] };
+    if (!canRead({ fs, facts: factsOf(fs), cwd, opts }, hit.node)) return none;
+    const starts = (s, p) => (win ? s.toLowerCase().startsWith(p.toLowerCase()) : s.startsWith(p));
+    const kids = sortNames(hit.node.children).filter(c => starts(c.name, base) && (base.startsWith('.') || !c.name.startsWith('.') || win));
+    if (!kids.length) return none;
+    const matches = kids.map(c => `${c.name}${c.dir ? sep : ''}`);
+    const one = kids.length === 1 ? kids[0] : null;
+    let name = one ? one.name : commonPrefix(kids.map(c => c.name), win);
+    if (name.length < base.length) name = base;
+    const path = `${dirPart}${name}${one?.dir ? sep : ''}`;
+    let shown;
+    if (win) {
+        const quoted = word.quote === '"' || /[\s&()^=;,]/.test(path);
+        shown = quoted ? `"${path}${one && !one.dir ? '" ' : ''}` : `${path}${one && !one.dir ? ' ' : ''}`;
+    } else if (word.quote === "'") {
+        shown = `'${path.replace(/'/g, "'\\''")}${one && !one.dir ? "' " : ''}`;
+    } else if (word.quote === '"') {
+        shown = `"${path.replace(/["\\$`]/g, '\\$&')}${one && !one.dir ? '" ' : ''}`;
+    } else {
+        const escaped = path.startsWith('~/') ? `~/${path.slice(2).replace(BASH_SPECIAL, '\\$&')}` : path.replace(BASH_SPECIAL, '\\$&');
+        shown = `${escaped}${one && !one.dir ? ' ' : ''}`;
+    }
+    return { completed: `${before}${shown}`, matches };
 }

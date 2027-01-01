@@ -31,6 +31,19 @@ test('search with no attack held says where they come from', () => {
     assert.ok(!held.lines().some(l => /no attacks yet/.test(l)));
 });
 
+test('search with attacks held but nothing found yet says what lists them', () => {
+    const bare = viewOf('techniques');
+    for (const list of [bare.hosts || [], ...(bare.networks || []).map(n => n.hosts || [])]) for (const h of list) h.findings = [];
+    for (const typed of ['search', 'search all']) {
+        const t = setup(bare);
+        t.enter('msfconsole -q');
+        t.enter(typed);
+        const at = t.lines().indexOf('[-] No results from search');
+        assert.ok(at >= 0, t.lines().join('\n'));
+        assert.match(t.lines()[at + 1], /^Your attacks are listed here once a check finds a vulnerability they match: db_nmap /);
+    }
+});
+
 test('unset RHOSTS with no module asks for a module', () => {
     for (const name of ['RHOSTS', 'RPORT']) {
         const r = p(`unset ${name}`, MSF);

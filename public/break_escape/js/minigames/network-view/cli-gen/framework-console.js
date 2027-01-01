@@ -13,11 +13,11 @@
  */
 import {
     findFinding, rowServices, severityWord, falseReason, findingNeeds, needLine,
-    isFixed, FIXED_TEXT, statusWord, sessionWho, accessTag, useResultText, refusalLine, refusalText,
+    isFixed, FIXED_TEXT, statusWord, sessionWho, useResultText, refusalLine, refusalText,
     rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
-import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes } from '../terminal-grammar.js';
+import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed } from '../terminal-grammar.js';
 import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText } from '../attack-words.js';
@@ -37,6 +37,7 @@ const SELECT_FIRST_TEXT = 'Select a module first: use <module>';
 const NO_MODULES_TEXT = '[-] No results from search';
 const SEARCH_ALL_NOTE = 'Type search on its own to list them all.';
 // Our own note under a search when the player holds no attack at all
+const NO_MATCH_YET_TEXT = 'Your attacks are listed here once a check finds a vulnerability they match: db_nmap -sV --script vuln -p <port> <host>';
 const NOTHING_HELD_TEXT = 'You have no attacks yet. Techniques you learn in the mission are listed here.';
 const GLOBAL_TITLE = 'Global Options:';
 const GLOBAL_HEAD = Object.freeze(['Option', 'Current Setting', 'Description']);
@@ -57,6 +58,8 @@ const SEARCH_HINT_TEXT = 'Interact with a module by name or index. For example i
 const OPTIONS_TITLE_TEXT = 'Module options (<module>):';
 const OPTIONS_HINT_TEXT = 'View the full module info with the info, or info -d command.';
 const INFO_HINT_TEXT = 'View the full module info with the info -d command.';
+// Our block's target line for a module loaded with RHOSTS unset (a path several targets share)
+const TARGET_UNSET_TEXT = 'none set: set RHOSTS <address>';
 const LICENSE_TEXT = 'Metasploit Framework License (BSD)';
 const INFO_HEADS = Object.freeze({
     name: 'Name:', module: 'Module:', license: 'License:', rank: 'Rank:', disclosed: 'Disclosed:',
@@ -128,7 +131,7 @@ const INFO_LABELS = Object.freeze({
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    SELECT_FIRST_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
+    SELECT_FIRST_TEXT, TARGET_UNSET_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NO_MATCH_YET_TEXT, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
     SEARCH_TITLE, SEARCH_HINT_TEXT, ...Object.values(RANK_WORDS), OPTIONS_TITLE_TEXT, OPTIONS_HINT_TEXT, INFO_HINT_TEXT, LICENSE_TEXT, ...Object.values(INFO_HEADS),
     JOBS_TITLE, NO_JOBS_TEXT, ...VERSION_LINES, MORE_ONE_TEXT, MORE_MANY_TEXT, NO_SESSIONS_TEXT, SESSIONS_TITLE, ...Object.values(SESSION_TYPES), SESSION_INFO_TEXT, SESSION_KEPT_NOTE, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
@@ -219,8 +222,8 @@ export const BANNER_SHOWN = Object.freeze([
 const BANNER_TYPES = Object.freeze({ exploit: 'exploits', auxiliary: 'auxiliary', post: 'post' });
 
 /**
- * The start-up banner (msf-banner.js), the drawing and tip picked by the player's network. The module counts are the
- * attacks the player holds, by type (no finding is read, so the counts say nothing about a fit); one payload, the
+ * The start-up banner (msf-banner.js), the drawing and tip picked by the player's network. The module counts are
+ * the modules `search all` lists, by type (heldModuleTypes: none is marked as a fit); one payload, the
  * one `use` names, and no encoders, nops or evasion modules.
  */
 export function banner(view = null) {
@@ -233,18 +236,20 @@ export function banner(view = null) {
 
 /**
  * `search [word]`: `# Name Disclosure Date Rank Check Description`. No word: the attacks that match each finding's scan,
- * the first few each, and our note on how many more match. `search all`: every matching one. A word: every held attack
+ * the first few each, and our note on how many more `search all` lists. `search all`: every module a word could list. A word: every held attack
  * whose path, title, alias, host, product or advisory id holds it, matching ones first (a typed id matches on its number).
  */
 export function search(view, word = '') {
     const w = str(word).trim().toLowerCase();
     const hits = moduleList(view, w);
     if (!hits.length) {
-        const more = w && moduleList(view, '').length;
-        return [[span(NO_MODULES_TEXT, 'bad')], ...(more ? [note(SEARCH_ALL_NOTE)] : []),
-            ...(techniqueList(view).length ? [] : [note(NOTHING_HELD_TEXT)])];
+        // Held attacks become modules only against a finding, so say what brings them up (the banner already counts them)
+        const any = moduleList(view, '').length;
+        const why = !techniqueList(view).length ? [note(NOTHING_HELD_TEXT)]
+            : any ? (w ? [note(SEARCH_ALL_NOTE)] : []) : [note(NO_MATCH_YET_TEXT)];
+        return [[span(NO_MODULES_TEXT, 'bad')], ...why];
     }
-    const lines = msfTable(SEARCH_TITLE, SEARCH_HEAD, hits.map(m => [m.number, m.module, m.disclosure, m.rank, CHECK_YES_TEXT, `${m.title} (${m.alias})`]));
+    const lines = msfTable(SEARCH_TITLE, SEARCH_HEAD, hits.map(m => [m.number, m.module, m.disclosure, m.rank, CHECK_YES_TEXT, m.shared ? m.title : `${m.title} (${m.alias})`]));
     // The real tool's closing line names the last row, then a blank line
     const last = hits[hits.length - 1];
     lines.push([span('')], [span(slots(SEARCH_HINT_TEXT, { n: last.number, path: last.module }))], [span('')]);
@@ -291,6 +296,11 @@ export function info(view, mode) {
     if (m.advisory) lines.push([span(REFERENCES_TEXT, 'head')], [span(`  ${m.advisory}`)], [span('')]);
     lines.push([span(INFO_HEADS.finding, 'head')]);
     if (m.attack?.defence) lines.push(lineOf(span(`  ${DEFENCE_LABEL} `, 'head'), span(m.attack.defence)));
+    // RHOSTS unset: no target, so nothing about any one finding
+    if (moduleOptions(m, mode).some(o => o.name === 'RHOSTS' && o.value === '')) {
+        lines.push(findingLine('target', TARGET_UNSET_TEXT), [span('')], [span('')], [span(INFO_HINT_TEXT)], [span('')]);
+        return lines;
+    }
     lines.push(
         findingLine('target', hostName(m.row, view)),
         findingLine('port', m.port ?? ''),
@@ -304,9 +314,13 @@ export function info(view, mode) {
     return lines;
 }
 
-/** The options of a module as rows: LHOST is the player's own address unless they set one. */
+/** The options of a module as rows: LHOST is the player's own address, and SESSION the session its need rests on, unless they set one. */
 function optionRows(view, m, mode) {
-    const value = (o) => (o.name === 'LHOST' && o.value === '' ? localHost(view) : o.value);
+    const value = (o) => {
+        if (o.value !== '') return o.value;
+        if (o.name === 'LHOST') return localHost(view);
+        return o.name === 'SESSION' ? sessionForNeed(view, m) : o.value;
+    };
     return moduleOptions(m, mode).map(o => [o.name, value(o), o.required, o.description]);
 }
 
@@ -339,7 +353,7 @@ export function sessions(view) {
         // Panels name the account only on an open row; a locked one shows the badge
         const open = !kept && sessionShown(row) === 'open';
         const who = kept ? str(row.heldAs) : (open ? sessionWho(row.session) : HOST_LOCKED_LABEL);
-        const tag = open ? accessTag(row.session) : '';
+        const tag = open ? tagBeside(who, row.session) : '';
         let system = 'linux';
         try { system = systemFor(row); } catch (e) { system = 'linux'; }
         return [
@@ -418,7 +432,7 @@ export function hostState(row, { inDownBlock = false } = {}) {
 export function hostAccount(row) {
     if (row?.responding === false || sessionShown(row) !== 'open') return '';
     const who = sessionWho(row.session);
-    const tag = who ? accessTag(row.session) : '';
+    const tag = who ? tagBeside(who, row.session) : '';
     return who ? [who, tag].filter(Boolean).join(' ') : '';
 }
 
@@ -753,7 +767,7 @@ function sessionNumber(view, row) {
 function useSuccess(offer, answer, view, mode, env) {
     const aim = aimOf(offer, view, mode);
     const sentence = useResultText(answer, view, aim ? aim.row.id : null);
-    const tag = answer.grant === 'session' && answer.session && typeof answer.session === 'object' ? accessTag(answer.session) : '';
+    const tag = answer.grant === 'session' && answer.session && typeof answer.session === 'object' ? tagBeside(sessionWho(answer.session), answer.session) : '';
     // Our own line, not the tool's: note class, no bracket
     const last = lineOf(span(sentence, 'note'), tag ? span(` ${tag}`, 'note') : null);
     // Only a session takes a number: any other win leaves the count alone
@@ -841,8 +855,10 @@ function runFailure(aim, offer, answer, view) {
     const next = tryNextText(reason);
     const shared = sharedRefusal(offer, answer, view, finding, aim.finding);
     const why = next && shared.endsWith(next) ? shared.slice(0, -next.length).trim() : shared;
-    // `why` quotes the finding's own summary, so its placeholder ids and dates are shown as everywhere else
-    if (!why.startsWith(refusalText(reason))) lines.push(note(findingText(kindNow(aim, finding), why, advisoryOf(view))));
+    // `why` quotes the finding's own summary, so its placeholder ids and dates are shown as everywhere else; a line the
+    // tool's message already said (a need) is not said again
+    const whyShown = findingText(kindNow(aim, finding), why, advisoryOf(view));
+    if (!why.startsWith(refusalText(reason)) && !(whyShown && text.includes(whyShown))) lines.push(note(whyShown));
     // `Run check first.` already says what to do next
     if (next && reason !== 'not_confirmed') lines.push(note(next));
     return lines;
@@ -868,7 +884,11 @@ function refusal(offer, answer, view, mode) {
     const values = { ...(aim?.values || {}), reason: findingText(aim?.finding ?? finding, falseReason(finding), advisoryOf(view)) || '', need };
     const own = aim ? realismLine(template, aim, values) : fillRealism(template, values);
     const lines = [bracketed(own)];
-    if (!own.includes(shared)) lines.push([span(shared, 'bad')]);
+    // A need the tool's own line already said is not said again: only the try-next words are left of the shared line
+    const next = tryNextText(reason);
+    const head = next && shared.endsWith(next) ? shared.slice(0, -next.length).trim() : shared;
+    const needSaid = reason === 'need_unmet' && head && own.includes(head);
+    if (!own.includes(shared)) lines.push([span(needSaid ? next : shared, 'bad')]);
     return lines;
 }
 

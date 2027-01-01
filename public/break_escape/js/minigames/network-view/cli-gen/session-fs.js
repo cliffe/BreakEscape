@@ -13,8 +13,10 @@
 import { cleanText } from './clean-text.js';
 import { serviceCli } from './defaults.js';
 import { slug } from '../realism/fill.js';
-import { ipv4 } from './host-address.js';
+import { ipv4, hostAddressBook } from './host-address.js';
 import { machineFor } from './session-machine.js';
+import { wayIn, sessionsThrough, linkPort } from './pivot.js';
+import { graftDesktop, deskTracker } from './session-desktop.js';
 
 /** The made-up Linux release every Linux session reports. */
 export const OS_NAME = 'Brackmoor Linux';
@@ -119,10 +121,42 @@ export function uidFor(row) {
 }
 
 function freezeDeep(node) {
+    // A desktop folder not fetched yet: reading its children would record a need, so it is frozen as it stands
+    if (node.lazy === true) return Object.freeze(node);
     if (Array.isArray(node.children)) node.children.forEach(freezeDeep);
     if (Array.isArray(node.children)) Object.freeze(node.children);
     if (Array.isArray(node.lines)) Object.freeze(node.lines);
     return Object.freeze(node);
+}
+
+const lportOf = (session) => (Number.isInteger(session?.lport) && session.lport > 0 && session.lport < 65536 ? session.lport : 4444);
+
+/**
+ * Where the session's connection comes from, and the connections of sessions that came through this machine.
+ * A session reached through another machine (pivot.js wayIn) comes from that machine's card on its network, on a
+ * port both ends agree on; any other comes from the player's own address. `through` lists, for each held session
+ * through this machine, its end of that connection: `{ address, port, peer: { address, port } }`.
+ */
+function linkFacts(row, view, opts) {
+    const record = opts?.addressRecord ?? null;
+    const way = isObj(view) ? wayIn(row, view, record) : null;
+    const facts = way ? { from: way.address, fromPort: linkPort(row.id, way.hostId) } : { from: isAddress(opts?.from) ? opts.from : '' };
+    // Listed on more than one network: the session's own end is this machine's address on the way in's network
+    if (way) {
+        let at = '';
+        try { at = hostAddressBook(view, record).byNetwork?.[way.netId]?.[row.id] ?? ''; } catch (e) { at = ''; }
+        if (isAddress(at)) facts.at = at;
+    }
+    const through = [];
+    for (const t of (isObj(view) ? sessionsThrough(row, view, record) : [])) {
+        const port = linkPort(t.rowId, row.id);
+        const attack = t.row.session.finding != null;
+        through.push(attack
+            ? { address: t.card, port: lportOf(t.row.session), peer: { address: t.address, port } }
+            : { address: t.card, port, peer: { address: t.address, port: systemOf(t.row) === 'windows' ? 3389 : 22 }, signin: true });
+    }
+    facts.through = through;
+    return facts;
 }
 
 /**
@@ -149,7 +183,7 @@ export function fsFor(row, view, opts = {}) {
         mac: macFor(opts?.mac) || macOf(hostSeed(row)), prefix: prefixFor(opts?.prefix, address), uid: uidFor(row), seed: hostSeed(row)
     };
     const machine = machineFor(row, {
-        ...f, displayName: str(row?.session?.displayName), from: isAddress(opts?.from) ? opts.from : ''
+        ...f, displayName: str(row?.session?.displayName), ...linkFacts(row, view, opts)
     }, opts, { os: OS_NAME, version: OS_VERSION, kernel: KERNEL });
     f.kind = machine.kind;
     f.facts = machine.facts;
@@ -158,9 +192,29 @@ export function fsFor(row, view, opts = {}) {
     } else {
         f.home = Object.freeze(user === 'root' ? ['root'] : ['home', account]);
     }
+    graftDesk(f, machine.root, opts?.desktop);
     f.root = freezeDeep(machine.root);
     return Object.freeze(f);
 }
+
+/**
+ * The desktop (stage 2a): with `opts.desktop` (session-desktop.js `{ items, folders, settled }`), `Desktop` in the
+ * home folder holds the PC's desktop list. The run's tracker hangs on the fs as `desk` (not enumerable): what the
+ * tools looked into and was not fetched, and the desktop files they opened. No `opts.desktop`, no change at all.
+ */
+function graftDesk(f, root, desktop) {
+    if (desktop === null || typeof desktop !== 'object' || Array.isArray(desktop)) return;
+    const tracker = { ...deskTracker(), opened: new Set(), reads: new Set() };
+    graftDesktop(root, f.home, f, desktop, tracker);
+    Object.defineProperty(f, 'desk', { value: tracker, enumerable: false });
+}
+
+/**
+ * A folder nothing below can be reached through for this session: admin-only without root or an admin session, or a
+ * desktop folder with a lock. The same rule as session-tools.js canEnter for these marks (mode bits alone don't stop a
+ * path here, so a log folder left readable stays readable).
+ */
+const shutTo = (fs, node) => node?.deny === 'locked' || (node?.deny === 'admin' && !(fs?.user === 'root' || fs?.admin === true));
 
 const sameName = (fs, a, b) => (fs.system === 'windows' ? a.toLowerCase() === b.toLowerCase() : a === b);
 const childOf = (fs, node, name) => (node?.dir ? node.children.find(c => sameName(fs, c.name, name)) || null : null);
@@ -184,7 +238,9 @@ export function displayPath(fs, path) {
 /**
  * Resolve a typed path from the folder `cwd` (a path): `{ path, node }`, or `{ error }` where error is
  * 'missing' (nothing there; `parentFound` says whether the folder above exists), 'notdir' (a file in the
- * middle) or 'drive' (another Windows drive). `..`, `.`, `~` (Linux), absolute and relative; never above the root.
+ * middle), 'denied' (it goes through a folder this session can't open, so what is inside, or whether it is
+ * there at all, can't be known: the tools say Permission denied / Access is denied) or 'drive' (another Windows
+ * drive). `..`, `.`, `~` (Linux), absolute and relative; never above the root.
  */
 export function resolvePath(fs, cwd, input) {
     let text = String(input ?? '');
@@ -213,6 +269,7 @@ export function resolvePath(fs, cwd, input) {
         const here = nodeAt(fs, path);
         if (!here) return { error: 'missing', parentFound: false };
         if (!here.dir) return { error: 'notdir' };
+        if (shutTo(fs, here)) return { error: 'denied', path: [...path] };
         if (part === '..') { path.pop(); continue; }
         const child = childOf(fs, here, part);
         if (!child) {

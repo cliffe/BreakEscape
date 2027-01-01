@@ -24,6 +24,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer, HISTORY_MAX } = await load('network-view-terminal.js');
 const { offers: offersOf } = await load('view-controls.js');
@@ -363,6 +369,21 @@ test('at the framework prompt the change note says hosts, the command that lists
     assert.equal(t.logText().pop(), FMT.CHANGE_LINE_MSF_TEXT);
 });
 
+test('at the framework prompt a network alone never sends the player to hosts, which would list nothing new', () => {
+    const t = setup(viewOf('pivot_locked'));
+    t.r.mode = { ...t.r.mode, prompt: 'msf' };
+    const open = viewOf('pivot_locked');
+    for (const b of open.networks) if (b.via) b.via.locked = false;
+    t.view = open; t.draw();
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().pop(), FMT.CHANGE_LINE_NET_TEXT);
+    const fewer = clone(open);
+    fewer.networks = fewer.networks.map(b => (b.via ? { ...b, via: { ...b.via, locked: true } } : b));
+    t.view = fewer; t.draw();
+    t.r.noteChange({ footholdId: t.footholdId });
+    assert.equal(t.logText().pop(), FMT.CHANGE_LINE_NET_OTHER_TEXT);
+});
+
 const changeNotes = (t) => t.logText().filter(l => l === FMT.CHANGE_LINE_TEXT).length;
 const refetch = (t, view) => { t.view = view; t.draw(); t.r.noteChange({ footholdId: t.footholdId }); };
 
@@ -509,12 +530,19 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     const t = setup(view);
     t.enter('msfconsole');
     t.enter('search f10');
-    const shown = t.logText().filter(l => /f10/.test(l) && !/search/.test(l));
-    // One hit for each held attack that suits the finding, each carrying the number `use` counts
+    // One row per path (f1 takes the same modules, so the rows name no finding), each carrying the number `use` counts
     const hits = all.filter(m => m.alias === 'f10');
+    const shown = t.logText().filter(l => hits.some(m => l.includes(` ${m.module} `)));
     assert.equal(shown.length, hits.length, JSON.stringify(t.logText()));
+    assert.ok(!t.logText().some(l => /\(f10\)|\(f1\)/.test(l)), 'no row names a finding');
     shown.forEach((line, i) => assert.match(line, new RegExp(`^\\s*${hits[i].number}\\s`), 'the hit carries the number use counts'));
     t.enter(`use ${target.number}`);
+    // The path has two targets: RHOSTS is unset, as the real tool loads it, and check says so and sends nothing
+    assert.equal(t.r.testState().mode.opts.RHOSTS, '');
+    t.enter('check');
+    assert.equal(t.calls.length, 0);
+    assert.ok(t.logText().includes('[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.'));
+    t.enter(`set RHOSTS ${GR.hostAddress(view, target.row)}`);
     assert.equal(t.r.testState().mode.module, target.findingId);
     t.enter('check');
     assert.equal(t.calls.length, 1);
@@ -667,18 +695,16 @@ test('Confirm and Use buttons name the machine and service, never a finding id',
     assert.ok(confirms > 0 && uses > 0, `fixtures reach both kinds (${confirms}, ${uses})`);
 });
 
-test('a narrow log wraps a wide table row: cells capped at the line and breaking, the last column under itself', () => {
+test('a table row keeps its columns at any width: the log scrolls sideways inside itself, and no narrow rule wraps a row', () => {
     const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
     const base = readFileSync(new URL('../../public/break_escape/css/network-view-minigame.css', import.meta.url), 'utf8');
     // Desktop: the column's width comes from the renderer's variable, one line per row, sideways scroll kept
     assert.match(base, /\.network-term-cell \{[^}]*white-space: pre;[^}]*min-width: var\(--cell-w, 0\);/);
     assert.match(base, /\.network-term-row \{ white-space: pre;/);
     assert.match(css, /\.network-term-log \{ container: term-log \/ inline-size; \}/);
-    const block = /@container term-log \(max-width: 64ch\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
-    assert.match(block, /\.network-term-row \{[^}]*display: flex;[^}]*flex-wrap: wrap;/);
-    assert.match(block, /\.network-term-row > \.network-term-cell \{[^}]*min-width: min\(var\(--cell-w, 0px\), 100%\);[^}]*max-width: 100%;[^}]*overflow-wrap: break-word;/);
-    assert.match(block, /\.network-term-row > \.network-term-span:last-child:not\(\.network-term-cell\) \{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: break-word;/);
-    assert.doesNotMatch(block, /text-overflow|overflow: hidden/, 'nothing is cut');
+    assert.match(base, /\.network-term-log:has\(\.network-term-row\) \{ overflow-x: auto; \}/);
+    assert.doesNotMatch(css, /@container term-log/);
+    assert.doesNotMatch(css, /\.network-term-(row|cell)\b[^{]*\{[^}]*(flex|pre-wrap|text-overflow|overflow: hidden)/, 'nothing wraps a row or is cut');
 });
 
 test('the practice line shows above the log only when the page says so, and is not a log line', () => {
@@ -824,11 +850,12 @@ test('run -j sends the same offer as run; with an inline target it sends nothing
     const GR = await load('terminal-grammar.js');
     const view = viewOf('techniques');
     for (const row of view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
-    const target = GR.modulesOf(view).find(m => m.alias === 'f10');
+    const target = GR.allModules(view).find(m => m.alias === 'f10');
     const sent = (line) => {
         const t = setup(clone(view));
         t.enter('msfconsole');
-        t.enter(`use ${target.number}`);
+        t.enter(`use ${target.module}`);
+        t.enter(`set RHOSTS ${GR.hostAddress(view, target.row)}`);
         t.enter(line);
         return { offers: t.calls.map(c => c[0]), log: t.logText() };
     };
@@ -1001,9 +1028,10 @@ test('hosts -R / services -R: one match runs set RHOSTS as typed and sends nothi
     const t = setup(viewOf('findings_states'));
     t.enter('msfconsole');
     t.enter('use 0');
-    const mode = JSON.stringify(t.r.testState().mode);
     let mark = t.logText().length;
     t.enter('hosts -R');
+    // (a path several findings share loads with RHOSTS unset: -R sets it, and the typed line then changes nothing)
+    const mode = JSON.stringify(t.r.testState().mode);
     const one = t.logText().slice(mark);
     const addr = one.map(l => /^\s+(\d+\.\d+\.\d+\.\d+)\s/.exec(l)).find(Boolean)[1];
     assert.ok(one.some(l => l.trim() === `RHOSTS => ${addr}`), JSON.stringify(one));

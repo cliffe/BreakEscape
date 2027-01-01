@@ -40,9 +40,9 @@ import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
 import { CONTROLS, runGoesOn } from './view-controls.js';
-import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, moduleOf } from './terminal-grammar.js';
+import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf } from './terminal-grammar.js';
 import {
-    logFor, appendLine, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
+    logFor, appendLine, markShell, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
     emptyScanRepeat, scannedEmpty,
     startListed, addSwept, listingChanged, markListed, listedGame
 } from './terminal-format.js';
@@ -53,6 +53,9 @@ import * as shell from './cli-gen/session-shell.js';
 import { systemOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
+import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
+import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
+import { readInShell, warningUnanswered } from '../../utils/container-read.js';
 
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
@@ -94,9 +97,26 @@ export const SHELL_EXIT_TEXT = 'Session <n> is still open: sessions lists it, an
 export const MSF_INTERRUPT = "Interrupt: use the 'exit' command to quit";
 const CLOSED_LINE = /Command shell session \d+ closed\./;
 const EXIT_NOTED = new Set();
+// Log keys that have shown the note under a second network card: once per console
+const PIVOT_NOTED = new Set();
+// Log keys that have shown the note about where the desktop is (after dir or ls): once per console
+const DESK_NOTED = new Set();
 // After `help` in an administrator session: the same line on every one, so it never tells which machine holds any
 export const SHELL_ADMIN_HELP_TEXT = 'This is an administrator session: the machine\'s desktop (type desktop) also has the saved accounts screen.';
 export const SHELL_KEPT_TEXT = 'Session <n> is not responding (its link is down), so you are back at the msf prompt. sessions -i <n> returns to the same place once it answers.';
+// The desktop list a shell asked for did not come (no answer, an error, a body that is no list): one plain line of ours
+export const DESK_FAILED_TEXT = 'The desktop list did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
+// The machine refused the desktop list: the framework's closing line, then ours with the reason
+export const DESK_CLOSED_LINE = '[*] <address> - Command shell session <n> closed.  Reason: Died';
+export const DESK_CLOSED_TEXTS = Object.freeze({
+    no_session: 'The machine holds no session <n> any more, so you are back at the msf prompt.',
+    expired: 'The sign-in token behind session <n> ran out, so you are back at the msf prompt. Signing in again gives a new session.',
+    off: 'The machine behind session <n> is switched off, so you are back at the msf prompt.',
+    not_responding: SHELL_KEPT_TEXT,
+    unreachable: 'The machine behind session <n> cannot be reached from here now, so you are back at the msf prompt.'
+});
+// A line typed in a shell and not run before the console closed or the shell ended (ours)
+export const NOT_RUN_TEXT = 'Not run: <line>. Type it again.';
 
 const isObj = (o) => o !== null && typeof o === 'object';
 const freshMode = () => ({ prompt: 'shell', module: null, technique: null });
@@ -112,10 +132,37 @@ const IN_SHELL = new Map();
 // a shell starts this renderer at `$`, and leaving the shell returns here
 const SHELL_FROM = new Map();
 const MAX_SHELLS = 64;
+// Desktop files whose read has been applied this page: `<PC id>|<item key>`
+const DESK_READ = new Set();
+// The desktop fetches on their way, per desktop record (a fresh record on entering a shell starts with none)
+const DESK_INFLIGHT = new WeakMap();
+/** A session shell's desktop record: nothing fetched yet (session-shell.js reads it through its opts). */
+// `asks`: an item whose interactionWarning is unanswered is left to the desktop, which asks it first
+const freshDesk = () => ({ items: null, folders: new Map(), settled: false, asks: (item) => warningUnanswered(item) });
+// Bumped when the desktop may have changed under a kept list (the desktop opened from a shell, a Terminal mounted): a
+// shell whose record is older starts its next line with a fresh one. Files read stay credited (DESK_READ).
+let deskGen = 0;
+
+/** The desktop item a read key names (the key session-desktop.js gives it), on the desktop or in a fetched folder. */
+function deskItem(desk, key) {
+    const lists = [desk.items, ...[...desk.folders.values()].map(f => f?.items)];
+    for (const list of lists) {
+        if (!Array.isArray(list)) continue;
+        const item = list.find(it => isObj(it) && itemKey(it) === key);
+        if (item) return item;
+    }
+    return null;
+}
+
 // The log key to the framework's prompt a console was closed at (module and set values, never a secret's value),
 // for the life of the page: a reopen starts there. The log itself goes when the console closes
 // (network-view-minigame.js cleanup keeps it only through a handover), so only the prompt comes back.
 const KEPT_MODES = new Map();
+// The sessions each log has seen open, for the life of the page: log key to `{ open: Map(number -> { rowId, address }),
+// said: Set('<row id>|<n>') }`. One that is gone gets the framework's closed line once, when a console is on screen.
+const SEEN_SESSIONS = new Map();
+// The framework's line for a session that ended with no reason in the data (ours never guesses one)
+export const SESSION_CLOSED_LINE = '[*] <address> - Command shell session <n> closed.';
 // Option names whose value is a secret (terminal-grammar.js masks the same names)
 const SECRET_OPTION = /(pass|password|passwd|passphrase|secret|hash|ntlm|key|token|mysql_pwd)$/i;
 
@@ -160,10 +207,15 @@ function keepMasked(state) {
 /** Drop every kept shell (tests). */
 export function _resetShells() {
     SHELLS.clear();
+    for (const key of IN_SHELL.keys()) markShell(key, null);
     IN_SHELL.clear();
     SHELL_FROM.clear();
     EXIT_NOTED.clear();
+    PIVOT_NOTED.clear();
+    DESK_NOTED.clear();
+    DESK_READ.clear();
     KEPT_MODES.clear();
+    SEEN_SESSIONS.clear();
 }
 
 // `creds` shows a held password exactly where the Captured passwords list shows it (ui/captured-passwords.js): every
@@ -230,10 +282,13 @@ export class TerminalRenderer {
         this._listeners = [];
         this._cleared = null;
         this._logKey = null;
+        this._deskWait = null; // the shell line waiting for a desktop list: { n, rec, desk, text, secret, tries, hold }
+        this._tabWait = null; // a Tab waiting for a desktop list: { before, rec }
         // { held: [typed lines, { open: n } or { press: offer }], busy: requests out, win: holdsWin until focusWin, timer }: while
-        // set, a typed line waits (one list for a request out and a session just granted)
+        // set, a typed line waits (one list for a request out, a desktop list asked for and a session just granted)
         this._wait = null;
         this._releasing = false;
+        this._releaseList = null; // the held lines a release is running through (a shell that closes drops the rest)
         this._begunInShell = false; // the field held a shell line when the shell closed: the next Enter keeps it
         this._id = `network-term-${(counter += 1)}`;
     }
@@ -254,6 +309,8 @@ export class TerminalRenderer {
             return el;
         };
         root.textContent = '';
+        // Whatever happened while the Terminal was away (a desktop used, a file taken) shows in the next list
+        deskGen += 1;
         this.wrap = make('div', 'network-term');
         // Development and test servers only: a page that says nothing gets no line
         if (this.options.practiceNote ?? (window.breakEscapeConfig?.practiceNote === true)) {
@@ -383,13 +440,14 @@ export class TerminalRenderer {
         this.lines?.destroy();
         this.lines = null;
         this._cleared = null;
-        // A line held for a win is echoed already: switched away before it ran, it says so (the log outlives this renderer).
+        // A shell line waiting for a desktop list, then the lines held (echoed already): switched away before they ran,
+        // each says so (the log outlives this renderer); a late answer finds no wait and does nothing.
         // A press that waited in the queue says so too, by the command it stood for
-        const unrun = this._endWait().map(x => (typeof x === 'string' ? x : typeof x?.press?.command === 'string' ? x.press.command : null))
-            .filter(x => typeof x === 'string' && x.trim() !== '');
+        this._dropDeskWait({ say: true });
+        this._tabWait = null;
+        this._noteNotRun(this._endWait().map(x => (typeof x === 'string' ? x : typeof x?.press?.command === 'string' ? x.press.command : null))
+            .filter(x => typeof x === 'string' && x.trim() !== ''));
         this._begunInShell = false;
-        const log = unrun.length ? this._log(false) : null;
-        if (log) for (const text of unrun) appendLine(log, [span(`Not run: ${shownLine(text)}. Type it again.`, 'note')]);
         if (this.wrap?.parentNode) this.wrap.parentNode.removeChild(this.wrap);
         this.wrap = null;
         this.root = null;
@@ -483,6 +541,7 @@ export class TerminalRenderer {
         if (!this.root || !this.wrap) return;
         if (this.view) startListed(this._log(true), this.view);
         this._restoreMode();
+        this._noteEnded();
         if (this.useStep && !techniqueList(this.view).some(t => t.id === this.useStep)) this.useStep = null;
         this._checkShell();
         const active = this.root.ownerDocument.activeElement;
@@ -583,6 +642,15 @@ export class TerminalRenderer {
         clearTimeout(wait.timer);
         wait.timer = setTimeout(() => {
             if (this._wait !== wait) return;
+            // A desktop list still out at the limit: that line fails as an unanswered one does, then the rest run
+            const desk = this._deskWait;
+            if (desk && desk.hold === wait) {
+                this._deskWait = null;
+                // Trying again sends a new request; the hung one, should it answer, changes nothing
+                this._deskForget(desk);
+                const sh = this._shellNow();
+                if (sh && sh.rec === desk.rec) this._deskFailed(sh, desk);
+            }
             wait.busy = 0;
             wait.win = false;
             this.focusWin();
@@ -607,8 +675,10 @@ export class TerminalRenderer {
         if (!held.length || !this.root || !this.input) return;
         const draft = this.input.value;
         this._releasing = true;
+        this._releaseList = held;
         try {
-            for (const item of held) {
+            while (held.length) {
+                const item = held.shift();
                 if (typeof item === 'string') {
                     this.input.value = item;
                     this._enter({ focus: false, echoed: true });
@@ -618,6 +688,7 @@ export class TerminalRenderer {
             }
         } finally {
             this._releasing = false;
+            this._releaseList = null;
         }
         if (this.input) this.input.value = draft;
     }
@@ -647,10 +718,11 @@ export class TerminalRenderer {
         if (part === 'notice' || part === 'unplug') return;
         const log = this._log(true);
         // Only when a machine or network has come or gone: a finding or a session alone changes no listing
-        if (!log || !listingChanged(log, this.view)) return;
+        const change = log ? listingChanged(log, this.view) : false;
+        if (!change) return;
         let inSession = false;
         try { inSession = !!this._shellNow(); } catch (e) { inSession = false; }
-        appendLine(log, [span(changeLineText(this.mode, inSession), 'note')]);
+        appendLine(log, [span(changeLineText(this.mode, inSession, change), 'note')]);
         this._syncLog();
     }
 
@@ -704,7 +776,9 @@ export class TerminalRenderer {
             const open = sh && parse(`desktop ${sh.n}`, this.offers, this.view, { ...this.mode, prompt: 'msf' }).kind === 'offer';
             // While it asks "Background session 1? [y/N]" the answers are the chips
             const asks = sh && isObj(sh.rec.state) && sh.rec.state.pending === 'background';
-            this.suggest.update(!sh ? [] : asks ? [{ command: 'y' }, { command: 'n' }] : sh.rec.state?.pending ? [] : shellSuggestions(sh.rec.system, open));
+            let near = false;
+            if (sh && !asks) { try { near = shell.hasNeighbours(sh.row, this.view, { addressRecord: addressRecord(this.view || {}) }); } catch (e) { near = false; } }
+            this.suggest.update(!sh ? [] : asks ? [{ command: 'y' }, { command: 'n' }] : sh.rec.state?.pending || this._deskWait ? [] : shellSuggestions(sh.rec.system, open, near));
             return;
         }
         // No chip for a scan this console already knows finds nothing
@@ -721,7 +795,8 @@ export class TerminalRenderer {
 
     /** At msf with a module loaded: the number of a live session on that module's machine (the win it just had), or null. */
     _wonSession() {
-        if (this.mode?.prompt !== 'msf' || !this.mode.module) return null;
+        // (with RHOSTS unset the module has no target yet, so no win of its own: the chips are the targets to set)
+        if (this.mode?.prompt !== 'msf' || !this.mode.module || this.mode.opts?.RHOSTS === '') return null;
         try {
             const m = moduleOf(this.view || {}, this.mode);
             const row = m ? findFinding(this.view, m.findingId)?.row : null;
@@ -736,6 +811,8 @@ export class TerminalRenderer {
         if (!this.input || !item || typeof item.command !== 'string') return;
         this._foldIfSmall();
         this.input.value = item.command;
+        // A start of a line (`type `): it waits in the prompt for the name, the keyboard up to type it
+        if (item.fill) { this._tabAttr(); this.focusPrompt(); this.input.setSelectionRange?.(item.command.length, item.command.length); return; }
         this._tabAttr();
         this._enter({ focus: !this._touch() });
     }
@@ -1065,15 +1142,39 @@ export class TerminalRenderer {
         if (e.key === 'ArrowDown') { e.preventDefault(); this._walk(1); return; }
         if (e.key === 'Tab' && this.input.value !== '' && !e.shiftKey) {
             e.preventDefault();
-            const before = this.input.value;
-            const out = this._complete(before);
-            this.input.value = cleanText(out.completed);
-            const stuck = this.input.value === before && Array.isArray(out.matches) && out.matches.length > 1;
-            // As a shell does: the first Tab that adds nothing rings; the second lists the matches in columns
-            if (stuck && this._tabAt === before) this._listMatches(before, out.matches);
-            this._tabAt = stuck ? before : null;
-            this._tabAttr();
+            this._tab(this.input.value, 0);
         }
+    }
+
+    /**
+     * Tab on `before`. In a session shell, a path into a desktop folder not yet fetched asks for it first: the answer
+     * is stored and Tab completes then, unless the line has changed or the shell has gone meanwhile.
+     */
+    _tab(before, tries) {
+        const out = this._complete(before, tries >= MAX_FETCHES);
+        if (out && out.action === 'request') {
+            const sh = this._shellNow();
+            if (!sh) return;
+            const wait = { before, rec: sh.rec };
+            this._tabWait = wait;
+            this._deskFetch(sh, out.request).then((answer) => {
+                if (this._tabWait !== wait) return;
+                this._tabWait = null;
+                const now = this._shellNow();
+                if (!this.input || !now || now.rec !== wait.rec || this.input.value !== before) return;
+                // A refused desktop is said when a line runs; Tab only rings
+                if (!this._deskStore(now, out.request, answer)) return;
+                this._tab(before, tries + 1);
+            });
+            return;
+        }
+        this._tabWait = null;
+        this.input.value = cleanText(out.completed);
+        const stuck = this.input.value === before && Array.isArray(out.matches) && out.matches.length > 1;
+        // As a shell does: the first Tab that adds nothing rings; the second lists the matches in columns
+        if (stuck && this._tabAt === before) this._listMatches(before, out.matches);
+        this._tabAt = stuck ? before : null;
+        this._tabAttr();
     }
 
     /** The matches under an echo of the line, in columns filled downwards; a held Tab writes them once. */
@@ -1186,6 +1287,20 @@ export class TerminalRenderer {
         this.lines?.follow();
         const log = this._log(true);
         const sh = this._shellNow();
+        if (sh && this._deskWait) {
+            // The line waiting for a desktop list stops, as a running command does: `^C` and the prompt; lines typed
+            // behind it go with it. Its answer, when it comes, changes nothing.
+            const wait = this._deskWait;
+            this._dropDeskWait();
+            if (!wait.secret) this._rememberShell(sh, wait.text);
+            if (log) appendLine(log, [span('^C')]);
+            // Nothing held is left (dropped above): the wait ends unless another request is out
+            this._release();
+            this._drawMark();
+            this._drawSuggest();
+            this._syncLog();
+            return;
+        }
         if (sh) {
             const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
             let mark = '$';
@@ -1208,7 +1323,7 @@ export class TerminalRenderer {
     _suspend() {
         if (!this.input) return;
         const sh = this._shellNow();
-        if (!sh || (isObj(sh.rec.state) && sh.rec.state.pending)) return;
+        if (!sh || (isObj(sh.rec.state) && sh.rec.state.pending) || this._deskWait) return;
         const opts = this._shellOpts(sh);
         let mark = '$';
         try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, opts); } catch (e) { mark = '$'; }
@@ -1229,12 +1344,12 @@ export class TerminalRenderer {
     }
 
     /** What Tab makes of the line: the shell's completion in a session, else the grammar's. */
-    _complete(line) {
+    _complete(line, settled = false) {
         const sh = this._shellNow();
         const numbers = this._sessionNumbers(line);
         if (numbers) return numbers;
         if (!sh) return complete(line, this.offers, this.view, this.mode);
-        try { return shell.complete(line, sh.rec.state, sh.row, this.view, this._shellOpts(sh)); } catch (e) { return { completed: line, matches: [] }; }
+        try { return shell.complete(line, sh.rec.state, sh.row, this.view, this._shellOpts(sh, settled)); } catch (e) { return { completed: line, matches: [] }; }
     }
 
     /** The lines Up and Down walk: the shell's own history in a session, else the console's. */
@@ -1468,16 +1583,22 @@ export class TerminalRenderer {
     }
 
     /** What the shell is told about the machine: the console's address book, the clock, how the session opened. */
-    _shellOpts(sh) {
+    _shellOpts(sh, settled = false) {
         const view = this.view || {};
         const opts = {
             mac: macOf(sh.row), prefix: prefixOf(view, sh.row), env: { when: shellStamp(nowMs()), since: sh.rec.since },
             session: { opened: sh.rec.opened }, system: sh.rec.system
         };
+        // A PC's shell has its real desktop under ~/Desktop, fetched only when looked into (session-desktop.js)
+        if (sh.row?.kind === 'pc' && sh.rec) {
+            if (!isObj(sh.rec.desk) || sh.rec.deskGen !== deskGen) { sh.rec.desk = freshDesk(); sh.rec.deskGen = deskGen; }
+            opts.desktop = settled ? { ...sh.rec.desk, settled: true } : sh.rec.desk;
+        }
         try {
             opts.address = hostAddress(view, sh.row);
             opts.hostname = hostDnsName(view, sh.row);
             opts.from = playerWord(view);
+            opts.addressRecord = addressRecord(view);
         } catch (e) { /* no book: the shell uses the row's own words */ }
         return opts;
     }
@@ -1510,7 +1631,11 @@ export class TerminalRenderer {
         let out;
         try { out = shell.enter(e.row, this.view, this._shellOpts({ n, row: e.row, rec })); } catch (err) { return; }
         if (!rec.state) rec.state = out.state;
+        // Each time the shell is taken, the desktop is asked for afresh when looked into
+        rec.desk = freshDesk();
+        rec.deskGen = deskGen;
         IN_SHELL.set(this._logKey ?? '', n);
+        markShell(this._logKey ?? '', n);
         SHELL_FROM.set(this._logKey ?? '', { ...this.mode });
         this._putLines(out.lines);
         this.historyAt = null;
@@ -1519,13 +1644,53 @@ export class TerminalRenderer {
 
     /** Back to `msf >`; `drop` forgets the shell's state (a session that closed). */
     _leaveShell(n, { drop = false } = {}) {
+        // Closed under a line still waiting for its desktop list: it and the lines held behind it never run
+        const stopped = !!this._deskWait;
+        this._dropDeskWait({ say: true });
+        if (stopped) this._noteNotRun(this._takeHeld());
+        this._tabWait = null;
         IN_SHELL.delete(this._logKey ?? '');
+        markShell(this._logKey ?? '', null);
         const from = SHELL_FROM.get(this._logKey ?? '');
         SHELL_FROM.delete(this._logKey ?? '');
         this.mode = isObj(from) && from.prompt && from.prompt !== 'shell' ? { ...from } : { ...this.mode, prompt: 'msf', module: null, technique: null };
         if (drop) SHELLS.delete(this._shellKey(n));
         this.historyAt = null;
         this.draft = '';
+        // Nothing of that wait is left: it ends unless another request is out
+        if (stopped) this._release();
+    }
+
+    /**
+     * Sessions seen open that the view no longer holds (signed out, the way in unplugged, a session through it): the
+     * framework's closed line for each, in number order, once. The first view after a page load only records.
+     */
+    _noteEnded() {
+        const key = this._logKey;
+        if (typeof key !== 'string' || key === '' || !this.view) return;
+        let now = [];
+        try { now = numberedSessions(this.view); } catch (e) { return; }
+        let seen = SEEN_SESSIONS.get(key);
+        const fresh = !seen;
+        if (fresh) { seen = { open: new Map(), said: new Set() }; SEEN_SESSIONS.set(key, seen); }
+        const gone = [...seen.open.entries()].filter(([n, s]) => !now.some(e => e.number === n && e.row.id === s.rowId))
+            .sort((a, b) => a[0] - b[0]);
+        for (const [n] of gone) seen.open.delete(n);
+        for (const e of now) {
+            let address = '';
+            try { address = hostAddress(this.view, e.row) || ''; } catch (err) { address = ''; }
+            const was = seen.open.get(e.number);
+            seen.open.set(e.number, { rowId: e.row.id, address: address || (was?.rowId === e.row.id ? was.address : '') });
+        }
+        if (fresh) return;
+        const lines = [];
+        for (const [n, s] of gone) {
+            if (seen.said.has(`${s.rowId}|${n}`)) continue;
+            seen.said.add(`${s.rowId}|${n}`);
+            const line = s.address ? SESSION_CLOSED_LINE.replace('<address>', () => s.address) : SESSION_CLOSED_LINE.replace('<address> - ', '');
+            lines.push([span(cleanText(line.replace('<n>', () => String(n))))]);
+        }
+        this._putLines(lines);
     }
 
     /** The view no longer holds the session the console is in: our note, and back to `msf >` (state kept while the session is). */
@@ -1543,14 +1708,21 @@ export class TerminalRenderer {
 
     /** A line typed in the shell. While the shell asks a question, what is typed is never logged or remembered. */
     _shellLine(text, { focus = true, echoed = false } = {}) {
+        // The shell waits for a desktop list: the line is held and runs (echoed then, masked as ever) once it is in
+        // One command at a time: while a request is out (a desktop list, say) the line is echoed now, masked, and
+        // waits in the one list; it runs in order once the answer is printed (_release). A win alone holds nothing here.
+        if (this._wait && this._wait.busy > 0 && this._shellNumber() !== null) { this._holdShellLine(text, echoed); if (focus) this.focusPrompt(); return; }
         this._checkShell();
         const sh = this._shellNow();
-        // The shell closed under this line: it stays in the field (this Enter was the one that keeps it)
-        if (!sh) { this._begunInShell = false; this._drawMark(); this._drawSuggest(); this._syncLog(); if (focus) this.focusPrompt(); return; }
-        const opts = this._shellOpts(sh);
+        // The shell closed under this line: it stays in the field (this Enter was the one that keeps it); a held
+        // line, echoed already, says it did not run
+        if (!sh) {
+            this._begunInShell = false;
+            if (echoed) this._noteNotRun([text, ...this._takeHeld()]);
+            this._drawMark(); this._drawSuggest(); this._syncLog(); if (focus) this.focusPrompt(); return;
+        }
         const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
-        let mark = '';
-        try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, opts); } catch (e) { mark = '$'; }
+        const echo = echoed ? null : this._shellEchoLine(sh);
         this.lines?.follow();
         this.input.value = '';
         this._tabAttr();
@@ -1558,34 +1730,264 @@ export class TerminalRenderer {
         this.draft = '';
         const log = this._log(true);
         // Shown masked and clipped, as the msf prompt shows a line; the shell runs what was typed
-        if (log && !echoed) appendLine(log, secret ? [span(mark, 'prompt')] : [span(`${mark} `, 'prompt'), span(shownLine(text))]);
-        let out;
-        try { out = shell.run(text, sh.rec.state, sh.row, this.view, opts); } catch (e) { out = null; }
-        if (out) {
-            sh.rec.state = keepMasked(out.state);
-            // An error line that quotes a hidden password back shows it masked (an answer to a question has none)
-            if (!secret && Array.isArray(out.lines) && maskLine(text) !== text) {
-                out = { ...out, lines: out.lines.map(l => (Array.isArray(l) ? l.map(x => (isObj(x) && typeof x.text === 'string' ? { ...x, text: hideTyped(x.text, text) } : x)) : l)) };
-            }
-            if (out.action === 'clear') this._clear();
-            const exit = out.action === 'exit';
-            // The session stays open after `exit`: never the framework's "closed" line; our note says so once
-            this._putLines(exit ? (out.lines || []).filter(l => !(Array.isArray(l) && CLOSED_LINE.test(l.map(x => x?.text ?? '').join('')))) : out.lines);
-            if (exit && !EXIT_NOTED.has(this._logKey ?? '')) {
-                EXIT_NOTED.add(this._logKey ?? '');
-                this._putLines([[span(SHELL_EXIT_TEXT.replace(/<n>/g, () => String(sh.n)), 'note')]]);
-            }
-            if (!secret && !out.action && /^\s*help\s*$/.test(text) && isObj(sh.row.session) && sh.row.session.access === 'admin') {
-                this._putLines([[span(SHELL_ADMIN_HELP_TEXT, 'note')]]);
-            }
-            if (out.action === 'background') this._leaveShell(sh.n);
-            else if (exit) this._leaveShell(sh.n, { drop: true });
-            else if (out.action === 'desktop') this._openDesktop(sh.n);
-        }
+        if (log && echo) appendLine(log, secret ? echo : [...echo, span(shownLine(text))]);
+        this._shellRun(sh, text, secret, 0);
         this._drawMark();
         this._drawSuggest();
         this._syncLog();
         if (focus) this.focusPrompt();
+    }
+
+    /** The shell's lines with the second-network-card note kept only the first time this console shows it. */
+    _pivotNoteOnce(lines) {
+        if (!Array.isArray(lines)) return lines;
+        const key = this._logKey ?? '';
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.isPivotNote(l[0]?.text);
+        if (!lines.some(isNote)) return lines;
+        const seen = PIVOT_NOTED.has(key);
+        PIVOT_NOTED.add(key);
+        let kept = seen;
+        return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
+    }
+
+    /** The shell's lines with the note about where the desktop is kept only the first time this console shows it. */
+    _deskNoteOnce(lines) {
+        if (!Array.isArray(lines)) return lines;
+        const key = this._logKey ?? '';
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
+        if (!lines.some(isNote)) return lines;
+        const seen = DESK_NOTED.has(key);
+        DESK_NOTED.add(key);
+        let kept = seen;
+        return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
+    }
+
+    /** The prompt a line typed now is echoed after: the mark alone while the shell asks a question. */
+    _shellEchoLine(sh) {
+        const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+        let mark = '';
+        try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
+        return secret ? [span(mark, 'prompt')] : [span(`${mark} `, 'prompt')];
+    }
+
+    /**
+     * Run a shell line (echoed already). A line that looks into a desktop folder not yet fetched asks for it: the
+     * shell waits, and the same line runs again once the list is in (after MAX_FETCHES lists, with the rest unlisted).
+     */
+    _shellRun(sh, text, secret, tries) {
+        let out;
+        try { out = shell.run(text, sh.rec.state, sh.row, this.view, this._shellOpts(sh, tries >= MAX_FETCHES)); } catch (e) { out = null; }
+        if (out && out.action === 'request') {
+            if (tries < MAX_FETCHES) this._deskAsk(sh, text, secret, tries, out.request);
+            return;
+        }
+        if (!out) return;
+        sh.rec.state = keepMasked(out.state);
+        // An error line that quotes a hidden password back shows it masked (an answer to a question has none)
+        if (!secret && Array.isArray(out.lines) && maskLine(text) !== text) {
+            out = { ...out, lines: out.lines.map(l => (Array.isArray(l) ? l.map(x => (isObj(x) && typeof x.text === 'string' ? { ...x, text: hideTyped(x.text, text) } : x)) : l)) };
+        }
+        if (out.action === 'clear') this._clear();
+        const exit = out.action === 'exit';
+        // The session stays open after `exit`: never the framework's "closed" line; our note says so once
+        this._putLines(exit ? (out.lines || []).filter(l => !(Array.isArray(l) && CLOSED_LINE.test(l.map(x => x?.text ?? '').join('')))) : this._deskNoteOnce(this._pivotNoteOnce(out.lines)));
+        if (Array.isArray(out.reads)) this._applyDeskReads(sh, out.reads);
+        if (exit && !EXIT_NOTED.has(this._logKey ?? '')) {
+            EXIT_NOTED.add(this._logKey ?? '');
+            this._putLines([[span(SHELL_EXIT_TEXT.replace(/<n>/g, () => String(sh.n)), 'note')]]);
+        }
+        if (!secret && !out.action && /^\s*help\s*$/.test(text) && isObj(sh.row.session) && sh.row.session.access === 'admin') {
+            this._putLines([[span(SHELL_ADMIN_HELP_TEXT, 'note')]]);
+        }
+        if (out.action === 'background') this._leaveShell(sh.n);
+        else if (exit) this._leaveShell(sh.n, { drop: true });
+        else if (out.action === 'desktop') this._openDesktop(sh.n);
+    }
+
+    /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */
+    _holdShellLine(text, echoed) {
+        const sh = this._shellNow();
+        this._wait.held.push(text);
+        this.input.value = '';
+        this._tabAttr();
+        this.historyAt = null;
+        this.draft = '';
+        const log = echoed || !sh ? null : this._log(true);
+        if (log) {
+            const echo = this._shellEchoLine(sh);
+            const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+            appendLine(log, secret ? echo : [...echo, span(shownLine(text))]);
+        }
+        this.lines?.follow();
+        this._syncLog();
+    }
+
+    /** The held lines (and those a release has yet to run), taken out unrun: their text, for the note. */
+    _takeHeld() {
+        const out = [];
+        for (const list of [this._releaseList, this._wait?.held]) {
+            if (!Array.isArray(list)) continue;
+            for (const item of list.splice(0)) if (typeof item === 'string') out.push(item);
+        }
+        return out;
+    }
+
+    /** Lines echoed already that never ran: one note each, masked (the log outlives the wait). */
+    _noteNotRun(texts) {
+        const log = texts.length ? this._log(false) : null;
+        if (log) for (const text of texts) appendLine(log, [span(NOT_RUN_TEXT.replace('<line>', () => shownLine(text)), 'note')]);
+    }
+
+    /** The foothold the console's trip went from (the desktop's own route names it). */
+    _footholdId() {
+        const f = this.scene?.footholdId ?? this.view?.footholdId ?? this.view?.id;
+        return typeof f === 'string' && f !== '' ? f : null;
+    }
+
+    /** Ask for a desktop list for a waiting line. */
+    _deskAsk(sh, text, secret, tries, request) {
+        const hold = this._waitNow();
+        hold.busy += 1;
+        if (!hold.win) this._armWait(hold, TYPEAHEAD_WAIT_MS);
+        const wait = { n: sh.n, rec: sh.rec, desk: sh.rec.desk, text, secret, tries, hold, key: this._deskKey(sh, request) };
+        this._deskWait = wait;
+        this._deskFetch(sh, request).then((answer) => this._deskAnswer(wait, request, answer));
+    }
+
+    /** GET /container for the PC (kind desktop) or a folder on it, by the session's route; one request per list at a time. */
+    _deskFetch(sh, request) {
+        const desk = sh.rec.desk;
+        const id = request?.kind === 'folder' ? request.id : sh.row.id;
+        const key = this._deskKey(sh, request);
+        let map = DESK_INFLIGHT.get(desk);
+        if (!map) { map = new Map(); DESK_INFLIGHT.set(desk, map); }
+        if (map.has(key)) return map.get(key);
+        const route = isObj(sh.row.session) ? sh.row.session.route : null;
+        const from = isObj(route) && typeof route.from === 'string' ? route.from : null;
+        const p = Promise.resolve()
+            .then(() => fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from }))
+            .catch(() => ({ ok: false, failed: true }))
+            .then((answer) => { if (map.get(key) === p) map.delete(key); return answer; });
+        map.set(key, p);
+        return p;
+    }
+
+    /** The in-flight key of a desktop request: its kind and the list's id. */
+    _deskKey(sh, request) {
+        return `${request?.kind}|${request?.kind === 'folder' ? request.id : sh.row.id}`;
+    }
+
+    /** A request given up on (no answer in time): out of the in-flight map, so the next line asks again. */
+    _deskForget(wait) {
+        const map = isObj(wait?.desk) ? DESK_INFLIGHT.get(wait.desk) : null;
+        if (map) map.delete(wait.key);
+    }
+
+    /** Keep a list that came: the desktop's, a folder's, or a folder refused (ls then says Permission denied). */
+    _deskStore(sh, request, answer) {
+        const desk = sh.rec.desk;
+        if (!isObj(desk) || !isObj(answer)) return false;
+        if (answer.ok) {
+            if (request.kind === 'folder') desk.folders.set(request.id, { items: answer.contents });
+            else desk.items = answer.contents;
+            return true;
+        }
+        if (answer.status === 403 && request.kind === 'folder') {
+            desk.folders.set(request.id, { refused: true });
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * The answer for a waiting line. Only the wait still on counts: after Ctrl+C, leaving the shell, a remount or
+     * in another session's shell the answer changes nothing and prints nothing.
+     */
+    _deskAnswer(wait, request, answer) {
+        if (this._deskWait !== wait) return;
+        const sh = this._shellNow();
+        if (!this.input || !sh || sh.rec !== wait.rec || sh.rec.desk !== wait.desk) {
+            this._dropDeskWait({ say: true });
+            this._noteNotRun(this._takeHeld());
+            this._release();
+            return;
+        }
+        this._deskWait = null;
+        if (this._deskStore(sh, request, answer)) {
+            // Run again (a further list asked for holds the lines once more before this wait lets go)
+            this._shellRun(sh, wait.text, wait.secret, wait.tries + 1);
+        } else if (isObj(answer) && answer.status === 403) {
+            this._deskClosed(sh, answer.reason);
+        } else {
+            this._deskFailed(sh, wait);
+        }
+        // The lines typed meanwhile, in order, unless something else is still out
+        this._unbusy(wait.hold);
+        this._release();
+        this._drawMark();
+        this._drawSuggest();
+        this._syncLog();
+    }
+
+    /** No answer, an error or a body that is no list: one plain line, the prompt back, Up brings the line again. */
+    _deskFailed(sh, wait) {
+        if (!wait.secret) this._rememberShell(sh, wait.text);
+        this._putLines([[span(DESK_FAILED_TEXT, 'note')]]);
+    }
+
+    /** A request this wait counted is over (answered, dropped or timed out). */
+    _unbusy(hold) {
+        if (hold && this._wait === hold) hold.busy = Math.max(0, hold.busy - 1);
+    }
+
+    /** The machine refused the desktop list: the framework's closing line, ours with the reason, back to msf. */
+    _deskClosed(sh, reason) {
+        const closed = noteDesktopRefused(sh.row.id, reason);
+        // The closing line is said here: not again when the view drops the session
+        SEEN_SESSIONS.get(this._logKey ?? '')?.said.add(`${sh.row.id}|${sh.n}`);
+        const text = DESK_CLOSED_TEXTS[Object.prototype.hasOwnProperty.call(DESK_CLOSED_TEXTS, reason) ? reason : closed];
+        let address = '';
+        try { address = hostAddress(this.view || {}, sh.row) || ''; } catch (e) { address = ''; }
+        const line = address ? DESK_CLOSED_LINE.replace('<address>', () => address) : DESK_CLOSED_LINE.replace('<address> - ', '');
+        this._putLines([[span(cleanText(line.replace(/<n>/g, () => String(sh.n))))], [span(text.replace(/<n>/g, () => String(sh.n)), 'note')]]);
+        sh.rec.desk = freshDesk();
+        this._leaveShell(sh.n);
+        // Lines typed for that shell never reach msf: each says it did not run
+        this._noteNotRun(this._takeHeld());
+    }
+
+    /** A line that did not finish goes into the shell's history (masked), as bash keeps one stopped by Ctrl+C. */
+    _rememberShell(sh, text) {
+        const st = sh.rec.state;
+        if (!isObj(st) || !Array.isArray(st.history) || String(text).trim() === '') return;
+        sh.rec.state = { ...st, history: [...st.history, maskLine(text)] };
+    }
+
+    /**
+     * Stop waiting for a desktop list (its answer, when it comes, changes nothing); `say` notes the line that never
+     * ran. The lines held behind it stay in the one list: the caller releases or clears them.
+     */
+    _dropDeskWait({ say = false } = {}) {
+        const wait = this._deskWait;
+        this._deskWait = null;
+        if (!wait) return;
+        this._unbusy(wait.hold);
+        if (say && !wait.secret) this._noteNotRun([wait.text]);
+    }
+
+    /** Apply the read of each desktop file whose text reached the screen, once per file per page. */
+    _applyDeskReads(sh, keys) {
+        const desk = sh.rec.desk;
+        if (!isObj(desk)) return;
+        for (const key of keys) {
+            if (typeof key !== 'string' || key === '') continue;
+            const mark = `${sh.row.id}|${key}`;
+            if (DESK_READ.has(mark)) continue;
+            const item = deskItem(desk, key);
+            if (!item) continue;
+            DESK_READ.add(mark);
+            try { readInShell(item); } catch (e) { /* a read that throws leaves the shell as it is */ }
+        }
     }
 
     /** `desktop` in a shell: the row's Open offer, found as `desktop <n>` at the msf prompt finds it; else what that says. */
@@ -1594,6 +1996,8 @@ export class TerminalRenderer {
         if (r.kind === 'offer') {
             this._syncLog();
             if (this._wait && !this._releasing) { this._wait.held.push({ open: n }); return; }
+            // Files taken, unlocked or added there show in the shell's next list
+            deskGen += 1;
             this._send(r.offer, '');
             return;
         }

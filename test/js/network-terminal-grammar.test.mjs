@@ -25,6 +25,9 @@ function viewOf(name) {
 }
 const offersFor = (view, jack = null) => C.offers(view, { unplugJack: jack });
 const p = (line, view, offers, mode = SHELL) => G.parse(line, offers ?? offersFor(view), view, mode);
+// A path several targets share loads with RHOSTS unset (as the real tool): this names the module's own target
+const aim = (view, m) => (m.shared ? `; set RHOSTS ${G.hostAddress(view, m.row)}` : '');
+const RHOSTS_REQUIRED = '[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.';
 const sameOffer = (r, offer) => { assert.equal(r.kind, 'offer', JSON.stringify(r)); assert.deepEqual(r.offer, offer); };
 // What a refusal says: the tool's lines, or our note where it is a sentence of our own
 const msg = (r) => { assert.equal(r.kind, 'message', JSON.stringify(r)); return (r.lines.length ? r.lines : r.notes || []).join('\n'); };
@@ -144,10 +147,9 @@ test('check and run give the same offers as confirm and use', () => {
     const offers = offersFor(view);
     const confirm = offers.find(o => o.action === 'confirm');
     const alias = confirm.ids.findingId && G.modulesOf(view).find(m => m.findingId === confirm.ids.findingId).alias;
-    const first = G.modulesOf(view).find(m => m.alias === alias);
-    const mod = first.shared ? first.number : first.module;
+    const first = G.allModules(view).find(m => m.alias === alias);
     sameOffer(p(`confirm ${alias}`, view), confirm);
-    sameOffer(p(`msf > use ${mod}; check`, view), confirm);
+    sameOffer(p(`msf > use ${first.module}${aim(view, first)}; check`, view), confirm);
     sameOffer(p('check', view, offers, { prompt: 'msf', module: confirm.ids.findingId, technique: 'phish' }), confirm);
     const use = offers.find(o => o.action === 'use' && o.ids.findingId === confirm.ids.findingId && o.ids.techniqueId === 'phish');
     sameOffer(p(`use phish on ${alias}`, view), use);
@@ -543,8 +545,8 @@ test('mode words: a leading $ reads in shell mode, msf > in framework mode again
     const offers = offersFor(view);
     const m1 = G.modulesOf(view)[0];
     const use = offers.find(o => o.action === 'use' && o.ids.findingId === m1.findingId && o.ids.techniqueId === 'phish');
-    sameOffer(p(`msf > use ${m1.number}; run`, view, offers), use);
-    sameOffer(p(`msf > use ${m1.number}; run`, view, offers, SHELL), use);
+    sameOffer(p(`msf > use ${m1.number}${aim(view, m1)}; run`, view, offers), use);
+    sameOffer(p(`msf > use ${m1.number}${aim(view, m1)}; run`, view, offers, SHELL), use);
     sameOffer(p('$ use phish on ' + m1.alias, view, offers, MSF), use);
     // a prefixed line never changes the terminal's mode
     assert.equal('mode' in p(`msf > use ${m1.number}`, view, offers, SHELL), false);
@@ -552,12 +554,18 @@ test('mode words: a leading $ reads in shell mode, msf > in framework mode again
     // a pasted prompt in the real form (type outside the brackets) selects its module, as the older form does
     const first = m1.module.indexOf('/');
     const real = `msf ${m1.module.slice(0, first)}(${m1.module.slice(first + 1)}) >`;
-    sameOffer(p(`${real} run`, view, offers, SHELL), p(`msf (${m1.module}) > run`, view, offers, SHELL).offer);
-    sameOffer(p(`${real} run`, view, offers, SHELL), use);
-    sameOffer(p(`msf6 > use ${m1.number}; run`, view, offers, SHELL), use);
+    if (m1.shared) {
+        // A pasted prompt names a path, not a target: a shared one has RHOSTS unset, in either form
+        assert.equal(msg(p(`${real} run`, view, offers, SHELL)), RHOSTS_REQUIRED);
+        assert.equal(msg(p(`msf (${m1.module}) > run`, view, offers, SHELL)), RHOSTS_REQUIRED);
+    } else {
+        sameOffer(p(`${real} run`, view, offers, SHELL), p(`msf (${m1.module}) > run`, view, offers, SHELL).offer);
+        sameOffer(p(`${real} run`, view, offers, SHELL), use);
+    }
+    sameOffer(p(`msf6 > use ${m1.number}${aim(view, m1)}; run`, view, offers, SHELL), use);
     assert.equal(msg(p(`msf exploit(nothing) > check`, view, offers)), '[-] Failed to load module: exploit/nothing');
     // an unprefixed line in framework mode keeps its changes
-    const r = p(`use ${m1.number}; run`, view, offers, MSF);
+    const r = p(`use ${m1.number}${aim(view, m1)}; run`, view, offers, MSF);
     sameOffer(r, use);
     assert.deepEqual([r.mode.prompt, r.mode.module, r.mode.technique], ['msf', m1.findingId, m1.attackId]);
 });
@@ -815,8 +823,10 @@ test('modules: the default list holds the matching attacks, the same with or wit
     const shape = (v, listing = '') => G.modulesOf(v, listing).map(m => [m.number, m.alias, m.attackId, m.module, m.title, m.rank]);
     const plain = variant(null, null);
     const want = shape(plain);
-    assert.deepEqual(want.map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'a_fits'], [1, 'f2', 'a_fits']]);
-    assert.deepEqual(shape(plain, 'all'), want, 'search all: every matching attack');
+    // One row per path, as the real tool lists a module once: f1 and f2 take the same module
+    assert.deepEqual(want.map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'a_fits']]);
+    // search all: every module any search can list, the matching ones first as a word lists them
+    assert.deepEqual(shape(plain, 'all').map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'a_fits'], [1, 'f1', 'b_never']]);
     const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
     const searchText = text(F.search(plain, ''));
     const tab = G.complete('use ', offersFor(plain), plain, MSF).matches;
@@ -837,31 +847,46 @@ test('modules: the default list holds the matching attacks, the same with or wit
         }
     }
     // A fit the hint setting sends is listed even where it is no usual match; it is of the kind on show, so the other waits in search all
-    assert.deepEqual(shape(variant('b_never', 'show')).map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never'], [1, 'f2', 'b_never']]);
-    assert.deepEqual(shape(variant('b_never', 'show'), 'all').map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never'], [1, 'f1', 'a_fits'], [2, 'f2', 'b_never'], [3, 'f2', 'a_fits']]);
-    // Tab completes every held module's path, listed or not
+    assert.deepEqual(shape(variant('b_never', 'show')).map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never']]);
+    assert.deepEqual(shape(variant('b_never', 'show'), 'all').map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never'], [1, 'f1', 'a_fits']]);
+    // No search lists a module that search all leaves out, and the default list's note counts the rest of them
+    for (const v of [plain, variant('b_never', 'show'), variant('a_fits', 'ask')]) {
+        const every = new Set(G.modulesOf(v, 'all').map(m => m.module));
+        for (const word of ['prod', 'never', 'fits', 'web', 'http', G.hostAddress(v, 'w2')]) {
+            for (const m of G.modulesOf(v, word)) assert.ok(every.has(m.module), `search ${word} lists ${m.module}, search all must too`);
+        }
+        const shown = new Set(G.modulesOf(v).map(m => m.module));
+        assert.equal(G.modulesCut(v), [...every].filter(x => !shown.has(x)).length, 'the note counts what search all adds');
+    }
+    // Tab completes every held module's path, listed or not; info completes as use does
     assert.deepEqual(tab, [...new Set(G.allModules(plain).map(m => m.module))].sort());
-    assert.match(searchText, /\(f1\)[\s\S]*\(f2\)/);
-    assert.doesNotMatch(searchText, /more module/, 'nothing cut: no note');
-    assert.deepEqual(G.complete('use 1', offersFor(plain), plain, MSF).matches, ['1']);
+    assert.deepEqual(G.complete('info ', offersFor(plain), plain, MSF).matches, tab);
+    assert.deepEqual(G.complete('info exploit/multi/http/prod_b', offersFor(plain), plain, MSF), G.complete('use exploit/multi/http/prod_b', offersFor(plain), plain, MSF).completed === 'use exploit/multi/http/prod_b_never '
+        ? { completed: 'info exploit/multi/http/prod_b_never ', matches: ['exploit/multi/http/prod_b_never'] } : null);
+    assert.deepEqual(G.complete('info 0', offersFor(plain), plain, MSF).matches, ['0']);
+    // A shared path's row names no finding: it is loaded with RHOSTS unset
+    assert.doesNotMatch(searchText, /\(f[12]\)/);
+    assert.match(searchText, /1 more module matches\. Type search <word> or search all to list it\./, 'the one search all adds is counted');
+    assert.deepEqual(G.complete('use 0', offersFor(plain), plain, MSF).matches, ['0']);
+    assert.deepEqual(G.complete('use 1', offersFor(plain), plain, MSF).matches, []);
     // Not listed, still reachable: by path, and by number once a search with a word lists it (matching ones first)
     const never = G.allModules(plain).find(m => m.attackId === 'b_never' && m.alias === 'f1');
     assert.equal(never.matching, false);
     const picked = p(`use ${never.module}`, plain, offersFor(plain), MSF);
-    assert.deepEqual([picked.mode.module, picked.mode.technique], [never.findingId, 'b_never']);
+    assert.deepEqual([picked.mode.module, picked.mode.technique, picked.mode.opts], [never.findingId, 'b_never', { RHOSTS: '' }]);
     const s = p('search web', plain, offersFor(plain), MSF);
     assert.equal(s.name, 'msf.search');
     assert.deepEqual(s.mode.listing, G.modulesOf(plain, 'web').map(m => [m.findingId, m.attackId]));
     const listed = G.modulesOf(plain, 'web');
     assert.deepEqual(listed.map(m => m.number), listed.map((_, i) => i), 'numbered from 0 with no gaps');
-    assert.deepEqual(listed.map(m => m.matching), [true, true, false, false], 'matching ones first');
+    assert.deepEqual(listed.map(m => m.matching), [true, false], 'matching ones first');
     const n = listed.find(m => m.attackId === 'b_never' && m.alias === 'f1').number;
     const byNumber = p(`use ${n}`, plain, offersFor(plain), s.mode);
     assert.deepEqual([byNumber.mode.module, byNumber.mode.technique, byNumber.mode.listing], [never.findingId, 'b_never', s.mode.listing]);
     // The same number before the search reads the default list
     assert.match(msg(p(`use ${n}`, plain, offersFor(plain), MSF)), /Failed to load module/);
     assert.deepEqual(G.complete('use ', offersFor(plain), plain, s.mode).matches, tab);
-    assert.deepEqual(G.complete('use 3', offersFor(plain), plain, s.mode).matches, ['3']);
+    assert.deepEqual(G.complete('use 1', offersFor(plain), plain, s.mode).matches, ['1']);
     // search with no word goes back to the default list
     assert.deepEqual(p('search', plain, offersFor(plain), s.mode).mode.listing, G.modulesOf(plain).map(m => [m.findingId, m.attackId]));
 });
@@ -889,14 +914,20 @@ test('search: `use <n>` and Tab read the rows that were printed, whatever change
     const make = (rows, extra) => ({ ...build(rows, { techniques }), ...extra });
     const run = (line, v, mode = MSF) => p(line, v, offersFor(v), mode);
     const picked = (v, mode, n) => { const r = run(`use ${n}`, v, mode); return r.kind === 'message' ? msg(r) : [r.args.findingId, r.args.attackId]; };
+    const unset = (v, mode, n) => run(`use ${n}`, v, mode).mode?.opts?.RHOSTS === '';
 
-    // A finding appears on an earlier host after the search
+    // A finding appears on an earlier host after the search. The rows stand for paths, which both hosts now share:
+    // the number still loads the attack printed, with RHOSTS unset, on the first of the path in finding order
     const before = make([row('w1', 'f1', false), row('w2', 'f2')]);
     const after = make([row('w1', 'f1'), row('w2', 'f2')]);
     const s = run('search all', before).mode;
     const f2 = G.allModules(before)[0].findingId;
-    assert.deepEqual(picked(after, s, 0), [f2, 'k1']);
-    assert.deepEqual(picked(after, s, 4), [f2, 'k5']);
+    const f1 = G.allModules(after)[0].findingId;
+    assert.deepEqual(picked(before, s, 0), [f2, 'k1']);
+    assert.equal(unset(before, s, 0), false, 'one target: RHOSTS set');
+    assert.deepEqual(picked(after, s, 0), [f1, 'k1']);
+    assert.deepEqual(picked(after, s, 4), [f1, 'k5']);
+    assert.equal(unset(after, s, 0), true, 'two targets: RHOSTS unset');
     assert.deepEqual(G.complete('use ', offersFor(after), after, s).matches.length > 0, true);
     assert.equal(G.complete('use 5', offersFor(after), after, s).matches.length, 0, 'no number past the printed table');
 
@@ -906,10 +937,12 @@ test('search: `use <n>` and Tab read the rows that were printed, whatever change
         v.networks.unshift({ id: 'far_net', name: 'Far', route, via: null, hosts: [row('w1', 'f1')], swept: true, ops: true });
         return v;
     };
+    // (one row per path: the first host's rows stand for both, so with it gone the numbers go too, until a new search)
     const both = run('search all', far('up')).mode;
+    assert.equal(both.listing.length, 5);
     assert.match(picked(far('down'), both, 0), /^\[-\] Failed to load module: /);
-    assert.deepEqual(picked(far('down'), both, 5), [f2, 'k1']);
     assert.deepEqual(G.complete('use 0', offersFor(far('down')), far('down'), both).matches, []);
+    assert.deepEqual(picked(far('down'), run('search all', far('down')).mode, 0), [f2, 'k1']);
 
     // A hint arrives after the search and would reorder the default list
     const plain = make([row('w1', 'f1')]);
@@ -919,7 +952,8 @@ test('search: `use <n>` and Tab read the rows that were printed, whatever change
 
     // A new search replaces the list, even one that finds nothing
     const word = run('search f2', after, s).mode;
-    assert.deepEqual(picked(after, word, 0), [f2, 'k1']);
+    assert.deepEqual(picked(after, word, 0), [f1, 'k1']);
+    assert.equal(unset(after, word, 0), true, 'a search word picks no target');
     assert.match(picked(after, run('search nothing', after, word).mode, 0), /^\[-\] Failed to load module: /);
     // one line: the number is read from the table that line prints
     assert.deepEqual(run('search f1; use 0', after, s).mode.module, G.allModules(after)[0].findingId);
@@ -949,14 +983,15 @@ test('search: the more findings have matches, the fewer the default list shows o
     for (const k of ['k1', 'k2', 'k3', 'k4', 'k5']) techniques[k] = { name: k, worksOn: { class: 'default_creds' } };
     const make = (count, extra = {}) => build(Array.from({ length: count }, (_, i) =>
         hostRow(`w${i}`, { findings: [finding(`w${i}`, 'web', `f${i + 1}`, i === 0 ? extra : {})] })), { techniques });
+    // Every finding takes the same five paths, and a path is listed once
     for (const [count, each] of [[1, 3], [4, 3], [5, 2], [8, 2], [9, 1], [12, 1]]) {
         const v = make(count);
-        assert.equal(G.modulesOf(v).length, count * each, `${count} findings`);
-        assert.equal(G.modulesCut(v), count * (5 - each), `${count} findings: left out`);
-        assert.equal(G.modulesOf(v, 'all').length, count * 5);
+        assert.equal(G.modulesOf(v).length, each, `${count} findings`);
+        assert.equal(G.modulesCut(v), 5 - each, `${count} findings: left out`);
+        assert.equal(G.modulesOf(v, 'all').length, 5);
         assert.equal(G.modulesOf(v, 'f1').filter(m => m.alias === 'f1').length, 5);
         const def = F.search(v, '');
-        assert.equal(def[def.length - 1].map(s => s.text).join(''), `${count * (5 - each)} more modules match. Type search <word> or search all to list them.`);
+        assert.equal(def[def.length - 1].map(s => s.text).join(''), `${5 - each} more modules match. Type search <word> or search all to list them.`);
     }
     // A served fit is shown even where only one of each is
     const fitted = G.modulesOf(make(9, { fits: ['k4'] })).filter(m => m.alias === 'f1').map(m => m.attackId);
@@ -972,7 +1007,9 @@ test('set RHOSTS to a host with several modules of the path moves the module as 
     ];
     const view = build(rows, { techniques: { tk: { id: 'tk', name: 'Tk', held: true } } });
     const offers = offersFor(view);
-    const all = G.modulesOf(view, 'all');
+    // (the listing shows the shared path once; the modules behind it, one per finding, are allModules)
+    assert.equal(G.modulesOf(view, 'all').length, 1);
+    const all = G.allModules(view);
     const start = all.find(m => m.row.id === 'web1');
     assert.ok(start, all.map(m => m.findingId).join());
     const sel = { prompt: 'msf', module: start.findingId, technique: start.attackId, session: null, opts: {} };

@@ -101,7 +101,8 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 // ---------------------------------------------------------------------------------------------
 
 const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/scanner-errors.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js', 'cli-gen/msf-table.js', 'cli-gen/msf-banner.js', 'cli-gen/help-pages.js', 'cli-gen/host-address.js',
-    'cli-gen/session-fs.js', 'cli-gen/session-machine.js', 'cli-gen/session-shell.js', 'cli-gen/session-tools.js', 'cli-gen/clean-text.js'];
+    'cli-gen/session-fs.js', 'cli-gen/session-machine.js', 'cli-gen/session-shell.js', 'cli-gen/session-tools.js', 'cli-gen/clean-text.js', 'cli-gen/pivot.js', 'cli-gen/msf-route.js',
+    'cli-gen/session-desktop.js'];
 const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js', './host-address.js', './scanner-errors.js'],
@@ -109,10 +110,13 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
         '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js'],
+    'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js'],
+    'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
-    'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js'],
+    'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js'],
+    'cli-gen/pivot.js': ['./host-address.js'],
+    'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
     'cli-gen/host-address.js': ['../ops-model.js', './defaults.js'],
     'cli-gen/clean-text.js': [],
     'cli-gen/msf-table.js': ['./clean-text.js'],
@@ -122,11 +126,13 @@ const TERMINAL_ALLOWED = Object.freeze({
         './realism/index.js', './terminal-addresses.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js',
-        './cli-gen/clean-text.js', './cli-gen/help-pages.js', './terminal-addresses.js', './terminal-clock.js'],
+        './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js'],
     'terminal-suggest.js': ['./ops-model.js', './terminal-grammar.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js',
-        './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js'],
+        './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js',
+        // The desktop list and its read: the fetch lives in the util, the terminal itself names none
+        './cli-gen/session-desktop.js', '../../utils/desktop-answer.js', '../../utils/container-read.js'],
     'terminal-log-lines.js': [],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });

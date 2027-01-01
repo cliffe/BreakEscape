@@ -19,6 +19,29 @@
 /** Within this many pixels of the end counts as at the end. */
 export const FOLLOW_SLACK = 24;
 
+/** An advisory id (realism/advisory.js: `CVE-2027-924117`): a narrow log would break it at a hyphen. */
+const ADVISORY_ID = /CVE-\d{4}-\d+/g;
+/** The class of the span an id is kept whole in (css/network-console.css); the line's text is unchanged. */
+export const NOBREAK_CLASS = 'network-term-nobreak';
+
+/** `text` into `part`: as one text node, or with each advisory id in a no-break span when it has one. */
+function fillText(part, text) {
+    const t = String(text ?? '');
+    const ids = [...t.matchAll(ADVISORY_ID)];
+    if (!ids.length || part.classList.contains('network-term-id')) { part.textContent = t; return; }
+    const doc = part.ownerDocument;
+    let at = 0;
+    for (const m of ids) {
+        if (m.index > at) part.appendChild(doc.createTextNode(t.slice(at, m.index)));
+        const keep = doc.createElement('span');
+        keep.className = NOBREAK_CLASS;
+        keep.textContent = m[0];
+        part.appendChild(keep);
+        at = m.index + m[0].length;
+    }
+    if (at < t.length) part.appendChild(doc.createTextNode(t.slice(at)));
+}
+
 export function createLineView(box, { decorate = null } = {}) {
     let drawn = [];
     let following = true;
@@ -37,7 +60,7 @@ export function createLineView(box, { decorate = null } = {}) {
             part.className = ['network-term-span', s.w !== undefined ? 'network-term-cell' : '', s.cls || ''].filter(Boolean).join(' ');
             // The column's width as a variable: the css sets min-width from it, and caps it at the line on a narrow log
             if (Number.isInteger(s.w)) part.style.setProperty('--cell-w', `${s.w}ch`);
-            if (!decorate?.(part, s, line)) part.textContent = s.text;
+            if (!decorate?.(part, s, line)) fillText(part, s.text);
             el.appendChild(part);
         }
         return el;
@@ -62,6 +85,8 @@ export function createLineView(box, { decorate = null } = {}) {
             drawn.push({ spans: lines[i], el });
         }
         const added = from < lines.length;
+        // New lines start at the left edge: a table swiped sideways must not leave the next answer out of sight
+        if (added && following) box.scrollLeft = 0;
         if (added) toNewest();
         return added;
     }

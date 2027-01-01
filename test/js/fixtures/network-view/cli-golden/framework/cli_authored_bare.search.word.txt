@@ -4,14 +4,10 @@
 
    [head|#  ][head|Name                                                 ][head|Disclosure Date  ][head|Rank    ][head|Check  ][head|Description]
    -  ----                                                 ---------------  ----    -----  -----------
-   0  exploit/multi/smb/tarnwick_filehold_update_notes     2026-07-22       normal  Yes    Update notes: FileHold 4.2 (f1)
-   1  exploit/multi/smb/tarnwick_filehold_settings_review  2026-07-22       normal  Yes    Settings review (f1)
-   2  exploit/multi/smb/tarnwick_filehold_update_notes     2026-11-03       normal  Yes    Update notes: FileHold 4.2 (f2)
-   3  exploit/multi/smb/tarnwick_filehold_settings_review  2026-11-03       normal  Yes    Settings review (f2)
-   4  exploit/multi/smb/tarnwick_filehold_settings_review                   normal  Yes    Settings review (f3)
-   5  exploit/multi/smb/tarnwick_filehold_update_notes                      normal  Yes    Update notes: FileHold 4.2 (f3)
-   6  exploit/multi/rtsp/tarnwick_viewline_update_notes                     normal  Yes    Update notes: FileHold 4.2 (f4)
+   0  exploit/multi/smb/tarnwick_filehold_update_notes     2026-07-22       normal  Yes    Update notes: FileHold 4.2
+   1  exploit/multi/smb/tarnwick_filehold_settings_review  2026-07-22       normal  Yes    Settings review
+   2  exploit/multi/rtsp/tarnwick_viewline_update_notes                     normal  Yes    Update notes: FileHold 4.2 (f4)
 
 
-Interact with a module by name or index. For example info 6, use 6 or use exploit/multi/rtsp/tarnwick_viewline_update_notes
+Interact with a module by name or index. For example info 2, use 2 or use exploit/multi/rtsp/tarnwick_viewline_update_notes
 

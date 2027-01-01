@@ -106,6 +106,7 @@ const HELP_GROUPS = Object.freeze([
         ['exit', 'Close the console'],
         ['help', 'Show this list, or help <command>'],
         ['jobs', 'List background jobs'],
+        ['route', 'Route traffic through a session'],
         ['sessions', 'List your sessions, or -i <id> to use one'],
         ['set', 'Give a module option a value'],
         ['unset', 'Put a module option back as it was'],
@@ -226,6 +227,46 @@ function usagePage({ usage, what, options, notes, help }) {
     return lines;
 }
 
+// `route -h`: the real page's lines (cmd_route_help), printed as they are, not in the usage shape
+const ROUTE_HELP = Object.freeze([
+    'Route traffic for a subnet through a session.',
+    '',
+    'Usage:',
+    '  route [add/remove] subnet netmask [comm/sid]',
+    '  route [add/remove] cidr [comm/sid]',
+    '  route [get] <host or network>',
+    '  route [flush]',
+    '  route [print]',
+    '',
+    'Subcommands:',
+    '  add - make a new route',
+    "  remove - delete a route; 'del' is an alias",
+    '  flush - remove all routes',
+    '  get - display the route for a given target',
+    '  print - show all active routes',
+    '',
+    'Examples:',
+    '  Route every host from 192.168.0.0 to 192.168.0.255 through session 1',
+    '    route add 192.168.0.0 255.255.255.0 1',
+    '    route add 192.168.0.0/24 1',
+    '',
+    '  Delete that route again',
+    '    route remove 192.168.0.0/24 1',
+    '    route del 192.168.0.0 255.255.255.0 1',
+    '',
+    '  Show which route a host or network would use',
+    '    route get 192.168.0.11',
+    ''
+]);
+const ROUTE_NOTE = Object.freeze(['(here the routes are set up for you: a network the map draws through a',
+    ' machine is routed through your session on that machine)',
+    '(here every session can carry a route; the real framework needs a session',
+    ' type that can forward connections, such as Meterpreter or SSH)']);
+
+function routePage() {
+    return [...ROUTE_HELP.map(text => [{ text }]), ...ROUTE_NOTE.map(text => [{ text, cls: 'note' }])];
+}
+
 // ---------------------------------------------------------------------------------------------
 // `show options` and `show payloads`
 // ---------------------------------------------------------------------------------------------
@@ -255,6 +296,7 @@ const PAGES = Object.freeze({
     help: helpList,
     nmap: nmapPage,
     db_nmap: nmapPage,
+    route: routePage,
     ...Object.fromEntries(Object.entries(USAGE).map(([name, page]) => [name, () => usagePage(page)]))
 });
 
@@ -276,5 +318,5 @@ export const TEMPLATES = Object.freeze([
     ...COMMAND_HEADS, ...HELP_GROUPS.flatMap(([title, rows]) => [title, ...rows.flat()]), HELP_END,
     'Usage: <usage>', OPTIONS_HEADING, ...SET_HELP_OPTION,
     ...Object.values(USAGE).flatMap(({ usage, what, options, notes }) => [usage, what, ...options.flat(), ...notes]),
-    OPTIONS_TITLE, '):', ...OPTIONS_HEADS, PAYLOADS_TEXT
+    OPTIONS_TITLE, '):', ...OPTIONS_HEADS, PAYLOADS_TEXT, ...ROUTE_HELP.filter(Boolean), ...ROUTE_NOTE
 ]);

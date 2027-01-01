@@ -321,6 +321,72 @@ function probe(pool, seed, taken) {
     return null;
 }
 
+/**
+ * Every bridge host's address in the network it reaches (a block whose `via.hostId` names a row not listed in that
+ * block), given out before any new listing and kept in the record under the same key a listing would have. So a far
+ * host found later never gets it, and the address `ip a` printed never moves. A bridge already on record was kept
+ * in step 2.
+ */
+function reserveBridges(v, merged, pools, ownId, keep, taken, take) {
+    const pairs = new Set();
+    for (const b of (Array.isArray(v.networks) ? v.networks : [])) {
+        if (!isObj(b) || !str(b.id) || b.id === ownId || !isObj(b.via) || !str(b.via.hostId)) continue;
+        if (b.via.hostId.length > KEY_MAX || b.id.length > KEY_MAX) continue;
+        pairs.add(listingKey(b.id, b.via.hostId));
+    }
+    for (const key of [...pairs].sort(byText)) {
+        if (own(keep.addresses, key)) continue;
+        const [netId, rowId] = JSON.parse(key);
+        const net = merged.find(m => m.id === netId);
+        if (!net || net.rows.has(rowId)) continue;
+        const n = probe(pools.get(netId), `bridge|${netId}|${rowId}`, taken);
+        if (n !== null) keep.addresses[key] = take(n);
+    }
+}
+
+/** At most this many extra network cards on one machine. */
+export const CARDS_MAX = 3;
+
+/**
+ * The extra network cards machines show (the `eth1` of `ip a`): network id, then row id, to the address there.
+ * Only a network the view draws through a host (a block with `via`) gives one. Its current way in gets a card
+ * unless that session is locked; any other host keeps the card it was given (its slot is on record) while its
+ * session is held and unlocked and the network is still drawn, whichever host is the way in now. A host with no
+ * slot on record never gets one that way, so no card shows a link the map has not drawn. A row listed in the block
+ * itself shows its listed address. At most CARDS_MAX per row, in network id order.
+ */
+function cardsOf(v, merged, ownId, first, byNetwork, keep) {
+    const drawn = new Map();
+    for (const b of (Array.isArray(v.networks) ? v.networks : [])) {
+        if (!isObj(b) || !str(b.id) || b.id === ownId || !isObj(b.via) || !str(b.via.hostId)) continue;
+        if (!drawn.has(b.id)) drawn.set(b.id, new Set());
+        if (b.via.locked !== true) drawn.get(b.id).add(b.via.hostId);
+    }
+    const held = (rowId) => {
+        const row = first.get(rowId)?.row;
+        return isObj(row?.session) && row.session.locked !== true;
+    };
+    const slots = Object.keys(keep.addresses).map(k => [k, parseKey(k)]).filter(([, p]) => p);
+    const counts = new Map();
+    const out = Object.create(null);
+    for (const netId of [...drawn.keys()].sort(byText)) {
+        const net = merged.find(m => m.id === netId);
+        if (!net) continue;
+        const rows = new Set(drawn.get(netId));
+        for (const [, [n, rowId]] of slots) if (n === netId && !net.rows.has(rowId) && held(rowId)) rows.add(rowId);
+        const here = Object.create(null);
+        for (const rowId of [...rows].sort(byText)) {
+            if ((counts.get(rowId) ?? 0) >= CARDS_MAX) continue;
+            const address = net.rows.has(rowId) ? byNetwork[netId]?.[rowId] : keep.addresses[listingKey(netId, rowId)];
+            if (typeof address !== 'string' || ipv4(address) === null) continue;
+            here[rowId] = address;
+            counts.set(rowId, (counts.get(rowId) ?? 0) + 1);
+        }
+        out[netId] = Object.freeze(here);
+    }
+    return Object.freeze(out);
+}
+
 /** The player's address as the view writes it, or null. */
 const writtenPlayer = (v) => ownAddress({ address: v.network?.address }) ?? ownAddress({ address: v.address });
 
@@ -366,11 +432,13 @@ function buildBook(v, listedNets, rec) {
         if (e) byNetwork[netId][rowId] = dotted(n);
     }
 
-    // 3. New assignments: the player first, then listings in network and host id order, each from a slot seeded by its own ids
+    // 3. New assignments: the player first, then each bridge host's second address, then listings in network and
+    // host id order, each from a slot seeded by its own ids
     if (!player && ownPool) {
         const n = probe(ownPool, `player|${str(v.id) ?? ownId}`, taken);
         if (n !== null) player = keep.player = take(n);
     }
+    reserveBridges(v, merged, pools, ownId, keep, taken, take);
     for (const net of merged) {
         for (const [rowId, e] of net.rows) {
             if (own(byNetwork[net.id], rowId)) continue;
@@ -381,6 +449,7 @@ function buildBook(v, listedNets, rec) {
     }
     const addresses = Object.create(null);
     for (const [rowId, e] of first) addresses[rowId] = byNetwork[e.net.id][rowId];
+    const bridges = cardsOf(v, merged, ownId, first, byNetwork, keep);
 
     // 4. Names. Every name on record stays its row's own; a row keeps its current one while it still fits
     const names = Object.create(null);
@@ -414,7 +483,7 @@ function buildBook(v, listedNets, rec) {
 
     return Object.freeze({
         addresses: Object.freeze(addresses), byNetwork: Object.freeze(byNetwork), names: Object.freeze(names),
-        aliases: Object.freeze(aliases), ranges: Object.freeze(Object.fromEntries([...pools].filter(([id, p]) => id && p)
+        aliases: Object.freeze(aliases), bridges, ranges: Object.freeze(Object.fromEntries([...pools].filter(([id, p]) => id && p)
             .map(([id, p]) => [id, `${dotted(p.base)}/${32 - Math.round(Math.log2(p.size))}`]))), rows: Object.freeze([...first.values()].map(e => e.row)), player, record: keep
     });
 }
@@ -422,7 +491,8 @@ function buildBook(v, listedNets, rec) {
 /** Everything of a view and record that a book is built from, as one string. */
 const signature = (v, nets, rec) => JSON.stringify([
     v.id, v.address, v.network?.address, nets.ownEntry?.id,
-    nets.nets.map(n => [n.id, n.name, n.rangeText, n.gateway, n.rows.map(r => [r.id, r.kind, r.address, r.host, r.name])]),
+    nets.nets.map(n => [n.id, n.name, n.rangeText, n.gateway, n.rows.map(r => [r.id, r.kind, r.address, r.host, r.name, isObj(r.session), r.session?.locked === true])]),
+    (Array.isArray(v.networks) ? v.networks : []).map(b => (isObj(b) && isObj(b.via) ? [b.id, b.via.hostId, b.via.locked === true] : null)),
     rec
 ]);
 
@@ -443,9 +513,10 @@ function bookFor(source, record) {
 
 /**
  * Everything at once, for a caller that prints many hosts: call it once per render and pass the book on.
- * Returns a frozen `{ addresses, byNetwork, names, aliases, rows, player, record }`: `byNetwork` maps a network
+ * Returns a frozen `{ addresses, byNetwork, bridges, names, aliases, rows, player, record }`: `byNetwork` maps a network
  * id and then a row id to the address printed there (or null when that range has no room), `addresses` and
- * `names` map a row id to its address and name, `aliases` maps every name a listed row has had to its id,
+ * `names` map a row id to its address and name, `bridges` maps a network id and then a row id to a machine's extra
+ * card there (what `ip a` prints as eth1), `aliases` maps every name a listed row has had to its id,
  * `player` is the player's address or null, and `record` is the plain object to keep (JSON-safe).
  */
 export function hostAddressBook(view, record = null) {
@@ -494,13 +565,50 @@ export function resolve(word, source, record = null) {
     const v6 = n === null ? ipv6(w) : null;
     if (n !== null || v6 !== null) {
         const key = n !== null ? dotted(n) : v6;
-        const nets = Object.values(book.byNetwork);
+        // an extra card's address (the `eth1` that `ip a` printed) names its machine too
+        const nets = [...Object.values(book.byNetwork), ...Object.values(isObj(book.bridges) ? book.bridges : {})];
         return only(rows.filter(r => nets.some(net => own(net, r.id) && net[r.id] === key)));
     }
     if (own(book.aliases, w)) return rows.find(r => r.id === book.aliases[w]) ?? null;
     const short = new Set(Object.keys(book.aliases).filter(name => name.split('.')[0] === w).map(name => book.aliases[name]));
     if (short.size) return only(rows.filter(r => short.has(r.id)));
     return only(rows.filter(r => r.id.toLowerCase() === w));
+}
+
+/**
+ * The address a host has on a second network it bridges to (the `eth1` of `ip a` on that host), for a network
+ * the view already lists: the host's own address there when it is listed in it, else a made-up one in that
+ * network's range: the one the book reserved for it (kept in the record, so pass the record the caller keeps), else
+ * one seeded by both ids and clear of every address printed there. Returns a frozen
+ * `{ address, prefix, network, gateway }` (the range's base and its gateway), or null when the view lists no
+ * such network or its range has no room.
+ */
+export function bridgeAddress(networkId, rowId, view, record = null) {
+    const id = str(networkId);
+    if (!id || typeof rowId !== 'string' || !isObj(view) || isObj(view.byNetwork)) return null;
+    const merged = mergeNetworks(listNetworks(view).nets);
+    const net = merged.find(n => n.id === id);
+    if (!net) return null;
+    const pool = poolOf(net, merged.map(n => parseRange(n.rangeText)).filter(Boolean));
+    if (!pool) return null;
+    const book = bookFor(view, record);
+    const there = isObj(book.byNetwork[id]) ? book.byNetwork[id] : {};
+    let n = own(there, rowId) ? ipv4(there[rowId]) : null;
+    // not listed there: the slot the book reserved for this bridge
+    if (n === null && !own(there, rowId)) n = ipv4(book.record?.addresses?.[listingKey(id, rowId)] ?? null);
+    if (n === null) {
+        const taken = new Set([...Object.values(there), book.player].map(ipv4).filter(x => x !== null));
+        n = probe(pool, `bridge|${id}|${rowId}`, taken);
+    }
+    if (n === null) return null;
+    return Object.freeze({ address: dotted(n), prefix: 32 - Math.round(Math.log2(pool.size)), network: dotted(pool.base), gateway: dotted(pool.gateway) });
+}
+
+/** The networks a host shows an extra card on (see cardsOf), in id order. */
+export function cardNetworks(rowId, view, record = null) {
+    if (typeof rowId !== 'string' || !isObj(view)) return [];
+    const bridges = bookFor(view, record).bridges ?? {};
+    return Object.keys(bridges).filter(netId => own(bridges[netId], rowId)).sort(byText);
 }
 
 // ---------------------------------------------------------------------------------------------
