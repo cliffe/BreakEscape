@@ -23,7 +23,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js']) {
+    'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -190,7 +190,7 @@ test('a short screen with the prompt focused hides the bars and keeps the keys a
     const css = readFileSync(join(here, '../../public/break_escape/css/network-console.css'), 'utf8');
     assert.match(css, /\.network-term \.network-term-suggest \{[^}]*flex-wrap: wrap;[^}]*overflow: visible;/);
     assert.match(css, /\.network-term \.network-term-chip \{[^}]*min-height: 44px;/);
-    const short = css.slice(css.indexOf('@media (max-height: 460px)'), css.indexOf('@media (prefers-reduced-motion'));
+    const short = css.slice(css.indexOf('@media (max-height: 460px)'), css.indexOf('@media (max-height: 300px)'));
     assert.match(short, /:has\(\.network-term-input:focus\) :is\(\.network-term-suggest, \.network-term-practice, \.network-term-strip\) \{ display: none; \}/);
     assert.match(short, /\.network-term-log\) \{ min-height: 76px; \}/);
     assert.doesNotMatch(short, /network-term-keys/);
