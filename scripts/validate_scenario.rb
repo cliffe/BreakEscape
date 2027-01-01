@@ -7784,6 +7784,8 @@ def camera_look_extra_issues(rid, look, json_data)
     out << "❌ ERROR: '#{at}' arrival must be true or false."
   elsif look['arrival'] == false && !(look['global'].is_a?(String) && !look['global'].empty?)
     out << "❌ ERROR: '#{at}' has arrival: false but no global, so it never plays."
+  elsif look['arrival'] == false && Array(look['steps']).none?(Numeric)
+    out << "⚠️ WARNING: '#{at}' has arrival: false and a global but no steps, so it never plays and sets neither seenGlobal nor missedGlobal."
   end
   return out unless look.key?('glimpse')
 
@@ -7792,8 +7794,8 @@ def camera_look_extra_issues(rid, look, json_data)
     out << "❌ ERROR: '#{at}' glimpse must be an object (the glimpse action's keys)."
     return out
   end
-  if look['arrival'] != false && Array(look['steps']).none?(Numeric)
-    out << "⚠️ WARNING: '#{at}' has a glimpse with no arrival: false and no steps, so it replays on each page load."
+  if look['arrival'] != false
+    out << "⚠️ WARNING: '#{at}' has a glimpse with no arrival: false, so it replays on each page load."
   end
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
   globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
