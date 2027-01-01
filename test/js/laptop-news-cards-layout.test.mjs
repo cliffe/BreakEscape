@@ -205,3 +205,10 @@ for (const [w, h] of [[1280, 800], [1280, 720], [1366, 768], [1440, 900]]) {
     }
 }
 
+test('1920x1080, 3 cards: every caption is clear of the foot of the desktop', async () => {
+    const page = await openLaptop(1920, 1080, 3);
+    const m = await apps(page);
+    assert.ok(m.icons.every(i => i.full) && !m.scrolls, JSON.stringify(m));
+    await page.close();
+});
+

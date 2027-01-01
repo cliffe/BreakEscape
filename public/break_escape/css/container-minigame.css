@@ -2004,3 +2004,19 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     .laptop-pad-line { min-height: 32px; gap: 4px; font-size: 16px; line-height: 20px; }
 }
 
+/* Three slim rows take the height the People caption needs (1920x1080): no air round the icons,
+   closer lines on the pad. The x2 small screens above have their own rules */
+@media (min-width: 501px) and (min-height: 451px) {
+    /* A long technique name wraps on the paper: the pad never squeezes the icons into one column */
+    .laptop-home .laptop-pad { max-width: 320px; }
+    @container laptop-desktop (min-width: 761px) or (min-height: 401px) {
+        .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk > .desktop-icons {
+            padding-top: 0;
+            padding-bottom: 0;
+            row-gap: 0;
+        }
+        .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk > .laptop-pad.laptop-pad { gap: 0; margin-top: 16px; margin-bottom: 40px; }
+        .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk .laptop-pad-line { min-height: 32px; }
+    }
+}
+
