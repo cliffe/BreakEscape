@@ -29,6 +29,7 @@ import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
 import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } from './phone-ring-view.js';
+import { startSightFlash, FLASH_MS } from '../../systems/callee-sight-flash.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
 /**
@@ -2757,7 +2758,7 @@ export class PhoneChatMinigame extends MinigameScene {
     /** They can see the player, so no call: one line in the thread, not voiced and not kept in history. */
     showSeenNotice(npcId) {
         this._seenRefused = true;
-        this._threadNotice(npcId, seenText);
+        if (this._threadNotice(npcId, seenText)) this._flashSight(npcId);
     }
 
     /** One screen line under the thread, replacing any other. Returns true when it was drawn. */
@@ -2786,7 +2787,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const answer = window.suspectCalls.onMessage?.(npcId);
         if (!answer) return null;
         if (answer.result === 'seen') {
-            this._threadNotice(npcId, messageSeenText);
+            if (this._threadNotice(npcId, messageSeenText)) this._flashSight(npcId);
             return { refused: true };
         }
         if (answer.result === 'noAnswer') {
@@ -2825,6 +2826,21 @@ export class PhoneChatMinigame extends MinigameScene {
             window.eventDispatcher?.on?.(event, ended);
             timer = setTimeout(done, READ_VIEW_MS);
         });
+    }
+
+    /** The first refusal of a session: shrink the phone and show the person's sight cone. */
+    _flashSight(npcId) {
+        const personId = window.suspectCalls?.linked?.(npcId);
+        if (!personId || !this.container || this._ringView) return;
+        const flash = startSightFlash(personId, { onEnd: () => this._endRingView() });
+        if (!flash) return;
+        const name = this._shownName(window.npcManager?.getNPC?.(npcId));
+        this._ringView = openRingView(this.container, {
+            name, text: `${name} can see you from here.`, button: null, onTap: () => flash.end(),
+            edge: bannerEdge(screenFractionOf(personId))
+        });
+        this._viewStop = () => flash.end();
+        this.roomVisible = true;
     }
 
     /**
@@ -2880,12 +2896,13 @@ export class PhoneChatMinigame extends MinigameScene {
         if (caption) caption.textContent = word;
         if (this.ui?.elements?.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
         if (result === 'seen') this.showSeenNotice(npcId);
+        const beat = result !== 'seen' ? NO_ANSWER_BEAT_MS : SEEN_BEAT_MS + (this._ringView ? FLASH_MS : 0);
         const close = () => {
             clearTimeout(timer);
             this._callCloseNow = null;
             if (this.gameState?.isActive) this.complete(true);
         };
-        const timer = setTimeout(close, result === 'seen' ? SEEN_BEAT_MS : NO_ANSWER_BEAT_MS);
+        const timer = setTimeout(close, beat);
         this._callCloseNow = close;   // Hang up or Esc closes it at once
     }
 
@@ -2915,7 +2932,7 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     _endRingView() {
-        const stop = this._viewStop;   // a read still running ends with its view
+        const stop = this._viewStop;   // a read or a flash still running ends with its view
         this._viewStop = null;
         stop?.();
         this._ringView?.end();

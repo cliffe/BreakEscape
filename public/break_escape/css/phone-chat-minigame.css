@@ -2967,6 +2967,9 @@
     z-index: 2;
 }
 
+/* no button: keep the line clear of the frame */
+.minigame-container .phone-ring-banner-text:last-child { padding: 8px 8px 8px 0; }
+
 .minigame-container .phone-ring-banner-top { top: 8px; }
 .minigame-container .phone-ring-banner-bottom { bottom: 8px; }
 

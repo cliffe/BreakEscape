@@ -1,5 +1,6 @@
-// Texting someone in the building: the real
-// phone-chat-minigame.js (imports stubbed), suspect-calls.js, phone-ring-view.js. Run with: node test/js/phone-suspect-message.test.mjs
+// Texting someone in the building, and the sight flash on a first refusal: the real
+// phone-chat-minigame.js (imports stubbed), suspect-calls.js, callee-sight-flash.js and
+// phone-ring-view.js. Run with: node test/js/phone-suspect-message.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,13 +27,15 @@ globalThis.window = {};
 globalThis.document = { createElement: el, addEventListener() {}, removeEventListener() {} };
 
 const calls = await import('../../public/break_escape/js/systems/suspect-calls.js');
+const flashMod = await import('../../public/break_escape/js/systems/callee-sight-flash.js');
 const ringView = await import('../../public/break_escape/js/minigames/phone-chat/phone-ring-view.js');
 
 const noop = () => {};
-globalThis.__stubs = { ringView };
+globalThis.__stubs = { ringView, flashMod };
 const header = `
 const S = globalThis.__stubs;
 const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } = S.ringView;
+const { startSightFlash, FLASH_MS } = S.flashMod;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } }
 class InkEngine {}
 const phoneStepLines = (t) => (t && t.trim() ? [t.trim()] : []), stepDeliveries = (n) => Array(n).fill(null),
@@ -84,6 +87,7 @@ function clock(t) {
 }
 
 function world({ state = 'free', why = null, inRoom = true, leaves = false, onScreen = true, drawable = true } = {}) {
+    flashMod.resetSightFlash();
     const log = { moment: [], shown: [], cones: [], history: [], chosen: [], sent: 0, cleared: 0 };
     const sceneEvents = {};
     const scene = {
@@ -273,3 +277,46 @@ test('a call cuts our read short', () => {
     assert.deepEqual(a.log.moment.at(-1), ['end', 'message:nadia_phone', 'newCall']);
 });
 
+test('the first seen refusal flashes the cone once: 1800 ms, two blinks, no button, then cleared', async (t) => {
+    const run = clock(t);
+    const a = world();
+    window.player = { ...AHEAD };
+    await a.tap();
+    assert.equal(a.line(), 'Nadia can see you from here.');
+    assert.equal(a.banner().children.length, 1);
+    assert.equal(a.log.cones.length, 2, 'drawn twice to read on light floors');
+    await run(1800);
+    assert.deepEqual(a.log.cones[0].visible, [false, true, false, true]);
+    assert.ok(a.log.cones.every((c) => c.destroyed));
+    assert.equal(a.shrunk(), false);
+    assert.equal(a.inst.container.listeners.pointerdown, undefined);
+    assert.equal(a.sceneEvents.shutdown, undefined);
+    a.inst.showSeenNotice('nadia_phone');   // a refused call later in the session
+    assert.equal(a.banner(), undefined);
+    assert.deepEqual(a.notice(), ['Nadia can see you from here. Move out of sight, then call.']);
+});
+
+test('the flash ends early on a tap, on the phone closing and on scene shutdown', (t) => {
+    clock(t);
+    for (const finish of [
+        (a) => a.inst.container.listeners.pointerdown(),
+        (a) => a.inst._stopDial(),
+        (a) => a.sceneEvents.shutdown(),
+    ]) {
+        const a = world();
+        a.inst.showSeenNotice('nadia_phone');
+        assert.equal(a.shrunk(), true);
+        finish(a);
+        assert.equal(a.shrunk(), false);
+        assert.equal(a.banner(), undefined);
+        assert.ok(a.log.cones.every((c) => c.destroyed));
+        assert.equal(a.inst.roomVisible, false);
+    }
+});
+
+test('no cone, no flash: the line is shown and the flash is kept for later', () => {
+    const a = world({ drawable: false });
+    a.inst.showSeenNotice('nadia_phone');
+    assert.equal(a.shrunk(), false);
+    assert.equal(a.notice().length, 1);
+});

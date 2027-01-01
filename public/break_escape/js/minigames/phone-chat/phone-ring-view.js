@@ -49,31 +49,36 @@ export function isOnScreen(personId, win = window) {
 
 /**
  * Shrink the phone in `container` to the banner. Returns `{ pickedUp(), end() }`; end() is safe to
- * call more than once. `text` replaces "Calling <name>..." and `button` the button's word.
+ * call more than once. `text` replaces "Calling <name>...", `button` the button's word (null: no
+ * button), and `onTap` hears a press anywhere on the screen.
  */
-export function openRingView(container, { name, edge = 'top', onHangUp, text, button = 'Hang up' }, doc = document) {
+export function openRingView(container, { name, edge = 'top', onHangUp, text, button = 'Hang up', onTap }, doc = document) {
     const banner = doc.createElement('div');
     banner.className = `phone-ring-banner phone-ring-banner-${edge}`;
     const line = doc.createElement('div');
     line.className = 'phone-ring-banner-text';
     line.setAttribute('role', 'status');
     line.textContent = text || `Calling ${name}...`;
-    const hang = doc.createElement('button');
-    hang.type = 'button';
-    hang.className = 'phone-ring-banner-hangup';
-    hang.textContent = button;
-    hang.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onHangUp?.();
-    });
     banner.appendChild(line);
-    banner.appendChild(hang);
+    if (button) {
+        const hang = doc.createElement('button');
+        hang.type = 'button';
+        hang.className = 'phone-ring-banner-hangup';
+        hang.textContent = button;
+        hang.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onHangUp?.();
+        });
+        banner.appendChild(hang);
+    }
+    if (onTap) container.addEventListener('pointerdown', onTap);
     container.appendChild(banner);
     container.classList.add(RING_VIEW_CLASS);
     return {
         pickedUp() { line.textContent = `${name} picked up.`; },
         end() {
+            if (onTap) container.removeEventListener('pointerdown', onTap);
             container.classList.remove(RING_VIEW_CLASS);
             banner.remove();
         }
