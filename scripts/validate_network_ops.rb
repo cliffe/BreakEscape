@@ -76,6 +76,7 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
 
   network_ops_check_addresses(json_data, networks, err, warn)
   network_ops_check_machine_kinds(json_data, err, warn)
+  network_ops_check_systems(json_data, err)
 
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
@@ -435,6 +436,7 @@ def network_ops_check_local_weakness(json_data, host, svc, weakness, where, err)
     err.call("#{where}: `foundBy` must be #{NETWORK_OPS_FOUND_BY[family].join(' or ')} for #{family || 'a weakness with no family'}")
   end
   network_ops_check_look(weakness['look'], NETWORK_OPS_LOOK_KEYS[family], where, err)
+  network_ops_check_look_system(host, family, weakness['look'], where, err)
   grants = weakness['grants'].is_a?(Hash) ? weakness['grants'] : {}
   if family
     err.call("#{where}: a local weakness with a family is of class \"misconfig\"") unless weakness['class'] == 'misconfig'
@@ -466,6 +468,23 @@ def network_ops_check_local_admin(json_data, host, account, where, err)
   return if npc && npc['accountOnly'] == true && creds['admin'] == true && Array(creds['localTo']).include?(host['id'])
 
   err.call("#{where} '#{account.to_s[0, 40]}' must be an accountOnly administrator whose creds.localTo lists this PC")
+end
+
+# A mistake only one system can have is found in the console only if the PC runs that system there.
+def network_ops_check_look_system(host, family, look, where, err)
+  paths = look.is_a?(Hash) ? look.values_at('file', 'path').grep(String) : []
+  needs = if family == 'sudo_rule' || paths.any? { |path| path.start_with?('/') }
+            'linux'
+  elsif family == 'service_perms' || paths.any? { |path| path.match?(/\A[A-Za-z]:/) }
+            'windows'
+  end
+  nm = BreakEscape::NetworkModel
+  kind = nm.machine_kind(host)
+  runs = kind && !nm::MACHINE_KINDS_ANY_SYSTEM.include?(kind) ? 'linux' : nm.system_of(host) || 'windows'
+  return if needs.nil? || needs == runs
+
+  err.call("#{where}: this mistake is a #{needs} one but the console opens the PC as #{runs}; set `system: \"#{needs}\"` on the PC " \
+           'and on the clean PCs beside it')
 end
 
 def network_ops_check_look(look, keys, where, err)
@@ -1160,6 +1179,31 @@ def network_ops_check_machine_kinds(data, err, warn)
     end
   end
   walk.call(data, '')
+end
+
+# `system`: one of NetworkModel::SYSTEMS on a sign-in object, and never against a Linux-only kind.
+# Elsewhere the key means other things and is left alone.
+def network_ops_check_systems(data, err)
+  nm = BreakEscape::NetworkModel
+  walk = lambda do |node|
+    if node.is_a?(Array)
+      node.each(&walk)
+    elsif node.is_a?(Hash)
+      network_ops_check_system(nm, node, err) if node.key?('system') && nm.sign_in_object?(node)
+      node.each { |k, v| walk.call(v) unless k.to_s.start_with?('_') }
+    end
+  end
+  walk.call(data)
+end
+
+def network_ops_check_system(nm, pc, err)
+  label = "'#{pc['id'].to_s[0, 40]}' `system`"
+  kind = nm.machine_kind(pc)
+  if !nm.system_of(pc)
+    err.call("#{label} '#{pc['system'].to_s[0, 40]}' is not one of #{nm::SYSTEMS.join(', ')}")
+  elsif pc['system'] == 'windows' && kind && !nm::MACHINE_KINDS_ANY_SYSTEM.include?(kind)
+    err.call("#{label} is windows but `machineKind` '#{kind}' is a Linux machine")
+  end
 end
 
 def network_ops_real_products
