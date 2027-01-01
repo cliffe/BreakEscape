@@ -669,6 +669,41 @@ module BreakEscape
                    flags(game.send(:filtered_room_data, 'start')))
     end
 
+    test 'an id named only by character-use data is not marked; the same id in a player reference is' do
+      objs = %w[home_sofa tag_cooler use_copier preset_kettle lit_lamp icon_desk route_plant habit_printer chat_fridge
+                npc_event_bin player_bin breakable_tray].map { |i| { 'type' => 'generic', 'id' => i } }
+      objs[1]['needsTag'] = 'tag_cooler'
+      objs[3]['affordance'] = { 'satisfies' => 'preset_kettle', 'queue' => { 'cells' => [] } }
+      objs[3]['officeType'] = 'kettle'
+      objs[11]['affordance'] = { 'breakable' => { 'spoil' => { 'label' => 'Jam it', 'needsItem' => 'breakable_tray' } } }
+      game = referenced_game(
+        { start: objs },
+        npcs: [{ 'id' => 'n1', 'needsHome' => 'home_sofa', 'interests' => { 'tag_cooler' => 2 },
+                 'onUse' => { 'use_copier' => { 'revealOutput' => 'use_copier' } }, 'habits' => { 'print' => 'habit_printer' },
+                 'seated' => { 'chair' => 'home_sofa' }, 'chatter' => { 'chat_fridge' => ['x'] },
+                 'behavior' => { 'patrol' => { 'route' => [{ 'room' => 'start', 'waypoints' => [{ 'x' => 1, 'y' => 1, 'action' => { 'target' => 'route_plant' } }] }] } },
+                 'eventMappings' => [{ 'eventPattern' => 'npc_used:npc_event_bin', 'targetKnot' => 'k' },
+                                     { 'eventPattern' => 'object_interacted:player_bin', 'targetKnot' => 'k' }] }],
+        extra: { 'actionIcons' => { 'icon_desk' => 'x' }, 'chatter' => { 'chat_fridge' => ['y'] } }
+      )
+      @scenario_data['rooms']['start']['lighting'] = { 'emitters' => { 'lit_lamp' => [{ 'color' => '#fff' }] } }
+      game.scenario_data = @scenario_data
+      game.save(validate: false)
+      expected = { 'home_sofa' => false, 'tag_cooler' => false, 'use_copier' => false, 'preset_kettle' => false, 'lit_lamp' => false,
+                   'icon_desk' => false, 'route_plant' => false, 'habit_printer' => false, 'chat_fridge' => false,
+                   'npc_event_bin' => false, 'player_bin' => true, 'breakable_tray' => true }
+      assert_equal expected, flags(game.send(:filtered_room_data, 'start'))
+    end
+
+    test 'the validator reads references by the same rule as the server' do
+      data = { 'rooms' => { 'r' => { 'objects' => [{ 'id' => 'sofa1' }, { 'id' => 'desk1' }],
+                                     'npcs' => [{ 'id' => 'n', 'needsHome' => 'sofa1', 'textVariants' => [{ 'condition' => 'has_item:desk1' }] }] } } }
+      tokens = ObjectReferenceTokens.player_tokens(data)
+      assert_not tokens.include?('sofa1')
+      assert_includes tokens, 'desk1'
+      assert_equal Set['desk1'], ReferencedObjects.ids(data)
+    end
+
     test 'an id named in an NPC ink story counts: compiled JSON only, the .ink source, and an included file' do
       Dir.mktmpdir('refobj') do |dir|
         File.write(File.join(dir, 'json_only.json'), '{"inkVersion":21,"root":[["^say jsonlamp now","\\n",null]]}')

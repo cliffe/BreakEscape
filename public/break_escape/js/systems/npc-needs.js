@@ -6712,6 +6712,12 @@ export function createEngineWorld() {
         sp._slotHome = { x: sp.x, y: sp.y, depth: sp.depth, roomId: sp.roomId || roomId, key: key || sp.objectId };
         return sp._slotHome;
     };
+    // An item set down again is highlighted only if the player has something to do with it (utils/inert-object.js)
+    const setDownInteractable = (sp) => {
+        const back = W().inertObject?.returnToPlay;
+        if (back) back(sp, { carried: true });
+        else sp.interactable = true;
+    };
     const stowSprite = (sp, fromRoomId, fromKey) => {
         if (!sp || isGone(sp) || sp.active === false || inInventory(sp)) return false;
         const home = slotHome(sp, fromRoomId, fromKey);
@@ -7525,8 +7531,8 @@ export function createEngineWorld() {
             sp._npcCarried = null;
             if (sp._carryBodyOff) { sp._carryBodyOff = false; if (sp.body) sp.body.enable = true; }
             sp.setVisible?.(true);
-            sp.interactable = true;
             try { sp.setInteractive?.({ useHandCursor: true }); } catch (e) { /* ok */ }
+            setDownInteractable(sp);
             const room = W().rooms?.[roomId] || W().rooms?.[held.roomId];
             if (room) { room.objects = room.objects || {}; room.objects[held.key] = sp; sp.roomId = roomId; }
             // The server lands the object in the room the NPC set it down in, from the
@@ -7568,8 +7574,8 @@ export function createEngineWorld() {
             const base = target._sprite?.depth;
             sp.setDepth?.(Number.isFinite(base) ? base + 1 : at.y + 1);
             sp.setVisible?.(true);
-            sp.interactable = true;
             try { sp.setInteractive?.({ useHandCursor: true }); } catch (e) { /* ok */ }
+            setDownInteractable(sp);
             const room = W().rooms?.[target.roomId] || W().rooms?.[held.roomId];
             if (room) { room.objects = room.objects || {}; room.objects[sp.objectId || held.key] = sp; }
             // A reveal slot keeps its client-only place-then-file flow (it is outside the
@@ -7601,8 +7607,8 @@ export function createEngineWorld() {
                 sp._npcCarried = null;
                 if (sp._carryBodyOff) { sp._carryBodyOff = false; if (sp.body) sp.body.enable = true; }
                 sp.setVisible?.(true);
-                sp.interactable = true;
                 try { sp.setInteractive?.({ useHandCursor: true }); } catch (e) { /* ok */ }
+                setDownInteractable(sp);
                 const room = W().rooms?.[held.roomId];
                 if (room) { room.objects = room.objects || {}; room.objects[held.key] = sp; sp.roomId = held.roomId; }
             }
@@ -7652,8 +7658,8 @@ export function createEngineWorld() {
                     sp._npcCarried = null;
                     if (sp._carryBodyOff) { sp._carryBodyOff = false; if (sp.body) sp.body.enable = true; }
                     sp.setVisible?.(true);
-                    sp.interactable = true;
                     try { sp.setInteractive?.({ useHandCursor: true }); } catch (e) { /* ok */ }
+                    setDownInteractable(sp);
                     const room = W().rooms?.[toRoom] || W().rooms?.[held.roomId];
                     if (room) { room.objects = room.objects || {}; room.objects[held.key] = sp; sp.roomId = toRoom; }
                 }

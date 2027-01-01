@@ -1,0 +1,85 @@
+<%# Owner playtest 29 Dec points 30, 31 and 32 (Dagon fight): the shapes the lodge's Dagon fight should use, on a small stage.
+    The boss is tethered to the shrine (roomTether "stay"): from the hall the player's punches do nothing and their regen
+    is held while his fight is on. Two followers (roomTether "follow") chase the player through the east door and back.
+    The boss's fightTip shows when his chase starts (Tough: only after a lost attempt), and his wind-up is a ground stomp. %>
+<% boss_hp = 120 %>
+<% follower_damage = 5 %>
+{
+  "scenario_id": "test_boss_tether",
+  "scenario_name": "Test: boss tether",
+  "scenario_brief": "TEST: boss tether.\n\nA probe, not a mission. The boss (Test Boss, <%= boss_hp %> HP, hostile from the start) stays in the shrine: from the hall your punches do nothing and you do not heal while his fight is on. His two followers come after you through the east door. A tip on how to win shows when he first comes for you, and his area attack is a ground stomp. Nothing here unlocks anything.",
+  "endGoal": "Demo only: fight the boss, step out to the hall and back, and watch the followers.",
+  "startRoom": "shrine",
+  "startPosition": { "x": 2, "y": 7 },
+  "globalVariables": {
+    "test_tether_boss_down": false
+  },
+  "rooms": {
+    "shrine": {
+      "type": "room_office",
+      "door_sign": "Shrine",
+      "connections": { "east": "hall" },
+      "npcs": [
+        {
+          "id": "test_tether_boss",
+          "displayName": "Test Boss",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "derek_lawson",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "test_tether_boss_down",
+          "behavior": {
+            "pushable": false,
+            "hostile": {
+              "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 96,
+              "roomTether": "stay",
+              "fightTip": "Step out of the cracking ground before he lands, then punch while he recovers.",
+              "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 50,
+              "attackDamage": 6, "maxHP": <%= boss_hp %>,
+              "bossBar": "Test Boss",
+              "keepDamageOnRespawn": true,
+              "areaAttack": { "radius": 2, "windUpMs": 2000, "damage": 10, "cooldownMs": 7000, "hitMessage": "Get clear of the cracks!", "tell": "stomp", "cracks": "vfx/stomp_cracks.png" }
+            }
+          }
+        },
+        {
+          "id": "test_tether_follower_a",
+          "displayName": "Follower A",
+          "npcType": "person",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "kevin_park",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 192, "roomTether": "follow", "followsBoss": "test_tether_boss", "fightStyle": "slugger", "attackDamage": <%= follower_damage %>, "attackCooldown": 3500, "maxHP": 30, "chaseSpeed": 100 }
+          }
+        },
+        {
+          "id": "test_tether_follower_b",
+          "displayName": "Follower B",
+          "npcType": "person",
+          "position": { "x": 4, "y": 8 },
+          "spriteSheet": "adaeze_okafor",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 192, "roomTether": "follow", "followsBoss": "test_tether_boss", "fightStyle": "brawler", "attackDamage": <%= follower_damage %>, "attackCooldown": 3500, "maxHP": 30, "chaseSpeed": 110 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "west": "shrine" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "hall_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You stepped out. The boss stays in the shrine; his followers do not." }
+      ]
+    }
+  }
+}

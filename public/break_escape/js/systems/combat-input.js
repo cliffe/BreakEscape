@@ -92,7 +92,7 @@ export function peekCombatHint(deps = {}) {
   const tm = deps.tutorial ?? w.getTutorialManager?.() ?? null;
   if (!tm || typeof tm.hasDeclinedTutorial !== 'function') return null;
   if (!tm.hasDeclinedTutorial() || tm.hasCompletedTutorial?.()) return null;
-  if (readHintShown(w)) return null;
+  if (w.playerHasPunched === true || readHintShown(w)) return null;
   return combatHintText(deps.touch ?? tm.touchFirst === true);
 }
 

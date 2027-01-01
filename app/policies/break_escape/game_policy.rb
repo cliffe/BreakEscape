@@ -79,6 +79,10 @@ module BreakEscape
       show?
     end
 
+    def end_choices?
+      show?
+    end
+
     def keyring?
       show?
     end

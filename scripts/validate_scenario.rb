@@ -53,6 +53,7 @@ require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_unplaced_objects'
+require_relative '../lib/break_escape/object_reference_tokens' # inert_scenario_object_paths: the server's referenced rule
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -5031,6 +5032,64 @@ def walk_open_door_unusable(rooms, room_id, to)
   "the door to '#{there}' is gated" if walk_door_gate(rooms, room_id, there)
 end
 
+# What the repo can say about publishing: db/seeds.rb publishes each folder with a scenario.json.erb when it first
+# sees it. An admin's later change lives only in the server's database, which the validator does not read.
+def unpublished_scenario?(dir)
+  !File.file?(File.join(dir, 'scenario.json.erb'))
+end
+
+# True when a role-set deal can only differ in who is guilty: one way to mark each cultist, no herrings, fixed hearsay,
+# no choice of clean values. Play again then rules out the last culprits, which gives the answer away.
+def only_culprit_varies?(json_data)
+  require_relative '../lib/break_escape/deduction_dealer'
+  dealer = BreakEscape::DeductionDealer
+  m = dealer.model(json_data)
+  m.pool.all? { |who| dealer.mark_options(m, who).size == 1 } &&
+    Array(m.rules['herrings']).first(2) == [0, 0] &&
+    (dealer.hearsay_cards(m).empty? || [0, 1].include?(m.rules['hearsayTrue'])) &&
+    m.members.all? { |who| m.slots.all? { |slot| dealer.clean_options(m, who, slot).size <= 1 } }
+rescue StandardError
+  false # a malformed block is reported by the roleSets checks
+end
+
+# endChoices (ui/end-choices.js, Game::EndChoices): Play again / Next mission after the credits. The schema checks the
+# shape; this checks that nextMission names another scenario folder and that Play again can ever show.
+def check_end_choices(json_data, repo_root, own_name)
+  ec = json_data.is_a?(Hash) ? json_data['endChoices'] : nil
+  return [] if ec.nil?
+  return ["❌ INVALID: 'endChoices' must be an object"] unless ec.is_a?(Hash)
+
+  issues = []
+  name = ec['nextMission']
+  if ec.key?('nextMission')
+    if !name.is_a?(String) || name.strip.empty?
+      issues << "❌ INVALID: endChoices.nextMission must be a mission name (a scenario folder), got #{name.inspect}"
+    elsif name.strip == own_name
+      issues << "⚠️ WARNING: endChoices.nextMission names this mission itself (#{own_name}): no Next mission button will show"
+    elsif repo_root && !File.directory?(File.join(repo_root, 'scenarios', name.strip))
+      issues << "⚠️ WARNING: endChoices.nextMission '#{name}' has no scenarios/#{name.strip} folder: no Next mission button " \
+                'will show unless a mission of that name exists on the server'
+    elsif repo_root && unpublished_scenario?(File.join(repo_root, 'scenarios', name.strip))
+      issues << "⚠️ WARNING: endChoices.nextMission '#{name}' is not published (no scenario.json.erb, so it is never " \
+                'seeded): no Next mission button will show'
+    end
+  end
+  ded = json_data['social'].is_a?(Hash) ? json_data['social']['deduction'] : nil
+  dealt = ded.is_a?(Hash) && (ded['roleSets'].is_a?(Hash) || ded['topicClues'].is_a?(Hash))
+  if ec['playAgain'] != false && !dealt
+    issues << "⚠️ WARNING: endChoices offers Play again, but this mission has no social.deduction.roleSets or topicClues, " \
+              'so it cannot be dealt again and Play again never shows (set "playAgain": false to say so)'
+  end
+  if ec['playAgain'] != false && dealt && !ded['topicClues'].is_a?(Hash) && only_culprit_varies?(json_data)
+    issues << '⚠️ WARNING: endChoices offers Play again, but a new deal of this case can differ only in its culprit, ' \
+              'so a player can rule out the last one: give marks, hearsay or clean values something to vary'
+  end
+  if ec['playAgain'] == false && !ec.key?('nextMission')
+    issues << "⚠️ WARNING: endChoices has neither Play again nor nextMission: the end screen shows no choices"
+  end
+  issues
+end
+
 def check_npc_walk(json_data, repo_root = nil)
   issues = []
   rooms = json_data['rooms']
@@ -7107,27 +7166,15 @@ end
 # else in the scenario), as "rooms/<room>/objects[<i>]" paths. The rule is the engine's own: this asks
 # js utils/inert-object.js isInertScenarioObject through node rather than copying its type list, and
 # sets `referenced: true` the way the server does (ReferencedObjects: an object id that appears as a
-# token in a string or key anywhere outside an "id" value; ink text is not read here). Empty when node
+# token in a string or key outside an "id" value and outside character-use data, ObjectReferenceTokens;
+# ink text is not read here). Empty when node
 # is not available, so the observations warning then stays on.
 INERT_OBJECT_JS = File.expand_path('../public/break_escape/js/utils/inert-object.js', __dir__)
 
 def inert_scenario_object_paths(json_data, node_finder: method(:dialogue_lint_node))
   rooms = json_data['rooms']
   return [] unless rooms.is_a?(Hash) && File.file?(INERT_OBJECT_JS)
-  tokens = Set.new
-  walk = lambda do |v|
-    case v
-    when String then v.scan(/[A-Za-z0-9_-]+/) { |t| tokens << t }
-    when Array then v.each { |x| walk.call(x) }
-    when Hash
-      v.each do |k, x|
-        next if k == 'id'
-        walk.call(k)
-        walk.call(x)
-      end
-    end
-  end
-  walk.call(json_data)
+  tokens = BreakEscape::ObjectReferenceTokens.player_tokens(json_data)
   paths = []
   datas = []
   rooms.each do |room_id, room|
@@ -14013,6 +14060,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
     ValidateNpcHabits.check(json_data, expanded: habits_copy, report: habits_report, scenario_dir: scenario_dir)
   end
   run.call('check_tooling_pass4c') { check_tooling_pass4c(json_data, repo_root) }
+  run.call('check_end_choices') { check_end_choices(json_data, repo_root, File.basename(scenario_dir)) }
   run.call('check_carry_over') do
     check_carry_over(json_data, repo_root, File.basename(scenario_dir), File.dirname(scenario_dir), carry_imports, own_globals)
   end
