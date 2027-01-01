@@ -3441,6 +3441,7 @@
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
             "accuseConfirm": {"type": "string", "minLength": 1},
             "accuseConfirmNoErrand": {"type": "string", "minLength": 1},
+            "accuseKnown": {"type": "string", "minLength": 1},
             "accuseConfirmYes": {"type": "string", "minLength": 1},
             "shotConfirm": {"type": "string", "minLength": 1},
             "shotConfirmYes": {"type": "string", "minLength": 1},
