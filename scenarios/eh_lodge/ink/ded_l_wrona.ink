@@ -483,6 +483,28 @@ Tomasz Wrona: Which of them?
     Tomasz Wrona: I have it already, friend. It is safe.
     -> hub.topics
 }
+// FIX7: said yes, bar not freed yet: say so plainly before anything is handed over. Sticky choices, so the
+// same two are there every time the player comes back with the bar still stuck. Same words in every deal.
+{ lodge_fav_wrona_yes and not lodge_fav_wrona_done:
+    -> wrona_fav_undone
+}
+-> wrona_relic_hand
+
+=== wrona_fav_undone ===
+{ player_role == "examiner":
+    Tomasz Wrona: The bar on the sea steps door is still stuck. Free it and the flask is yours.
+- else:
+    Tomasz Wrona: The bar on the sea steps door is still stuck. Free it and the picks are yours.
+}
++ [I'll do that first. #kind:say]
+    Tomasz Wrona: Good. I will be here. #exit_conversation
+    -> hub.topics
++ {player_role == "examiner"} [Just take this. Keep the flask. #kind:show]
+    -> wrona_relic_hand
++ {player_role != "examiner"} [Just take this. Keep the picks. #kind:show]
+    -> wrona_relic_hand
+
+=== wrona_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_relic_refused
@@ -533,13 +555,14 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === wrona_fav_offer ===
 ~ wrona_fav_heard = true
-{ player_role == "examiner":
-    Tomasz Wrona: You carry picks already. Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and you have my father's hip flask. It is full.
-- else:
-    Tomasz Wrona: Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and you have my lock picks. They were my father's.
-}
-Tomasz Wrona: First, the storm bar on the sea steps door. It has rusted in. Free it for me.
+Tomasz Wrona: The storm bar on the sea steps door has rusted in. Free it for me.
 Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it with these hands.
+{ player_role == "examiner":
+    Tomasz Wrona: Do that, and you have my father's hip flask. It is full. You carry picks already.
+- else:
+    Tomasz Wrona: Do that, and you have my lock picks. They were my father's.
+}
+Tomasz Wrona: And bring me {fav_piece_name(pq_ded_l_wrona_wants)} when you find it.
 -> wrona_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
