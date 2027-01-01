@@ -519,8 +519,11 @@ export class CaptureLogMinigame extends MinigameScene {
         appendSection('findings', 'Findings', sections.findings, (row) => this.itemRow(row, null, () => this.openItem(row.item)));
 
         if (!this.root.children.length) {
-            this.root.appendChild(el('p', 'capture-log-empty', 'Nothing recorded yet.'));
-            this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
+            const logger = window.laptopApps?.keyloggerFitted?.() === true;
+            this.root.appendChild(el('p', 'capture-log-empty', logger ? 'Nothing caught yet.' : 'Nothing recorded yet.'));
+            this.root.appendChild(el('p', 'capture-log-empty', logger
+                ? 'Your keylogger will list sign-ins here as people type them.'
+                : 'Put a device or a page to work, then look here again.'));
         }
 
         this.showPlace({ key: focusKey, top });
