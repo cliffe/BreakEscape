@@ -380,3 +380,36 @@ test('till: today\'s receipts whenever up since before opening, yesterday\'s onl
     }
     assert.ok(seen.beforeOpening && seen.afterOpening, JSON.stringify(seen));
 });
+
+test('bank holidays are worked out, Easter and substitute days included', () => {
+    const days = (y) => SM.bankHolidays(y).map(d => new Date(d * DAY).toISOString().slice(5, 10)).sort();
+    assert.deepEqual(days(2022), ['01-03', '04-15', '04-18', '05-02', '05-30', '08-29', '12-26', '12-27']);
+    assert.deepEqual(days(2026), ['01-01', '04-03', '04-06', '05-04', '05-25', '08-31', '12-25', '12-28']);
+    assert.deepEqual(days(2027), ['01-01', '03-26', '03-29', '05-03', '05-31', '08-30', '12-27', '12-28']);
+    assert.deepEqual(days(2038), ['01-01', '04-23', '04-26', '05-03', '05-31', '08-30', '12-27', '12-28']);
+    assert.ok(SM.isBankHoliday(Date.UTC(2027, 2, 29) / DAY));
+    assert.ok(!SM.isBankHoliday(Date.UTC(2027, 2, 30) / DAY));
+});
+
+test('till: closed on 25 December, Sunday hours on a bank holiday', () => {
+    // Every row, on days after each date so that some were up at its opening
+    const check = (date, rowsUp) => {
+        let up = 0;
+        for (const row of rowsOf('till')) {
+            const fs = till(row, `${date} 22:00`);
+            const file = FS.nodeAt(fs, ['var', 'spool', 'harbourpos', `receipts-${date}.log`]);
+            const day = posdLog(fs).filter(l => l.startsWith(date) && /shift opened|sync:|end of day/.test(l));
+            if (date.endsWith('12-25')) {
+                assert.equal(file, null, `${row.id} ${date}`);
+                assert.deepEqual(day, [], `${row.id} ${date}`);
+                up++;
+            } else if (file) {
+                up++;
+                for (const l of file.lines.slice(1)) assert.ok(l >= '10:00' && l < '16:00', `${row.id} ${date}: ${l}`);
+                assert.equal(day.length, 3);
+            }
+        }
+        assert.ok(up >= rowsUp, `${date}: ${up}`);
+    };
+    for (const date of ['2026-12-25', '2027-12-25', '2026-12-28', '2027-03-26', '2027-03-29', '2027-05-03', '2027-08-30']) check(date, 6);
+});

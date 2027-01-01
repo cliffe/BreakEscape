@@ -579,6 +579,45 @@ const dateOf = (abs) => { const { y, m, d } = civil(abs); return `${y}-${p2(m)}-
 const clockOf2 = (t) => { const p = partsOf(t); return `${p.hh}:${p.mm}`; };
 const money = (pence) => `${Math.floor(pence / 100)}.${p2(pence % 100)}`;
 
+/** Easter Sunday of a year as a day number (the usual Gregorian computus). */
+function easterDay(y) {
+    const a = y % 19;
+    const b = Math.floor(y / 100);
+    const c = y % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return daysFrom(y, Math.floor(n / 31), (n % 31) + 1);
+}
+
+/**
+ * The England and Wales bank holidays of a year, as day numbers (days since 1970), substitute days included. One-off
+ * holidays (a jubilee, a coronation) are not worked out.
+ */
+export function bankHolidays(y) {
+    const firstMonday = (m) => { const d = daysFrom(y, m, 1); return d + ((8 - weekday(d)) % 7); };
+    const lastMonday = (m) => { const d = daysFrom(y, m + 1, 1) - 1; return d - ((weekday(d) + 6) % 7); };
+    const weekend = (d) => weekday(d) === 0 || weekday(d) === 6;
+    const easter = easterDay(y);
+    let newYear = daysFrom(y, 1, 1);
+    while (weekend(newYear)) newYear++;
+    // Christmas Day and Boxing Day: each takes the next working day the other has not
+    const christmas = [];
+    for (const day of [25, 26]) {
+        let d = daysFrom(y, 12, day);
+        while (weekend(d) || christmas.includes(d)) d++;
+        christmas.push(d);
+    }
+    return [newYear, easter - 2, easter + 1, firstMonday(5), lastMonday(5), lastMonday(8), ...christmas];
+}
+
+/** Whether a day number is an England and Wales bank holiday. */
+export const isBankHoliday = (abs) => bankHolidays(civil(abs).y).includes(abs);
+
+/** 25 December: large shops in England and Wales may not open. */
+const isChristmasDay = (abs) => { const { m, d } = civil(abs); return m === 12 && d === 25; };
+
 /**
  * The days a kind's own logs cover: up to `n` days back to today, never the boot day or before it (the boot's own
  * lines cover that), oldest first, each with its own stream.
@@ -600,7 +639,8 @@ function kindLines(isoOf, now) {
 /**
  * A shop till running Harbour POS: the lane program, the program that drives its printer, scanner and customer
  * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
- * list count agree with each other; a Sunday opens 10:00 to 16:00, other days 08:30 to 17:00.
+ * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
+ * 25 December not at all.
  */
 function tillDress({ R, now, clock }) {
     const r = R('kind:till');
@@ -614,15 +654,16 @@ function tillDress({ R, now, clock }) {
         code += r.int(1, 4);
         return { code, item, price, vat, pence: Math.round(Number(price) * 100) };
     });
-    const hoursOf = (abs) => (weekday(abs) === 0 ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600]);
+    const short = (abs) => weekday(abs) === 0 || isBankHoliday(abs);
+    const hoursOf = (abs) => (short(abs) ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600]);
     // A day's trading is on the till only when it has been up since before that day's opening
     const wasUp = (abs) => clock.boot < abs * 86400 + hoursOf(abs)[0];
     // One day's sales, from that day's own stream: the same list for the receipts file and the log
     const salesOf = (abs) => {
         const rd = R(`till:sales:${abs}`);
-        const sunday = weekday(abs) === 0;
+        if (isChristmasDay(abs)) return [];
         const [open, close] = hoursOf(abs);
-        const n = sunday ? rd.int(14, 24) : rd.int(28, 50);
+        const n = short(abs) ? rd.int(14, 24) : rd.int(28, 50);
         const times = Array.from({ length: n }, () => abs * 86400 + rd.int(open + 120, close - 60)).sort((a, b) => a - b);
         return times.map(t => {
             const count = rd.pick([1, 1, 1, 2, 2, 3, 4]);
@@ -683,6 +724,7 @@ function tillDress({ R, now, clock }) {
                 const sales = salesOf(day.abs);
                 const prices = day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40);
                 if (prices > boot) posd.add(prices, 'posd', fillT(T.till.posd[4], { n: items.length }));
+                if (!sales.length) continue;
                 posd.add(Math.max(boot + 60, sales[0].t - day.r.int(300, 1200)), 'posd', fillT(T.till.posd[2]));
                 const close = day.abs * 86400 + 17 * 3600 + 3000 + day.r.int(1, 30);
                 posd.add(close, 'posd', fillT(T.till.posd[3], { n: sales.length }));

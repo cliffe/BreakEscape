@@ -205,9 +205,9 @@ code,item,price,vat_rate
 2026-12-27 17:50:30 posd: sync: 23 sales sent to the back office
 2026-12-27 17:50:38 posd: end of day: 23 sales, totals printed
 2026-12-28 08:10:11 posd: price list updated from the back office: 14 items
-2026-12-28 08:44:36 posd: shift opened, float counted
-2026-12-28 17:50:02 posd: sync: 49 sales sent to the back office
-2026-12-28 17:50:06 posd: end of day: 49 sales, totals printed
+2026-12-28 10:14:58 posd: shift opened, float counted
+2026-12-28 17:50:02 posd: sync: 24 sales sent to the back office
+2026-12-28 17:50:06 posd: end of day: 24 sales, totals printed
 2026-12-29 08:10:02 posd: price list updated from the back office: 14 items
 2026-12-29 09:03:48 posd: shift opened, float counted
 2026-12-29 17:50:30 posd: sync: 33 sales sent to the back office
@@ -408,7 +408,6 @@ drwxr-xr-x pos:adm /var/log/harbourpos
 drwxr-xr-x root:root /var/spool
 drwxr-x--- pos:pos /var/spool/harbourpos
 -rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-31.log
--rw-r----- pos:pos /var/spool/harbourpos/receipts-2027-01-01.log
 
 --- /etc/cron.d/harbourpos
 # /etc/cron.d/harbourpos: jobs the Harbour POS package runs
@@ -550,9 +549,9 @@ code,item,price,vat_rate
 2026-12-16 09:37:39 posd: Harbour POS 4.2.6 starting on lane 2
 2026-12-16 09:37:40 posd: price list loaded: 14 items
 2026-12-28 08:10:11 posd: price list updated from the back office: 14 items
-2026-12-28 08:44:36 posd: shift opened, float counted
-2026-12-28 17:50:02 posd: sync: 49 sales sent to the back office
-2026-12-28 17:50:06 posd: end of day: 49 sales, totals printed
+2026-12-28 10:14:58 posd: shift opened, float counted
+2026-12-28 17:50:02 posd: sync: 24 sales sent to the back office
+2026-12-28 17:50:06 posd: end of day: 24 sales, totals printed
 2026-12-29 08:10:02 posd: price list updated from the back office: 14 items
 2026-12-29 09:03:48 posd: shift opened, float counted
 2026-12-29 17:50:30 posd: sync: 33 sales sent to the back office
@@ -566,7 +565,7 @@ code,item,price,vat_rate
 2026-12-31 17:50:25 posd: sync: 41 sales sent to the back office
 2026-12-31 17:50:28 posd: end of day: 41 sales, totals printed
 2027-01-01 08:10:03 posd: price list updated from the back office: 14 items
-2027-01-01 08:25:19 posd: shift opened, float counted
+2027-01-01 10:14:14 posd: shift opened, float counted
 
 --- /var/spool/harbourpos/receipts-2026-12-31.log
 # Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
@@ -611,21 +610,6 @@ code,item,price,vat_rate
 16:05  R34379  1 item(s)  £1.90  contactless
 16:15  R34380  1 item(s)  £0.80  contactless
 16:58  R34381  4 item(s)  £15.64  contactless
-
---- /var/spool/harbourpos/receipts-2027-01-01.log
-# Lane 2 receipts for 2027-01-01: time, receipt, items, total, paid by
-08:44  R34382  3 item(s)  £4.40  card
-08:57  R34383  1 item(s)  £1.80  contactless
-09:16  R34384  3 item(s)  £14.04  contactless
-09:20  R34385  1 item(s)  £3.95  card
-09:32  R34386  3 item(s)  £4.85  card
-09:34  R34387  3 item(s)  £7.10  card
-09:49  R34388  1 item(s)  £2.20  card
-10:04  R34389  1 item(s)  £2.40  contactless
-10:14  R34390  1 item(s)  £1.80  card
-10:14  R34391  2 item(s)  £4.80  contactless
-10:17  R34392  1 item(s)  £0.80  card
-10:27  R34393  1 item(s)  £1.75  card
 
 --- ps
 1 0 root Dec16 /sbin/init
