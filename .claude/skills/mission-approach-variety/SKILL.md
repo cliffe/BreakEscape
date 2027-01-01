@@ -1,6 +1,6 @@
 ---
 name: mission-approach-variety
-description: Designs which approaches (talking, lock picking, card copying, keylogger, rogue Wi-Fi, phishing, hacking and the rest) work on which suspect in a Break Escape deduction mission, so that players can choose how to investigate but can't finish by repeating one trick on everybody. Builds a person-by-approach table, gives every "no" a believable security reason the player can find out cheaply, checks it with a script, then plans, builds and proves the changes. Trigger when the user asks to "vary the approaches", "give players different ways to get clues", "stop one approach solving everything", "not everyone should fall for phishing", "which approaches work on which suspect", "design the attack routes for a deduction game", "improve the approaches in an Eldritch Hacker mission", or when planning a new deduction or Eldritch Hacker mission.
+description: Designs which approaches (talking, lock picking, card copying, keylogger, rogue Wi-Fi, phishing, hacking and the rest) work on which suspect in a Break Escape deduction mission, so that players can choose how to investigate but can't finish by repeating one trick on everybody. Builds a person-by-approach table, gives every "no" a believable security reason the player can find out cheaply, checks it with a script, then plans, builds and proves the changes. Trigger when the user asks to "vary the approaches", "give players different ways to get clues", "stop one approach solving everything", "not everyone should fall for phishing", "which approaches work on which suspect", "design the attack routes for a deduction game", "improve the approaches in an Eldritch Hacker mission", "plan the side quests", "choose the quest rewards", "give each suspect an errand", or when planning a new deduction or Eldritch Hacker mission. Also plans side quests whose rewards are other roles' tools.
 ---
 
 # Mission approach variety
@@ -30,7 +30,8 @@ Rules 3 and 4 are the owner's "ideally": if a mission can't meet one without spo
 - **Source**: the thing that gives a clue: a drawer, a PC, a log, a person's answer.
 - **Approach**: how the player gets to it. `references/approaches.md` lists the ones the engine has, their settings, and what makes each say no.
 - **Topic**: the kind of clue (in Eldritch Hacker: location, interests, belongings).
-- **The table**: `approaches.yml`, one cell per suspect and approach. `references/example.yml` is a complete one to copy.
+- **The table**: `approaches.yml`, one cell per suspect and approach, and the side quests. `references/example.yml` is a complete one to copy.
+- **Side quest**: a favour whose reward is a tool another role starts with. `references/side-quests.md` has the rules.
 
 A log that lists every suspect is one source reached by one approach. It is fine for it to show one topic about everyone. It breaks rule 4 only if that approach, with everything else it reaches, is enough to decide about nearly everyone.
 
@@ -42,6 +43,7 @@ A log that lists every suspect is one source reached by one approach. It is fine
 - [ ] Run the checker and keep the output as the baseline:
   `ruby .claude/skills/mission-approach-variety/scripts/check_approaches.rb <approaches.yml>`
 - [ ] Mark each cell "seen in play" or "from the file only". Engine limits (login tries, PIN tries) count as part of the cell.
+- [ ] List the favours people already ask, with their rewards, under `quests:`. Keep them; stage 2 gives them the right reward.
 
 ## Stage 2: design
 
@@ -56,11 +58,20 @@ Then fill the table from those lines, and check it from the player's side:
 - [ ] Prefer changing a setting on something already in the room (a second sign-in step, a patched service, an empty profile, a different lock) to adding objects. Prefer adding a route to removing one the player already has.
 - [ ] Reuse engine features that exist. A gap in the engine goes to the orchestrator as a request, never into the mission as a workaround.
 
+### Side quests, planned with the table
+
+A reward gives a role an approach it didn't start with, so the quests change the table. Plan them here, not later. `references/side-quests.md` has the rules and mistakes.
+
+- [ ] Who holds which tool. For each role's starting tools, pick one or two people who would plausibly own one. Every suspect holds something, or tokens.
+- [ ] What errand earns it. One short favour each, a different kind for each, that shows something about the person. Write the line that names the reward before the player agrees, and what a role that already has the tool gets instead.
+- [ ] Check again with the rewards. For each role, its starting kit plus any one reward must still leave no single approach that settles every suspect. If a reward breaks that, move it to another person or give tokens.
+- [ ] Add `quests:` and, for a token file on a PC, `finds:` to the table. The checker prints what each role starts with and what it can earn.
+
 Run the checker until it has no errors. Explain every warning you keep.
 
 ## Stage 3: the plan
 
-One page: the table before and after, each changed cell with its reason, tell and refusal line, what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
+One page: the table before and after, each changed cell with its reason, tell and refusal line, the quests (person, errand, kind, reward, what it opens, the line that names it, new or changed), what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
 
 ## Stage 4: build
 
@@ -69,6 +80,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] Update the walkthrough, the hints and the lab sheet for every route added or changed.
 - [ ] Validator with no new errors; the mission's own route tests; the lock and key graph.
 - [ ] If the case deals clues, check that every deal can still be finished by every role.
+- [ ] Each quest giver holds the reward item from the start, the task shows "Reward: <item>", and knocking them out drops it.
 
 ## Stage 5: proof in a browser
 
@@ -76,6 +88,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
 - [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
 - [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.
+- [ ] One quest per kind played through: the reward is named before agreeing, is handed over, and opens something. One giver knocked out first: the item drops.
 
 ## Report
 

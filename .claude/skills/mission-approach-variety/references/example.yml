@@ -48,3 +48,44 @@ suspects:
     phish:   { result: "yes", gives: [belongings, location] }
     locks:   { result: "no", why: The bag never leaves them, tell: It's always on their shoulder, refusal: There's nothing here to open }
     hack:    { result: "yes", gives: [interests, belongings] }
+# Side quests: optional. One per suspect; others where it suits them. See references/side-quests.md.
+# kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, or tokens.
+quests:
+  - person: ash
+    kind: fix
+    errand: Get the ticket printer in the harbour office working again.
+    reward: locks
+    told: "Fix that printer and you can have my old lock picks. I haven't touched them in years."
+    has_it: "If you carry picks already, I'll give you the tokens from the tips jar."
+    held_as: Worked for a locksmith before the harbour job and kept the picks.
+  - person: bram
+    kind: message
+    errand: Tell the café owner that tonight's band has cancelled.
+    reward: phish
+    told: "Pass that on and I'll lend you the newsletter's mailing-list login."
+    has_it: "Got your own mailing list? Then have the tokens from the raffle."
+    held_as: Runs the harbour newsletter.
+  - person: cole
+    kind: cover
+    errand: Mind the ticket booth for two minutes while they take a call.
+    reward: hack
+    told: "Keep the booth for me and the old club laptop is yours. It's got all the network tools on it."
+    has_it: "Already got a laptop like that? Take the tokens in the cash tin instead."
+    held_as: Cleared out the sailing club's IT cupboard last week.
+  - person: dara
+    kind: find_out
+    errand: Find out who keeps parking in their space.
+    reward: tokens
+    told: "Tell me who it is and the tokens in my coat pocket are yours."
+    held_as: Keeps the tokens from selling raffle tickets.
+  - person: eryl            # the harbour master, not a suspect
+    kind: fetch
+    errand: Bring back the tide tables left at the lighthouse.
+    reward: phish
+    told: "Fetch those and you can have the spare login for the port's email list."
+    has_it: "You've got one? Then I'll pay you in tokens."
+    held_as: Sends the port's weekly notices.
+finds:                      # things taken from a place rather than given by a person
+  - what: A file of tokens
+    where: The harbour office PC, once the player is in
+    reward: tokens

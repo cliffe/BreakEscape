@@ -1,0 +1,145 @@
+# frozen_string_literal: true
+
+# Tests for check_approaches.rb. Plain Ruby, no Rails: ruby scripts/check_approaches_test.rb
+# Each test starts from references/example.yml, changes one thing, and runs the checker on a copy.
+require 'minitest/autorun'
+require 'open3'
+require 'tmpdir'
+require 'yaml'
+
+class CheckApproachesTest < Minitest::Test
+  SCRIPT = File.expand_path('check_approaches.rb', __dir__)
+  EXAMPLE = File.expand_path('../references/example.yml', __dir__)
+
+  def example
+    YAML.safe_load(File.read(EXAMPLE))
+  end
+
+  def quest(data, person)
+    data['quests'].find { |entry| entry['person'] == person }
+  end
+
+  def run_checker(data)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'approaches.yml')
+      File.write(path, data.is_a?(String) ? data : YAML.dump(data))
+      out, status = Open3.capture2e('ruby', SCRIPT, path)
+      [out, status.exitstatus]
+    end
+  end
+
+  def assert_refused(data, message)
+    out, code = run_checker(data)
+    assert_equal 1, code, out
+    assert_includes out, message
+  end
+
+  def test_the_example_passes_and_prints_the_role_table
+    out, code = run_checker(File.read(EXAMPLE))
+    assert_equal 0, code, out
+    assert_includes out, 'tools it can earn'
+    assert_match(/^Technician\s+hack\s+locks, phish$/, out)
+  end
+
+  def test_without_quests_the_output_is_unchanged
+    data = example
+    data.delete('quests')
+    data.delete('finds')
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+    refute_includes out, 'tools it can earn'
+    assert_equal "0 errors, 0 warnings\n", out.lines.last
+  end
+
+  def test_a_suspect_without_a_quest
+    data = example
+    data['quests'].reject! { |entry| entry['person'] == 'cole' }
+    assert_refused data, 'cole: every suspect needs exactly one side quest (has 0)'
+  end
+
+  def test_a_suspect_with_two_quests
+    data = example
+    data['quests'] << quest(data, 'ash').merge('kind' => 'skill', 'errand' => 'Tune the radio.')
+    assert_refused data, 'ash: every suspect needs exactly one side quest (has 2)'
+  end
+
+  def test_a_reward_no_role_starts_with
+    data = example
+    quest(data, 'ash')['reward'] = 'rfid'
+    assert_refused data, 'ash: the reward rfid is not a tool any role starts with'
+  end
+
+  def test_missing_told_has_it_and_held_as
+    data = example
+    quest(data, 'bram').delete('told')
+    quest(data, 'bram').delete('has_it')
+    quest(data, 'cole')['held_as'] = ''
+    out, = run_checker(data)
+    assert_includes out, "bram: the quest needs 'told'"
+    assert_includes out, 'bram: say what a role that already has phish gets instead'
+    assert_includes out, "cole: the quest needs 'held_as'"
+  end
+
+  def test_a_token_quest_needs_no_has_it
+    out, = run_checker(File.read(EXAMPLE))
+    refute_includes out, 'dara: say what'
+  end
+
+  def test_a_tool_from_three_people
+    data = example
+    quest(data, 'cole')['reward'] = 'phish'
+    assert_refused data, 'phish: comes from 3 people'
+  end
+
+  def test_a_kind_used_three_times
+    data = example
+    %w[bram cole].each { |who| quest(data, who)['kind'] = 'fix' }
+    assert_refused data, 'fix: used by 3 quests'
+  end
+
+  def test_too_few_kinds_across_five_quests
+    data = example
+    quest(data, 'ash')['kind'] = 'fetch'
+    quest(data, 'bram')['kind'] = 'find_out'
+    assert_refused data, 'Only 3 kinds of errand across 5 quests'
+  end
+
+  def test_an_unknown_kind
+    data = example
+    quest(data, 'ash')['kind'] = 'escort'
+    assert_refused data, "ash: unknown kind 'escort'"
+  end
+
+  def test_two_quests_the_same_errand
+    data = example
+    quest(data, 'eryl')['errand'] = quest(data, 'bram')['errand']
+    assert_refused data, 'Two quests are the same errand'
+  end
+
+  def test_two_token_quests_and_two_token_finds
+    data = example
+    quest(data, 'eryl')['reward'] = 'tokens'
+    data['finds'] << { 'what' => 'Another file', 'where' => 'A laptop', 'reward' => 'tokens' }
+    out, = run_checker(data)
+    assert_includes out, '2 quests give tokens; at most 1'
+    assert_includes out, '2 finds give tokens; at most 1'
+  end
+
+  def test_a_find_needs_where
+    data = example
+    data['finds'].first.delete('where')
+    assert_refused data, "A file of tokens: the find needs 'where'"
+  end
+
+  def test_a_quest_that_mentions_guilt
+    data = example
+    quest(data, 'ash')['held_as'] = 'Took them from the cultist meeting.'
+    assert_refused data, 'the table must say nothing about guilt'
+  end
+
+  def test_a_reward_every_role_starts_with
+    data = example
+    data['kits'].each_value { |kit| kit << 'phish' unless kit.include?('phish') }
+    assert_refused data, 'bram: every role starts with phish, so it opens nothing new'
+  end
+end

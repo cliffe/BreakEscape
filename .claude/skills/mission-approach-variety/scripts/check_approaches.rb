@@ -3,6 +3,7 @@
 
 # Checks an approaches.yml table against the rules in SKILL.md. It reads only that file, never a mission.
 # Usage: ruby check_approaches.rb <approaches.yml>      Exit 1 when there is an error.
+# With a quests: or finds: section it also checks the side quests (references/side-quests.md).
 require 'yaml'
 require 'set'
 
@@ -14,6 +15,8 @@ KINDS = {
   'computers' => %w[keylogger written crack hack plant logs]
 }.flat_map { |kind, ids| ids.map { |id| [id, kind] } }.to_h.freeze
 GUILT = /\b(guilty|guilt|cultist|culprit|innocent)\b/i
+QUEST_KINDS = %w[fetch find_out fix message cover skill].freeze
+TOKENS = 'tokens'
 
 path = ARGV[0]
 abort 'Usage: ruby check_approaches.rb <approaches.yml>' unless path && File.file?(path)
@@ -105,12 +108,88 @@ end
 left = suspects.keys - decided.(everyone)
 warning "Without any special kit, these can't be decided: #{left.join(', ')}." if left.any?
 
+quests = data['quests']
+finds = data['finds']
+if quests || finds
+  quests = Array(quests)
+  finds = Array(finds)
+  starting = kits.values.flatten.uniq
+  good_reward = ->(reward) { reward == TOKENS || starting.include?(reward) }
+  quests.each_with_index do |quest, index|
+    quest = quest.is_a?(Hash) ? quest : {}
+    who = quest['person'] || "quest #{index + 1}"
+    %w[person kind errand reward told held_as].each do |key|
+      error "#{who}: the quest needs '#{key}'." if quest[key].to_s.strip.empty?
+    end
+    reward = quest['reward'].to_s
+    if reward != TOKENS && quest['has_it'].to_s.strip.empty?
+      error "#{who}: say what a role that already has #{reward} gets instead (has_it)."
+    end
+    if quest['kind'] && !QUEST_KINDS.include?(quest['kind'])
+      error "#{who}: unknown kind '#{quest['kind']}' (use #{QUEST_KINDS.join(', ')})."
+    end
+    unless reward.empty? || good_reward.(reward)
+      error "#{who}: the reward #{reward} is not a tool any role starts with (or use tokens)."
+    end
+    error "#{who}: every role starts with #{reward}, so it opens nothing new." if kits.any? && kits.values.all? { |kit| Array(kit).include?(reward) }
+  end
+  finds.each_with_index do |find, index|
+    find = find.is_a?(Hash) ? find : {}
+    name = find['what'] || "find #{index + 1}"
+    %w[what where reward].each { |key| error "#{name}: the find needs '#{key}'." if find[key].to_s.strip.empty? }
+    reward = find['reward'].to_s
+    error "#{name}: the reward #{reward} is not a tool any role starts with (or use tokens)." unless reward.empty? || good_reward.(reward)
+  end
+
+  people = quests.map { |quest| quest.to_h['person'] }.compact
+  suspects.each_key do |who|
+    held = people.count(who)
+    error "#{who}: every suspect needs exactly one side quest (has #{held})." unless held == 1
+  end
+  people.tally.each { |who, held| error "#{who}: has #{held} side quests; give them one." if held > 1 && !suspects.key?(who) }
+  rewards = quests.map { |quest| quest.to_h['reward'].to_s }
+  rewards.reject { |reward| reward == TOKENS }.tally.each do |tool, held|
+    error "#{tool}: comes from #{held} people; no tool should come from more than 2." if held > 2
+  end
+  kinds = quests.map { |quest| quest.to_h['kind'] }.compact
+  kinds.tally.each { |kind, used| error "#{kind}: used by #{used} quests; use each kind at most twice." if used > 2 }
+  if quests.size >= 5 && kinds.uniq.size < 4
+    error "Only #{kinds.uniq.size} kinds of errand across #{quests.size} quests; use at least 4."
+  end
+  quests.map { |quest| quest.to_h['errand'].to_s.downcase.gsub(/[^a-z0-9]+/, ' ').strip }.reject(&:empty?)
+        .tally.each { |errand, used| error "Two quests are the same errand: #{errand}." if used > 1 }
+  error "#{rewards.count(TOKENS)} quests give tokens; at most 1." if rewards.count(TOKENS) > 1
+  token_finds = finds.count { |find| find.to_h['reward'].to_s == TOKENS }
+  error "#{token_finds} finds give tokens; at most 1." if token_finds > 1
+  covered = (rewards + finds.map { |find| find.to_h['reward'].to_s }) & starting
+  warning "Rewards cover #{covered.size} of the #{starting.size} starting tools; aim for most." if covered.size * 2 < starting.size
+
+  earnable = (rewards + finds.map { |find| find.to_h['reward'].to_s }).uniq & approaches
+  earn = kits.map { |role, kit| [role, earnable - Array(kit)] }.to_h
+  kits.each do |role, kit|
+    # Rule 4 already limits every approach; this names the quest if that rule is ever relaxed for a mission.
+    earn[role].each do |extra|
+      (everyone | Array(kit) | [extra]).each do |id|
+        error "#{role} with #{extra} from a quest: #{id} alone settles every suspect." if decided.([id]).size == count
+      end
+    end
+  end
+end
+
 width = approaches.map(&:size).max
 puts "#{data['mission']}: #{count} suspects, #{approaches.size} approaches"
 puts format("%-#{width}s  %-10s  %s", 'approach', 'works on', 'alone, decides')
 approaches.sort_by { |id| -decided.([id]).size }.each do |id|
   hits = suspects.keys.count { |who| works.(who, id) }
   puts format("%-#{width}s  %-10s  %s", id, "#{hits} of #{count}", "#{decided.([id]).size} of #{count}")
+end
+if earn
+  role_width = [kits.keys.map(&:size).max.to_i, 4].max
+  puts
+  puts format("%-#{role_width}s  %-20s  %s", 'role', 'tools at the start', 'tools it can earn')
+  kits.each do |role, kit|
+    puts format("%-#{role_width}s  %-20s  %s", role, Array(kit).join(', '), earn[role].empty? ? '-' : earn[role].join(', '))
+  end
 end
 @warnings.each { |line| puts "WARN   #{line}" }
 @errors.each { |line| puts "ERROR  #{line}" }
