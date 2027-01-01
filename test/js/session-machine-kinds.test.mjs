@@ -16,6 +16,7 @@ const FIX = join(here, 'fixtures/network-view/machine-kinds');
 const FS = await import(pathToFileURL(join(NV, 'cli-gen/session-fs.js')));
 const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
 const SH = await import(pathToFileURL(join(NV, 'cli-gen/session-shell.js')));
+const FC = await import(pathToFileURL(join(NV, 'cli-gen/framework-console.js')));
 
 const NIGHT = { env: { when: '2026-12-31 22:02 GMT' } };
 const MORNING = { env: { when: '2027-01-01 10:30 GMT' }, from: '10.20.9.9', session: { opened: 'signin' } };
@@ -746,3 +747,152 @@ for (const kind of ['nas', 'door_controller']) {
         assert.ok(seen.yesterdayEarly && seen.yesterdayLate && seen.weeks, JSON.stringify(seen));
     });
 }
+
+// ---------------------------------------------------------------------------------------------
+// `machineKind`: the mission says what the machine is
+// ---------------------------------------------------------------------------------------------
+
+const SETTABLE = SM.KINDS.map(k => k.id).filter(id => id !== 'unknown');
+
+test('machineKind comes first, for pc and device rows alike', () => {
+    for (const kind of ['pc', 'device']) for (const id of SETTABLE) {
+        assert.equal(SM.kindFor({ kind, name: 'Office PC', machineKind: id }), id, `${kind} ${id}`);
+    }
+});
+
+test('a machineKind that is not a kind is ignored and the guess stands', () => {
+    for (const row of [{ kind: 'pc', name: 'Front till 2' }, { kind: 'device', name: 'Front till 2' }, { kind: 'device', name: 'Box' }]) {
+        const guess = SM.kindFor(row);
+        for (const machineKind of ['toaster', 'unknown', 'Till', '', 7, { till: true }, ['till'], null]) {
+            assert.equal(SM.kindFor({ ...row, machineKind }), guess, JSON.stringify(machineKind));
+        }
+    }
+});
+
+test('a session on a pc row with machineKind till is a till, and the mission\'s account works', () => {
+    const row = { id: 'till_pc', kind: 'pc', name: 'Front till 2', host: 'till-02', machineKind: 'till', scanned: true,
+        services: [{ name: 'ssh', port: 22, product: 'Remote sign-in', version: '2.0' },
+            { name: 'pos', port: 8443, product: 'Tallowgate POS', version: '3.1' }],
+        session: { username: 'tillop', displayName: 'Till operator', via: 'technique' } };
+    assert.equal(FS.fsFor(row, null, NIGHT).kind, 'till');
+    assert.match(sh(row, 'cat /etc/group'), /^pos:x:105:.*\btillop\b/m);
+    assert.match(sh(row, 'ls /opt/tallowgate'), /VERSION/);
+    assert.match(sh(row, 'ls -l /var/spool/tallowgate'), /pos\s+pos\s.*receipts-2026-12-31\.log/);
+    assert.match(sh(row, 'id'), /^uid=\d+\(tillop\) gid=\d+\(tillop\) groups=.*105\(pos\)/);
+    assert.equal(sh(row, 'echo $HOME'), '/home/tillop');
+    assert.equal(sh(row, 'pwd'), '/home/tillop');
+    assert.match(sh(row, 'ls -a'), /\.bashrc/);
+    // The console passes the PC's desktop list; the till has the Desktop folder like any other machine
+    const desk = { ...NIGHT, desktop: { items: [{ id: 'n1', type: 'notes', name: 'Cash up' }], settled: true } };
+    assert.match(sh(row, 'ls', desk), /Desktop/);
+    assert.match(sh(row, 'ls Desktop', desk), /Cash/);
+});
+
+test('the Ruby list, the schema definition and KINDS name the same kinds', () => {
+    const root = join(here, '../..');
+    const rubyList = (name) => new RegExp(`${name} = %w\\[([^\\]]*)\\]`)
+        .exec(readFileSync(join(root, 'lib/break_escape/network_model.rb'), 'utf8'))[1].trim().split(/\s+/);
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+    const uses = [];
+    const walk = (node) => {
+        if (node === null || typeof node !== 'object') return;
+        if (node.machineKind && node !== schema.definitions) uses.push(node.machineKind);
+        Object.values(node).forEach(walk);
+    };
+    walk(schema);
+    assert.equal(uses.length, 2);
+    for (const use of uses) assert.equal(use.$ref, '#/definitions/machineKind');
+    for (const list of [rubyList('MACHINE_KINDS'), schema.definitions.machineKind.enum]) assert.deepEqual([...list].sort(), [...SETTABLE].sort());
+    // Which kinds are not Linux only: the Ruby constant and `systems` agree
+    for (const k of SM.KINDS) assert.ok(k.systems.join() === 'linux' || k.systems.join() === 'linux,windows', k.id);
+    assert.deepEqual(rubyList('MACHINE_KINDS_ANY_SYSTEM').sort(), SETTABLE.filter(id => SM.KINDS.find(k => k.id === id).systems.length > 1).sort());
+});
+
+// A set kind built for one system decides the system, scanned or not
+const LINUX_ONLY = SETTABLE.filter(id => SM.KINDS.find(k => k.id === id).systems.length === 1);
+const tillPc = (over = {}) => ({ id: 'till_pc', kind: 'pc', name: 'Front till 2', host: 'till-02', machineKind: 'till',
+    session: { username: 'tillop', displayName: 'Till operator', via: 'technique' }, ...over });
+
+test('an unscanned till pc with machineKind is Linux, with the till\'s home, files and processes', () => {
+    for (const row of [tillPc(), tillPc({ scanned: true, services: [{ name: 'pos', port: 8443 }] })]) {
+        assert.equal(FS.systemOf(row), 'linux');
+        const fs = FS.fsFor(row, null, NIGHT);
+        assert.equal(fs.system, 'linux');
+        assert.equal(`/${fs.home.join('/')}`, '/home/tillop');
+        assert.match(sh(row, 'ls /opt/tallowgate'), /VERSION/);
+        assert.ok(fs.facts.processes.some(p => /\bposd\b/.test(p.command)));
+    }
+});
+
+test('a scan never changes the system of a row with a set kind', () => {
+    const scans = [[], [{ name: 'ssh', port: 22 }], [{ name: 'msrpc', port: 135 }], [{ name: 'smb', port: 445 }],
+        [{ name: 'rdp', port: 3389 }], [{ name: 'pos', port: 8443 }]];
+    for (const kind of ['pc', 'device']) for (const machineKind of LINUX_ONLY) {
+        const row = { id: 'x', kind, name: 'Box', machineKind };
+        assert.equal(FS.systemOf(row), 'linux', `${kind} ${machineKind}`);
+        for (const services of scans) assert.equal(FS.systemOf({ ...row, scanned: true, services }), 'linux', `${kind} ${machineKind}`);
+    }
+});
+
+test('an office_pc set on a Windows-named row stays Windows; a Linux-only kind does not', () => {
+    const row = { id: 'x', kind: 'pc', name: 'Windows office PC', machineKind: 'office_pc' };
+    assert.equal(FS.systemOf(row), 'windows');
+    assert.equal(FS.systemOf({ ...row, machineKind: 'till' }), 'linux');
+});
+
+test('the sessions table gives an unscanned till the Linux type, as the shell does', () => {
+    const typeOf = (row) => JSON.stringify(FC.sessions({ networks: [{ id: 'lan', hosts: [row] }] }));
+    const row = tillPc({ responding: true });
+    const linux = typeOf(tillPc({ responding: true, machineKind: undefined, name: 'Linux box' }));
+    const windows = typeOf(tillPc({ responding: true, machineKind: undefined, name: 'Windows box' }));
+    const type = (out) => /shell [^"]*(linux|windows)/i.exec(out)?.[0];
+    assert.ok(type(linux) && type(windows) && type(linux) !== type(windows), `${linux}\n${windows}`);
+    assert.equal(type(typeOf(row)), type(linux));
+    assert.equal(FS.systemFor(row), FS.systemOf(row));
+});
+
+// A sign-in PC with the NAS or door controller kind set, as a mission writes it
+const SET_PCS = {
+    nas: { account: 'nasop', name: 'Stock storage box', host: 'nas-01', conf: '/etc/cobblestack/volumes.conf', opt: '/opt/cobblestack',
+        user: 'nasd', processes: [/volmgrd/, /diskwatch/] },
+    door_controller: { account: 'doorop', name: 'Back door reader', host: 'door-ctl-01', conf: '/etc/doorward/doorward.conf', opt: '/opt/doorward',
+        user: 'doorward', processes: [/doorwardd/, /readerbus/, /doorio/] }
+};
+const setPc = (kind, over = {}) => {
+    const k = SET_PCS[kind];
+    return { id: `${kind}_pc`, kind: 'pc', name: k.name, host: k.host, machineKind: kind, session: { username: k.account, via: 'technique' }, ...over };
+};
+const ownFilesThere = (row, k) => {
+    const fs = FS.fsFor(row, null, NIGHT);
+    for (const p of [k.conf, `${k.opt}/VERSION`]) assert.ok(FS.nodeAt(fs, p.slice(1).split('/')), `${row.id}: ${p}`);
+    for (const re of k.processes) assert.ok(fs.facts.processes.some(p => re.test(p.command)), `${row.id}: ${re}`);
+    assert.ok(fs.facts.processes.some(p => p.user === k.user), `${row.id}: no ${k.user} process`);
+    assert.match(sh(row, 'cat /etc/passwd'), new RegExp(`^${k.user}:`, 'm'));
+};
+
+for (const [kind, k] of Object.entries(SET_PCS)) {
+    test(`${kind}: a pc with machineKind is Linux with the mission's account, unscanned and scanned`, () => {
+        for (const row of [setPc(kind), setPc(kind, { scanned: true, services: [{ name: 'smb', port: 445 }] })]) {
+            assert.equal(FS.systemOf(row), 'linux');
+            const fs = FS.fsFor(row, null, NIGHT);
+            assert.deepEqual([fs.kind, fs.system, `/${fs.home.join('/')}`], [kind, 'linux', `/home/${k.account}`]);
+            assert.match(sh(row, 'id'), new RegExp(`^uid=\\d+\\(${k.account}\\) `));
+            assert.equal(sh(row, 'pwd'), `/home/${k.account}`);
+            const desk = { ...NIGHT, desktop: { items: [{ id: 'n1', type: 'notes', name: 'Cash up' }], settled: true } };
+            assert.match(sh(row, 'ls', desk), /Desktop/);
+            assert.match(sh(row, 'ls Desktop', desk), /Cash/);
+            ownFilesThere(row, k);
+        }
+    });
+
+    test(`${kind}: admin on the set pc keeps the kind's files`, () => {
+        ownFilesThere(setPc(kind, { session: { username: `${k.account}adm`, access: 'admin', via: 'technique' } }), k);
+    });
+}
+
+test('door_controller: only admin on the set pc can read /var/lib/doorward', () => {
+    const admin = setPc('door_controller', { session: { username: 'dooradm', access: 'admin', via: 'technique' } });
+    assert.match(sh(setPc('door_controller'), 'ls /var/lib/doorward'), /Permission denied/);
+    assert.match(sh(admin, 'ls /var/lib/doorward'), /cards\.db/);
+    assert.equal(sh(admin, 'file /var/lib/doorward/cards.db'), '/var/lib/doorward/cards.db: data');
+});
