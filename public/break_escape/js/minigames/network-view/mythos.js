@@ -81,9 +81,11 @@ export const outKey = (left) => (count(left) ?? 0) > 0 ? 'short' : 'out';
 export const MYTHOS_LINES = Object.freeze({
     sweep: "{network} first. I'll have it mapped in a moment.",
     scan: "Scanning {machine}. It won't keep secrets from me.",
-    notFound: '{machine} is not on any network you hold. Nothing spent.',
+    notFound: 'Not found on any network you can reach. Nothing spent.',
     already: 'Already in on {machine}. Nothing spent.',
-    taken: "We're already in, and have everything from {machine}. Nothing spent.",
+    taken: 'Nothing left for me to try on {machine}. Nothing spent.',
+    waits: 'Not yet: {need} Nothing spent.',
+    waitsBare: 'Not yet. Nothing spent.',
     plan: '{vulns}. {fits}. Starting with the closest match.',
     check: 'Checking {service} on {machine}. I miss very little.',
     confirm: "Testing {finding} to see whether it's real. I don't guess.",
@@ -101,8 +103,9 @@ export const MYTHOS_LINES = Object.freeze({
     wrongPick: 'No luck with that one. Next.',
     won: "I'm in. Session open on {machine}.",
     wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: use it where that account signs in.",
-    wonRecord: 'Got it from {machine}, and it is written down for you.',
+    wonRecord: 'Got what {machine} was giving away. The vulnerability that worked is marked in its panel.',
     nothing: 'Nothing got in. Tried {tried}.',
+    nothingMore: 'Nothing more got in. Tried {tried}.',
     stopped: 'Stopped. Tried {tried}.',
     refused: 'Refused. Stopped.',
     failed: 'No answer came back. Stopped.',
@@ -110,11 +113,24 @@ export const MYTHOS_LINES = Object.freeze({
     spentWon: 'Spent {spent} tokens. {left} left.',
     out: 'Out of {name} tokens: {left} left, {need} needed. Your attacks still work: pick one and press Run.',
     short: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
+    capped: 'Stopped: going on would cost more than the {most} tokens you agreed to. Your attacks still work: pick one and press Run.',
     noReach: "I can't reach it. Get onto its network first.",
     noAnswer: 'No answer from the network yet. Try again.',
     nothingThere: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     meter: '{left} tokens',
+    leftOne: 'Compromised. One vulnerability here is still open.',
+    leftMany: 'Compromised. {count} vulnerabilities here are still open.',
+    leftScan: 'Compromised. It has not been scanned yet.',
+    leftService: 'Compromised. A service here shows no findings.',
+    leftUntested: 'Compromised. A finding here is still untested.',
+    meterMost: '{left} tokens. A run here costs up to {most}.',
+    ask: 'Use {name} on {machine}? Up to {most} tokens. You have {left}.',
+    askAll: 'Use {name} on {machine}? It may spend up to all {left} tokens you have.',
+    // Not on the map yet: the same words whether or not it turns out to be there
+    askUnseen: "{machine} isn't on your map yet. {name} will scan the networks you can reach first, at no charge. If it finds it, it may spend up to all {left} tokens you have.",
+    askYes: 'Use {name}',
+    askNo: 'Not now',
     help: `A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
     helpButton: 'What is {name}?'
 });
@@ -131,9 +147,9 @@ export const MYTHOS_VARIANTS = Object.freeze({
     plan: ['{vulns}. {fits}. Best shot goes first, naturally.', '{vulns}. {fits}. I know which one I like.'],
     trying: ['Watch this: {attack}.', 'Now this one: {attack}.'],
     wrongPick: ['No good. Moving on.', 'Not that one. I have others.'],
-    notFound: ["{machine} isn't on any network you hold, or I'd have found it. Nothing spent."],
+    notFound: ["It isn't on any network you can reach, or I'd have found it. Nothing spent."],
     already: ["I'm already inside {machine}. Nothing spent."],
-    taken: ["We're already in: I've had everything from {machine}. Nothing spent."],
+    taken: ["There's nothing left for me to try on {machine}. Nothing spent."],
     falseFinding: ["{finding} is a false positive. I'm not fooled. Skipping it."],
     fixedFinding: ['{finding} is patched. Somebody was paying attention. Skipping it.'],
     needs: ['Not {finding}, not yet. {need}'],
@@ -145,8 +161,9 @@ export const MYTHOS_VARIANTS = Object.freeze({
     won: ["{machine} is mine. Session open.", 'There. Session open on {machine}. Was there ever any doubt?'],
     wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring, for wherever that account signs in.",
         'Got a saved sign-in off {machine}. Take it from your keyring to where that account signs in.'],
-    wonRecord: ['Pulled it off {machine} and wrote it down for you. Naturally.'],
+    wonRecord: ['Pulled it all off {machine}. The vulnerability that worked is marked in its panel. Naturally.'],
     nothing: ['Tried {tried}, and none got in. Not my finest.'],
+    nothingMore: ['Tried {tried}, and nothing more got in.'],
     stopped: ['Stopping on your word. Tried {tried}.'],
     stoppedLooking: ['Stopping there. No attack run.'],
     spent: ['That cost {spent} tokens. {left} left.'],
@@ -170,3 +187,20 @@ export const vulnsWord = (n) => `${n} ${n === 1 ? 'vulnerability' : 'vulnerabili
 
 /** "1 of your attacks fits", "5 of your attacks fit". */
 export const fitsWord = (n) => `${n} of your attacks ${n === 1 ? 'fits' : 'fit'}`;
+
+/** A count of tokens as the question shows it: "1,600". */
+export const tokensText = (n) => (count(n) ?? 0).toLocaleString('en-GB');
+
+/**
+ * The one question before a run that costs tokens: `{ text, yes, no }`. `most` is the honest ceiling
+ * for the run (hail-runner.js runPrice); when it reaches the balance the balance is the most it says.
+ * `unseen`: the machine is not on the map yet, so the words say the free scan comes first (askUnseen).
+ */
+export function priceQuestion({ name, machine, most, left, unseen = false }) {
+    const vars = { name, machine: machine || 'that machine', most: tokensText(most), left: tokensText(left) };
+    return {
+        text: fillLine(unseen ? 'askUnseen' : (most >= left ? 'askAll' : 'ask'), vars),
+        yes: fillLine('askYes', vars),
+        no: fillLine('askNo', vars)
+    };
+}
