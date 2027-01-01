@@ -88,7 +88,9 @@ export const CANONICAL = Object.freeze({
   pretextRelevant: Object.freeze({
     pass: '✓ Relevant to the recipient',
     fail: "I'm not expecting anything like this.",
-    redFlag: 'No plausible reason for this message to this person'
+    redFlag: 'No plausible reason for this message to this person',
+    // SE-C: a rushed person (urgency.rushed) let the high urgency stand in for one missing detail.
+    rushed: Object.freeze({ pass: '✓ The rush did it: one detail short, but they acted before checking' })
   }),
   attachmentPlausible: Object.freeze({
     pass: '✓ The attachment fits the story',
@@ -108,7 +110,9 @@ export const CANONICAL = Object.freeze({
   urgencyCalibrated: Object.freeze({
     pass: '✓ The pressure was believable',
     fail: 'That feels rushed.',
-    redFlag: 'Unexpected urgency or pressure to act fast'
+    redFlag: 'Unexpected urgency or pressure to act fast',
+    // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
+    rushed: Object.freeze({ fail: 'The pressure was a warning sign, and it worked: they hurried past it.' })
   }),
   linkCredible: Object.freeze({
     pass: '✓ The link looked right',
@@ -218,7 +222,8 @@ function modeFor(target, id, message, ctx) {
   const listed = listedMode(target, id);
   const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
   const exeAttack = exeAttached && !isStr(message.link);
-  if (id === 'urgencyCalibrated') return listed ? 'advisory' : null; // never gates
+  // Never gates, unless the person is careful (SE-C urgency.gates): then over their limit fails.
+  if (id === 'urgencyCalibrated') return urgencyGates(target) ? 'required' : (listed ? 'advisory' : null);
   if (id === 'attachmentPlausible') {
     // An attached executable is always judged, with or without a link beside it, so neither a
     // trusted-looking email nor a good link lands one.
@@ -319,6 +324,21 @@ export function deriveSenderAuth(target, message, ctx) {
 
 // ---------------------------------------------------------------- the judge
 
+/**
+ * SE-C: whether the target's urgency block sets `key` (rushed or gates) to true. Both are opt-in
+ * and fixed per person; a serverJudge target is judged by the server, so the runtime ignores them.
+ */
+function urgencyOpt(target, key) {
+  if (!target || target.serverJudge === true) return false;
+  const u = target.urgency;
+  return !!(u && typeof u === 'object' && u[key] === true);
+}
+
+/** SE-C: urgency.gates with an advisoryMax to go over (the validator refuses gates without one). */
+function urgencyGates(target) {
+  return urgencyOpt(target, 'gates') && target.urgency.advisoryMax in URGENCY_RANK;
+}
+
 function urgencyOf(ctx, message) {
   let top = null;
   const tpls = message.templates || {};
@@ -372,7 +392,12 @@ function judgeAddressed(target, message, ctx) {
   return slotValues(t, message).some((v) => accepted.includes(v));
 }
 
-function judgePretext(target, message, ctx) {
+/**
+ * { pass, rushed }. SE-C: a rushed person (urgency.rushed) lets high urgency stand in for ONE
+ * distinctive detail: a message that carries at least one real detail and is one short of
+ * minDistinct still passes, with rushed true. It never replaces every detail.
+ */
+function judgePretext(target, message, ctx, urgencyRead = null) {
   const p = target.primedFor || {};
   const t = template(ctx, (message.templates || {}).pretext);
   const chosen = new Set(slotValues(t, message));
@@ -381,7 +406,9 @@ function judgePretext(target, message, ctx) {
   let n = 0;
   for (const v of chosen) if (distinctive.has(v)) n += 1;
   const need = Number.isInteger(p.minDistinct) && p.minDistinct > 0 ? p.minDistinct : 1;
-  return n >= need;
+  if (n >= need) return { pass: true, rushed: false };
+  if (urgencyOpt(target, 'rushed') && urgencyRead === 'high' && n >= 1 && n + 1 >= need) return { pass: true, rushed: true };
+  return { pass: false, rushed: false };
 }
 
 /** The kind of the attached payload-kit item (kit kind wins over the message's own tag), or null. */
@@ -661,6 +688,7 @@ export function evaluateMessage(target, message, ctx) {
     URGENCY_RANK[urgencyRead] > URGENCY_RANK[maxU]);
 
   const factors = [];
+  let rushedIn = false; // SE-C: the rush stood in for a missing detail
   let attachmentState = 'none';
   let linkState = 'none';
   for (const id of FACTOR_ORDER) {
@@ -682,8 +710,14 @@ export function evaluateMessage(target, message, ctx) {
       const pass = judgeAddressed(target, message, ctx);
       factors.push(entry(target, id, { pass, state: pass ? 'pass' : 'fail', mode }));
     } else if (id === 'pretextRelevant') {
-      const pass = judgePretext(target, message, ctx);
-      factors.push(entry(target, id, { pass, state: pass ? 'pass' : 'fail', mode }));
+      const judged = judgePretext(target, message, ctx, urgencyRead);
+      const e = entry(target, id, { pass: judged.pass, state: judged.pass ? 'pass' : 'fail', mode });
+      if (judged.rushed) {
+        rushedIn = true;
+        e.detail = 'rushed';
+        e.passLine = e.line = CANONICAL.pretextRelevant.rushed.pass;
+      }
+      factors.push(e);
     } else if (id === 'attachmentPlausible') {
       const state = judgeAttachment(target, message, ctx);
       attachmentState = isStr(message.attachment) || state === 'missing' ? state : 'none';
@@ -695,13 +729,15 @@ export function evaluateMessage(target, message, ctx) {
       }
       factors.push(e);
     } else if (id === 'urgencyCalibrated') {
-      const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode: 'advisory' });
+      const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode });
       // The red flag must describe wording the player chose. A template may carry its own
       // `urgencyFlag`; the highest-urgency chosen template that has one speaks, so a flag that
       // quotes the pushy ask never shows against a calm ask paired with a pushy pretext.
       if (urgencyOver) {
         const line = urgencyFlagOf(ctx, message, maxU);
         if (line) e.redFlag = line;
+        // SE-C: over their limit, yet the rush carried the pretext: say that it worked on them.
+        if (rushedIn) { e.reply = CANONICAL.urgencyCalibrated.rushed.fail; e.line = e.reply; }
       }
       factors.push(e);
     } else if (id === 'linkCredible') {
@@ -739,7 +775,8 @@ export function evaluateMessage(target, message, ctx) {
   const info = message.linkInfo;
   if (isStr(message.link) && info && isStr(info.domain) && target.expectedLink &&
       info.domain !== target.expectedLink.realDomain) tells.push('linkCredible');
-  if (urgencyOver) tells.push('urgencyCalibrated');
+  // SE-C: pressure that carried a rushed person is a tell too, even under an advisoryMax.
+  if (urgencyOver || rushedIn) tells.push('urgencyCalibrated');
   // P5-8 / N-10: a template can name the channel tells its own wording carries (an ask that
   // says "keep it between us" is secrecy_or_bypass; one that leans on the managing partner is
   // borrowed_authority). They join the tells (the flip and the replayed defend card read them)
@@ -781,7 +818,7 @@ export function evaluateMessage(target, message, ctx) {
     else if (hints.length) hint = hints[hintIndex];
   }
 
-  return {
+  const out = {
     landed,
     open,
     openLine,
@@ -803,6 +840,12 @@ export function evaluateMessage(target, message, ctx) {
     attachment: attachmentState,
     link: linkState
   };
+  // SE-C, only when the urgency did something: 'rushed' (it stood in for a detail) or 'gated'
+  // (a careful person's urgency.gates failed it). Absent otherwise, so old results are unchanged.
+  const gated = urgencyOver && factors.some((f) => f.id === 'urgencyCalibrated' && f.mode === 'required');
+  if (rushedIn) out.urgencyEffect = 'rushed';
+  else if (gated) out.urgencyEffect = 'gated';
+  return out;
 }
 
 // ----------------------------------------------------------- pre-send gate
