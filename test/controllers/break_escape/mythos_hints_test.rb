@@ -244,6 +244,28 @@ module BreakEscape
       assert_nothing(both_gone, 'door', 'archive')
     end
 
+    test 'an account with nobody behind it is never a giver, named or not, and the next route is told' do
+      giver_colm = { 'giver' => 'colm', 'item' => 'lockpick', 'how' => 'ask' }
+      [%w[maggie colm], []].each do |met|
+        data = scenario(givers: [favour_giver('how' => 'ask'), giver_colm])
+        data['rooms']['canteen']['npcs'][0]['accountOnly'] = true
+        text = line(game_for(data, state: { 'encounteredNPCs' => met }), 'door', 'archive')
+        refute_includes text, 'Maggie'
+        assert_includes text, 'Colm Byrne' if met.any?
+
+        alone = scenario(givers: [favour_giver('how' => 'ask')])
+        alone['rooms']['canteen']['npcs'][0]['accountOnly'] = true
+        assert_nothing(game_for(alone, state: { 'encounteredNPCs' => met }), 'door', 'archive')
+      end
+    end
+
+    test 'what an account with nobody behind it holds is never told' do
+      assert_includes line(game_for(scenario(roles: false)), 'door', 'archive'), 'Maggie Lund'
+      data = scenario(roles: false)
+      data['rooms']['canteen']['npcs'][0]['accountOnly'] = true
+      assert_nothing(game_for(data), 'door', 'archive')
+    end
+
     test 'more than one way in: one route is told; something carried is free and names no one' do
       giver_colm = { 'giver' => 'colm', 'item' => 'lockpick', 'how' => 'ask' }
       game = game_for(scenario(givers: [favour_giver, giver_colm]))
