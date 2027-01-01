@@ -2,8 +2,15 @@
 -> home
 
 === home ===
-+ [Goodbye.]
-    -> DONE
++ [Are you at your desk?]
+    Yes, I'm here till lunch.
+    -> home
++ [Can you send me the store room code?]
+    No, not in a message.
+    -> home
++ [Speak later.]
+    #exit_conversation
+    -> home
 
 === call_store_code ===
 Tom speaking.

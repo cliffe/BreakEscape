@@ -6,8 +6,15 @@ VAR nadia_gave_store_code = false
 -> home
 
 === home ===
-+ [Goodbye.]
-    -> DONE
++ [Are you in today?]
+    Yes, until about five.
+    -> home
++ [Can you text me the store room code?]
+    Not by text, sorry.
+    -> home
++ [Talk later.]
+    #exit_conversation
+    -> home
 
 === call_store_code ===
 Nadia, second floor office.

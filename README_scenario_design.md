@@ -2768,6 +2768,8 @@ A phone contact with `inRoom` is answered by that room NPC. The player rings the
 - A researched line is two choices: `+ {not se_intel_x} [...] #needs:se_intel_x #needs_reason:needs_x` and `+ {se_intel_x} [...]`. Every global the call reads goes in `globalVariables`.
 - One contact per person, and every `inRoom` contact needs a `call` entry.
 
+**Messages.** Give the contact's `home` knot a few replies and they work as texts to that person, with no extra keys. A reply is judged like a call: refused (nothing sent, the choice stays) while they can see the player or if they can't answer, sent with a buzz if they are busy, and otherwise read at their desk, with the phone shrinking on the first message so the player can watch. Texting costs nothing when it fails. A choice that only leaves the thread (no line, no tags, no variables, `#exit_conversation` or `-> DONE`) is never judged.
+
 ### Task Types
 
 | `type` | Required fields | Notes |
