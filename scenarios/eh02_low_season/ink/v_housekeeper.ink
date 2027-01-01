@@ -77,11 +77,11 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     Housekeeper: You could check the fire door on the back stairs is shut. It bangs all night in this wind.
     -> hub
 + {v_hk_door_asked and not v_hk_door_checked} [Which door was it? #kind:ask]
-    Housekeeper: The fire door on the back stairs, love. Through the door at the end.
+    Housekeeper: The fire door on the back stairs, love. Through the door at the end of this landing.
     -> hub
 + {v_hk_door_checked and not v_hk_logger_given} [The fire door's shut. #kind:say]
     ~ v_hk_logger_given = true
-    Housekeeper: Bless you. Here, a keylogger. It came in a box of old office cables, and it's no use to me. #give_item:keylogger:v_hk_logger
+    Housekeeper: Bless you. Have this, it came in a box of old office cables. The label says keylogger. It clips onto a keyboard lead, apparently. #give_item:keylogger:v_hk_logger
     -> hub
 + [I'll let you get on. #kind:leave]
     ~ back = 2

@@ -706,7 +706,7 @@ v_ot_own = {
                 'bel_badge' => "a museum volunteer's pass clipped to the coat.", 'bel_compass' => 'checking a brass pocket compass.',
                 'bel_spyglass' => 'looking through a folding spyglass.', 'bel_souwester' => "in a yellow sou'wester.",
                 'bel_whistle' => "blowing a bosun's whistle on a cord." }
-    .transform_values { |s| "Stuck inside the lid, a faded photo of the owner on a boat, #{s}" }
+    .transform_values { |s| "Stuck inside the lid, a photo of the owner on a boat, #{s}" }
 }
 # id => [guest, cell, where (container id, or room id for a thing of its own), name, look text, words before the look,
 #        form of the text, phrase set, casebook place]
@@ -750,8 +750,8 @@ v_clue_objs = {
   'ot_rhys_photo' => ['rhys', 'belongings_1', 'rhys_phone', "Rhys's saved photo", "A close-up saved on Rhys's phone, with a caption.",
                       'A close-up photo with a caption.', '%s', v_ot_own['phone'], "Rhys's phone, on the lounge sideboard"],
   # Approaches (PAGE_eh02 3): a pick opens the tackle box, or the little key in room 18.
-  'ot_colin_photo' => ['colin', 'belongings_1', 'tackle_box', "Colin's boat photo", 'A faded photo of Colin on a boat, stuck inside the lid.',
-                       'A faded photo from a boat.', '%s', v_ot_own['tackle'], "Colin's photo, in his tackle box in the lounge"]
+  'ot_colin_photo' => ['colin', 'belongings_1', 'tackle_box', "Colin's boat photo", 'A photo of Colin on a boat, stuck inside the lid.',
+                       'A photo from a boat.', '%s', v_ot_own['tackle'], "Colin's photo, in his tackle box in the lounge"]
 }
 v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _authored, form, set, place)|
   topic = cell.split('_').first
@@ -1090,7 +1090,7 @@ v_objs = {
                   'observations' => 'An account the maker set up and nobody changed.' }]),
     # Break-in (Colin): his fish-finder on charge on the shelf, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'colin_finder', "Colin's fish-finder", 'tablet', 5.4, 2.2,
-               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that at the box on the Landing, by room 15, and your laptop can get at it. It has no keyboard lead.", [],
+               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that at the box on the Landing, by room 15, and your laptop can get at it. It has no keyboard lead, so there's nothing to clip a keylogger onto.", [],
                v_target.call('colin', 'laundry-fishfinder', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Shoal Mirror', 'version' => '3.0',
                    'weaknesses' => [v_weak.call('colin', 'finder_screen', 'misconfig', 'open_screens',
