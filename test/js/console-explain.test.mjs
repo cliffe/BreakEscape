@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '../..');
 const tree = process.env.EXPLAIN_TREE ? resolve(process.env.EXPLAIN_TREE) : repo;
 const GEN = 'public/break_escape/js/minigames/network-view/cli-gen';
-const { RULES, EXPLAIN_MAX, explain } = await import(pathToFileURL(join(repo, GEN, 'explain.js')));
+const { RULES, EXPLAIN_MAX, explain, explainWeight } = await import(pathToFileURL(join(repo, GEN, 'explain.js')));
 const { createLineView, EXPLAINABLE_CLASS, EXPLAIN_LAST_CLASS, NOTE_CLASS } = await imp('minigames/network-view/terminal-log-lines.js');
 const GENERATORS = ['scanner-output', 'scanner-errors', 'framework-console', 'session-shell'];
 const TEMPLATES = {};
@@ -562,7 +562,8 @@ const SAMPLES = {
     'not-found': v => [plain(`bash: ${v.cmd}: command not found`)],
     denied: v => [plain(`bash: ${v.path}: Permission denied`), plain(`bash: cd: ${v.path}: Permission denied`)],
     'no-such': v => [plain(`bash: ${v.path}: No such file or directory`), plain(`bash: cd: ${v.path}: No such file or directory`)],
-    'win-denied': () => [plain('Access is denied.')]
+    'win-denied': () => [plain('Access is denied.')],
+    'door-card': v => [plain(`2026-12-30 08:07:42 ${v.host}: door ${v.n} opened by card at reader ${v.n}`)]
 };
 // Parts that must never turn up in a sentence ("root" and fixed words are not variable)
 const PARTS = ['host', 'addr', 'other', 'name', 'n', 'm', 'port', 'user', 'cve', 'cmd', 'path', 'mac', 'lat'];
@@ -886,7 +887,6 @@ test('drawer: a double click, made to select a word, leaves no note behind', () 
 // Which line gets the "?", the once-per-game hint, touch taps and double clicks
 // ---------------------------------------------------------------------------------------------
 const lineLog = { ...await imp('minigames/network-view/terminal-log-lines.js'), ...await imp('minigames/network-view/explain-hint.js') };
-const { explainWeight } = await import(pathToFileURL(join(repo, GEN, 'explain.js')));
 const MAC = () => plain('MAC Address: 02:DA:67:CE:97:40 (Unknown)');
 const markedText = (s) => [...s.box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)].map(e => e.textContent);
 const press = (s, el, pointerType, type = 'pointerdown') => {
@@ -1069,4 +1069,36 @@ test('css: the mark is a badge after the text that takes no room; the keyboard-u
     assert.match(short, /grid-template-rows: minmax\(76px, 1fr\) auto;/);
     assert.match(short, /\.network-term-log \{ box-sizing: border-box; \}/);
     assert.match(short, /\.console-window \{ border-width: 2px;/);
+});
+
+// Lines from door_controller.golden.txt (hack2/nas-door), /var/log/doorward/events.log
+const DOOR_CARD = '2026-12-30 08:07:42 panel-b: door 1 opened by card at reader 1';
+
+test('door log: a card line has its note in cat and grep output, and nothing else does', () => {
+    const say = (text) => explain([{ text }]);
+    const note = say(DOOR_CARD);
+    assert.match(note, /^A card opened this door then.*doesn't say whose/);
+    assert.ok(note.length <= EXPLAIN_MAX);
+    for (const line of [
+        '2026-12-31 17:22:54 panel-b: door 4 opened by card at reader 4',
+        `/var/log/doorward/events.log:${DOOR_CARD}`,
+        `events.log:${DOOR_CARD}`,
+        `12:${DOOR_CARD}`,
+        `/var/log/doorward/events.log:12:${DOOR_CARD}`
+    ]) assert.equal(say(line), note, line);
+    // grep colours its match: the line is still read whole
+    assert.equal(explain([{ text: '2026-12-30 08:07:42 panel-b: door 1 opened by ' }, { text: 'card', cls: 'bad' }, { text: ' at reader 1' }]), note);
+    assert.equal(explainWeight([{ text: DOOR_CARD }]), 1);
+    for (const line of [
+        '2026-12-30 12:52:28 panel-b: door 4 opened by exit button',
+        '2026-12-30 12:53:04 panel-b: door 4 held open 36 s, now closed',
+        '2026-12-25 12:00:32 doorwardd: clock checked against the time server',
+        'door 1 opened by card at reader 1',
+        `${DOOR_CARD} <img src=x onerror=alert(1)>`,
+        `<script>alert(1)</script> ${DOOR_CARD}`,
+        '2026-12-30 08:07:42 <img src=x>: door 1 opened by card at reader 1',
+        `/var/log/auth.log:${DOOR_CARD}`,
+        `${DOOR_CARD} ${'x'.repeat(700)}`
+    ]) assert.equal(say(line), null, line);
+    assert.equal(explain([{ text: 'user@door-ctl-01:~$ ', cls: 'prompt' }, { text: DOOR_CARD }]) === note, false, 'typed text');
 });

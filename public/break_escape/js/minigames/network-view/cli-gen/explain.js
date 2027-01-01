@@ -189,7 +189,12 @@ export const RULES = Object.freeze([
         ['bash: cd: <path>: No such file or directory', 'bash: <path>: No such file or directory']),
     rule('win-denied', /^Access is denied\.$/,
         'Access is denied: Windows refused because your account lacks the rights to that file, folder or command.',
-        ['Access is denied.'])
+        ['Access is denied.']),
+
+    // ---- a door controller's event log (session-machine.js), as cat prints it or grep does (file name, line number)
+    // Weight 1: below the scan results, above lines with nothing to explain
+    rule('door-card', /^(?:[\w./-]*events\.log:)?(?:\d+:)?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [\w-]+: door \d+ opened by card at reader \d+$/,
+        "A card opened this door then, which can back up or break somebody's story; the line doesn't say whose card, and cards get lent.")
 ]);
 
 /** The sentence for a line (its spans), or null. */
