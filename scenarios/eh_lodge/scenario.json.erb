@@ -928,7 +928,16 @@
               {"eventPattern": "lodge_settle_wronged:*", "condition": "globalVars.lodge_evening_started !== true && data.searchTapped === true && !globalVars.lodge_wronged_warned && !globalVars.lodge_gone_below && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_wronged_warned": true}, "sendTimedMessage": {"delay": 3000, "message": "That one was honest. Keep getting it wrong and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_gone_below"}},
               {"eventPattern": "lodge_settle_wronged:*", "condition": "globalVars.lodge_evening_started !== true && data.searchTapped !== true && !globalVars.lodge_wronged_warned && !globalVars.lodge_gone_below && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_wronged_warned": true}, "sendTimedMessage": {"delay": 3000, "message": "Keep getting it wrong and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_gone_below"}},
               {"_why": "C2 item 7: while the Deep One is in, the members walk out to their exit rooms (tide_maps) and come back only once it is down, which nothing said. One text on its arrival, once a game (lodge_deep_hide_told, saved, shared with the load twin). Dropped if it is down or the finale clears it first. Appended last.", "eventPattern": "global_variable_changed:tide_deep_in", "condition": "value === true && !globalVars.tide_deep_clear && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_deep_hide_told", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_deep_hide_told": true}, "sendTimedMessage": {"delay": 4000, "message": "The members have run for cover. They'll stay hidden while that thing is loose.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_deep_clear"}},
-              {"_why": "Same, for an arrival written while the page was away.", "eventPattern": "game_loaded", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_deep_hide_told", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_deep_hide_told": true}, "sendTimedMessage": {"delay": 4000, "message": "The members have run for cover. They'll stay hidden while that thing is loose.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_deep_clear"}}
+              {"_why": "Same, for an arrival written while the page was away.", "eventPattern": "game_loaded", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_deep_hide_told", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_deep_hide_told": true}, "sendTimedMessage": {"delay": 4000, "message": "The members have run for cover. They'll stay hidden while that thing is loose.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_deep_clear"}},
+              {"_why": "Devices build item 5: after the last bell nobody signs in, so a fitted keylogger or hidden access point catches nothing more. One toast at the bell, in one row: the first action notes any keylogger in place (action conditions take ||), and exactly one of the three hints then holds. Game toasts, not voiced. Appended last.", "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "set_global", "key": "lodge_bell_logger_in", "value": true, "condition": "globalVars.lodge_portal_pc_set === true || globalVars.lodge_bar_pc_set === true || globalVars.lodge_catalogue_pc_set === true || globalVars.lodge_av_dock_set === true || globalVars.lodge_siobhan_dock_set === true"},
+                {"type": "hint", "condition": "globalVars.lodge_bell_logger_in === true && globalVars.ap_room !== ''", "title": "Last bell", "message": "Nobody will be signing in any more tonight. You can take your keylogger and access point back. What they caught is still in Catches on your laptop."},
+                {"type": "hint", "condition": "globalVars.lodge_bell_logger_in === true && globalVars.ap_room === ''", "title": "Last bell", "message": "Nobody will be signing in any more tonight. You can take your keylogger back. What it caught is still in Catches on your laptop."},
+                {"type": "hint", "condition": "globalVars.lodge_bell_logger_in !== true && globalVars.ap_room !== ''", "title": "Last bell", "message": "Nobody will be signing in any more tonight. You can take your access point back. What it caught is still in Catches on your laptop."}
+              ]},
+              {"_why": "Devices build item 5: the access point hidden after the last bell (ap_room is the plant's room, '' after a take-back). Keylogger fits say the same in their own triggerOnInteract. Appended last.", "eventPattern": "global_variable_changed:ap_room", "condition": "value !== '' && globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "actions": [
+                {"type": "hint", "title": "Access point hidden", "message": "Nobody will be signing in any more tonight, so it won't catch anything. You can take it back from the plant."}
+              ]}
           ]
         },
         {
@@ -1639,8 +1648,15 @@
             },
             {
               "type": "hint",
+              "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger fitted",
               "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it. Tap the lead to take it back."
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.pq_last_bell === true",
+              "title": "Keylogger fitted",
+              "message": "Nobody will be signing in any more tonight, so it won't catch anything. Tap the lead to take it back."
             }
           ],
           "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_portal_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
@@ -2670,8 +2686,15 @@
             },
             {
               "type": "hint",
+              "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger planted",
               "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed. Tap the keyboard to take it back."
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.pq_last_bell === true",
+              "title": "Keylogger planted",
+              "message": "Nobody will be signing in any more tonight, so it won't catch anything. Tap the keyboard to take it back."
             }
           ],
           "_comment": "Slice 3A, devices build: requiresItemCondition refuses while the owner is at the desk, checked at the tap, so the fit needs no confirm or per-step re-check. consumesItem records the plant; takeBack gives it back and clears lodge_av_dock_set."
@@ -3557,8 +3580,15 @@
             },
             {
               "type": "hint",
+              "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger fitted",
               "message": "It will record each sign-in on this PC. Tap the lead to take it back."
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.pq_last_bell === true",
+              "title": "Keylogger fitted",
+              "message": "Nobody will be signing in any more tonight, so it won't catch anything. Tap the lead to take it back."
             }
           ],
           "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_bar_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
@@ -4837,8 +4867,15 @@
             },
             {
               "type": "hint",
+              "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger fitted",
               "message": "It will record each sign-in on this PC. Tap the lead to take it back."
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.pq_last_bell === true",
+              "title": "Keylogger fitted",
+              "message": "Nobody will be signing in any more tonight, so it won't catch anything. Tap the lead to take it back."
             }
           ],
           "_comment": "Slice 3A, devices build: plant point for the shared PC beside it. consumesItem names this object as used_on, so the server records the plant; takeBack gives it back and clears lodge_catalogue_pc_set (server-owned both ways). No confirm: a fit is undone by a tap, and a confirm would not stop consumesItem."
@@ -5471,8 +5508,15 @@
             },
             {
               "type": "hint",
+              "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger planted",
               "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed. Tap the keyboard to take it back."
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.pq_last_bell === true",
+              "title": "Keylogger planted",
+              "message": "Nobody will be signing in any more tonight, so it won't catch anything. Tap the keyboard to take it back."
             }
           ],
           "_comment": "Slice 3A, devices build: requiresItemCondition refuses while the owner is at the desk, checked at the tap, so the fit needs no confirm or per-step re-check. consumesItem records the plant; takeBack gives it back and clears lodge_siobhan_dock_set."
@@ -9379,6 +9423,7 @@ CREDITS
     "lodge_portal_pc_set": false,
     "lodge_bar_pc_set": false,
     "lodge_catalogue_pc_set": false,
+    "lodge_bell_logger_in": false,
     "acct_lodge_menon": false,
     "acct_lodge_quayle_mail": false,
     "acct_lodge_oduya": false,
