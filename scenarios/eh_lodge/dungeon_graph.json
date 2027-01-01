@@ -351,6 +351,12 @@
       "optional": false
     },
     {
+      "id": "device_lodge_kwame_dropbox",
+      "label": "Drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "jack_lodge_hall_jack",
       "label": "Spare wall port<br/>Network jack",
       "kind": "lock",
@@ -1071,12 +1077,22 @@
       "soft": false
     },
     {
+      "from": "lodge_bar",
+      "to": "device_lodge_kwame_dropbox",
+      "soft": false
+    },
+    {
       "from": "lodge_hall",
       "to": "jack_lodge_hall_jack",
       "soft": false
     },
     {
       "from": "device_kit_dropbox",
+      "to": "jack_lodge_hall_jack",
+      "soft": false
+    },
+    {
+      "from": "device_lodge_kwame_dropbox",
       "to": "jack_lodge_hall_jack",
       "soft": false
     },

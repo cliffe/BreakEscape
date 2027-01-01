@@ -69,6 +69,8 @@ VAR kwame_offer_passed = false // the Cover story option was waved off on this v
 VAR kwame_offer_seen = false
 VAR tech_cover_story_held = false // server-written: the Cover story card is held
 VAR lodge_keylogger_held = false // server-written: any keylogger is held
+VAR player_role = "" // Synced scenario global: the role id, set by the role pick
+VAR kwame_dropbox_given = false // NPC-local, saved: the errand's drop box was handed over (not to The Hacker)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -391,6 +393,11 @@ Kwame Mensah: Lost property's yours to go through.
 { not kwame_keylogger_given and not lodge_keylogger_held:
     ~ kwame_keylogger_given = true
     Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger
+}
+// The Hacker starts with a drop box (kit_dropbox), so only the other roles get this one.
+{ player_role != "technician" and not kwame_dropbox_given:
+    ~ kwame_dropbox_given = true
+    Kwame Mensah: Saltgate's engineer left this box in the cellar as well. Plug it into a network socket and it lets a laptop in. #give_item:pc:lodge_kwame_dropbox
 }
 -> hub.topics
 
