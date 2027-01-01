@@ -1966,6 +1966,8 @@
     "ded_l_secretary_line",
     "ded_l_steward",
     "ded_l_tide_caller",
+    "lodge_doorctl_admin",
+    "lodge_saltgate_maint",
     "tide_guest_townsman_a",
     "tide_guest_townsman_b",
     "tide_guest_tregear",
