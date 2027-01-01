@@ -1,0 +1,262 @@
+// systems/npc-phone-moment.js and the needs system's phoneHold.
+// Run with: node test/js/npc-phone-moment.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { session, secs, quiet } from './fixtures/needs-hold-session.mjs';
+
+const {
+    NpcPhoneMoment, muffledCutoff, CALL_HOLD_CAP_MS, HANG_UP_LINGER_MS, BUZZ_BUBBLE_MS
+} = await import('../../public/break_escape/js/systems/npc-phone-moment.js');
+const { wantedPose } = await import('../../public/break_escape/js/systems/npc-poses.js');
+
+// A world with one loaded person, everything switchable
+function world() {
+    const f = { ko: false, hostile: false, hidden: false, offstage: false, dormant: false, chat: false };
+    const sprite = { x: 10, y: 10, active: true, visible: true, scene: {}, body: { enable: true } };
+    const holds = [], events = [];
+    const s = { job: null, call: null };
+    Object.assign(window, {
+        npcHostileSystem: { isNPCKO: () => f.ko, isNPCHostile: () => f.hostile },
+        npcManager: { isHiddenByMapping: () => f.hidden, getNPC: () => ({}) },
+        npcOwnRooms: { isOffstage: () => f.offstage },
+        roomDormancy: { isNpcDormant: () => f.dormant },
+        npcBehaviorManager: { getBehavior: id => (id === 'ana' ? { sprite, roomId: 'office' } : null) },
+        npcNeedsSystem: {
+            states: new Map([['ana', s]]), world: { inChatWith: () => f.chat },
+            phoneHold: (id, on, o) => holds.push([id, on, o])
+        },
+        eventDispatcher: { emit: (n, d) => events.push([n, d]) },
+        MinigameFramework: null, npcOfficeVisuals: null
+    });
+    return { f, s, sprite, holds, events, pm: new NpcPhoneMoment(null) };
+}
+
+test('stateOf: the state table, and what start returns for each', () => {
+    const rows = [
+        [w => {}, 'free', null],
+        [w => { w.f.ko = true; }, 'ko', 'ko'],
+        [w => { w.f.hidden = true; }, 'gone', 'hidden'],
+        [w => { w.sprite.body.enable = false; }, 'gone', 'hidden'],
+        [w => { w.f.hostile = true; }, 'hostile', 'hostile'],
+        [w => { w.s.call = { phoneId: 'p', until: 1 }; }, 'busy', 'desk-phone'],
+        [w => { w.s.job = { phone: true }; }, 'busy', 'answering'],
+        [w => { w.s.scriptSuspended = true; }, 'busy', 'scripted'],
+        [w => { w.s.holdPending = true; }, 'busy', 'scripted'],
+        [w => { w.f.chat = true; }, 'busy', 'chat'],
+        [w => { w.f.offstage = true; }, 'offscreen', 'offstage'],
+        [w => { w.f.dormant = true; }, 'offscreen', 'dormant']
+    ];
+    for (const [set, state, why] of rows) {
+        const w = world();
+        set(w);
+        assert.deepEqual(w.pm.stateOf('ana'), { state, why });
+        const r = w.pm.start('ana', { owner: 'a' });
+        if (state === 'free') assert.equal(r.npcId, 'ana');
+        else if (state === 'offscreen') assert.deepEqual(r, { offscreen: true });
+        else assert.deepEqual(r, { refused: why });
+        assert.equal(w.holds.length, state === 'free' ? 1 : 0, state);
+    }
+    const w = world();
+    assert.deepEqual(w.pm.stateOf('nobody'), { state: 'offscreen', why: 'not-loaded' });
+});
+
+test('one moment each; only its own handle ends it; a call has a hang-up tail that can be rung through', () => {
+    const w = world();
+    const a = w.pm.start('ana', { owner: 'call:x' });
+    assert.deepEqual(w.pm.start('ana', { owner: 'mail:1' }), { refused: 'moment' });
+    assert.equal(w.pm.end({ ...a }), false, 'a copy is not the handle');
+    assert.equal(w.pm.end(null), false);
+    assert.equal(w.pm.end(a, 'hungup'), true);
+    assert.equal(w.pm.end(a), false);
+    assert.equal(w.pm.holds('ana'), true);
+    assert.equal(w.pm.isActive('ana'), false);
+    assert.equal(w.pm.stateOf('ana').state, 'free');
+    const b = w.pm.start('ana', { owner: 'call:x' });
+    assert.equal(b.npcId, 'ana');
+    assert.equal(w.pm.end(a), false, 'the old handle cannot end the new moment');
+    w.pm.end(b, 'hungup');
+    w.pm.update(HANG_UP_LINGER_MS - 1);
+    assert.equal(w.pm.holds('ana'), true);
+    w.pm.update(1);
+    assert.equal(w.pm.holds('ana'), false);
+    assert.deepEqual(w.holds.at(-1).slice(0, 2), ['ana', false]);
+    assert.equal(w.events.at(-1)[0], 'npc_phone_moment_ended:ana');
+    assert.equal(w.events.at(-1)[1].reason, 'hungup');
+});
+
+test('a timed read ends itself at once; the safety cap counts only with no panel open', () => {
+    const w = world();
+    w.pm.start('ana', { kind: 'read', ms: 5000, owner: 'm', where: 'pc' });
+    assert.deepEqual(w.holds[0], ['ana', true, { kind: 'read', pose: false }]);
+    assert.deepEqual(w.pm.bubbles(), [{ npcId: 'ana', picture: 'icon:mail-new' }]);
+    w.pm.update(4999);
+    assert.equal(w.pm.holds('ana'), true);
+    w.pm.update(1);
+    assert.equal(w.pm.holds('ana'), false);
+    assert.equal(w.events.at(-1)[1].reason, 'done');
+
+    w.pm.start('ana', { owner: 'c' });
+    assert.deepEqual(w.pm.bubbles(), [{ npcId: 'ana', picture: 'phone' }]);
+    window.MinigameFramework = { currentMinigame: {} };
+    w.pm.update(CALL_HOLD_CAP_MS * 2);
+    assert.equal(w.pm.holds('ana'), true);
+    window.MinigameFramework = null;
+    w.pm.update(CALL_HOLD_CAP_MS);
+    assert.equal(w.pm.holds('ana'), false);
+    assert.equal(w.events.at(-1)[1].reason, 'cap');
+});
+
+test('ended early with no reason is never "done"; answering stops the ring and keeps the hold', () => {
+    const w = world();
+    const read = w.pm.start('ana', { kind: 'read', ms: 5000, owner: 'm' });
+    w.pm.end(read);
+    assert.equal(w.events.at(-1)[1].reason, 'ended');
+
+    const call = w.pm.start('ana', { owner: 'c' });
+    let stopped = 0;
+    w.pm.active.get('ana').sound = { stop: () => { stopped++; }, destroy: () => {} };
+    assert.equal(w.pm.answered({ ...call }), false, 'only the live handle');
+    assert.equal(w.pm.answered(call), true);
+    assert.equal(stopped, 1);
+    assert.equal(w.pm.isActive('ana'), true);
+});
+
+test('released on every interruption, and on scene end', () => {
+    const cases = [['ko', w => { w.f.ko = true; }], ['hostile', w => { w.f.hostile = true; }],
+        ['gone', w => { w.f.hidden = true; }], ['unloaded', w => { w.f.dormant = true; }],
+        ['unloaded', w => { w.sprite.active = false; w.sprite.scene = null; }],
+        ['chat', w => { w.f.chat = true; }], ['scripted', w => { w.s.scriptSuspended = true; }]];
+    for (const [reason, set] of cases) {
+        const w = world();
+        w.pm.start('ana', { owner: 'c' });
+        set(w);
+        w.pm.update(16);
+        assert.equal(w.pm.holds('ana'), false, reason);
+        assert.equal(w.events.at(-1)[1].reason, reason);
+        assert.deepEqual(w.holds.at(-1).slice(0, 2), ['ana', false]);
+    }
+    const w = world();
+    w.pm.start('ana', { owner: 'c' });
+    w.pm.endAll('scene');
+    assert.equal(w.pm.holds('ana'), false);
+    assert.deepEqual(w.pm.bubbles(), []);
+});
+
+test('buzz: a bubble and no hold; nothing for the gone; a knocked-out body only rings', () => {
+    const w = world();
+    assert.deepEqual(w.pm.buzz('ana'), { ok: true });
+    assert.equal(w.holds.length, 0);
+    assert.deepEqual(w.pm.bubbles(), [{ npcId: 'ana', picture: 'phone' }]);
+    w.pm.update(BUZZ_BUBBLE_MS);
+    assert.deepEqual(w.pm.bubbles(), []);
+    w.f.ko = true;
+    assert.deepEqual(w.pm.buzz('ana'), { refused: 'ko' });
+    assert.deepEqual(w.pm.buzz('ana', { sound: 'phone_ringtone' }), { ok: true });
+    assert.deepEqual(w.pm.bubbles(), []);
+    w.f.ko = false; w.f.hostile = true;
+    assert.deepEqual(w.pm.buzz('ana'), { refused: 'hostile' });
+});
+
+test('the muffled buzz: filter values, slowed, own channel, effects volume and mute', () => {
+    assert.equal(muffledCutoff({ npcRoom: 'a', playerRoom: 'a' }), 900);
+    assert.equal(muffledCutoff({ npcRoom: 'a', playerRoom: 'b', openDoor: 0.4 }), 900);
+    assert.equal(muffledCutoff({ npcRoom: 'a', playerRoom: 'b', openDoor: 0 }), 450);
+    const w = world();
+    const made = { played: [] };
+    const node = extra => ({ connect() {}, ...extra });
+    const ctx = {
+        currentTime: 0,
+        createBufferSource: () => (made.src = node({ playbackRate: { value: 1 }, start() {}, stop(t) { made.stopAt = t; } })),
+        createBiquadFilter: () => (made.filter = node({ frequency: { value: 0 } })),
+        createGain: () => (made.gain = node({ gain: { value: 0 } }))
+    };
+    const scene = { sound: { context: ctx, mute: false, play: k => made.played.push(k) }, cache: { audio: { exists: () => true, get: () => ({ duration: 2.2 }) } } };
+    window.player = { x: 10, y: 10 };
+    window.currentPlayerRoom = 'office';
+    window.soundManager = { volumeSettings: { effects: 0.5 }, masterVolume: 1 };
+    w.pm.scene = scene;
+    w.pm.buzz('ana');
+    assert.equal(made.src.playbackRate.value, 0.8);
+    assert.equal(made.filter.type, 'lowpass');
+    assert.equal(made.filter.frequency.value, 900);
+    assert.ok(Math.abs(made.gain.gain.value - 0.4) < 1e-9, String(made.gain.gain.value));
+    assert.equal(made.stopAt, 0.7);
+    assert.deepEqual(made.played, [], "never the player's own unfiltered sound");
+    const log = w.pm._officeVisuals().playLog.at(-1);
+    assert.equal(log.channel, 'buzz');
+    assert.equal(log.cutoff, 900);
+    made.src = null;
+    scene.sound.mute = true;
+    w.pm._officeVisuals().limiters.clear();
+    w.pm.buzz('ana');
+    assert.equal(made.src, null);
+});
+
+// ── the real needs system ───────────────────────────────────────────────────
+
+const snapshot = (sys, id) => { const s = sys.states.get(id); return { mode: s.mode, job: s.job && { ...s.job } }; };
+
+function walking() {
+    const a = session({ wiring: [] });
+    a.manual();
+    for (let i = 0; i < 400 && !a.hasWalk('ana'); i++) a.step(1);
+    assert.ok(a.hasWalk('ana'), 'ana is walking to the machine');
+    return a;
+}
+
+test('needs: a walk stops, and is issued again on release with the deadline moved on; nothing saved', () => {
+    const a = walking();
+    const before = snapshot(a.sys, 'ana');
+    const globals = JSON.stringify(a.gs.globalVariables);
+    const moves = a.w.calls.moves.length;
+    quiet(() => a.sys.phoneHold('ana', true));
+    assert.equal(a.st('ana').mode, 'frozen', 'at once, before the next tick');
+    assert.deepEqual(a.st('ana').call, { phoneId: null, remainingMs: null });
+    assert.equal(wantedPose({ s: a.sys.states.get('ana') }), 'phone');
+    a.step(secs(20));
+    assert.equal(a.st('ana').mode, 'frozen');
+    assert.equal(a.w.calls.moves.length, moves);
+    assert.equal(JSON.stringify(a.gs.globalVariables), globals, 'no needs_hold_, nothing saved');
+    assert.equal(a.st('ana').scriptSuspended, false);
+    quiet(() => a.sys.phoneHold('ana', false));
+    a.step(1);
+    assert.equal(a.st('ana').mode, before.mode);
+    assert.equal(a.st('ana').call, null);
+    assert.equal(a.w.calls.moves.length, moves + 1, 'the walk goes on');
+    assert.ok(a.sys.states.get('ana').job.deadline >= before.job.deadline + secs(20) * 250);
+});
+
+test('needs: use time is what was left; a desk read sets no phone pose', () => {
+    const a = walking();
+    a.manual(false);
+    a.finish('ana');
+    for (let i = 0; i < 40 && a.sys.states.get('ana').job?.phase !== 'using'; i++) a.step(1);
+    const s = a.sys.states.get('ana');
+    assert.equal(s.job.phase, 'using');
+    const left = s.job.useUntil - a.sys.clockMs;
+    quiet(() => a.sys.phoneHold('ana', true, { kind: 'read', pose: false }));
+    assert.equal(s.call, null);
+    assert.equal(s.deskRead, true);
+    a.step(secs(30));
+    quiet(() => a.sys.phoneHold('ana', false));
+    a.step(1);
+    assert.equal(s.mode, 'job');
+    assert.equal(s.deskRead, false);
+    // one tick has run since the release
+    assert.ok(Math.abs((s.job.useUntil - a.sys.clockMs) - left) <= 250, `${s.job.useUntil - a.sys.clockMs} vs ${left}`);
+});
+
+test('needs: someone with no moment ticks exactly as before', () => {
+    const run = touch => {
+        const a = session({ wiring: [] });
+        if (touch) quiet(() => { a.sys.phoneHold('ben', true); a.sys.phoneHold('ben', false); });
+        a.step(secs(60));
+        return JSON.stringify([a.st('ana'), a.w.calls.moves.map(m => ({ ...m, moveId: 0 }))]);
+    };
+    const plain = run(false);
+    const a = session({ wiring: [] });
+    quiet(() => a.sys.phoneHold('ben', true));
+    a.step(secs(60));
+    assert.equal(JSON.stringify([a.st('ana'), a.w.calls.moves.map(m => ({ ...m, moveId: 0 }))]), plain);
+    assert.equal(run(true), plain);
+});

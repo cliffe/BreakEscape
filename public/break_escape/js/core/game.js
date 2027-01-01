@@ -2584,6 +2584,8 @@ export async function create() {
     window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
     if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
+        // The phone moment (calls, messages, email reading): needs no needs system
+        import('../systems/npc-phone-moment.js').then(m => m.installNpcPhoneMoment(this)).catch(e => console.warn('phone moment failed', e));
         import('../systems/npc-behavior.js')
             .then(module => {
                 window.npcBehaviorManager = new module.NPCBehaviorManager(this, window.npcManager);
