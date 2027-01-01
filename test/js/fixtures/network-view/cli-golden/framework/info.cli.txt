@@ -1,8 +1,8 @@
-[head|Module: ]exploit/multi/http/brackley_printpanel_phish
-[head|Name: ]Phishing note
+[head|Module: ]exploit/multi/http/brackley_printpanel_phish_sms
+[head|Name: ]Text message note
 [head|Rank: ]normal
 [head|Check: ]Yes
-[head|Description: ]Phishing note: a note.
+[head|Description: ]Text message note: a note.
 [head|References:]
   TRN-0000-0001
 [head|Target: ]print01

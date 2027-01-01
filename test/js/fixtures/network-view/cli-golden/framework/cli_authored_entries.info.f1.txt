@@ -1,8 +1,8 @@
-[head|Module: ]exploit/multi/smb/tarnwick_filehold_settings_review
-[head|Name: ]Settings review
+[head|Module: ]exploit/multi/smb/tarnwick_filehold_update_notes
+[head|Name: ]Update notes: FileHold 4.2
 [head|Rank: ]normal
 [head|Check: ]Yes
-[head|Description: ]For a setting somebody left open by mistake.
+[head|Description: ]For a service that has fallen behind its published fixes.
 [head|References:]
   TRN-0000-0101
 [head|Target: ]files01 (10.20.0.10)

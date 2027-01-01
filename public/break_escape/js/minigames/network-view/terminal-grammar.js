@@ -38,7 +38,8 @@ import {
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
 import { findingCli, serviceCli, hostTarget } from './cli-gen/defaults.js';
-import { attacksFor, serviceKind, ofKind } from './attack-fit.js';
+import { serviceKind } from './attack-fit.js';
+import { orderedAttacks } from './attack-order.js';
 import { realismFor, fill as fillRealism, slug } from './realism/index.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -238,8 +239,8 @@ export function moduleValues(m, user = null) {
 }
 
 /**
- * The modules of a view: each held attack that suits a finding's service (attack-fit.js attacksFor, which
- * never reads the finding's kind) aimed at that finding, in finding order then attack order, numbered from 1.
+ * The modules of a view: each held attack that suits a finding's service (attack-order.js orderedAttacks)
+ * aimed at that finding, in finding order then the order the map lists them, numbered from 1.
  *   { number, findingId, alias, finding, row, service, attackId, attack, entry, module (path), title, rank,
  *     advisory, disclosure, user, shared (another module has the same path) }
  * Attacks for people (realism `console: false`) make no module. An attack with no realism entry gets a plain path.
@@ -250,10 +251,11 @@ export function modulesOf(view) {
     for (const f of listedFindings(view)) {
         const cli = findingCli(f.finding, f.service);
         const advisory = cli.advisories.length ? String(cli.advisories[0]) : '';
-        // Those of the finding's kind first, where this (masked) view holds it; none is dropped
-        const cls = f.finding.kindHidden ? null : f.finding.class;
-        const ids = attacksFor(view, f.row, f.finding);
-        for (const id of [...ids.filter(i => ofKind(view, i, cls)), ...ids.filter(i => !ofKind(view, i, cls))]) {
+        // The map's own order (attack-order.js), so `use <number>` counts as the panels do. The view is already
+        // masked, so a finding that still has its kind is one whose kind the player can see
+        const kindShown = f.finding.kindHidden ? null : new Set([f.finding.id]);
+        const { shown, more } = orderedAttacks(view, f.row, f.finding, { kindShown });
+        for (const id of [...shown, ...more]) {
             const attack = held.find(t => t.id === id);
             const entry = realismFor(id);
             if (!attack || (entry && entry.console !== true)) continue;

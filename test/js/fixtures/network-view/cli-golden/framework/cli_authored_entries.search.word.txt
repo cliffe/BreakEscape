@@ -1,7 +1,7 @@
 [head|# ][head|Name ][head|Disclosure Date ][head|Rank ][head|Check ][head|Description]
-1 exploit/multi/smb/tarnwick_filehold_settings_review  normal Yes Settings review (f1)
-2 exploit/multi/smb/tarnwick_filehold_update_notes  normal Yes Update notes: FileHold 4.2 (f1)
-3 exploit/multi/smb/tarnwick_filehold_settings_review  normal Yes Settings review (f2)
-4 exploit/multi/smb/tarnwick_filehold_update_notes  normal Yes Update notes: FileHold 4.2 (f2)
+1 exploit/multi/smb/tarnwick_filehold_update_notes  normal Yes Update notes: FileHold 4.2 (f1)
+2 exploit/multi/smb/tarnwick_filehold_settings_review  normal Yes Settings review (f1)
+3 exploit/multi/smb/tarnwick_filehold_update_notes  normal Yes Update notes: FileHold 4.2 (f2)
+4 exploit/multi/smb/tarnwick_filehold_settings_review  normal Yes Settings review (f2)
 5 exploit/multi/smb/tarnwick_filehold_settings_review  normal Yes Settings review (f3)
 6 exploit/multi/smb/tarnwick_filehold_update_notes  normal Yes Update notes: FileHold 4.2 (f3)

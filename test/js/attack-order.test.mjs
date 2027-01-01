@@ -132,3 +132,18 @@ test('hostile input does not throw', () => {
     assert.deepEqual(orderedAttacks(view({ a: kind }), { services: 'x' }, { fits: 'a' }), { shown: ['a'], more: [] });
     assert.deepEqual(orderedAttacks(view({ a: kind, b: kind }), row(), finding(), { limit: 0 }), { shown: [], more: ['a', 'b'] });
 });
+
+test('the console numbers a finding\'s attacks in the order the map lists them', async () => {
+    const { modulesOf } = await import(pathToFileURL(join(nv, 'terminal-grammar.js')));
+    // Held (id) order differs from fit order, and the fourth match is behind "more"
+    const techniques = { a_kind: kind, b_kind: kind, c_product: product, d_exact: exact };
+    for (const extra of [{}, { class: 'weak_auth' }, { class: 'weak_auth', kindHidden: true }, { fits: ['b_kind'] }]) {
+        const f = finding({ alias: 'f1', status: 'unconfirmed', ...extra });
+        const h = { ...row(), findings: [f] };
+        const v = { ...view(techniques), hosts: [h] };
+        const { shown, more } = orderedAttacks(v, h, f, { kindShown: f.kindHidden ? null : new Set(['f1']) });
+        const numbered = modulesOf(v);
+        assert.deepEqual(numbered.map(m => m.attackId), [...shown, ...more], JSON.stringify(extra));
+        assert.deepEqual(numbered.map(m => m.number), [1, 2, 3, 4]);
+    }
+});

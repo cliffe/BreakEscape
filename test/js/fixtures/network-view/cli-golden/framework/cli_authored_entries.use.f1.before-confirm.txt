@@ -1,4 +1,4 @@
-[prompt|msf > ]use 2; run
+[prompt|msf > ]use 1; run
 [note|[*]] 10.20.0.10:445 (File server) - Running exploit/multi/smb/tarnwick_filehold_update_notes
 [bad|[-]] Target not verified. Run check first.
 [bad|That finding has not been confirmed yet. Confirm it first.]

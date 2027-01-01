@@ -1,2 +1,2 @@
 [bad|[-]] Exploit failed: target does not have this weakness.
-[bad|This attack is for another kind of weak spot. Read the finding again, then pick another attack.]
+[bad|This attack is for a different kind of vulnerability from the one on this service. Read the finding again, then pick another attack.]
