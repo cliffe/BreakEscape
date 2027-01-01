@@ -12,7 +12,7 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
-import { markPaced } from './cli-gen/reveal.js';
+import { markPaced, takeStopped } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
@@ -413,8 +413,10 @@ export function recordResult(log, offer, answer, view, options = {}) {
     if (!alive(log)) return;
     const last = log.lines[log.lines.length - 1];
     writeResult(log, offer, answer, view, options);
+    // Ctrl+C was pressed while this request was out: nothing of its answer is drawn
+    if (takeStopped(log, offer)) { log.lines.splice(log.lines.indexOf(last) + 1); return; }
     // A scanner answer the server gave is paced on screen (cli-gen/reveal.js); a refusal or no reply shows at once
-    if (answer && answer.success !== false) markPaced(log, log.lines.slice(log.lines.indexOf(last) + 1), offer?.action);
+    if (answer && answer.success !== false) markPaced(log, log.lines.slice(log.lines.indexOf(last) + 1), offer);
 }
 
 function writeResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {

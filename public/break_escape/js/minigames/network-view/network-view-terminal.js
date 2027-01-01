@@ -386,7 +386,7 @@ export class TerminalRenderer {
         });
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._foldIfSmall(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
-        this._on(this.input, 'input', () => { this.reveal.stats(); if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
+        this._on(this.input, 'input', () => { this._spaceForStats(); if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
         // Ctrl+C away from the prompt stops a run (at the prompt _ctrl takes it first)
         this._on(doc, 'keydown', (e) => this._onCtrlC(e));
         // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
@@ -487,12 +487,12 @@ export class TerminalRenderer {
 
     /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
     _onCtrlC(e) {
-        if (e.defaultPrevented || !(this._running() || this.reveal.active) || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        if (e.defaultPrevented || !(this._running() || this.reveal.active || this.reveal.asked) || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
         const i = this.input;
         const win = i?.ownerDocument?.defaultView;
         if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
         e.preventDefault();
-        if (this.reveal.active) { this._interrupt(); return; }
+        if (!this._running() && (this.reveal.active || this.reveal.asked)) { this._interrupt(); return; }
         // As at the prompt: lines typed ahead are dropped with it. The Stop button only ends the run
         if (this._wait) this._wait.held = [];
         this.ctx?.stopRun();
@@ -706,8 +706,11 @@ export class TerminalRenderer {
     _send(offer, echo, ...rest) {
         if (!this.ctx) return undefined;
         let out;
+        const landed = this.reveal.sending(this._log(true), offer);
         try { out = this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
+        if (!out || typeof out.then !== 'function') landed();
         if (out && typeof out.then === 'function') {
+            Promise.resolve(out).then(landed, landed);
             const wait = this._waitNow();
             wait.busy += 1;
             if (!wait.win) this._armWait(wait, TYPEAHEAD_WAIT_MS);
@@ -765,7 +768,8 @@ export class TerminalRenderer {
     _takeReveal() {
         const log = this.lines ? this._log(false) : null;
         if (!log) return;
-        const still = this._running()
+        // A player who has typed or tapped the next thing already is not kept waiting
+        const still = this._running() || !!this._wait?.held.some(x => !x?.range)
             || !!this.root?.ownerDocument?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         if (!this.reveal.take(log, still)) return;
         const wait = this._waitNow();
@@ -1092,10 +1096,12 @@ export class TerminalRenderer {
     _press(offer) {
         this.lines?.follow();
         if (!this.ctx || this._heldByRun(offer)) return;
+        // A press during a reveal draws the rest of it at once.
         // Behind typed lines that wait, a press waits at the end of their queue; with none, it goes at once.
         // A press already waiting (queued, or out and not yet answered) is not queued again: a double tap sends once.
         // Unplug never waits, as it doesn't for a run: it takes the cable out now
-        if (offer.action !== 'unplug' && (this._wait?.held.length || this.reveal.active) && !this._releasing) {
+        if (offer.action !== 'unplug') this.reveal.finish();
+        if (offer.action !== 'unplug' && this._wait?.held.length && !this._releasing) {
             if (!this._pressWaiting(offer)) this._wait.held.push({ press: offer });
         } else this._send(offer, offer.command ?? undefined);
         this._focusAfterPress();
@@ -1126,6 +1132,7 @@ export class TerminalRenderer {
         this.lines?.follow();
         if (!this.ctx || this._heldByRun(offer)) return;
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
+        this.reveal.finish();
         this.input.value = '';
         this._tabAttr();
         this._send(offer, offer.command ?? undefined);
@@ -1186,8 +1193,12 @@ export class TerminalRenderer {
     _onKey(e) {
         // An input method is composing: its keys are its own (Up, Tab and Ctrl pick and confirm there)
         if (e.isComposing || e.keyCode === 229) return;
-        // Any key while a scan is drawn: nmap's status line (a touch keyboard's letters come as `input`, see mount)
-        if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'Enter' || e.key?.length === 1)) this.reveal.stats();
+        // Space on an empty prompt while a scan is drawn: nmap's status line (Enter's is in _enter)
+        if (e.key === ' ' && this.reveal.active && this.input.value === '' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.reveal.stats();
+            return;
+        }
         if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this._ctrl(String(e.key || '').toLowerCase(), e)) return;
         if (e.key === 'ArrowUp') { e.preventDefault(); this._walk(-1); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); this._walk(1); return; }
@@ -1331,11 +1342,15 @@ export class TerminalRenderer {
         // Lines typed ahead are dropped, as a terminal drops them; the request out goes on and is not said to stop
         if (this._wait) this._wait.held = [];
         const text = this.input.value;
-        // A scan still being drawn stops where it is, as nmap does: `^C` and nothing more
-        if (this.reveal.active) {
+        // A scan asked for or still being drawn stops where it is, as nmap does: `^C` and nothing more
+        if (!this._running() && (this.reveal.active || this.reveal.asked)) {
             this.input.value = '';
             this._tabAttr();
+            this.historyAt = null;
+            this.draft = '';
+            this.lines?.follow();
             const scanLog = this._log(true);
+            this.reveal.stopAsked();
             this.reveal.cancel();
             if (scanLog) appendLine(scanLog, [span('^C')]);
             this._syncLog();
@@ -1459,6 +1474,13 @@ export class TerminalRenderer {
         return [span(`${mark} `, 'prompt'), span(text)];
     }
 
+    /** A touch keyboard's Space arrives as `input` alone: on an empty prompt it asks for Stats and is not kept. */
+    _spaceForStats() {
+        if (!this.reveal.active || this.input.value !== ' ') return;
+        this.input.value = '';
+        this.reveal.stats();
+    }
+
     /**
      * Enter: an empty prompt does nothing; otherwise the line is read and acted on. `echoed`: the line was held for
      * a win and is in the log already.
@@ -1466,6 +1488,11 @@ export class TerminalRenderer {
     _enter({ focus = true, echoed = false } = {}) {
         // During a run a new line goes no further (a blank one does nothing, as ever); a held line waits for the run's end (_release)
         if (this._running() && this.input.value.trim() !== '') { this._enterWhileRunning(this.input.value); if (focus) this.focusPrompt(); return; }
+        // A scan being drawn: a blank Enter asks for Stats; a command draws the rest at once and then runs
+        if (this.reveal.active && !echoed) {
+            if (this.input.value.trim() === '') { this.reveal.stats(); return; }
+            this.reveal.finish();
+        }
         const text = this.input.value;
         // A shell never needs a session just granted: its lines run now, under its own prompt, while a win is awaited too
         if (this._shellNumber() !== null) { this._shellLine(text, { focus, echoed }); return; }

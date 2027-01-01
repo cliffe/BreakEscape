@@ -114,7 +114,7 @@ function setup(v = view()) {
 const atModule = (t) => { t.enter('msfconsole -q'); t.enter('search'); t.enter('use 0'); t.enter('set RHOSTS 10.0.0.5'); };
 const WEB02 = 'use 0; set RHOSTS 10.0.0.6';
 
-const { PACE } = await load('cli-gen/reveal.js');
+const { PACE, _resetPace } = await load('cli-gen/reveal.js');
 
 /** Run the fake clock: `steps` timers, or all of them; the time they asked for. */
 function run(t, steps = Infinity) {
@@ -129,7 +129,8 @@ function run(t, steps = Infinity) {
 }
 
 /** A view with one network not yet swept, and its sweep answered with two machines. */
-async function sweeping() {
+async function sweeping({ reset = true, land = true, target = null } = {}) {
+    if (reset) _resetPace();
     const v = view();
     const rows = v.networks[0].hosts;
     v.networks[0] = { ...v.networks[0], hosts: [], swept: false, cli: { range: '10.0.0.0/24' } };
@@ -138,8 +139,8 @@ async function sweeping() {
     assert.equal(t.calls.length, 1, t.lines().join('\n'));
     const { offer, settle } = t.out[0];
     const answer = { success: true, network: { id: 'n', swept: true, hosts: rows } };
-    FMT.recordResult(t.log, offer, answer, t.view);
-    t.draw();
+    t.land = () => { FMT.recordResult(t.log, target ? { ...offer, target } : offer, answer, t.view); t.draw(); };
+    if (land) t.land();
     t.settle = async () => { settle.resolve({ sent: true, answer }); await tick(); };
     t.screen = () => t.r.testState().log;
     return t;
@@ -157,32 +158,93 @@ test('a sweep is drawn line by line, within the cap, and the log keeps its order
     assert.deepEqual(t.lines(), saved);
 });
 
-test('a key prints one Stats line, and a typed line waits and runs after the report', async () => {
+const STATS = /^Stats: 0:00:00 elapsed; \d hosts completed .* undergoing Ping Scan/;
+const count = (lines, re) => lines.filter(l => re.test(l)).length;
+
+test('Enter or Space on an empty prompt prints a Stats line each time; a letter prints none', async () => {
     const t = await sweeping();
     await t.settle();
     run(t, 1);
     t.key('a');
-    t.key('b');
-    assert.equal(t.screen().filter(l => /^Stats: 0:00:00 elapsed; \d hosts completed .* undergoing Ping Scan/.test(l)).length, 1);
-    t.enter('help');
-    assert.ok(!has(t.screen(), /^\$ help/));
-    run(t);
-    const shown = t.screen();
-    assert.ok(shown.findIndex(l => /^\$ help/.test(l)) > shown.findIndex(l => /Nmap done/.test(l)), shown.join('\n'));
+    t.type('h');
+    assert.equal(count(t.screen(), STATS), 0);
+    t.type('');
+    t.enter('');
+    assert.equal(count(t.screen(), STATS), 1);
+    assert.equal(t.key(' ').defaultPrevented, true);
+    assert.equal(count(t.screen(), STATS), 2);
+    t.type(' '); // a touch keyboard: `input` alone
+    assert.equal(count(t.screen(), STATS), 3);
+    assert.equal(t.input.value, '');
+    assert.ok(!has(t.screen(), /Nmap done/), 'the reveal goes on');
 });
 
-test('Ctrl+C stops the reveal, prints nothing more and drops what was typed ahead', async () => {
+test('Enter with a command typed draws the rest at once, then runs it', async () => {
     const t = await sweeping();
     await t.settle();
     run(t, 1);
     t.enter('help');
+    const shown = t.screen();
+    assert.ok(shown.findIndex(l => /^\$ help/.test(l)) > shown.findIndex(l => /Nmap done/.test(l)), shown.join('\n'));
+    assert.equal(t.timers.size, 0);
+});
+
+test('a tapped chip does the same', async () => {
+    const t = await sweeping();
+    await t.settle();
+    run(t, 1);
+    t.r._pickSuggestion({ command: 'help' });
+    assert.ok(has(t.screen(), /Nmap done/) && has(t.screen(), /^\$ help/), t.screen().join('\n'));
+});
+
+test('a line typed while the request is out: the answer is not paced', async () => {
+    const t = await sweeping({ land: false });
+    t.enter('help');
+    t.land();
+    assert.ok(has(t.screen(), /Nmap done/));
+    await t.settle();
+    const shown = t.screen();
+    assert.equal(count(shown, /^\$ help/), 1);
+});
+
+test('after three paced scans, or for the same target again, a reveal takes 0.3 s at most', async () => {
+    const first = await sweeping();
+    await first.settle();
+    assert.ok(run(first) > PACE.repeatMs);
+    const again = await sweeping({ reset: false });
+    await again.settle();
+    assert.ok(run(again) <= PACE.repeatMs + 1);
+    // Other targets: the second and third are still paced, the fourth is quick
+    const times = [];
+    for (const target of ['a', 'b', 'c', 'd']) {
+        const t = await sweeping({ reset: times.length === 0, target });
+        times.push(run(t));
+    }
+    assert.ok(times.slice(0, 3).every(ms => ms > PACE.repeatMs) && times[3] <= PACE.repeatMs + 1, String(times));
+});
+
+test('Ctrl+C stops the reveal and prints nothing more', async () => {
+    const t = await sweeping();
+    await t.settle();
+    run(t, 1);
     const before = t.screen();
     t.key('c', { ctrlKey: true });
     run(t);
     assert.deepEqual(t.screen().slice(before.length), ['^C']);
-    assert.ok(!has(t.lines(), /Nmap done|\$ help/));
+    assert.ok(!has(t.lines(), /Nmap done/));
     t.enter('help');
     assert.ok(has(t.screen(), /^\$ help/), 'the prompt is back');
+});
+
+test('Ctrl+C while the request is out: ^C and none of the answer', async () => {
+    const t = await sweeping({ land: false });
+    const before = t.screen();
+    t.key('c', { ctrlKey: true });
+    t.land();
+    run(t);
+    await t.settle();
+    assert.deepEqual(t.screen().slice(before.length), ['^C']);
+    assert.ok(!has(t.lines(), /Nmap done|scan report/));
 });
 
 test('reduced motion shows it all at once', async () => {
