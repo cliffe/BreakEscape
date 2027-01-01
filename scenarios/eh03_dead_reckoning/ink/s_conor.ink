@@ -222,7 +222,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 === conor_yes ===
 #set_global:s_fav_conor_agreed:true
 ~ s_fav_conor_agreed = true
-Conor Devlin: Grand. It's the Radio page on the scanner PC.
+Conor Devlin: Grand. It's the Radio page on the scanner PC. #unlock_task:s_favour_conor
 -> hub.topics
 
 === conor_no ===
@@ -299,9 +299,9 @@ Conor Devlin: Ah, is that it? #quest:conor
 // with a prints kit, so they get his Wi-Fi test box instead (id kit_rogue_ap, FAV_RULINGS 1).
 === conor_gift ===
 {s_role_examiner or s_role_private_eye:
-    Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap
+    Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap #complete_task:s_favour_conor
 - else:
-    Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints
+    Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #complete_task:s_favour_conor
 }
 ~ conor_gift_taken = true
 ->->

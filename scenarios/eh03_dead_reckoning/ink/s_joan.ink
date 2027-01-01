@@ -213,7 +213,7 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 === joan_yes ===
 #set_global:s_fav_joan_agreed:true
 ~ s_fav_joan_agreed = true
-Joan Kettering: Good. I'll be down at the shaft.
+Joan Kettering: Good. I'll be down at the shaft. #unlock_task:s_favour_joan
 -> hub.topics
 
 === joan_no ===
@@ -291,9 +291,9 @@ Joan Kettering: Let's have a look. #quest:joan
 // gets the first-aid kit instead.
 === joan_gift ===
 { s_role_technician:
-    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan
+    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #complete_task:s_favour_joan
 - else:
-    Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+    Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #complete_task:s_favour_joan
 }
 ~ joan_gift_taken = true
 ->->

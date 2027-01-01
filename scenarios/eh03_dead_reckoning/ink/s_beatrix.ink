@@ -250,7 +250,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 === beatrix_yes ===
 #set_global:s_fav_beatrix_agreed:true
 ~ s_fav_beatrix_agreed = true
-Beatrix Lund: Thank you, dear. It's on the table here. It's the button under the photo.
+Beatrix Lund: Thank you, dear. It's on the table here. It's the button under the photo. #unlock_task:s_favour_beatrix
 -> hub.topics
 
 === beatrix_no ===
@@ -318,9 +318,9 @@ Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my 
 // The "gift given" mark is set after the give tag's line, never before.
 === beatrix_gift ===
 {s_role_examiner:
-    Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix
+    Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix #complete_task:s_favour_beatrix
 - else:
-    Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick
+    Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick #complete_task:s_favour_beatrix
 }
 ~ beatrix_gift_taken = true
 ->->

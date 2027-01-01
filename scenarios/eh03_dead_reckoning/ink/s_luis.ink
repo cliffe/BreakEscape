@@ -234,7 +234,7 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 === luis_yes ===
 #set_global:s_fav_luis_agreed:true
 ~ s_fav_luis_agreed = true
-Luis Ferreira: Thank you, my friend. All of it, mind.
+Luis Ferreira: Thank you, my friend. All of it, mind. #unlock_task:s_favour_luis
 -> hub.topics
 
 === luis_no ===
@@ -310,9 +310,9 @@ Luis Ferreira: You found it? #quest:luis
 // The reward, once: taken is set on the line after the give, never before. Tokens or cake by s_favour_mythos.
 === luis_gift ===
 { s_favour_mythos:
-    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #complete_task:s_favour_luis
 - else:
-    Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis
+    Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #complete_task:s_favour_luis
 }
 ~ luis_gift_taken = true
 ->->

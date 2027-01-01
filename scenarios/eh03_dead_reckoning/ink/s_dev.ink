@@ -213,7 +213,7 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 === dev_yes ===
 #set_global:s_fav_dev_agreed:true
 ~ s_fav_dev_agreed = true
-Dev Raman: Thank you. It's on the autopilot's Course page.
+Dev Raman: Thank you. It's on the autopilot's Course page. #unlock_task:s_favour_dev
 -> hub.topics
 
 === dev_no ===
@@ -291,9 +291,9 @@ Dev Raman: May I see? #quest:dev
 // so gets his flask instead.
 === dev_gift ===
 { s_role_examiner:
-    Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask
+    Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask #complete_task:s_favour_dev
 - else:
-    Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev
+    Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev #complete_task:s_favour_dev
 }
 ~ dev_gift_taken = true
 ->->
