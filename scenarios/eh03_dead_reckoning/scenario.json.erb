@@ -397,6 +397,8 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_water_told": false,
     "s_entropy_told": false,
     "s_handler_first_wrong": false,
+    "s_adv_w": 0,
+    "s_adv_m": 0,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
 <%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
@@ -1057,6 +1059,38 @@ v_engine_log = "ENGINE LOG\nHourly readings in Joan's hand: shaft revs and tempe
 v_look = ->(id, name, sprite, x, y, obs) { v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }, x, y) }
 # Draw a thing on top of the furniture it stands on (rooms.js position.elevation).
 v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
+# Signing off says how the night stands. Each tap on the log counts the mistakes again: s_adv_w is innocent people
+# knocked out, s_adv_m adds keepsakes handed to somebody the player was then told about. Both stop at 3, and one of
+# the five prompts fits. Never counts a keepsake the player hasn't been told about, and never says how many are left.
+v_crew_ids = %w[dev joan conor luis beatrix]
+v_adv_step = ->(key, test) {
+  [2, 1, 0].map { |n|
+    { 'type' => 'set_global', 'key' => key, 'value' => n + 1, 'condition' => "#{test} && globalVars.#{key} === #{n}" }
+  }
+}
+v_adv_none = v_crew_ids.map { |s| "globalVars.pq_#{s}_beaten !== true" }.join(' && ')
+v_adv_some = ->(test) { v_crew_ids.map { |s| "#{test} && globalVars.pq_#{s}_beaten === true" }.join(' || ') }
+v_sign_off = [
+  { 'type' => 'set_global', 'key' => 's_adv_w', 'value' => 0 },
+  { 'type' => 'set_global', 'key' => 's_adv_m', 'value' => 0 },
+  *v_crew_ids.flat_map { |s|
+    v_adv_step.call('s_adv_w', "globalVars.pq_#{s}_wronged === true") +
+      v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_wronged === true") +
+      v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed === true && globalVars.pq_#{s}_wronged !== true")
+  },
+  *[
+    ['globalVars.s_adv_w >= 3', "You've knocked out too many innocent people. Sign now and it's a bad night."],
+    ['globalVars.s_adv_w <= 2 && globalVars.s_adv_m >= 3', "You've made too many mistakes tonight. Sign now and it's a bad night."],
+    ["globalVars.s_adv_m <= 2 && #{v_adv_none}", "You haven't stopped a single cultist. Sign now and it's a bad night, however quiet you've been."],
+    [v_adv_some.call('globalVars.s_adv_m >= 1 && globalVars.s_adv_m <= 2'), "You've stopped somebody, but you've made mistakes too. That'll show in the morning."],
+    [v_adv_some.call('globalVars.s_adv_m === 0'), "No mistakes so far. Sign when you've judged everyone you're worried about."]
+  ].map { |test, advice|
+    { 'type' => 'confirm_action', 'condition' => test,
+      'text' => "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are. #{advice}",
+      'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
+      'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }
+  }
+]
 v_objs = {
   'bridge' => [
     # Relics: the spares locker's code is written only here, so the browser gets it once this PC is opened.
@@ -1118,10 +1152,7 @@ v_objs = {
                [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
-                'triggerOnInteract' => [{ 'type' => 'confirm_action',
-                                          'text' => "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are.",
-                                          'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
-                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 2.6, 5.2))
+                'triggerOnInteract' => v_sign_off }, 2.6, 5.2))
   ],
   'captain_cabin' => [
     v_on.call(v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped to the desk.', 4.3, 2.0)),
