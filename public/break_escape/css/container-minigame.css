@@ -1976,3 +1976,51 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
 @media (max-width: 500px) {
     .laptop-home .laptop-desk { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ── A small screen at x2 (1280x800, 1440x900: about 620-700 by 310-360 of the screen's own px):
+   the four apps in one row and the small notepad beside them. Asked of the desktop itself, since
+   a viewport query cannot see the monitor's content scale ─────────────────────────────────── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home > .desktop-background {
+    container: laptop-desktop / size;
+}
+@container laptop-desktop (min-width: 560px) and (max-width: 760px) and (max-height: 400px) {
+    .laptop-home .laptop-desk { grid-template-columns: auto minmax(0, 1fr); }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons {
+        grid-template-columns: repeat(4, clamp(96px, 15cqw, 104px));
+        padding: 4px;
+        gap: 4px 2px;
+    }
+    /* No side padding, so "Page maker" stays on one line in its column */
+    .laptop-home .laptop-desk .desktop-icon-label { padding: 0; }
+    .laptop-app-does,
+    .laptop-home .laptop-app-state { -webkit-line-clamp: 3; line-clamp: 3; }
+    .laptop-home .laptop-pad {
+        gap: 0;
+        margin: 22px 8px 34px 0;
+        padding: 0 4px;
+        border-width: 12px 12px 16px 30px;
+        border-image-width: 12px 12px 16px 30px;
+    }
+    .laptop-pad-line { min-height: 32px; gap: 4px; font-size: 16px; line-height: 20px; }
+}
+
+/* Three slim rows take the height the People caption needs (1920x1080): no air round the icons,
+   closer lines on the pad. The x2 small screens above have their own rules */
+@media (min-width: 501px) and (min-height: 451px) {
+    /* A long technique name wraps on the paper: the pad never squeezes the icons into one column */
+    .laptop-home .laptop-pad { max-width: 320px; }
+    @container laptop-desktop (min-width: 761px) or (min-height: 401px) {
+        .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk > .desktop-icons {
+            padding-top: 0;
+            padding-bottom: 0;
+            row-gap: 0;
+        }
+        .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk > .laptop-pad.laptop-pad { gap: 0; margin-top: 16px; margin-bottom: 40px; }
+        .laptop-news:has(.laptop-card:nth-child(3)) ~ .laptop-desk .laptop-pad-line { min-height: 32px; }
+    }
+}
+
+/* A short screen's third row of words: a long network name is shown whole */
+@media (max-height: 450px) {
+    .laptop-news-cards .laptop-card-join .laptop-card-text { max-height: 60px; }
+}

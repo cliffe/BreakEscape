@@ -239,7 +239,9 @@ function buildStrip(scene, list, icons) {
         art.alt = '';
         const book = card.app.laptopApp.kind === 'notebook';
         if (book) art.classList.add('laptop-card-notepad');
-        if (card.item) { onIconError(art, card.item); fitCardArt(art); }
+        if (card.item) onIconError(art, card.item);
+        // Small pictures (an item's, the 11x8 Wi-Fi mark) are drawn whole times their own size
+        if (card.item || card.type === 'join') fitCardArt(art);
         art.src = card.item ? objectIconUrl(card.item) : card.type === 'join' ? NETWORK_ICON : book ? NOTEPAD_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
         box.appendChild(art);
         const body = el('div', 'laptop-card-text');

@@ -294,7 +294,7 @@
         "technique_card": "no_password",
         "sprite": "technique_icon_visible",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -303,7 +303,7 @@
         "technique_card": "default_logins",
         "sprite": "technique_icon_password",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -312,7 +312,7 @@
         "technique_card": "shared_accounts",
         "sprite": "technique_icon_pc-user-silhouette",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -321,16 +321,13 @@
         "technique_card": "missing_updates",
         "sprite": "technique_icon_mark-exclamation",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       }
     ],
     "globalVariables": {
       "lap_satlink_terminal_warned": false,
-      "lap_satlink_terminal_shut": false,
       "lap_autopilot_pc_warned": false,
-      "lap_autopilot_pc_shut": false,
       "lap_galley_tablet_warned": false,
-      "lap_galley_tablet_shut": false,
       "lap_joan_laptop_warned": false,
       "cap_range_told": false,
       "kit_asked_cabins": false,
@@ -1645,11 +1642,11 @@
               "field": "observations",
               "place": "Dev's sea boots",
               "texts": {
-                "key_tide": "Sea boots by the door, soaked with salt spray off the stern rail.",
-                "loc_below": "Sea boots by the door, black with grease off the hold ladder.",
-                "loc_high": "Sea boots by the door, flecked with rust off the foremast rungs.",
-                "loc_hall": "Sea boots by the door, dry, with dayroom biscuit crumbs on them.",
-                "loc_quarters": "Sea boots by the door, dry, kicked off early for a night in."
+                "key_tide": "Sea boots in the cabin, soaked with salt spray off the stern rail.",
+                "loc_below": "Sea boots in the cabin, black with grease off the hold ladder.",
+                "loc_high": "Sea boots in the cabin, flecked with rust off the foremast rungs.",
+                "loc_hall": "Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.",
+                "loc_quarters": "Sea boots in the cabin, dry, kicked off early for a night in."
               },
               "inSight": true
             },
@@ -1668,16 +1665,16 @@
             "shelf_dev": {
               "cell": "tc_dev_interests_0",
               "field": "observations",
-              "place": "Dev's bunk shelf",
+              "place": "Dev's books by the bunk",
               "texts": {
-                "key_bells": "Over the bunk, a shelf of worn books on bells that ring under the sea.",
-                "key_towns": "Over the bunk, a shelf of worn books on villages the sea has taken.",
-                "int_diving": "Over the bunk, a shelf of wreck-diving guides and an old dive log.",
-                "int_songs": "Over the bunk, a shelf of old coast songbooks, all well thumbed.",
-                "int_finds": "Over the bunk, a shelf of catalogues of clay pots off the seabed.",
-                "int_bottles": "Over the bunk, a shelf of ships in bottles, and one half built.",
-                "int_lighthouses": "Over the bunk, a shelf of photo albums, all of old lighthouses.",
-                "int_charts": "Over the bunk, a shelf of old sea charts, rolled and tied."
+                "key_bells": "By the bunk, a pile of worn books on bells that ring under the sea.",
+                "key_towns": "By the bunk, a pile of worn books on villages the sea has taken.",
+                "int_diving": "By the bunk, a pile of wreck-diving guides and an old dive log.",
+                "int_songs": "By the bunk, a pile of old coast songbooks, all well thumbed.",
+                "int_finds": "By the bunk, a pile of catalogues of clay pots off the seabed.",
+                "int_bottles": "By the bunk, a pile of books on ships in bottles.",
+                "int_lighthouses": "By the bunk, a pile of photo albums, all of old lighthouses.",
+                "int_charts": "By the bunk, a pile of books on old sea charts."
               },
               "inSight": true
             },
@@ -1749,11 +1746,11 @@
               "field": "observations",
               "place": "Joan's sea boots",
               "texts": {
-                "key_tide": "Sea boots by the door, soaked with salt spray off the stern rail.",
-                "loc_below": "Sea boots by the door, black with grease off the hold ladder.",
-                "loc_high": "Sea boots by the door, flecked with rust off the foremast rungs.",
-                "loc_hall": "Sea boots by the door, dry, with dayroom biscuit crumbs on them.",
-                "loc_quarters": "Sea boots by the door, dry, kicked off early for a night in."
+                "key_tide": "Sea boots in the cabin, soaked with salt spray off the stern rail.",
+                "loc_below": "Sea boots in the cabin, black with grease off the hold ladder.",
+                "loc_high": "Sea boots in the cabin, flecked with rust off the foremast rungs.",
+                "loc_hall": "Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.",
+                "loc_quarters": "Sea boots in the cabin, dry, kicked off early for a night in."
               },
               "inSight": true
             },
@@ -1772,16 +1769,16 @@
             "shelf_joan": {
               "cell": "tc_joan_interests_0",
               "field": "observations",
-              "place": "Joan's bunk shelf",
+              "place": "Joan's books by the bunk",
               "texts": {
-                "key_bells": "Over the bunk, a shelf of worn books on bells that ring under the sea.",
-                "key_towns": "Over the bunk, a shelf of worn books on villages the sea has taken.",
-                "int_diving": "Over the bunk, a shelf of wreck-diving guides and an old dive log.",
-                "int_songs": "Over the bunk, a shelf of old coast songbooks, all well thumbed.",
-                "int_finds": "Over the bunk, a shelf of catalogues of clay pots off the seabed.",
-                "int_bottles": "Over the bunk, a shelf of ships in bottles, and one half built.",
-                "int_lighthouses": "Over the bunk, a shelf of photo albums, all of old lighthouses.",
-                "int_charts": "Over the bunk, a shelf of old sea charts, rolled and tied."
+                "key_bells": "By the bunk, a pile of worn books on bells that ring under the sea.",
+                "key_towns": "By the bunk, a pile of worn books on villages the sea has taken.",
+                "int_diving": "By the bunk, a pile of wreck-diving guides and an old dive log.",
+                "int_songs": "By the bunk, a pile of old coast songbooks, all well thumbed.",
+                "int_finds": "By the bunk, a pile of catalogues of clay pots off the seabed.",
+                "int_bottles": "By the bunk, a pile of books on ships in bottles.",
+                "int_lighthouses": "By the bunk, a pile of photo albums, all of old lighthouses.",
+                "int_charts": "By the bunk, a pile of books on old sea charts."
               },
               "inSight": true
             },
@@ -1853,11 +1850,11 @@
               "field": "observations",
               "place": "Conor's sea boots",
               "texts": {
-                "key_tide": "Sea boots by the door, soaked with salt spray off the stern rail.",
-                "loc_below": "Sea boots by the door, black with grease off the hold ladder.",
-                "loc_high": "Sea boots by the door, flecked with rust off the foremast rungs.",
-                "loc_hall": "Sea boots by the door, dry, with dayroom biscuit crumbs on them.",
-                "loc_quarters": "Sea boots by the door, dry, kicked off early for a night in."
+                "key_tide": "Sea boots in the cabin, soaked with salt spray off the stern rail.",
+                "loc_below": "Sea boots in the cabin, black with grease off the hold ladder.",
+                "loc_high": "Sea boots in the cabin, flecked with rust off the foremast rungs.",
+                "loc_hall": "Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.",
+                "loc_quarters": "Sea boots in the cabin, dry, kicked off early for a night in."
               },
               "inSight": true
             },
@@ -1876,16 +1873,16 @@
             "shelf_conor": {
               "cell": "tc_conor_interests_0",
               "field": "observations",
-              "place": "Conor's bunk shelf",
+              "place": "Conor's books by the bunk",
               "texts": {
-                "key_bells": "Over the bunk, a shelf of worn books on bells that ring under the sea.",
-                "key_towns": "Over the bunk, a shelf of worn books on villages the sea has taken.",
-                "int_diving": "Over the bunk, a shelf of wreck-diving guides and an old dive log.",
-                "int_songs": "Over the bunk, a shelf of old coast songbooks, all well thumbed.",
-                "int_finds": "Over the bunk, a shelf of catalogues of clay pots off the seabed.",
-                "int_bottles": "Over the bunk, a shelf of ships in bottles, and one half built.",
-                "int_lighthouses": "Over the bunk, a shelf of photo albums, all of old lighthouses.",
-                "int_charts": "Over the bunk, a shelf of old sea charts, rolled and tied."
+                "key_bells": "By the bunk, a pile of worn books on bells that ring under the sea.",
+                "key_towns": "By the bunk, a pile of worn books on villages the sea has taken.",
+                "int_diving": "By the bunk, a pile of wreck-diving guides and an old dive log.",
+                "int_songs": "By the bunk, a pile of old coast songbooks, all well thumbed.",
+                "int_finds": "By the bunk, a pile of catalogues of clay pots off the seabed.",
+                "int_bottles": "By the bunk, a pile of books on ships in bottles.",
+                "int_lighthouses": "By the bunk, a pile of photo albums, all of old lighthouses.",
+                "int_charts": "By the bunk, a pile of books on old sea charts."
               },
               "inSight": true
             },
@@ -1957,11 +1954,11 @@
               "field": "observations",
               "place": "Luis's sea boots",
               "texts": {
-                "key_tide": "Sea boots by the door, soaked with salt spray off the stern rail.",
-                "loc_below": "Sea boots by the door, black with grease off the hold ladder.",
-                "loc_high": "Sea boots by the door, flecked with rust off the foremast rungs.",
-                "loc_hall": "Sea boots by the door, dry, with dayroom biscuit crumbs on them.",
-                "loc_quarters": "Sea boots by the door, dry, kicked off early for a night in."
+                "key_tide": "Sea boots in the cabin, soaked with salt spray off the stern rail.",
+                "loc_below": "Sea boots in the cabin, black with grease off the hold ladder.",
+                "loc_high": "Sea boots in the cabin, flecked with rust off the foremast rungs.",
+                "loc_hall": "Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.",
+                "loc_quarters": "Sea boots in the cabin, dry, kicked off early for a night in."
               },
               "inSight": true
             },
@@ -1980,16 +1977,16 @@
             "shelf_luis": {
               "cell": "tc_luis_interests_0",
               "field": "observations",
-              "place": "Luis's bunk shelf",
+              "place": "Luis's books by the bunk",
               "texts": {
-                "key_bells": "Over the bunk, a shelf of worn books on bells that ring under the sea.",
-                "key_towns": "Over the bunk, a shelf of worn books on villages the sea has taken.",
-                "int_diving": "Over the bunk, a shelf of wreck-diving guides and an old dive log.",
-                "int_songs": "Over the bunk, a shelf of old coast songbooks, all well thumbed.",
-                "int_finds": "Over the bunk, a shelf of catalogues of clay pots off the seabed.",
-                "int_bottles": "Over the bunk, a shelf of ships in bottles, and one half built.",
-                "int_lighthouses": "Over the bunk, a shelf of photo albums, all of old lighthouses.",
-                "int_charts": "Over the bunk, a shelf of old sea charts, rolled and tied."
+                "key_bells": "By the bunk, a pile of worn books on bells that ring under the sea.",
+                "key_towns": "By the bunk, a pile of worn books on villages the sea has taken.",
+                "int_diving": "By the bunk, a pile of wreck-diving guides and an old dive log.",
+                "int_songs": "By the bunk, a pile of old coast songbooks, all well thumbed.",
+                "int_finds": "By the bunk, a pile of catalogues of clay pots off the seabed.",
+                "int_bottles": "By the bunk, a pile of books on ships in bottles.",
+                "int_lighthouses": "By the bunk, a pile of photo albums, all of old lighthouses.",
+                "int_charts": "By the bunk, a pile of books on old sea charts."
               },
               "inSight": true
             },
@@ -2061,11 +2058,11 @@
               "field": "observations",
               "place": "Beatrix's sea boots",
               "texts": {
-                "key_tide": "Sea boots by the door, soaked with salt spray off the stern rail.",
-                "loc_below": "Sea boots by the door, black with grease off the hold ladder.",
-                "loc_high": "Sea boots by the door, flecked with rust off the foremast rungs.",
-                "loc_hall": "Sea boots by the door, dry, with dayroom biscuit crumbs on them.",
-                "loc_quarters": "Sea boots by the door, dry, kicked off early for a night in."
+                "key_tide": "Sea boots in the cabin, soaked with salt spray off the stern rail.",
+                "loc_below": "Sea boots in the cabin, black with grease off the hold ladder.",
+                "loc_high": "Sea boots in the cabin, flecked with rust off the foremast rungs.",
+                "loc_hall": "Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.",
+                "loc_quarters": "Sea boots in the cabin, dry, kicked off early for a night in."
               },
               "inSight": true
             },
@@ -2084,16 +2081,16 @@
             "shelf_beatrix": {
               "cell": "tc_beatrix_interests_0",
               "field": "observations",
-              "place": "Beatrix's bunk shelf",
+              "place": "Beatrix's books by the bunk",
               "texts": {
-                "key_bells": "Over the bunk, a shelf of worn books on bells that ring under the sea.",
-                "key_towns": "Over the bunk, a shelf of worn books on villages the sea has taken.",
-                "int_diving": "Over the bunk, a shelf of wreck-diving guides and an old dive log.",
-                "int_songs": "Over the bunk, a shelf of old coast songbooks, all well thumbed.",
-                "int_finds": "Over the bunk, a shelf of catalogues of clay pots off the seabed.",
-                "int_bottles": "Over the bunk, a shelf of ships in bottles, and one half built.",
-                "int_lighthouses": "Over the bunk, a shelf of photo albums, all of old lighthouses.",
-                "int_charts": "Over the bunk, a shelf of old sea charts, rolled and tied."
+                "key_bells": "By the bunk, a pile of worn books on bells that ring under the sea.",
+                "key_towns": "By the bunk, a pile of worn books on villages the sea has taken.",
+                "int_diving": "By the bunk, a pile of wreck-diving guides and an old dive log.",
+                "int_songs": "By the bunk, a pile of old coast songbooks, all well thumbed.",
+                "int_finds": "By the bunk, a pile of catalogues of clay pots off the seabed.",
+                "int_bottles": "By the bunk, a pile of books on ships in bottles.",
+                "int_lighthouses": "By the bunk, a pile of photo albums, all of old lighthouses.",
+                "int_charts": "By the bunk, a pile of books on old sea charts."
               },
               "inSight": true
             },
@@ -2356,6 +2353,7 @@
           "east": "radio_room",
           "south": "mess"
         },
+        "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png",
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -3118,12 +3116,9 @@
                 "eventPattern": "network_technique_refused:satlink_terminal.signin.crew_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_satlink_terminal_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_satlink_terminal_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The sat-link terminal now locks out repeated guesses. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -3132,26 +3127,23 @@
                 "eventPattern": "network_technique_refused:satlink_terminal.signin.crew_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_satlink_terminal_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_satlink_terminal_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The sat-link terminal has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The sat-link terminal has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_satlink_terminal_warned": true
                 }
               },
               {
                 "eventPattern": "network_technique_refused:autopilot_pc.maintenance.maker_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_autopilot_pc_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_autopilot_pc_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The autopilot PC now refuses the account it shipped with. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -3160,14 +3152,14 @@
                 "eventPattern": "network_technique_refused:autopilot_pc.maintenance.maker_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_autopilot_pc_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_autopilot_pc_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The autopilot PC has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The autopilot PC has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_autopilot_pc_warned": true
                 }
               },
               {
@@ -3195,12 +3187,9 @@
                 "eventPattern": "network_technique_refused:galley_tablet.screen.tablet_screen",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_galley_tablet_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_galley_tablet_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The galley tablet now asks for a password on its remote screen. You can still use it at the counter.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -3209,14 +3198,14 @@
                 "eventPattern": "network_technique_refused:galley_tablet.screen.tablet_screen",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_galley_tablet_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_galley_tablet_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The galley tablet has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The galley tablet has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_galley_tablet_warned": true
                 }
               },
               {
@@ -3498,8 +3487,7 @@
                         "account": "bridge_watch",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_autopilot_pc_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -3618,7 +3606,7 @@
             "triggerOnInteract": [
               {
                 "type": "confirm_action",
-                "text": "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
+                "text": "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are.",
                 "confirmLabel": "Sign off",
                 "cancelLabel": "Not yet",
                 "onConfirm": [
@@ -3680,6 +3668,7 @@
         "connections": {
           "east": "bridge"
         },
+        "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -3786,7 +3775,7 @@
                 "card_id": "SHIP-MASTER-01",
                 "takeable": true,
                 "withholdTextUntilGiven": true,
-                "observations": "The captain's master card. Card sleeve: Ship login, bridge and engine PCs: gunwale76"
+                "observations": "The captain's master card. Card sleeve: Ship login, bridge and engine PCs: sounding49"
               },
               {
                 "type": "notes",
@@ -3797,7 +3786,7 @@
                 "withholdTextUntilGiven": true,
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
-                "text": "Ship login, bridge and engine PCs: gunwale76"
+                "text": "Ship login, bridge and engine PCs: sounding49"
               }
             ]
           }
@@ -3843,7 +3832,7 @@
                 "name": "Spare master card",
                 "card_id": "SHIP-MASTER-01",
                 "takeable": true,
-                "observations": "The spare master card. Card sleeve: Ship login, bridge and engine PCs: gunwale76"
+                "observations": "The spare master card. Card sleeve: Ship login, bridge and engine PCs: sounding49"
               },
               {
                 "type": "notes",
@@ -3977,6 +3966,7 @@
         "connections": {
           "west": "bridge"
         },
+        "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png",
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -4126,7 +4116,7 @@
             "staff": true,
             "creds": {
               "username": "ormecrew",
-              "password": "bilge03"
+              "password": "windlass13"
             }
           },
           {
@@ -4137,7 +4127,7 @@
             "staff": true,
             "creds": {
               "username": "ormebridge",
-              "password": "gunwale76"
+              "password": "sounding49"
             }
           }
         ],
@@ -4260,8 +4250,7 @@
                         "account": "ship_watch",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_satlink_terminal_shut"
+                    }
                   }
                 ]
               },
@@ -4415,6 +4404,29 @@
           "south": "crew_corridor",
           "east": "open_deck"
         },
+        "chatBackground": [
+          {
+            "x": [
+              0.34,
+              0.7
+            ],
+            "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png"
+          },
+          {
+            "x": [
+              0,
+              0.34
+            ],
+            "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png"
+          },
+          {
+            "x": [
+              0.7,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png"
+          }
+        ],
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -4592,7 +4604,7 @@
             ],
             "creds": {
               "username": "galley",
-              "password": "hawser12"
+              "password": "gunwale63"
             },
             "habits": {
               "writesDown": true
@@ -4760,7 +4772,7 @@
             "locked": true,
             "observations": "The crew PC in the mess. Beatrix has her own sign-in on it.",
             "lockType": "password",
-            "requires": "gunwale76",
+            "requires": "hawser47",
             "contents": [
               {
                 "type": "ops_log_terminal",
@@ -4868,7 +4880,7 @@
                       "takeable": false,
                       "readable": true,
                       "observations": "What your keylogger caught on the mess PC.",
-                      "text": "Typed on the mess PC.\nUser name: blund\nPassword: gunwale76"
+                      "text": "Typed on the mess PC.\nUser name: blund\nPassword: hawser47"
                     }
                   ]
                 }
@@ -4966,8 +4978,7 @@
                         "account": "luis",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_galley_tablet_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -5120,8 +5131,8 @@
             "takeable": false,
             "observations": "A snapshot of Beatrix, pinned up.",
             "position": {
-              "x": 8.2,
-              "y": 4.2
+              "x": 8.7,
+              "y": 1.2
             }
           }
         ]
@@ -5129,6 +5140,7 @@
       "engine_control": {
         "type": "room_eh03c_engine",
         "door_sign": "Engine Control",
+        "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png",
         "locked": true,
         "lockType": "rfid",
         "requires": [
@@ -5322,7 +5334,7 @@
             "staff": true,
             "creds": {
               "username": "jkettering",
-              "password": "sounding23"
+              "password": "mooring57"
             }
           }
         ],
@@ -5390,7 +5402,7 @@
             "locked": true,
             "observations": "The engine control PC. It runs on the ship login.",
             "lockType": "password",
-            "requires": "gunwale76",
+            "requires": "sounding49",
             "codeFoundIn": [
               "captain_login",
               "master_card",
@@ -5822,22 +5834,22 @@
             "name": "Dev's sea boots",
             "sprite": "eh_lodge_boot_rack",
             "takeable": false,
-            "observations": "A pair of sea boots by the cabin door.",
+            "observations": "A pair of sea boots in the cabin.",
             "position": {
-              "x": 3.9,
-              "y": 1.9
+              "x": 2.12,
+              "y": 3.8
             }
           },
           {
             "type": "notes",
             "id": "shelf_dev",
-            "name": "Dev's bunk shelf",
+            "name": "Dev's books by the bunk",
             "sprite": "lodge_book_stack1",
             "takeable": false,
-            "observations": "A shelf over the bunk, crammed full.",
+            "observations": "A pile of books on the floor beside the bunk.",
             "position": {
-              "x": 1.2,
-              "y": 1.9
+              "x": 2.0,
+              "y": 2.66
             }
           },
           {
@@ -5847,7 +5859,7 @@
             "takeable": false,
             "sprite": "bedside_locker1",
             "locked": true,
-            "observations": "A drawer under the bunk, with a small key lock.",
+            "observations": "A drawer at the foot of the bunk, with a small key lock.",
             "lockType": "key",
             "requires": "drawer_key_dev",
             "keyPins": [
@@ -5869,8 +5881,8 @@
               }
             ],
             "position": {
-              "x": 1.5200000000000002,
-              "y": 4.65
+              "x": 1.06,
+              "y": 3.6
             }
           },
           {
@@ -5977,7 +5989,7 @@
             "takeable": false,
             "sprite": "lodge_gb_crate1",
             "locked": false,
-            "observations": "A footlocker. The name card says Joan Kettering. It is not locked.",
+            "observations": "A footlocker. The name card says Joan Kettering. It is not locked. Spare overalls, ear defenders and a tin of hand cleaner.",
             "contents": [
               {
                 "type": "notes",
@@ -5988,20 +6000,6 @@
                 "noticeStyle": "paper",
                 "observations": "The first thing you see in the footlocker.",
                 "text": "Odds and ends."
-              },
-              {
-                "type": "key",
-                "id": "drawer_key_joan",
-                "opens_lock": "drawer_key_joan",
-                "name": "Small key: Joan's bunk drawer",
-                "takeable": true,
-                "keyPins": [
-                  28,
-                  58,
-                  48,
-                  28
-                ],
-                "observations": "A small key with a paper tag: Joan's bunk drawer."
               }
             ],
             "position": {
@@ -6015,22 +6013,22 @@
             "name": "Joan's sea boots",
             "sprite": "eh_lodge_boot_rack",
             "takeable": false,
-            "observations": "A pair of sea boots by the cabin door.",
+            "observations": "A pair of sea boots in the cabin.",
             "position": {
-              "x": 3.9,
-              "y": 1.9
+              "x": 2.75,
+              "y": 2.88
             }
           },
           {
             "type": "notes",
             "id": "shelf_joan",
-            "name": "Joan's bunk shelf",
+            "name": "Joan's books by the bunk",
             "sprite": "lodge_book_stack1",
             "takeable": false,
-            "observations": "A shelf over the bunk, crammed full.",
+            "observations": "A pile of books on the floor beside the bunk.",
             "position": {
-              "x": 1.2,
-              "y": 1.9
+              "x": 2.0,
+              "y": 3.75
             }
           },
           {
@@ -6039,16 +6037,8 @@
             "name": "Joan's bunk drawer",
             "takeable": false,
             "sprite": "bedside_locker1",
-            "locked": true,
-            "observations": "A drawer under the bunk, with a small key lock.",
-            "lockType": "key",
-            "requires": "drawer_key_joan",
-            "keyPins": [
-              28,
-              58,
-              48,
-              28
-            ],
+            "locked": false,
+            "observations": "A drawer at the foot of the bunk. It has a small lock, but Joan hasn't bothered to lock it.",
             "contents": [
               {
                 "type": "notes",
@@ -6062,8 +6052,8 @@
               }
             ],
             "position": {
-              "x": 1.5200000000000002,
-              "y": 4.48
+              "x": 1.06,
+              "y": 3.35
             }
           }
         ]
@@ -6148,20 +6138,6 @@
                 "noticeStyle": "paper",
                 "observations": "The first thing you see in the footlocker.",
                 "text": "Odds and ends."
-              },
-              {
-                "type": "key",
-                "id": "drawer_key_conor",
-                "opens_lock": "drawer_key_conor",
-                "name": "Small key: Conor's bunk drawer",
-                "takeable": true,
-                "keyPins": [
-                  62,
-                  56,
-                  26,
-                  52
-                ],
-                "observations": "A small key with a paper tag: Conor's bunk drawer."
               }
             ],
             "position": {
@@ -6175,22 +6151,22 @@
             "name": "Conor's sea boots",
             "sprite": "eh_lodge_boot_rack",
             "takeable": false,
-            "observations": "A pair of sea boots by the cabin door.",
+            "observations": "A pair of sea boots in the cabin.",
             "position": {
-              "x": 3.9,
-              "y": 1.9
+              "x": 1.0,
+              "y": 2.84
             }
           },
           {
             "type": "notes",
             "id": "shelf_conor",
-            "name": "Conor's bunk shelf",
+            "name": "Conor's books by the bunk",
             "sprite": "lodge_book_stack1",
             "takeable": false,
-            "observations": "A shelf over the bunk, crammed full.",
+            "observations": "A pile of books on the floor beside the bunk.",
             "position": {
-              "x": 1.2,
-              "y": 1.9
+              "x": 2.06,
+              "y": 3.75
             }
           },
           {
@@ -6200,7 +6176,7 @@
             "takeable": false,
             "sprite": "bedside_locker1",
             "locked": true,
-            "observations": "A drawer under the bunk, with a small key lock.",
+            "observations": "A drawer at the foot of the bunk, with a small key lock.",
             "lockType": "key",
             "requires": "drawer_key_conor",
             "keyPins": [
@@ -6222,8 +6198,37 @@
               }
             ],
             "position": {
-              "x": 2.5,
-              "y": 4.65
+              "x": 3.2,
+              "y": 3.5
+            }
+          },
+          {
+            "type": "safe",
+            "id": "key_hooks_conor",
+            "name": "Conor's key box",
+            "takeable": false,
+            "sprite": "key_cabinet2",
+            "locked": false,
+            "observations": "A small key box on the wall by the bunk drawer. Conor keeps his keys in it, each with a paper tag.",
+            "contents": [
+              {
+                "type": "key",
+                "id": "drawer_key_conor",
+                "opens_lock": "drawer_key_conor",
+                "name": "Small key: Conor's bunk drawer",
+                "takeable": true,
+                "keyPins": [
+                  62,
+                  45,
+                  26,
+                  52
+                ],
+                "observations": "A small key with a paper tag: Conor's bunk drawer."
+              }
+            ],
+            "position": {
+              "x": 4.1,
+              "y": 4.45
             }
           }
         ]
@@ -6335,22 +6340,22 @@
             "name": "Luis's sea boots",
             "sprite": "eh_lodge_boot_rack",
             "takeable": false,
-            "observations": "A pair of sea boots by the cabin door.",
+            "observations": "A pair of sea boots in the cabin.",
             "position": {
-              "x": 3.9,
-              "y": 1.9
+              "x": 2.0,
+              "y": 2.56
             }
           },
           {
             "type": "notes",
             "id": "shelf_luis",
-            "name": "Luis's bunk shelf",
+            "name": "Luis's books by the bunk",
             "sprite": "lodge_book_stack1",
             "takeable": false,
-            "observations": "A shelf over the bunk, crammed full.",
+            "observations": "A pile of books on the floor beside the bunk.",
             "position": {
-              "x": 1.2,
-              "y": 1.9
+              "x": 2.1,
+              "y": 3.6
             }
           },
           {
@@ -6360,7 +6365,7 @@
             "takeable": false,
             "sprite": "bedside_locker1",
             "locked": true,
-            "observations": "A drawer under the bunk, with a small key lock.",
+            "observations": "A drawer at the foot of the bunk, with a small key lock.",
             "lockType": "key",
             "requires": "drawer_key_luis",
             "keyPins": [
@@ -6382,8 +6387,8 @@
               }
             ],
             "position": {
-              "x": 2.25,
-              "y": 3.85
+              "x": 2.95,
+              "y": 4.2
             }
           }
         ]
@@ -6485,8 +6490,8 @@
               }
             ],
             "position": {
-              "x": 2.5,
-              "y": 4.3
+              "x": 3.0,
+              "y": 4.5
             }
           },
           {
@@ -6495,22 +6500,22 @@
             "name": "Beatrix's sea boots",
             "sprite": "eh_lodge_boot_rack",
             "takeable": false,
-            "observations": "A pair of sea boots by the cabin door.",
+            "observations": "A pair of sea boots in the cabin.",
             "position": {
-              "x": 3.9,
-              "y": 1.9
+              "x": 2.0,
+              "y": 2.66
             }
           },
           {
             "type": "notes",
             "id": "shelf_beatrix",
-            "name": "Beatrix's bunk shelf",
+            "name": "Beatrix's books by the bunk",
             "sprite": "lodge_book_stack1",
             "takeable": false,
-            "observations": "A shelf over the bunk, crammed full.",
+            "observations": "A pile of books on the floor beside the bunk.",
             "position": {
-              "x": 1.2,
-              "y": 1.9
+              "x": 2.5,
+              "y": 3.58
             }
           },
           {
@@ -6520,7 +6525,7 @@
             "takeable": false,
             "sprite": "bedside_locker1",
             "locked": true,
-            "observations": "A drawer under the bunk, with a small key lock.",
+            "observations": "A drawer at the foot of the bunk, with a small key lock.",
             "lockType": "key",
             "requires": "drawer_key_beatrix",
             "keyPins": [
@@ -8116,7 +8121,7 @@
           },
           {
             "taskId": "s_sign_off",
-            "title": "Sign off the night's log (chart table, bridge)",
+            "title": "When you're sure, sign off the night's log (chart table, bridge)",
             "type": "manual",
             "status": "active",
             "scored": false,
@@ -8680,7 +8685,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "gunwale76",
+        "password": "sounding49",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -8699,7 +8704,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "bilge03",
+        "password": "windlass13",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -8718,7 +8723,7 @@
       "params": {
         "pc_id": "galley_tablet",
         "username": "galley",
-        "password": "hawser12",
+        "password": "gunwale63",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -8737,7 +8742,7 @@
       "params": {
         "pc_id": "joan_laptop",
         "username": "jkettering",
-        "password": "sounding23",
+        "password": "mooring57",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -9046,6 +9051,29 @@
                 "south": "crew_corridor"
               },
               "door_sign": "Mess",
+              "chatBackground": [
+                {
+                  "x": [
+                    0.34,
+                    0.7
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png"
+                },
+                {
+                  "x": [
+                    0,
+                    0.34
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png"
+                },
+                {
+                  "x": [
+                    0.7,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -9157,6 +9185,7 @@
                 "south": "mess"
               },
               "door_sign": "Bridge",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png",
               "lighting": {
                 "glow": [
                   {
@@ -9951,6 +9980,7 @@
                 "west": "bridge"
               },
               "door_sign": "Radio Room",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png",
               "lighting": {
                 "glow": [
                   {
@@ -10148,6 +10178,7 @@
                 "east": "bridge"
               },
               "door_sign": "Captain",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
               "lighting": {
                 "glow": [
                   {
@@ -10425,6 +10456,7 @@
                 "SHIP-STW-03"
               ],
               "door_sign": "Engine Control",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png",
               "lighting": {
                 "glow": [
                   {
@@ -11376,7 +11408,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Sign off the night's log (chart table, bridge)",
+                  "title": "When you're sure, sign off the night's log (chart table, bridge)",
                   "scored": false,
                   "status": "active",
                   "taskId": "s_sign_off",
@@ -11684,14 +11716,12 @@
             "se_intel_s_mark_luis": false,
             "deduction_outcome_dev": "",
             "deduction_verdict_dev": "",
-            "lap_autopilot_pc_shut": false,
             "s_handler_first_wrong": false,
             "se_intel_s_mark_conor": false,
             "deduction_outcome_joan": "",
             "deduction_outcome_luis": "",
             "deduction_verdict_joan": "",
             "deduction_verdict_luis": "",
-            "lap_galley_tablet_shut": false,
             "lap_joan_laptop_warned": false,
             "deduction_decidable_dev": false,
             "deduction_outcome_conor": "",
@@ -11706,7 +11736,6 @@
             "deduction_decidable_conor": false,
             "deduction_outcome_beatrix": "",
             "deduction_verdict_beatrix": "",
-            "lap_satlink_terminal_shut": false,
             "se_intel_tc_dev_location_0": false,
             "deduction_decidable_beatrix": false,
             "lap_satlink_terminal_warned": false,
@@ -11833,7 +11862,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -11842,7 +11871,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -11851,7 +11880,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -11860,7 +11889,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             }
           ],
@@ -12433,14 +12462,11 @@
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_satlink_terminal_warned === true",
-                    "setGlobal": {
-                      "lap_satlink_terminal_shut": true
-                    },
                     "eventPattern": "network_technique_refused:satlink_terminal.signin.crew_login",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The sat-link terminal now locks out repeated guesses. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -12454,21 +12480,18 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The sat-link terminal has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The sat-link terminal has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_autopilot_pc_warned === true",
-                    "setGlobal": {
-                      "lap_autopilot_pc_shut": true
-                    },
                     "eventPattern": "network_technique_refused:autopilot_pc.maintenance.maker_login",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The autopilot PC now refuses the account it shipped with. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -12482,7 +12505,7 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The autopilot PC has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The autopilot PC has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
@@ -12510,14 +12533,11 @@
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_galley_tablet_warned === true",
-                    "setGlobal": {
-                      "lap_galley_tablet_shut": true
-                    },
                     "eventPattern": "network_technique_refused:galley_tablet.screen.tablet_screen",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The galley tablet now asks for a password on its remote screen. You can still use it at the counter.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -12531,7 +12551,7 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The galley tablet has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The galley tablet has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
@@ -12880,7 +12900,7 @@
                 "observations": "The bridge log for the night. The captain's place to sign is at the foot of the page.",
                 "triggerOnInteract": [
                   {
-                    "text": "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
+                    "text": "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are.",
                     "type": "confirm_action",
                     "onConfirm": [
                       {
@@ -13163,7 +13183,8 @@
               "east": "radio_room",
               "west": "captain_cabin",
               "south": "mess"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png"
           }
         }
       },
@@ -13384,7 +13405,8 @@
             "door_sign": "Captain",
             "connections": {
               "east": "bridge"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png"
           }
         }
       },
@@ -13691,7 +13713,8 @@
             "door_sign": "Radio Room",
             "connections": {
               "west": "bridge"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png"
           }
         }
       },
@@ -14173,8 +14196,8 @@
                 "type": "notes",
                 "sprite": "notes_tucked1",
                 "position": {
-                  "x": 8.2,
-                  "y": 4.2
+                  "x": 8.7,
+                  "y": 1.2
                 },
                 "takeable": false,
                 "observations": "A snapshot of Beatrix, pinned up.",
@@ -14286,7 +14309,30 @@
               "east": "open_deck",
               "north": "bridge",
               "south": "crew_corridor"
-            }
+            },
+            "chatBackground": [
+              {
+                "x": [
+                  0.34,
+                  0.7
+                ],
+                "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png"
+              },
+              {
+                "x": [
+                  0,
+                  0.34
+                ],
+                "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png"
+              },
+              {
+                "x": [
+                  0.7,
+                  1
+                ],
+                "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png"
+              }
+            ]
           }
         }
       },
@@ -14602,7 +14648,8 @@
             "door_sign": "Engine Control",
             "connections": {
               "east": "crew_corridor"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png"
           }
         }
       },
@@ -14873,24 +14920,24 @@
                 "type": "notes",
                 "sprite": "eh_lodge_boot_rack",
                 "position": {
-                  "x": 3.9,
-                  "y": 1.9
+                  "x": 2.12,
+                  "y": 3.8
                 },
                 "takeable": false,
-                "observations": "A pair of sea boots by the cabin door.",
+                "observations": "A pair of sea boots in the cabin.",
                 "referenced": true
               },
               {
                 "id": "shelf_dev",
-                "name": "Dev's bunk shelf",
+                "name": "Dev's books by the bunk",
                 "type": "notes",
                 "sprite": "lodge_book_stack1",
                 "position": {
-                  "x": 1.2,
-                  "y": 1.9
+                  "x": 2.0,
+                  "y": 2.66
                 },
                 "takeable": false,
-                "observations": "A shelf over the bunk, crammed full.",
+                "observations": "A pile of books on the floor beside the bunk.",
                 "referenced": true
               },
               {
@@ -14907,11 +14954,11 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 1.5200000000000002,
-                  "y": 4.65
+                  "x": 1.06,
+                  "y": 3.6
                 },
                 "takeable": false,
-                "observations": "A drawer under the bunk, with a small key lock.",
+                "observations": "A drawer at the foot of the bunk, with a small key lock.",
                 "hasContents": true
               },
               {
@@ -15029,21 +15076,6 @@
                     "noticeStyle": "paper",
                     "observations": "The first thing you see in the footlocker.",
                     "referenced": true
-                  },
-                  {
-                    "id": "drawer_key_joan",
-                    "name": "Small key: Joan's bunk drawer",
-                    "type": "key",
-                    "keyPins": [
-                      28,
-                      58,
-                      48,
-                      28
-                    ],
-                    "takeable": true,
-                    "opens_lock": "drawer_key_joan",
-                    "observations": "A small key with a paper tag: Joan's bunk drawer.",
-                    "referenced": true
                   }
                 ],
                 "position": {
@@ -15051,7 +15083,7 @@
                   "y": 4.48
                 },
                 "takeable": false,
-                "observations": "A footlocker. The name card says Joan Kettering. It is not locked."
+                "observations": "A footlocker. The name card says Joan Kettering. It is not locked. Spare overalls, ear defenders and a tin of hand cleaner."
               },
               {
                 "id": "boots_joan",
@@ -15059,46 +15091,50 @@
                 "type": "notes",
                 "sprite": "eh_lodge_boot_rack",
                 "position": {
-                  "x": 3.9,
-                  "y": 1.9
+                  "x": 2.75,
+                  "y": 2.88
                 },
                 "takeable": false,
-                "observations": "A pair of sea boots by the cabin door.",
+                "observations": "A pair of sea boots in the cabin.",
                 "referenced": true
               },
               {
                 "id": "shelf_joan",
-                "name": "Joan's bunk shelf",
+                "name": "Joan's books by the bunk",
                 "type": "notes",
                 "sprite": "lodge_book_stack1",
                 "position": {
-                  "x": 1.2,
-                  "y": 1.9
+                  "x": 2.0,
+                  "y": 3.75
                 },
                 "takeable": false,
-                "observations": "A shelf over the bunk, crammed full.",
+                "observations": "A pile of books on the floor beside the bunk.",
                 "referenced": true
               },
               {
                 "id": "bunk_drawer_joan",
                 "name": "Joan's bunk drawer",
                 "type": "safe",
-                "locked": true,
+                "locked": false,
                 "sprite": "bedside_locker1",
-                "keyPins": [
-                  28,
-                  58,
-                  48,
-                  28
+                "contents": [
+                  {
+                    "id": "keepsake_joan",
+                    "name": "Wrapped cloth",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": false,
+                    "noticeStyle": "paper",
+                    "observations": "Something wrapped in a cloth, at the back of the drawer.",
+                    "referenced": true
+                  }
                 ],
-                "lockType": "key",
                 "position": {
-                  "x": 1.5200000000000002,
-                  "y": 4.48
+                  "x": 1.06,
+                  "y": 3.35
                 },
                 "takeable": false,
-                "observations": "A drawer under the bunk, with a small key lock.",
-                "hasContents": true
+                "observations": "A drawer at the foot of the bunk. It has a small lock, but Joan hasn't bothered to lock it."
               }
             ],
             "lighting": {
@@ -15187,21 +15223,6 @@
                     "noticeStyle": "paper",
                     "observations": "The first thing you see in the footlocker.",
                     "referenced": true
-                  },
-                  {
-                    "id": "drawer_key_conor",
-                    "name": "Small key: Conor's bunk drawer",
-                    "type": "key",
-                    "keyPins": [
-                      62,
-                      56,
-                      26,
-                      52
-                    ],
-                    "takeable": true,
-                    "opens_lock": "drawer_key_conor",
-                    "observations": "A small key with a paper tag: Conor's bunk drawer.",
-                    "referenced": true
                   }
                 ],
                 "position": {
@@ -15217,24 +15238,24 @@
                 "type": "notes",
                 "sprite": "eh_lodge_boot_rack",
                 "position": {
-                  "x": 3.9,
-                  "y": 1.9
+                  "x": 1.0,
+                  "y": 2.84
                 },
                 "takeable": false,
-                "observations": "A pair of sea boots by the cabin door.",
+                "observations": "A pair of sea boots in the cabin.",
                 "referenced": true
               },
               {
                 "id": "shelf_conor",
-                "name": "Conor's bunk shelf",
+                "name": "Conor's books by the bunk",
                 "type": "notes",
                 "sprite": "lodge_book_stack1",
                 "position": {
-                  "x": 1.2,
-                  "y": 1.9
+                  "x": 2.06,
+                  "y": 3.75
                 },
                 "takeable": false,
-                "observations": "A shelf over the bunk, crammed full.",
+                "observations": "A pile of books on the floor beside the bunk.",
                 "referenced": true
               },
               {
@@ -15251,12 +15272,42 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 2.5,
-                  "y": 4.65
+                  "x": 3.2,
+                  "y": 3.5
                 },
                 "takeable": false,
-                "observations": "A drawer under the bunk, with a small key lock.",
+                "observations": "A drawer at the foot of the bunk, with a small key lock.",
                 "hasContents": true
+              },
+              {
+                "id": "key_hooks_conor",
+                "name": "Conor's key box",
+                "type": "safe",
+                "locked": false,
+                "sprite": "key_cabinet2",
+                "contents": [
+                  {
+                    "id": "drawer_key_conor",
+                    "name": "Small key: Conor's bunk drawer",
+                    "type": "key",
+                    "keyPins": [
+                      62,
+                      45,
+                      26,
+                      52
+                    ],
+                    "takeable": true,
+                    "opens_lock": "drawer_key_conor",
+                    "observations": "A small key with a paper tag: Conor's bunk drawer.",
+                    "referenced": true
+                  }
+                ],
+                "position": {
+                  "x": 4.1,
+                  "y": 4.45
+                },
+                "takeable": false,
+                "observations": "A small key box on the wall by the bunk drawer. Conor keeps his keys in it, each with a paper tag."
               }
             ],
             "lighting": {
@@ -15375,24 +15426,24 @@
                 "type": "notes",
                 "sprite": "eh_lodge_boot_rack",
                 "position": {
-                  "x": 3.9,
-                  "y": 1.9
+                  "x": 2.0,
+                  "y": 2.56
                 },
                 "takeable": false,
-                "observations": "A pair of sea boots by the cabin door.",
+                "observations": "A pair of sea boots in the cabin.",
                 "referenced": true
               },
               {
                 "id": "shelf_luis",
-                "name": "Luis's bunk shelf",
+                "name": "Luis's books by the bunk",
                 "type": "notes",
                 "sprite": "lodge_book_stack1",
                 "position": {
-                  "x": 1.2,
-                  "y": 1.9
+                  "x": 2.1,
+                  "y": 3.6
                 },
                 "takeable": false,
-                "observations": "A shelf over the bunk, crammed full.",
+                "observations": "A pile of books on the floor beside the bunk.",
                 "referenced": true
               },
               {
@@ -15409,11 +15460,11 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 2.25,
-                  "y": 3.85
+                  "x": 2.95,
+                  "y": 4.2
                 },
                 "takeable": false,
-                "observations": "A drawer under the bunk, with a small key lock.",
+                "observations": "A drawer at the foot of the bunk, with a small key lock.",
                 "hasContents": true
               }
             ],
@@ -15521,8 +15572,8 @@
                   }
                 ],
                 "position": {
-                  "x": 2.5,
-                  "y": 4.3
+                  "x": 3.0,
+                  "y": 4.5
                 },
                 "takeable": false,
                 "observations": "A footlocker. The name card says Beatrix Lund. It is not locked."
@@ -15533,24 +15584,24 @@
                 "type": "notes",
                 "sprite": "eh_lodge_boot_rack",
                 "position": {
-                  "x": 3.9,
-                  "y": 1.9
+                  "x": 2.0,
+                  "y": 2.66
                 },
                 "takeable": false,
-                "observations": "A pair of sea boots by the cabin door.",
+                "observations": "A pair of sea boots in the cabin.",
                 "referenced": true
               },
               {
                 "id": "shelf_beatrix",
-                "name": "Beatrix's bunk shelf",
+                "name": "Beatrix's books by the bunk",
                 "type": "notes",
                 "sprite": "lodge_book_stack1",
                 "position": {
-                  "x": 1.2,
-                  "y": 1.9
+                  "x": 2.5,
+                  "y": 3.58
                 },
                 "takeable": false,
-                "observations": "A shelf over the bunk, crammed full.",
+                "observations": "A pile of books on the floor beside the bunk.",
                 "referenced": true
               },
               {
@@ -15571,7 +15622,7 @@
                   "y": 4.3
                 },
                 "takeable": false,
-                "observations": "A drawer under the bunk, with a small key lock.",
+                "observations": "A drawer at the foot of the bunk, with a small key lock.",
                 "hasContents": true
               },
               {
@@ -16945,7 +16996,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -16954,7 +17005,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -16963,7 +17014,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -16972,7 +17023,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             },
             {
@@ -17585,6 +17636,29 @@
                 "south": "crew_corridor"
               },
               "door_sign": "Mess",
+              "chatBackground": [
+                {
+                  "x": [
+                    0.34,
+                    0.7
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png"
+                },
+                {
+                  "x": [
+                    0,
+                    0.34
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png"
+                },
+                {
+                  "x": [
+                    0.7,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -17696,6 +17770,7 @@
                 "south": "mess"
               },
               "door_sign": "Bridge",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png",
               "lighting": {
                 "glow": [
                   {
@@ -18490,6 +18565,7 @@
                 "west": "bridge"
               },
               "door_sign": "Radio Room",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png",
               "lighting": {
                 "glow": [
                   {
@@ -18687,6 +18763,7 @@
                 "east": "bridge"
               },
               "door_sign": "Captain",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
               "lighting": {
                 "glow": [
                   {
@@ -18964,6 +19041,7 @@
                 "SHIP-STW-03"
               ],
               "door_sign": "Engine Control",
+              "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png",
               "lighting": {
                 "glow": [
                   {
@@ -19915,7 +19993,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Sign off the night's log (chart table, bridge)",
+                  "title": "When you're sure, sign off the night's log (chart table, bridge)",
                   "scored": false,
                   "status": "active",
                   "taskId": "s_sign_off",
@@ -20223,14 +20301,12 @@
             "se_intel_s_mark_luis": false,
             "deduction_outcome_dev": "",
             "deduction_verdict_dev": "",
-            "lap_autopilot_pc_shut": false,
             "s_handler_first_wrong": false,
             "se_intel_s_mark_conor": false,
             "deduction_outcome_joan": "",
             "deduction_outcome_luis": "",
             "deduction_verdict_joan": "",
             "deduction_verdict_luis": "",
-            "lap_galley_tablet_shut": false,
             "lap_joan_laptop_warned": false,
             "deduction_decidable_dev": false,
             "deduction_outcome_conor": "",
@@ -20245,7 +20321,6 @@
             "deduction_decidable_conor": false,
             "deduction_outcome_beatrix": "",
             "deduction_verdict_beatrix": "",
-            "lap_satlink_terminal_shut": false,
             "se_intel_tc_dev_location_0": false,
             "deduction_decidable_beatrix": false,
             "lap_satlink_terminal_warned": false,
@@ -20431,7 +20506,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -20440,7 +20515,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -20449,7 +20524,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -20458,7 +20533,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             },
             {
@@ -20614,7 +20689,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_visible",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "no_password"
         },
         {
@@ -20623,7 +20698,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_password",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "default_logins"
         },
         {
@@ -20632,7 +20707,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_pc-user-silhouette",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "shared_accounts"
         },
         {
@@ -20641,7 +20716,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_mark-exclamation",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "missing_updates"
         },
         {
@@ -20740,7 +20815,7 @@
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
-      "roleBaseline": "cd7c0cf6f024bcc089d941f9140c2ca264e0d568bcab65532dc436b68a74ffe3",
+      "roleBaseline": "b749b12e2268f7be61f94cc9c74088c7bf889fc47515e06facd05211178bd091",
       "sePhishSends": {},
       "serverClones": {},
       "sharedLogins": [],

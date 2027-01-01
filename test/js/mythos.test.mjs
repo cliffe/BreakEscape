@@ -74,7 +74,7 @@ test('balance: 3200 tokens pay for 2 whole jobs, 6000 for 3 to 5', () => {
 
 test('every line is a fixed template, filled from what the page shows', () => {
     assert.equal(m.fillLine('won', { machine: 'web01' }), "I'm in. Session open on web01.");
-    assert.equal(m.consoleLine('Kestrel', 'out'), 'Kestrel: Out of Kestrel tokens. Your attacks still work: pick one and press Run.');
+    assert.equal(m.consoleLine('Kestrel', 'out', { left: 0, need: 800 }), 'Kestrel: Out of Kestrel tokens: 0 left, 800 needed. Your attacks still work: pick one and press Run.');
     assert.equal(`${m.vulnsWord(3)}. ${m.fitsWord(5)}.`, '3 vulnerabilities. 5 of your attacks fit.');
     assert.equal(m.fillLine('plan', { vulns: m.vulnsWord(1), fits: m.fitsWord(1) }),
         '1 vulnerability. 1 of your attacks fits. Starting with the closest match.');
