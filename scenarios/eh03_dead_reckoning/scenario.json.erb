@@ -257,13 +257,14 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint": "You can learn more attacks aboard." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true }, "learnHint": "You can learn more attacks aboard." },
 <%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
   "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
     casebook or cards. Each kit gives at most one shortcut, and every tool can also be found aboard. %>
 <%
-v_pick = { 'type' => 'lockpick', 'name' => 'Pick set', 'takeable' => true, 'observations' => 'A tension wrench and a few picks in a cloth roll.' }
+v_uses = { 'technician' => ['machines'], 'con_artist' => ['people'] } # MY3: others keep both, on 3,200
+v_pick = { 'type' => 'lockpick','name' => 'Pick set', 'takeable' => true, 'observations' => 'A tension wrench and a few picks in a cloth roll.' }
 v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable' => true, 'observations' => 'Powder, a brush and lifting tape.' }
 v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
              'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
@@ -336,8 +337,9 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
     start['s_has_copier'] = true if id == 'con_artist'
-    start['mythos_tokens'] = 6000 if id == 'technician'
-    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
+    start['mythos_tokens'] = 6400 if %w[technician con_artist].include?(id)
+    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start }
+      .merge(v_uses.key?(id) ? { 'assistantUses' => v_uses[id] } : {}) }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler", "kit_phone", "luis_phone", "joan_phone", "captain_phone"], "observations": "My number's on speed dial." },
