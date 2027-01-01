@@ -2278,16 +2278,14 @@ v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === t
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
-  # Both pace at the bow rail, inside the arrival look (x 7.5-27.5). Hull (BW2 notes) is at y ~4.8 at x 10.5/24.5 and ~6.4
-  # at x 7.5/27.5, so every point is about half a tile outside it (BWR: further out they seemed to float). 2 is port, 1 starboard.
-  v_deep_way = n == 2 ? [[10.5, 4.3, 6000], [7.5, 5.9, 1500]] : [[27.5, 5.9, 1500], [24.5, 4.3, 6000]]
-  patrol = { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                           'waypoints' => v_deep_way.map { |x, y, d| { 'x' => x, 'y' => y, 'dwellTime' => d } } } }
+  # Both stand at the bow rail, inside the arrival look (x 7.5-27.5), about half a tile outside the hull (BW2 notes: y ~4.8 at
+  # x 10.5/24.5; BWR: further out they seemed to float). 2 is port, 1 starboard. No patrol: the sea is closed to walkers, so
+  # every waypoint out there is moved to the nearest floor, which is the deck (BW5).
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 27.5, 'y' => 5.9 } : { 'x' => 10.5, 'y' => 4.3 },
+    'position' => n == 1 ? { 'x' => 24.5, 'y' => 4.3 } : { 'x' => 10.5, 'y' => 4.3 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
-    'behavior' => { 'initiallyHidden' => true }.merge(patrol),
+    'behavior' => { 'initiallyHidden' => true },
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
 # Every cultist still free stands out at the bow with their won speech (CS19A): ship_lost_ids is wronged + standing + altar
