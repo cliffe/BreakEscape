@@ -8605,6 +8605,15 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_own_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "amira",
+    "ben",
+    "cora"
+   ]
+  },
   "test_pc_desktop_observations": {
    "fightDifficulty": "story",
    "hostile": {},
