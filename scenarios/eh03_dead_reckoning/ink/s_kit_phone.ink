@@ -1,13 +1,13 @@
 // Kit Barlow, bosun, on the player's phone (contact kit_phone, inRoom kit). Not wired in yet.
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
-// Researched lines: se_intel_s_kit_stern_light (Luis's favour ask in the mess) and se_intel_s_kit_picks (Kit's own
+// Researched lines: s_phone_kit_stern_light (Luis's favour ask in the mess) and s_phone_kit_picks (Kit's own
 // answer about lock picks). Both held: one pointer note, no more than his chat gives (cabin finds go in the captain's
 // key cabinet; other way in: his cabins answer). It also sets the fact his cabins answer sets for the captain's call.
 // Once he has told the player in person (kit_asked_cabins), the ask is gone, so he never says it twice.
 // One held: he wants to check first. Never a code.
 
-VAR se_intel_s_kit_stern_light = false
-VAR se_intel_s_kit_picks = false
+VAR s_phone_kit_stern_light = false
+VAR s_phone_kit_picks = false
 // Scenario global, set by his cabins answer in the room ink.
 VAR kit_asked_cabins = false
 // Story stage (mission global his room ink also reads): the last act under way.
@@ -43,13 +43,13 @@ Kit: Kit here. Make it quick, I'm meant to be working.
 -> open
 
 = open
-+ {not se_intel_s_kit_stern_light} [Talk about his night's work #kind:say #needs:se_intel_s_kit_stern_light #needs_reason:needs_phone_kit_light]
++ {not s_phone_kit_stern_light} [Talk about his night's work #kind:say #needs:s_phone_kit_stern_light #needs_reason:needs_phone_kit_light]
     -> open
-+ {se_intel_s_kit_stern_light} [Luis says you've the stern light to sort tonight. #kind:say]
++ {s_phone_kit_stern_light} [Luis says you've the stern light to sort tonight. #kind:say]
     -> light
-+ {not se_intel_s_kit_picks} [Ask after something he lost #kind:say #needs:se_intel_s_kit_picks #needs_reason:needs_phone_kit_picks]
++ {not s_phone_kit_picks} [Ask after something he lost #kind:say #needs:s_phone_kit_picks #needs_reason:needs_phone_kit_picks]
     -> open
-+ {se_intel_s_kit_picks} [Did your lock picks ever come back? #kind:say]
++ {s_phone_kit_picks} [Did your lock picks ever come back? #kind:say]
     -> picks
 + [Owners' office here. We need the spares locker code. #kind:trick]
     #exit_conversation
@@ -73,9 +73,9 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
 = warm
 + {not kit_asked_cabins} [Turned up anything odd in the cabins? #kind:ask]
     -> ask
-+ {se_intel_s_kit_stern_light and not c_light} [Luis says you've the stern light to sort tonight. #kind:say]
++ {s_phone_kit_stern_light and not c_light} [Luis says you've the stern light to sort tonight. #kind:say]
     -> light
-+ {se_intel_s_kit_picks and not c_picks} [Did your lock picks ever come back? #kind:say]
++ {s_phone_kit_picks and not c_picks} [Did your lock picks ever come back? #kind:say]
     -> picks
 + {not c_weather} [Is the weather still turning? #kind:ask]
     ~ c_weather = true
@@ -85,7 +85,7 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
     -> bye
 
 = ask
-{ se_intel_s_kit_stern_light and se_intel_s_kit_picks: -> told }
+{ s_phone_kit_stern_light and s_phone_kit_picks: -> told }
 #exit_conversation
 Kit: I hardly know you, mate. Come and have a chat in the mess, then ring me back.
 -> DONE
@@ -93,7 +93,7 @@ Kit: I hardly know you, mate. Come and have a chat in the mess, then ring me bac
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
 = told
 ~ kit_phone_told = true
-Kit: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:se_intel_s_captain_cabinet:true
+Kit: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:s_phone_captain_cabinet:true
 #exit_conversation
 Kit: Right, back to work.
 -> DONE

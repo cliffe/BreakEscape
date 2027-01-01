@@ -1,11 +1,11 @@
 // Luis Ferreira on the player's phone (contact luis_phone, inRoom luis). Not wired in yet.
 // Plan: tmp/handover/se1/PHONE_CALL_PLAN.md sections 1, 2 and 8. Sticky choices only; same words in every game.
-// Researched lines: se_intel_s_luis_beatrix (Beatrix's job answer in the mess) and se_intel_s_luis_soup (his own
+// Researched lines: s_phone_luis_beatrix (Beatrix's job answer in the mess) and s_phone_luis_soup (his own
 // greeting). Both held: one pointer note, no more than his chat gives (the cold store behind the galley; other ways
 // in: his job answer, walking there). One held: he wants to think first. No rolls and no memory of a failed call.
 
-VAR se_intel_s_luis_beatrix = false
-VAR se_intel_s_luis_soup = false
+VAR s_phone_luis_beatrix = false
+VAR s_phone_luis_soup = false
 // Story stage (mission globals his room ink also reads): the last act under way, or a fight with him.
 VAR pq_finale = false
 VAR s_luis_fought = false
@@ -44,13 +44,13 @@ Luis Ferreira: Mess, Luis speaking. Quick, my friend, I've a pot on.
 -> open
 
 = open
-+ {not se_intel_s_luis_beatrix} [Pass on a compliment #kind:say #needs:se_intel_s_luis_beatrix #needs_reason:needs_phone_luis_beatrix]
++ {not s_phone_luis_beatrix} [Pass on a compliment #kind:say #needs:s_phone_luis_beatrix #needs_reason:needs_phone_luis_beatrix]
     -> open
-+ {se_intel_s_luis_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
++ {s_phone_luis_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
     -> beatrix
-+ {not se_intel_s_luis_soup} [Ask about food #kind:say #needs:se_intel_s_luis_soup #needs_reason:needs_phone_luis_soup]
++ {not s_phone_luis_soup} [Ask about food #kind:say #needs:s_phone_luis_soup #needs_reason:needs_phone_luis_soup]
     -> open
-+ {se_intel_s_luis_soup} [That soup of yours smells wonderful. #kind:say]
++ {s_phone_luis_soup} [That soup of yours smells wonderful. #kind:say]
     -> soup
 + [Galley stores check. Who holds the spare keys? #kind:trick]
     #exit_conversation
@@ -73,9 +73,9 @@ Luis Ferreira: You can smell it from there? Then I've done it right! So, what do
 = warm
 + [Where do you keep the stores? #kind:ask]
     -> ask
-+ {se_intel_s_luis_beatrix and not c_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
++ {s_phone_luis_beatrix and not c_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
     -> beatrix
-+ {se_intel_s_luis_soup and not c_soup} [That soup of yours smells wonderful. #kind:say]
++ {s_phone_luis_soup and not c_soup} [That soup of yours smells wonderful. #kind:say]
     -> soup
 + {not c_night} [How's the night in the mess? #kind:ask]
     ~ c_night = true
@@ -85,7 +85,7 @@ Luis Ferreira: You can smell it from there? Then I've done it right! So, what do
     -> bye
 
 = ask
-{ se_intel_s_luis_beatrix and se_intel_s_luis_soup: -> told }
+{ s_phone_luis_beatrix and s_phone_luis_soup: -> told }
 #exit_conversation
 Luis Ferreira: My stores? I hardly know you yet, my friend. Spend some time in the mess, then ring me again.
 -> DONE
