@@ -86,6 +86,21 @@
 .network-term .network-term-key:active,
 .network-term .network-term-key:focus-visible { border-color: #ffe680; outline: 0; }
 
+/* The commands button among the keys (upright phones): a fourth equal key, and the folded list
+   above the log then takes no room */
+.network-term .network-term-keys .network-term-fold {
+    width: auto;
+    align-self: stretch;
+    padding: 0;
+    text-align: center;
+}
+
+.network-term .network-term-strip:not(:has(> .network-term-fold)):has(> .network-term-list[hidden]) { display: none; }
+
+/* Open under the keys, the list stands in for the chips and scrolls inside about three commands */
+.network-term > .network-term-strip { max-height: 232px; overflow-y: auto; }
+.network-term > .network-term-strip:has(> .network-term-list:not([hidden])) ~ .network-term-suggest { display: none; }
+
 /* Stop, above the prompt on every device while a run goes */
 .network-term .network-term-stop { flex: 0 0 auto; width: 100%; }
 .network-term .network-term-stop:disabled { opacity: 0.6; cursor: default; }
