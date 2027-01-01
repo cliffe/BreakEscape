@@ -1949,7 +1949,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                ['wronged', 'value === true && globalVars.s_handler_first_wrong === true',
                 "#{name} wasn't one of them either. Stop and go through the casebook.", {}],
                ['wronged', 'value === true && globalVars.s_handler_first_wrong !== true',
-                "#{name} wasn't one of them. Check the casebook before you go for anyone else.",
+                "#{name} wasn't one of them. Check the casebook before you go for anyone else. The course bar won't show it, but tonight ends worse for it.",
                 { 'setGlobal' => { 's_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_#{s}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 4000, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
@@ -2480,7 +2480,7 @@ end
 <%# s_sea_haze, s_sea_fog and s_sea_lost for the room lighting variants (B3). showWhen is set when the quay chat closes (B4). %>
   "doom": {
     "label": "Off Course",
-    "description": "How far the ship has drifted off her course. Noise pushes her further.",
+    "description": "How far the ship has drifted off her course. Noise pushes her further. It doesn't show whether you've accused the right people.",
     "style": "tide",
     "max": 100,
     "start": 20,
@@ -2491,9 +2491,9 @@ end
       { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
     ] },
     "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
-    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What's moved our course",
+    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What your noise did to our course",
                      "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
-                     "go": "GO FORWARD", "below": "Any cultist you haven't caught will be waiting on the foredeck.",
+                     "go": "GO FORWARD", "below": "Our course only shows how quiet you've been. Who you stopped decides how tonight ends. Any cultist you haven't caught will be waiting on the foredeck.",
                      "early": "We're too far off our line. The rite has started early." },
     "sources": {
       "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
