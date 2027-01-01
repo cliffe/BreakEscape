@@ -305,7 +305,7 @@ test('a walk on cut short frees its place', () => {
     const bench = AN(), { list: [walker], globals } = walkersRig(bench, { x: 138, y: 150 });
     withWindow(globals, () => {
         bench._places = { 1: 'walker9', 2: 'walker8' };
-        globals.npcBehaviorManager.getBehavior = id => (id === 'walker0' ? walker : { _seat: { chair: bench } });
+        globals.npcBehaviorManager.getBehavior = id => (id === 'walker0' ? walker : { sprite: { active: true }, _seat: { chair: bench } });
         seating.updateSeatedNPC(walker, null);
         assert.equal(bench.seatedBy, 'full', 'the walker holds the last place');
         seating.unseatNPC(walker);
@@ -332,4 +332,37 @@ test('the stand spot is refused across a thin strip', () => {
     assert.ok(seating.benchStandSpot(bench, seat, 0));
     bench.scene.physics.world.staticBodies = iter([...MESS(), rect(100, 112, 260, 116)]);
     assert.equal(seating.benchStandSpot(bench, seat, 0), null);
+});
+
+test('a holder whose sprite is destroyed loses its place; a hidden walker keeps it', () => {
+    const bench = AN(), destroyed = npc('destroyed', { x: 138, y: 150 }), gone = npc('gone', { x: 176, y: 150 });
+    const hidden = npc('hidden', { x: 214, y: 150 });
+    destroyed.sprite.active = false;
+    gone.sprite = null;
+    hidden.sprite.visible = false;
+    for (const b of [destroyed, gone, hidden]) b._seatMove = { chair: bench, stage: 'mount' };
+    bench._places = { 0: 'destroyed', 1: 'gone', 2: 'hidden' };
+    bench.seatedBy = 'full';
+    withWindow({ npcBehaviorManager: managerOf(destroyed, gone, hidden) }, () => {
+        assert.deepEqual(seating.benchOccupancy(bench).who, ['hidden']);
+        assert.equal(bench.seatedBy, undefined);
+    });
+});
+
+test('getting up off a bench draws the standing picture even when idle was the last one; not when knocked out', () => {
+    for (const [make, ko, drawn] of [[AN, false, 1], [SOFA, false, 0], [CHAIR, false, 0], [AN, true, 0]]) {
+        const seat = make(), b = npc('crew', { x: 138, y: 150 });
+        seat.scene = messScene();
+        let draws = 0;
+        // As NPCBehavior.playAnimation: the same key as last time is not played again
+        b.playAnimation = state => {
+            if (b._seat || b.lastAnimationKey === state) return;
+            b.lastAnimationKey = state;
+            draws++;
+        };
+        seating.seatNPC(b, seat, { standAt: { x: 138, y: 150 } });
+        b.lastAnimationKey = 'idle';
+        withWindow({ npcHostileSystem: { isNPCKO: () => ko } }, () => seating.unseatNPC(b, { instant: true }));
+        assert.equal(draws, drawn, `${seat.texture.key} ko=${ko}`);
+    }
 });

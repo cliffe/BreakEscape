@@ -348,7 +348,9 @@ function dropStaleBenchPlaces(chair, seat) {
         } else {
             if (typeof window.npcBehaviorManager?.getBehavior !== 'function') continue;
             const b = window.npcBehaviorManager.getBehavior(who);
-            if (b?._seat?.chair === chair || b?._seatMove?.chair === chair) continue;
+            // A destroyed sprite holds nothing, whatever seat move it left behind. A hidden one is still alive
+            const alive = b?.sprite && b.sprite.active !== false;
+            if (alive && (b._seat?.chair === chair || b._seatMove?.chair === chair)) continue;
         }
         delete chair._places[i];
     }
@@ -2334,7 +2336,11 @@ export function unseatNPC(behavior, opts = {}) {
     behavior.direction = COMPASS_TO_PLAYER[facing];
     // A knocked-out NPC keeps its death animation (idle would replace it, and its completion
     // listener, which disables the body, would never run)
-    if (!halt) behavior.playAnimation?.('idle', behavior.direction);
+    if (!halt) {
+        // Off a bench at once the last key can already be this idle, and the seated frame would stay
+        if (seat.bench) behavior.lastAnimationKey = null;
+        behavior.playAnimation?.('idle', behavior.direction);
+    }
     window.eventDispatcher?.emit?.('npc_stood', { npcId: behavior.npcId, objectId: chair.objectId });
     return true;
 }
