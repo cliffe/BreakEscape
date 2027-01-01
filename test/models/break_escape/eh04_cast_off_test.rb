@@ -124,9 +124,10 @@ module BreakEscape
       refute_includes after['tags'], 'set_global:r_cast_off:true'
       assert_includes after['tags'], 'set_global:r_cast_wait:true'
       state['r_cast_wait'] = true
-      barks = fired('captain_run', 'global_variable_changed:r_cast_wait', state)
-      assert_equal [15_000], barks.map { |m| m['delayMs'] }
-      assert barks.first['bark']
+      # She asks again by opening the same chat: a shouted line was lost in the noise of the ending.
+      reminders = fired('captain_run', 'global_variable_changed:r_cast_wait', state)
+      assert_equal [[15_000, 'cast_off', true]], reminders.map { |m| m.values_at('delayMs', 'targetKnot', 'onceOnly') }
+      assert reminders.first['recheckAtOpen']
       %w[r_cast_off r_closing].each do |g|
         assert_empty fired('captain_run', 'global_variable_changed:r_cast_wait', state.merge(g => true)), g
       end
@@ -139,15 +140,17 @@ module BreakEscape
       state = state_for('full', none_stopped: true, v_lost_done: true)
       deliver('game_loaded', state)
       assert_equal false, state['r_closing']
-      # Her chat comes back by itself, on the load or on the walk back up to the run deck, as often as needed.
-      %w[game_loaded room_entered:run_deck].each do |event|
-        assert auto_offered?(state, event), event
-        rows = fired('captain_run', event, state).select { |m| m['targetKnot'] == 'cast_off' }
-        assert rows.none? { |m| m['onceOnly'] }, event
-        refute auto_offered?(state.merge('r_cast_off' => true), event), "#{event} after the cut"
-        refute auto_offered?(state.merge('r_closing' => true), event), "#{event} once closing"
-        refute auto_offered?(state.merge('v_lost_done' => false), event), "#{event} before the ram ends"
-      end
+      # Her chat comes back by itself on entering the run deck, as often as needed. Loading a game there enters the
+      # room too, so a second row on game_loaded would open the same chat twice.
+      event = 'room_entered:run_deck'
+      assert auto_offered?(state, event)
+      refute auto_offered?(state, 'game_loaded'), 'one chat per load'
+      rows = fired('captain_run', event, state).select { |m| m['targetKnot'] == 'cast_off' }
+      assert_equal 1, rows.size
+      assert rows.none? { |m| m['onceOnly'] }
+      refute auto_offered?(state.merge('r_cast_off' => true), event), 'after the cut'
+      refute auto_offered?(state.merge('r_closing' => true), event), 'once closing'
+      refute auto_offered?(state.merge('v_lost_done' => false), event), 'before the ram ends'
       assert_includes talk(state)['choices'], CUT
       cut(state)
       assert_equal true, state['r_closing']
