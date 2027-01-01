@@ -1359,6 +1359,18 @@ export class NPCBehavior {
                 return;
             }
 
+            // A phone moment (npc-phone-moment.js): stand where they are, facing as before
+            if (window.npcPhoneMoment?.holds?.(this.npcId)) {
+                this._avoid = null;
+                this.sprite.body.setVelocity(0, 0);
+                if (this.isMoving) {
+                    this.isMoving = false;
+                    this.playAnimation('idle', this.direction);
+                }
+                this.updateDepth();
+                return;
+            }
+
             // Update NPC's current room if they've moved to a different room
             // This allows hostile NPCs to chase across rooms with correct pathfinding
             this.updateCurrentRoom();

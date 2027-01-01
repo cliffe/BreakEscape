@@ -34,6 +34,7 @@ import { registerOpenClient, notifyAccountCreated } from './mail-notification.js
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { pageString } from '../landing-page-builder/landing-page-model.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
 import {
     resolveAccounts, visibleContacts, emptyMailState, ensureMailbox,
@@ -282,6 +283,30 @@ export class MailClientMinigame extends SocialOverlayScene {
             this.openCompose();
             if (kitId && this.composer) this.composer.attachLinkIfBuilt(kitId);
         }
+        // Attach pressed in a builder opened from the laptop desktop: an email with the page on it.
+        if (this.params.attachPageId) {
+            const pageId = this.params.attachPageId;
+            this.params.attachPageId = null;
+            const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
+            if (kit) {
+                this.openCompose();
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId, this.params.attachTargetName);
+                // Keyboard and touch users start inside the email, as with Compose
+                this.composer?.root?.querySelector?.('select, input, textarea, button')?.focus?.();
+            }
+            if (!this.composeOpen) this._sayWhyNoEmail(pageId, kit);
+        }
+    }
+
+    /** No email could be started for an attached page: Mail's notice line says why. */
+    _sayWhyNoEmail(pageId, kit) {
+        const key = !kit ? 'mailNoKit'
+            : !this.account ? 'mailNoAccount'
+            : this._sendCapReached() ? 'mailCapReached' : '';
+        if (!key) return;
+        const page = (this.social.landingPages || []).find((p) => p?.id === pageId);
+        this.notice = pageString(page, key);
+        if (this.noticeEl) this.noticeEl.textContent = this.notice;
     }
 
     /**
@@ -336,6 +361,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer?.destroy?.();
         this.composer = null;
         this.reader?.destroy?.();
+        window.mailReaders?.onMailClosed(); // whoever was sent mail reads it now (mail-readers.js)
         super.cleanup();
     }
 
@@ -893,6 +919,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             accounts: this.accounts,
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
+            pageText: (page, key) => pageString(page, key),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
@@ -1054,6 +1081,12 @@ export class MailClientMinigame extends SocialOverlayScene {
             console.error('mail send failed:', err);
         }
         if (sendInfo && !sendInfo.lockedOut) {
+            // A person in the building is seen reading it. Only the target and the message id go
+            // in, never the result, so the read looks the same whether or not the email worked.
+            if (sendInfo.target) {
+                try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed
             // global; the client shows its own checklist and reply as before and never sets the global.
             if (sendInfo.target && sendInfo.target.serverJudge === true) this._sendLure(message, sendInfo);
@@ -1193,6 +1226,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             account: this.account,
             showReplyToNote,
             showReplyPending,
+            // SE-A: an "ignore" person's miss says plainly that no reply comes and why.
+            missHabit: sendInfo.missHabit || null,
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
