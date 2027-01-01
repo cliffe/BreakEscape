@@ -346,6 +346,9 @@ function computersFor(siteId, contact) {
     return { feed, mail };
 }
 
+// An ink reply still not delivered this long past its due time (its story never loaded) is not waited for
+const INK_GIVE_UP_MS = 120000;
+
 /**
  * Where an email to this target stands in this game, by Mythos or by hand, read from what the player can see:
  * 'landed' once it has truly worked (the landing global the reply writes; with none, a send the page shows as
@@ -359,11 +362,14 @@ export function personMailStatus(target, { sentMark = false } = {}) {
     const states = [w.mailScheduler?.state, w.mailState].filter(x => x && typeof x === 'object');
     const sends = [];
     const jobIds = new Set();
+    const givenUp = new Set();
+    const queue = w.mailScheduler;
+    const stuck = (j) => j.kind === 'ink' && queue?._due?.has(j.jobId) && queue.now() - queue._due.get(j.jobId) > INK_GIVE_UP_MS;
     for (const st of states) {
         for (const box of Object.values(st.mailboxes && typeof st.mailboxes === 'object' ? st.mailboxes : {})) {
             for (const m of listOf(box?.messages)) if (m.targetId === target.id && typeof m.id === 'string') sends.push(m);
         }
-        for (const j of listOf(st.jobs)) if (typeof j.msgId === 'string') jobIds.add(j.msgId);
+        for (const j of listOf(st.jobs)) if (typeof j.msgId === 'string') (stuck(j) ? givenUp : jobIds).add(j.msgId);
     }
     const want = target.outcome?.setGlobal;
     const g = globals();
@@ -372,7 +378,7 @@ export function personMailStatus(target, { sentMark = false } = {}) {
     if (typeof want === 'string' && want && g[want] === true) return 'landed';
     if (keys.length && keys.every(k => g[k] === want[k])) return 'landed';
     if (sends.some(m => jobIds.has(m.id))) return 'waiting';
-    if (!hasGlobal && sends.some(m => m.landed === true && m.judgePending !== true)) return 'landed';
+    if (!hasGlobal && sends.some(m => m.landed === true && !givenUp.has(m.id))) return 'landed';
     if (sentMark && !sends.length) return 'waiting';
     return 'open';
 }

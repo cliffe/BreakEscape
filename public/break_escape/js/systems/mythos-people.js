@@ -215,7 +215,9 @@ export function mailStatusOf(run) {
     const w = typeof window !== 'undefined' ? window : null;
     const target = arr(w?.gameScenario?.social?.phishTargets).find((t) => t && t.id === targetId);
     if (!target) return 'open';
-    const sentMark = typeof run.person === 'string' && readMarks(run.settings, run.person)._sent === true;
+    const at = typeof run.person === 'string' ? readMarks(run.settings, run.person)._sent : null;
+    // A mark is only for the moments before the send's record is there. One with no time has expired.
+    const sentMark = typeof at === 'number' && Date.now() - at < SENT_MARK_MS;
     return personMailStatus(target, { sentMark });
 }
 
@@ -359,8 +361,9 @@ const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // Marks of tries Mythos has made and been paid for, one JSON per person: { [comboKey]: { keys, verdict } },
-// plus `_sent` (it has sent one) and `_s7` (the one paid try on a person it can't work on). The key starts like
+// plus `_sent` (when it sent one) and `_s7` (the one paid try on a person it can't work on). The key starts like
 // hail-runner.js paidKey, so a Restart forgets these too.
+const SENT_MARK_MS = 60000;
 const mailKey = (settings, person) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:mail`;
 function readMarks(settings, person) {
     const k = mailKey(settings, person);
@@ -379,6 +382,13 @@ const pronounsOf = (person) => pronounWords(person?.pronouns);
 
 /** "Chris's": always 's, as the strip's other lines write it. */
 export const possessive = (nm) => `${nm}'s`;
+
+/** ` "Tom has put the..."`: a post's first five words. It goes on screen by textContent only. */
+function openingOf(text) {
+    const words = (typeof text === 'string' ? text : '').replace(/["\u0000-\u001f\u007f]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '';
+    return ` "${words.slice(0, 5).join(' ').slice(0, 60)}${words.length > 5 ? '...' : ''}"`;
+}
 
 /**
  * Every post that carries the fact, authored and the feed's revealed ones: [{ feed, text }], text as the strip
@@ -400,10 +410,13 @@ function postsCarrying(factId) {
             const who = arr(social.people).find((p) => p && p.id === prof.person)?.forms || {};
             const name = [who.first, who.short, who.full].find((x) => typeof x === 'string' && x.trim());
             const tagged = [...arr(prof.posts).map((p) => [p, isObj(p) && p.fromFeed === true]), ...live.map((p) => [p, true])];
+            const several = new Set(tagged.map(([p]) => p?.id || p?.text)).size > 1;
             for (const [post, feed] of tagged) {
                 if (!isObj(post) || typeof post.fact !== 'string' || bare(post.fact) !== want) continue;
                 const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
-                out.push({ feed, text: name ? `${possessive(name.trim().slice(0, 60))} post${date}` : null });
+                const text = name ? `${possessive(name.trim().slice(0, 60))} post${date}` : null;
+                // `full`: which post, where this person has several and it shows no date
+                out.push({ feed, text, full: text && !date && several ? `${text}${openingOf(post.text)}` : text });
             }
         }
     }
@@ -469,7 +482,9 @@ function sourceOf(factId) {
     const posts = postsCarrying(bare);
     const one = (list) => {
         const names = [...new Set(list.map((x) => x.text))];
-        return names.length === 1 && names[0] ? { kind: 'post', text: names[0] } : null;
+        if (names.length !== 1 || !names[0]) return null;
+        const full = [...new Set(list.map((x) => x.full))];
+        return { kind: 'post', text: full.length === 1 ? full[0] : names[0] };
     };
     if (globalsNow()[FEED_READ_PREFIX + bare] === true) {
         const feed = posts.filter((p) => p.feed);
@@ -588,7 +603,7 @@ async function mailRun(run, state) {
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
-    // A send by the player's own hand ends the run too (byHand, below): Mythos never tries on after it
+    // Any mail the player sends by hand, to anyone, ends the run (byHand, below): Mythos never tries on after it
     const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen) || byHand();
     const wait = async (ms) => {
         const until = Date.now() + ms;
@@ -606,8 +621,16 @@ async function mailRun(run, state) {
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
     client._onDraftChange = () => {};
-    // A send by the player's own hand during the run: which account, and whether it was their stored draft
+    // A send by the player's own hand during the run: every send is recorded by the client (composer and
+    // suggested replies alike); handSent adds which account, and whether it was their stored draft
+    let handSends = 0;
+    let sending = false; // Mythos's own send is on its way
     let handSent = null;
+    const ownRecord = Object.prototype.hasOwnProperty.call(client, 'recordSend');
+    const record = client.recordSend;
+    if (typeof record === 'function') {
+        client.recordSend = (...a) => { if (!sending) handSends += 1; return record.apply(client, a); };
+    }
     const runHook = client.params?.onSend;
     if (client.params) {
         client.params.onSend = (...a) => {
@@ -644,12 +667,13 @@ async function mailRun(run, state) {
     // leaves nothing behind, and a settled part (or section 7's paid try) stays in the composer to carry on.
     // What Mythos settled is kept in the marks either way, so a recast isn't charged for it again.
     let draftsSettled = false;
-    const byHand = () => sentCount() !== sentAtStart && !sent;
+    const byHand = () => handSends > 0 && !sent;
     const ownSent = () => !!(handSent && handSent.own);
     const settleDrafts = () => {
         if (draftsSettled) return;
         draftsSettled = true;
         delete client._onDraftChange;
+        if (ownRecord) client.recordSend = record; else delete client.recordSend;
         if (client.params) client.params.onSend = runHook;
         if (sent) { if (hadOwn) putBackStored(); return; }
         // The player sent one themselves meanwhile: their own stored drafts come back, bar the one they sent
@@ -660,13 +684,14 @@ async function mailRun(run, state) {
     };
     // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
     const good = {};
+    const failed = new Set(); // the steps a try has been shown failing on
     let listed = false; // the list shows once Mythos has worked out what it could try
     const end = (ended, line) => {
         state.ended = ended;
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : 'nothing yet' })));
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet' : 'not tried yet' })));
         }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
@@ -732,6 +757,15 @@ async function mailRun(run, state) {
     })));
     const keysOf = (parts) => Object.fromEntries(STEPS.map((s) => [s, parts[s]?.key]).filter(([, k]) => typeof k === 'string'));
 
+    const stoppedLine = () => {
+        const after = !state.drafts ? 'before the first try' : state.drafts === 1 ? 'after 1 try' : `after ${state.drafts} tries`;
+        if (byHand()) {
+            const yours = !hadOwn ? '' : ownSent() ? ' Your own draft went with it.' : ' Your own draft is back.';
+            return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
+        }
+        const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
+        return `Stopped ${after}. Nothing sent. ${kept}`;
+    };
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
     const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');
     if (needsMore) {
@@ -754,9 +788,11 @@ async function mailRun(run, state) {
         else {
             const r = client.judgeDraft(composer.buildMessage());
             const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
+            if (f && OWNER[f.id]) failed.add(OWNER[f.id]);
             show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
         }
         await wait(readMs(state.line));
+        if (byHand()) { end('by-hand', stoppedLine()); return; }
         // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
         keepTry = !hadOwn;
         end('needs-more', line7);
@@ -791,8 +827,9 @@ async function mailRun(run, state) {
         // Nothing left: the part that failed and where to look, the same words for everyone, then the
         // person's own authored answer to it (the lesson). Never whether anything would work, never the clue.
         const at = why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)];
+        failed.add(at);
         const look = {
-            sender: `None of the senders you hold is someone ${name} trusts. Find out who they deal with.`,
+            sender: `None of the senders you hold is someone ${name} trusts. You need the name and address of someone they deal with.`,
             greeting: `None of the greetings you hold is how ${name} expects to be addressed. Find out what they are called.`,
             pretext: `None of the reasons you hold is something ${name} is expecting. Find out what is going on in their work.`,
             ask: `None of the requests you hold is something ${name} would do. Find out what they are usually asked for.`
@@ -800,15 +837,6 @@ async function mailRun(run, state) {
         const f = lastFail[at];
         const said = f && isObj(target.factorStrings?.[f.id]) && typeof f.reply === 'string' && f.reply ? ` ${name}: "${f.reply}"` : '';
         return `${look}${said} Nothing sent.`;
-    };
-    const stoppedLine = () => {
-        const tries = state.drafts === 1 ? '1 try' : `${state.drafts} tries`;
-        if (byHand()) {
-            const yours = !hadOwn ? '' : ownSent() ? ' Your own draft went with it.' : ' Your own draft is back.';
-            return `Stopped after ${tries}: you sent one yourself. Mythos sent nothing.${yours}`;
-        }
-        const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
-        return `Stopped after ${tries}. Nothing sent. ${kept}`;
     };
     show(`Writing to ${name}.`);
     let prev = null;
@@ -828,7 +856,9 @@ async function mailRun(run, state) {
         }
         // Put together in view, one changed part at a time; Stop meanwhile costs nothing for this try
         const quick = skipping || state.drafts >= PEOPLE_PACE.quickFrom;
-        if (!(await putTogether(step.parts, quick)) || !apply(step.parts)) {
+        const built = await putTogether(step.parts, quick);
+        if (over()) continue; // before apply: a draft of the player's is left as it is
+        if (!built || !apply(step.parts)) {
             plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
             continue;
         }
@@ -907,6 +937,7 @@ async function mailRun(run, state) {
             const n = options[s].length;
             if (n > 1 && bad[s].size >= n && !announced.has(s)) {
                 announced.add(s);
+                failed.add(s);
                 return `${numberWord(n)} ${STEP_PLURAL[s]} tried: none ${noneIs[s]}.`;
             }
         }
@@ -917,6 +948,7 @@ async function mailRun(run, state) {
         if (!own && focus === 'sender' && !v.opened && v.sender !== 'weak') own = fails.find((f) => OWNER[f.id] === 'sender') || { id: 'senderTrust' };
         if (!own && focus === 'pretext' && !v.opened) own = { id: '_open' };
         let text;
+        if (own) failed.add(focus);
         if (own && own.id === '_open') text = `${labelOf(focus, parts[focus])}: that subject wouldn't get ${name} to open it.`;
         else if (own) text = `${labelOf(focus, parts[focus])}: ${L.fail(own)}.${quote(own)}`;
         else {
@@ -925,6 +957,7 @@ async function mailRun(run, state) {
             if (v.landed) text += ` That would convince ${name}.`;
             else {
                 const other = fails[0] || (!v.opened ? null : undefined);
+                if (other && OWNER[other.id]) failed.add(OWNER[other.id]);
                 if (other !== undefined) text += ` Not yet: ${L.fail(other)}.${quote(other)}`;
             }
         }
@@ -932,6 +965,7 @@ async function mailRun(run, state) {
     }
 
     async function sendIt(parts) {
+        if (byHand()) { end('by-hand', stoppedLine()); return; }
         if (!apply(parts)) { end('unconvincing', stopLine('unconvincing', [])); return; }
         const message = composer.buildMessage();
         const result = client.judgeDraft(message);
@@ -944,11 +978,12 @@ async function mailRun(run, state) {
         const m = readMarks(settings, person);
         if (mailStatusOf(run) !== 'open' || sentCount() !== sentAtStart) { end('already-sent', `A message to ${name} has already gone. Nothing more sent.`); return; }
         // Marked before the send: a reload straight after can never send it again
-        writeMarks(settings, person, { ...m, _sent: true });
+        writeMarks(settings, person, { ...m, _sent: Date.now() });
         let info = null;
         const hook = client.params.onSend;
         client.params.onSend = (...a) => { info = a[3] || null; if (typeof hook === 'function') return hook(...a); return undefined; };
-        try { composer.send(); } finally { client.params.onSend = hook; }
+        sending = true;
+        try { composer.send(); } finally { sending = false; client.params.onSend = hook; }
         if (!info || info.lockedOut || sentCount() === sentAtStart) {
             if (sentCount() === sentAtStart) writeMarks(settings, person, { ...readMarks(settings, person), _sent: false });
             end('not-sent', `Not sent: ${gate.line || 'the mail program refused it.'}`.replace(/\.?$/, '.'));

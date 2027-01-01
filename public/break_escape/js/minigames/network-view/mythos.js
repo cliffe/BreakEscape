@@ -78,8 +78,13 @@ export function roleTokens(settings, scenario, roleId) {
 export const worksOnMachines = (a) => a?.people !== true || !Array.isArray(a.uses) || a.uses.includes('machines');
 
 /** The "?" words: where it works on people, their prices and what this role's tokens are for too. */
-export const helpText = (a) => a?.people === true
-    ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${usesLine(a)}` : MYTHOS_LINES.help;
+export const helpText = (a) => {
+    if (a?.people !== true) return MYTHOS_LINES.help;
+    const people = !Array.isArray(a.uses) || a.uses.includes('people');
+    // Each role sees the prices of what it can use
+    return [worksOnMachines(a) ? MYTHOS_LINES.help : HELP_ABOUT, people ? MYTHOS_LINES.helpPeople : '', usesLine(a)]
+        .filter(Boolean).join(' ');
+};
 
 /** Tokens left now: the global's value when it holds a count, else the starting count. */
 export function tokensLeft(settings, globals) {
@@ -112,6 +117,9 @@ export const canAttack = (left, { started = true, made = 0 } = {}) =>
 
 /** The line for a run the tokens will not pay for: 'short' with some left, 'out' with none. */
 export const outKey = (left) => (count(left) ?? 0) > 0 ? 'short' : 'out';
+
+// What the assistant is: the start of the "?" words, for every role
+const HELP_ABOUT = 'A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did.';
 
 /**
  * Every fixed line, as templates. `{name}` is the assistant's name; other `{...}` are filled from
@@ -175,7 +183,7 @@ export const MYTHOS_LINES = Object.freeze({
     stepsLooked: '{first} tokens for the first attack, then {further} for each one after. It stops as soon as one works.',
     askYes: 'Use {name}',
     askNo: 'Not now',
-    help: `A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
+    help: `${HELP_ABOUT} Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
     // Only in a mission with more tokens to be had (`topUps`). Never says where
     topUps: 'You can find or earn more tokens as you play.',
     helpButton: 'What is {name}?',
