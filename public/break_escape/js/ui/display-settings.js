@@ -65,7 +65,7 @@ export const SHADOW_STYLES = [
     { value: 'gradient', label: 'Gradient' },
     { value: 'checkered', label: 'Checkered' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient' };
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient', torch: null };
 
 /** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
 export function textAdvanceMode(value = settings.textAdvance) {
@@ -75,6 +75,15 @@ export function textAdvanceMode(value = settings.textAdvance) {
 /** The room lighting mode for a stored value: anything but a known mode is 'full'. */
 export function roomLightingMode(value = settings.roomLighting) {
     return ROOM_LIGHTING_MODES.some(m => m.value === value) ? value : DEFAULTS.roomLighting;
+}
+
+// torch: the player's phone torch (systems/lighting.js stampTorch). null until the player first switches it,
+// meaning the original behaviour: on by itself in a room whose lights are off, off in a dim room with its lights
+// on. true or false once they choose, in every dark room after that. Published as window.bePlayerTorch.
+// The choice belongs to the game being played (be_torch: { gameId: on }, the newest TORCH_GAMES_KEPT), never the
+// browser-wide settings.
+export function torchSetting(value = gameTorch) {
+    return value === true || value === false ? value : null;
 }
 
 /** The shadow finish for a stored value: anything but a known one is 'gradient'. */
@@ -107,6 +116,34 @@ function adoptOldLightingKey(current) {
 }
 
 let settings = adoptOldLightingKey(read());
+delete settings.torch;
+
+const TORCH_KEY = 'be_torch';
+const TORCH_GAMES_KEPT = 20;
+
+function torchStore() {
+    try {
+        const s = JSON.parse(localStorage.getItem(TORCH_KEY) || '[]');
+        return Array.isArray(s) ? s : [];
+    } catch (e) { return []; }
+}
+
+function torchGameId() {
+    return String((typeof window !== 'undefined' ? window.breakEscapeConfig?.gameId : null) ?? 'local');
+}
+
+let gameTorch = typeof window !== 'undefined' ? torchStore().find(e => e?.[0] === torchGameId())?.[1] : null;
+
+/** Keep this game's choice (null forgets it), newest last; older games drop off the front. */
+function saveTorch(value) {
+    gameTorch = value === true || value === false ? value : null;
+    try {
+        const id = torchGameId();
+        const list = torchStore().filter(e => e?.[0] !== id);
+        if (gameTorch !== null) list.push([id, gameTorch]);
+        localStorage.setItem(TORCH_KEY, JSON.stringify(list.slice(-TORCH_GAMES_KEPT)));
+    } catch (e) { /* the change still applies this session */ }
+}
 
 // EH start screens: a game with a difficulty (breakEscapeConfig.difficulty, from the server) starts
 // from it for these three switches and keeps the player's Menu changes for THIS game only, under
@@ -147,7 +184,9 @@ export function readGameSettings(w = (typeof window !== 'undefined' ? window : u
 let gameSettings = typeof window !== 'undefined' ? readGameSettings(window) : null;
 
 function effective() {
-    return gameSettings ? { ...settings, ...gameSettings } : { ...settings };
+    const s = gameSettings ? { ...settings, ...gameSettings } : { ...settings };
+    s.torch = torchSetting();
+    return s;
 }
 
 function publish() {
@@ -157,6 +196,7 @@ function publish() {
     window.beHintLayers = gameSettings ? gameSettings.hintLayers !== false : true;
     window.beRoomLighting = roomLightingMode();
     window.beShadowStyle = shadowStyleMode();
+    window.bePlayerTorch = torchSetting();
 }
 
 if (typeof window !== 'undefined') publish();
@@ -202,9 +242,14 @@ export function applyTheme() {
 
 export function updateDisplaySettings(changes) {
     let browserWide = changes;
+    if ('torch' in changes) {
+        saveTorch(changes.torch);
+        browserWide = { ...changes };
+        delete browserWide.torch;
+    }
     if (gameSettings) {
         // This game's switches stay with this game; the rest are the browser's as before
-        browserWide = { ...changes };
+        browserWide = { ...browserWide };
         const mine = {};
         for (const k of GAME_KEYS) {
             if (k in browserWide) { mine[k] = browserWide[k] === true; delete browserWide[k]; }
@@ -235,3 +280,5 @@ export function updateDisplaySettings(changes) {
 
 // The KO card (ui/game-over-screen.js) turns Story mode on through this, without importing this module.
 if (typeof window !== 'undefined') window.beSetStoryMode = (on) => updateDisplaySettings({ storyMode: on === true });
+// The torch switch (ui/torch-button.js) through this too: true on, false off, remembered for this game.
+if (typeof window !== 'undefined') window.beSetPlayerTorch = (on) => updateDisplaySettings({ torch: on === true });

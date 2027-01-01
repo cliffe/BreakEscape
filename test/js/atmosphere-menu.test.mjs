@@ -142,3 +142,18 @@ test('the Shadows select is disabled while no drop shadows are drawn', () => {
     window.gameScenario = scenario;   // a mission with no dropShadows
     assert.equal(sync('full'), true);
 });
+
+test('conversation background effects get a switch in the same style, once each', () => {
+    const { host, menu, page } = setup();
+    window.chatBackgroundFx = { switches: () => [{ id: 'dust', label: 'Dust motes', cheap: false }, { id: 'flicker', label: 'Lamp flicker', cheap: false }] };
+    menu._renderAtmosphereRows(page, { atmosphereOff: ['flicker'] });
+    assert.deepEqual(rowsOf(host).map(r => r.children[1].dataset.effect), ['dust', 'vignette', 'flicker']);
+    const row = rowsOf(host).at(-1);
+    assert.equal(row.className, rowsOf(host)[0].className);
+    assert.equal(textOf(row), 'Lamp flicker');
+    assert.equal(row.children[1].checked, false);
+    globalThis.__ds = { atmosphereOff: ['flicker'] };
+    row.children[1].checked = true; row.children[1].fire('change');
+    assert.deepEqual(globalThis.__dsCalls.at(-1), { atmosphereOff: [] });
+    delete window.chatBackgroundFx;
+});

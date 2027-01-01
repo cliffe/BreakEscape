@@ -650,3 +650,82 @@ test('T21g a press on the X let go elsewhere does nothing, nor does the next tap
     click(labelEl);
     assert.match(shown(), /fridge/i);
 });
+
+// ---- a pass-through caption (the Mythos button's): it never catches a press ----
+writeFileSync(join(dir, 'mythos-cast-fx.js'), readFileSync(join(js, 'systems/mythos-cast-fx.js'), 'utf8')
+    .replace("'../utils/pixel-text.js'", "'./pixel-text.js'"));
+writeFileSync(join(dir, 'pixel-text.js'), 'export function pixelText() { return {}; }\nexport function pixelTextBox() { return { width: 40, height: 10 }; }\n');
+writeFileSync(join(dir, 'mythos-cast.js'), readFileSync(join(js, 'systems/mythos-cast.js'), 'utf8'));
+const { installMythosCast } = await import(pathToFileURL(join(dir, 'mythos-cast.js')));
+
+// A finger press where the caption lies: the browser gives it to the caption only while it takes
+// pointer events (hud.css: .visible.hud-info-touch), else to the canvas under it.
+function pressAtCaption() {
+    const takes = labelEl.classList.contains('visible') && labelEl.classList.contains('hud-info-touch');
+    const e = new W.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'pointerType', { value: 'touch' });
+    (takes ? labelEl : canvas).dispatchEvent(e);
+    return e;
+}
+function touchCaption(text, opts) {
+    _resetForTests();
+    hoverMedia = true;
+    setHudLabel(text, opts);
+    assert.ok(labelEl.classList.contains('visible'));
+}
+
+test('a pass-through caption takes no pointer events, and a press is not prevented and clears it', () => {
+    touchCaption('Mythos, 5200 tokens left', { passThrough: true });
+    assert.ok(!labelEl.classList.contains('hud-info-touch'));
+    const before = canvasDowns;
+    const e = pressAtCaption();
+    assert.equal(e.defaultPrevented, false);
+    assert.equal(canvasDowns, before + 1);
+    assert.ok(!labelEl.classList.contains('visible'));
+    // even a press reported on the caption is left alone
+    touchCaption('Mythos, 5200 tokens left', { passThrough: true });
+    const own = new W.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    labelEl.dispatchEvent(own);
+    assert.equal(own.defaultPrevented, false);
+    hoverMedia = false;
+});
+
+test('an ordinary caption still swallows its tap, also when it replaced a pass-through one', () => {
+    for (const first of [null, 'Mythos, 5200 tokens left']) {
+        _resetForTests();
+        hoverMedia = true;
+        if (first) setHudLabel(first, { passThrough: true });
+        setHudLabel('Menu (Esc)');
+        assert.ok(labelEl.classList.contains('hud-info-touch'));
+        const before = canvasDowns;
+        assert.equal(pressAtCaption().defaultPrevented, true);
+        assert.equal(canvasDowns, before);
+    }
+    // and a pass-through one replacing an ordinary one lets go
+    setHudLabel('Menu (Esc)');
+    setHudLabel('Mythos, 5200 tokens left', { passThrough: true });
+    assert.ok(!labelEl.classList.contains('hud-info-touch'));
+    hoverMedia = false;
+});
+
+test('armed, one press on a PC under the Mythos caption casts', async () => {
+    const reached = [];
+    const pc = { x: 10, y: 10, active: true, visible: true, alpha: 1, interactable: true, scenarioData: { id: 'pc1', lockType: 'login' } };
+    W.player = { x: 10, y: 40 };
+    const cast = installMythosCast({
+        api: { mythosConfig: () => ({ name: 'Mythos', cry: '!', tokens: 5200 }), mythosReach: async (id) => { reached.push(id); return { ok: false, reason: 'no_route' }; } },
+        w: W, doc: document, fx: { showCry: () => () => {}, playSignal: async () => false, later: () => {} }
+    });
+    const onDown = () => cast.handleTap({ objects: [pc], walk: () => true, inReach: () => true });
+    canvas.addEventListener('pointerdown', onDown);
+    cast.arm();
+    touchCaption('Mythos, 5200 tokens left', { passThrough: true });
+    pressAtCaption();
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(reached, ['pc1']);
+    assert.ok(!labelEl.classList.contains('visible'));
+    canvas.removeEventListener('pointerdown', onDown);
+    cast.destroy();
+    delete W.player;
+    hoverMedia = false;
+});

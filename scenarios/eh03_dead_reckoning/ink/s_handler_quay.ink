@@ -37,10 +37,10 @@ handler_quay: Start with the web search on your laptop. Beatrix Lund is the only
 = sail
 // S2 "at sea": the quay picture stands in until a sea picture exists; swap the path here.
 Background[assets/backgrounds/rooms/eh_lodge_quay.png]:
-// No casebook tag here: a tag on the last line reopened this chat when the board closed. The closing tags go on their
+// No casebook-opening tag here: one on the last line reopened this chat when the board closed (#show_item only flashes the picture). The closing tags go on their
 // own line after the last spoken one (on that line itself the chat would close before it shows). They set
 // s_briefing_done and close the chat; handler_quay's conversation_closed mapping then opens the casebook with its
 // key showing (openKey). See README_scenario_design.md, "Ending an opening chat on the casebook".
-Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the three ways to tell, and room for whatever you find.
+Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the three ways to tell, and room for whatever you find. #show_item:casebook
 # set_global:s_briefing_done:true # exit_conversation
 -> DONE

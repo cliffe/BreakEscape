@@ -296,7 +296,7 @@ test('stampTorch: flags the beam for player-torch.js; the cone starts at the lig
 });
 
 test('lighting.js resets the flag at every redraw, after the throttle; sight and stealth never read the light', () => {
-    assert.match(lightingSrc, /REDRAW_MS\) return;[\s\S]{0,2500}this\.playerTorchOn = false;\s*rt\.clear\(\);/);
+    assert.match(lightingSrc, /REDRAW_MS\) return;[\s\S]{0,2500}this\.playerTorchOn = false;\s*this\.playerTorchOffered = false;\s*this\.playerTorchLift = false;\s*rt\.clear\(\);/);
     for (const f of ['npc-los.js', 'npc-sight-challenge.js', 'npc-sight-occlusion.js']) {
         // a missing or renamed file throws: the list has to follow the real ones
         assert.ok(!/playerTorch|beamOrigin|player-torch/.test(readFileSync(join(js, 'systems', f), 'utf8')), f);

@@ -7,6 +7,13 @@ import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
 
 globalThis.window = { rooms: {}, gameState: { globalVariables: {} } };
 const B = await import('../../public/break_escape/js/systems/atmosphere/cold-breath.js');
+
+// The effect draws its timing from Math.random; a fixed sequence keeps a run from failing by bad luck.
+let seed = Number(process.env.BREATH_SEED || 1);
+Math.random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+};
 const { breathOptions, mouthOf, nextGap, peopleIn, coldBreathEffect: fx, MAX_PUFFS } = B;
 
 function fakeScene() {
