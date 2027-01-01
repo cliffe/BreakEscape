@@ -350,9 +350,9 @@ module BreakEscape
       # A sign-in PC takes the account itself; a locked one takes the same password. Compared without printing.
       opens = if pc['lockType'] == 'login'
                 Array(pc.dig('access', 'people')).include?(user['id']) && user.dig('creds', 'password').present?
-              else
+      else
                 user.dig('creds', 'password') == pc['requires']
-              end
+      end
       assert opens, 'the keylogger capture does not open the mess PC'
       fitted = Array(user['captureProof']).select { |p| p['on'] == 'mess_pc_bug' }.map { |p| p['planted'] }
       loggers = []
