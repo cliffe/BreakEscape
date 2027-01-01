@@ -327,7 +327,9 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ### M11 Early-catch reward and clues from compromised accounts
 - **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening). How Mythos reads clues from a compromised account is a separate plan (HACK1), built after M10.
-- **Status**: the early-catch rule is on main with M10; reading clues from a compromised account is built and being checked. Don't use that part until it's on main.
+- **Does**: once the player holds a session on someone's PC, or has got into their mail account, Mythos reads the unread mail for clues: 100 tokens a message, up to eight. The clues are hearsay, as in M10.
+- **Set**: `networkView.assistant.people: true`; `unread: true` on each message Mythos may read; `accountIds` on a sign-in PC's mail device, or `mythosReads` on the PC.
+- **Status**: on main, switched off: no mission sets `people` yet.
 
 ---
 
