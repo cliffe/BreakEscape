@@ -240,7 +240,7 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 //                                (an OSINT profile names them); `mail`: the player has a mail contact
 //   mythosPersonLine(key, vars)  a MYTHOS_LINES line about a person, filled in
 //   mythosPersonReach(npcId)     Promise of { ok: true, run } or { ok: false, reason, text }: the free
-//                                refusals, in order: more than words, locked out, no computer, tokens
+//                                refusals, in order: locked out, no computer, tokens
 //   mythosPersonAsk(reach)       Promise of true to go on (personQuestion through the game's yes/no)
 //   mythosPersonOpen(run)        loads mythos-people.js and runs runOnPerson(run)
 // Nothing here reads how a person would take an email: every refusal is the same for anyone.
@@ -281,7 +281,7 @@ function contactOf(personId) {
 function personName(npcId, found) {
     const personId = found?.profile?.person;
     const p = listOf(social().people).find(x => x.id === personId);
-    const name = [p?.name, found?.profile?.name].find(n => typeof n === 'string' && n.trim());
+    const name = [p?.forms?.full, p?.name, found?.profile?.name].find(n => typeof n === 'string' && n.trim());
     if (name) return name.trim();
     const npc = Object.values(win().rooms || {}).flatMap(r => (Array.isArray(r?.npcSprites) ? r.npcSprites : [])).find(n => n?.npcId === npcId);
     return (typeof npc?.displayName === 'string' && npc.displayName) || 'them';
@@ -341,14 +341,6 @@ function computersFor(siteId, contact) {
     return { feed, mail };
 }
 
-/** An email to them needs what Mythos cannot do: a server-judged send, or a credible link. */
-function needsMore(target) {
-    if (!target) return false;
-    if (target.serverJudge === true) return true;
-    if (Array.isArray(target.requiredFactors) && target.requiredFactors.includes('linkCredible')) return true;
-    return listOf(target.factors).some(f => f.id === 'linkCredible' && f.mode !== 'advisory');
-}
-
 export async function mythosPersonReach(npcId) {
     const s = settings();
     const found = typeof npcId === 'string' ? profileOf(npcId) : null;
@@ -358,7 +350,6 @@ export async function mythosPersonReach(npcId) {
     const contact = contactOf(found.profile.person);
     const targetId = typeof contact?.targetId === 'string' && contact.targetId ? contact.targetId : null;
     const target = targetId ? listOf(social().phishTargets).find(t => t.id === targetId) || null : null;
-    if (needsMore(target)) return say('needs_more', 'needsMore');
     const character = target?.character || contact?.character;
     const influence = win().socialInfluence;
     if (contact && typeof character === 'string' && character && typeof influence?.isLockedOut === 'function' && influence.isLockedOut(character, 'email')) {

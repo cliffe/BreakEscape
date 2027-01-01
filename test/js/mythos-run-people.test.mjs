@@ -105,13 +105,14 @@ test('a mail app whose accounts are not usable is not a mail launcher', async ()
     assert.equal(r.text, M.MYTHOS_LINES.needComputer);
 });
 
-test('free refusals, in order: more than words, locked out, no computer, tokens', async () => {
-    world({ target: { serverJudge: true }, locked: true, laptop: null, tokens: 0 });
-    assert.equal((await R.mythosPersonReach('ruth')).reason, 'needs_more');
-    world({ target: { factors: [{ id: 'linkCredible' }] }, locked: true, laptop: null, tokens: 0 });
-    const more = await R.mythosPersonReach('ruth');
-    assert.equal(more.reason, 'needs_more');
-    assert.equal(more.text, M.fillLine('needsMore', { name: 'Mythos', person: 'Ruth Okafor' }));
+test('an email that needs more than words is no free refusal: nothing shows before the question', async () => {
+    for (const target of [{ serverJudge: true }, { requiredFactors: ['linkCredible'] }, { factors: [{ id: 'linkCredible' }] }]) {
+        world({ target });
+        assert.equal((await R.mythosPersonReach('ruth')).ok, true);
+    }
+});
+
+test('free refusals, in order: locked out, no computer, tokens', async () => {
     world({ target: { factors: [{ id: 'linkCredible', mode: 'advisory' }] }, locked: true, laptop: null, tokens: 0 });
     const lock = await R.mythosPersonReach('ruth');
     assert.equal(lock.reason, 'locked_out');

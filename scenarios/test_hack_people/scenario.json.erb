@@ -61,6 +61,7 @@
       "type": "laptop",
       "id": "hp_laptop",
       "name": "Your laptop",
+      "sprite": "laptop1",
       "takeable": true,
       "laptopDesktop": true,
       "observations": "Your own laptop: a browser and a mail program.",
@@ -387,6 +388,7 @@
           "profiles": [
             {
               "person": "shah",
+              "npc": "shah",
               "handle": "@priya_at_the_dock",
               "posts": [
                 {
@@ -402,6 +404,7 @@
             },
             {
               "person": "byrne",
+              "npc": "byrne",
               "handle": "@colm_counts",
               "posts": [
                 {
@@ -418,6 +421,7 @@
             },
             {
               "person": "adeyemi",
+              "npc": "adeyemi",
               "handle": "@femi_buys_boats",
               "posts": [
                 {
@@ -433,6 +437,7 @@
             },
             {
               "person": "delgado",
+              "npc": "delgado",
               "handle": "@rosa_frontdesk",
               "posts": [
                 {
@@ -449,6 +454,7 @@
             },
             {
               "person": "petrov",
+              "npc": "petrov",
               "handle": "@ivo_on_deck",
               "posts": [
                 {
@@ -1033,6 +1039,110 @@
     "office": {
       "type": "room_office",
       "connections": {},
+      "npcs": [
+        {
+          "id": "shah",
+          "displayName": "Priya Shah",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "byrne",
+          "displayName": "Colm Byrne",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "graham_whitfield",
+          "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "lund",
+          "displayName": "Maggie Lund",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "spriteSheet": "agnieszka_duda",
+          "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "adeyemi",
+          "displayName": "Femi Adeyemi",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "spriteSheet": "chidi_okeke",
+          "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "delgado",
+          "displayName": "Rosa Delgado",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "delphine_arvanitis",
+          "spriteTalk": "assets/characters/delphine_arvanitis_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "petrov",
+          "displayName": "Ivo Petrov",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "spriteSheet": "jun_watanabe",
+          "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+          "storyPath": "scenarios/test_hack_people/ink/colleague.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        }
+      ],
       "objects": [
         {
           "type": "notes1",
