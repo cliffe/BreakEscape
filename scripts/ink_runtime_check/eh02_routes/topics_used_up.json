@@ -79,7 +79,7 @@
   {"talk":"lorna","picks":["let you get on"],"cutAfter":1},
   {"talk":"lorna"},
   {"choiceCount":4},
-  {"set":{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true}},
+  {"set":{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true,"v_sq_lorna_no":true}},
   {"talk":"lorna"},
   {"choiceCount":4},
   {"offered":["I found your","let you get on"]},
