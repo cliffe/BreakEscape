@@ -23,11 +23,11 @@
 
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { displayDashes } from '../../utils/display-dashes.js';
-import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, heldItemIds, belowNowView } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
-import { renderBookBoard } from './deduction-book-view.js';
-import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
+import { renderBookBoard, threatEl } from './deduction-book-view.js';
+import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, tideChipEl, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
@@ -736,7 +736,40 @@ export class DeductionBoard {
         }
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
+        this._watchTide();
         this.showView(this.pickView(sc.params.view));
+    }
+
+    /** The level can move while the casebook is open (the server lowers it after a won fight): listen until destroy(). */
+    _watchTide() {
+        const bus = typeof window !== 'undefined' ? window.eventDispatcher : null;
+        if (!bus?.on || this._tideOff) return;
+        const changed = () => this.updateTide();
+        bus.on('doom_changed', changed);
+        this._tideOff = () => { bus.off?.('doom_changed', changed); this._tideOff = null; };
+    }
+
+    /**
+     * Redraw only what shows the level (the tide chip, or the book's threat line, and the quests page's "below now"),
+     * so the scroll, the open rows, the tab, the focus and a half-made choice stay. A render() would lose some.
+     */
+    updateTide() {
+        if (this.view !== 'board' || this.model?.boardView !== 'icons' || !this._icon) return;
+        const tc = this.doomView();
+        if (!tc || !tc.shown) return;
+        const msgs = [];
+        const chip = this.body.querySelector('[data-control="tide-chip"]');
+        if (chip) {
+            const book = deductionCasebook(this.social) === 'book';
+            const topics = this.social?.deduction?.topicClues;
+            chip.replaceWith(book
+                ? threatEl({ tideChip: tc }, this._icon, msgs, !!topics && typeof topics === 'object')
+                : tideChipEl(tc, this._icon, msgs));
+        }
+        const below = this.body.querySelector('[data-control="below-now"]');
+        const now = below && belowNowView({ level: tc.level, tiers: this.social?.deduction?.tiers });
+        if (now) below.textContent = txt(now.tierLine);
+        if (msgs.length) this.announce(msgs.join(' '));
     }
 
     announce(msg) {
@@ -1168,6 +1201,7 @@ export class DeductionBoard {
     }
 
     destroy() {
+        if (this._tideOff) this._tideOff();
         if (this._moreOff) this._moreOff();
         teardownPop(this.body);
         stopWatch(this.body); // the icon board's re-fit observers (ResizeObserver, body class, fonts)

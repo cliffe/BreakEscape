@@ -717,7 +717,7 @@ function footEl(model, handlers, narrow) {
 
 // ---------------------------------------------------------------- the threat (a doom bar: tide or storm), only when the case has one
 
-function threatEl(ib, st, msgs, topic = false) {
+export function threatEl(ib, st, msgs, topic = false) {
     const tc = ib.tideChip;
     if (!tc || !tc.shown) return null;
     const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
