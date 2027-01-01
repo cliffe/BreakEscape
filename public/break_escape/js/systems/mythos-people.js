@@ -69,11 +69,11 @@ function markReadByMythos(settings, person, blockId) {
 
 const TAUGHT = new Set(); // games whose player has seen HEARSAY_TEACH, as this page's copy
 const taughtKey = (settings) => `mythos-looked:${gameId()}:${settings.name}:hearsay-taught`;
-function hearsayTaught(settings) {
+export function hearsayTaught(settings) {
     const k = taughtKey(settings);
     try { return TAUGHT.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return TAUGHT.has(k); }
 }
-function markHearsayTaught(settings) {
+export function markHearsayTaught(settings) {
     const k = taughtKey(settings);
     TAUGHT.add(k);
     try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
@@ -118,7 +118,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
+export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -436,17 +436,26 @@ async function fileHearsay(win, person, postId, launcher) {
         });
         const ask = (win.ApiClient || win.APIClient).mythosClue(person, postId, launcher, { signal: controller?.signal });
         const res = await Promise.race([ask, late]);
-        if (res?.granted !== true || !isObj(res.facts) || typeof win.applyActions !== 'function') return '';
-        const entries = Object.entries(res.facts);
-        if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
-        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
-        return entries.map(([, e]) => e.text).join(' ');
+        if (res?.granted !== true) return '';
+        return await fileHearsayFacts(win, res.facts);
     } catch (e) {
         console.warn('Mythos: no note for that post', e);
         return '';
     } finally {
         clearTimeout(timer);
     }
+}
+
+/**
+ * Files a hearsay answer's `facts` the way a feed clue is filed: the notes' text joined, or '' when there is
+ * nothing to file (no entries, one without text, or no applyActions). Shared by the feed run and the mailbox run.
+ */
+export async function fileHearsayFacts(win, facts) {
+    if (!isObj(facts) || typeof win?.applyActions !== 'function') return '';
+    const entries = Object.entries(facts);
+    if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
+    await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+    return entries.map(([, e]) => e.text).join(' ');
 }
 
 // ── the mail half ─────────────────────────────────────────────────────────────
