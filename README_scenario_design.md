@@ -538,6 +538,8 @@ The validator warns when a condition names a global that isn't in `globalVariabl
 
 An NPC can also have its own `chatBackground` (same path style), which wins over the room's: use it when the character is always seen in one place that the room view doesn't fit, such as a patient in a hospital bed (m02 and sis01 use a bedside view). An explicit `background` on a conversation and `Background[...]` in the ink still win over it.
 
+**Camera look (`cameraLook`).** `"cameraLook": { "y": 0.5, "global": "doom_level", "steps": [35, 55, 80, 100] }` pans the view north until tile row `y` (from the room's top) is in sight, holds, and pans back, about 1.8 s in all (`ms`, 800 to 4000; `marginPx`, default 40, is the gap above the row). It plays on the first arrival in the room each page load, and again when `global` reaches a higher step while the player is there (a step reached elsewhere shows on the next arrival). It waits out a chase, fight, conversation, open panel, knock-out or the ending, and any tap or key ends it. Reduced motion cuts instead of panning. eh04's Door steps use it (`systems/camera-look.js`).
+
 **Atmosphere lighting (opt-in, `lighting` block).** Four optional keys give a room mood without touching its puzzles; a room without them looks exactly as before, and each can sit in a lighting `variants` entry (`null`, or `[]` for `glow`, turns it off; a global such as `atmosphere_off` can switch the lot). Rects and points are in tiles from the room's top-left, and the top two rows are the back wall. Details and limits (`systems/lighting.js` header):
 
 - `playerLantern`: `true` or `{ color, radius 16..200 px, intensity 0..1.5, flicker }`. A warm pool that follows the player.
