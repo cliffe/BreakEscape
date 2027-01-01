@@ -52,7 +52,7 @@ function render(scenarioData, notices = '') {
         containerItem: { scenarioData }, gameContainer: host,
         headerObservations: proto.headerObservations,
         sessionNoticesHtml: () => notices,
-        mountTaskbar() {}, mountCachedAccounts() {}, decorateRemoteView() {}, loginSession: () => null, watchDesktopScroll() {}
+        mountTaskbar() {}, mountCachedAccounts() {}, mountRecords() {}, decorateRemoteView() {}, loginSession: () => null, watchDesktopScroll() {}
     };
     proto.createMonitorDesktopUI.call(self);
     return host;
