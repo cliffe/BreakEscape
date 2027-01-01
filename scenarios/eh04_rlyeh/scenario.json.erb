@@ -1499,7 +1499,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                # The same id as the Hacker's own, as the box has.
                v_capture_log.merge('koDrop' => true,
                                    'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
-               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
+               { 'type' => 'coffee_thermos1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
@@ -1939,10 +1939,10 @@ end
                # spare freeze spray is no longer a gift (the workbench can stays a find).
                # One id and type either way (type == id, picture in sprite), so r_karimi.ink's one give tag fits both.
                (if v_favour_mythos
-                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'notes', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'mythos_token1', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                     'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
                 else
-                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'cake1', 'name' => "Tin of ship's biscuits",
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'biscuit_tin1', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
               'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 })) %>
