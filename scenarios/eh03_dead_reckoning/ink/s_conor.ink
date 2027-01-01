@@ -209,7 +209,7 @@ Conor Devlin: And the crew Wi-Fi, when it behaves.
 // Favour (FB3): the second request, straight after he names the keepsake. Same words whatever his role.
 === doing_ask ===
 Conor Devlin: And while you're at it, I want a test tone on the old band all night, to see how far my new aerial reaches.
-Conor Devlin: Move the set over on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my prints kit is yours.
+Conor Devlin: Move the set off sixteen on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my prints kit is yours.
 Conor Devlin: Have one of your own? Then you're welcome to my Wi-Fi test box instead.
 -> doing_choice
 
@@ -266,6 +266,8 @@ Conor Devlin: Ah, is that it? #quest:conor
     -> errand_done
 - pq_conor_refused == "kept":
     Conor Devlin: Ah, hang on to it, no bother.
+- pq_conor_refused == "accused":
+    Conor Devlin: After that? Keep it, mate.
 - else:
     Conor Devlin: Ah, I fumbled that. Go on, try me again.
 }
@@ -282,6 +284,7 @@ Conor Devlin: Ah, is that it? #quest:conor
         Conor Devlin: It's calling it up from down there. And if anything goes wrong now, nobody's listening for us.
     - else:
         Conor Devlin: You never moved the set. I'll send the tone myself tonight.
+        Conor Devlin: When it answers, nobody will be on sixteen to hear us call.
     }
     Conor Devlin: I'm scared of what's coming. I'm going out to meet it anyway.
 - else:
@@ -299,9 +302,9 @@ Conor Devlin: Ah, is that it? #quest:conor
 // with a prints kit, so they get his Wi-Fi test box instead (id kit_rogue_ap, FAV_RULINGS 1).
 === conor_gift ===
 {s_role_examiner or s_role_private_eye:
-    Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap #complete_task:s_favour_conor
+    Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap #unlock_task:s_favour_conor #complete_task:s_favour_conor
 - else:
-    Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #complete_task:s_favour_conor
+    Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #unlock_task:s_favour_conor #complete_task:s_favour_conor
 }
 ~ conor_gift_taken = true
 ->->
