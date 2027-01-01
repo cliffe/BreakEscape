@@ -89,8 +89,8 @@ const icon = (kind) => document.querySelector(`.desktop-icon[data-laptop-app="${
 
 // ── The table ────────────────────────────────────────────────────────────────
 
-test('the table: ten kinds, each with returns, empty and start; unknown kinds are not apps', () => {
-    assert.deepEqual(apps.KIND_NAMES.sort(), ['blank-card', 'capture-log', 'cracker', 'network-view', 'networks', 'notebook', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
+test('the table: eleven kinds, each with returns, empty and start; unknown kinds are not apps', () => {
+    assert.deepEqual(apps.KIND_NAMES.sort(), ['blank-card', 'capture-log', 'cracker', 'mail', 'network-view', 'networks', 'notebook', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
     for (const row of Object.values(apps.APP_KINDS)) {
         assert.ok(['minigame', 'trip'].includes(row.returns));
         assert.equal(typeof row.empty, 'function');
@@ -145,6 +145,19 @@ test('starts: each kind calls its own opener with the right target', async () =>
     assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', null], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
     assert.equal(apps.start({ laptopApp: { kind: 'nope' } }, {}, w), false);
     assert.equal(apps.start({ laptopApp: { kind: 'osint-browser' } }, {}, { startOsintBrowserMinigame: () => { throw new Error('x'); } }), false, 'a throwing opener answers false');
+});
+
+test('mail: the laptop mail app opens the mail client with its own accounts, and has its own picture', () => {
+    const calls = [];
+    const w = { startMailClientMinigame: (s) => calls.push([s.scenarioData.id, s.scenarioData.minigameData.accountIds, s.scenarioData.minigameData.defaultAccount]) };
+    const mail = { id: 'lap_mail', type: 'notes', name: 'Mail', laptopApp: { kind: 'mail' }, minigameData: { accountIds: ['me'], defaultAccount: 'me' } };
+    assert.equal(apps.isApp(mail), true);
+    assert.equal(apps.start(mail, {}, w), true);
+    assert.deepEqual(calls, [['lap_mail', ['me'], 'me']]);
+    assert.equal(apps.start(mail, {}, {}), false, 'no opener loaded answers false');
+    assert.equal(apps.iconFor(mail), '/break_escape/assets/icons/mail-inbox.png');
+    const icons = Object.values(apps.APP_KINDS).map((r) => r.icon);
+    assert.equal(icons.filter((i) => i === apps.iconFor(mail)).length, 1, 'no other kind shares the picture');
 });
 
 test('rogue-ap: a hidden access point opens from the laptop with its room not loaded', async () => {
