@@ -6,7 +6,7 @@ Quayside Guest House. The takings are gone; one of three guests took them. Climb
 
 ## Setup
 
-Keyless server on 3011 to 3013. The scenario has no Mission row until it is seeded, so make the game with `swap-scenario-game.rb`, as in `scenarios/test_ops_privilege/PLAYTEST.md` (Setup), naming `test_staff_records`.
+Keyless server on 3011 to 3013. The scenario has no Mission row until it is seeded, so make the game with `tools/playtest/new-game.sh test_staff_records`.
 
 ## What is where
 
@@ -15,7 +15,7 @@ Keyless server on 3011 to 3013. The scenario has no Mission row until it is seed
 | Front office | Your laptop, Wall network socket | plug the laptop in to get onto `guest_house_lan` |
 | | Front desk PC (`fd-desk-01`) | reception sign-in; the card mistake (a sudo rule); the guest records |
 | | Office PC (`office-desk-01`) | a folder permission mistake; no records |
-| | Sign and note by the keyboard | `imoreau` / `Larkspur-Tide-88` (both PCs) |
+| | The sign says where to look; the slip is in the filing cabinet | `imoreau` / `Larkspur-Tide-88` (both PCs) |
 | | Filing cabinet (not locked) | cards "Local misconfiguration" and "Default account sign-in" |
 | | Case file | the final call |
 | Guest lounge | Mr Pryce, Ms Haddad, Mr Boateng | the suspects; one note and one bag each |
@@ -26,9 +26,9 @@ Who took the takings is dealt per game. The thief was by the luggage room late o
 ## Panels run
 
 1. Start. The brief shows once: the theft, the thief's description, and one answer at the end.
-2. Read the note by the keyboard. Take both cards from the filing cabinet. Pick up your laptop.
+2. Read the sign. Open the filing cabinet and take the sign-in slip and both cards. Pick up your laptop.
 3. Open the Wall network socket and answer yes to "Plug your laptop into the guest house network?". Open the laptop's network view and scan. Three PCs are listed. No local service appears on any of them.
-4. Sign in at the Front desk PC (at the keyboard, or from the laptop) as `imoreau` with the password from the note. The desktop opens as reception, with no Front desk records button.
+4. Sign in at the Front desk PC (at the keyboard, or from the laptop) as `imoreau` with the password from the slip. The desktop opens as reception, with no Front desk records button.
 5. With the session open, open the network view. The front desk row has a **Look round** button. Press it. A finding appears: "Something here looks out of place. Test it to see what."
 6. **Wrong card first.** Test the finding, then Run with "Default account sign-in". It is refused and nothing closes.
 7. Run with "Local misconfiguration". The session becomes Desk administrator.

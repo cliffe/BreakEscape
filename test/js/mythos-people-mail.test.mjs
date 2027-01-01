@@ -1435,16 +1435,16 @@ test('15: pace: 8 to 12 s for a run that lands within three tries, 15 s or less 
     assert.ok(REAL_PACE.quickTryMs >= 1200, 'a line with new words stays at least 1.2 s');
 });
 
-test('16: on a phone the strip scrolls its own now row into view, never the page', async () => {
+test('16: on a phone the parts scroll their own now row into view, never the page', async () => {
     const proto = window.Element.prototype;
     const realRect = proto.getBoundingClientRect;
     const realInto = proto.scrollIntoView;
     let intoCalls = 0;
     proto.scrollIntoView = function () { intoCalls += 1; };
-    // A strip 60 px high holding rows 30 px high, 40 px below its top
+    // A parts box 60 px high holding rows 30 px high, 40 px below its top
     const tops = new WeakMap();
     proto.getBoundingClientRect = function () {
-        const root = this.closest?.('[data-mythos-strip]');
+        const root = this.closest?.('.ob-mythos-parts');
         if (!root) return realRect.call(this);
         if (this === root) return { top: 0, bottom: 60, height: 60, left: 0, right: 300, width: 300 };
         const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
@@ -1459,7 +1459,7 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
         const moves = [];
         opts.afterOpen = (scene) => {
             new window.MutationObserver(() => {
-                const root = scene.root.querySelector('[data-mythos-strip]');
+                const root = scene.root.querySelector('.ob-mythos-parts');
                 if (!root || root.__stubbed) return;
                 root.__stubbed = true;
                 Object.defineProperty(root, 'scrollHeight', { get: () => 200 });
@@ -1475,8 +1475,8 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
             }).observe(scene.root, { subtree: true, childList: true });
         };
         await cast();
-        assert.ok(moves.some((v) => v > 0), 'the strip scrolled');
-        assert.equal(tops.get(strip()), 0, 'and is back at its top for the summary');
+        assert.ok(moves.some((v) => v > 0), 'the parts scrolled');
+        assert.equal(tops.get(strip().querySelector('.ob-mythos-parts')), 0, 'and is back at its top for the summary');
         if (reduce) assert.deepEqual(smooth, [], 'no smooth scroll under reduced motion');
         else assert.ok(smooth.length && smooth.every((b) => b === 'smooth'));
         close();
@@ -1773,7 +1773,7 @@ test('your own draft to someone else: the form stays on the person cast at, and 
     const mine = mg().composer.draft();
     close();
     const out = await cast();
-    assert.match(out.line, /Your own draft is kept\.$/);
+    assert.match(out.line, /Your own draft to Zed Other is kept\.$/, 'named, so it never reads as a draft to Ruth');
     assert.equal(mg().composer.contactId, 'ruth');
     assert.deepEqual(scheduler.state.drafts.guest, mine);
     pickTo('zed');
@@ -1803,18 +1803,21 @@ test('Mythos\'s draft never overwrites a kept one', async () => {
     close();
 });
 
-test('phone: the summary is read from the top of the strip; upright, the headline is stuck there', async () => {
+test('the summary is read from the top of the parts, and only the parts scroll: Skip and Stop never leave the strip', async () => {
     setup({ s: { trusts: [], names: ['sam'] } });
     opts.afterOpen = (scene) => {
         const mount = scene.mountFoot.bind(scene);
-        scene.mountFoot = (node) => { node.scrollTop = 120; return mount(node); };
+        scene.mountFoot = (node) => { node.querySelector('.ob-mythos-parts').scrollTop = 120; return mount(node); };
     };
     await cast();
     assert.equal(partsTitle(), 'What passed:');
-    assert.equal(strip().scrollTop, 0);
+    assert.equal(strip().querySelector('.ob-mythos-parts').scrollTop, 0);
     close();
     const css = readFileSync(join(here, '../../public/break_escape/css/mail-client-minigame.css'), 'utf8');
-    const sticky = css.match(/\.ob-mythos-line \{ position: sticky; top: 0;[^}]*\}/g) || [];
-    assert.equal(sticky.length, 2, 'the narrow screen and the phone layout');
+    const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] || '';
+    assert.match(rule('.mail-client .ob-mythos'), /overflow: hidden/);
+    assert.match(rule('.mail-client .ob-mythos .ob-mythos-parts'), /min-height: 0; overflow-y: auto/);
+    const upright = css.match(/grid-template-areas: "who buttons" "tokens buttons" "line line" "parts parts"/g) || [];
+    assert.equal(upright.length, 2, 'the narrow screen and the phone layout');
     assert.equal((css.match(/--mail-mythos-h: 232px/g) || []).length, 2);
 });

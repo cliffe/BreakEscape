@@ -39,6 +39,8 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     notDevice: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     already: 'Already in. Nothing spent.',
+    // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
+    noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
     // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
     mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
@@ -347,7 +349,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     function heldTap(obj, go) {
         if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
         if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
-        else say('already');
+        else say(api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack' ? 'noAttack' : 'already');
         handle.disarm();
         return false;
     }
@@ -415,7 +417,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             // Already broken into: unread mail is offered first (not where a step up is priced: that stays)
             if (reach.session && (reach.hand || !reach.price) && await heldMail(obj, hostId)) return;
             // Else the device opens as it usually would
-            if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
+            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : 'already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
                 if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });
