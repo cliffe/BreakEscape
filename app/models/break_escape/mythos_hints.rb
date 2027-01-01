@@ -483,6 +483,9 @@ module BreakEscape
       return nil if roles.is_a?(Array) && !roles.include?(player_role_id)
       return nil if mythos_any_global?(giver['closedBy'])
 
+      npc = mythos_npc(npc_id)
+      return nil if npc.nil? # no such person, or an account with nobody behind it
+
       room = mythos_npc_room(npc_id)
       return nil if room.nil? # knocked out, departed or hidden: the offer is gone
       return nil if mythos_room_behind?(room, behind)
@@ -499,8 +502,7 @@ module BreakEscape
         offered = true
       end
       opened = giver['openedBy'].nil? || mythos_all_globals?(giver['openedBy'])
-      npc = mythos_npc(npc_id)
-      name = npc && mythos_npc_name(npc)
+      name = mythos_npc_name(npc)
       place = mythos_person_place(room)
       text = if name && npc_encountered?(npc_id) && offered && opened
                case how
@@ -601,8 +603,9 @@ module BreakEscape
 
     # ---------------------------------------------------------------- people and places
 
+    # A person by id, or nil. An account with no person behind it is nobody a hint can name or place.
     def mythos_npc(npc_id)
-      scenario_npc_records.find { |n| n.is_a?(Hash) && n['id'] == npc_id }
+      scenario_npc_records.find { |n| n.is_a?(Hash) && n['id'] == npc_id && !AccessIdentities.account_only?(n) }
     end
 
     def mythos_npc_name(npc)
