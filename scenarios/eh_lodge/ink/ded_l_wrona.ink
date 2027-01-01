@@ -81,6 +81,7 @@ VAR lodge_fav_wrona_forfeit = false // the piece went in with the bar still stuc
 VAR lodge_fav_door_open = false // the sea steps door stands open
 VAR wrona_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR wrona_gift_given = false // NPC-local: the harbour lamp's give has run (the hub catches up after an early close)
+VAR wrona_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -178,6 +179,14 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed #set_global:lodge_lure_gossip_heard:true
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
+- lodge_fav_wrona_yes and lodge_fav_wrona_done and not pq_ded_l_wrona_handed and not pq_finale and not wrona_done_noted:
+    ~ wrona_done_noted = true
+    { pq_ded_l_wrona_ready:
+        Tomasz Wrona: The storm bar moves again. Thank you. Give me the piece now, and {player_role == "examiner":the flask is yours|the picks are yours}.
+    - else:
+        Tomasz Wrona: The storm bar moves again. Thank you. Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and {player_role == "examiner":the flask is yours|the picks are yours}.
+    }
 - ded_l_wrona_wary and ded_l_wrona_influence < -10:
     { not wrona_cool_noted:
         ~ wrona_cool_noted = true
@@ -572,9 +581,9 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 Tomasz Wrona: The storm bar on the sea steps door has rusted in. Free it for me.
 Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it with these hands.
 { player_role == "examiner":
-    Tomasz Wrona: Do that, and you have my father's hip flask. It is full. You carry picks already.
+    Tomasz Wrona: Do that, and my father's hip flask is yours when you bring me the piece. It is full. You carry picks already.
 - else:
-    Tomasz Wrona: Do that, and you have my lock picks. They were my father's.
+    Tomasz Wrona: Do that, and my lock picks are yours when you bring me the piece. They were my father's.
 }
 Tomasz Wrona: And bring me {fav_piece_name(pq_ded_l_wrona_wants)} when you find it.
 -> wrona_fav_ask

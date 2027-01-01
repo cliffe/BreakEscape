@@ -69,6 +69,7 @@ VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
 VAR lodge_fav_menon_forfeit = false // the piece went in with no photo: no tool, for good
 VAR menon_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR menon_gift_given = false // NPC-local: the flight case key's give has run (the hub catches up after an early close)
+VAR menon_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -160,6 +161,14 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - ded_l_menon_heard and not menon_heard_noted:
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
+- lodge_fav_menon_yes and lodge_fav_menon_done and not pq_ded_l_menon_handed and not pq_finale and not menon_done_noted:
+    ~ menon_done_noted = true
+    { pq_ded_l_menon_ready:
+        Ravi Menon: Great photo, that. Now hand it over and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+    - else:
+        Ravi Menon: Great photo, that. Now bring me {fav_piece_name(pq_ded_l_menon_wants)} and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+    }
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
         ~ menon_cool_noted = true
@@ -439,9 +448,9 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 ~ menon_fav_heard = true
 Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)}. And one favour: hold it up at the terrace rail first, so I can get a photo with the sea behind.
 { player_role == "con_artist":
-    Ravi Menon: Do the photo and I'll find you two more blank raffle cards. Your card copier can write to them.
+    Ravi Menon: Do the photo, then hand it over, and I'll find you two more blank raffle cards. Your card copier can write to them.
 - else:
-    Ravi Menon: Do the photo and my card copier's yours. It's what I enrol the hatch cards with.
+    Ravi Menon: Do the photo, then hand it over, and my card copier's yours. It's what I enrol the hatch cards with.
 }
 Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 -> menon_fav_ask

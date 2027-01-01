@@ -79,10 +79,19 @@ VAR lodge_fav_oduya_forfeit = false // the piece went in with the alarm still on
 VAR lodge_fav_alarm_off = false // the flood alarm is silenced
 VAR oduya_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR oduya_gift_given = false // NPC-local: the briefcase key's give has run (the hub catches up after an early close)
+VAR oduya_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// FIX9: her tool's short name for the role (the same words as the offer).
+=== function oduya_tool_name() ===
+{ player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
+    ~ return "first-aid tin"
+- else:
+    ~ return "print kit"
+}
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -174,6 +183,14 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 - lodge_lure_collector_landed and not oduya_lure_heard:
     ~ oduya_lure_heard = true
     Delphine Oduya: A buyer wrote to my private address tonight. Hardly anyone has it. I answered, and now I wish I'd asked who gave it out. #delivery: light, a little uneasy
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
+- lodge_fav_oduya_yes and lodge_fav_oduya_done and not pq_ded_l_oduya_handed and not pq_finale and not oduya_done_noted:
+    ~ oduya_done_noted = true
+    { pq_ded_l_oduya_ready:
+        Delphine Oduya: The alarm's quiet at last. Thank you. Hand me {fav_piece_name(pq_ded_l_oduya_wants)} and the {oduya_tool_name()}'s yours.
+    - else:
+        Delphine Oduya: The alarm's quiet at last. Thank you. Bring me {fav_piece_name(pq_ded_l_oduya_wants)} and the {oduya_tool_name()}'s yours.
+    }
 - ded_l_oduya_wary and ded_l_oduya_influence < -10:
     { not oduya_cool_noted:
         ~ oduya_cool_noted = true
@@ -555,9 +572,9 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}. One more thing: I have a call to take, and the flood alarm by the vestry door keeps going off.
 Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
 { player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
-    Delphine Oduya: Do that, and you can have the first-aid tin from my bag. You may need it tonight.
+    Delphine Oduya: Do that, and when you bring me the piece, the first-aid tin from my bag is yours. You may need it tonight.
 - else:
-    Delphine Oduya: Do that, and you can have my fingerprint kit. The insurer sent it. I've never opened it.
+    Delphine Oduya: Do that, and when you bring me the piece, my fingerprint kit is yours. The insurer sent it. I've never opened it.
 }
 -> oduya_fav_ask
 

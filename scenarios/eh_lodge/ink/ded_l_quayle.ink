@@ -77,6 +77,7 @@ VAR lodge_fav_quayle_done = false // the words were read (scenario, at the lecte
 VAR lodge_fav_quayle_tool = false // her raffle cards were given (set on the give line)
 VAR lodge_fav_quayle_forfeit = false // the piece went in with no reading: no cards, for good
 VAR quayle_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR quayle_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -173,6 +174,14 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the cards come with it).
+- lodge_fav_quayle_yes and lodge_fav_quayle_done and not pq_ded_l_quayle_handed and not pq_finale and not quayle_done_noted:
+    ~ quayle_done_noted = true
+    { pq_ded_l_quayle_ready:
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now hand me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
+    - else:
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me {fav_piece_name(pq_ded_l_quayle_wants)} and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
+    }
 - ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:
         ~ quayle_cool_noted = true
@@ -537,9 +546,9 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
 Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
 { player_role == "con_artist":
-    Prof. Harriet Quayle: Do that, and you may have my whole unsold strip of raffle cards. More cards than you've got.
+    Prof. Harriet Quayle: Do that, and when you bring me the piece, my whole unsold strip of raffle cards is yours. More cards than you've got.
 - else:
-    Prof. Harriet Quayle: Do that, and you may have my raffle cards. Blank cards, really, the kind a card copier writes to. Nobody's buying them tonight.
+    Prof. Harriet Quayle: Do that, and when you bring me the piece, my raffle cards are yours. Blank cards, really, the kind a card copier writes to.
 }
 -> quayle_fav_ask
 

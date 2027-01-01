@@ -69,6 +69,7 @@ VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give lin
 VAR lodge_fav_hargreaves_forfeit = false // the piece went in with no notebook: no tool, for good
 VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR hargreaves_gift_given = false // NPC-local: the tote key's give has run (the hub catches up after an early close)
+VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -152,6 +153,14 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
+// FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
+- lodge_fav_hargreaves_yes and lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not pq_finale and not hargreaves_done_noted:
+    ~ hargreaves_done_noted = true
+    { pq_ded_l_hargreaves_ready:
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Hand me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+    - else:
+        Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Now bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
+    }
 - ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
         ~ hargreaves_cool_noted = true
@@ -442,9 +451,9 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)}. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
 { player_role == "examiner":
-    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that and have my brandy.
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that, bring me the piece, and have my brandy.
 - else:
-    Mei Lin Hargreaves: Do that and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
+    Mei Lin Hargreaves: Do that, bring me the piece, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
 }
 -> hargreaves_fav_ask
 
