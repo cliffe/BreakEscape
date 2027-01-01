@@ -29,7 +29,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'minigames/container/container-item-image.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/text-file/text-file-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js', 'utils/desktop-answer.js', 'utils/container-read.js',
-    'minigames/container/laptop-apps.js', 'minigames/container/laptop-home.js']) copy(rel);
+    'minigames/container/laptop-apps.js', 'minigames/container/laptop-home.js', 'minigames/mail-client/mail-data.js']) copy(rel);
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 put('systems/inventory.js',
     'export async function addToInventory() { return { ok: true }; }\n' +

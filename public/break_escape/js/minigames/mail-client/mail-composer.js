@@ -819,9 +819,58 @@ export class MailComposer {
         if (kit && rec && rec.built === true) {
             this.link = kit.id;
             this._linkOff = null;
+            this._announcePage = true;
             this._emitChange();
         }
         if (this.root) this.render();
+    }
+
+    /**
+     * The host, after Attach in a builder opened from the desktop. A restored draft keeps its
+     * recipient and everything typed; a fresh one is addressed to the person the page was made
+     * for. A draft to someone the page is not offered for is left alone, and says so.
+     */
+    attachFromDesktop(kit, targetId, firstName = '') {
+        const contact = this.contacts.find((c) => c && c.targetId === targetId);
+        if (!this._draftRestored && this.target?.id !== targetId && contact) {
+            this.selectContact(contact.id, false);
+            // A 'both' contact goes to the judged form below; an ink-only one needs its replies
+            if (this._inkMode() === 'ink') this._startInk();
+        }
+        if (this.target?.id === targetId && this._inkActive() && this._inkMode() === 'both') this.judgedChosen = true;
+        if (!this._inkActive() && this.linkKitsForTarget().some((k) => k.id === kit.id)) {
+            this.attachLinkIfBuilt(kit.id);
+        } else {
+            this._elsewhere = { kit, targetId, firstName, noContact: !contact };
+            this._announcePage = true;
+            this.render();
+        }
+    }
+
+    /** At the top of the form, so it shows without scrolling: the page attached, or why not. */
+    _renderPageLine(inkForm) {
+        if (typeof this.opts.pageText !== 'function') return;
+        const kit = !inkForm && this.linkKitsForTarget().find((k) => k.id === this.link);
+        let line = '';
+        if (kit) {
+            line = this.opts.pageText(this._pageOf(kit), 'attachedInEmail').replace('{name}', kit.label || kit.id);
+        } else if (this._elsewhere) {
+            const { kit: other, targetId, firstName, noContact } = this._elsewhere;
+            const plainOnly = inkForm && this._inkMode() === 'ink' && this.contact?.targetId === targetId;
+            if (!plainOnly && this.linkKitsForTarget().some((k) => k.id === other.id)) return;
+            const person = this.contacts.find((c) => c && c.targetId === targetId);
+            const first = firstName || String(person?.name || '').split(' ')[0] || 'them';
+            const key = noContact ? 'attachedNoContact' : plainOnly ? 'attachedPlainOnly' : 'attachedOtherPerson';
+            line = this.opts.pageText(this._pageOf(other), key).replaceAll('{firstName}', first);
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            if (noContact && where) line += ` ${where}`;
+        }
+        if (!line) return;
+        const p = el('p', 'mail-compose-attached', line);
+        // Announced once; the form is rebuilt on every pick
+        if (this._announcePage) p.setAttribute('role', 'status');
+        this._announcePage = false;
+        this.root.appendChild(p);
     }
 
     /** MI3: take a saved removal marker ({ off, sig }) from a draft's `link`, option on only. */
@@ -1246,6 +1295,7 @@ export class MailComposer {
         this.root.textContent = '';
         this.root.appendChild(el('h2', 'mail-compose-title', 'New message'));
         const inkForm = this._inkActive();
+        this._renderPageLine(inkForm);
         if (!inkForm) this._renderSendAs();
         if (this.carryNotice && !inkForm) this.root.appendChild(el('p', 'mail-compose-hint mail-compose-carry', this.carryNotice));
         this._renderTo();

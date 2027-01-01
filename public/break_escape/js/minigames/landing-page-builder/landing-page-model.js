@@ -153,6 +153,18 @@ export const DEFAULT_STRINGS = Object.freeze({
   blockBadSuffix: 'This address is not allowed in the lab. Pick one from the list of look-alike addresses.',
   attachLabel: 'Attach to email',
   attachAnywayLabel: 'Attach anyway',
+  // After Attach: on the laptop when Mail cannot be opened, and in the email itself.
+  attachedOpenMail: 'Page attached. Open Mail to send it.',
+  attachedInEmail: 'Page attached: {name}. Fill in any blanks, then press Send.',
+  attachedOtherPerson: 'Your page is made for {firstName}. This email is to someone else, so it is not attached. To use it, write to {firstName}.',
+  attachedNoContact: 'Your page is made for {firstName}, who is not in your contacts yet, so it is not attached.',
+  attachedPlainOnly: '{firstName} only gets plain emails, so the page is not attached.',
+  // The laptop's Mail cannot send (read-only or not on the desktop).
+  attachedNoSendMail: 'Page attached. Send it from a mail terminal.',
+  // Mail opened after Attach, but no new email can be started.
+  mailNoKit: 'This page cannot be sent from this mail account.',
+  mailNoAccount: 'Set up a mail account first, then send the page.',
+  mailCapReached: 'You cannot send any more emails, so the page was not attached.',
   padlockNote: 'A padlock means the connection is private to whoever owns the address. Fake sites can show one too.',
   pretextEmpty: 'You haven’t found out what {firstName} would expect to see yet.',
   pretextNote: buildPretextNote(['brand', 'purpose', 'domain', 'wording'])
