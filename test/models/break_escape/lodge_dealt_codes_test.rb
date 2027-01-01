@@ -125,6 +125,7 @@ module BreakEscape
           'room/lodge_bar:room.objects[lodge_till].observations'
         ]
       },
+      # The bookmark and cat photo are the phones' open clues (the date in words, found in normal play), like the till's hint
       'served_other_forms' => {
         'lock:lodge_hargreaves_phone' => [
           'bootstrap:social.intelFacts.lodge_hargreaves_date.text (date_words)',
