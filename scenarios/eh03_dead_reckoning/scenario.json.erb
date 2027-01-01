@@ -71,7 +71,8 @@ v_shot_barks = {
 # FB3 (FB_COMMON 4): one reaction when someone who asks a favour is knocked out. ko => [first speaker, second speaker]: the
 # first says line 1 while up; the second says line 2 only while the first is down (s_down_) or gone forward (captain).
 # Nobody shares Dev's or Joan's room, so the nearest neighbours speak. One line per person; the same whoever is guilty.
-v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit] }
+v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit],
+               'conor' => %w[captain dev] }
 v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
 v_ko_up = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward !== true' : "globalVars.s_down_#{p} !== true && globalVars.s_#{p}_forward !== true" }
 v_ko_gone = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward === true' : "globalVars.s_down_#{p} === true" }
@@ -89,14 +90,17 @@ end
 # FB3 call 5: one hint per person when the keepsake is ready to hand in (handler rows, appended last). s => [name, what is
 # still to do, in the words of that person's ask]. The still-to-do sentence shows only while agreed and not done.
 v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the autopilot.'],
-               'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'] }
+               'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'],
+               'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'] }
 # FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
 # skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
 v_fav_world = {
   'dev' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 }, { 'type' => 'play_sound', 'sound' => 'hit_impact' },
             { 'type' => 'screen_shake', 'strength' => 2 }, { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans.' }],
   'joan' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact' }, { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 },
-             { 'type' => 'screen_shake', 'strength' => 2 }]
+             { 'type' => 'screen_shake', 'strength' => 2 }],
+  'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
+              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'A burst of static from the radio speaker.' }]
 }
 v_fav_rows = lambda do
   hints = v_fav_hint.flat_map do |s, (name, still)|
@@ -127,7 +131,7 @@ v_crew = lambda do |s, name, sprite, x, y, held = nil|
   # s_down_<barker> (DL51: no pq_ reads on a fight-side field). A false condition leaves the onceOnly mapping unspent.
   shot, line = v_shot_barks[s]
   gone['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot}", 'condition' => "globalVars.s_down_#{s} !== true", 'onceOnly' => true, 'bark' => line, 'barkInRoomOnly' => true } if shot
-  gone['eventMappings'] += v_ko_rows.call(s)
+  # FB3: the knock-out reactions (v_ko_rows) are added last, by v_ko_last at each crew row.
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -1056,7 +1060,24 @@ v_objs = {
                 v_mark_note.call('conor', 's_mark_note_conor', 'Wi-Fi box: sales page',
                                  "The crew Wi-Fi box's sign-up page, open in another tab.",
                                  "ORME CREW WI-FI\nRun by C. Devlin, electrical officer.\nA week: 10 pounds. A month: 30 pounds. Cash to Conor.\n" \
-                                 "Box settings: no admin password set.")],
+                                 "Box settings: no admin password set."),
+                # Favours (FB3): Conor's doing. The Radio page, and the one-time switch that moves the set off sixteen.
+                { 'type' => 'notes', 'id' => 'scanner_radio', 'name' => 'Radio', 'takeable' => false, 'readable' => true,
+                  'addToNotes' => false, 'observations' => 'The radio page on the scanner PC.',
+                  'text' => 'RADIO. Channel 16 (distress). Listening.',
+                  'textVariants' => [
+                    { 'condition' => 'globalVars.s_fav_conor_fixed', 'value' => 'RADIO. Channel 16 (distress). Listening.' },
+                    { 'condition' => 'globalVars.pq_conor_revealed', 'value' => 'RADIO. Old band. Transmitting. Reply received.' },
+                    { 'condition' => 'globalVars.s_fav_conor_done', 'value' => 'RADIO. Old band. Transmitting.' }] },
+                { 'type' => 'notes', 'id' => 'scanner_radio_move', 'name' => 'Move the radio off sixteen', 'takeable' => false,
+                  'observations' => 'The channel switch on the radio page.',
+                  'triggerOnInteract' => [
+                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_conor_done && !globalVars.pq_conor_handed',
+                      'text' => 'Move the radio off the distress channel?',
+                      'confirmLabel' => 'Move it', 'cancelLabel' => 'Leave it on sixteen',
+                      'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_conor_done', 'value' => true },
+                                      { 'type' => 'hint', 'title' => 'Radio room',
+                                        'message' => 'A low tone hums out of the speaker, then stops.' }] }] }],
                v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
@@ -1375,6 +1396,13 @@ v_ko = lambda do |npc|
   ]
   h.to_json
 end
+# FB3 (B1b): the favour knock-out reactions (v_ko_rows) go LAST in each crew member's eventMappings, after the
+# v_ko, v_routine and v_ap_catch rows, so no older row moves. Wraps the outermost call at each crew row.
+v_ko_last = lambda do |npc|
+  h = npc.is_a?(String) ? JSON.parse(npc) : npc
+  h['eventMappings'] = (h['eventMappings'] || []) + v_ko_rows.call(h['id'])
+  h.to_json
+end
 %>
 <%# Office life, slice 1: the crew drink, rest and do chores. One shape for all six, and nothing in it changes with the deal. %>
 <%
@@ -1613,7 +1641,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
           {"condition": "globalVars.s_sea_fog === true", "ambient": "#636988", "darkAmbient": "#3d4463", "fog": {"color": "#7890a8", "alpha": 0.3, "speed": 10, "direction": 170, "rects": [[1.45, 0.68, 7.1, 0.65]]}}
         ]},
       "npcs": [
-        <%= v_routine.call(v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6, v_gifts['dev'])), 'bridge') %>,
+        <%= v_ko_last.call(v_routine.call(v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6, v_gifts['dev'])), 'bridge')) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -1821,8 +1849,8 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
 <%# Start screens: the toolbox key he hands a Con Artist who asks in the captain's name (s_conor.ink), not gated. %>
-        <%= v_routine.call(v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5,
-                                  v_gifts['conor'] + v_conor_extra)), 'radio_room') %>,
+        <%= v_ko_last.call(v_routine.call(v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5,
+                                  v_gifts['conor'] + v_conor_extra)), 'radio_room')) %>,
 <%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
     sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
@@ -1853,11 +1881,11 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
         <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 5.0, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
                       'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n|
-              v_ap_catch.call(n, 'galley_tablet', 'galley', 'his galley tablet', 'Luis') } %>,
+              v_ap_catch.call(n, 'galley_tablet', 'galley', 'his galley tablet', 'Luis') }.then { |n| v_ko_last.call(n) } %>,
 <%# Approaches (change 1): Beatrix's mess PC sign-in is her account; she goes online on the mess PC itself. %>
         <%= v_routine.call(v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'blund', 'password' => v_beatrix_login)) }), 'mess').then { |n|
-              v_ap_catch.call(n, 'mess_pc', 'blund', 'the mess PC', 'Beatrix') } %>,
+              v_ap_catch.call(n, 'mess_pc', 'blund', 'the mess PC', 'Beatrix') }.then { |n| v_ko_last.call(n) } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
@@ -1888,7 +1916,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
-        <%= v_routine.call(v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])), 'engine_control') %>,
+        <%= v_ko_last.call(v_routine.call(v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])), 'engine_control')) %>,
 <%# Slice 5 (CS10D): the account on Joan's laptop. No person; never sent to the browser; its password is written nowhere. %>
         { "id": "engine_laptop", "displayName": "Engine laptop", "npcType": "person", "accountOnly": true, "staff": true,
           "creds": { "username": "jkettering", "password": <%= v_joan_login.to_json %> } }
