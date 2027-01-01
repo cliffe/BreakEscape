@@ -603,6 +603,20 @@ module BreakEscape
       assert_not state['inventory'].find { |i| i['id'] == EXTRA_A }.key?('giveRequires'), 'the stored copy drops the gate'
     end
 
+    test 'a start blank with the same name, or with none, never answers for an extra one' do
+      ['Raffle card', nil].each do |name|
+        data = extras_scenario
+        start = { 'type' => 'blank_card', 'id' => 'test_blank', 'name' => name, 'takeable' => true }.compact
+        data['startItemsInInventory'] = Array(data['startItemsInInventory']).reject { |i| i['id'] == 'test_blank' } << start
+        build({}, data)
+        assert_equal 422, gift(EXTRA_A).status, 'the condition still holds it back'
+        meet_bea!
+        assert_equal 200, gift(EXTRA_A).status, response.body
+        assert_includes held, EXTRA_A
+        assert_equal({ EXTRA_A => 'taken' }, extras_record)
+      end
+    end
+
     test 'a write uses up an extra blank, names the id removed, and the used mark survives a reload' do
       build_extras
       meet_bea!

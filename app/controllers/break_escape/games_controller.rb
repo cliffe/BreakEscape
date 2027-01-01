@@ -5130,7 +5130,8 @@ module BreakEscape
       item_name = item['name']
       # EH1: an extra blank card is found by its id alone. They share a name with each other and with
       # the main blank, and a match by name would answer with the wrong card.
-      item_name = nil if @game.writable_extra_blank_ids.include?(item_id)
+      extra_blank = @game.writable_extra_blank_ids.include?(item_id)
+      item_name = nil if extra_blank
 
       Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
@@ -5168,7 +5169,8 @@ module BreakEscape
 
       # Check if this is a starting item first (if so, skip all other checks)
       starting_item = @game.scenario_data['startItemsInInventory']&.find do |start_item|
-        start_item['type'] == item_type && (start_item['id'] == item_id || start_item['name'] == item_name)
+        start_item['type'] == item_type &&
+          (start_item['id'] == item_id || (!extra_blank && start_item['name'] == item_name))
       end
 
       if starting_item
