@@ -34,6 +34,7 @@ import { registerOpenClient, notifyAccountCreated } from './mail-notification.js
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { pageString } from '../landing-page-builder/landing-page-model.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
 import {
     resolveAccounts, visibleContacts, emptyMailState, ensureMailbox,
@@ -281,6 +282,16 @@ export class MailClientMinigame extends SocialOverlayScene {
             this.params.attachLinkKit = null;
             this.openCompose();
             if (kitId && this.composer) this.composer.attachLinkIfBuilt(kitId);
+        }
+        // Attach pressed in a builder opened from the laptop desktop: an email with the page on it.
+        if (this.params.attachPageId) {
+            const pageId = this.params.attachPageId;
+            this.params.attachPageId = null;
+            const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
+            if (kit) {
+                this.openCompose();
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId);
+            }
         }
     }
 
@@ -894,6 +905,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             accounts: this.accounts,
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
+            pageText: (page, key) => pageString(page, key),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).

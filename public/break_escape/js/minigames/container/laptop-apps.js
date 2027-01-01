@@ -127,6 +127,27 @@ const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `lapt
 const NO_TWIN_TEXT = 'No rogue access point set up yet. Plant one first.';
 export const TWIN_NO_ANSWER_TEXT = 'The access point did not answer. Try again.';
 
+/**
+ * A page attached from a builder opened on the desktop: Mail opens at an email with it. With no
+ * mail app that can send, the desktop says so when it comes back (ctx.notice).
+ */
+function attachedToMail(app, ctx, w, result) {
+    const mail = (ctx.contents || []).find((it) => it?.laptopApp?.kind === 'mail' && visible(it, w));
+    // After the builder has finished closing; the desktop's return waits while Mail is open
+    setTimeout(() => {
+        if (w.MinigameFramework?.currentMinigame) return;
+        if (!mail || mail.minigameData?.readOnly === true || typeof w.startMailClientMinigame !== 'function') {
+            ctx.notice?.(result.attachedNotice);
+            return;
+        }
+        w.laptopHome?.opened?.(mail, w);
+        w.laptopHome?.markAppOpen?.(w, mail);
+        w.startMailClientMinigame(asSprite(mail), {
+            attachPageId: app.minigameData?.landingPageId, attachTargetId: result.targetId
+        });
+    }, 0);
+}
+
 export const APP_KINDS = {
     // One list of the networks joined and nearby (laptop-networks.js), then their machines
     networks: {
@@ -209,7 +230,9 @@ export const APP_KINDS = {
         content: pageHasName,
         start: (app, ctx, w) => {
             if (typeof w.startLandingPageBuilder !== 'function') return false;
-            w.startLandingPageBuilder(asSprite(app));
+            w.startLandingPageBuilder(asSprite(app), {
+                onComplete: (success, result) => { if (success && result?.saved) attachedToMail(app, ctx, w, result); }
+            });
             return true;
         }
     },

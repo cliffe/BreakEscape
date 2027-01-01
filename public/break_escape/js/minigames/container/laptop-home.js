@@ -78,6 +78,16 @@ export const STATE_LINES = {
     }
 };
 
+/** Unread inbox mail in the Mail app's own accounts, for the count on its icon. */
+export function unreadMail(app, w = win()) {
+    if (app?.laptopApp?.kind !== 'mail') return 0;
+    const ids = app.minigameData?.accountIds;
+    const boxes = new Set((w.gameScenario?.social?.mailClient?.accounts || [])
+        .filter((a) => !Array.isArray(ids) || ids.includes(a?.id)).map((a) => a?.mailbox));
+    return [...boxes].flatMap((id) => w.mailState?.mailboxes?.[id]?.messages || [])
+        .filter((m) => m.folder !== 'sent' && m.read !== true).length;
+}
+
 export function stateLine(app, w = win()) {
     const kind = app?.laptopApp?.kind;
     if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(STATE_LINES, kind)) return null;
@@ -643,6 +653,6 @@ function buildBar(scene, apps, w) {
     return bar;
 }
 
-export const laptopHome = { dressFrame, STATE_LINES, APP_LINES, stateLine, appLine, joinedNetwork, cards, firstLine, opened, decorate, markAppOpen, markAppClosed, frameApp, closingLaptop, seeingNetworks };
+export const laptopHome = { unreadMail, dressFrame, STATE_LINES, APP_LINES, stateLine, appLine, joinedNetwork, cards, firstLine, opened, decorate, markAppOpen, markAppClosed, frameApp, closingLaptop, seeingNetworks };
 
 if (typeof window !== 'undefined') window.laptopHome = laptopHome;
