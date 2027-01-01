@@ -2998,4 +2998,4 @@
     line-height: 1.2;
     text-align: center;
 }
-.phone-call-mode #conversation-view.call-has-choices .messages-container > .phone-seen-notice { display: block; }
+.phone-call-mode #conversation-view .messages-container > .phone-seen-notice { display: block; }

@@ -12,6 +12,7 @@
  *   onRinging(contactId)            starts the person's phone moment
  *   onConnected(contactId)          they have picked up
  *   release(contactId, reason)      ends the moment; safe to call twice
+ *   takeLost(contactId)             true once if the person's moment was cut short during the open call
  *   onMessage(contactId)            judges a text and starts the read; { result, personId, handle? }
  * check and answersNow return { result: 'ok'|'seen'|'noAnswer'|'busy', personId, why }.
  * A contact with no `inRoom` is always 'ok' with personId null.
@@ -35,6 +36,39 @@ const RESULT_FOR = { free: 'ok', offscreen: 'ok', ko: 'noAnswer', gone: 'noAnswe
 const held = new Map();
 /** contactId -> the read moment of the last message, so a call can cut it short. */
 const reading = new Map();
+/** contactId -> { event, fn }: listening for the person's moment to end while the call is open. */
+const watches = new Map();
+/** Calls whose person was cut off (knocked out, led away...) and that the phone has yet to end. */
+const lost = new Set();
+/** Moment end reasons that end the call too. Any other ending is our own or an ordinary one. */
+const CUTS_CALL = new Set(['ko', 'gone', 'hostile', 'scripted', 'unloaded']);
+
+function unwatch(contactId) {
+    const w = watches.get(contactId);
+    if (!w) return;
+    watches.delete(contactId);
+    window.eventDispatcher?.off?.(w.event, w.fn);
+}
+
+function watch(contactId) {
+    unwatch(contactId);
+    const personId = linked(contactId);
+    if (!personId || !held.has(contactId)) return;
+    const event = `npc_phone_moment_ended:${personId}`;
+    const fn = (data) => {
+        if (data?.owner !== `call:${contactId}` || !CUTS_CALL.has(data.reason)) return;
+        if (!held.has(contactId) || ours(contactId)) return; // not the hold of this call
+        unwatch(contactId);
+        lost.add(contactId);
+        window.MinigameFramework?.currentMinigame?.endLostCall?.();
+    };
+    watches.set(contactId, { event, fn });
+    window.eventDispatcher?.on?.(event, fn);
+}
+
+export function takeLost(contactId) {
+    return lost.delete(contactId);
+}
 
 /** Our hold on this contact's person is still live. A moment can end by itself: drop that dead entry. */
 function ours(contactId) {
@@ -129,11 +163,13 @@ function startMoment(contactId, personId, sound) {
     if (handle && !handle.refused && !handle.offscreen) held.set(contactId, handle);
 }
 
-export function onRinging(contactId) {
+/** `willAnswer` false (the call's `when` doesn't hold): their phone only buzzes, with no hold. */
+export function onRinging(contactId, { willAnswer = true } = {}) {
     const personId = linked(contactId);
     if (!personId || ours(contactId)) return;
     const { state } = stateOf(personId);
-    if (state === 'free') startMoment(contactId, personId, 'phone_ringtone');
+    if (state === 'free' && !willAnswer) window.npcPhoneMoment?.buzz?.(personId, { sound: 'muffled_buzz' });
+    else if (state === 'free') startMoment(contactId, personId, 'phone_ringtone');
     // No hold: the phone rings beside someone out cold, and buzzes on someone busy
     else if (state === 'ko') window.npcPhoneMoment?.buzz?.(personId, { sound: 'phone_ringtone' });
     else if (state === 'busy') window.npcPhoneMoment?.buzz?.(personId, { sound: 'muffled_buzz' });
@@ -143,12 +179,15 @@ export function onConnected(contactId) {
     const personId = linked(contactId);
     if (!personId) return;
     // Picked up: the ringing stops and the hold stays
-    if (ours(contactId)) { window.npcPhoneMoment?.answered?.(held.get(contactId)); return; }
+    if (ours(contactId)) window.npcPhoneMoment?.answered?.(held.get(contactId));
     // Their room may have loaded since the ring started
-    if (stateOf(personId).state === 'free') startMoment(contactId, personId, null);
+    else if (stateOf(personId).state === 'free') startMoment(contactId, personId, null);
+    watch(contactId);
 }
 
 export function release(contactId, reason = 'ended') {
+    unwatch(contactId);
+    lost.delete(contactId);
     const handle = held.get(contactId);
     if (!handle) return;
     held.delete(contactId);
@@ -180,8 +219,10 @@ export function onMessage(contactId) {
 }
 
 export function installSuspectCalls() {
+    for (const id of [...watches.keys()]) unwatch(id);
+    lost.clear();
     held.clear();
     reading.clear();
-    window.suspectCalls = { linked, check, answersNow, onRinging, onConnected, release, onMessage };
+    window.suspectCalls = { linked, check, answersNow, onRinging, onConnected, release, onMessage, takeLost };
     return window.suspectCalls;
 }

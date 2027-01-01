@@ -671,6 +671,73 @@ test('A5 dial: the terminal look has no call screen, so it connects or gives up 
     } finally { t.restore(); delete window.phoneRinger; delete window.npcManager; }
 });
 
+test('review: Hang up in the "picked up" beat is an answered call that ends, and no ink runs', () => {
+    const t = timers();
+    try {
+        const { inst, stat } = dialMake();
+        window.suspectCalls = { onRinging: noop, answersNow: () => ({ result: 'ok' }), onConnected: noop };
+        inst._openRingView = () => { inst._ringView = { pickedUp: noop, end: noop }; };
+        inst._runDial();
+        inst.npcManager = { getNPC: () => ({ id: 'desk' }), addMessage() {} };
+        inst.ui.getCurrentView = () => 'conversation';
+        inst.ui.showCallEnded = () => false;
+        inst._flushPendingMessages = noop; inst._endSocialRun = noop; inst._pendingNpcMessages = [];
+        t.run();   // the dial ends and they pick up
+        assert.deepEqual(stat.connected, [['desk', 'call-7']], 'the ringer hears at once, so the history gets the "ended" row');
+        inst.closeConversation();
+        assert.equal(inst._hungUpEarly, true, 'a Call back survives, as after any early hang-up');
+        t.run();
+        assert.deepEqual(stat.opened, [], 'no story');
+        assert.equal(stat.connected.length, 1);
+        assert.deepEqual(stat.completed, [true]);
+    } finally { t.restore(); delete window.phoneRinger; delete window.npcManager; delete window.suspectCalls; }
+});
+
+test('review: the beat run in full tells the ringer once, then opens the story', () => {
+    const t = timers();
+    try {
+        const { inst, stat } = dialMake();
+        window.suspectCalls = { onRinging: noop, answersNow: () => ({ result: 'ok' }), onConnected: noop };
+        inst._openRingView = () => { inst._ringView = { pickedUp: noop, end: noop }; };
+        inst._runDial();
+        t.run();
+        t.run();
+        assert.equal(stat.connected.length, 1);
+        assert.deepEqual(stat.opened, ['desk']);
+    } finally { t.restore(); delete window.phoneRinger; delete window.npcManager; delete window.suspectCalls; }
+});
+
+test('review: endLostCall hangs up once for a cut call, and does nothing otherwise', () => {
+    const { inst } = dialMake();
+    let lost = false, closed = 0;
+    window.suspectCalls = { takeLost: () => { const was = lost; lost = false; return was; } };
+    inst.closeConversation = () => { closed++; };
+    inst.endLostCall();
+    assert.equal(closed, 0);
+    lost = true;
+    inst.endLostCall();
+    inst.endLostCall();
+    assert.equal(closed, 1);
+    lost = true;
+    inst._callEndedPending = true;
+    inst.endLostCall();
+    assert.equal(closed, 1, 'already ending');
+    delete window.suspectCalls; delete window.phoneRinger; delete window.npcManager;
+});
+
+test('review: a call whose when does not hold rings with willAnswer false', () => {
+    const t = timers();
+    try {
+        const seen = [];
+        for (const holds of [false, true]) {
+            const { inst } = dialMake({ when: { global: 'x' }, holds });
+            window.suspectCalls = { onRinging: (id, o) => seen.push(o.willAnswer) };
+            inst._runDial();
+        }
+        assert.deepEqual(seen, [false, true]);
+    } finally { t.restore(); delete window.phoneRinger; delete window.npcManager; delete window.suspectCalls; }
+});
+
 test('A5 dial: End while dialling stops the timer and the tone, never opens the story, completes once with no no-answer flag', () => {
     const t = timers();
     try {
@@ -706,7 +773,7 @@ test('A5 dial: a call closed by something else mid-dial (cleanup) stops the time
 
 test('A5 dial: start() dials an outgoing call before it opens the story, and opens an incoming one at once', async () => {
     const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8');
-    assert.match(src, /direction === 'outgoing' && this\.params\.dial\) \{\s*this\._runDial\(\);\s*\} else \{\s*this\.openConversation\(this\.currentNPCId\);/);
+    assert.match(src, /direction === 'outgoing' && this\.params\.dial\) \{\s*this\._runDial\(\);\s*\} else \{\s*this\.openConversation\(this\.currentNPCId\)/);
 });
 
 // ---- the ring-back tone -----------------------------------------------------------------

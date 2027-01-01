@@ -595,7 +595,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this.params?.ringerCall?.direction === 'outgoing' && this.params.dial) {
                 this._runDial();
             } else {
-                this.openConversation(this.currentNPCId);
+                this.openConversation(this.currentNPCId)
+                    ?.then?.(() => this.endLostCall?.()); // a call reopened after a panel: its person may be gone
             }
         } else {
             // Show contact list for this phone
@@ -2861,7 +2862,7 @@ export class PhoneChatMinigame extends MinigameScene {
             this._openRingView(npcId);
         }
         // Someone in the building starts to ring (suspect-calls.js; nothing for other contacts)
-        window.suspectCalls?.onRinging?.(npcId);
+        window.suspectCalls?.onRinging?.(npcId, { willAnswer: answers() });
         const decide = () => {
             this._dialTimer = null;
             if (!this.gameState?.isActive || this._ending) return;
@@ -2923,6 +2924,10 @@ export class PhoneChatMinigame extends MinigameScene {
         this._ringback?.stop?.();
         this._ringback = null;
         this._ringView.pickedUp();
+        // Answered from here: a hang-up in this beat is an ended call, not one that never connected
+        window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
+        this._outgoingConnected = true;
+        this._pickingUp = true;
         this._dialTimer = setTimeout(() => {
             this._dialTimer = null;
             this._endRingView();
@@ -2952,10 +2957,19 @@ export class PhoneChatMinigame extends MinigameScene {
     _connectOutgoing(npcId) {
         this._ringback?.stop?.();
         this._ringback = null;
-        window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
-        this._outgoingConnected = true;
+        if (!this._pickingUp) {
+            window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
+            this._outgoingConnected = true;
+        }
+        this._pickingUp = false;
         this._endingVisit = null;   // a connected call is a new visit (openConversation resets too)
         this.openConversation(npcId);
+    }
+
+    /** The person was knocked out, led away or turned hostile mid-call: it ends as a hang-up does. */
+    endLostCall() {
+        if (!this.params?.ringerCall || this._callEndedPending || !this.gameState?.isActive) return;
+        if (window.suspectCalls?.takeLost?.(this.currentNPCId)) this.closeConversation();
     }
 
     /** It rang out: "No answer" for a beat, then the call ends and the thread comes back (no story was opened). */
@@ -4217,8 +4231,8 @@ export class PhoneChatMinigame extends MinigameScene {
         // A connected outgoing call whose ink has not loaded yet is unfinished too (End before the story
         // loads keeps the Call back); _outgoingConnected stays false while dialling
         this._hungUpEarly = ringer && !this._endedByNpc
-            && (this._callUnfinishedNow() || (!!this._outgoingConnected && !this.conversation?.engine?.story));
-        if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
+            && (!!this._pickingUp || this._callUnfinishedNow() || (!!this._outgoingConnected && !this.conversation?.engine?.story));
+        if (ringer && !this._pickingUp) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
         this._endSocialRun();      // one run per open conversation (00 §8)
         this._emitConversationClosed(this.currentNPCId);
         this.isConversationActive = false;
