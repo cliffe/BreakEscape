@@ -68,6 +68,53 @@ v_shot_barks = {
   'beatrix' => ['luis', "Luis! Oh my word, somebody help him!"],
   'luis' => ['beatrix', "She's a passenger! What is wrong with you?"]
 }
+# FB3 (FB_COMMON 4): one reaction when someone who asks a favour is knocked out. ko => [first speaker, second speaker]: the
+# first says line 1 while up; the second says line 2 only while the first is down (s_down_) or gone forward (captain).
+# Nobody shares Dev's or Joan's room, so the nearest neighbours speak. One line per person; the same whoever is guilty.
+v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit] }
+v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
+v_ko_up = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward !== true' : "globalVars.s_down_#{p} !== true && globalVars.s_#{p}_forward !== true" }
+v_ko_gone = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward === true' : "globalVars.s_down_#{p} === true" }
+v_ko_rows = lambda do |sp|
+  v_ko_react.flat_map do |ko, (first, second)|
+    rows = []
+    rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => v_ko_up.call(first), 'onceOnly' => true, 'bark' => v_ko_lines[0] } if first == sp
+    if second == sp
+      cond = [v_ko_gone.call(first), (v_ko_up.call(second) unless second == 'kit')].compact.join(' && ')
+      rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => cond, 'onceOnly' => true, 'bark' => v_ko_lines[1] }
+    end
+    rows
+  end
+end
+# FB3 call 5: one hint per person when the keepsake is ready to hand in (handler rows, appended last). s => [name, what is
+# still to do, in the words of that person's ask]. The still-to-do sentence shows only while agreed and not done.
+v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the autopilot.'],
+               'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'] }
+# FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
+# skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
+v_fav_world = {
+  'dev' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 }, { 'type' => 'play_sound', 'sound' => 'hit_impact' },
+            { 'type' => 'screen_shake', 'strength' => 2 }, { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans.' }],
+  'joan' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact' }, { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 },
+             { 'type' => 'screen_shake', 'strength' => 2 }]
+}
+v_fav_rows = lambda do
+  hints = v_fav_hint.flat_map do |s, (name, still)|
+    base = "That's what #{name} asked for. Take it back to them."
+    g = "globalVars.s_fav_#{s}_"
+    pre = "value === true && globalVars.pq_#{s}_handed !== true && "
+    [["#{g}agreed !== true && #{g}done !== true", base], ["#{g}done === true", base],
+     ["#{g}agreed === true && #{g}done !== true && #{g}refused !== true", "#{base} #{still}"],
+     ["#{g}agreed === true && #{g}done !== true && #{g}refused === true", base]].map do |c, msg|
+      { 'eventPattern' => "global_variable_changed:pq_#{s}_ready", 'condition' => pre + c, 'onceOnly' => true,
+        'actions' => [{ 'type' => 'hint', 'title' => name, 'message' => msg }] }
+    end
+  end
+  hints + v_fav_world.map do |s, acts|
+    { 'eventPattern' => "global_variable_changed:pq_#{s}_revealed", 'condition' => 'value === true', 'onceOnly' => true,
+      'delayMs' => 800, 'actions' => acts }
+  end
+end
 # held: the thank-you tools (v_gifts), room records only.
 v_crew = lambda do |s, name, sprite, x, y, held = nil|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
@@ -80,6 +127,7 @@ v_crew = lambda do |s, name, sprite, x, y, held = nil|
   # s_down_<barker> (DL51: no pq_ reads on a fight-side field). A false condition leaves the onceOnly mapping unspent.
   shot, line = v_shot_barks[s]
   gone['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot}", 'condition' => "globalVars.s_down_#{s} !== true", 'onceOnly' => true, 'bark' => line, 'barkInRoomOnly' => true } if shot
+  gone['eventMappings'] += v_ko_rows.call(s)
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -904,6 +952,9 @@ v_log_app = lambda do |id, name, source, obs|
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
               "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
+# FB3: the engine clipboard's base sheet (Joan's favour adds a last row, engine_clipboard textVariants).
+v_engine_log = "ENGINE LOG\nHourly readings in Joan's hand: shaft revs and temperature. A red line is drawn across " \
+               'both columns at the limit.'
 # A thing that never holds anything: one look, no empty container to open.
 v_look = ->(id, name, sprite, x, y, obs) { v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }, x, y) }
 # Draw a thing on top of the furniture it stands on (rooms.js position.elevation).
@@ -1181,8 +1232,15 @@ v_objs = {
     v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it, and her notes are on top.")),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
                [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    # SH32 (owner point 25): scenery, so no text and a type with no handler (utils/inert-object.js): nothing to click.
-    v_on.call(v_at.call({ 'type' => 'clipboard', 'id' => 'engine_clipboard', 'name' => 'Stores clipboard', 'sprite' => 'aes_clipboard1', 'takeable' => false,
+    # SH32 (owner point 25) made this inert scenery; FB3 makes it readable so Joan's favour shows (read in place, no
+    # note, no item). Base text is true in every deal; the two variants add the last row.
+    v_on.call(v_at.call({ 'type' => 'clipboard', 'id' => 'engine_clipboard', 'name' => 'Engine log', 'sprite' => 'aes_clipboard1', 'takeable' => false,
+                          'readable' => true, 'readDisplay' => 'gameDisplay', 'addToNotes' => false,
+                          'observations' => "The engine log on a clipboard, in Joan's hand.",
+                          'text' => v_engine_log,
+                          'textVariants' => [
+                            { 'condition' => 'globalVars.s_fav_joan_fixed', 'value' => "#{v_engine_log}\nShaft revs, last reading: back under the red line." },
+                            { 'condition' => 'globalVars.s_fav_joan_done', 'value' => "#{v_engine_log}\nShaft revs, last reading: well past the red line." }],
                           'affordance' => { 'satisfies' => 'chores', 'restores' => 40, 'useSeconds' => 35, 'capacity' => 1,
                                             'useFrom' => { 'dx' => 0, 'dy' => 1 } } }, 1.5, 4.2)),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
@@ -1702,7 +1760,10 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                    { 'eventPattern' => 'game_loaded', 'condition' => cond, 'delayMs' => ms, 'setGlobal' => { g => true } }]
                 }).map(&:to_json).join(",\n            ") %>,
 <%# SA5, appended last (check_mapping_index_drift): the foredeck climax (v_fore_rows, in the SA5 block before the rooms). %>
-            <%= v_fore_rows.map(&:to_json).join(",\n            ") %>
+            <%= v_fore_rows.map(&:to_json).join(",\n            ") %>,
+<%# FB3, appended last (check_mapping_index_drift): favour hints on pq_<s>_ready and the world answering a cultist's hand-in
+    (v_fav_hint, v_fav_world beside v_ko_react). %>
+            <%= v_fav_rows.call.map(&:to_json).join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1736,7 +1797,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5.0, "y": 4.7 },
           "hiddenIf": "globalVars.s_cap_forward === true",
-          "eventMappings": [ { "eventPattern": "global_variable_changed:s_cap_forward", "condition": "value === true", "setVisible": false, "fireOnlyWhenLoaded": true } ],
+          "eventMappings": <%= ([{ 'eventPattern' => 'global_variable_changed:s_cap_forward', 'condition' => 'value === true', 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] + v_ko_rows.call('captain')).to_json %>,
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "voice": <%= v_voice.fetch('abena_owusu').to_json %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1807,7 +1868,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
           "eventMappings": [
             { "eventPattern": "doom_threshold:haze", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "There's haze coming in. She's drifting more than she should." },
-            <%= v_rows.call('kit', 'mess').map(&:to_json).join(",\n            ") %>
+            <%= (v_rows.call('kit', 'mess') + v_ko_rows.call('kit')).map(&:to_json).join(",\n            ") %>
           ],
           <%= v_fields.call('kit', 'mess', 13.7, 4.6).to_json[1..-2] %>,
           "itemsHeld": [
