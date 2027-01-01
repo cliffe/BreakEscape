@@ -15,7 +15,12 @@
     "se_intel_byrne_audit_week": false,
     "se_intel_byrne_checks_senders": false,
     "phish_byrne_attempts": 0,
-    "hp_byrne_clicked": false
+    "hp_byrne_clicked": false,
+    "se_intel_lund_toner_order": false,
+    "phish_lund_attempts": 0,
+    "hp_lund_clicked": false,
+    "lund_influence": 0,
+    "lund_latched": ""
   },
   "networkView": {
     "assistant": {
@@ -116,6 +121,23 @@
           "first": "Dana",
           "full": "Dana Okafor"
         }
+      },
+      {
+        "id": "lund",
+        "kind": "cast",
+        "address": "m.lund@harrowgate-marine.example",
+        "forms": {
+          "first": "Maggie",
+          "full": "Maggie Lund"
+        }
+      },
+      {
+        "id": "brightline",
+        "kind": "sender",
+        "address": "service@brightline-print.example",
+        "forms": {
+          "full": "Brightline Print Services"
+        }
       }
     ],
     "intelFacts": {
@@ -170,6 +192,39 @@
         "subject": "byrne",
         "source": "post_byrne_rule",
         "provides": []
+      },
+      "lund_toner_order": {
+        "text": "Maggie Lund in Facilities is waiting on a toner order form from Brightline Print Services.",
+        "subject": "lund",
+        "source": "hp_printer_note",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "lund_first",
+            "label": "Maggie",
+            "kind": "generic"
+          },
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "brightline_full",
+            "label": "Brightline Print Services",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "brightline_address",
+            "label": "service@brightline-print.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "toner_form",
+            "label": "the toner order form",
+            "kind": "distinctive"
+          }
+        ]
       }
     },
     "osint": {
@@ -380,6 +435,59 @@
             "hp_byrne_clicked": true
           }
         }
+      },
+      {
+        "id": "lund",
+        "character": "lund",
+        "address": "m.lund@harrowgate-marine.example",
+        "displayName": "Maggie Lund",
+        "subjects": [
+          {
+            "id": "s_toner",
+            "text": "Toner order",
+            "topic": "facilities"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "facilities"
+          ]
+        },
+        "_note": "Person c: no feed. The only fact is the note on the printer in the room. Answers by the ink scene lund_mail.ink.",
+        "primedFor": {
+          "distinctiveValues": [
+            "toner_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "brightline"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        }
       }
     ],
     "mailClient": {
@@ -419,15 +527,61 @@
           ],
           "role": "Finance",
           "targetId": "byrne"
+        },
+        {
+          "id": "lund",
+          "person": "lund",
+          "name": "Maggie Lund",
+          "addresses": [
+            "m.lund@harrowgate-marine.example"
+          ],
+          "role": "Facilities",
+          "revealedBy": "se_intel_lund_toner_order",
+          "targetId": "lund"
         }
       ]
+    },
+    "characters": {
+      "lund": {
+        "displayName": "Maggie Lund",
+        "channels": {
+          "email": "lund_mail"
+        },
+        "emailRecord": {
+          "storyPath": "scenarios/test_hack_people/ink/lund_mail.json",
+          "displayName": "Maggie Lund"
+        },
+        "emailReplyDelay": 10,
+        "influence": {
+          "global": "lund_influence",
+          "start": 0
+        }
+      }
     }
   },
   "rooms": {
     "office": {
       "type": "room_office",
       "connections": {},
-      "objects": []
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "hp_printer_note",
+          "name": "Note taped to the printer",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "observations": "OUT OF TONER (again). Brightline Print Services are emailing me the order form, please don't bin it when it comes. Anything printer-related to Maggie L, Facilities, m.lund@harrowgate-marine.example. Thanks!!",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "lund_toner_order"
+            }
+          ]
+        }
+      ]
     }
   }
 }
