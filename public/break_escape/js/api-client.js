@@ -319,8 +319,9 @@ export class ApiClient {
   // Confirm a finding (ops core plan 6): `findingId` is the built id, never the alias. Answers
   // { success, already?, finding } (a confirmed finding carries needs[]); a refusal throws with
   // err.status (400, 403, 404) and err.body { success: false, reason }. No retry.
-  static async networkConfirm(footholdId, { findingId } = {}) {
-    return this.post('/network/confirm', { foothold: footholdId, finding_id: findingId });
+  // A finding on the machine the player is signed in to (`local: true`) sends `pc` and no foothold.
+  static async networkConfirm(footholdId, { findingId, pc = null } = {}) {
+    return this.post('/network/confirm', { ...(pc ? { pc } : { foothold: footholdId }), finding_id: findingId });
   }
 
   // Use a technique card on a finding (ops core plan 6): `findingId` is the built id and `itemId`
@@ -328,8 +329,16 @@ export class ApiClient {
   // Answers { success, already?, grant: 'session' | 'credential' | 'record', session?, endedPcIds?,
   // keyringChanged? }; a refusal throws with err.status (400, 403, 404, 422) and err.body
   // { success: false, reason, need? }. No retry.
-  static async networkTechnique(footholdId, { findingId, itemId } = {}) {
-    return this.post('/network/technique', { foothold: footholdId, finding_id: findingId, item_id: itemId });
+  // `pc` works as in networkConfirm.
+  static async networkTechnique(footholdId, { findingId, itemId, pc = null } = {}) {
+    return this.post('/network/technique', { ...(pc ? { pc } : { foothold: footholdId }), finding_id: findingId, item_id: itemId });
+  }
+
+  // Look round a PC the player holds a session at: `via` is one look or a list of them (sudo, cron,
+  // perms, config). Answers { success, looked, findings, keyringChanged? }; a look that finds nothing
+  // answers the same as a clean machine. A refusal throws with err.status (400, 404). No retry.
+  static async networkLook(pc, via, { hint = null } = {}) {
+    return this.post('/network/look', { pc, via, ...(hint ? { hint } : {}) });
   }
 
   // What a foothold reaches: { footholds: [{ id, via, name, network, hosts }] }, every
@@ -339,6 +348,30 @@ export class ApiClient {
     const query = [['foothold', footholdId], ['hint', hint]].filter(([, v]) => v)
       .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
     return this.get(query ? `/network?${query}` : '/network');
+  }
+
+  // A Mythos hint at a locked door or object (systems/mythos-hints.js). `kind` is 'door' (id: the
+  // locked room's id) or 'object' (id: the object's id). Without `buy` it is the free quote:
+  // { success, cost: 0|100, bought, line?, more? } (line only when cost is 0). With `buy`:
+  // { success, line, charged, more }; `charged` true means the page takes the price from the wallet.
+  // 404 when the mission has no assistant. No retry: one press is one request.
+  static async mythosHint(kind, id, { buy = false } = {}) {
+    return this.post('/mythos/hint', { kind, id, buy: buy === true });
+  }
+
+  // The hearsay note for a case-board post Mythos has read. One press, one request, no retry.
+  // `options.signal` bounds the wait; asking again for the same post gets the same note.
+  static async mythosClue(person, post, launcher = null, options = {}) {
+    return this.post('/mythos/clue', launcher ? { person, post, launcher } : { person, post }, options);
+  }
+
+  // Mythos reads unread mail on a held machine ({ host }) or an opened account ({ account }). Without
+  // `message` it is the quote { count, cost, messages }; with it, one read { read, message, charged, facts }.
+  // A refusal is { read: false, facts: {} }. One call, one request, no retry; `options.signal` bounds the wait.
+  static async mythosRead({ host, account, message } = {}, options = {}) {
+    const body = typeof host === 'string' ? { host } : { account };
+    if (typeof message === 'string' && message) body.message = message;
+    return this.post('/mythos/read', body, options);
   }
 
   // End the session at a sign-in PC. Answers { success: true }.

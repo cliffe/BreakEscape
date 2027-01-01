@@ -158,8 +158,10 @@ const everyModuleReached = (view, label) => {
             assert.deepEqual(reach(view, command), { findingId: m.findingId, attackId: m.attackId }, `${label}: ${command} [${m.module} shared=${m.shared} row=${m.row.id} port=${m.service?.port} name=${m.row.name} addr=${m.row.address}]`);
             continue;
         }
-        // No path can say which: only where two findings of one machine's port share it. The game verb then
-        const twins = all.filter(x => x.module === m.module && x.row.id === m.row.id && x.service?.port === m.service?.port);
+        // No path can say which: only where two findings of one machine's port share it. A local module has no
+        // RHOSTS or RPORT, so any two on its path are twins. The game verb then
+        const twins = all.filter(x => x.module === m.module
+            && (m.entry?.local || (x.row.id === m.row.id && x.service?.port === m.service?.port)));
         assert.ok(twins.length > 1, `${label}: ${command}`);
         assert.equal(command, `use ${m.attackId} on ${m.alias}`);
     }
@@ -173,6 +175,28 @@ test('every held attack can be reached by what the console says to type, listed 
             assert.deepEqual(sorted(all.map(m => m.attackId)), sorted(Object.keys(view.techniques).filter(id => !onPeople(view, id))));
             assert.ok(all.some(m => !m.shownByDefault), 'some are not in the default list');
             everyModuleReached(view, cls);
+        }
+    }
+});
+
+// Made-up local findings: two on one PC, and one on another
+const localRow = (id, address, findings) => ({ id, kind: 'pc', name: id, address, services: [], findings });
+const localFinding = (id, alias) => ({ id, alias, local: true, class: 'misconfig', status: 'confirmed' });
+
+test('two local findings on one PC are each reached by what the console says to type', () => {
+    const one = [localRow('a', '10.0.0.1', [localFinding('a1', 'f1'), localFinding('a2', 'f2')])];
+    const two = [localRow('a', '10.0.0.1', [localFinding('a1', 'f1')]), localRow('b', '10.0.0.2', [localFinding('b1', 'f2')])];
+    for (const hosts of [one, two]) {
+        const view = { techniques: { local_misconfig: { name: 'Setup mistake', itemId: 'card_l' } }, ...onOneLan(hosts) };
+        const offers = allModules(view).map(m => ({ action: 'use', target: m.findingId, ids: { findingId: m.findingId, techniqueId: m.attackId } }));
+        assert.equal(offers.length, 2);
+        for (const offer of offers) {
+            const command = commandFor(offer, view);
+            assert.ok(!/RPORT|RHOSTS/.test(command), command);
+            const msf = parse('msfconsole', offers, view, SHELL).mode;
+            const sent = parse(command, offers, view, msf);
+            assert.equal(sent.kind, 'offer', command);
+            assert.deepEqual(sent.offer.ids, offer.ids, command);
         }
     }
 });

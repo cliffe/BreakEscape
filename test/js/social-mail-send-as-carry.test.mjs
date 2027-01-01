@@ -160,13 +160,13 @@ test('Send as: a page link is dropped when the new recipient is not offered it',
 // ── changing To keeps the sender the player set up ──────────────────────────
 
 /** The composer with both people offering the spoofed sender, and a captured name to fill it with. */
-function twoSpoofable(hampshireFrom) {
+function twoSpoofable(hampshireFrom, over = {}) {
     const fx = fixture();
     const targets = fx.phishTargets.map((t) => (t.id === 'hampshire'
         ? { ...t, templateSets: { ...t.templateSets, from: hampshireFrom } } : t));
     const held = { ...globals, se_intel_hampshire_careers: true, se_intel_pierce_trusts_jed: true };
     const c = make(GUEST, {
-        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held)
+        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held), ...over
     });
     c.selectContact('pierce');
     return c;
@@ -236,4 +236,42 @@ test('To: a program that fills the form itself (selectContact) starts from the d
     fillSender(c);
     c.selectContact('hampshire');
     assert.equal(c.draft().templates.from, 'from_own');
+});
+
+test('To: a draft kept for a person comes back with its own sender, and Mythos\'s sender never follows the player', () => {
+    const c = twoSpoofable(['from_own', 'from_named'], { keptDrafts: new Map() });
+    // The player's own draft to Hampshire, sent as themselves
+    pickTo(c, 'hampshire');
+    c.chooseTemplate('from', 'from_own');
+    c.chooseTemplate('pretext', 'pretext_enquiry');
+    // Mythos fills in Pierce's
+    c.selectContact('pierce');
+    c.chooseTemplate('from', 'from_named');
+    const filled = fillSender(c);
+    c.edited = false;
+    c.filled = true;
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
+    assert.deepEqual(Object.keys(c.draft().slots).filter((k) => k in filled), []);
+
+    const d = twoSpoofable(['from_own', 'from_named'], { keptDrafts: new Map() });
+    d.chooseTemplate('from', 'from_named');
+    fillSender(d);
+    d.edited = false;
+    d.filled = true;
+    pickTo(d, 'hampshire');
+    assert.equal(d.draft().templates.from, 'from_own', 'nobody kept: the default, not the sender Mythos chose');
+});
+
+test('To: picked again, a person gets their kept draft, not the sender of the one just left', () => {
+    const c = twoSpoofable(['from_own', 'from_named'], { keptDrafts: new Map() });
+    pickTo(c, 'hampshire');
+    c.chooseTemplate('from', 'from_own');
+    c.chooseTemplate('pretext', 'pretext_enquiry');
+    pickTo(c, 'pierce');
+    c.chooseTemplate('from', 'from_named');
+    fillSender(c);
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
+    assert.equal(c.draft().templates.pretext, 'pretext_enquiry');
 });

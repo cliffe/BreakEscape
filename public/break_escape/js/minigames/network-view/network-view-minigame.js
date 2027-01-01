@@ -94,18 +94,56 @@ import {
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
-import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
+import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack, CONTROLS, sessionLive } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
+import { allHeldTried } from './hail-mary.js';
+import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings } from './mythos.js';
-import { TerminalRenderer } from './network-view-terminal.js';
+import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
+import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
+import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
-import { commandFor } from './terminal-grammar.js';
+import { commandFor, sessionNowNeeded } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
+import { cleanLookPaths } from './cli-gen/local-look.js';
+import { systemFor } from './cli-gen/session-fs.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
+
+export { NO_SESSION_TEXT };
+
+/** The four looks, in the server's order (POST /network/look `via`). */
+export const LOOKS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
+
+/** The planted settings files' paths for a row's system: when there are any, the player reads the file to find out. */
+export const settingsPaths = (row) => cleanLookPaths(row?.lookPaths, systemFor(row)).settings;
+/** What "Look round" asks for on this row: all four looks, less `config` where the settings file is read apart. */
+const roundVias = (row) => (settingsPaths(row).length ? LOOKS.filter(v => v !== 'config') : [...LOOKS]);
+
+/**
+ * A PC row the player can look round: a session held here, opened or claimed (the server allows a claim, though
+ * its row carries no session), on a machine that is up.
+ */
+const canLookRound = (row) => row?.kind === 'pc' && !downState(row).down && sessionLive(row, window.pcSessions)
+    && (hostAction(row) === 'open' || window.pcSessions?.get?.(row.id)?.via === 'claim');
+
+/**
+ * `view` with `fn` applied to every host row, in `hosts` and in each block that has a route.
+ */
+function mapRows(view, fn) {
+    const out = { ...view };
+    if (Array.isArray(view.hosts)) out.hosts = view.hosts.map(fn);
+    if (Array.isArray(view.networks)) {
+        out.networks = view.networks.map(b => (b && b.route !== 'down' && Array.isArray(b.hosts) ? { ...b, hosts: b.hosts.map(fn) } : b));
+    }
+    return out;
+}
+
+/** The view without the findings of local services (`local: true`), which the console lists elsewhere. */
+const withoutLocal = (view) => mapRows(view, r => (Array.isArray(r?.findings) && r.findings.some(f => f?.local)
+    ? { ...r, findings: r.findings.filter(f => !f?.local) } : r));
 
 /** The wait between two Hail Mary runs (ms). */
 export const HAIL_GAP_MS = 400;
@@ -146,6 +184,8 @@ export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels
 export { MORE_BELOW_TEXT };
 
 /** Plan 9.3b 5.2: an open view refetches this often (ms). */
+// "Reading the file..." stays long enough to be read: the answer alone comes back in a few hundredths of a second
+export const READING_HOLD_MS = 700;
 export const REFETCH_MS = 5000;
 /** After this many unchanged answers in a row the gap widens to REFETCH_IDLE_MS (review R1 m3). */
 export const REFETCH_IDLE_AFTER = 3;
@@ -252,8 +292,16 @@ export class NetworkViewMinigame extends MinigameScene {
         this.learnHint = typeof params?.learnHint === 'string' ? params.learnHint.trim() : '';
         // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
         this.assistant = assistantSettings(params?.assistant);
+        // Mythos reads mail on a held machine (systems/mythos-mailbox.js), only where the mission casts at people
+        this.mailbox = null;
+        if (this.assistant?.people) this.loadMailbox();
         nameHosts(!!this.assistant);
         this.castTarget = typeof params?.castTarget === 'string' && params.castTarget ? params.castTarget : null;
+        // Looking round a signed-in machine: the PCs with a look out, and the looks answered here
+        this.looking = new Set();
+        // Those of `looking` whose request is the reading of the settings file
+        this.reading = new Set();
+        this.looked = new Map();
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
         this._hadOps = false;
         this.status = 'loading';
@@ -319,8 +367,12 @@ export class NetworkViewMinigame extends MinigameScene {
                 return this.notice;
             },
             hintFits: (findingId) => this.hintFits(findingId),
+            // The console changed something on the server by its own requests
+            refetch: () => this.refetchAfterOps(),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
+            // Keyed on people, not the module: the renderer keeps this ctx, and the module loads after it mounts
+            ...(this.assistant?.people ? { mailWaiting: (rowId) => this.mailWaitingOn(rowId), readMail: (rowId) => this.readMail(rowId) } : {}),
             hailClear: () => this.hailClear(),
             // The console's Stop, `stop` and Ctrl+C: the button's own stop
             stopRun: () => { if (this.hail?.running) this.hail.fromConsole = true; this.stopHail(); },
@@ -354,6 +406,8 @@ export class NetworkViewMinigame extends MinigameScene {
 
     init() {
         super.init();
+        // What the console learnt is the last view's: the server's answers say what stands now
+        resetLocal();
         if (this.container?.classList) this.container.classList.add('network-view-minigame');
         this.buildFrame();
         this.gameContainer.innerHTML = '<div class="network-view"><div class="network-view-loading">Connecting...</div></div>';
@@ -505,7 +559,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.showHeader();
             return answer;
         }
-        this.view = keepKinds(answer.view, this.kinds, this.risks);
+        this.view = keepKinds(this.foldLocal(answer.view), this.kinds, this.risks);
         this.settleWins();
         window.compromiseMarks?.refresh?.();
         this.status = 'ready';
@@ -628,6 +682,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 return answer;
             }
             const stale = !!answer.stale;
+            answer.view = this.foldLocal(answer.view);
             keepKinds(answer.view, this.kinds, this.risks);
             if (JSON.stringify(answer.view) !== JSON.stringify(this.view) || stale !== this.stale) {
                 // A press is in progress in the list: keep the buttons under it. The view is
@@ -755,7 +810,8 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
-            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}) }, hail: this.hail } : {}),
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}),
+                ...(this.assistant.people ? { people: true, ...roleTokens(this.assistant, window.gameScenario, window.gameState?.globalVariables?.player_role) } : {}) }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
@@ -766,6 +822,7 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     currentOffers() {
         const list = offers(this.view, { pending: this.pending, unplugJack: this.unplugJack });
+        list.push(...this.localConfirmOffers());
         if (!this.hasOps()) return list;
         const seen = this.terminalView();
         return list.map(o => {
@@ -776,7 +833,157 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     /** The view as the Terminal reads it: in 'ask' mode, no finding's class until it has been shown. */
-    terminalView() { return maskKinds(this.view, (this.kindShown ??= new Set())); }
+    terminalView() {
+        const seen = maskKinds(this.view, (this.kindShown ??= new Set()));
+        return this.view?.localLook === true ? withoutLocal(seen) : seen;
+    }
+
+    /** The view a log line is written from: a move on a local finding needs that finding in it. */
+    logView(offer) {
+        const id = offer?.ids?.findingId ?? parseUseTarget(offer?.target)?.finding ?? offer?.target;
+        return this.localHit(id) ? maskKinds(this.view, (this.kindShown ??= new Set())) : this.terminalView();
+    }
+
+    // ----- looking round a signed-in machine (only a view with `localLook`) -----
+
+    /** The PC rows the player can look round now. */
+    lookRows() {
+        if (this.view?.localLook !== true || downState(this.view).down) return [];
+        return this.allRows().filter(canLookRound);
+    }
+
+    /**
+     * The view as drawn: each live PC row's `findings` takes its `localFindings`, and `looks` says what
+     * each one has been looked round for. A view without `localLook` comes back as it was.
+     */
+    foldLocal(view) {
+        if (view?.localLook !== true) return view;
+        const linkUp = !downState(view).down;
+        const looks = {};
+        const out = mapRows(view, row => {
+            // A PC whose session is over keeps no local finding in its list (`localFindings` stays on the row)
+            if (row?.kind === 'pc' && !sessionLive(row, window.pcSessions)) {
+                return row.findings?.some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
+            }
+            if (!linkUp || !canLookRound(row)) return row;
+            looks[row.id] = this.lookState(row.id, row);
+            if (!Array.isArray(row.localFindings)) return row;
+            return { ...row, findings: [...(row.findings || []).filter(f => !f?.local), ...row.localFindings] };
+        });
+        out.looks = looks;
+        return out;
+    }
+
+    /**
+     * `{ done, busy, entries, unread }` for one PC, and `reading` while the settings file is being read. `done`: every
+     * look "Look round" posts is done. `entries` (what the machine reads) stays empty until then, so before that a PC
+     * with a mistake is the same as one without. `unread`: the settings files still to be read; while there are any,
+     * `entries` holds no settings entry, so the two still draw the same.
+     */
+    lookState(pcId, row = this.allRows().find(r => r.id === pcId)) {
+        const held = window.pcSessions?.localOf?.(pcId) || {};
+        const looked = new Set([...(held.looked || []), ...(this.looked.get(pcId) || [])]);
+        const done = roundVias(row).every(v => looked.has(v));
+        const unread = done && !looked.has('config') ? settingsPaths(row) : [];
+        const entries = done ? (held.look || []).filter(e => !unread.length || e?.shape !== 'settings') : [];
+        const reading = this.reading.has(pcId);
+        return { done, busy: this.looking.has(pcId) && !reading, entries, unread, ...(reading ? { reading } : {}) };
+    }
+
+    /** Local findings are on no service tile, so their Confirm (which Run presses first) is added here. */
+    localConfirmOffers() {
+        return this.lookRows().flatMap(row => rowFindings(row)
+            .filter(f => f.local && offersConfirm(row, f))
+            .map(f => ({
+                action: 'confirm', target: f.id, ids: { findingId: f.id },
+                label: CONTROLS.confirm.label, title: CONTROLS.confirm.title, command: null,
+                ...(this.pending.has(pendingKey('confirm', f.id)) ? { pending: true } : {})
+            })));
+    }
+
+    /** Hold these local findings on their PC's row (by id, replacing), and draw them from there. */
+    noteLocal(hostId, findings) {
+        const incoming = (Array.isArray(findings) ? findings : []).filter(f => f?.local && typeof f.id === 'string');
+        if (!incoming.length) return;
+        const ids = new Set(incoming.map(f => f.id));
+        this.view = keepKinds(this.foldLocal(mapRows(this.view, row => {
+            if (row?.id !== hostId) return row;
+            const held = Array.isArray(row.localFindings) ? row.localFindings : [];
+            const merged = held.map(f => (ids.has(f.id) ? { ...incoming.find(g => g.id === f.id) } : f));
+            for (const f of incoming) if (!held.some(g => g.id === f.id)) merged.push({ ...f });
+            return { ...row, localFindings: merged };
+        })), this.kinds, this.risks);
+    }
+
+    /** The local finding with this id, as `{ finding, row }`, or null. */
+    localHit(findingId) {
+        const hit = findFinding(this.view, findingId);
+        return hit?.finding.local ? hit : null;
+    }
+
+    /**
+     * "Look round": the looks at one PC, all four, or without `config` where the mission plants a settings file
+     * (the player reads that: `readSettings`). Nothing while a request is out there. Resolves `{ sent }`.
+     */
+    async lookRound(pcId) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        if (!row || this.looking.has(pcId)) return { sent: false };
+        if (this.lookState(pcId, row).done) { this.redraw(); return { sent: false }; }
+        return this.sendLook(pcId, 'look-round', roundVias(row));
+    }
+
+    /** "Read the file": the `config` look alone, once the round is done. Resolves `{ sent }`. */
+    async readSettings(pcId) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        if (!row || this.looking.has(pcId)) return { sent: false };
+        if (!this.lookState(pcId, row).unread.length) { this.redraw(); return { sent: false }; }
+        return this.sendLook(pcId, 'read-settings', ['config']);
+    }
+
+    /** One look request for a row control (`action`): busy, the answer, its refusals, the keyring and the focus. */
+    async sendLook(pcId, action, vias) {
+        if (!this.gameState?.isActive || this.status !== 'ready' || typeof this._api()?.networkLook !== 'function') return { sent: false };
+        this.noteActivity();
+        const key = pendingKey(action, pcId);
+        if (this.noticeKey === key) { this.showNotice(null); this.noticeKey = null; }
+        const focused = this.focusedControl();
+        let answer = null;
+        let status = null;
+        this.looking.add(pcId);
+        if (action === 'read-settings') this.reading.add(pcId);
+        try {
+            this._opsEpoch++;
+            this._safely('redraw', () => this.redraw());
+            const held = action === 'read-settings' ? new Promise(r => setTimeout(r, READING_HOLD_MS)) : null;
+            answer = await this._api().networkLook(pcId, vias);
+            await held;
+        } catch (err) {
+            status = err?.status ?? null;
+        } finally {
+            this.looking.delete(pcId);
+            this.reading.delete(pcId);
+        }
+        const ok = !!answer && answer.success !== false && Array.isArray(answer.looked);
+        if (ok) {
+            this._opsEpoch++;
+            this.looked.set(pcId, answer.looked);
+            window.pcSessions?.noteLooked?.(pcId, answer.looked);
+            this.noteLocal(pcId, answer.findings);
+            // A look that read an administrator's password (the settings file) adds to the keyring
+            if (answer.keyringChanged === true) {
+                try { Promise.resolve(window.keyring?.refresh?.()).catch(() => {}); } catch (e) { console.warn('[network-view] keyring refresh threw', e); }
+            }
+        }
+        if (status === 404) noteGone(pcId);
+        if (this._reported || this._ending) return { sent: true, answer };
+        this._safely('redraw', () => this.redraw());
+        if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
+        // The button was disabled while out, so the keyboard's place has to be given back
+        if (focused?.action === action && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
+        if (ok && action === 'read-settings') this._safely('scroll', () => this.renderer.showRead?.(pcId));
+        if (ok || status === 404) await this.refetchAfterOps();
+        return { sent: true, answer };
+    }
 
     // ----- the two skins -----
 
@@ -809,19 +1016,24 @@ export class NetworkViewMinigame extends MinigameScene {
         // sendMode: options typed on the run line itself, for this request only
         const mode = sendMode ?? this.renderer?.mode;
         (this.sentModes ??= new Map()).set(pendingKey(offer?.action, offer?.target), mode ? { ...mode, opts: { ...(mode.opts || {}) } } : mode);
-        if (log) recordSent(log, offer, echo, this.terminalView(), mode);
+        if (log) recordSent(log, offer, echo, this.logView(offer), mode);
     }
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode ?? this.leftAtMsf() });
+    }
+
+    /** Panels have no prompt of their own: the log's lines are worded for a console left at msf. */
+    leftAtMsf() {
+        return keptPrompt(this.footholdId || this.view?.id) === 'msf' ? { prompt: 'msf' } : null;
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
     resyncTerminal() {
-        if (this.mounted === 'cli') this._safely('terminal', () => this.renderer.render(this.view, this.currentOffers(), this.sceneState()));
+        if (this.mounted === 'cli') this._safely('terminal', () => this.drawRenderer());
     }
 
     /** Mount the renderer the view should have now, and the switch only while the view has an ops block. */
@@ -904,6 +1116,7 @@ export class NetworkViewMinigame extends MinigameScene {
 
     /** Draw the view again (the renderer keeps its own scroll, focus and picks). */
     render() {
+        if (this.view?.localLook === true) this.view = this.foldLocal(this.view);
         const v = this.view || {};
         // UX access R2: the link's name alone as the title; its own network is a block heading
         // like any further network's. UX feedback slice 1: one header for every kind; a subtitle
@@ -917,7 +1130,18 @@ export class NetworkViewMinigame extends MinigameScene {
         this.syncSkin();
         // What hosts and services have shown stays listed after a cut or unplug, in either skin (listing only)
         rememberListed(this.terminalView());
-        this.renderer.render(this.view, this.currentOffers(), this.sceneState());
+        this.drawRenderer();
+    }
+
+    /** Hand the renderer its view and offers; the console gets neither local findings nor their offers. */
+    drawRenderer() {
+        const list = this.currentOffers();
+        if (this.mounted !== 'cli' || this.view?.localLook !== true) {
+            this.renderer.render(this.view, list, this.sceneState());
+            return;
+        }
+        const local = (o) => !!this.localHit(o.ids?.findingId);
+        this.renderer.render(this.terminalView(), list.filter(o => !local(o)), this.sceneState());
     }
 
     /** After the renderer drew: the "More below" cue, and again once images and fonts settle. */
@@ -1012,6 +1236,14 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         this._safely('redraw', () => this.redraw());
         this._safely('showResult', () => this.showResult(offer, answer));
+        if (answer?.gone) {
+            noteGone(answer.gone);
+            const log = this.opsLog(true);
+            if (log) appendLine(log, [{ text: NO_SESSION_TEXT, cls: 'note' }]);
+            this.showNotice(NO_SESSION_TEXT, offerHostId);
+            this._safely('redraw', () => this.redraw());
+            await this.refetchAfterOps();
+        }
         await this.afterAnswer(offer, answer, offerHostId);
         return { sent: true, answer };
     }
@@ -1023,6 +1255,12 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!id) return;
         this.failed ??= new Map();
         this.failed.set(id, (this.failed.get(id) ?? new Set()).add(use.card));
+    }
+
+    /** A wrong pick that leaves no matching attack held untried on its finding. */
+    noneFits(target, answer) {
+        const hit = isWrongPick(answer) ? findFinding(this.view, parseUseTarget(target)?.finding) : null;
+        return !!hit && allHeldTried(this.view, hit.row, hit.finding, this.failed, this.kindShown);
     }
 
     /** A redraw or a result that throws is logged; the key is already gone and the move goes on. */
@@ -1074,9 +1312,25 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     async hintFits(findingId) {
         try {
-            const body = await this._api().network(this.footholdId, { hint: findingId });
-            const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
-            const hinted = entry && findFinding(entry, findingId)?.finding;
+            const local = this.localHit(findingId);
+            let hinted;
+            if (local) {
+                // Asked of the look route, repeating only looks already done so a hint never looks further
+                const done = LOOKS.filter(v => (window.pcSessions?.localOf?.(local.row.id)?.looked || []).includes(v)
+                    || this.looked.get(local.row.id)?.includes(v));
+                if (!done.length) return null;
+                let body;
+                try { body = await this._api().networkLook(local.row.id, done, { hint: findingId }); }
+                catch (e) {
+                    if (e?.status === 404) { noteGone(local.row.id); this.showNotice(NO_SESSION_TEXT, local.row.id); await this.refetchAfterOps(); }
+                    return null;
+                }
+                hinted = (body?.findings || []).find(f => f?.id === findingId);
+            } else {
+                const body = await this._api().network(this.footholdId, { hint: findingId });
+                const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
+                hinted = entry && findFinding(entry, findingId)?.finding;
+            }
             this.noteKind(findingId, hinted?.family, hinted?.severity);
             this.noteRow(hinted);
             const fits = hinted?.fits;
@@ -1089,21 +1343,28 @@ export class NetworkViewMinigame extends MinigameScene {
     /** The request, to the route the action already has. A refusal body comes back as the answer; any other failure throws. */
     async _request(action, target) {
         if (action === 'unplug') return this.links().unplugFromView(target);
+        let localPc = null;
         try {
             if (action === 'check') {
                 const t = parseCheckTarget(target);
                 return await this._api().networkCheck(this.footholdId, { hostId: t.hostId, service: t.service });
             }
-            if (action === 'confirm') return await this._api().networkConfirm(this.footholdId, { findingId: target });
+            // A finding on the machine signed in to is reached through that session: `pc`, and no foothold
+            if (action === 'confirm') {
+                const pc = localPc = this.localHit(target)?.row.id ?? null;
+                return await this._api().networkConfirm(pc ? null : this.footholdId, { findingId: target, ...(pc ? { pc } : {}) });
+            }
             if (action === 'use') {
                 const t = parseUseTarget(target);
                 // Only a scenario with blank cards asks: read before the use, to compare with after it
                 if (window.gameScenario?.captureRecheck) (this._printBefore ??= new Map()).set(t.finding, await this.readCanPrint());
-                return await this._api().networkTechnique(this.footholdId, { findingId: t.finding, itemId: techniqueItemId(this.view, t.card) });
+                const pc = localPc = this.localHit(t.finding)?.row.id ?? null;
+                return await this._api().networkTechnique(pc ? null : this.footholdId, { findingId: t.finding, itemId: techniqueItemId(this.view, t.card), ...(pc ? { pc } : {}) });
             }
             return await this._api().networkScan(this.footholdId, { [action === 'sweep' ? 'networkId' : 'hostId']: target });
         } catch (err) {
             const body = err?.body;
+            if (localPc && err?.status === 404) return { success: false, reason: 'not_found', gone: localPc };
             if (body && typeof body === 'object' && typeof body.reason === 'string') return { ...body, success: false };
             throw err;
         }
@@ -1160,6 +1421,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Looked at, whoever checked it: the assistant does not price or check it again (hail-runner.js whatLeft)
             if (action === 'check' && this.assistant) noteChecked(this.assistant, target, answer);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
+            if (action === 'confirm' && answer.finding && this.localHit(target)) this.noteLocal(this.localHit(target).row.id, [{ ...answer.finding, local: true }]);
             if (action === 'use') { this.noteGrant(hostId, answer); this.noteWorked(target, answer); }
             if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
@@ -1203,7 +1465,9 @@ export class NetworkViewMinigame extends MinigameScene {
         // The map's result box under a finding says a Run's refusal: the screen's notice does not say it again
         const boxed = this.renderer.layout === 'map' && (action === 'use' || action === 'confirm')
             && !!findFinding(this.view, action === 'use' ? parseUseTarget(target)?.finding : target);
-        this.showNotice(boxed ? null : refusalLine(answer, this.view, target),
+        // With every matching attack tried, the notice (the Terminal's `show` draws it) says none fits
+        const spent = action === 'use' && this.noneFits(target, answer);
+        this.showNotice(boxed ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
@@ -1218,7 +1482,9 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!finding || !findFinding(this.view, finding.id)) return;
         const { fits, missing, ...row } = finding;
         this._opsEpoch++;
-        this.view = keepKinds(applyConfirmAnswer(this.view, { finding: row }), this.kinds, this.risks);
+        const local = this.localHit(finding.id);
+        if (local) this.noteLocal(local.row.id, [{ ...row, local: true }]);
+        else this.view = keepKinds(applyConfirmAnswer(this.view, { finding: row }), this.kinds, this.risks);
         this.redraw();
     }
 
@@ -1317,9 +1583,10 @@ export class NetworkViewMinigame extends MinigameScene {
             // While set, Panels keep the Use button busy through the check this press sends
             this.running = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding ?? null;
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
-            const send = (o, i) => (i > 0 && halted?.()
-                ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode }));
+            const send = (o, i) => {
+                if (i > 0 && (halted?.() || this.sayNeedsSession(offer, mode))) return Promise.resolve({ sent: false, halted: true });
+                return this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode });
+            };
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1331,6 +1598,8 @@ export class NetworkViewMinigame extends MinigameScene {
             this.noteActivity();
             return this.perform(offer, { echo, hail: !!halted, mode });
         }
+        if (action === 'look-round') return this.lookRound(offer.target);
+        if (action === 'read-settings') return this.readSettings(offer.target);
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;
         // Not guarded, so the scene writes these moves into the log itself
@@ -1354,6 +1623,9 @@ export class NetworkViewMinigame extends MinigameScene {
      * never spends more than the figure asked about, whatever the price has become since.
      */
     hailPress(rowId) {
+        if (!this.mayHailMachines()) return;
+        // A mail run is still going: say so, and start nothing. A hail run's own Stop stays live
+        if (!this.hail?.running && this.mailbox?.mythosBusy()) { this.mailbox.sayBusy(); return; }
         if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
         if (this._askingPrice) return;
         const price = scenePrice(this, rowId);
@@ -1386,7 +1658,56 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId, opts) { return runHail(this, rowId, opts); }
+    runHail(rowId, opts) { return this.mayHailMachines() ? runHail(this, rowId, opts) : Promise.resolve(null); }
+
+    /** False only for a role whose assistant works on people and not machines. */
+    mayHailMachines() {
+        const a = this.assistant;
+        return !a?.people || worksOnMachines({ ...a, ...roleTokens(a, window.gameScenario, window.gameState?.globalVariables?.player_role) });
+    }
+
+    // ----- Mythos reads mail on a held machine (systems/mythos-mailbox.js, loaded where people is on) -----
+
+    loadMailbox() {
+        import('../../systems/mythos-mailbox.js').then((m) => {
+            if (this._reported) return;
+            this.mailbox = m;
+            this._onMailRead = () => { this.clearMailLine(); this.redraw(); };
+            // Through the scene's own list, so closing it removes the listener
+            this.addEventListener(window, 'mythos-mail-read', this._onMailRead);
+            this.addEventListener(window, 'mythos-mail-known', this._onMailRead);
+            this.redraw();
+        }).catch((e) => console.warn('[network-view] the mail reader did not load', e));
+    }
+
+    /** Unread mail on a machine the player holds, as far as the page knows; 0 while any Mythos run is on. */
+    mailWaitingOn(rowId) {
+        const m = this.mailbox;
+        const row = m ? this.allRows().find(r => r.id === rowId) : null;
+        if (!row?.session || this.hail?.running || this._askingMail || m.mythosBusy()) return 0;
+        return m.mailWaiting(rowId);
+    }
+
+    /** The row's "can't read the mail there" line goes once it is asked again, or the mail has been read. */
+    clearMailLine() { if (this.hail?.mailLine) this.hail = null; }
+
+    /** The row's "Read its mail": mythos-mailbox.js offerMail, the same as the cast at it. */
+    readMail(rowId) {
+        const m = this.mailbox;
+        if (!m || this._askingMail || !this.mailWaitingOn(rowId)) return;
+        this._askingMail = true;
+        this.clearMailLine();
+        this.redraw();
+        Promise.resolve()
+            .then(() => m.offerMail({ host: rowId }, machineName(this.allRows().find(r => r.id === rowId)), { onDone: () => this.redraw() }))
+            .then((got) => {
+                // Refused or no answer: offerMail says nothing, so the row does
+                if (got !== 'none' || this._reported || this.hail?.running) return;
+                this.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', mailLine: true, message: fillLine('mailUnread', { name: this.assistant.name }) };
+            })
+            .catch((e) => console.warn('[network-view] the mail offer failed', e))
+            .finally(() => { this._askingMail = false; this.redraw(); });
+    }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {
@@ -1410,6 +1731,19 @@ export class NetworkViewMinigame extends MinigameScene {
         window.networkLinks?.open?.(footholdId);
         queueCast(null);
         this.handedOver();
+    }
+
+    /**
+     * A Console `run` whose check has just shown that the attack runs inside a session, with no SESSION set: says so as
+     * `run` does when that is known beforehand, and the attack is not sent. `mode` is the Console's own (none in Panels).
+     */
+    sayNeedsSession(offer, mode) {
+        const said = sessionNowNeeded(this.terminalView(), mode, offer);
+        const log = said ? this.opsLog(true) : null;
+        if (!log) return false;
+        said.forEach((text, i) => appendLine(log, [{ text, cls: i ? 'note' : 'bad' }]));
+        this.resyncTerminal();
+        return true;
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */

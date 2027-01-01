@@ -37,16 +37,19 @@ module BreakEscape
     end
 
     before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :captured_passwords, :found_mail, :osint_texts, :case_outcome, :end_choices, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
-                                        :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
+                                        :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique, :network_look,
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
+                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :deduction_shot, # EH1: the revolver's shot (T4 4.4)
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
+                                        :mythos_hint, # Mythos hints on locked doors and objects (MythosHints)
+                                        :mythos_clue, # Mythos people run: case posts as hearsay (MythosClues)
+                                        :mythos_read, # Mythos reads mail it broke into (MythosReads)
                                         :role_page, :choose_role, # EH1: choose a role
                                         :difficulty_page, :choose_difficulty, # EH start screens
                                         :writable_cards, :make_writable_card, # EH1: blank cards
@@ -130,9 +133,9 @@ module BreakEscape
     # dispense saved over an inventory POST or sync_state that committed after set_game.
     around_action :unmask_rollback_failure_around, only: [:sync_state, :doom_tick]
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
-                                          :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
+                                          :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique, :network_look,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
-                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
+                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
                                           :choose_role, :choose_difficulty]
@@ -2617,6 +2620,12 @@ module BreakEscape
       deduction_answer(:do_topic_breakin!, %w[suspect topic])
     end
 
+    # POST /games/:id/deduction/records_pick { pc, suspect, topic } (H7b R1, CONTRACT_PICK.md): an admin session at a staff
+    # desk copies one guest record, once per desk (TopicRecordsPick). Refusals are 200 with a reason; 422 is malformed.
+    def deduction_records_pick
+      deduction_answer(:do_topic_records_pick!, %w[pc suspect topic])
+    end
+
     # POST /games/:id/deduction/log_pick { reader, suspect } (clue rules v63, section 1): open one person's row of a
     # location log, once per log (TopicLogPick). `reader` is the terminal's object id; it passes log_rows' reach checks
     # or the pick is refused as not served. Refusals are 200 with a reason; 422 (400 for a malformed reader id) is bad input.
@@ -2734,6 +2743,58 @@ module BreakEscape
       render json: body, status: result[:status]
     end
 
+    # POST /games/:id/mythos/hint { kind: 'door'|'object', id, buy } (MythosHints): the assistant's one line about a
+    # locked door or object. Without networkView.assistant it answers 404 with no body, as an unknown route would.
+    def mythos_hint
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found } unless @game.mythos_hints_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_hint!(request.request_parameters.slice('kind', 'id', 'buy'))
+      end
+      return head :not_found if result[:status] == :not_found
+      return render_other_run if result[:status] == :conflict
+
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/mythos/clue { person, post, launcher? } (MythosClues, tmp/handover/hack1/HEARSAY_CONTRACT.md): the
+    # people run's read of a post that carries an unearned case cell, as a hearsay item. 404 with a body unless the
+    # mission has people on and a case; that depends on the mission alone. Never cached: a replay must come from here.
+    def mythos_clue
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found, body: { error: 'not found' } } unless @game.mythos_people_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_clue!(request.request_parameters.slice('person', 'post', 'launcher'))
+      end
+      return render_other_run if result[:status] == :conflict
+
+      response.headers['Cache-Control'] = 'no-store'
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/mythos/read { host | account, message? } (MythosReads, tmp/handover/hack1/ACCOUNTS_CONTRACT.md):
+    # a quote, or one message read, from a machine or account the player has broken into. 404 as mythos/clue.
+    def mythos_read
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found, body: { error: 'not found' } } unless @game.mythos_people_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_read!(request.request_parameters.slice('host', 'account', 'message'))
+      end
+      return render_other_run if result[:status] == :conflict
+
+      response.headers['Cache-Control'] = 'no-store'
+      render json: result[:body], status: result[:status]
+    end
+
     # POST /games/:id/doom/tick {} (design section 3.3): drift, on the narrow locked row like sync_state.
     # 204 unless the level or a crossing changed.
     def doom_tick
@@ -2804,14 +2865,17 @@ module BreakEscape
       render json: result[:body], status: result[:status]
     end
 
-    # POST /games/:id/network/confirm (foothold, finding_id): settles a finding the player holds.
+    # POST /games/:id/network/confirm (foothold or pc, finding_id): settles a finding the player holds.
+    # H7b L1: `pc` in place of `foothold` reaches a local finding through a session at that PC; exactly
+    # one of the two, else the one 400.
     def network_confirm
       authorize @game if defined?(Pundit)
 
-      ids = %i[foothold finding_id].map { |key| params[key] }
-      return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless ops_ids_well_formed?(ids)
+      route = ops_route_param
+      ids = [route&.last, params[:finding_id]]
+      return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless route && ops_ids_well_formed?(ids)
 
-      result = @game.confirm_finding!(*ids)
+      result = route.first == :pc ? @game.confirm_finding!(nil, params[:finding_id], pc: route.last) : @game.confirm_finding!(*ids)
       render json: result[:body], status: result[:status]
     end
 
@@ -2821,10 +2885,30 @@ module BreakEscape
     def network_technique
       authorize @game if defined?(Pundit)
 
-      ids = %i[foothold finding_id item_id].map { |key| params[key] }
-      return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless ops_ids_well_formed?(ids)
+      route = ops_route_param
+      ids = [route&.last, params[:finding_id], params[:item_id]]
+      return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless route && ops_ids_well_formed?(ids)
 
-      result = @game.use_technique!(*ids)
+      pc = route.last if route.first == :pc
+      foothold = route.last unless pc
+      result = @game.use_technique!(foothold, params[:finding_id], params[:item_id], pc: pc)
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/network/look (pc, via, hint?): looks round a sign-in PC from a session held there
+    # (H7b L1, CONTRACT_LOOK.md 3). `via` is one look or a list of 1 to 4 different ones. One 400 for a
+    # `pc` or `via` that is not well formed; it depends on no id. A `hint` that is not a well-formed id is
+    # read as none.
+    def network_look
+      authorize @game if defined?(Pundit)
+
+      pc = params[:pc]
+      vias = ops_look_vias(params[:via])
+      return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless ops_ids_well_formed?([pc]) && vias
+
+      hint = params[:hint]
+      hint = nil unless ops_ids_well_formed?([hint])
+      result = @game.look_round!(pc, vias, hint: hint)
       render json: result[:body], status: result[:status]
     end
 
@@ -3711,6 +3795,22 @@ module BreakEscape
     # Every id of an ops request is a non-empty String of at most 200 characters.
     def ops_ids_well_formed?(ids)
       ids.all? { |value| value.is_a?(String) && !value.empty? && value.length <= 200 }
+    end
+
+    # H7b L1: [:foothold, id] or [:pc, id], when the request names exactly one of the two; else nil.
+    # The values are checked with the other ids.
+    def ops_route_param
+      given = %i[foothold pc].select { |key| params.key?(key) }
+      given.one? ? [given.first, params[given.first]] : nil
+    end
+
+    # H7b L1: `via` as a list of 1 to 4 different looks, or nil when it is anything else.
+    def ops_look_vias(value)
+      list = value.is_a?(String) ? [value] : value
+      return nil unless list.is_a?(Array) && list.length.between?(1, 4)
+      return nil unless list.all? { |via| via.is_a?(String) && BreakEscape::NetworkOps::LOOK_VIAS.include?(via) }
+
+      list.uniq.length == list.length ? list : nil
     end
 
     # A player who may see any game's VM console regardless of in-game progress (admins and
@@ -4866,7 +4966,11 @@ module BreakEscape
       @game.settle_session_at_keyboard!(pc['id']) if route.nil?
 
       contents = filter_container_contents('contents' => @game.login_desktop_contents(pc, npc))
-      render json: { container_id: container_id, contents: contents, session: @game.session_for_client(pc['id']) }
+      answer = { container_id: container_id, contents: contents, session: @game.session_for_client(pc['id']) }
+      # H7b R1: the Guest records desk, for an admin session at a staff desk only (CONTRACT_PICK.md section 2)
+      records = @game.topic_records_desktop(pc['id'])
+      answer[:records] = records if records
+      render json: answer
     end
 
     # The route a credential POST /login names (keyring K2, plan 7): foothold, from and relay as

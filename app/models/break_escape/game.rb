@@ -23,6 +23,7 @@ module BreakEscape
     include RelicQuests # relic quests: POST deduction/quest_ask and the relic hand-in (no-op without topicClues.relics)
     include TopicBreakin # clue rules: POST deduction/breakin, one search per suspect (no-op without topicClues)
     include TopicLogPick # clue rules v63: POST deduction/log_pick, one person per location log (no-op without topicClues)
+    include TopicRecordsPick # H7b R1: POST deduction/records_pick, one guest record per staff desk (no-op without staffRecords)
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include TopicCaseScore # v63: end-of-case scoring and the early catch (no-op without topicClues.score / earlyCatch)
@@ -30,6 +31,9 @@ module BreakEscape
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
+    include MythosHints # POST mythos/hint: the assistant's line on a locked door or object (no-op without networkView.assistant)
+    include MythosClues # POST mythos/clue: a people-run read of a case post, as hearsay (HEARSAY_CONTRACT.md)
+    include MythosReads # POST mythos/read: Mythos reads the mail of a machine or account already broken into (ACCOUNTS_CONTRACT.md)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -3973,8 +3977,11 @@ module BreakEscape
       filtered.delete('roles')
 
       # EH1 player roles: the role page reads them through Game#role_public_view; the game page
-      # needs none of them, and another role's items never reach the browser.
+      # needs none of them, and another role's items never reach the browser. Where the assistant
+      # works on people, the page gets what the player's own role may use it on, and no more.
       filtered.delete('playerRoles')
+      own_role = player_role_assistant_view
+      filtered['playerRoles'] = [own_role] if own_role
 
       # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
       # GET /writable_cards names only the members the player knows.
@@ -4003,6 +4010,8 @@ module BreakEscape
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)
+      # Mythos clues: the hearsay entries the people run has noted so far (after the public view, which would drop them)
+      inject_mythos_clue_entries!(filtered)
       # Topic cases: the casebook's portraits don't wait for a room to load
       add_met_faces!(filtered)
       # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
@@ -5476,7 +5485,9 @@ module BreakEscape
       Rails.logger.info "[BreakEscape] login claim at #{pc['id']} for #{owner['id']}; client globals: #{globals.inspect}"
       ended = start_login_session!(pc['id'], owner, 'claim')
       save!
-      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(login_session_answer(owner, 'claim')), ended) }
+      # H7b L1: a claim names no PC to the answer builder, so the look fields are added here
+      answer = login_session_answer(owner, 'claim').merge(ops_local_session_fields(pc['id']))
+      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(answer), ended) }
     end
 
     # Slice 9.2 sub-slice L (6.6): whether loginLockouts holds this NPC's normalised username at
@@ -5560,7 +5571,8 @@ module BreakEscape
 
       ended = start_login_session!(pc['id'], guest, 'claim')
       save!
-      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(login_session_answer(guest, 'claim')), ended) }
+      answer = login_session_answer(guest, 'claim').merge(ops_local_session_fields(pc['id']))
+      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(answer), ended) }
     end
 
     # POST /logout: no checks (section 6). The PC is named as /login names it (id or
@@ -5912,6 +5924,12 @@ module BreakEscape
       held
     end
 
+    # A copy of this card definition is UID-only (a DESFire card): only a lock with acceptsUIDOnly
+    # takes it. record_card_clone!, the clone backfill and the Mythos hint's copy route read this.
+    def self.card_copy_uid_only?(definition)
+      definition.is_a?(Hash) && definition['rfid_protocol'] == 'MIFARE_DESFire'
+    end
+
     def self.acl_lock?(lock)
       lock.is_a?(Hash) && lock['access'].is_a?(Hash)
     end
@@ -6200,7 +6218,7 @@ module BreakEscape
       # fresh copy of a removed card is listed again by the bootstrap repair (SYNC_DELTAS_PLAN 5.2).
       player_state['serverClones'][stored_card_id] = {
         'source' => source,
-        'uidOnly' => definition['rfid_protocol'] == 'MIFARE_DESFire'
+        'uidOnly' => self.class.card_copy_uid_only?(definition)
       }
 
       # Only a recorded copy stores a display card, and only its name/protocol/authored
@@ -6520,7 +6538,18 @@ module BreakEscape
     #
     # Keyring K4: a `from` session adds remote: true, fromPcId, the host and the source's label
     # (fromHost, for the "Remote sign-in from ..." header), and no footholdId.
+    #
+    # H7b L1 (CONTRACT_LOOK.md 2): an answer for a named PC gains what looking round it reads (`look`,
+    # `looked`, `localFindings`), each only when it has something, so a PC with no local service and
+    # no look answers as before.
     def login_session_answer(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)
+      answer = login_session_answer_fields(npc, via, pc_id: pc_id, foothold: foothold, relay: relay,
+                                                     credential: credential, from: from)
+      # a relay session can never look round, so its answer carries none of the look fields
+      pc_id.present? && !relay ? answer.merge(ops_local_session_fields(pc_id)) : answer
+    end
+
+    def login_session_answer_fields(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)
       answer = {
         'npcId' => npc['id'],
         'username' => npc['creds']['username'],
@@ -8008,7 +8037,7 @@ module BreakEscape
           player_state['serverClones'] = server_clones
           player_state['serverClones'][card_id] = {
             'source' => source,
-            'uidOnly' => definition.is_a?(Hash) && definition['rfid_protocol'] == 'MIFARE_DESFire',
+            'uidOnly' => self.class.card_copy_uid_only?(definition),
             'backfilled' => true
           }
           kept << card
@@ -10573,6 +10602,8 @@ module BreakEscape
         if lock_type && !CARD_REFERENCE_LOCK_TYPES.include?(lock_type)
           obj.delete('requires')
         end
+        # Which mailbox Mythos reads from a machine (MythosReads) is read by the server only.
+        obj.delete('mythosReads')
 
         # A sign-in PC's contents are served only by GET /container against a
         # session (access model 5.3), so they leave every room response whether

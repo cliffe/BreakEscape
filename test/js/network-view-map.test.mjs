@@ -739,3 +739,45 @@ test('a network just reached scrolls into view once; never while the player move
     }
     h.end();
 });
+
+test('next step signed in where looking round is offered: the look and its finding come before a scan', () => {
+    const row = { id: 'pc', kind: 'pc', host: 'PC', address: '10.0.0.5', scanned: false, session: { username: 'desk', via: 'password' } };
+    const block = { ops: true, swept: true, techniques: {}, scanned: [], sessions: [] };
+    const next = (look, findings = []) => nextStep({ looks: look ? { pc: look } : undefined }, { ...row, findings }, block);
+    const SCAN = 'Next: scan PC to see what it runs.';
+    assert.equal(next(null), SCAN, 'no looking round here: as before');
+    assert.match(next({ done: false }), /press Look round/);
+    assert.match(next({ done: true, unread: ['/etc/a.conf'] }), /read the settings file/);
+    assert.notEqual(next({ done: true, unread: [] }, [{ id: 'pc.x', alias: 'f1', local: true, status: 'unconfirmed' }]), SCAN);
+    assert.equal(next({ done: true, unread: [] }), SCAN, 'nothing found: a scan is next');
+});
+
+test('next step with a settings file and looking round', () => {
+    const FILE_NEXT = 'Next: the file holds an admin sign-in. Use it on this machine.';
+    const session = { username: 'desk', via: 'password' };
+    const file = { id: 'pc.file', local: true, status: 'confirmed', lines: ['password = tulip'], workedGrant: 'credential' };
+    const row = (over = {}) => ({ id: 'pc', kind: 'pc', host: 'PC', session, ...over });
+    const next = (r, view = {}) => nextStep(view, r, null);
+    assert.equal(next(row({ findings: [file] })), FILE_NEXT);
+    assert.equal(next(row({ findings: [file], session: { ...session, access: 'admin' } })), NEXT_OPEN);
+    assert.equal(next(row({ findings: [file], session: { ...session, via: 'technique' } })), NEXT_OPEN);
+    const looks = (look) => ({ looks: { pc: look } });
+    assert.equal(next(row(), looks({ done: false })), 'Next: press Look round to check this machine, or Open to use it.');
+    assert.equal(next(row(), looks({ done: true, unread: ['/etc/a.conf'] })), 'Next: read the settings file, or press Open to use this machine.');
+    for (const view of [{}, looks({ done: true, unread: [] })]) assert.equal(next(row(), view), 'Next: open the session to look around.');
+});
+
+test('a compromised machine is marked Compromised, and Admin once its session is an administrator\'s', async () => {
+    for (const [access, word] of [[undefined, 'Compromised'], ['admin', 'Admin']]) {
+        const body = loadFixture('techniques');
+        const row = body.footholds[0].hosts[0];
+        row.session = { npcId: null, via: 'technique', ...(access ? { access } : {}) };
+        for (const params of [{ assistant: { tokens: 1000 } }, {}]) {
+            const h = await mount(body, { params });
+            const badge = root(h).querySelector('.nv-node .nv-badge-in');
+            // Without the assistant, other missions' maps keep the word they had
+            assert.equal(badge?.textContent, params.assistant ? word : 'Compromised');
+            h.end();
+        }
+    }
+});
