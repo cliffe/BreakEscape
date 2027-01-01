@@ -989,7 +989,9 @@ v_spot = lambda do |id, x, y, use|
   # The schema wants a name; with no observations the marker still can't be tapped.
   kinds = use['affordance']['satisfies']
   name = kinds.include?('fresh_air') ? 'Rail' : kinds.include?('rest') ? 'Seat' : 'By the lamp'
-  v_at.call({ 'type' => 'empty_spot1', 'id' => id, 'name' => name, 'takeable' => false }.merge(use), x, y)
+  # The affordance keeps it out of the engine's inert check, so interactable false is what stops the interact key
+  # picking it; the crew still find it through the affordance.
+  v_at.call({ 'type' => 'empty_spot1', 'id' => id, 'name' => name, 'takeable' => false, 'interactable' => false }.merge(use), x, y)
 end
 v_objs = {
   'bridge' => [
@@ -1141,10 +1143,12 @@ v_objs = {
     v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, v_use.call(['tea'], 60, 40, 2, [0, 1]))
       .tap { |h| h['position']['elevation'] = 28 },
     v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1])),
-    # Seats on the empty pair of benches, spread along them.
-    v_spot.call('mess_bench_a', 3.4, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
-    v_spot.call('mess_bench_b', 4.8, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
-    v_spot.call('mess_bench_c', 6.2, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
+    # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
+    # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
+    # bench and sits facing north, towards the table.
+    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
