@@ -701,6 +701,7 @@ Client only:
 
 **Recipe: keylogger on a password PC (owner with no account).** Working copy: `scenarios/test_plain_pc_keylogger`.
 - PC: `lockType: "password"`, `locked: true`, `requires`, `owner: <npc id>`, `workstation: true` (without it the return is never announced).
+- Lead beside the PC (the usual plant point): give it `affordance: { "busyBlocksFitting": { "of": "<pc id>" } }` in the same room. A tap on the PC then shows a menu: "Use the PC" with "Fit the <item>" while the player holds a matching item, or "Take the <item> back" while a device is fitted (`takeBack`). Each runs the lead's own tap, so its confirm, busy refusal, conditions and capture apply. With neither, or the lead hidden (`revealOnGlobal`), the PC taps as usual (`action-menu.js`).
 - Owner NPC: `needs` and `needsHome: <pc id>`, plus `needsKnownRooms` for a need met next door, so they leave and come back unprompted.
 - Kit: a `takeable` item with an `id` in `startItemsInInventory`.
 - Plant point: a room object with `id`, `requiresItem: <item id>`, `consumesItem: true`, `triggerOnInteract: [{ "type": "set_global", "key": "logger_planted", "value": true }]`; declare that global.
