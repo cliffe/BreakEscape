@@ -146,6 +146,27 @@ module BreakEscape
       end
     end
 
+    test 'a fight closes each job where it is started, and leaves putting things back open' do
+      objects = data['rooms'].values.flat_map { |r| Array(r['objects']) }.to_h { |o| [o['id'], o] }
+      starts = { 'menon' => ['lodge_terrace_rail', 'Take the photo'], 'quayle' => ['lodge_lectern_kept_page', 'Read it aloud'],
+                 'wrona' => ['lodge_sea_door_bar', 'Free the bar'], 'oduya' => ['lodge_flood_alarm', 'Silence alarm'] }
+      starts.each do |guest, (id, label)|
+        gate = "!globalVars.lodge_fav_#{guest}_off"
+        rows = Array(objects.fetch(id)['triggerOnInteract']).select { |r| r['confirmLabel'] == label }
+        assert rows.any? && rows.all? { |r| r['condition'].to_s.split(' && ').include?(gate) }, "#{guest}: job start gated"
+      end
+      page = objects.fetch('lodge_lectern_kept_page')['triggerOnInteractWhen']
+      assert page.split(' && ').include?('!globalVars.lodge_fav_quayle_off'), 'quayle: the page reads as usual after a fight'
+      { 'lodge_sea_door_bar' => 'Bar the door', 'lodge_flood_alarm' => 'Switch it on' }.each do |id, label|
+        row = Array(objects.fetch(id)['triggerOnInteract']).find { |r| r['confirmLabel'] == label }
+        assert row && !row['condition'].include?('_off &&') && !row['condition'].include?('lodge_fav_wrona_off') &&
+               !row['condition'].include?('lodge_fav_oduya_off'), "#{id}: putting it back is not gated on a fight"
+      end
+      ink = File.read(Engine.root.join('scenarios/eh_lodge/ink/ded_l_barman.ink'))
+      live = ink[/=== function kwame_errand_live\(\) ===\s*\n\s*~ return ([^\n]*)/, 1].to_s
+      assert live.split(' and ').include?('not lodge_fav_hargreaves_off'), 'hargreaves: Kwame\'s errand gated'
+    end
+
     test 'triggers set _asked, tick the errand before the hand-in and tick the piece at the hand-in' do
       ROW_GUESTS.each_key do |guest|
         %w[yes no].each do |answer|

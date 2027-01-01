@@ -2598,8 +2598,8 @@
                 { "type": "play_sound", "sound": "item_interact_1" },
                 { "type": "hint", "title": "Flood alarm", "message": "The amber lights come back on. The alarm is listening again." }
               ] },
-            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed" },
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_alarm_off",
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_oduya_off && !globalVars.lodge_fav_alarm_off",
               "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
               "confirmLabel": "Silence alarm", "cancelLabel": "Leave it",
               "onConfirm": [
@@ -4441,8 +4441,8 @@
                 { "type": "play_sound", "sound": "lock_interact_2" },
                 { "type": "hint", "title": "Sea steps door", "message": "The bar drops into its brackets. The sea door is shut." }
               ] },
-            { "type": "hint", "title": "Storm bar", "message": "The sea steps door, barred shut.", "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed" },
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_door_open",
+            { "type": "hint", "title": "Storm bar", "message": "The sea steps door, barred shut.", "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_off" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_wrona_off && !globalVars.lodge_fav_door_open",
               "text": "The sea steps door, barred shut. The storm bar is stiff with rust.",
               "confirmLabel": "Free the bar", "cancelLabel": "Leave it",
               "onConfirm": [
@@ -4456,7 +4456,7 @@
         <%# Favours v4 (Menon, M1): the rail above the water. The photo needs the piece held (pq_ded_l_menon_ready) and a quiet
             terrace (no tide creature, guest or finale). It raises ded_l_menon_deep (handler rows, M3). Plain wall_rail2 sprite. %>
         <% menon_free = "!globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale"
-           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready"
+           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && globalVars.pq_ded_l_menon_ready"
            menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
         {
           "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 8.6, "y": 7.6 },
@@ -4464,9 +4464,9 @@
           "observations": "The rail above the water, wet with spray. The sea steps run down at the far end.",
           "triggerOnInteract": [
             { "type": "hint", "title": "Terrace rail", "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
-              "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed" },
+              "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed || globalVars.lodge_fav_menon_off" },
             { "type": "hint", "title": "Terrace rail", "message": "Menon wants the piece in the photo. Bring it here first.",
-              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.pq_ded_l_menon_ready" },
+              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.pq_ded_l_menon_ready" },
             { "type": "hint", "title": "Terrace rail", "message": "Not now. Wait till the terrace is quiet.", "condition": <%= menon_busy.to_json %> },
             { "type": "confirm_action", "condition": <%= "#{menon_ready} && #{menon_free}".to_json %>,
               "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
@@ -5120,9 +5120,9 @@
           "observations": "An old page laid open on the lectern, in a careful hand.",
           "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns.",
           "_why_trigger": "Favours v4 (Quayle Q2): while her favour is open, a tap offers the read-aloud; at every other time the page opens in the reader as before. Not onRead (once per page). The two Narrator toasts are joined: two hint toasts from one tap can push each other off.",
-          "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+          "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off",
           "triggerOnInteract": [
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off",
               "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
               "confirmLabel": "Read it aloud", "cancelLabel": "Not now",
               "onConfirm": [
