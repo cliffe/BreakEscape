@@ -2,9 +2,8 @@
  * NETWORK VIEW: THE TERMINAL'S SUGGESTION BAR (hack redesign, mock-up C1)
  * =======================================================================
  *
- * Up to four next commands under the Terminal's output. A tap or Enter on one fills the prompt with
- * it, or runs it at once when it changes nothing on the server (a listing, `search`, `show options`,
- * `back`): `parse` says which, as `kind: 'offer'` (fill) or anything else (run).
+ * Up to four next commands under the Terminal's output. Every one is a whole command, so a tap or
+ * Enter on it runs it at once, a scan or `run` too: nothing here costs a try or locks anything.
  *
  * What a chip may be is fixed here, never taken from scenario text, and every chip is a line `parse`
  * accepts now, so it never names an offer that is not open:
@@ -54,8 +53,7 @@ function offerLine(offer, view, msf) {
 }
 
 /**
- * Up to SUGGEST_MAX chips, `{ command, run }`, for this view, offer list and prompt mode. `run` true:
- * the line sends nothing, so a tap runs it; false: a tap fills the prompt and Enter sends it.
+ * Up to SUGGEST_MAX chips, `{ command }`, for this view, offer list and prompt mode.
  */
 export function suggestions(view, offers, mode) {
     const list = Array.isArray(offers) ? offers.filter(o => isObj(o) && o.pending !== true) : [];
@@ -87,16 +85,31 @@ export function suggestions(view, offers, mode) {
         let r;
         try { r = parse(command, list, view, mode); } catch (e) { r = null; }
         if (!r || r.kind === 'message') continue;
-        out.push({ command, run: r.kind !== 'offer' });
+        out.push({ command });
     }
     return out;
 }
 
-/** The bar: a toolbar of chip buttons. `onPick({ command, run })` is called on a tap, Enter or Space. */
+/**
+ * The chips inside a session's shell: look around, the desktop when its row can be opened, and the way out. The same
+ * for every machine of a kind, so they say nothing of what one holds.
+ */
+export function shellSuggestions(system, canOpen) {
+    return [system === 'windows' ? 'dir' : 'ls', 'help', ...(canOpen ? ['desktop'] : []), 'exit'].map(command => ({ command }));
+}
+
+// A press can redraw the chips under the finger: for this long after the last tap, another is part of the same burst,
+// not a pick of the new chip (or of the same chip again)
+const DOUBLE_TAP_MS = 400;
+
+/** The bar: a toolbar of chip buttons. `onPick({ command })` is called on a tap, Enter or Space. */
 export class SuggestBar {
     constructor(doc, onPick) {
         this.onPick = onPick;
         this.items = [];
+        this.tappedAt = -Infinity;
+        this.picked = null;
+        this.redrawn = false;
         this.el = doc.createElement('div');
         this.el.className = 'network-term-suggest';
         this.el.setAttribute('role', 'toolbar');
@@ -104,8 +117,15 @@ export class SuggestBar {
         this._click = (e) => {
             const btn = e.target?.closest?.('button.network-term-chip');
             if (!btn || !this.el.contains(btn)) return;
+            // `detail` is 0 for a key press or a script, which never lands on a chip by accident
+            const burst = e.detail > 0 && e.timeStamp - this.tappedAt < DOUBLE_TAP_MS;
+            this.tappedAt = e.timeStamp;
+            if (burst && (this.redrawn || btn === this.picked)) return;
             const item = this.items[Number(btn.dataset.index)];
-            if (item) this.onPick?.(item);
+            if (!item) return;
+            this.picked = btn;
+            this.redrawn = false;
+            this.onPick?.(item);
         };
         this._key = (e) => {
             // Left and Right move along the chips, as in any toolbar
@@ -123,9 +143,10 @@ export class SuggestBar {
     /** Draw these chips; the same list again redraws nothing, so focus stays where it was. */
     update(items) {
         const next = Array.isArray(items) ? items : [];
-        const same = next.length === this.items.length && next.every((x, i) => x.command === this.items[i].command && x.run === this.items[i].run);
+        const same = next.length === this.items.length && next.every((x, i) => x.command === this.items[i].command);
         if (same) return;
         this.items = next;
+        this.redrawn = true;
         const doc = this.el.ownerDocument;
         this.el.textContent = '';
         next.forEach((item, i) => {
@@ -133,7 +154,6 @@ export class SuggestBar {
             btn.type = 'button';
             btn.className = 'network-term-chip';
             btn.dataset.index = String(i);
-            btn.dataset.run = item.run ? 'run' : 'fill';
             btn.textContent = item.command;
             this.el.appendChild(btn);
         });

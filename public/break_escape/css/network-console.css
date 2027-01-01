@@ -21,12 +21,28 @@
 .network-term .network-term-strip {
     flex: 0 0 auto;
     max-height: 40%;
+    overflow: hidden;
 }
 
+/* The list scrolls inside the strip, so the fold button above it never scrolls away */
+.network-term .network-term-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.network-term .network-term-list .minigame-button { min-height: 44px; }
+
+/* The strip is a height-capped column: without flex 0 0 auto the button shrinks to its min-height, under the
+   theme's 9-slice border and the base button's 10px padding, and its bottom border crosses the label (phone landscape) */
 .network-term .network-term-fold {
     width: auto;
     align-self: flex-end;
     min-height: 32px;
+    flex: 0 0 auto;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 20px;
 }
 
 .network-term .network-term-list {
@@ -39,6 +55,11 @@
 .network-term .network-term-cmd { flex: 1 1 220px; }
 
 .network-term .network-term-form { flex: 0 0 auto; }
+
+/* A long prompt (a module's path) on a narrow screen: the field takes a line of its own, so what is typed is seen */
+.network-term .network-term-line { flex-wrap: wrap; row-gap: 0; }
+.network-term .network-term-mark { min-width: 0; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.network-term .network-term-input { flex: 1 1 12em; min-width: min(12em, 100%); }
 
 /* The chips wrap, so none is hidden off the side */
 .network-term .network-term-suggest {
@@ -86,8 +107,46 @@
 .network-term .network-term-key:active,
 .network-term .network-term-key:focus-visible { border-color: #ffe680; outline: 0; }
 
-/* The commands button among the keys (upright phones): a fourth equal key, and the folded list
-   above the log then takes no room */
+/* Read by a screen reader only: the key hint under the prompt and the shell's question */
+.network-term .network-term-hint,
+.network-term .network-term-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A narrow log (a phone upright): a table row wider than the log wraps, as msfconsole wraps at the terminal's width.
+   A cell too wide for the line breaks onto the next (a module path is never cut), the last column (Description)
+   wraps under itself, and a row's later lines sit in from its first, so each row starts where it can be seen.
+   An empty network-term-break span (msf-table.js breakAt) starts a row's second line at a chosen column.
+   Wider logs keep one line per row and scroll sideways, as before. */
+.network-term-log { container: term-log / inline-size; }
+
+/* A reference id (vulns: CVE-2027-924117) never breaks at its hyphens (a hyphen is a break point even under
+   break-word): too long for what is left of the line, it moves down whole. Ids are short, so pre (no wrap, its two leading spaces kept) is safe. */
+.network-term-span.network-term-id { display: inline-block; max-width: 100%; white-space: pre; }
+
+@container term-log (max-width: 64ch) {
+    .network-term-row { display: flex; flex-wrap: wrap; align-items: flex-start; white-space: normal; padding-left: 5ch; }
+    .network-term-row > :first-child { margin-left: -5ch; }
+    /* An id, an address or a host name breaks only when it is longer than the whole line (break-word, not anywhere) */
+    .network-term-row > .network-term-cell { min-width: min(var(--cell-w, 0px), 100%); max-width: 100%; white-space: pre-wrap; overflow-wrap: break-word; }
+    /* The last column keeps its longest word whole: when that does not fit beside the cells before it, it moves down */
+    .network-term-row > .network-term-span:last-child:not(.network-term-cell) { flex: 1 1 14ch; max-width: 100%; white-space: pre-wrap; overflow-wrap: break-word; }
+    /* A table's chosen second line (sessions: Information and Connection; hosts: info and comments) */
+    .network-term-row > .network-term-break { flex: 0 0 100%; height: 0; }
+    /* On that line the cells keep their text's own width, so Information and Connection share it when they fit */
+    .network-term-row > .network-term-break ~ .network-term-cell { min-width: 0; }
+}
+
+/* A small screen with the commands list open: the list takes the log's place (the log comes back when the list
+   folds, and a command pressed in it folds it). Keep SMALL_SCREEN_QUERY in network-view-terminal.js the same.
+   An upright phone (network-term-keyed) opens it under the keys instead, with the output still in sight. */
+@media (max-width: 600px), (max-height: 600px) {
+    .network-term.network-term-open:not(.network-term-keyed) .network-term-strip { flex: 1 1 0; max-height: none; }
+    .network-term.network-term-open:not(.network-term-keyed) .network-term-list { flex: 1 1 auto; }
+    .network-term.network-term-open:not(.network-term-keyed) .network-term-log { display: none; }
+    /* The chips and the practice line give it their room too */
+    .network-term.network-term-open:not(.network-term-keyed) :is(.network-term-suggest, .network-term-practice) { display: none; }
+}
+
+/* An upright touch phone: the Commands button is one of the keys, and the folded list then takes no room */
 .network-term .network-term-keys .network-term-fold {
     width: auto;
     align-self: stretch;
@@ -95,11 +154,24 @@
     text-align: center;
 }
 
-.network-term .network-term-strip:not(:has(> .network-term-fold)):has(> .network-term-list[hidden]) { display: none; }
+/* Five keys on a 320px screen (Ctrl+Z gives Commands its place): tighter gaps, and the long label gets the most room */
+.network-term.network-term-keyed .network-term-keys .network-term-key[hidden] { display: none; }
+.network-term.network-term-keyed .network-term-keys { gap: 4px; }
+.network-term.network-term-keyed .network-term-keys .network-term-fold { flex: 1.6 1 0; }
 
-/* Open under the keys, the list stands in for the chips and scrolls inside about three commands */
-.network-term > .network-term-strip { max-height: 232px; overflow-y: auto; }
-.network-term > .network-term-strip:has(> .network-term-list:not([hidden])) ~ .network-term-suggest { display: none; }
+.network-term.network-term-keyed > .network-term-strip:has(> .network-term-list[hidden]),
+.network-term.network-term-side .network-term-strip:has(> .network-term-list[hidden]) { display: none; }
+
+/* The prompt's mark says what the field is for: on a phone its label is for screen readers, and the output gets the line */
+.network-term.network-term-keyed .network-term-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.network-term.network-term-keyed .network-term-body { min-height: 46px; }
+
+/* Open under the keys, the list stands in for the chips and scrolls inside itself, about three commands high;
+   a command is never squeezed, and a swipe stops with one at the top */
+.network-term.network-term-keyed > .network-term-strip { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 96px; max-height: 232px; }
+.network-term.network-term-keyed > .network-term-strip > .network-term-list { scroll-snap-type: y proximity; }
+.network-term.network-term-keyed > .network-term-strip > .network-term-list > * { flex-shrink: 0; scroll-snap-align: start; }
+.network-term.network-term-keyed.network-term-open .network-term-suggest { display: none; }
 
 /* Stop, above the prompt on every device while a run goes */
 .network-term .network-term-stop { flex: 0 0 auto; width: 100%; }
@@ -109,9 +181,14 @@
 @media (max-height: 460px) {
     .network-term { gap: 4px; padding: 4px; }
     .network-term .network-term-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* The chips keep to one row, and a swipe shows the rest */
+    .network-term .network-term-suggest { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+    .network-term .network-term-chip { flex: 0 0 auto; max-width: none; white-space: nowrap; }
     /* With the keyboard up there is about 200px: the log, the prompt and the key row only */
     .network-term:has(.network-term-input:focus) :is(.network-term-suggest, .network-term-practice, .network-term-strip) { display: none; }
     .network-term:has(.network-term-input:focus) :is(.network-term-body, .network-term-log) { min-height: 76px; } /* three 20px lines */
+    /* The keyboard rule above wins over the open list: the log is back while the prompt has focus */
+    .network-term.network-term-open:has(.network-term-input:focus) .network-term-log { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

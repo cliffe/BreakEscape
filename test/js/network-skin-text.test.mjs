@@ -29,6 +29,7 @@ const FMT = await imp(`${NV}terminal-format.js`);
 const CONTROLS = (await imp(`${NV}view-controls.js`)).CONTROLS;
 const choice = await imp(`${NV}skin-choice.js`);
 const DEFAULTS = await imp(`${NV}cli-gen/defaults.js`);
+const HA = await imp(`${NV}cli-gen/host-address.js`);
 const here = dirname(fileURLToPath(import.meta.url));
 const CODES = JSON.parse(readFileSync(join(here, '../fixtures/files/ops_refusal_codes.json'), 'utf8'));
 
@@ -120,14 +121,18 @@ function world() {
 // Pieces
 // ---------------------------------------------------------------------------------------------
 
-/** The pieces of a DOM subtree: text of an element with its own text, a title, an aria-label on a textless element. */
-function piecesOf(root, { skip = null } = {}) {
+/**
+ * The pieces of a DOM subtree: text of an element with its own text, a title, an aria-label on a textless element.
+ * `owners` collects, for each 'Unconfirmed' piece, the alias of the finding it is drawn under.
+ */
+function piecesOf(root, { skip = null, owners = null } = {}) {
     const out = [];
     const walk = (el) => {
         if (el.hidden === true || (skip && skip(el))) return;
         let own = false;
         for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim() !== '') own = true;
         if (own) out.push(collapse(el.textContent));
+        if (own && owners && collapse(el.textContent) === 'Unconfirmed') owners.push(el.closest('[data-finding]')?.dataset.finding);
         // A name wrapped in one nowrap span per word is one piece, not one per word
         const words = [...el.children].filter(c => c.classList?.contains('network-row-word'));
         if (words.length && !own) out.push(collapse(el.textContent));
@@ -197,13 +202,13 @@ function mapAsList(game) {
     }
     return copy;
 }
-const panelsPieces = (h) => {
+const panelsPieces = (h, owners = null) => {
     // Panels' own header lines and the list; nothing of the window's title bar or the skin switch
     const header = h.view().container.querySelector('.network-view-header');
     const game = mapAsList(h.view().gameContainer);
     // With a title bar the map's Unplug sits there
     const unplug = h.view().container.parentNode?.querySelector('.nv-title-unplug');
-    return [...(header && !game.querySelector('.network-view-header') ? piecesOf(header) : []), ...piecesOf(game),
+    return [...(header && !game.querySelector('.network-view-header') ? piecesOf(header) : []), ...piecesOf(game, { owners }),
         ...(unplug ? [collapse(unplug.textContent)] : [])];
 };
 
@@ -266,16 +271,16 @@ function watchResult(h) {
     h.afterResult = null;
     view.showResult = (offer, answer) => {
         real(offer, answer);
-        h.afterResult = h.view().mounted === 'cli'
-            ? { strip: termStrip(h), lines: termLines(h), toasts: h.toasts.length }
-            : { pieces: panelsPieces(h), toasts: h.toasts.length };
+        h.afterResult = snap(h);
     };
 }
 
 /** A skin's snapshot of what is on screen now. */
-const snap = (h) => (h.view().mounted === 'cli'
-    ? { strip: termStrip(h), lines: termLines(h), toasts: h.toasts.length }
-    : { pieces: panelsPieces(h), toasts: h.toasts.length });
+const snap = (h) => {
+    if (h.view().mounted === 'cli') return { strip: termStrip(h), lines: termLines(h), toasts: h.toasts.length };
+    const unconfirmed = [];
+    return { pieces: panelsPieces(h, unconfirmed), unconfirmed, toasts: h.toasts.length };
+};
 
 // ---------------------------------------------------------------------------------------------
 // Comparing
@@ -300,6 +305,7 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     /^[\w-]+ \(.+\)$/,                                       // a service name and its label
     /^\d+\/(tcp|udp) open \S+(?: .+)?$/,                     // the scanner's port row
     /^\d+$/,                                                // a port cell
+    /^[=-]+$/,                                               // the rules of a console table
     new RegExp(`^${CHIP_RE}(?: ${CHIP_RE})?(?: on .+)?$`),  // class and/or severity, then the service
     /^Nmap done: \d+ hosts? up$/,                            // the scanner's closing line
     /^\S+:\d+ - The target (?:appears to be vulnerable|is not vulnerable)\.$/,
@@ -308,13 +314,38 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     /^Type: use .+ on <finding>$/                            // a technique card's command: Panels give only the name
 ]);
 
+/**
+ * Whether each LIKELY VULNERABLE entry has its own `finding f<n>` line before the next entry, and one of them is the
+ * entry of the finding `alias`.
+ */
+function likelyEntries(lines, alias) {
+    const starts = lines.flatMap((t, i) => (/\bState: /.test(t) ? [i] : []));
+    const likely = starts.filter(i => /\bLIKELY VULNERABLE\b/.test(lines[i]));
+    const named = likely.map(i => {
+        const end = starts.find(j => j > i) ?? lines.length;
+        return lines.slice(i, end).flatMap(t => /\bfinding (f\d+)$/.exec(t)?.[1] ?? []);
+    });
+    return named.every(list => list.length === 1) && named.some(list => list[0] === alias);
+}
+
 /** A Panels piece the Terminal lays out another way: the chips, the service line, the grant sentence. */
-function samePieceByLayout(p, terminal, termWords) {
+function samePieceByLayout(p, terminal, termWords, unconfirmed = []) {
     if (!/[\p{L}\p{N}]/u.test(p)) return true;                  // a mark with no letter (the cross)
     if (CHIP_WORDS.includes(p)) return wordsOf(p).every(w => termWords.has(w));
     const all = [...terminal.elements, ...terminal.lines.map(l => l.join(' ')), ...terminal.lines.flat()].map(collapse);
     const port = /^(.+) · (\d+) · (.+)$/.exec(p);                // label, port, product and version
-    if (port) return all.some(t => t.includes(`${port[2]}/`) && t.endsWith(port[3]) && /\bopen\b/.test(t)) && all.some(t => t.includes(port[1]));
+    // The scan prints the protocol's service name, as the real tool does, not the mission's label, so the label is
+    // tied to the port row by its marker: label, product and version must be the same service's, on that port's row
+    if (port) {
+        const own = /^Mk\d+svcLabel_(\w+)$/.exec(port[1]);
+        return !!own && new RegExp(`^Mk\\d+product_${own[1]} Mk\\d+version_${own[1]}$`).test(port[3])
+            && all.some(t => t.startsWith(`${port[2]}/`) && t.endsWith(port[3]) && /\bopen\b/.test(t));
+    }
+    // A check's script block says an untested finding in the tool's words, in the entry that names that finding
+    if (p === 'Unconfirmed') {
+        const lines = terminal.lines.map(l => collapse(l.join(' ')));
+        return unconfirmed.length > 0 && unconfirmed.every(alias => likelyEntries(lines, alias));
+    }
     // The console says a proven finding in its own words
     if (p === 'Confirmed') return all.some(t => / - f\d+ is real\.$/.test(t));
     // A technique card says "Type: <name>"; the Terminal lists the name beside the command that takes it
@@ -345,7 +376,7 @@ const FRAGMENT_WORDS = new Set(FRAGMENTS.flatMap(wordsOf));
  * a control title word, a fixed Terminal template word, a default of cli-gen/defaults.js, or a number.
  * Returns the problems, each a string.
  */
-function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, modules = new Set(), ports = [], hostCount = 0, served = new Set(), cardText = new Set() }, panelsAllRaw = panelsRaw, counted = false) {
+function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, modules = new Set(), ports = [], hostCount = 0, served = new Set(), cardText = new Set(), rowText = new Set(), unconfirmed = [] }, panelsAllRaw = panelsRaw, counted = false) {
     const problems = [];
     // "<kind> on <host>": the Terminal has the kind and the host as two columns, and the host is a piece of its own in Panels
     const fold = (list) => list.map(p => {
@@ -376,10 +407,13 @@ function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, 
         // The map lists the held attacks under a weak spot as soon as it is found; the Terminal lists them on asking,
         // which the [state] comparison of the same move reads
         if (label.endsWith('[result]') && cardText.has(p)) continue;
+        // A ping sweep reports only that machines answer (R4): their names are in hosts and show, which the [state]
+        // comparison of the same move reads
+        if (/^(?:already )?sweep /.test(label) && label.endsWith('[result]') && rowText.has(p)) continue;
         if (PANELS_ONLY_TEXT.includes(p) || PANELS_GESTURE_TEXT.some(g => (g instanceof RegExp ? g.test(p) : g === p))) continue;
         if (elementKeys.has(key(p)) || runKeys.has(key(p))) continue;
         const missing = wordsOf(p).filter(w => !termWords.has(w));
-        if (samePieceByLayout(p, terminal, termWords)) continue;
+        if (samePieceByLayout(p, terminal, termWords, unconfirmed)) continue;
         problems.push(`${label}: Panels piece not in the Terminal: ${JSON.stringify(p)} (words missing: ${missing.join(' ')})`);
     }
     const allowedWords = new Set([...panelsAll.flatMap(wordsOf), ...[...ids].flatMap(wordsOf), ...[...commands].flatMap(wordsOf),
@@ -394,6 +428,7 @@ function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, 
     const allKeys = new Set(panelsAll.map(key));
     const allowed = (p) => {
         const k = key(p);
+        if (/^(?:=+|-+)$/.test(p)) return true;   // the rules of a console table
         if (p === 'Check' && panelsAll.some(q => /^Check \S/.test(q))) return true;   // the Terminal's Check control, which Panels name by service
         if ([...served].some(v => p === v || p === `(${v})`)) return true;
         if (idKeys.has(k) || modules.has(p) || commands.has(p) || titles.has(p) || TEMPLATE_RES.some(re => re.test(p)) || panelsKeys.has(k) || allKeys.has(k)) return true;
@@ -461,6 +496,11 @@ function context(h) {
     const served = new Set();
     for (const r of view.allRows()) if (r.address) served.add(String(r.address));
     for (const b of [view.ownOpsBlock?.(), ...(view.networkBlocks?.() || [])].filter(Boolean)) if (b.cli?.range) served.add(String(b.cli.range));
+    // The scanner's own made-up addresses, DNS names and latency (host-address.js): the map shows none of them
+    const book = HA.hostAddressBook(view.view);
+    [...Object.values(book.addresses), ...Object.values(book.byNetwork).flatMap(n => Object.values(n)), ...Object.values(book.names), ...Object.values(book.ranges)]
+        .filter(Boolean).forEach(v => served.add(String(v)));
+    for (const r of view.allRows()) served.add(HA.latencyOf(r));
     for (const v of served) wordsOf(v).forEach(x => defaults.add(x));
     const ports = new Set();
     for (const r of view.allRows()) for (const sv of r.services || []) if (sv.port !== undefined) ports.add(String(sv.port));
@@ -471,6 +511,9 @@ function context(h) {
 // ---------------------------------------------------------------------------------------------
 // One step in both skins
 // ---------------------------------------------------------------------------------------------
+
+/** The names of the machines a sweep's answer lists: none for a refusal or no reply. */
+const sweptText = (answer) => new Set((answer?.network?.hosts || []).flatMap(r => [r.name, r.host]).filter(x => typeof x === 'string' && x).map(collapse));
 
 /** The links stub that answers an unplug with `message`, held until `release`. */
 function stubUnplug(h, message) {
@@ -522,7 +565,8 @@ async function runSkin(skin, w, step) {
         }
         out.ctx = context(h);
         if (skin === 'gui') {
-            out.state = panelsPieces(h);
+            out.unconfirmed = [];
+            out.state = panelsPieces(h, out.unconfirmed);
         } else {
             const echoAt = termLines(h).length;
             await submit(h, 'show');
@@ -558,15 +602,17 @@ async function checkStep(label, w, step) {
         assert.deepEqual(gui.offer.ids, cli.offer.ids);
         const panelsNew = [...added(gui.before.pieces, gui.afterResult.pieces), ...gui.toasts];
         const termNew = { elements: added(cli.before.strip, cli.afterResult.strip), lines: resultLines(cli) };
-        if (!step.heldOnly) problems.push(...compare(`${label} [result]`, panelsNew, termNew, cli.ctx, [...gui.afterResult.pieces, ...gui.toasts]));
+        const resultCtx = { ...cli.ctx, rowText: sweptText(step.answer), unconfirmed: added(gui.before.unconfirmed, gui.afterResult.unconfirmed) };
+        if (!step.heldOnly) problems.push(...compare(`${label} [result]`, panelsNew, termNew, resultCtx, [...gui.afterResult.pieces, ...gui.toasts]));
         if (gui.guarded && step.held) {
             // While the request is out: the pending label (and Panels' Scanning bar), nothing else
             const heldNew = added(gui.before.pieces, gui.mid.pieces);
-            problems.push(...compare(`${label} [held]`, heldNew, { elements: added(cli.before.strip, cli.mid.strip), lines: [] }, cli.ctx, gui.mid.pieces));
+            const heldCtx = { ...cli.ctx, unconfirmed: added(gui.before.unconfirmed, gui.mid.unconfirmed) };
+            problems.push(...compare(`${label} [held]`, heldNew, { elements: added(cli.before.strip, cli.mid.strip), lines: [] }, heldCtx, gui.mid.pieces));
         }
         if (process.env.DBG) console.error(label, 'RESULT', JSON.stringify({ panelsNew, termNew }));
     }
-    if (!step.heldOnly) problems.push(...compare(`${label} [state]`, gui.state, cli.state, cli.ctx, gui.state, true));
+    if (!step.heldOnly) problems.push(...compare(`${label} [state]`, gui.state, cli.state, { ...cli.ctx, unconfirmed: gui.unconfirmed }, gui.state, true));
     return problems;
 }
 
@@ -652,7 +698,8 @@ test('one refusal per code, on a scan and on a use', async () => {
     for (const code of CODES) {
         const answer = { success: false, reason: code, ...(code === 'need_unmet' ? { need: { label: w.needLabel } } : {}) };
         // `need_unmet` names the missing need only on a use (the server sends `need` for no other action)
-        for (const action of code === 'need_unmet' ? ['use'] : ['scan', 'use']) {
+        // A host scan answered not_needed: the console prints nmap's all-closed report instead (network-terminal-renderer)
+        for (const action of code === 'need_unmet' ? ['use'] : code === 'not_needed' ? ['use'] : ['scan', 'use']) {
             const offer = list.find(o => o.action === action);
             problems.push(...await checkStep(`refusal ${code} on ${action}`, w, stepFor(w, offer, answer)));
         }
@@ -690,6 +737,9 @@ test('the comparison itself finds a missing piece, an extra piece and a changed 
     assert.equal(compare('changed', ['Remote sign-in off'], terminal(['Remote sign-in lit']), ctx).length, 2);
     assert.deepEqual(compare('ids and numbers', ['Mk1name'], terminal(['Mk1name', 'row_a', '445']), ctx), []);
     assert.deepEqual(compare('template', [], terminal(['Nmap scan report for ', 'row_a']), ctx), []);
+    // A sweep result leaves out the swept machines' names only: any other row's name is still missed
+    const swept = { ...ctx, rowText: sweptText({ network: { hosts: [{ name: 'Mk1swept', host: 'Mk2swept' }] } }) };
+    assert.equal(compare('sweep net [result]', ['Mk1swept', 'Mk2swept', 'Mk3other'], terminal(), swept).length, 1);
 });
 
 test('the comparison catches the three probes that once passed: a status on every row, invented numbers, a reordered sentence', async () => {

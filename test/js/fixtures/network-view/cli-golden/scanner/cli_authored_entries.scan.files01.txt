@@ -1,10 +1,11 @@
-[prompt|$ ]nmap -sV files01
-[head|Starting Nmap against files01]
-[head|Nmap scan report for ][head|files01][head| (10.20.0.10)]
-[ok|Host is up.]
+[prompt|$ ]nmap -sV 10.20.0.10
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|files01.office.lan][head| (10.20.0.10)]
+[ok|Host is up (][ok|0.0061s][ok| latency).]
+Not shown: 999 <closed ports, reason>
 [head|PORT ][head|STATE ][head|SERVICE ][head|VERSION]
 445/tcp open filehold Tarnwick FileHold 4.2
-[note|| id: ]storage
-[note||_banner: ]Tarnwick FileHold 4.2 file service ready
-[note|Service detection performed.]
+MAC Address: 02:00:A6:2B:F0:EE (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned

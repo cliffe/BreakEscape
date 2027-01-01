@@ -1,14 +1,18 @@
-[head|Starting Nmap against web]
-[note|Running vuln scripts on 80/tcp (web)]
-[head|Nmap scan report for ][head|web]
-[ok|Host is up.]
-[head@8|PORT ][head@7|STATE ][head|SERVICE]
-[@8|80/tcp ][@7|open ]web
-[note|| ][head|web-default-creds:]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|web-gateway.lab.lan][head| (10.221.42.169)]
+[ok|Host is up (][ok|0.00017s][ok| latency).]
+
+[head@7|PORT ][head@6|STATE ][head@8|SERVICE ][head|VERSION]
+[@7|80/tcp ][@6|open ][@8|http ]Brackley PrintPanel 2.0
+[note|| ][head|http-default-creds: ]
+[note||   ]VULNERABLE:
 [note||   ]Factory password still set on web
-[note|| ][note|IDs: ]CVE-0000-89895
-[note||     ][note|Finding: ]f1
-[note||     ][note|State: ]Confirmed
-[note||     ][note|Risk: ]High
-[note||_    ]Summary for f1.
+[note||     ][note|State: ]VULNERABLE
+[note||     ][note|Risk factor: ]High
+[note||       ]Summary for f1.
+[note||     ][note|Extra information:]
+[note||_      ]finding f1
+MAC Address: 02:DA:67:CE:97:40 (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned

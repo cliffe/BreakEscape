@@ -1,2 +1,4 @@
-[bad|[-]] Exploit failed: target does not have this weakness.
-[bad|This attack is for a different kind of vulnerability from the one on this service. Read the finding again, then pick another attack.]
+[bad|[-]] 10.221.42.123:80 - f1 on Brackley PrintPanel 2.0 is not the kind of vulnerability this module targets.
+[note|[*]] Scanned 1 of 1 hosts (100% complete)
+[note|[*]] Auxiliary module execution completed
+[note|Read the finding again, then pick another attack.]

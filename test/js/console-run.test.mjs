@@ -42,7 +42,8 @@ test('no hint: info, options and the lines before an attack works differ only in
     const printed = mods.map(m => {
         const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId };
         const offer = { ...use, ids: { ...use.ids, techniqueId: m.attackId } };
-        return { check: text(F.started(confirm, v, mode)), heads: [F.info(v, mode), F.showOptions(v, mode)].map(t => t.map(l => l[0].text.split(' ')[0])),
+        return { check: text(F.started(confirm, v, mode)), // Option rows are indented, so they drop out here: each module has its own options
+            heads: [F.info(v, mode), F.showOptions(v, mode)].map(t => t.map(l => l[0].text.split(' ')[0]).filter(Boolean)),
             started: F.started(offer, v, mode) };
     });
     assert.equal(printed[0].check, printed[1].check);
@@ -67,4 +68,43 @@ test('commandFor gives back the same request', () => {
         const r = G.parse(G.commandFor(o, v), offers, v, { prompt: 'shell', module: null, technique: null });
         assert.deepEqual(r.offer, o, G.commandFor(o, v));
     }
+});
+
+test('a failed run names a session need as check does, with or without the kind in the answer', () => {
+    const v = view('confirmed');
+    const f = v.hosts[0].findings[0];
+    f.needs = [{ kind: 'session', label: 'FILESRV01', met: false }];
+    const m = G.modulesOf(v).find(x => x.attackId === 'default_logins');
+    const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId };
+    const checked = text(F.result(confirm, { success: true, finding: f }, v, mode));
+    assert.match(checked, /You need a session on FILESRV01 first\./);
+    for (const need of [{ kind: 'session', label: 'FILESRV01' }, { label: 'FILESRV01' }]) {
+        for (const m2 of [mode, null]) {
+            const out = text(F.result(use, { success: false, reason: 'need_unmet', need }, v, m2));
+            assert.match(out, /You need a session on FILESRV01 first\./, JSON.stringify([need, m2]));
+            assert.doesNotMatch(out, /You need the FILESRV01/);
+        }
+    }
+    // A need the finding does not list keeps the plain wording
+    assert.match(text(F.result(use, { success: false, reason: 'need_unmet', need: { label: 'Printer manual' } }, v, mode)), /You need the printer manual first\./);
+});
+
+test('an administrator session need reads the same in check, run and the friendly view', () => {
+    const v = view('confirmed');
+    const f = v.hosts[0].findings[0];
+    f.needs = [{ kind: 'session', label: 'FILESRV01', met: false, level: 'admin' }];
+    const m = G.modulesOf(v).find(x => x.attackId === 'default_logins');
+    const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId };
+    const want = /You need an administrator session on FILESRV01 first\./;
+    assert.match(text(F.result(confirm, { success: true, finding: f }, v, mode)), want);
+    for (const need of [{ kind: 'session', label: 'FILESRV01', level: 'admin' }, { kind: 'session', label: 'FILESRV01' }, { label: 'FILESRV01' }]) {
+        for (const m2 of [mode, null]) {
+            const out = text(F.result(use, { success: false, reason: 'need_unmet', need }, v, m2));
+            assert.match(out, want, JSON.stringify([need, m2]));
+            assert.doesNotMatch(out, /You need a session on/);
+        }
+    }
+    // A user-level need keeps "a session"
+    f.needs = [{ kind: 'session', label: 'FILESRV01', met: false }];
+    assert.match(text(F.result(use, { success: false, reason: 'need_unmet', need: { label: 'FILESRV01' } }, v, mode)), /You need a session on FILESRV01 first\./);
 });
