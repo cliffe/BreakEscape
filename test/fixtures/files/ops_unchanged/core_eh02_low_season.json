@@ -3464,7 +3464,7 @@
           ],
           "capture": {
             "address": "haddadtours@quaysidemail.example",
-            "secret": "winch13",
+            "secret": "anchor39",
             "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
           },
           "strings": {
@@ -3819,7 +3819,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "foghorn23",
+                  "secret": "mussel02",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -4778,7 +4778,7 @@
             "role": "it",
             "creds": {
               "username": "bookadmin",
-              "password": "kipper84-anchor35",
+              "password": "ballast60-foghorn14",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -4797,7 +4797,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "foghorn23",
+            "requires": "mussel02",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -4834,7 +4834,7 @@
             "takeable": false,
             "sprite": "laptop6",
             "locked": true,
-            "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
+            "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file here.",
             "lockType": "login",
             "loginPicker": "accounts",
             "sharedTile": "v_frontdesk",
@@ -4923,8 +4923,9 @@
               }
             ],
             "position": {
-              "x": 2.95,
-              "y": 2.6
+              "x": 2.19,
+              "y": 2.78,
+              "elevation": 22
             }
           },
           {
@@ -4936,9 +4937,9 @@
             "takeable": true,
             "observations": "A page from a security course, left on the desk.",
             "position": {
-              "x": 2.15,
-              "y": 2.35,
-              "elevation": 24
+              "x": 1.98,
+              "y": 1.75,
+              "elevation": 39
             }
           },
           {
@@ -4987,7 +4988,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn23. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is mussel02. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -5232,7 +5233,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "winch13"
+              "password": "anchor39"
             },
             "staff": false,
             "itemsHeld": [
@@ -5509,7 +5510,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "limpet15"
+              "password": "winch43"
             },
             "staff": false,
             "itemsHeld": [
@@ -5837,7 +5838,7 @@
             },
             "creds": {
               "username": "colin",
-              "password": "bollard50"
+              "password": "kipper11"
             },
             "staff": false,
             "itemsHeld": [
@@ -7835,7 +7836,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch13",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: anchor39",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -9367,7 +9368,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "winch13",
+        "password": "anchor39",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9405,7 +9406,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "limpet15",
+        "password": "winch43",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9424,7 +9425,7 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "bollard50",
+        "password": "kipper11",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -14229,12 +14230,13 @@
                 "system": "linux",
                 "lockType": "login",
                 "position": {
-                  "x": 2.95,
-                  "y": 2.6
+                  "x": 2.19,
+                  "y": 2.78,
+                  "elevation": 22
                 },
                 "takeable": false,
                 "loginPicker": "accounts",
-                "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
+                "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file here.",
                 "hasContents": true,
                 "loginAccounts": [
                   {
@@ -14250,9 +14252,9 @@
                 "type": "technique_card",
                 "sprite": "technique_icon_password",
                 "position": {
-                  "x": 2.15,
-                  "y": 2.35,
-                  "elevation": 24
+                  "x": 1.98,
+                  "y": 1.75,
+                  "elevation": 39
                 },
                 "takeable": true,
                 "observations": "A page from a security course, left on the desk.",
@@ -14283,7 +14285,7 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn23. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is mussel02. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -16888,7 +16890,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch13",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: anchor39",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
