@@ -98,6 +98,26 @@ module BreakEscape
       assert_select '.role-card-tokens', 0
     end
 
+    test "the page gets only the player's own role, and only what its assistant works on" do
+      game = new_game(scenario: people_data)
+      get scenario_game_url(game)
+      assert_not response.parsed_body.key?('playerRoles'), 'nothing before a pick'
+      pick(game)
+      get scenario_game_url(game)
+      assert_equal [{ 'id' => 'technician', 'assistantUses' => ['machines'], 'startGlobals' => { 'mythos_tokens' => 6400 } }],
+                   response.parsed_body['playerRoles']
+      assert_equal 'technician', response.parsed_body.dig('globalVariables', 'player_role') ||
+                                 game.reload.player_state.dig('globalVariables', 'player_role')
+    end
+
+    test 'with people off the page gets no role' do
+      game = new_game(scenario: people_data(people: false))
+      pick(game)
+      get scenario_game_url(game)
+      assert_response :success
+      assert_not response.parsed_body.key?('playerRoles')
+    end
+
     test "the assistant's name is escaped on the card" do
       get role_page_game_url(new_game(scenario: people_data(name: '<img src=x onerror=1>')))
       assert_select 'img[src=x]', 0

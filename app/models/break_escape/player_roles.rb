@@ -125,6 +125,25 @@ module BreakEscape
       line ? view.merge('assistantLine' => line) : view
     end
 
+    # What the game page may see of the player's own role, for the assistant only: its id, what the
+    # assistant works on and the tokens it starts with. nil before a pick, and unless
+    # networkView.assistant.people is true, so every other mission's page is as it was.
+    def player_role_assistant_view
+      role = player_role
+      view = scenario_data['networkView'] if role
+      assistant = view.is_a?(Hash) ? view['assistant'] : nil
+      return unless assistant.is_a?(Hash) && assistant['people'] == true
+
+      uses = role['assistantUses'].is_a?(Array) ? ASSISTANT_USES & role['assistantUses'] : []
+      global = assistant['tokensGlobal']
+      start = role['startGlobals'].is_a?(Hash) && global.is_a?(String) ? role['startGlobals'][global] : nil
+      out = { 'id' => role['id'] }
+      out['assistantUses'] = uses if uses.any?
+      out['startGlobals'] = { global => start } if start.is_a?(Numeric)
+      out
+    end
+
+    ASSISTANT_USES = %w[machines people].freeze
     TECHNIQUE_GROUPS = %w[hacking social].freeze
 
     # EH start screens: the role card's starting techniques (shared start cards and this role's),
@@ -201,7 +220,7 @@ module BreakEscape
     end
 
     def assistant_uses_words(role)
-      uses = role['assistantUses'].is_a?(Array) ? %w[machines people] & role['assistantUses'] : []
+      uses = role['assistantUses'].is_a?(Array) ? ASSISTANT_USES & role['assistantUses'] : []
       case uses
       when ['machines'] then 'for hacking machines only'
       when ['people'] then 'for social engineering only'

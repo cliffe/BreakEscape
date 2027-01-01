@@ -86,3 +86,26 @@ for (const people of [true, false]) {
         delete window.gameScenario;
     });
 }
+
+for (const [id, button] of [['con', false], ['hack', true], ['other', true]]) {
+    test(`the map for the role '${id}': ${button ? 'the button is there' : 'no button, a line saying why, and no run'}`, async () => {
+        const was = [window.gameScenario, window.gameState];
+        try {
+            window.gameScenario = { playerRoles: [...ROLES, { id: 'hack', assistantUses: ['machines'] }], globalVariables: { mythos_tokens: 6400 } };
+            const h = await mount(loadFixture('techniques'), { hold: true, params: { assistant: PEOPLE, hailGapMs: 0 } });
+            await settle();
+            window.gameState.globalVariables = { player_role: id, mythos_tokens: 6400 }; // mount clears them
+            h.view().redraw();
+            const panel = h.view().container.querySelector('[data-panel-host="web"]');
+            assert.equal(!!panel.querySelector('[data-hail]'), button);
+            const why = 'Your Mythos only works on people. You can still hack it yourself.';
+            assert.equal(panel.textContent.includes(why), !button);
+            if (!button) {
+                assert.equal(await h.view().runHail('web'), null, 'a cast from the room starts nothing');
+                h.view().hailPress('web');
+                await settle();
+                assert.ok(!h.view().hail?.running && !h.view()._askingPrice);
+            }
+        } finally { [window.gameScenario, window.gameState] = was; }
+    });
+}
