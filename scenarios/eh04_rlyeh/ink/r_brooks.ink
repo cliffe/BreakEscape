@@ -185,7 +185,7 @@ If Aaliyah's one of them, that goes on the engine and the ship loses its power t
 {
 - pq_brooks_wants == "key_bells": Aaliyah Brooks: Try the captain's cabin. That's where I last saw it.
 - pq_brooks_wants == "key_towns": Aaliyah Brooks: Try the engine room. That's where I last saw it.
-- pq_brooks_wants == "int_diving": Aaliyah Brooks: Try out on the open deck. That's where I last saw it.
+- pq_brooks_wants == "int_diving": Aaliyah Brooks: Look out on the open deck. That's where I last saw it.
 - pq_brooks_wants == "int_songs": Aaliyah Brooks: Try the mess. That's where I last saw it.
 - pq_brooks_wants == "int_finds": Aaliyah Brooks: Try down in the basin. That's where I last saw it.
 - pq_brooks_wants == "int_bottles": Aaliyah Brooks: Try the captain's cabin. That's where I last saw it.
@@ -248,10 +248,13 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 }
 -> hub.topics
 
-// The hand-in speech: thanks, then the gift (only once the fuse is reset), then the rest. Each mark is set with the
-// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// The hand-in speech: the gift first (only once the fuse is reset), then the thanks and the rest. Each mark is set with
+// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
 // second thank-you or gift.
 === speech ===
+{ brooks_doing_done and not brooks_gift_taken:
+    -> brooks_gift ->
+}
 { not brooks_reward_told:
     ~ brooks_reward_told = true
     {
@@ -264,9 +267,6 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: The lighthouse model, aw, cheers!
     - pq_brooks_wants == "int_charts": Aaliyah Brooks: The old chart, brilliant, I owe you!
     }
-}
-{ brooks_doing_done and not brooks_gift_taken:
-    -> brooks_gift ->
 }
 -> errand_done
 
