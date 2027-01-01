@@ -222,7 +222,7 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 {
 - pq_joan_wants == "key_bells": Joan Kettering: Try the captain's cabin. That's where I last saw it.
 - pq_joan_wants == "key_towns": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "int_diving": Joan Kettering: Try out on the deck. That's where I last saw it.
+- pq_joan_wants == "int_diving": Joan Kettering: Look out on the deck. That's where I last saw it.
 - pq_joan_wants == "int_finds": Joan Kettering: Try the radio room. That's where I last saw it.
 - pq_joan_wants == "int_songs": Joan Kettering: Try the mess. That's where I last saw it.
 - pq_joan_wants == "int_bottles": Joan Kettering: Try the captain's cabin. That's where I last saw it.
@@ -298,7 +298,7 @@ Joan Kettering: Let's have a look. #quest:joan
         Joan Kettering: You left the governor on. Doesn't matter much.
         Joan Kettering: I'll take the governor off myself when nobody's looking.
     }
-    Joan Kettering: When she stops over the spot, this goes over the side. Till then I've nothing to do.
+    Joan Kettering: When we stop at the spot, this goes over the side. Till then I've nothing to do.
 - else:
     Joan Kettering: This goes in my toolbox, locked.
     { s_fav_joan_done:

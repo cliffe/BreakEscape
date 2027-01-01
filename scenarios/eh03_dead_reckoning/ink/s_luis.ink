@@ -243,7 +243,7 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 {
 - pq_luis_wants == "key_bells": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
 - pq_luis_wants == "key_towns": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_diving": Luis Ferreira: Try out on the deck. That's where I last saw it.
+- pq_luis_wants == "int_diving": Luis Ferreira: Look out on the deck. That's where I last saw it.
 - pq_luis_wants == "int_finds": Luis Ferreira: Try the radio room. That's where I last saw it.
 - pq_luis_wants == "int_songs": Luis Ferreira: Try the mess. That's where I last saw it.
 - pq_luis_wants == "int_bottles": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
@@ -326,7 +326,7 @@ Luis Ferreira: You found it? #quest:luis
     { s_fav_luis_done:
         #set_global:s_fav_luis_fixed:true
         ~ s_fav_luis_fixed = true
-        Luis Ferreira: The stern light went out after that pail went over. No more scraps over the side, and I'll get the light seen to.
+        Luis Ferreira: The stern light went out after that pail went in. No more scraps over the side, and I'll get the light seen to.
     }
 }
 -> hub.topics

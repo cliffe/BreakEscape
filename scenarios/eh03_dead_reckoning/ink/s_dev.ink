@@ -222,7 +222,7 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 {
 - pq_dev_wants == "key_bells": Dev Raman: Try the captain's cabin. That's where I last saw it.
 - pq_dev_wants == "key_towns": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_diving": Dev Raman: Try out on the deck. That's where I last saw it.
+- pq_dev_wants == "int_diving": Dev Raman: Look out on the deck. That's where I last saw it.
 - pq_dev_wants == "int_finds": Dev Raman: Try the radio room. That's where I last saw it.
 - pq_dev_wants == "int_songs": Dev Raman: Try the mess. That's where I last saw it.
 - pq_dev_wants == "int_bottles": Dev Raman: Try the captain's cabin. That's where I last saw it.
@@ -296,7 +296,7 @@ Dev Raman: May I see? #quest:dev
         Dev Raman: Every mile since has taken us over the deep water, where the chart finds no bottom. That's where it comes up to meet us.
     - else:
         Dev Raman: You never set my course. I'll set it myself once the captain's asleep.
-        Dev Raman: We'll still be over the deep water by high water.
+        Dev Raman: It makes no difference. By high tide we'll be over the deep water.
     }
     Dev Raman: I'll drop this over the side myself when we're there.
 - else:

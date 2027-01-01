@@ -259,7 +259,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 {
 - pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
 - pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_diving": Beatrix Lund: Try out on the deck. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Look out on the deck. That's where I last saw it.
 - pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
 - pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
 - pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.

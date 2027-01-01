@@ -231,7 +231,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 {
 - pq_conor_wants == "key_bells": Conor Devlin: Try the captain's cabin. That's where I last saw it.
 - pq_conor_wants == "key_towns": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_diving": Conor Devlin: Try out on the deck. That's where I last saw it.
+- pq_conor_wants == "int_diving": Conor Devlin: Look out on the deck. That's where I last saw it.
 - pq_conor_wants == "int_finds": Conor Devlin: Try the radio room. That's where I last saw it.
 - pq_conor_wants == "int_songs": Conor Devlin: Try the mess. That's where I last saw it.
 - pq_conor_wants == "int_bottles": Conor Devlin: Try the captain's cabin. That's where I last saw it.
@@ -305,7 +305,7 @@ Conor Devlin: Ah, is that it? #quest:conor
         Conor Devlin: It's calling it up from down there. And if anything goes wrong now, nobody's listening for us.
     - else:
         Conor Devlin: You never moved the set. I'll send the tone myself tonight.
-        Conor Devlin: When it answers, nobody will be on sixteen to hear us call.
+        Conor Devlin: When it answers, call for help on sixteen if you like. Nobody will reach us in time.
     }
     Conor Devlin: I'm scared of what's coming. I'm going out to meet it anyway.
 - else:
