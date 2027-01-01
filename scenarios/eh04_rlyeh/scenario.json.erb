@@ -1743,7 +1743,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                   { 'type' => 'notes', 'id' => 'karimi_mythos', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                     'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
                 else
-                  { 'type' => 'biscuit_tin', 'id' => 'karimi_biscuits', 'name' => "Tin of ship's biscuits", 'sprite' => 'cake1',
+                  { 'type' => 'cake1', 'id' => 'karimi_biscuits', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
               'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
