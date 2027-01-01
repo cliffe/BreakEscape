@@ -50,6 +50,30 @@ def check_assistant(json_data)
     err.call("'#{entry[:path]}' networkHost #{obj['networkHost'].inspect} names no host " \
              "(a key of the top-level hosts, or a sign-in PC's id)")
   end
+  issues.concat(check_mythos_reads(json_data, objects, setting))
+  issues
+end
+
+# `mythosReads` on a sign-in PC (Mythos reads mail it broke into, app/models/break_escape/mythos_reads.rb): the mailbox
+# Mythos reads from that machine. It must sit on a sign-in PC and name a mailbox an account reads.
+def check_mythos_reads(json_data, objects, setting)
+  issues = []
+  mail = json_data.dig('social', 'mailClient')
+  boxes = Array(mail.is_a?(Hash) ? mail['accounts'] : nil).grep(Hash).filter_map do |a|
+    box = a['mailbox'].is_a?(String) && !a['mailbox'].empty? ? a['mailbox'] : a['id']
+    box if box.is_a?(String)
+  end
+  objects.each do |entry|
+    obj = entry[:object]
+    next unless obj.key?('mythosReads')
+
+    at = "'#{entry[:path]}' mythosReads #{obj['mythosReads'].inspect}"
+    issues << "❌ ERROR: assistant: #{at} is on an object that is not a sign-in PC (lockType login)" unless BreakEscape::NetworkModel.sign_in_object?(obj)
+    issues << "❌ ERROR: assistant: #{at} names no mailbox a social.mailClient account reads" unless boxes.include?(obj['mythosReads'])
+    unless setting.is_a?(Hash) && setting['people'] == true
+      issues << "⚠️ WARNING: assistant: #{at} does nothing without networkView.assistant.people: true"
+    end
+  end
   issues
 end
 

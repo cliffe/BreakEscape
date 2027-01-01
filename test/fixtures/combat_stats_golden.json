@@ -8051,6 +8051,17 @@
     "mh_noor"
    ]
   },
+  "test_mythos_mail": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mm_agnes",
+    "mm_folake",
+    "mm_idris",
+    "mm_meilin",
+    "mm_ravi"
+   ]
+  },
   "test_needs_attack": {
    "fightDifficulty": "standard",
    "hostile": {

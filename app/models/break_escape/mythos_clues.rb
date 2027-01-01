@@ -211,8 +211,8 @@ module BreakEscape
     # Picks once and stores it. The first pick of the game is right; later ones are right with RIGHT_CHANCE. A wrong
     # pick names a clue from mythos_wrong_clues; with none, the pick is right. Both outcomes do the same work: the pool
     # is always built and both draws always made, then one is chosen. Returns the stored pick, or nil (cap reached, no
-    # target).
-    def mythos_pick!(cell, person, post = nil)
+    # target). `extra` (a mail read's via and account, MythosReads) is kept on the pick for its wording.
+    def mythos_pick!(cell, person, post = nil, extra = nil)
       target = mythos_cell_target(cell)
       return nil unless target
 
@@ -227,6 +227,7 @@ module BreakEscape
       right = count.zero? || roll < RIGHT_CHANCE || others.empty?
       clue = right ? target[:clue] : others[index]
       pick = { 'right' => right, 'clue' => clue, 'person' => person }
+      pick.merge!(extra) if extra.is_a?(Hash)
       picks[cell] = pick
       player_state[STATE_KEY] = rec.merge('count' => count + 1, 'picks' => picks)
       pick
@@ -275,7 +276,7 @@ module BreakEscape
 
       label = mythos_clues_config.dig(pick['clue'], 'label')
       label = pick['clue'] unless label.is_a?(String) && !label.empty?
-      line = mythos_clue_line(pick['person'], target[:suspect], label)
+      line = pick['via'] == 'mail' ? mythos_mail_line(pick, target[:suspect], label) : mythos_clue_line(pick['person'], target[:suspect], label)
       {
         'label' => line,
         'text' => "#{line}.",
@@ -292,6 +293,22 @@ module BreakEscape
       return format(FRAME, name: name, label: label) if person == suspect
 
       format(FRAME_ABOUT, name: name, about: mythos_person_name(suspect), label: label)
+    end
+
+    # A mail read's frame (MythosReads): whose mail, and who the clue is about when that is someone else. The owner is
+    # the account's person, else its displayName, else its id. Never depends on whether the pick is right.
+    def mythos_mail_line(pick, suspect, label)
+      person = pick['person']
+      name = person.is_a?(String) ? mythos_person_name(person) : mythos_mail_owner_name(pick['account'])
+      return format(MythosReads::MAIL_FRAME, name: name, label: label) if person == suspect
+
+      format(MythosReads::MAIL_FRAME_ABOUT, name: name, about: mythos_person_name(suspect), label: label)
+    end
+
+    def mythos_mail_owner_name(account)
+      acct = Array(scenario_data.dig('social', 'mailClient', 'accounts')).find { |a| a.is_a?(Hash) && a['id'] == account }
+      name = acct && acct['displayName']
+      name.is_a?(String) && !name.empty? ? name : account.to_s
     end
 
     # The person's name as the casebook shows it: social.people forms.full or name, else the id.
