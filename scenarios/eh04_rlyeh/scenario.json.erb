@@ -430,7 +430,13 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "doom_threshold_ajar": false,
     "doom_threshold_opening": false,
     "doom_threshold_gaping": false,
-    "doom_threshold_rite": false
+    "doom_threshold_rite": false,
+    "se_intel_r_mail_solheim": false, "se_intel_r_mail_brooks": false, "se_intel_r_mail_bell": false,
+    "se_intel_r_mail_ito": false, "se_intel_r_mail_karimi": false,
+    "phish_solheim_attempts": 0, "phish_brooks_attempts": 0, "phish_bell_attempts": 0,
+    "phish_ito_attempts": 0, "phish_karimi_attempts": 0,
+    "r_mail_solheim_landed": false, "r_mail_brooks_landed": false, "r_mail_bell_landed": false,
+    "r_mail_ito_landed": false, "r_mail_karimi_landed": false
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
   "tutorial": { "casebook": { "clueFacts": ["tc_solheim_interests_0", "tc_brooks_interests_0", "tc_bell_interests_0", "tc_ito_interests_0", "tc_karimi_interests_0"] } },
@@ -528,6 +534,27 @@ v_mark_text = {
 }
 v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
 v_facts['r_karimi_mark']['source'] = 'forum_position'
+# MY4: the mail posts. Plain facts, never cells. Ingrid's names no sender: nothing lets a mail pass as the captain's.
+v_doc = ->(value, label) { { 'type' => 'document', 'value' => value, 'label' => label, 'kind' => 'distinctive' } }
+v_from = lambda do |p, full, address|
+  [{ 'type' => 'name', 'about' => 'sender', 'value' => "#{p}_full", 'label' => full, 'kind' => 'distinctive' },
+   { 'type' => 'address', 'value' => "#{p}_address", 'label' => address, 'kind' => 'distinctive' }]
+end
+{
+  'solheim' => ['Ingrid keeps the watch log tidy, and the captain reads it herself.', [v_doc.call('watch_log', 'the watch log')]],
+  'brooks' => ["Aaliyah is waiting on Kit's email with the new spares list.",
+               v_from.call('kit', 'Kit Barlow', 'kit.barlow@theorme.example') + [v_doc.call('spares_list', 'the spares list')]],
+  'bell' => ['Marcus is waiting on Kit to email him the deck plan.',
+             v_from.call('kit', 'Kit Barlow', 'kit.barlow@theorme.example') + [v_doc.call('deck_plan', 'the deck plan')]],
+  'ito' => ["Jun is waiting on the supply ship's radio clerk to email the new weather schedule.",
+            v_from.call('clerk', 'Supply ship radio', 'radio@supplyship.example') + [v_doc.call('weather_schedule', 'the weather schedule')]],
+  'karimi' => ['Hamid is waiting on Pilar, on the Skerry, to send photos of the old figurehead.',
+               v_from.call('pilar', 'Pilar Ocampo', 'p.ocampo@skerry.example') + [v_doc.call('figurehead_photos', 'the figurehead photos')]]
+}.each do |s, (text, provides)|
+  v_facts["r_mail_#{s}"] = { 'subject' => s, 'source' => "mail_#{s}", 'text' => text,
+                             'provides' => provides + [{ 'type' => 'name', 'about' => 'recipient', 'value' => "#{s}_first",
+                                                         'label' => v_first[s], 'kind' => 'generic' }] }
+end
 # CLUE_PLAN_eh04_V3 section 4; "the brig" location reads "the bunk room" (decision 16).
 v_tc_text = {
   # id => [text, said, saidSelf, x]
@@ -727,15 +754,23 @@ v_tc['objectTexts'] = v_ot_rows.to_h do |id, (s, topic, name, frame)|
          'place' => in_bag ? "#{v_first[s]}'s kit bag" : v_ot_container.fetch(id, name), 'inSight' => !in_bag, 'texts' => texts }]
 end
 
-# The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
-# The crew pages share one layout. The maker in the ship's photo caption is the camera recorder's (CR3B builds it).
-# The posts carry no author: the face and first name come from the staff row above them.
+# The laptop's web search: the ship's page, the crew's social feed and a public forum (CLUE_PLAN_eh04_V3 3b).
+# The crew pages are a social site, one profile per person, so Mythos can read them. The maker in the ship's photo
+# caption is the camera recorder's (CR3B builds it). The face and name come from the profile header.
 v_bio = {
   'solheim' => 'Officer of the watch. Keeps a careful log and a tidy bridge.',
   'brooks' => "Ship's engineer. Happiest with her hands in an engine.",
   'bell' => 'Marine scientist, aboard for the seabed survey.',
   'ito' => 'Radio officer. Looks after the radios and the bridge kit.',
   'karimi' => "Deckhand and lookout. Carved the Skerry's figurehead."
+}
+# MY4: one mail post per crew feed. Each says who the person expects mail from, and about what.
+v_mail_post = {
+  'solheim' => 'Tidied the watch log again. The captain reads it herself, every watch.',
+  'brooks' => "Kit says the new spares list comes by email tonight. If the fuel filter's not on it, I'm swimming home.",
+  'bell' => 'Kit promised to email me the deck plan, so I can finally find where the sonar cable runs.',
+  'ito' => "The supply ship's radio clerk is emailing the new weather schedule. Maybe now I'll stop ringing them.",
+  'karimi' => "Pilar on the Skerry is sending photos of the old figurehead. First I'll have seen it since I carved it."
 }
 v_staff = lambda do |id, person, name, role|
   { 'id' => id, 'kind' => 'staff', 'person' => person, 'name' => name, 'role' => role }
@@ -751,14 +786,14 @@ v_sites = [
         v_staff.call('ship_kit', 'kit', 'Kit Barlow', 'Bosun')
       ] + v_s.map { |s| v_staff.call("ship_#{s}", s, v_full[s].delete_prefix('Dr '), v_role[s]) } }
     ] },
-  { 'id' => 'orme_crew', 'name' => 'Orme crew pages', 'url' => 'crew.theorme.example', 'type' => 'company-site',
-    'pages' => v_s.map do |s|
-      { 'id' => s, 'title' => "#{v_first[s]}'s crew page", 'path' => "/#{v_first[s].downcase}", 'blocks' => [
-        v_staff.call("crew_#{s}", s, v_first[s], v_role[s]),
+  { 'id' => 'orme_crew', 'name' => 'Orme crew pages', 'url' => 'crew.theorme.example', 'type' => 'social',
+    'profiles' => v_s.map do |s|
+      { 'person' => s, 'npc' => s, 'handle' => "crew.theorme.example/#{v_first[s].downcase}", 'posts' => [
         { 'id' => "bio_#{s}", 'text' => v_bio.fetch(s) },
         # The shown words come from topicClues.postTexts; this text is never shown.
-        { 'id' => "post_#{s}", 'kind' => 'post', 'text' => 'Latest post.', 'fact' => "tc_#{s}_interests_0" }
-          .merge(s == 'solheim' ? { 'claimOnOpen' => true } : {})
+        { 'id' => "post_#{s}", 'text' => 'Latest post.', 'fact' => "tc_#{s}_interests_0" }
+          .merge(s == 'solheim' ? { 'claimOnOpen' => true } : {}),
+        { 'id' => "mail_#{s}", 'text' => v_mail_post.fetch(s), 'fact' => "r_mail_#{s}" }
       ] }
     end },
   { 'id' => 'sailors_forum', 'name' => "Sailors' forum", 'url' => 'deckhands.example', 'type' => 'company-site',
