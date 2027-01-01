@@ -584,6 +584,13 @@ export function preload() {
     this.load.image('lodge_gb_coat1', 'objects/lodge_gb_coat1.png');
     this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
     this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
     this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
     this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
     this.load.image('lodge_hook_board1', 'objects/lodge_hook_board1.png');
