@@ -22,6 +22,7 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+copyFolder('minigames/ops-cracker');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/container-read.js', 'utils/read-action.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js']) copy(f);
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
