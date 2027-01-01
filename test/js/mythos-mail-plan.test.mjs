@@ -441,3 +441,32 @@ test('weak senders then subjects: each sender once, then at most one more try pe
     assert.equal(none.subjectFault, true, 'the ending names the subject');
     assert.ok(none.tries <= 3 + subjects.length - 1, `${none.tries}`);
 });
+
+test('a name that only fails the sender check at one address is still tried at another', () => {
+    const opts = { sender: [{ key: 'PP', who: 'P' }, { key: 'PQ', who: 'P' }], greeting: [{ key: 'g' }], pretext: [{ key: 'p|s', subject: 's' }], ask: [{ key: 'k' }] };
+    const judge = (trustMode) => (parts) => {
+        const auth = parts.sender.key === 'PQ';
+        return { landed: auth && trustMode === 'advisory', open: { opened: true, via: 'subject' },
+            factors: [{ id: 'senderTrust', mode: trustMode, pass: false, state: 'mismatch', detail: 'both' }, { id: 'senderAuth', mode: 'required', pass: auth }] };
+    };
+    const out = planRun(opts, judge('advisory'));
+    assert.equal(out.kind, 'send');
+    assert.equal(JSON.parse(out.key)[0], 'PQ');
+    // A name they don't trust, where trust is needed, is out at every address after one try
+    assert.equal(planRun(opts, judge('required')).tries, 1);
+});
+
+test('no greeting they accept, with a sender never tried: the ending names the greeting', () => {
+    const opts = { sender: [{ key: 'S1', who: 'S1' }, { key: 'S2', who: 'S2' }], greeting: [{ key: 'g' }], pretext: [{ key: 'p|s', subject: 's' }], ask: [{ key: 'k' }] };
+    const out = planRun(opts, () => ({ landed: false, open: { opened: false, via: 'none' }, factors: [{ id: 'addressedTo', mode: 'required', pass: false }] }));
+    assert.equal(out.kind, 'stop');
+    assert.equal(out.at, 'greeting');
+    assert.equal(out.subjectFault, false);
+});
+
+test('a dry run with no page stops on a page that needs work', () => {
+    const opts = { sender: [{ key: 's' }], greeting: [{ key: 'g' }], pretext: [{ key: 'p|s', subject: 's' }], ask: [{ key: 'k' }] };
+    const out = planRun(opts, () => ({ landed: false, linkCause: 'weakPage', open: { opened: true, via: 'sender' }, factors: [{ id: 'linkCredible', mode: 'required', pass: false }] }));
+    assert.equal(out.why, 'page');
+    assert.equal(out.tries, 1);
+});

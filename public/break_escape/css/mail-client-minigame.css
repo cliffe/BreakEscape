@@ -1068,7 +1068,7 @@
     .mail-client { --mail-mythos-h: 288px; --mail-mythos-edge: 8px; }
     .mail-client .ob-mythos { padding: 6px 8px; gap: 4px 8px; }
     .mail-client .ob-mythos .ob-mythos-who { order: -2; }
-    .mail-client .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 18px; }
+    .mail-client .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 16px; }
     .mail-client .ob-mythos .ob-mythos-line { flex-basis: 100%; }
 }
 /* A phone on its side: the line beside the buttons, the parts below in two columns so all four show;
@@ -1092,5 +1092,5 @@
 .mail-client.mail-client--phone { --mail-mythos-h: 288px; --mail-mythos-edge: 8px; }
 .mail-client--phone .ob-mythos { padding: 6px 8px; gap: 4px 8px; flex-wrap: wrap; }
 .mail-client--phone .ob-mythos .ob-mythos-who { order: -2; }
-.mail-client--phone .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 18px; }
+.mail-client--phone .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 16px; }
 .mail-client--phone .ob-mythos .ob-mythos-line { flex: 1 1 100%; }
