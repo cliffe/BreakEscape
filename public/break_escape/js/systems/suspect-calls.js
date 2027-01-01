@@ -158,7 +158,7 @@ export function answersNow(contactId) {
 
 function startMoment(contactId, personId, sound) {
     const handle = window.npcPhoneMoment?.start?.(personId, {
-        kind: 'call', ms: null, sound, owner: `call:${contactId}`
+        kind: 'call', ms: null, sound, owner: `call:${contactId}`, ringing: !!sound
     });
     if (handle && !handle.refused && !handle.offscreen) held.set(contactId, handle);
 }

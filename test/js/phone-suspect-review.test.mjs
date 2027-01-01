@@ -94,7 +94,7 @@ test('the moment cut short during an open call ends the call, once, and the list
         assert.equal(w.calls.takeLost('ana_phone'), true, reason);
         assert.equal(w.calls.takeLost('ana_phone'), false, reason);
         w.calls.release('ana_phone', 'callEnded');
-        assert.deepEqual(w.holds, [true, false], `${reason}: released once`);
+        assert.deepEqual(w.holds, [true, true, false], `${reason}: ringing, picked up, released once`);
     }
 });
 

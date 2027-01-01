@@ -144,6 +144,31 @@ test('ended early with no reason is never "done"; answering stops the ring and k
     assert.equal(w.pm.owns(null), false);
 });
 
+test('the phone goes to their ear when they answer, not while it rings', () => {
+    const w = world();
+    const call = w.pm.start('ana', { owner: 'c', ringing: true });
+    assert.deepEqual(w.holds, [['ana', true, { kind: 'call', pose: false }]]);
+    assert.equal(w.pm.bubbles().length, 1, 'the bubble shows from the first ring');
+    w.pm.answered(call);
+    assert.deepEqual(w.holds.at(-1), ['ana', true, { kind: 'call', pose: true }]);
+    w.pm.end(call);
+    w.pm.answered(call);
+    assert.equal(w.holds.length, 2, 'never again once hung up');
+});
+
+test('needs: ringing keeps their seat and sets no call picture; answering stands them up', () => {
+    atSeat(true, (a, s, seat) => {
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'call', pose: false }));
+        assert.equal(s.mode, 'frozen');
+        assert.equal(s.call, null);
+        assert.equal(needsStop(s)?.key, seat);
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'call', pose: true }));
+        assert.equal(s.call?.mobile, true);
+        quiet(() => a.sys.phoneHold('ana', false));
+        assert.equal(s.call, null);
+    });
+});
+
 test('a scene restart leaves one update listener, not two', () => {
     world();
     window.npcPhoneMoment = null;

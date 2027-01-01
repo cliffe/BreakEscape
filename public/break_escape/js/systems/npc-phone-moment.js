@@ -17,9 +17,11 @@
  *       A call's 1.5 s hang-up tail does not count as busy: they can be rung again at once.
  *       'talking' only stops a moment from starting: it never ends one, and a buzz still goes through.
  *
- *   start(npcId, { kind: 'call' | 'read' = 'call', ms = null, sound = null, owner, where = 'phone' })
+ *   start(npcId, { kind: 'call' | 'read' = 'call', ms = null, sound = null, owner, where = 'phone',
+ *                   ringing = false })
  *       sound 'phone_ringtone' | 'muffled_buzz' | null. where 'pc' | 'phone', 'read' only.
  *       ms a number: ends by itself (reason 'done'). ms null: lasts until end() or the safety cap.
+ *       ringing: still and with the bubble, but no phone at their ear until answered(handle).
  *       -> handle { id, npcId, kind, owner, where }
  *        | { refused: why }     ko, gone, hostile or busy (why as above): no hold, no sound
  *        | { offscreen: true }  not loaded, dormant or offstage: no hold, no sound
@@ -28,7 +30,7 @@
  *       Sound and phone bubble, no hold. Refused when gone or hostile. Knocked out: only
  *       'phone_ringtone' plays (a phone ringing by the body), with no bubble; otherwise refused.
  *
- *   answered(handle)          they picked up: stops the ringing, keeps the hold
+ *   answered(handle)          they picked up: stops the ringing, phone to their ear, keeps the hold
  *   end(handle, reason = 'ended') -> boolean. Only the live handle of that moment ends it. A 'call'
  *       keeps them still for HANG_UP_LINGER_MS more, then releases. Leave 'done' to a timed moment
  *       that ran in full: listeners take it to mean the message was read.
@@ -147,7 +149,7 @@ export class NpcPhoneMoment {
 
     // ── start, buzz, end ─────────────────────────────────────────────────────
 
-    start(npcId, { kind = 'call', ms = null, sound = null, owner = 'unknown', where = 'phone' } = {}) {
+    start(npcId, { kind = 'call', ms = null, sound = null, owner = 'unknown', where = 'phone', ringing = false } = {}) {
         const st = this.stateOf(npcId);
         if (st.state === 'offscreen') return { offscreen: true };
         if (st.state !== 'free') return { refused: st.why };
@@ -164,7 +166,8 @@ export class NpcPhoneMoment {
         };
         this.active.set(npcId, rec);
         this.buzzes.delete(npcId);
-        win().npcNeedsSystem?.phoneHold?.(npcId, true, { kind: handle.kind, pose: handle.where !== 'pc' });
+        win().npcNeedsSystem?.phoneHold?.(npcId, true,
+            { kind: handle.kind, pose: handle.where !== 'pc' && !ringing });
         if (sound) this._play(npcId, sound, rec);
         this._emit('started', handle);
         return handle;
@@ -188,6 +191,8 @@ export class NpcPhoneMoment {
         const rec = handle && this.active.get(handle.npcId);
         if (!rec || rec.handle !== handle) return false;
         this._stopSound(rec);
+        // Picked up: only now the phone goes to their ear, so the player sees it happen
+        if (rec.lingerMs === null) win().npcNeedsSystem?.phoneHold?.(handle.npcId, true, { kind: handle.kind, pose: handle.where !== 'pc' });
         return true;
     }
 
