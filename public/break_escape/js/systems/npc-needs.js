@@ -2382,12 +2382,17 @@ export class NPCNeedsSystem {
         return false;
     }
 
+    /** How many people an object takes at once: its `capacity`, or a bench's places when none is set. */
+    _capacity(obj, bench = null) {
+        return Math.max(1, Number(obj.affordance?.capacity) || bench?.places || 1);
+    }
+
     _free(s, obj) {
         if (this._fitBlocks.has(obj.id) || (s.fitAwayUntil > this.clockMs && (obj.id === s.home?.objectId || obj.id === s.fitAwayFrom))) return false;
-        const cap = Math.max(1, Number(obj.affordance?.capacity) || 1);
-        const claims = this._claims(obj.id, s.npcId);
-        // A bench also holds the player, and no more than its places
+        // A bench takes as many as it has places (fewer if `capacity` says so), the player included
         const bench = this.world.benchSeats?.(obj);
+        const cap = this._capacity(obj, bench);
+        const claims = this._claims(obj.id, s.npcId);
         if (claims + this._seatSitters(obj, s.npcId).length + (bench?.player || 0) >= (bench ? Math.min(cap, bench.places) : cap)) return false;
         // Social compatibility (7.3): a shared object claimed by someone this NPC avoids, or who
         // avoids it, counts as full; the NPC waits rather than standing silently beside them
@@ -4694,7 +4699,7 @@ export class NPCNeedsSystem {
             // Somebody sat down at the shared PC on the way: go back, never stand beside the desk
             if (job.kind === 'use' && obj) {
                 const sitters = this._seatSitters(obj, s.npcId);
-                if (sitters.length >= Math.max(1, Number(obj.affordance?.capacity) || 1)) {
+                if (sitters.length >= this._capacity(obj, this.world.benchSeats?.(obj))) {
                     for (const sitter of sitters) this._askToRise(sitter, obj.id);
                     this._turnBack(s, 'busy');
                     return;

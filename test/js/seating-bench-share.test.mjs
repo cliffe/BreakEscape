@@ -199,7 +199,7 @@ test('I: the player counts against a bench, not against a sofa or a chair', () =
         assert.equal(seating.trySit(bench), true);
         assert.equal(seating.benchOccupancy(bench).player, 1);
         for (const id of ['a', 'b']) bench._places = { ...bench._places, [id === 'a' ? 1 : 2]: id };
-        const sys = { states: new Map(), _fitBlocks: new Map(), _anyCompany: false, _seatSitters: () => [], _claims: () => 2,
+        const sys = { _capacity: NPCNeedsSystem.prototype._capacity, states: new Map(), _fitBlocks: new Map(), _anyCompany: false, _seatSitters: () => [], _claims: () => 2,
             world: { benchSeats: () => seating.benchOccupancy(bench) } };
         const obj = { id: 'bench_an', affordance: { capacity: 3 } };
         assert.equal(NPCNeedsSystem.prototype._free.call(sys, { cooldowns: {} }, obj), false, 'two NPC claims and the player fill it');
@@ -209,6 +209,40 @@ test('I: the player counts against a bench, not against a sofa or a chair', () =
     });
     assert.equal(seating.benchOccupancy(SOFA()), null);
     assert.equal(seating.benchOccupancy(CHAIR()), null);
+});
+
+test('I: a bench with no capacity set takes as many as it has places; other furniture takes one', () => {
+    const cap = NPCNeedsSystem.prototype._capacity;
+    const bench = { places: 3, taken: 1, player: 0, who: ['a'] };
+    assert.equal(cap({ affordance: {} }, bench), 3);
+    assert.equal(cap({ affordance: { capacity: 2 } }, bench), 2, 'a set capacity still wins');
+    assert.equal(cap({ affordance: {} }, null), 1);
+    assert.equal(cap({}), 1);
+    const sys = { _capacity: cap, states: new Map(), _fitBlocks: new Map(), _anyCompany: false, _seatSitters: () => [], _claims: () => 1,
+        world: { benchSeats: () => bench } };
+    const free = () => NPCNeedsSystem.prototype._free.call(sys, { cooldowns: {} }, { id: 'bench_an', affordance: {} });
+    assert.equal(free(), true, 'one sitting, two places left');
+    sys._claims = () => 3;
+    assert.equal(free(), false, 'all three places claimed');
+    sys.world.benchSeats = () => null;
+    sys._claims = () => 1;
+    assert.equal(free(), false, 'not a bench: one at a time');
+});
+
+test('I: two needs NPCs use one bench at the same time with no capacity set', () => {
+    const rec = () => ({ needs: { caffeine: { decayPerMin: 20, urgentAt: 40, initial: 10, jitterPct: 0 } } });
+    const w = makeWorld({ npcs: { a: { pos: { x: 40, y: 200 }, rec: { id: 'a', ...rec() } }, b: { pos: { x: 60, y: 200 }, rec: { id: 'b', ...rec() } } },
+        objects: [{ id: 'bench', x: 100, y: 100, affordance: { satisfies: 'caffeine', restores: 60, useSeconds: 60 } }] });
+    w.world.benchSeats = () => ({ places: 3, taken: 0, player: 0, who: [] });
+    const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    let most = 0;
+    for (let i = 0; i < 240; i++) {
+        sys.step(NEEDS_TICK_MS);
+        most = Math.max(most, [...sys.states.values()].filter(s => s.job?.targetId === 'bench' && s.job.phase === 'using').length);
+    }
+    assert.equal(most, 2);
 });
 
 test('I: a needs NPC arriving at a full bench is turned away', () => {
