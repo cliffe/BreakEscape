@@ -669,7 +669,9 @@ export class NPCBehaviorManager {
                 window.npcCombat?.cancelAttack?.(npcId, 'phase');
                 window.npcCombat?.clearHold?.(npcId);
                 const hidingSprite = this.behaviors.get(npcId)?.sprite;
-                window.npcAreaAttacks?.cancel?.(npcId, hidingSprite);
+                // A ring winding up, or the rest after one, goes with it
+                const rings = window.npcAreaAttacks;
+                if (rings?.isWindingUp?.(npcId) || rings?.isResting?.(npcId)) rings.cancel(npcId, hidingSprite);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }
