@@ -250,6 +250,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             armed = true;
             w.playerGun?.holster?.();
             changed();
+            w.getTutorialManager?.().notifyMythosOn?.();
             // The glow reads only fetched views: get any still missing, once
             Promise.resolve(api.mythosFetch?.()).then(() => { if (armed) syncOutlines(); }).catch(() => {});
         },

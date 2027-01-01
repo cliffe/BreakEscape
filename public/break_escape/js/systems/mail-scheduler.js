@@ -667,13 +667,17 @@ export class MailScheduler {
    * A data-only target's reply (00 §10). `outcomeGlobal` is kept only when the
    * message landed, so the outcome is never set by a failed send. text "" with
    * outcomeGlobal null is the silent job of withReply mode.
+   * SE-A: `missGlobal` (replies.onMiss.setGlobal) is kept only when it did not land, and
+   * rides in the same stored outcomeGlobal field (the field the save and the server's
+   * mailState sanitiser already keep), so a job only ever carries one of the two.
    */
-  scheduleTextJob({ targetId, accountId, msgId, text = '', outcomeGlobal = null, landed = false, delayMs }) {
+  scheduleTextJob({ targetId, accountId, msgId, text = '', outcomeGlobal = null, missGlobal = null, landed = false, delayMs }) {
     const delay = Number.isFinite(delayMs) ? delayMs : this.replyDelayMs({ targetId });
+    const global = landed ? outcomeGlobal : missGlobal;
     return this.addJob({
       kind: 'text', targetId, accountId, msgId,
       text: typeof text === 'string' ? text : '',
-      outcomeGlobal: landed && outcomeGlobal ? outcomeGlobal : null
+      outcomeGlobal: typeof global === 'string' && global ? global : null
     }, delay);
   }
 

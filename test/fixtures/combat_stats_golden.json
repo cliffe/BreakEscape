@@ -9931,6 +9931,14 @@
     "sparedesk"
    ]
   },
+  "test_se_reactions": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "priya",
+    "tom"
+   ]
+  },
   "test_seat_laptop": {
    "fightDifficulty": "story",
    "hostile": {},

@@ -35,7 +35,7 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH` (`bin/test-js`, the sim, ink tools).
 - **Ruby:** this host has no rbenv; `/usr/bin/ruby` 2.7.0 runs everything (`RBENV_VERSION` does nothing here). Keep code Ruby 2.7-safe.
 - **Rails tests share one test database** with every session. Always run them under the shared lock:
-  `flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test <files>`. Never the whole Rails suite.
+  `TESTS_LOCK=none bin/rails test <files>` (no flock: each run gets its own database). Never the whole Rails suite.
 - **Disk:** `/data` is about 95 % full. No large outputs in the worktree; keep logs in your scratch folder.
 - **Keyless server port: 3043** for this worktree. Never 3000, 3001, 3002, 3085 or 3086.
   `PLAYTEST_PORT=3043` goes on `tools/playtest/start-keyless-server.sh`, `new-game.rb` and `run-suite.sh`.

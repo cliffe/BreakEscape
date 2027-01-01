@@ -61,6 +61,7 @@ VAR quayle_went_cold = false // This conversation only: a push just took her to 
 VAR quayle_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
+VAR lodge_fav_quayle_off = false // Synced scenario global: a fight refused the hand-in for good; hides the offer and closes the favour task as "Too late"
 VAR pq_ded_l_quayle_wants = "" // engine-written by #quest_ask:ded_l_quayle: the interests clue id of the relic she asks for
 VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
@@ -175,7 +176,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     ~ lodge_lure_gossip_heard = true
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
 // FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the cards come with it).
-- lodge_fav_quayle_yes and lodge_fav_quayle_done and not pq_ded_l_quayle_handed and not pq_finale and not quayle_done_noted:
+- lodge_fav_quayle_yes and lodge_fav_quayle_done and not pq_ded_l_quayle_handed and not pq_finale and not lodge_fav_quayle_off and not quayle_done_noted:
     ~ quayle_done_noted = true
     { pq_ded_l_quayle_ready:
         Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now hand me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
@@ -219,11 +220,11 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 * {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
 * {not quayle_done() and not quayle_bag_asked and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
 + {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [{lodge_fav_quayle_no and not lodge_fav_quayle_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> quayle_where
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [{lodge_fav_quayle_no and not lodge_fav_quayle_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> quayle_where
 + {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool and not lodge_fav_quayle_forfeit} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
@@ -638,6 +639,10 @@ Prof. Harriet Quayle: This stays in my handbag until the tide turns. Nobody in t
     -> quayle_relic_want ->
 - pq_ded_l_quayle_refused == "kept":
     Prof. Harriet Quayle: Hang on to it, then. There's no hurry.
+- pq_ded_l_quayle_refused == "accused":
+    // A fight closes the hand-in for good on the server: say so once, and take the offer away.
+    ~ lodge_fav_quayle_off = true
+    Prof. Harriet Quayle: Not after that fight. Keep it.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

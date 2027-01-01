@@ -407,6 +407,11 @@ export class GameMenu {
             rows.push(['F or right-click', 'Punch (in a row: jab, jab, cross)']);
             rows.push(['Hold Q', 'Block']);
         }
+        const assistant = window.gameScenario?.networkView?.assistant;
+        if (assistant) {
+            const name = String(assistant.name || 'Mythos').replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+            rows.push(['M', `${name}: on or off`]);
+        }
         rows.push(['Esc', 'Menu, or close a window']);
         const list = (items, cls = '') => `
             <dl class="game-menu-keys${cls}">
@@ -432,6 +437,7 @@ export class GameMenu {
             b.classList.toggle('active', b.dataset.page === id));
         this.overlay.querySelectorAll('.game-menu-page').forEach(p =>
             p.classList.toggle('active', p.dataset.page === id));
+        if (id === 'controls') this._renderControls();   // the scenario may have arrived since
         if (id === 'display') this._renderDisplay();
         if (id === 'audio') this._borrowMusicPanel();
     }
