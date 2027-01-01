@@ -66,6 +66,7 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
   end
 
   network_ops_check_addresses(json_data, networks, err, warn)
+  network_ops_check_machine_kinds(json_data, err)
 
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
@@ -1001,6 +1002,27 @@ def network_ops_walk_items(data)
   end
   walk.call(data, '')
   out
+end
+
+# `machineKind`: one of NetworkModel::MACHINE_KINDS, on a sign-in object or a `hosts` entry only.
+def network_ops_check_machine_kinds(data, err)
+  nm = BreakEscape::NetworkModel
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      if node.key?('machineKind')
+        if !(nm.sign_in_object?(node) || path.match?(%r{\Ahosts/[^/\[]+\z}))
+          err.call("'#{path}' has `machineKind` but is not a sign-in object (lockType \"login\"); only a sign-in " \
+                   'object or a `hosts` entry takes one')
+        elsif !nm.machine_kind(node)
+          err.call("'#{path}' `machineKind` '#{node['machineKind'].to_s[0, 40]}' is not one of #{nm::MACHINE_KINDS.join(', ')}")
+        end
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") unless k.to_s.start_with?('_') }
+    when Array then node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(data, '')
 end
 
 def network_ops_real_products
