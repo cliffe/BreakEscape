@@ -178,6 +178,14 @@ module BreakEscape
       found
     end
 
+    def without_look_paths(body)
+      case body
+      when Hash then body.except('lookPaths').transform_values { |v| without_look_paths(v) }
+      when Array then body.map { |v| without_look_paths(v) }
+      else body
+      end
+    end
+
     # --- before a look ------------------------------------------------------------------------
 
     test 'before a look nothing mentions the local service, and localLook only says the mission has one' do
@@ -191,9 +199,16 @@ module BreakEscape
 
       assert_equal true, net['localLook']
       refute base_net.key?('localLook')
-      assert_equal base_net, net.except('localLook')
-      assert_equal base_scan, scan
-      text = JSON.generate([scan, net])
+      # `lookPaths` is the one thing added to a row: the mission's planted paths and service names, the same on
+      # every sign-in PC (so that the console lists the same on each), with no PC, finding, rule or password
+      paths = rows_of([scan, net]).map { |r| r['lookPaths'] }.uniq
+      assert_equal 1, paths.size
+      sent = JSON.generate(paths)
+      [ 'this_machine', 'desk_a', 'lab_pc', 'NOPASSWD', 'password', 'Users:' ].each { |word| refute_includes sent, word }
+      rest = without_look_paths(net)
+      assert_equal base_net, rest.except('localLook')
+      assert_equal base_scan, without_look_paths(scan)
+      text = JSON.generate([without_look_paths(scan), rest])
       SECRET_WORDS.each { |word| refute_includes text, word }
 
       rows = rows_of(net).index_by { |r| r['id'] }

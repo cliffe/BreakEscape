@@ -1096,7 +1096,9 @@ function wc(c, args, input) {
             continue;
         }
         const body = s.lines.map(l => `${l}\n`).join('');
-        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length, c: body.length, m: body.length } });
+        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length,
+            // Bytes of a file (named, or redirected in): the size `ls -l` shows
+            c: s.node ? bytesOf(s.node) : s.lines.bytes ?? body.length, m: body.length } });
     }
     if (counts.length > 1) {
         const t = { l: 0, w: 0, c: 0, m: 0 };

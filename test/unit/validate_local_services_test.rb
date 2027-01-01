@@ -183,7 +183,7 @@ class ValidateLocalServicesTest < ActiveSupport::TestCase
 
   test 'a third PC with a way up is a warning, two are not' do
     s = data
-    add_way_up(s, 'fd_desk_03')
+    # The fixture has two already (the front desk and the back office)
     assert_equal [], check_network_ops(s).grep(/ERROR|WARNING/)
     add_way_up(s, 'fd_desk_04')
     assert(check_network_ops(s).any? { |line| line.include?('WARNING') && line.include?('3 PCs have a local way up') })

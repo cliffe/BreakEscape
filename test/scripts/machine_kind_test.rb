@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'minitest/autorun'
 require 'active_support/concern'
 require 'active_support/core_ext/object/blank'
@@ -15,7 +16,7 @@ class MachineKindTest < Minitest::Test
     include BreakEscape::NetworkAccess
     include BreakEscape::NetworkOps
 
-    attr_accessor :off
+    attr_accessor :off, :data
 
     def pc(object)
       host_row(object)
@@ -32,7 +33,7 @@ class MachineKindTest < Minitest::Test
     end
 
     def scenario_data
-      { 'networks' => { 'lan' => {} } }
+      data || { 'networks' => { 'lan' => {} } }
     end
 
     def access_sessions
@@ -180,7 +181,102 @@ class MachineKindTest < Minitest::Test
     assert_match(/set `system: "windows"`/, check_look({ 'system' => 'linux' }, 'service_perms', {}).join)
     assert_empty check_look({ 'system' => 'linux' }, 'sudo_rule', {})
     assert_empty check_look({ 'machineKind' => 'till' }, 'root_job', { 'file' => '/etc/cron.d/x' })
-    assert_empty check_look({}, 'service_perms', { 'path' => 'C:\\Services\\x.exe' })
+    assert_empty check_look({ 'system' => 'windows' }, 'service_perms', { 'path' => 'C:\\Services\\x.exe' })
+    # Left out, the console guesses (a Linux name or ssh makes it Linux), so a system-bound mistake needs it set
+    guess = /opens the PC as a system it guesses from the name and a scan; set `system: "windows"`/
+    assert_match guess, check_look({}, 'service_perms', { 'path' => 'C:\\Services\\x.exe' }).join
+    assert_match(/set `system: "linux"`/, check_look({}, 'root_job', { 'file' => '/etc/cron.d/x' }).join)
     assert_empty check_look({}, 'settings_file', nil)
+  end
+
+  # A sign-in PC with a local service carrying these weaknesses (`[foundBy, family or nil, look]`).
+  def local_pc(id, system, weaknesses)
+    list = weaknesses.each_with_index.map do |(found_by, family, look), i|
+      { 'id' => "w#{i}", 'foundBy' => found_by, 'look' => look }.merge(family ? { 'family' => family } : {})
+    end
+    pc('id' => id, 'system' => system, 'services' => [ { 'name' => 'this_machine', 'local' => true, 'weaknesses' => list } ])
+  end
+
+  SUDO = [ 'sudo', 'sudo_rule', { 'rule' => '(root) NOPASSWD: /opt/deskbook/bin/dbctl *', 'help' => [ 'Usage: dbctl' ] } ].freeze
+  JOB = [ 'cron', 'root_job', { 'file' => '/etc/cron.d/rota', 'job' => '*/5 * * * * root /opt/rota/sync.sh',
+                                'script' => '/opt/rota/sync.sh', 'mode' => '-rwxrwxrwx root root' } ].freeze
+  SERVICE = [ 'perms', 'service_perms', { 'service' => 'BookingSync', 'path' => 'C:\\Deskbook\\Sync.exe',
+                                          'acl' => 'BUILTIN\\Users:(M)' } ].freeze
+  SETTINGS = [ 'config', nil, { 'file' => '/etc/deskbook/deskbook.conf' } ].freeze
+
+  def mission(*objects)
+    { 'networks' => { 'lan' => {} }, 'rooms' => { 'r' => { 'network' => 'lan', 'objects' => objects } } }
+  end
+
+  def rows_of(data)
+    rows = Rows.new
+    rows.data = data
+    data['rooms']['r']['objects'].map { |obj| rows.pc(obj) }
+  end
+
+  def test_every_sign_in_row_carries_the_same_look_paths
+    data = mission(local_pc('a', 'linux', [ SUDO, SETTINGS ]), local_pc('b', 'windows', [ SERVICE ]),
+                   local_pc('c', 'linux', [ JOB ]), pc('id' => 'd', 'system' => 'linux'))
+    rows = rows_of(data)
+    want = { 'linux' => { 'jobs' => [ { 'script' => '/opt/rota/sync.sh', 'file' => '/etc/cron.d/rota' } ],
+                          'settings' => [ '/etc/deskbook/deskbook.conf' ], 'tools' => [ '/opt/deskbook/bin/dbctl' ] },
+             'windows' => { 'services' => [ { 'path' => 'C:\\Deskbook\\Sync.exe', 'service' => 'BookingSync' } ] } }
+    rows.each { |row| assert_equal want, row['lookPaths'], row['id'] }
+    assert_equal 1, rows.map { |row| JSON.generate(row['lookPaths']) }.uniq.size
+    # Paths and service names only: no rule, job line, rights, access line, help or password
+    text = JSON.generate(rows.first['lookPaths'])
+    [ 'NOPASSWD', '*/5', 'rwx', 'Users:', 'Usage', 'fd_desk', 'password' ].each do |word|
+      refute_includes text, word
+    end
+  end
+
+  def test_a_service_name_is_sent_only_when_usable_and_without_its_note
+    model = BreakEscape::NetworkModel
+    assert_equal({ 'path' => '/a', 'service' => 'Sync' }, model.look_service('/a', 'Sync (runs as root)'))
+    [ nil, '', 7, [ 'x' ], 'x' * 201 ].each { |name| assert_equal({ 'path' => '/a' }, model.look_service('/a', name), name.inspect) }
+  end
+
+  def test_look_paths_keep_one_order_whatever_the_authored_order
+    one = rows_of(mission(local_pc('a', 'linux', [ SUDO ]), local_pc('c', 'linux', [ SETTINGS, JOB ])))
+    two = rows_of(mission(local_pc('c', 'linux', [ JOB, SETTINGS ]), local_pc('a', 'linux', [ SUDO ])))
+    assert_equal JSON.generate(one.first['lookPaths']), JSON.generate(two.first['lookPaths'])
+  end
+
+  def test_a_mission_with_no_planted_look_has_no_look_paths
+    plain = pc('id' => 'a', 'system' => 'linux')
+    before = Rows.new.pc(plain)
+    [ mission(plain), mission(plain, local_pc('b', 'linux', [])),
+      mission(plain, local_pc('b', 'linux', [ [ 'sudo', 'root_job', { 'script' => '/opt/x' } ] ])) ].each do |data|
+      row = rows_of(data).first
+      refute row.key?('lookPaths'), data.inspect
+      assert_equal before, row
+    end
+  end
+
+  def system_warnings(*objects)
+    warnings = []
+    network_ops_check_systems({ 'rooms' => { 'r' => { 'objects' => objects } } }, ->(msg) { flunk(msg) }, ->(msg) { warnings << msg })
+    warnings
+  end
+
+  def test_the_validator_warns_when_only_some_sign_in_pcs_set_system
+    assert_empty system_warnings(pc('id' => 'a'), pc('id' => 'b'))
+    assert_empty system_warnings(pc('id' => 'a', 'system' => 'linux'), pc('id' => 'b', 'system' => 'windows'))
+    out = system_warnings(pc('id' => 'a', 'system' => 'linux'), pc('id' => 'b'), { 'id' => 'n', 'type' => 'notes' })
+    assert_equal 1, out.size
+    assert_match(/'b' has no `system` but other sign-in PCs do/, out.first)
+  end
+
+  def job_warnings(mode)
+    warnings = []
+    network_ops_check_job_mode({ 'mode' => mode }, 'w', ->(msg) { warnings << msg })
+    warnings
+  end
+
+  def test_the_validator_warns_of_a_job_script_the_account_cannot_change
+    assert_match(/make it -rwxrwxrwx/, job_warnings('-rwxrwxr-x root frontdesk').join)
+    assert_match(/make it -rwxrwxrwx/, job_warnings('-rwxr-xr-x root root').join)
+    assert_empty job_warnings('-rwxrwxrwx root root')
+    assert_empty job_warnings('')
   end
 end

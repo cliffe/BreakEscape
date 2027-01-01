@@ -16,7 +16,7 @@ const PLANTED = {
     linux: {
         clean: null,
         sudo_rule: { via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *', help: ['Usage: dbctl <command>'] },
-        root_job: { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job: '*/5 * * * * root /opt/rota/sync.sh', script: '/opt/rota/sync.sh', mode: '-rwxrwxr-x root frontdesk' },
+        root_job: { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job: '*/5 * * * * root /opt/rota/sync.sh', script: '/opt/rota/sync.sh', mode: '-rwxrwxrwx root root' },
         service_perms: { via: 'perms', shape: 'service_perms', service: 'BookingSync (runs as root)', path: '/opt/deskbook/sync/syncd', acl: '' },
         settings: { via: 'config', shape: 'settings', file: '/etc/deskbook/deskbook.conf' }
     },
@@ -48,8 +48,8 @@ const COMMANDS = {
     linux: (h) => [
         ['sudo -l', ['sudo']], ['crontab -l', ['cron']], ['ls /etc/cron.d', ['cron']], [`cat ${h.job.file}`, ['cron']],
         [`ls -l ${parent(h.job.script)}`, ['perms']], [`ls -l ${h.program.path}`, ['perms']], ['ls -l /etc', []], ['ls /opt', []],
-        ['find / -writable', ['perms']], ['find / -perm -u=s', ['perms']], ['find /opt -perm -o+w', ['perms']],
-        ['find /tmp -writable', []], ['find /etc -writable', []],
+        ['find / -writable', ['cron', 'perms']], ['find / -perm -u=s', ['cron', 'perms']], ['find /opt -perm -o+w', ['perms']],
+        ['find /tmp -writable', []], ['find /etc -writable', ['cron']],
         [`cat ${h.settings.file}`, ['config']], ['cat /etc/passwd', []], ['cat /etc/hosts', []], ['ps aux', []]
     ],
     windows: (h) => [
@@ -154,6 +154,7 @@ const sizeFrom = (text, name) => {
     const line = text.split('\n').find(l => l.includes(name));
     return Number(/(\d[\d,]*)\s+\S+\s+\d+\s+[\d:]+\s+\S+$/.exec(line)?.[1] ?? NaN);
 };
+const textOf = (r) => r.lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
 const shown = (system, kind, line, id) => SH.run(line, {}, rowFor(system, id), null, optsFor(system, kind, [])).lines
     .map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
 
@@ -177,10 +178,12 @@ test('linux: a planted settings file has the size of a harmless one until it is 
             const r = SH.run(line, {}, rowFor('linux', id), null, optsFor('linux', 'settings', []));
             assert.deepEqual([r.request?.via, r.lines], [['config'], []], line);
         }
-        // Once read, the size is that of its own lines
-        const read = SH.run(`wc -c ${file}`, {}, rowFor('linux', id), null,
-            { ...optsFor('linux', 'settings', ['config']), localLines: ['a = 1', 'b = 2'] });
-        assert.match(read.lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join(''), /^12 /);
+        // Once read, ls -l and wc -c still give that size, not that of its own lines
+        const read = (line) => textOf(SH.run(line, {}, rowFor('linux', id), null,
+            { ...optsFor('linux', 'settings', ['config']), localLines: ['a = 1', 'b = 2'] }));
+        assert.equal(sizeFrom(read(`ls -l ${parent(file)}`), file.split('/').pop()), planted, id);
+        assert.equal(read(`wc -c ${file}`), `${planted} ${file}`, id);
+        assert.equal(read(`wc -c < ${file}`), `${planted}`, id);
     }
 });
 
@@ -206,26 +209,162 @@ test('windows: findstr /s reading a settings file is a look, as type is', () => 
     }
 });
 
-// Folders a player can list before any look must not tell a faulty PC from a clean one
-const unlooked = (system, looks, id, line) => SH.run(line, {}, rowFor(system, id), null,
-    { ...optsFor(system, 'clean'), look: looks }).lines.map(l => [l].flat().map(s => s.text ?? '').join(''));
-const PLACES = { linux: ['ls /opt', 'ls /etc', 'ls /', 'ls -l /opt', 'ps aux', 'help'], windows: ['dir C:\\', 'dir C:\\ProgramData', 'help', 'tasklist'] };
-const words = (system, line, out) => (system === 'linux' && /^ls \S+$/.test(line) ? out.join(' ').split(/\s+/).filter(Boolean) : out).length;
+// ---------------------------------------------------------------------------------------------
+// Every sign-in PC of a mission lists the same; only a look tells a faulty one from a clean one
+// ---------------------------------------------------------------------------------------------
+
+const kindsOf = (system) => KINDS.filter(k => k !== 'clean' && !(system === 'windows' && k === 'sudo_rule'));
+const setsOf = (system) => { const k = kindsOf(system); return [...k.map(x => [x]), ...k.flatMap((a, i) => k.slice(i + 1).map(b => [a, b]))]; };
+const SEEDS = Array.from({ length: 40 }, (_, n) => `desk-${n}`);
+
+/** The row's `lookPaths` for a mission with these planted looks, as NetworkModel.look_paths makes it. */
+function lookPathsOf(system, looks) {
+    const g = { jobs: [], services: [], settings: [], tools: [] };
+    for (const l of looks) {
+        if (l.shape === 'sudo_rule') g.tools.push(/(?:^|[\s:,])(\/[^\s,]+)/.exec(l.rule)[1]);
+        else if (l.shape === 'root_job') g.jobs.push(system === 'linux' ? { script: l.script, file: l.file } : { script: l.script });
+        else if (l.shape === 'service_perms') g.services.push({ path: l.path, service: l.service.replace(/\s+\(.*$/, '') });
+        else g.settings.push(l.file);
+    }
+    return { [system]: Object.fromEntries(Object.entries(g).filter(([, list]) => list.length)) };
+}
+
+/** Every planted kind of the system, so each PC also has the paths planted only elsewhere. */
+const missionOf = (system) => lookPathsOf(system, kindsOf(system).map(k => PLANTED[system][k]));
+
+/** A sign-in PC of that mission: `looks` are its own mistakes (none: a clean one). */
+const pcOf = (system, id, paths, looks, looked = [], extra = {}) => ({
+    row: { ...rowFor(system, id), lookPaths: paths },
+    opts: { ...optsFor(system, 'clean', looked), look: looks, ...extra }
+});
+const runOn = (pc, line) => SH.run(line, {}, pc.row, null, pc.opts);
+const viaOf = (r) => (r.request?.kind === 'look' ? r.request.via : null);
+
+/** Every program and script run as admin, and every settings file, that a PC of the mission holds. */
+function filesOf(system, id, paths) {
+    const mine = paths[system];
+    const h = LL.harmlessFor(system, FS.hostSeed(rowFor(system, id)));
+    return {
+        h,
+        programs: [h.job.script, h.program.path, ...(mine.tools ?? []), ...(mine.jobs ?? []).map(j => j.script), ...(mine.services ?? []).map(x => x.path)],
+        settings: [h.settings.file, ...(mine.settings ?? [])],
+        services: system === 'windows' ? [h.program.name, ...(mine.services ?? []).map(x => x.service)] : []
+    };
+}
+
+function commandsOf(system, id, paths) {
+    const { h, programs, settings, services } = filesOf(system, id, paths);
+    const files = [...programs, ...settings, ...(paths[system].jobs ?? []).map(j => j.file).filter(Boolean), h.job.file].filter(Boolean);
+    const folders = [...new Set(files.map(parent))];
+    if (system === 'windows') {
+        return ['dir C:\\', 'dir /s C:\\', 'dir C:\\ProgramData', 'dir /s C:\\ProgramData', 'tree C:\\', 'tree C:\\ /f',
+            'tree C:\\ProgramData /f', 'tasklist', 'help', 'schtasks', ...services.map(n => `sc qc ${n}`),
+            ...folders.flatMap(f => [`dir ${f}`, `icacls ${f}`]), ...files.flatMap(f => [`type ${f}`, `icacls ${f}`]), ...programs];
+    }
+    return [...['ls', 'ls -l', 'ls -R', 'ls -lR', 'find'].flatMap(c => ['/opt', '/etc', '/'].map(f => `${c} ${f}`)),
+        'ps', 'ps aux', 'help', 'sudo -l', 'crontab -l',
+        ...folders.flatMap(f => [`ls ${f}`, `ls -l ${f}`, `ls -a ${f}`]),
+        ...files.flatMap(f => [`ls -l ${f}`, `file ${f}`, `wc -c ${f}`, `cat ${f}`]), ...programs];
+}
+
+const tabsOf = (system, id, paths) => {
+    const { programs, settings } = filesOf(system, id, paths);
+    const folders = [...programs, ...settings].map(parent);
+    return system === 'windows'
+        ? ['dir C:\\', 'dir C:\\ProgramData\\', 'cd C:\\', ...folders.map(f => `dir ${f}\\`)]
+        : ['ls /opt/', 'ls /etc/', '/opt/', '/etc/', 'ls /etc/cron.d/', ...folders.map(f => `ls ${f}/`)];
+};
 
 for (const system of SYSTEMS) {
-    test(`${system}: a PC lists as many things with any mistake, or two, as with none, on every seed`, () => {
-        const kinds = KINDS.filter(k => k !== 'clean' && !(system === 'windows' && k === 'sudo_rule'));
-        const sets = [...kinds.map(k => [k]), ...kinds.flatMap((a, i) => kinds.slice(i + 1).map(b => [a, b]))];
-        for (let n = 0; n < 40; n++) {
-            const id = `desk-${n}`;
-            for (const line of PLACES[system]) {
-                const clean = words(system, line, unlooked(system, [], id, line));
-                assert.ok(clean > 0, line);
-                for (const set of sets) {
-                    const out = unlooked(system, set.map(k => PLANTED[system][k]), id, line);
-                    assert.equal(words(system, line, out), clean, `${id} ${line} ${set}: ${out.join(' | ')}`);
+    test(`${system}: a PC with any mistake, or two, prints what a clean one prints until a look, on every seed`, () => {
+        const differences = new Set();
+        let compared = 0;
+        for (const id of SEEDS) {
+            for (const set of setsOf(system)) {
+                const looks = set.map(k => PLANTED[system][k]);
+                const paths = missionOf(system);
+                const clean = pcOf(system, id, paths, []);
+                const faulty = pcOf(system, id, paths, looks);
+                for (const line of commandsOf(system, id, paths)) {
+                    const a = runOn(clean, line);
+                    const b = runOn(faulty, line);
+                    const same = viaOf(a) || viaOf(b) ? String(viaOf(a)) === String(viaOf(b)) : textOf(a) === textOf(b);
+                    if (!same) differences.add(`${set}: ${line} [${viaOf(a)}|${viaOf(b)}]`);
+                    compared += 1;
+                }
+                for (const line of tabsOf(system, id, paths)) {
+                    const tab = (pc) => JSON.stringify(SH.complete(line, {}, pc.row, null, pc.opts));
+                    if (tab(clean) !== tab(faulty)) differences.add(`${set}: Tab on ${line}`);
                 }
             }
+        }
+        assert.ok(compared > 1000);
+        assert.deepEqual([...differences].slice(0, 30), [], `${differences.size} differences`);
+    });
+
+    test(`${system}: running an admin program by its path reads alike on a faulty and a clean PC`, () => {
+        for (const id of SEEDS) {
+            for (const set of setsOf(system)) {
+                const looks = set.map(k => PLANTED[system][k]);
+                const paths = missionOf(system);
+                // Before `sudo -l`: once the rule has been seen, its tool shows its help (the find itself)
+                for (const looked of [[], ['cron', 'perms', 'config']]) {
+                    for (const path of filesOf(system, id, paths).programs) {
+                        for (const line of [path, `${path} --help`]) {
+                            const [a, b] = [[], looks].map(own => runOn(pcOf(system, id, paths, own, looked), line));
+                            assert.deepEqual([textOf(b), viaOf(b)], [textOf(a), viaOf(a)], `${id} ${set}: ${line}`);
+                            if (system === 'linux') assert.match(textOf(a), /^Usage: \S+ \[options\]$/, line);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    test(`${system}: a planted settings file keeps one size, before and after it is read, the clean copy's`, () => {
+        const file = PLANTED[system].settings.file;
+        const name = file.split(/[\\/]/).pop();
+        const paths = missionOf(system);
+        const localLines = ['[service]', 'password = made-up-value'];
+        for (const id of SEEDS) {
+            const sizes = [[], [PLANTED[system].settings]].flatMap(own => [[], ['config']].flatMap((looked) => {
+                const pc = pcOf(system, id, paths, own, looked, looked.length && own.length ? { localLines } : {});
+                if (system === 'windows') {
+                    const line = textOf(runOn(pc, `dir ${parent(file)}`)).split('\n').find(l => l.endsWith(` ${name}`));
+                    return [Number(line.trim().split(/\s+/).at(-2).replace(/,/g, ''))];
+                }
+                const ls = sizeFrom(textOf(runOn(pc, `ls -l ${parent(file)}`)), name);
+                // Unread, wc is a look and prints nothing; read, it agrees with ls -l
+                if (!looked.length) return [ls];
+                return [ls, Number(textOf(runOn(pc, `wc -c ${file}`)).split(' ')[0]), Number(textOf(runOn(pc, `wc -c < ${file}`)))];
+            }));
+            assert.ok(sizes[0] > 0, id);
+            assert.deepEqual(new Set(sizes), new Set([sizes[0]]), `${id}: ${sizes}`);
+        }
+    });
+
+    test(`${system}: a clean PC is set up properly, with every look done`, () => {
+        const paths = missionOf(system);
+        for (const id of SEEDS) {
+            const pc = pcOf(system, id, paths, [], [...LL.VIAS]);
+            const out = (line) => textOf(runOn(pc, line));
+            const { programs, settings } = filesOf(system, id, paths);
+            for (const path of programs) {
+                if (system === 'windows') {
+                    const users = out(`icacls ${path}`).split('\n').filter(l => l.includes('BUILTIN\\Users'));
+                    assert.equal(users.length, 1, path);
+                    assert.match(users[0], /BUILTIN\\Users:\(RX\)$/, `${id} ${path}`);
+                } else {
+                    // Owner root; no write for group or others
+                    assert.match(out(`ls -l ${path}`), /^-rwxr-xr-x\s+1\s+root\s+root\s/, `${id} ${path}`);
+                }
+            }
+            for (const path of settings) {
+                const body = out(`${system === 'windows' ? 'type' : 'cat'} ${path}`);
+                assert.match(body, /workers/, `${id} ${path}`);
+                assert.doesNotMatch(body, /pass|pwd|secret|key|token/i, `${id} ${path}`);
+            }
+            if (system === 'linux') assert.match(out('sudo -l'), /not (allowed|permitted)|may not run/i, id);
         }
     });
 }
