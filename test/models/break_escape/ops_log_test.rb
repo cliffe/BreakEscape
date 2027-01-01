@@ -51,11 +51,12 @@ module BreakEscape
     # test_topic_clues too: its door log and camera stills are where clues are read (topicClues.readers).
     # test_inventory_bag too: it copies test_body_search's case, whose door log is read for evidence and quest steps.
     # test_shot_target too: it uses the same clue readers.
-    # eh03_dead_reckoning too: its door log, camera stills and post orders are where clues are read (topicClues.readers).
+    # test_end_choices_case too: its loan list is evidence in the case its ending screen reports on.
     # eh02_low_season (Innsmouth) the same: its door log (one pick) and camera stills are topic-clue readers.
+    # eh03_dead_reckoning too: its door log, camera stills and post orders are where clues are read (topicClues.readers).
     test 'no scenario outside test_ops_* and demo_ops_* declares logSources' do
       root = File.expand_path('../../../scenarios', __dir__)
-      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep test_quest_doom test_topic_clues test_inventory_bag test_shot_target eh03_dead_reckoning eh02_low_season]
+      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep test_quest_doom test_topic_clues test_inventory_bag test_shot_target test_end_choices_case eh02_low_season eh03_dead_reckoning]
       files = Dir.glob(File.join(root, '*', '**', '*.json{,.erb}')).reject { |f| allowed.any? { |a| File.basename(File.dirname(f)).start_with?(a) } }
       files = files.reject { |f| allowed.any? { |a| f.sub("#{root}/", '').start_with?(a) } }
       assert_operator files.size, :>, 50, 'the scan finds the scenarios'

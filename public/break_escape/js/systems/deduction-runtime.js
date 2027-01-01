@@ -117,11 +117,19 @@ function keepsEntry(error) {
 /** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
 function defaultApi(finishLimitMs, load) {
     let mod = null;
+    let finishCtl = null;
     return {
+        abortFinish() { finishCtl?.abort(); },
         async post(endpoint, body) {
             if (!mod) mod = await load();
             // Finish is bounded: the ending gate waits for it, so a request that hangs must end in an error
-            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
+            let signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
+            if (signal) {
+                const limit = signal;
+                const ctl = finishCtl = new AbortController();
+                limit.addEventListener?.('abort', () => ctl.abort(limit.reason));
+                signal = ctl.signal;
+            }
             return mod.ApiClient.post(endpoint, body, { signal });
         }
     };
@@ -229,7 +237,7 @@ export function installDeductionRuntime({
         try { window.gameAlert?.(text, type, title, ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
         announce(text, { alert });
     }
-    const warn = (text) => toast(text, { type: 'warning', ms: 10000, alert: true });
+    const warn = (text, options = null) => toast(text, { type: 'warning', ms: 10000, alert: true, options });
 
     // ---- names ------------------------------------------------------------------------------------
     function nameOf(s) {
@@ -1043,6 +1051,7 @@ export function installDeductionRuntime({
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         retryArmed = false;
         if (!installed || !closedNotFinished() || finishing || concludedRunning) return;
+        if (unsavedFinish && !missionConcluded()) { finishDebrief({ again: unsavedFinish }); return; }
         onConcluded();
     }
     if (typeof window.addEventListener === 'function') window.addEventListener('online', onOnline);
@@ -1221,13 +1230,34 @@ export function installDeductionRuntime({
         setTimeout(() => { try { if (installed && !finishing && closedNotFinished()) openDebrief(); } catch (e) { /* the toast stands */ } }, 0);
     }
 
-    async function finishDebrief({ concluded = false } = {}) {
+    /** A Finish that ends the mission and got no answer: { endingConfirmed }, sent again until it does. */
+    let unsavedFinish = null;
+    let cutSync = null;
+    /** "Try again" on the "not saved yet" box: give up on what is out, then send at once. */
+    async function sendFinishNow() {
+        if (finishing) {
+            cutSync?.(true);
+            transport.abortFinish?.();
+            for (let i = 0; i < 100 && finishing; i++) await new Promise((r) => setTimeout(r, 20));
+        }
+        if (finishing || !unsavedFinish) return;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        await finishDebrief({ again: unsavedFinish });
+    }
+
+    // The "could not be closed" toast belongs to one Finish: held behind the reopened case file, it is
+    // dropped once another Finish starts, which says its own thing
+    let finishRuns = 0;
+    const warnStopped = () => { const run = finishRuns; warn(S.toastFinishStopped, { staleIf: () => run !== finishRuns }); };
+
+    async function finishDebrief({ concluded = false, again = null } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
+        finishRuns++;
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
         // The story still holds the debrief (the fate is undecided): leaving the board is only a look. Park
         // the debrief, if nothing has yet (the case locked in on this open board), so the hold's release
         // brings the board back.
-        if (!concluded && !missionConcluded() && debriefHeld()) {
+        if (!again && !concluded && !missionConcluded() && debriefHeld()) {
             heldView = heldView ?? 'debrief';
             toast(S.toastFinishHeld);
             return { ok: false, reason: 'held' };
@@ -1243,9 +1273,9 @@ export function installDeductionRuntime({
         const giveBack = () => { if (player) player.disableMovement = found; };
         try {
             // 0. the engine's ending warning
-            let endingConfirmed = false;
+            let endingConfirmed = again?.endingConfirmed === true;
             // noGate: Finish is what the gate waits for, so it must not wait on the gate
-            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
+            if (!again && !over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
                 const endNow = await window.endingCheck.confirm({ reason: 'deduction' }, { noGate: true });
                 if (!endNow) {
                     keptCount++;
@@ -1254,19 +1284,30 @@ export function installDeductionRuntime({
                 }
                 endingConfirmed = true;
             }
-            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
+            if (!again && !over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
             // 1. the browser's globals on the server first
+            // This Finish ends the mission: say so if it is still unanswered after 6 seconds
+            const notice = !over && finishEnds !== false && window.objectivesManager?.watchUnsavedResult ? window.objectivesManager : null;
+            notice?.watchUnsavedResult(() => finishing || !!unsavedFinish, sendFinishNow);
             // A sync that hangs ends Finish like a failed request: nothing is sent, however late it answers
             let timer;
             const hung = await Promise.race([
                 Promise.resolve().then(() => window.stateSync?.syncConfirmed?.()).then(() => false, () => false /* Finish still asks; the server rechecks */),
-                new Promise((resolve) => { timer = setTimeout(resolve, finishLimitMs, true); })
+                new Promise((resolve) => { cutSync = resolve; timer = setTimeout(resolve, finishLimitMs, true); })
             ]);
             clearTimeout(timer);
             // 2. the request
             const { answer, error } = hung ? { error: new Error('state sync timed out') } : await queued('finish', { endingConfirmed });
+            if (notice && (error || !answer) && (!error || unreached(error))) {
+                // No answer: keep the ending committed and send it again (the server replays a repeat)
+                unsavedFinish = { endingConfirmed };
+                scheduleFinishRetry();
+                return { ok: false, reason: 'request' };
+            }
+            unsavedFinish = null;
+            notice?.clearUnsavedResult();
             if (error || !answer) {
-                if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warnStopped(); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
                 else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
@@ -1280,7 +1321,7 @@ export function installDeductionRuntime({
             await runEffects(list);
             // 4. settled or not
             if (answer.settled !== true) {
-                if (over) scheduleFinishRetry(); else { window.endingCheck?.uncommit?.('deduction-unsettled'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (over) scheduleFinishRetry(); else { window.endingCheck?.uncommit?.('deduction-unsettled'); warnStopped(); reopenDebriefSoon(); }
                 return { ok: false, reason: 'unsettled' };
             }
             const credits = creditsGlobals();

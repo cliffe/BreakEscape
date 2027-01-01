@@ -393,6 +393,51 @@ test('a finish request that hangs is aborted at the limit', async () => {
     t.rt.uninstall();
 });
 
+test('a Finish that ends the mission and gets no answer says "not saved", retries itself and finishes once', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    let waiting = null;
+    let tryNow;
+    let cleared = 0;
+    window.objectivesManager = { watchUnsavedResult: (w, go) => { waiting = w; tryNow = go; }, clearUnsavedResult: () => { cleared++; } };
+    const said = [];
+    window.gameAlert = (m) => said.push(m);
+    t.knobs.failFinish = true;
+    assert.deepEqual(await t.rt.finishDebrief(), { ok: false, reason: 'request' });
+    assert.equal(waiting(), true, 'still claimed while it is being retried');
+    assert.deepEqual(said, [], 'no "could not be closed" beside the box');
+    await until(() => t.log.filter((l) => l.route === 'finish').length >= 2, 'its own retry');
+    await tryNow();
+    t.knobs.failFinish = false;
+    await until(() => t.rt.case.finished === true, 'finished');
+    const sent = t.log.filter((l) => l.route === 'finish').length;
+    await polls();
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, sent, 'nothing more is sent');
+    assert.equal(waiting(), false);
+    assert.equal(cleared, 1);
+    t.rt.uninstall();
+});
+
+test('"Try again" on a hung Finish aborts it and sends another at once', async () => {
+    let stub;
+    let tryNow;
+    let sends = 0;
+    const loadApiClient = async () => ({ ApiClient: { post(endpoint, body, { signal } = {}) {
+        const route = endpoint.split('/').pop();
+        if (route !== 'finish' || ++sends > 1) return Promise.resolve(stub.handle(route, body).body);
+        return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+    } } });
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { api: null, loadApiClient, finishLimitMs: 5000 } });
+    stub = t.stub;
+    window.objectivesManager = { watchUnsavedResult: (w, go) => { tryNow = go; }, clearUnsavedResult() {} };
+    const first = t.rt.finishDebrief();
+    await until(() => sends === 1, 'the hung request');
+    await tryNow();
+    await first;
+    await until(() => t.rt.case.finished === true, 'finished');
+    assert.equal(sends, 2);
+    t.rt.uninstall();
+});
+
 test('a launch already waiting when Finish starts puts up no board', async () => {
     for (const which of ['keep', 'end']) {
         const t = withOptional();
@@ -420,6 +465,21 @@ test('a refused Finish says why, and the scenario can reword it', async () => {
 });
 
 const lockedIn = { closed: true, disclosed: true, retry: 'none', finished: false };
+
+test('the "could not be closed" toast goes stale when another Finish starts', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    const said = [];
+    window.gameAlert = (...a) => said.push(a);
+    t.knobs.failFinish = true;
+    await t.rt.finishDebrief();
+    const stopped = said.find((a) => a[0] === 'The case file could not be closed yet. Open the case file to try again.');
+    assert.ok(stopped);
+    const { staleIf } = stopped[4];
+    assert.equal(staleIf(), false, 'still true of the Finish it answers');
+    await t.rt.finishDebrief();
+    assert.equal(staleIf(), true, 'a held copy is dropped, not shown after the next Finish');
+    t.rt.uninstall();
+});
 const decide = (t) => {
     t.g.fate_decided = true;
     t.dispatcher.emit('global_variable_changed:fate_decided', { name: 'fate_decided', value: true, oldValue: false });

@@ -15,8 +15,22 @@
  *     maxWaves: 0,        // 0: no limit; 1: one wave only
  *     blockedBy: "var",   // a global: while true it blocks one ring that would hit, then is cleared
  *     hitMessage: null,   // optional: a short toast the first time this NPC's wave hurts you (e.g. "Get out of the ring!")
- *     tellSprite: null    // reserved for the A1/A2 art; the stand-in is the ring and a tint
+ *     tellSprite: null,   // reserved for the A1/A2 art; the stand-in is the ring and a tint
+ *     tell: "ring",       // "stomp": the NPC rears and stamps down in time with the ring (below)
+ *     cracks: null        // stomp only, optional: a floor image (path under assets/) left at the landing
  *   }
+ *
+ * tell "stomp" (point 32, Dagon): the ring, sounds, radius, damage and timings are the same as
+ * "ring"; only the NPC's body language changes. With an atlas animation "stomp_<direction>"
+ * (npc-<id>-stomp-<dir>) it plays once, stretched to exactly windUpMs, so the foot lands on the
+ * hit. Without one, a stand-in in code: late in the wind-up the sprite jumps 28 px at normal
+ * scale (its physics body stays put), hangs a moment and drops fast, landing on the hit. While
+ * he is up a dark oval on the floor shrinks under him (in place of his drop shadow, if the
+ * mission has them). On landing: a short squash, a dust ring and a small camera shake (none once the player has left the room).
+ * Under reduced motion: a 4 px rise in two steps, no squash, dust or shake. No violet tint. A
+ * KO, calm-down or anything else that cancels the wind-up puts him straight back on his feet.
+ * Cracks: dark lines drawn from the feet to the ring's edge during the warning, fading after
+ * the hit, on the floor under everybody. A `cracks` picture that loads is used instead.
  *
  * An NPC without the key is untouched: npc-behavior.js only calls tryStart when its
  * parsed hostile config has areaAttack. Under prefers-reduced-motion the ring does not
@@ -42,9 +56,9 @@
  * a synced global).
  */
 
-import { TILE_SIZE, MOVEMENT_SPEED, LIGHT_DEPTH, overlayDepth } from '../utils/constants.js';
+import { TILE_SIZE, MOVEMENT_SPEED, overlayDepth } from '../utils/constants.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks } from './npc-attack-guard.js';
-import { feetClear, playerFeet } from './interaction-walls.js';
+import { feetClear, playerFeet, roomIdAtFeet } from './interaction-walls.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 export const AREA_ATTACK_LIMITS = {
@@ -74,6 +88,27 @@ export const AREA_TELL_BASE_DEPTH = 890;
 // (10000), above every floor and sprite. Damage numbers (1000) and health bars (850) are raw
 // depths there, below any far floor, so the ring cannot sit under them (EP3 R2-m2).
 export const AREA_TELL_UNLIT_DEPTH = 8400;
+// Stomp stand-in: the rise in px at sprite scale 1, then the jump's rise, hang and drop, ending on the hit
+export const STOMP_RISE_PX = 28;
+export const STOMP_RISE_REDUCED_PX = 4;
+export const STOMP_RISE_MS = 220;
+export const STOMP_HANG_MS = 260;
+export const STOMP_DROP_MS = 120;
+// The floor oval under him while he is up, at sprite scale 1
+export const STOMP_SHADOW = { w: 28, h: 10, colour: 0x07040c, alpha: 0.92 };
+export const STOMP_SQUASH = { ms: 140, x: 0.08, y: 0.12 };
+export const STOMP_DUST_MS = 420;
+export const STOMP_DUST = { puffs: 44, from: 10, to: 64, colours: [0xf4ecd8, 0xd9ccb0] };
+export const CRACK_COLOUR = 0x140c1c;
+// Room-local y where the floor starts (two wall rows above it), as atmosphere/shadows.js has it
+export const FLOOR_TOP_PX = 2 * TILE_SIZE;
+// Depth steps over the cracks: the stomp ring's inner disc, then the oval under him
+export const STOMP_FILL_ABOVE_CRACKS = 0.01;
+export const STOMP_OVAL_ABOVE_CRACKS = 0.02;
+// The landing shake (not under reduced motion), and how long the cracks image stays
+export const STOMP_SHAKE = { ms: 160, intensity: 0.004 };
+export const STOMP_CRACKS_MS = 1500;
+export const AREA_TELLS = ['ring', 'stomp'];
 export function areaTellDepth() {
   return globalThis.window?.lightingSystem ? overlayDepth(AREA_TELL_BASE_DEPTH) : AREA_TELL_UNLIT_DEPTH;
 }
@@ -109,8 +144,221 @@ export function normaliseAreaAttack(raw) {
     maxWaves: Math.round(clamp(num(raw.maxWaves) ?? 0, AREA_ATTACK_LIMITS.maxWaves)),
     blockedBy: typeof raw.blockedBy === 'string' && raw.blockedBy.trim() ? raw.blockedBy.trim() : null,
     hitMessage: typeof raw.hitMessage === 'string' && raw.hitMessage.trim() ? raw.hitMessage.trim().slice(0, 120) : null,
-    tellSprite: typeof raw.tellSprite === 'string' && raw.tellSprite ? raw.tellSprite : null
+    tellSprite: typeof raw.tellSprite === 'string' && raw.tellSprite ? raw.tellSprite : null,
+    tell: raw.tell === 'stomp' ? 'stomp' : 'ring',
+    cracks: raw.tell === 'stomp' ? cracksPath(raw.cracks) : null
   };
+}
+
+/** Pure: a safe image path under assets/ ("vfx/stomp_cracks.png"), or null. */
+export function cracksPath(v) {
+  if (typeof v !== 'string') return null;
+  const p = v.trim();
+  return /^[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*\.png$/.test(p) ? p : null;
+}
+
+/** The texture key a cracks image loads under. */
+export function cracksTextureKey(path) {
+  return `area-cracks:${path}`;
+}
+
+/** Every distinct cracks path in a scenario (any areaAttack block, byDifficulty patches included). */
+export function collectCracksPaths(scenario) {
+  const out = new Set();
+  const seen = new Set();
+  const walk = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 40 || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) { node.forEach(n => walk(n, depth + 1)); return; }
+    const aa = node.areaAttack;
+    if (aa && typeof aa === 'object' && aa.tell === 'stomp') {
+      const p = cracksPath(aa.cracks);
+      if (p) out.add(p);
+    }
+    for (const v of Object.values(node)) walk(v, depth + 1);
+  };
+  walk(scenario, 0);
+  return [...out];
+}
+
+/**
+ * Queue the scenario's cracks images in the loader pass (only those named, so a scenario
+ * without one asks for nothing). A missing file is skipped: the landing checks the texture.
+ */
+export function queueAreaCracks(scene, scenario) {
+  const load = scene?.load;
+  if (!load?.image) return;
+  for (const p of collectCracksPaths(scenario)) {
+    const key = cracksTextureKey(p);
+    if (!scene.textures?.exists?.(key)) load.image(key, p);
+  }
+}
+
+/** Pure: the stand-in's height (px) at wind-up progress t (0..1): on the ground, a quick rise, a hang, a fast drop to 0 at t = 1. */
+export function stompLiftAt(t, rise, windUpMs = 1500) {
+  if (!(t > 0) || t >= 1) return 0;
+  const air = t * windUpMs - (windUpMs - STOMP_RISE_MS - STOMP_HANG_MS - STOMP_DROP_MS);   // ms since take-off
+  if (air <= 0) return 0;
+  if (air < STOMP_RISE_MS) return rise * Math.sin((air / STOMP_RISE_MS) * Math.PI / 2);
+  if (air <= STOMP_RISE_MS + STOMP_HANG_MS) return rise;
+  const k = (air - STOMP_RISE_MS - STOMP_HANG_MS) / STOMP_DROP_MS;
+  return rise * Math.max(0, 1 - k * k);
+}
+
+/** Pure: how far the stand-in rears for a sprite at this scale. */
+export function stompRisePx(scale) {
+  const s = Number.isFinite(scale) && scale !== 0 ? Math.abs(scale) : 1;
+  return Math.round(STOMP_RISE_PX * s);
+}
+
+/**
+ * Squash the drawn sprite towards its feet (scale ky down, kx wide) while its body keeps the same world box.
+ * Returns the function that puts everything back.
+ */
+export function applyStompSquash(sprite) {
+  const body = sprite?.body;
+  if (!sprite?.setScale || !sprite.setOrigin || !body?.offset || !(sprite.height > 0)) return null;
+  const was = { sx: sprite.scaleX, sy: sprite.scaleY, ox: sprite.originX, oy: sprite.originY,
+    offX: body.offset.x, offY: body.offset.y, w: body.sourceWidth, h: body.sourceHeight };
+  const W = sprite.width, H = sprite.height;
+  const feet = was.offY + was.h;                       // the feet row, in frame pixels
+  const set = (kx, ky) => {
+    const oy = feet - (feet - was.oy * H) / ky;        // the origin that leaves the feet where they are
+    const ox = was.ox * W;
+    sprite.setScale(was.sx * kx, was.sy * ky);
+    sprite.setOrigin(was.ox, oy / H);
+    body.offset.x = ox + (was.offX - ox) / kx;
+    body.offset.y = oy + (was.offY - was.oy * H) / ky;
+    body.sourceWidth = was.w / kx;
+    body.sourceHeight = was.h / ky;
+  };
+  return {
+    step: (amount) => set(1 + STOMP_SQUASH.x * amount, 1 - STOMP_SQUASH.y * amount),
+    restore: () => {
+      if (sprite.active === false || isGone(sprite)) return;
+      sprite.setScale(was.sx, was.sy);
+      sprite.setOrigin(was.ox, was.oy);
+      body.offset.x = was.offX; body.offset.y = was.offY;
+      body.sourceWidth = was.w; body.sourceHeight = was.h;
+    }
+  };
+}
+
+/** Pure: 6 to 8 jagged lines from the centre to the ring's edge, as whole-pixel points ordered outwards. */
+export function crackLines(centre, radiusPx) {
+  let seed = (Math.round(centre.x) * 73 + Math.round(centre.y) * 151) >>> 0;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const count = 6 + Math.floor(rand() * 3);
+  const lines = [];
+  for (let i = 0; i < count; i++) {
+    const a = ((i + (rand() - 0.5) * 0.5) / count) * Math.PI * 2;
+    const pts = [];
+    const steps = Math.max(3, Math.round(radiusPx / 10));
+    for (let k = 0; k <= steps; k++) {
+      const r = (radiusPx * k) / steps;
+      const side = k === 0 || k === steps ? 0 : (k % 2 ? 1 : -1) * (1 + rand() * 4);
+      pts.push({ x: Math.round(centre.x + Math.cos(a) * r - Math.sin(a) * side), y: Math.round(centre.y + Math.sin(a) * r + Math.cos(a) * side), r });
+    }
+    lines.push(pts);
+  }
+  return lines;
+}
+
+/** The floor between the walls of a room: its top under the back wall, and one tile in at each side. Null when unknown. */
+export function floorBounds(roomId) {
+  const room = globalThis.window?.rooms?.[roomId];
+  const width = room?.map?.widthInPixels;
+  if (!room?.position || !(width > 2 * TILE_SIZE)) return null;
+  const { x, y } = room.position;
+  return { top: y + FLOOR_TOP_PX, left: x + TILE_SIZE, right: x + width - TILE_SIZE };
+}
+
+/** Cut each line where its 2x2 blocks would leave the floor; what stays keeps its shape and its `r`, so its timing. */
+export function clipCracks(lines, bounds) {
+  if (!bounds) return lines;
+  const on = (p) => p.y >= bounds.top && p.x >= bounds.left && p.x + 2 <= bounds.right;
+  return lines.map((pts) => {
+    const out = [];
+    for (let k = 0; k < pts.length; k++) {
+      const b = pts[k];
+      if (on(b)) { out.push(b); continue; }
+      const a = out[out.length - 1];
+      if (a) {
+        // The last whole pixel on the floor along the step that leaves it
+        const n = Math.max(1, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        let last = null;
+        for (let i = 1; i < n; i++) {
+          const q = { x: Math.round(a.x + ((b.x - a.x) * i) / n), y: Math.round(a.y + ((b.y - a.y) * i) / n), r: a.r + ((b.r - a.r) * i) / n };
+          if (!on(q)) break;
+          last = q;
+        }
+        if (last) out.push(last);
+      }
+      break;
+    }
+    return out;
+  });
+}
+
+/** Draw the lines out to `reach` px from the centre, in 2x2 pixel blocks. */
+export function drawCracks(g, lines, reach) {
+  g.clear();
+  g.fillStyle(CRACK_COLOUR, 0.9);
+  for (const pts of lines) {
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      if (a.r >= reach) break;
+      const part = Math.min(1, (reach - a.r) / (b.r - a.r));
+      const n = Math.max(1, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      for (let i = 0; i <= Math.floor(n * part); i++) {
+        g.fillRect(Math.round(a.x + ((b.x - a.x) * i) / n), Math.round(a.y + ((b.y - a.y) * i) / n), 2, 2);
+      }
+    }
+  }
+}
+
+/** On the floor: over the room's painted layers (and daylight), under every shadow, object and person. */
+function floorDepth(roomId, centre, radiusPx) {
+  const top = globalThis.window?.roomLayerDepthsFor?.(roomId)?.other;
+  return Number.isFinite(top) ? top + 0.03 : centre.y - radiusPx - TILE_SIZE * 2;
+}
+
+/** The stomp animation key for the NPC's facing, when its atlas has frames for it. */
+export function stompAnimKey(scene, npcId, direction) {
+  if (!direction) return null;
+  const key = `npc-${npcId}-stomp-${direction}`;
+  return (scene?.anims?.get?.(key)?.frames?.length || 0) > 0 ? key : null;
+}
+
+/**
+ * Draw the sprite `px` (whole pixels) higher than usual by moving its origin, never its
+ * position: sprite.y is what depth sorting, the health bar and a teleport use, so none of
+ * them see the rise. The body offset moves with the origin, so feet, collisions and the
+ * melee centre do not shift either.
+ */
+export function applyStompLift(sprite, lift, px) {
+  const v = Math.round(px);
+  const d = v - lift.applied;
+  if (!d) return;
+  lift.applied = v;
+  if (sprite) sprite._stompLiftPx = v;   // the shadow stays on the floor (atmosphere/shadows.js charRow)
+  if (!sprite || sprite.active === false || isGone(sprite) || !sprite.setOrigin || !(sprite.displayHeight > 0)) return;
+  sprite.setOrigin(sprite.originX, sprite.originY + d / sprite.displayHeight);
+  if (sprite.body?.offset) sprite.body.offset.y += d / (sprite.scaleY || 1);
+}
+
+/** The oval on the floor under a jumping NPC: smaller the higher he is, nothing when he is down. Rows of whole pixels. */
+export function drawStompShadow(g, feet, height, rise, scale = 1) {
+  if (!g || g.active === false) return;
+  g.clear();
+  if (!(height > 0) || !(rise > 0)) return;
+  const k = (1 - 0.5 * Math.min(1, height / rise)) * (Math.abs(scale) || 1);
+  const a = Math.round((STOMP_SHADOW.w * k) / 2), b = Math.round((STOMP_SHADOW.h * k) / 2);
+  g.fillStyle(STOMP_SHADOW.colour, STOMP_SHADOW.alpha);
+  for (let y = -b; y < b; y++) {
+    const half = Math.round(a * Math.sqrt(1 - ((y + 0.5) / b) ** 2));
+    g.fillRect(Math.round(feet.x) - half, Math.round(feet.y) + y, half * 2, 1);
+  }
 }
 
 /** Pure: is point `p` inside the ring of `radiusPx` around `centre`? (the edge counts as inside) */
@@ -125,11 +373,25 @@ function prefersReducedMotion() {
   try { return globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
 }
 
+/**
+ * The room the NPC is in. An NPC sprite usually carries no roomId (only objects are stamped), so it is read from
+ * the NPC's own record (behaviour first: a walk-out moves it), and failing that from the floor under `centre`.
+ */
+export function npcRoomId(sprite, centre = null) {
+  const w = globalThis.window;
+  const id = sprite?.npcId;
+  const known = (r) => (r && r !== 'unknown' ? r : null);
+  return (id ? known(w?.npcBehaviorManager?.getBehavior?.(id)?.roomId) || known(w?.npcManager?.getNPC?.(id)?.roomId) : null)
+    || known(sprite?.roomId)
+    || (centre ? roomIdAtFeet(centre.x, centre.y, w?.rooms || {}, centre.half) : null);
+}
+
 /** Where the NPC stands (feet / body centre), as the melee code measures it. */
 function npcCentre(sprite) {
   const bc = sprite?.body?.center;
-  if (bc && Number.isFinite(bc.x)) return { x: bc.x, y: bc.y, half: sprite.body.halfHeight, fallback: sprite.roomId };
-  return { x: sprite.x, y: sprite.y, fallback: sprite.roomId };
+  const c = bc && Number.isFinite(bc.x) ? { x: bc.x, y: bc.y, half: sprite.body.halfHeight } : { x: sprite.x, y: sprite.y };
+  c.fallback = npcRoomId(sprite, c);
+  return c;
 }
 
 /**
@@ -210,6 +472,7 @@ export class AreaTellView {
     this.scene = scene;
     this.sound = sound;
     this.tells = new Map();
+    this.squashes = new Map();
   }
 
   tell(npcId, sprite, centre, spec, reduced) {
@@ -221,7 +484,7 @@ export class AreaTellView {
     edge.setDepth(depth);
     const fill = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_TELL_COLOUR, 0.4);
     fill.setDepth(depth);
-    const parts = { edge, fill, tweens: [], timers: [], sprite };
+    const parts = { edge, fill, tweens: [], timers: [], sprite, stomp: spec.tell === 'stomp' };
     if (reduced) {
       // No growth or pulse: the inner disc starts at nothing (the edge only), then steps to a
       // third at T/3, two thirds at 2T/3 and full at T, the landing, each with a tick.
@@ -231,6 +494,7 @@ export class AreaTellView {
         parts.timers.push(s.time.delayedCall((spec.windUpMs * i) / 3, () => {
           if (fill.active === false) return;
           fill.setScale(i / 3);
+          this.growCracks(parts.cracks, i / 3);
           if (i < 3) this.sound(AREA_SOUNDS.tick);
         }));
       }
@@ -240,27 +504,91 @@ export class AreaTellView {
       parts.tweens.push(s.tweens.add({ targets: fill, scaleX: 1, scaleY: 1, alpha: 0.55, duration: spec.windUpMs, ease: 'Quad.easeIn' }));
       parts.tweens.push(s.tweens.add({ targets: edge, alpha: 0.6, duration: 200, yoyo: true, repeat: -1 }));
     }
-    // Stand-in for the tell animation: tint the creature while it gathers itself
-    // (the tint it had, from lighting or a scenario action, comes back after)
-    if (sprite?.setTint) {
+    // Stomp: the inner disc lies on the floor, so the oval can sit over it and still be under people
+    if (parts.stomp) fill.setDepth(floorDepth(npcRoomId(sprite, centre), centre, spec.radiusPx) + STOMP_FILL_ABOVE_CRACKS);
+    if (parts.stomp) {
+      parts.cracks = this.startCracks(sprite, centre, spec, reduced, parts);
+      this.stomp(npcId, sprite, centre, spec, reduced, parts);
+    } else if (sprite?.setTint) {
+      // Stand-in for the tell animation: tint the creature while it gathers itself
+      // (the tint it had, from lighting or a scenario action, comes back after)
       const fx = globalThis.window?.spriteEffects;
       // Save the resting tint, not a punch's live red flash, or the flash colour sticks
       parts.prevTint = fx?.restingTint ? fx.restingTint(sprite) : (sprite.isTinted ? sprite.tintTopLeft : null);
       sprite.setTint(AREA_TELL_COLOUR);
+      parts.tinted = true;
     }
     this.tells.set(npcId, parts);
+  }
+
+  /** The drawn cracks, growing with the warning. None when the cracks picture loaded (used at the landing). */
+  startCracks(sprite, centre, spec, reduced, parts) {
+    const s = this.scene;
+    if (!s.add?.graphics || (spec.cracks && s.textures?.exists?.(cracksTextureKey(spec.cracks)))) return null;
+    const g = s.add.graphics();
+    g.setDepth(floorDepth(npcRoomId(sprite, centre), centre, spec.radiusPx));
+    const lines = clipCracks(crackLines(centre, spec.radiusPx), floorBounds(npcRoomId(sprite, centre)));
+    const cracks = { g, lines, radiusPx: spec.radiusPx };
+    if (!reduced) {
+      parts.tweens.push(s.tweens.addCounter({ from: 0, to: 1, duration: spec.windUpMs, onUpdate: (tw) => this.growCracks(cracks, tw.getValue()) }));
+    }
+    return cracks;
+  }
+
+  growCracks(cracks, t) {
+    if (!cracks?.g || cracks.g.active === false) return;
+    drawCracks(cracks.g, cracks.lines, cracks.radiusPx * t);
+  }
+
+  /** The stomp wind-up: the atlas animation stretched to windUpMs, or the stand-in rise. */
+  stomp(npcId, sprite, centre, spec, reduced, parts) {
+    if (!sprite || sprite.active === false || isGone(sprite)) return;
+    const s = this.scene;
+    const dir = globalThis.window?.npcBehaviorManager?.getBehavior?.(npcId)?.direction;
+    const key = stompAnimKey(s, npcId, dir);
+    if (key && sprite.anims?.play) {
+      sprite.anims.play({ key, duration: spec.windUpMs, repeat: 0 });
+      parts.stompAnim = key;
+      return;
+    }
+    const rise = reduced ? STOMP_RISE_REDUCED_PX : stompRisePx(sprite.scaleY);
+    parts.lift = { applied: 0 };
+    const feet = { x: sprite.body?.center?.x ?? sprite.x, y: (sprite.body?.bottom ?? sprite.y) - 2 };
+    if (s.add.graphics) {
+      parts.shadow = s.add.graphics();
+      parts.shadow.setDepth(floorDepth(npcRoomId(sprite, centre), centre, spec.radiusPx) + STOMP_OVAL_ABOVE_CRACKS);
+    }
+    const lift = (px) => {
+      if (!parts.lift) return;
+      applyStompLift(sprite, parts.lift, px);
+      drawStompShadow(parts.shadow, feet, parts.lift.applied, rise, sprite.scaleY);
+    };
+    if (reduced) {
+      // Two steps, no glide: half up at T/3, full at 2T/3; the landing drops him
+      for (const i of [1, 2]) {
+        parts.timers.push(s.time.delayedCall((spec.windUpMs * i) / 3, () => lift((rise * i) / 2)));
+      }
+      return;
+    }
+    parts.tweens.push(s.tweens.addCounter({
+      from: 0, to: 1, duration: spec.windUpMs,
+      onUpdate: (tw) => lift(stompLiftAt(tw.getValue(), rise, spec.windUpMs))
+    }));
   }
 
   /** Put the tell tint back if something else (a punch's flash) cleared it mid-wind-up. */
   keepTint(npcId, sprite) {
     const parts = this.tells.get(npcId);
-    if (!parts || sprite?.active === false || isGone(sprite) || !sprite.setTint) return;
+    if (!parts || !parts.tinted || sprite?.active === false || isGone(sprite) || !sprite.setTint) return;
     // A punch's hit flash restores the tint it found when it ends: leave it be until then
     if (globalThis.window?.spriteEffects?.activeTints?.has?.(sprite)) return;
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
   }
 
   impact(npcId, sprite, centre, spec, reduced, outcome) {
+    const parts = this.tells.get(npcId);
+    const cracks = parts?.cracks;
+    if (cracks) parts.cracks = null;   // they outlive the tell, and fade
     this.clear(npcId, sprite);
     const s = this.scene;
     const flash = s.add.circle(centre.x, centre.y, spec.radiusPx, outcome === 'hit' ? AREA_HIT_COLOUR : AREA_IMPACT_COLOUR, outcome === 'hit' ? 0.6 : 0.5);
@@ -270,16 +598,108 @@ export class AreaTellView {
     } else {
       s.tweens.add({ targets: flash, alpha: 0, scaleX: 1.15, scaleY: 1.15, duration: 350, onComplete: () => flash.destroy() });
     }
+    if (spec.tell === 'stomp') this.stompLanding(npcId, sprite, centre, spec, reduced, cracks);
+  }
+
+  /** The stomp's landing: squash, dust and a small shake (none under reduced motion), and the cracks fading. */
+  stompLanding(npcId, sprite, centre, spec, reduced, cracks) {
+    const s = this.scene;
+    if (cracks) {
+      this.growCracks(cracks, 1);
+      if (reduced) s.time.delayedCall(STOMP_CRACKS_MS, () => cracks.g.destroy());
+      else s.tweens.add({ targets: cracks.g, alpha: 0, duration: STOMP_CRACKS_MS, onComplete: () => cracks.g.destroy() });
+    }
+    if (!reduced) {
+      this.squash(npcId, sprite);
+      this.dust(sprite, centre);
+      // No jolt for something the player has walked out on
+      const room = globalThis.window?.currentPlayerRoom;
+      const his = npcRoomId(sprite, centre);
+      if (!room || !his || room === his) {
+        try { s.cameras?.main?.shake?.(STOMP_SHAKE.ms, STOMP_SHAKE.intensity); } catch (e) { /* no shake */ }
+      }
+    }
+    if (!spec.cracks) return;
+    const key = cracksTextureKey(spec.cracks);
+    if (!s.textures?.exists?.(key) || !s.add?.image) return;
+    try {
+      const img = s.add.image(Math.round(centre.x), Math.round(centre.y), key);
+      img.setDepth(floorDepth(npcRoomId(sprite, centre), centre, spec.radiusPx));
+      if (reduced) {
+        s.time.delayedCall(STOMP_CRACKS_MS, () => img.destroy());
+      } else {
+        s.tweens.add({ targets: img, alpha: 0, delay: STOMP_CRACKS_MS * 0.6, duration: STOMP_CRACKS_MS * 0.4, onComplete: () => img.destroy() });
+      }
+    } catch (e) { /* a bad image is skipped */ }
+  }
+
+  squash(npcId, sprite) {
+    if (!sprite || sprite.active === false || isGone(sprite) || !this.scene.tweens.addCounter) return;
+    const squash = applyStompSquash(sprite);
+    if (!squash) return;
+    const done = () => { if (this.squashes.get(npcId)?.squash === squash) { this.squashes.delete(npcId); squash.restore(); } };
+    const entry = { squash };
+    this.squashes.set(npcId, entry);
+    entry.tween = this.scene.tweens.addCounter({
+      from: 0, to: 1, duration: STOMP_SQUASH.ms,
+      onUpdate: (tw) => { if (this.squashes.get(npcId) === entry) squash.step(Math.sin(Math.PI * tw.getValue())); },
+      onComplete: done
+    });
+  }
+
+  /** Small pale puffs of dust moving out from the feet and fading, over the landing flash. */
+  dust(sprite, centre) {
+    const s = this.scene;
+    if (!s.add?.graphics || !s.tweens.addCounter) return;
+    const g = s.add.graphics();
+    g.setDepth(areaTellDepth() + 1);   // under the red flash they were lost
+    const feet = { x: centre.x, y: sprite?.body?.bottom ?? centre.y };
+    s.tweens.addCounter({
+      from: 0, to: 1, duration: STOMP_DUST_MS,
+      onUpdate: (tw) => {
+        const t = tw.getValue();
+        const { puffs, from, to, colours } = STOMP_DUST;
+        g.clear();
+        for (let c = 0; c < colours.length; c++) {
+          g.fillStyle(colours[c], 1 - t * t);
+          for (let i = c; i < puffs; i += colours.length) {
+            const a = (i / puffs) * Math.PI * 2;
+            const r = from + (to - from) * t * (0.6 + 0.1 * (i % 5));   // uneven speeds: a cloud, not a ring
+            const size = 2 + (i % 3);
+            g.fillRect(Math.round(feet.x + Math.cos(a) * r - size / 2), Math.round(feet.y + Math.sin(a) * r * 0.5 - 8 * t - size / 2), size, size);
+          }
+        }
+      },
+      onComplete: () => g.destroy()
+    });
   }
 
   clear(npcId, sprite) {
+    const squashed = this.squashes.get(npcId);
+    if (squashed) {
+      this.squashes.delete(npcId);
+      squashed.tween?.stop?.();
+      squashed.squash.restore();
+    }
     const parts = this.tells.get(npcId);
     if (!parts) return;
     parts.tweens.forEach(t => t?.stop?.());
     parts.timers.forEach(t => t?.remove?.(false));
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();
-    if (sprite?.active !== false && !isGone(sprite) && sprite.setTint) {
+    parts.cracks?.g?.destroy?.();
+    parts.shadow?.destroy?.();
+    // A stomp puts him back on his feet: the rise undone, the stomp frames stopped so the
+    // behaviour's next idle or walk plays (it skips an animation it thinks is already on)
+    if (parts.lift) { applyStompLift(sprite, parts.lift, 0); parts.lift = null; }
+    if (parts.stompAnim && sprite?.active !== false && !isGone(sprite)) {
+      if (sprite.anims?.currentAnim?.key === parts.stompAnim) {
+        sprite.anims.stop?.();
+        const b = globalThis.window?.npcBehaviorManager?.getBehavior?.(npcId);
+        if (b) b.lastAnimationKey = null;
+      }
+    }
+    if (parts.tinted && sprite?.active !== false && !isGone(sprite) && sprite.setTint) {
       const prev = parts.prevTint ?? null;
       // A punch flash running now recorded the tell's violet as its resting tint: hand it the
       // tint from before the tell instead, and let the flash put that back when it ends
