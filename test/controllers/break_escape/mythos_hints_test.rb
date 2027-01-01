@@ -143,7 +143,7 @@ module BreakEscape
       refute_includes text.to_s, '9090'
       refute_includes text.to_s, 'swordfish'
       refute_match(/letter to maggie|memo|pocket diary/i, text.to_s)
-      refute_match(/canteen/i, text.to_s) if text.to_s.include?('check the ones you find')
+      refute_match(/canteen/i, text.to_s) if text.to_s.include?('check what you find')
     end
 
     # ------------------------------------------------------------------ route, gate and charge
@@ -463,15 +463,15 @@ module BreakEscape
       game = game_for(scenario)
       assert_equal 100, ask(game, 'object', 'safe')['cost']
       text = line(game, 'object', 'safe')
-      assert_equal 'Looked up this pad: four digits, and it never locks you out. The code is on a note somewhere: ' \
-                   'check the ones you find.', text
+      assert_equal "Looked up this pad: four digits, and it never locks you out. The code is on a note in a room you've already been into: " \
+                   'check what you find.', text
       assert_no_secret(text)
     end
 
     test 'two kinds of source are named, neither by name or room' do
       data = scenario
       data['rooms']['lobby']['objects'].find { |o| o['id'] == 'safe' }['codeFoundIn'] = %w[letter diary]
-      assert_includes line(game_for(data), 'object', 'safe'), 'The code is on a book or a note somewhere'
+      assert_includes line(game_for(data), 'object', 'safe'), "The code is on a book or a note in a room you've already been into"
     end
 
     test 'a keypad whose written copy the player holds: go back over your notes, still charged' do
@@ -531,15 +531,54 @@ module BreakEscape
     test 'a PIN pad with a lockout setting it does not use says nothing about tries' do
       game = game_for(scenario)
       text = line(game, 'object', 'paused_safe')
-      assert_equal 'Looked up this pad: four digits. The code is on a note somewhere: check the ones you find.', text
+      assert_equal "Looked up this pad: four digits. The code is on a note in a room you've already been into: check what you find.", text
+    end
+
+    test 'a code hint says roughly where: a room not yet entered, someone carrying it, or the easiest of several' do
+      unreached = { 'unlockedRooms' => %w[lobby hall] }
+      assert_includes line(game_for(scenario, state: unreached), 'object', 'safe'),
+                      "The code is on a note in a room you haven't been into yet: check what you find."
+
+      carried = scenario(roles: false)
+      note = carried['rooms']['canteen']['objects'].find { |o| o['id'] == 'letter' }
+      carried['rooms']['canteen']['objects'].delete(note)
+      carried['rooms']['canteen']['npcs'].first['itemsHeld'] << note
+      text = line(game_for(carried), 'object', 'safe')
+      assert_includes text, 'The code is on a note that someone carries: check what you find.'
+      refute_includes text, 'Maggie'
+
+      two = scenario
+      two['rooms']['lobby']['objects'].find { |o| o['id'] == 'safe' }['codeFoundIn'] = %w[letter far]
+      two['rooms']['archive']['objects'] = [{ 'id' => 'far', 'type' => 'book', 'name' => 'Ledger' }]
+      assert_includes line(game_for(two), 'object', 'safe'), "is on a note in a room you've already been into"
+    end
+
+    test 'with roles, a note listed on a person is never said to be carried' do
+      data = scenario
+      note = data['rooms']['canteen']['objects'].find { |o| o['id'] == 'letter' }
+      data['rooms']['canteen']['objects'].delete(note)
+      data['rooms']['canteen']['npcs'].first['itemsHeld'] << note
+      assert_includes line(game_for(data), 'object', 'safe'), 'The code is on a note somewhere: check what you find.'
+      note['type'] = 'text_file' # neither the kind nor the place is known: free
+      quote = ask(game_for(data), 'object', 'safe')
+      assert_equal 0, quote['cost']
+      assert_includes quote['line'], "I can't tell where the code is kept."
+    end
+
+    test 'a code written only behind its own lock is not pointed at' do
+      data = scenario
+      safe = data['rooms']['lobby']['objects'].find { |o| o['id'] == 'safe' }
+      safe['codeFoundIn'] = ['inside']
+      safe['contents'] = [{ 'id' => 'inside', 'type' => 'notes', 'name' => 'Slip' }]
+      assert_equal 0, ask(game_for(data), 'object', 'safe')['cost']
     end
 
     test 'a password prompt names the kind of thing, never the password or which one' do
       game = game_for(scenario)
       assert_equal 100, ask(game, 'object', 'terminal')['cost']
       text = line(game, 'object', 'terminal')
-      assert_equal 'Looked up this prompt: it never locks you out. The password is on a book somewhere: ' \
-                   'check the ones you find.', text
+      assert_equal "Looked up this prompt: it never locks you out. The password is on a book in a room you've already been into: " \
+                   'check what you find.', text
       assert_no_secret(text)
     end
 
