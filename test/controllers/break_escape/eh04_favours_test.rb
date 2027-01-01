@@ -143,5 +143,44 @@ module BreakEscape
       assert_equal 1, held('solheim_thermos')
       assert_equal 1, held('kit_rogue_ap')
     end
+
+    def favours_aim
+      @data['objectives'].find { |a| a['aimId'] == 'r_favours' }
+    end
+
+    test 'each favour is a task with what it earns and when it is lost, the same for all five' do
+      assert_equal favours_aim, @data['objectives'].last
+      assert_equal true, favours_aim['optional']
+      tasks = favours_aim['tasks']
+      assert_equal PEOPLE.map { |s| "r_favour_#{s}" }, tasks.map { |t| t['taskId'] }
+
+      PEOPLE.zip(tasks).each do |s, task|
+        assert_equal %w[manual locked], task.values_at('type', 'status'), s
+        assert_equal true, task['optional'], s
+        assert_operator task['title'].length, :<=, 40, task['title']
+        assert_operator task['reward'].to_s.length, :<=, 60, task['reward']
+        assert_not_empty task['reward'].to_s, s
+        assert_equal s, task['lostWhenKO']
+        assert_equal({ "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' },
+                     task['lostWhenGlobal'])
+        assert_equal false, task['endingCheck'], "#{s}: an open favour never holds the ending"
+
+        ink = File.read(PATH.dirname.join('ink', "r_#{s}.ink"))
+        assert_includes ink, "#unlock_task:r_favour_#{s}"
+        assert_includes ink, "#complete_task:r_favour_#{s}"
+        assert_not_includes ink, '#unlock_aim:r_favours' # it would open the first person's task too
+      end
+    end
+
+    test 'the favours add nothing to the possible score' do
+      without = @data.deep_dup
+      without['objectives'].reject! { |a| a['aimId'] == 'r_favours' }
+      totals = [@data, without].map do |data|
+        game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                            scenario_data: data.deep_dup)
+        [game.total_aims, game.total_tasks]
+      end
+      assert_equal totals.last, totals.first
+    end
   end
 end
