@@ -256,6 +256,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.hailMary = params?.hailMary === true;
         this.hailGapMs = Number.isFinite(params?.hailGapMs) ? params.hailGapMs : HAIL_GAP_MS;
         this.hail = null;
+        // The mission's own sentence under a hint that finds no held attack fits (`networkView.learnHint`)
+        this.learnHint = typeof params?.learnHint === 'string' ? params.learnHint.trim() : '';
         // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
         this.assistant = assistantSettings(params?.assistant);
         nameHosts(!!this.assistant);
@@ -750,6 +752,7 @@ export class NetworkViewMinigame extends MinigameScene {
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
             ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
+            ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
             ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left() }, hail: this.hail } : {}),
@@ -1699,6 +1702,7 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
         skin: cast ? 'cli' : startingSkin(),
         hailMary: window.gameScenario?.networkView?.hailMary === true,
         assistant: window.gameScenario?.networkView?.assistant ?? null,
+        learnHint: window.gameScenario?.networkView?.learnHint,
         ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [] } : {})
     });
 }
