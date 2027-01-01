@@ -190,7 +190,7 @@
 %>
 {
   "noticeStyle": "aged",
-  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint":"Something in the building may teach you." },
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
@@ -254,8 +254,8 @@
   },
   "startItemsInInventory": [
     {
-      "type": "technique_card", "id": "card_forum", "name": "Field note: Password-reset bypass", "technique_card": "forum_module", "takeable": true,
-      "observations": "A folded note about a password-reset vulnerability in old forum builds."
+      "type": "technique_card", "id": "card_forum", "name": "Field note: password-reset bypass", "technique_card": "forum_module", "takeable": true,
+      "observations": "A folded note about an admin-reset vulnerability in old forum builds."
     },
     { "type": "technique_card", "id": "card_default", "name": "Technique: Default account sign-in", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
     { "type": "technique_card", "id": "card_authority", "name": "Technique: Authority impersonation", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." },
@@ -354,8 +354,8 @@
         { "type": "usb", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
-          "observations": "Plug it into a network socket and it lets your laptop in." },
-        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
+          "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." },
         { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
           "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant, then tap the plant to set it up. It needs a room where people sit with their phones: the bar or the library.",
@@ -1747,6 +1747,7 @@
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
           "host": "ATHENAEUM-PORTAL",
+          "networkHost": "portal01",
           "takeable": false,
           "position": {
             "x": 4.9375,
@@ -2081,6 +2082,8 @@
           "name": "Raffle printer",
           "host": "raffle01",
           "network": "guest_wifi",
+          "networkHost": "raffle01",
+          "interactable": true,
           "sprite": "pnw_portable_printer1",
           "takeable": false,
           "locked": false,
@@ -3054,6 +3057,29 @@
                 "storyPath" => "scenarios/eh_lodge/ink/tide_guest.json", "currentKnot" => tg["knot"],
                 "eventMappings" => tg["maps"] }.merge(tg_extra).to_json %>,
 <% end %>
+          <%# Bar PC slice 2: the Saltgate engineer's maintenance login on the door controller. No person behind it (accountOnly), an
+              ordinary user, signs in at lodge_doorctl_pc only. Named on the visit sheet on the bar PC. Kept here beside the bar PC. %>
+          {
+            "id": "lodge_saltgate_maint",
+            "displayName": "Saltgate maintenance",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "saltgate_service",
+            "creds": { "username": "saltgate.maint", "password": "Slipway-Latch-62", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
+          <%# Bar PC slice 2b: the door controller's own admin account. No person behind it, local to lodge_doorctl_pc. Nothing in the
+              lodge gives its password: it is reached only by the maint_jobs step up, and its profile (lodge_doorctl_admin_files) is the
+              admin session's payoff. %>
+          {
+            "id": "lodge_doorctl_admin",
+            "displayName": "Controller admin",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "controller_admin",
+            "creds": { "username": "latch.admin", "password": "qT4v-Norrow-8xKe-Brackwater", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
           {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
@@ -3175,7 +3201,14 @@
              { "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_kwame_wet === true", "onceOnly": true, "cooldown": 0, "bark": "Mind the floor. I'm still drying off." },
             <%# Favours v4 K7: the cellar pump on the till's admin screen. Once each; the second only after someone switched it back on (lodge_fav_pump_back), so the declared false never counts. Appended last. %>
              { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === true", "onceOnly": true, "cooldown": 0, "bark": "Who's turned the pump off? There's water over the cellar floor!" },
-             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === false && globalVars.lodge_fav_pump_back === true", "onceOnly": true, "cooldown": 0, "bark": "That's the pump going again. Thank you." }
+             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === false && globalVars.lodge_fav_pump_back === true", "onceOnly": true, "cooldown": 0, "bark": "That's the pump going again. Thank you." },
+            <%# Bar PC slice: a box on the bar wall point is tracked in lodge_bar_box_in; a sign-in at the bar PC while it is in says once that the network view has more to show. No answer named. Appended last. %>
+             { "eventPattern": "network_foothold_gained:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": true } },
+             { "eventPattern": "network_device_unplugged:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "network_foothold_dropped", "condition": "data.sourceId === 'lodge_bar_jack'", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "pc_signed_in:lodge_bar_pc", "condition": "globalVars.lodge_bar_box_in === true && !globalVars.lodge_bar_reach_told", "onceOnly": true, "cooldown": 0,
+               "setGlobal": { "lodge_bar_reach_told": true },
+               "actions": [ { "type": "hint", "title": "Network view", "message": "Signed in at the bar PC with your box on its network. Open the network view again: there may be more to see from here." } ] }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3753,10 +3786,53 @@
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
-          "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. Staff sign in for the stock page; members borrow it for the portal and the feed.",
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
-          "minigameData": {}
+          "minigameData": {},
+          "locked": true,
+          "lockType": "login",
+          "network": "members_lan",
+          "host": "taproom01",
+          "access": { "people": ["ded_l_barman"] },
+          "showPostit": false,
+          "services": [
+            {
+              "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
+              "weaknesses": [
+                { "id": "old_build", "class": "unpatched", "severity": "medium",
+                  "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+                  "summary": "The stock page runs a build years old, with a known vulnerability nobody patched.",
+                  "grants": { "record": true } }
+              ]
+            }
+          ],
+          "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
+          "contents": [
+            {
+              "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "observations": "A job sheet the alarm engineer saved on the bar PC.",
+              "onRead": { "setVariable": { "lodge_saltgate_sheet_read": true } }
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "lodge_bar_jack",
+          "name": "Bar wall network point",
+          "sprite": "network_port_cabinet",
+          "position": { "x": 1.5, "y": 0.78 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "networkJack": true,
+          "network": "members_lan",
+          "plantedSprite": "network_dropbox_planted_cabinet",
+          "linkName": "Drop box: bar",
+          "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
+          "requiresItemHint": "You need a network drop box in hand to plug in here.",
+          "observations": "A wall network point on the back wall, by the hall door. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
@@ -3773,11 +3849,13 @@
           "observations": "The till's admin screen. Cellar pump: ON.",
           "observationVariants": [
             { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." },
-            { "condition": "!globalVars.lodge_fav_till_in", "value": "The till's admin screen. It stays locked until the till drawer is opened. Cellar pump: ON." }
+            { "condition": "!globalVars.lodge_fav_till_in", "value": "The till's admin screen. The pump controls stay off until the till drawer is open. Cellar pump: ON." }
           ],
-          "_comment": "Favours v4 K6. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
+          "locked": true, "lockType": "password", "lockFirst": true, "requires": "<%= dc_barman_pw %>",
+          "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
+          "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Till screen", "message": "The till's admin screen. It stays locked until the till itself is opened.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "hint", "title": "Till screen", "message": "You're signed in. The pump controls stay off until the till itself is open.", "condition": "!globalVars.lodge_fav_till_in" },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
               "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
               "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
@@ -3823,7 +3901,7 @@
           "name": "Sherry glass",
           "takeable": false,
           "position": {
-            "x": 3.8,
+            "x": 3.5,
             "y": 3.3125
           },
           "observations": "A sherry glass, left on the bar.",
@@ -4460,7 +4538,7 @@
            menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready"
            menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
         {
-          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 8.6, "y": 7.6 },
+          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 6.5, "y": 7.6 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The rail above the water, wet with spray. The sea steps run down at the far end.",
           "triggerOnInteract": [
@@ -5244,6 +5322,8 @@
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
+          "networkHost": "catalogue01",
+          "interactable": true,
           "takeable": false,
           "position": {
             "x": 5.2,
@@ -5261,7 +5341,7 @@
           "type": "text_file",
           "id": "lodge_mythos_licence",
           "name": "mythos_licence.txt",
-          "sprite": "text_file",
+          "sprite": "mythos_token1",
           "takeable": true,
           "readable": true,
           "addToNotes": false,
@@ -5710,7 +5790,7 @@
             {
               "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
               "weaknesses": [
-                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault.",
+                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset vulnerability.",
                   "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
               ]
             }
@@ -5748,13 +5828,26 @@
         },
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
-          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint", "lodge_doorctl_admin" ] },
           "services": [
             {
               "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
               "weaknesses": [
                 { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass.",
                   "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            },
+            <%# Bar PC slice 2: the engineer's maintenance service. Signed in as any user (the Saltgate login from the visit sheet, or the
+                old_firmware session), the nightly job can be changed, and it runs as admin. Without the sheet a scan still shows the service
+                and says it needs a sign-in first. Slice 2b: the step up signs in as lodge_doorctl_admin, whose profile
+                (accountProfiles.lodge_doorctl_admin_files) shows only to that admin session. %>
+            {
+              "name": "maint_jobs", "label": "Maintenance jobs", "port": 18090, "product": "Latchwell Maintenance", "version": "1.4",
+              "weaknesses": [
+                { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
+                  "summary": "The nightly job runs as admin, and any signed-in user can change it.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "lodge_doorctl_admin", "access": "admin" } } }
               ]
             }
           ],
@@ -6644,7 +6737,7 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it."<% if solved_wave %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000 }<% end %>
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000, "tell": "stomp", "cracks": "vfx/stomp_cracks.png" }<% end %>
             }
           },
           "eventMappings": [
@@ -6671,7 +6764,7 @@
               "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
               "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %> },
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "tell": "stomp", "cracks": "vfx/stomp_cracks.png" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['waking']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['waking']['p2_reactivity'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['waking']['p2_ring_cd'] %> } } }
               ],
@@ -6702,7 +6795,7 @@
               "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
               "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %> },
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "tell": "stomp", "cracks": "vfx/stomp_cracks.png" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['risen']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['risen']['p2_reactivity'] %> } },
                 { "atHPFraction": <%= fb_dagon_phase['risen']['p3_at'] %>, "set": { "windupScale": <%= fb_dagon_phase['risen']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['risen']['p3_recovery_ms'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['risen']['p3_ring_cd'] %> } } }
@@ -6737,7 +6830,7 @@
               "startHostile": true, "chaseRange": 700, "roomTether": "stay", "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.", "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "Dagon is still wounded where you struck it.",
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %> },
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "tell": "stomp", "cracks": "vfx/stomp_cracks.png" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['stands']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['stands']['p2_reactivity'] %> } },
                 { "atHPFraction": <%= fb_dagon_phase['stands']['p3_at'] %>, "set": { "tint": "<%= fb_dagon_phase['stands']['p3_tint'] %>", "windupScale": <%= fb_dagon_phase['stands']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['stands']['p3_recovery_ms'] %>, "attackDamage": <%= dagon_stands_attack %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['stands']['p3_ring_cd'] %> } } }
@@ -9147,22 +9240,6 @@ CREDITS
         }
       ]
     },
-    "taproom01": {
-      "name": "Bar PC",
-      "network": "members_lan",
-      "sprite": "pc1",
-      "services": [
-        {
-          "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
-          "weaknesses": [
-            { "id": "old_build", "class": "unpatched", "severity": "medium",
-              "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-              "summary": "The stock page runs a build years old, with a known fault nobody patched.",
-              "grants": { "record": true } }
-          ]
-        }
-      ]
-    },
     "catalogue01": {
       "name": "Library catalogue PC",
       "network": "members_lan",
@@ -9189,6 +9266,7 @@ CREDITS
     "shared": { "name": "Shared accounts", "about": "one login, many people" },
     "leftover": { "name": "Left-behind accounts", "about": "machines still signed in" },
     "cleartext": { "name": "Read in the clear", "about": "machines that send sign-ins unprotected" },
+    "maint_job": { "name": "Jobs anyone can change", "about": "admin jobs an ordinary user can edit" },
     "urgency": { "name": "Urgency", "about": "talk: hurrying them" },
     "cover_story": { "name": "Cover story", "about": "talk: looking like you belong" },
     "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
@@ -9220,6 +9298,19 @@ CREDITS
       "answer": "shared",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
       "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared-account sign-in", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+    },
+    {
+      "id": "lodge_maint_job",
+      "prompt": "The sheet gives you an ordinary login and a service that runs a nightly job. Where would you look for a way to admin?",
+      "evidence": [ { "kind": "signed_in", "id": "lodge_bar_pc" }, { "kind": "talked", "id": "lodge_saltgate_sheet_read" } ],
+      "options": [
+        { "id": "firmware", "label": "The old firmware: it means the ordinary login on the sheet already counts as admin.", "reply": "The sheet says the firmware is old, and still calls that login an ordinary user, not admin." },
+        { "id": "editable", "label": "The job itself: it may run as admin and still let an ordinary login change it.", "reply": "Yes. A job that runs as admin does whatever it says, so whoever can edit it has admin." },
+        { "id": "port", "label": "The open port: 18090 answers on the office network, so whoever reaches it is admin.", "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all." }
+      ],
+      "answer": "editable",
+      "lookAgain": "What kind of login does the sheet give, and what might the jobs service let that login do? Testing the controller's findings tells you more.",
+      "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "editable_admin_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
   "techniques": {
@@ -9227,7 +9318,7 @@ CREDITS
       "name": "Password-reset bypass",
       "group": "hacking",
       "picture": "pc4",
-      "sentence": "Opens the admin side of an old Threadmill forum through its published password-reset vulnerability.",
+      "sentence": "Opens the admin side of an old Threadmill forum through its published reset vulnerability.",
       "summary": "A published module for old forum builds.",
       "worksOn": { "class": "unpatched", "product": "Threadmill Forum" }
     },
@@ -9279,6 +9370,14 @@ CREDITS
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
     },
+    "editable_admin_jobs": {
+      "name": "Jobs anyone can change",
+      "group": "hacking",
+      "picture": "m09_door_controller1",
+      "sentence": "Edits a job that runs as admin, where any signed-in user is allowed to change it.",
+      "summary": "Changes a job that runs as admin, so it hands you admin. Works where any signed-in user can edit the job.",
+      "worksOn": { "class": "misconfig", "families": ["maint_job"] }
+    },
     "urgency": {
       "name": "Urgency pressure",
       "group": "social",
@@ -9324,6 +9423,12 @@ CREDITS
           "takeable": true, "readable": true,
           "text": "Minutes of the March meeting. Chair Quayle (staff no. <%= dc_staff_no %>, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
           "observations": "The lodge's meeting minutes."
+        },
+        {
+          "type": "text_file", "id": "lodge_collection_register", "name": "collection_register.txt",
+          "takeable": true, "readable": true,
+          "text": "Collection register\nBell: Hall\nMap of Old Ravensey: Foyer\nHelmet faceplate: Foyer\n1801 chart: Foyer\nConcertina: Vestry\nClay jar handle: Vestry\nShip in a bottle: Cloakroom\nLighthouse album: Office",
+          "observations": "Which room each of the lodge's keepsakes is kept in."
         }
       ]
     }
@@ -9389,6 +9494,7 @@ CREDITS
     "lodge_keylogger_held": { "id": ["lodge_keylogger_a", "lodge_keylogger_b", "lodge_kwame_keylogger"] },
     "lodge_blank_held": { "id": "lodge_blank_card" }
   },
+  "unlimitedTries": true,
 <%# Favour piece rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> when they ask,
     and the piece task's titleWhenGlobal picks the row from it; once the piece is held or handed in, the row reads
     "Take what you found to <Name>" (fav_task_titles, by the favour aims). Before that the plain title shows.
@@ -9915,9 +10021,23 @@ CREDITS
     "lodge_menon_deep_up": false,
     "lodge_menon_deep_gone": false,
     "lodge_ko_menon_deep": false,
-    "mythos_tokens": 3200
+    "mythos_tokens": 3200,
+    "lodge_bar_box_in": false,
+    "lodge_bar_reach_told": false,
+    "lodge_saltgate_sheet_read": false
   },
   "accountProfiles": {
+    "lodge_doorctl_admin_files": {
+      "for": { "roles": [ "controller_admin" ] },
+      "contents": [
+        {
+          "type": "text_file", "id": "lodge_doorctl_settings", "name": "controller_settings.txt",
+          "takeable": true, "transfer": "copy", "readable": true,
+          "text": "LATCHWELL CONTROLLER 1.4. Admin settings.\nDoors on this controller: Hall, Library, Terrace, Vestry, Sea steps.\nReader log: every card swipe on these doors. Also readable at the office panel and the vestry reader.\nNightly job, 02:00: relocks every door. Runs as admin; any signed-in user can change it. Saltgate to fix.\nFirmware 1.4: update pending.\nContractor logins: 1 (Saltgate). Remove after each visit.",
+          "observations": "The door controller's settings, readable only from its admin account."
+        }
+      ]
+    },
     "lodge_portal_quayle": {
       "for": {
         "people": [
@@ -11911,7 +12031,7 @@ CREDITS
     { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
     { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
     {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
