@@ -10,7 +10,7 @@ require 'set'
 RESULTS = %w[yes part no].freeze
 NOTES = %w[careless careful].freeze
 KINDS = {
-  'people' => %w[talk errand phish qr call], 'open sources' => %w[osint],
+  'people' => %w[talk rapport errand phish qr call], 'open sources' => %w[osint],
   'physical' => %w[locks pin prints], 'wireless' => %w[rfid bluetooth rogue_wifi],
   'computers' => %w[keylogger written crack hack plant logs]
 }.flat_map { |kind, ids| ids.map { |id| [id, kind] } }.to_h.freeze

@@ -1,12 +1,7 @@
 {
  "steps": [
   {
-   "note": "Kits: Ingrid signs in on the bugged bridge PC only once the captain has given the job"
-  },
-  {
-   "set": {
-    "r_bridge_pc_bugged": true
-   }
+   "note": "Kits: Ingrid can be asked to sign in as soon as the bridge PC is bugged, before the captain has given the job"
   },
   {
    "talk": "solheim",
@@ -19,7 +14,7 @@
   },
   {
    "set": {
-    "cap_rules_told": true
+    "r_bridge_pc_bugged": true
    }
   },
   {

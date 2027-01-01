@@ -1,0 +1,13 @@
+{
+  "key": "c10fd7e46f6fce3f0e17bfb0f5606589",
+  "npc": "beatrix",
+  "text": "There you are, dear.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:39Z"
+}

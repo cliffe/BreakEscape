@@ -1,0 +1,13 @@
+{
+  "key": "4c6b9c17d5fa131543aa4b91f88f4601",
+  "npc": "karimi",
+  "text": "I asked the forum what the green stone was, and gave our position so they could place it.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:26Z"
+}

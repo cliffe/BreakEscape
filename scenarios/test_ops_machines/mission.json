@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Ops machine kinds",
+  "description": "A small test of the console's machine kinds: a shop network with a till, a storage box, a door reader, a web server and an office PC. Each takes an ordinary session through a technique card; the till and the office PC also step up to administrator; the office PC holds one stored hash for the cracker. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "ops_machines",
+  "test_objective": "Reach each machine kind quickly: open an ordinary session on all five hosts, step up on the till and the office PC, and crack the office clerk's stored record"
+}

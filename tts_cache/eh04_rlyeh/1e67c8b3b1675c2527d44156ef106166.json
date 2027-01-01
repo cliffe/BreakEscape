@@ -1,0 +1,13 @@
+{
+  "key": "1e67c8b3b1675c2527d44156ef106166",
+  "npc": "brooks",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:49Z"
+}

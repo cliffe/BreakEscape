@@ -1,0 +1,13 @@
+{
+  "key": "8dafb937f7643ce26c41d554ddc6bdde",
+  "npc": "captain",
+  "text": "You've knocked Conor out! What for?",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:02Z"
+}

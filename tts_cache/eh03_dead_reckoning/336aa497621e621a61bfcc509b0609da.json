@@ -1,0 +1,13 @@
+{
+  "key": "336aa497621e621a61bfcc509b0609da",
+  "npc": "luis",
+  "text": "Lock me in, then. They know the way through without me now.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:26Z"
+}

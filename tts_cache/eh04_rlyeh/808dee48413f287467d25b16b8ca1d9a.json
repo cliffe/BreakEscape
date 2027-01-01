@@ -1,0 +1,13 @@
+{
+  "key": "808dee48413f287467d25b16b8ca1d9a",
+  "npc": "brooks",
+  "text": "Keep an eye out for the clay jar off the seabed for me.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:21Z"
+}

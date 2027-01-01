@@ -92,6 +92,11 @@
       "default": false,
       "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Rooms are built asleep and wake when the player, a door or an NPC reaches them; the validator checks eventMappings of NPCs outside the start room against that (README_scenario_design.md, Room preload)."
     },
+    "outdoorLoadAhead": {
+      "type": "boolean",
+      "default": false,
+      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+    },
     "runWhilePreviewed": {
       "type": "boolean",
       "default": false,
@@ -806,6 +811,10 @@
           "sprite": { "type": "string", "minLength": 1, "description": "Optional: a PNG name in public/break_escape/assets/objects/ (as an item's type), drawn as the row icon. The validator checks the file exists." },
           "offWhen": { "oneOf": [ { "type": "string", "minLength": 1 }, {"x-id-map": true,  "type": "object", "minProperties": 1 } ], "description": "The outage condition in the requireGlobal form, as on an object: while it holds the host is powered down. Read server-side." },
           "services": { "type": "array", "maxItems": 8, "items": { "$ref": "#/definitions/service" }, "description": "The services this host runs, shown after a host scan. At most 8; names unique on the host (the validator checks that)." },
+          "machineKind": {
+            "$ref": "#/definitions/machineKind",
+            "description": "What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+          },
           "_comment": { "type": "string" }
         },
         "required": ["name", "network"]
@@ -2411,6 +2420,7 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "machineKind": { "type": "string", "enum": ["printer", "camera", "router", "door_controller", "database", "till", "web_server", "nas", "file_server", "office_pc"] },
     "wallTop": {
       "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
@@ -3766,6 +3776,7 @@
         "claimOnOpen": {"type": "boolean", "description": "Clues by topic: the block's fact is claimed as soon as its page opens (the opening clue's post), not when the post is read"},
         "note": {"type": "string"},
         "showIf": {"type": "string", "description": "A global name; the block shows only when it is true (osint-model.js)"},
+        "hideIf": {"oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}], "description": "A global name, or a list of names; gone once it is true (all of them, for a list), even if showIf holds (osint-model.js)"},
         "name": {"type": "string"},
         "role": {"type": "string"},
         "address": {"type": "string"},
@@ -3797,6 +3808,7 @@
           "description": "A full address for this page, shown as typed; linted as a host like sites[].url"
         },
         "showIf": {"type": "string"},
+        "hideIf": {"oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}], "description": "A global name, or a list of names; gone once it is true (all of them, for a list), even if showIf holds (osint-model.js)"},
         "blocks": {"type": "array", "items": {"$ref": "#/definitions/socialOsintBlock"}}
       },
       "patternProperties": {"^_": {}},
@@ -3809,6 +3821,7 @@
         "person": {"type": "string"},
         "npc": {"type": "string", "description": "The room NPC this profile belongs to: with networkView.assistant.people, the assistant can be cast at that NPC to read this feed"},
         "showIf": {"type": "string"},
+        "hideIf": {"oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}], "description": "A global name, or a list of names; gone once it is true (all of them, for a list), even if showIf holds (osint-model.js)"},
         "name": {"type": "string"},
         "avatar": {"type": "string"},
         "character": {"type": "string", "description": "Sprite key whose <key>_headshot.png this profile shows; overrides the person's"},
@@ -4137,6 +4150,8 @@
         "firstName": {"type": "string"},
         "role": {"type": "string"},
         "character": {"type": "string"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and the reply comes when they finish, never later than emailReplyDelay (systems/mail-readers.js)"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
         "serverJudge": {"type": "boolean", "description": "True: the server judges this target's sends (POST se/lure_send) and writes the landed global (BreakEscape::LureJudge; one narrow target shape). Absent: the browser judges"},
         "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
@@ -4251,7 +4266,11 @@
         },
         "urgency": {
           "type": "object",
-          "properties": {"advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]}},
+          "properties": {
+            "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
+            "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
@@ -8310,7 +8329,7 @@
         "phone": { "type": "boolean", "description": "Slice 9.2 (section 8): false: the NPC has no phone. Default true for an NPC with a social_media need." },
         "socialUse": { "type": "object", "properties": { "restores": { "type": "number" }, "useSeconds": { "type": "number", "minimum": 0 }, "_comment": { "type": "string" } }, "description": "Slice 9.2: a social media use (defaults 60 and 20)." },
         "socialPhoneOnly": { "type": "boolean", "description": "NPC needs system: social media only on their own phone, never at their own, a shared or a tablet source (a borrowed PC still counts). With \"phone\": false the need has no source." },
-        "feed": { "x-serverOnly": true, "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "site": { "type": "string" }, "person": { "type": "string" }, "order": { "type": "string", "enum": ["facts_first", "reactive_first", "mixed"], "description": "C2: how ordered and reactive posts interleave. Default facts_first." }, "posts": { "type": "array", "items": { "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "id": { "x-servedBy": "feedPosts", "type": "string" }, "text": { "x-servedBy": "feedPosts", "type": "string", "description": "A reply's text may hold {name}, filled by the server with the named NPC's Friendface name." }, "fact": { "x-servedBy": "feedPosts", "type": "string" }, "date": { "x-servedBy": "feedPosts", "type": "string" }, "note": { "x-servedBy": "feedPosts", "type": "string" }, "deliberate": { "type": "boolean", "description": "C: a high-awareness NPC posting a fact on purpose." }, "when": {"x-id-map": false,  "type": "object", "description": "C2: a reactive post's condition (frustrationAtLeast, frustrationBelow, cause, need, workaround, needMet, global). Server-only." }, "mentionsTechniques": { "x-servedBy": "feedPosts", "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Ids in the top-level `techniques`. Opening or reading this records each as heard of, by name only." }, "replyTo": { "x-servedBy": "feedPosts", "type": "string", "description": "C3: a reply naming an own post on a room NPC's feed on the same site; the replier's own post makes an answer." }, "replyToComplaint": { "type": "string", "description": "C3: a reply joining a served vent tagged with this complaint on another NPC's feed. Server-only." }, "complaint": { "type": "string", "description": "C3: tags an own post as a vent in this complaint. Server-only." }, "insteadOf": { "type": "string", "description": "C3: the replier's own reactive post that the reply stands in for. Server-only." } } } }, "reacts": { "type": "array", "description": "Friendface reactions: this NPC's reactions to other NPCs' feed posts on the same site, each with exactly one of to and toComplaint and a key from the fixed set (the validator checks it). No text. Server-only.", "items": { "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "to": { "type": "string", "description": "A feed post or reply id on another room NPC's feed on the same site." }, "toComplaint": { "type": "string", "description": "A C3 complaint tag: the oldest served vent of it on another NPC's feed." }, "key": { "type": "string", "description": "A reaction key: like, laugh, sad or angry (checked by the validator, not listed here)." }, "alongside": { "type": "string", "description": "One of this NPC's own posts or replies: the reaction comes out only with that post." }, "_comment": { "type": "string" } } } }, "_comment": { "type": "string" } }, "description": "Slice 9.2 (section 8): posts revealed one at a time into the social media browser. Room NPCs only; withheld until each is revealed." },
+        "feed": { "x-serverOnly": true, "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "site": { "type": "string" }, "person": { "type": "string" }, "order": { "type": "string", "enum": ["facts_first", "reactive_first", "mixed"], "description": "C2: how ordered and reactive posts interleave. Default facts_first." }, "posts": { "type": "array", "items": { "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "id": { "x-servedBy": "feedPosts", "type": "string" }, "text": { "x-servedBy": "feedPosts", "type": "string", "description": "A reply's text may hold {name}, filled by the server with the named NPC's Friendface name." }, "fact": { "x-servedBy": "feedPosts", "type": "string" }, "date": { "x-servedBy": "feedPosts", "type": "string" }, "hideIf": { "x-servedBy": "feedPosts", "oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}], "description": "A global name, or a list of names; gone once it is true (all of them, for a list), even if showIf holds (osint-model.js)"}, "note": { "x-servedBy": "feedPosts", "type": "string" }, "deliberate": { "type": "boolean", "description": "C: a high-awareness NPC posting a fact on purpose." }, "when": {"x-id-map": false,  "type": "object", "description": "C2: a reactive post's condition (frustrationAtLeast, frustrationBelow, cause, need, workaround, needMet, global). Server-only." }, "mentionsTechniques": { "x-servedBy": "feedPosts", "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Ids in the top-level `techniques`. Opening or reading this records each as heard of, by name only." }, "replyTo": { "x-servedBy": "feedPosts", "type": "string", "description": "C3: a reply naming an own post on a room NPC's feed on the same site; the replier's own post makes an answer." }, "replyToComplaint": { "type": "string", "description": "C3: a reply joining a served vent tagged with this complaint on another NPC's feed. Server-only." }, "complaint": { "type": "string", "description": "C3: tags an own post as a vent in this complaint. Server-only." }, "insteadOf": { "type": "string", "description": "C3: the replier's own reactive post that the reply stands in for. Server-only." } } } }, "reacts": { "type": "array", "description": "Friendface reactions: this NPC's reactions to other NPCs' feed posts on the same site, each with exactly one of to and toComplaint and a key from the fixed set (the validator checks it). No text. Server-only.", "items": { "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": { "to": { "type": "string", "description": "A feed post or reply id on another room NPC's feed on the same site." }, "toComplaint": { "type": "string", "description": "A C3 complaint tag: the oldest served vent of it on another NPC's feed." }, "key": { "type": "string", "description": "A reaction key: like, laugh, sad or angry (checked by the validator, not listed here)." }, "alongside": { "type": "string", "description": "One of this NPC's own posts or replies: the reaction comes out only with that post." }, "_comment": { "type": "string" } } } }, "_comment": { "type": "string" } }, "description": "Slice 9.2 (section 8): posts revealed one at a time into the social media browser. Room NPCs only; withheld until each is revealed." },
         "needsCompany": {
           "type": "object",
           "description": "NPC needs system, social compatibility (OFFICE_LIFE_PLAN 7.3). Two NPCs chat at a shared object only if neither avoids the other and they share a group (or either has none). An avoidance is declared one way and acts BOTH ways: it also stops the two sharing a capacity-2 object (the second waits; npc_avoided:<npcId>). With no needsCompany anywhere, everyone pairs. Slice 14: an NPC that declares avoids (or an avoidRadius) also turns away from a source someone avoided (either way) is using, is queued for, or stands within avoidRadius tiles of (npc_turned_back, npc_need_parked).",
@@ -9324,6 +9343,10 @@
           }
         },
         "headless": { "type": "boolean", "description": "Networks 3.4: a sign-in object with no screen or keyboard (a door controller, a file server in a rack), signed in to only over the network through a foothold. A click shows its observations only. Unrelated to headless NPC records and headless browser runs." },
+        "machineKind": {
+          "$ref": "#/definitions/machineKind",
+          "description": "On a sign-in PC (lockType login) only. What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+        },
         "networkJack": { "type": "boolean", "description": "Networks 3.3: this room object is a jack; a rogue device planted in it gives a foothold on its network. Takes no triggerOnInteract, requiresItem, lock or lockType." },
         "jackConfirm": { "type": "string", "description": "Networks 3.3: the confirm text before a plant. Default: Plug <device name> into <jack name>?" },
         "plantedSprite": { "type": "string", "description": "Networks 3.3: the jack's texture while a device is in it." },

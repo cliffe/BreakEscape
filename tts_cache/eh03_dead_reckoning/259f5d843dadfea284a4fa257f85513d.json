@@ -1,0 +1,13 @@
+{
+  "key": "259f5d843dadfea284a4fa257f85513d",
+  "npc": "beatrix",
+  "text": "Of course, dear. There, I'm in.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:11Z"
+}

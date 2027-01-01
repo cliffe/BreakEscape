@@ -19,7 +19,7 @@ import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
-import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX } from '../minigames/osint-browser/osint-model.js';
+import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -298,6 +298,14 @@ async function readFeed(run, state) {
     const worth = (b) => !!b?.fact && !NOT_SELECTABLE.has(b.kind) && !isHeld(globalsNow(), b.fact)
         && !feedFactWithdrawn(globalsNow(), feedFactOf(b));
 
+    // Taken down while Mythos reads (a hideIf on the post, its thread's post or the profile): the page may not have
+    // redrawn yet, and a post nobody can open any more is neither read nor charged
+    const takenDown = (b) => {
+        const globals = globalsNow();
+        const parent = typeof b?.replyTo === 'string' ? win.socialFeed?.postById?.(b.replyTo) : null;
+        return !entryShown(b, globals) || (!!parent && !entryShown(parent, globals)) || !findProfile(mg._sites, person, globals);
+    };
+
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
@@ -307,13 +315,16 @@ async function readFeed(run, state) {
     }
 
     let passed = 0;
+    let gone = 0;
     for (const id of ids) {
         if (over()) break;
         let block = fresh(id);
+        if (!block || takenDown(block)) { gone += 1; continue; }
         if (!worth(block)) continue; // noted meanwhile (another post gave the same fact)
         if (mg._dealtWaitLine?.(block)) { await waitForText(block); block = fresh(id); }
         if (over()) break;
-        if (!block || mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
+        if (!block || takenDown(block)) { gone += 1; continue; }
+        if (mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
         const paid = postReadByMythos(settings, person, id);
         if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
             state.ended = 'cap';
@@ -334,10 +345,12 @@ async function readFeed(run, state) {
             el?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
             await wait(needsDwell ? PEOPLE_PACE.dwellMs : PEOPLE_PACE.postMs);
             if (over()) break; // not read: not charged
+            block = fresh(id);
+            if (!block || takenDown(block)) { gone += 1; continue; }
         }
         // Skip, or a dwell the tracker had no time to see: the same read mark the dwell writes
         if (needsDwell && !feedFactRead(globalsNow(), feedFact)) mg.markFeedRead?.(feedFact);
-        const picked = mg.selectBlock(fresh(id) || block);
+        const picked = mg.selectBlock(block);
         if (!picked) { passed += 1; continue; }
         if (!paid) {
             markReadByMythos(settings, person, id);
@@ -358,7 +371,8 @@ async function readFeed(run, state) {
     }
     state.ended = 'done';
     const tail = passed ? ` ${postsWord(passed)} would not load: nothing spent on ${passed === 1 ? 'it' : 'them'}.` : '';
-    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${noMail}`);
+    const down = gone ? ` ${postsWord(gone)} ${gone === 1 ? 'was' : 'were'} taken down first: nothing spent on ${gone === 1 ? 'it' : 'them'}.` : '';
+    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${down}${noMail}`);
     strip.done();
 }
 
