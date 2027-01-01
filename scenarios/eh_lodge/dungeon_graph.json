@@ -286,25 +286,25 @@
     },
     {
       "id": "grant_card_default",
-      "label": "Technique: Default logins<br/>(granted)",
+      "label": "Technique: Default account sign-in<br/>(granted)",
       "kind": "item",
       "optional": false
     },
     {
       "id": "grant_card_urgency",
-      "label": "Technique: Urgency<br/>(granted)",
+      "label": "Technique: Urgency pressure<br/>(granted)",
       "kind": "item",
       "optional": false
     },
     {
       "id": "grant_card_leftover",
-      "label": "Technique: Left-behind accounts<br/>(granted)",
+      "label": "Technique: Old-account sign-in<br/>(granted)",
       "kind": "item",
       "optional": false
     },
     {
       "id": "grant_card_fixed",
-      "label": "Technique: Missing updates<br/>(granted)",
+      "label": "Technique: Remote exploit<br/>(granted)",
       "kind": "item",
       "optional": false
     },
@@ -604,7 +604,7 @@
     },
     {
       "id": "cred_src_card_forum",
-      "label": "Field note: old forum builds",
+      "label": "Field note: Password-reset bypass",
       "kind": "item",
       "optional": false
     },
@@ -616,7 +616,7 @@
     },
     {
       "id": "cred_src_card_default",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in",
       "kind": "item",
       "optional": false
     },
@@ -628,7 +628,7 @@
     },
     {
       "id": "cred_src_card_fixed",
-      "label": "Technique: Missing updates (The Hacker only)",
+      "label": "Technique: Remote exploit (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -658,7 +658,7 @@
     },
     {
       "id": "cred_src_card_leftover",
-      "label": "Technique: Left-behind accounts (The Hacker only)",
+      "label": "Technique: Old-account sign-in (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -676,7 +676,7 @@
     },
     {
       "id": "cred_src_card_urgency",
-      "label": "Technique: Urgency (The Con Artist only)",
+      "label": "Technique: Urgency pressure (The Con Artist only)",
       "kind": "item",
       "optional": false
     },
@@ -688,7 +688,7 @@
     },
     {
       "id": "cred_src_card_cover_story",
-      "label": "Technique: Cover story (The Con Artist only)",
+      "label": "Technique: Pretexting (The Con Artist only)",
       "kind": "item",
       "optional": false
     },
@@ -700,7 +700,7 @@
     },
     {
       "id": "cred_src_card_authority",
-      "label": "Technique: Borrowed authority",
+      "label": "Technique: Authority impersonation",
       "kind": "item",
       "optional": false
     },
@@ -712,7 +712,7 @@
     },
     {
       "id": "cred_src_card_fake_page",
-      "label": "Technique: Fake sign-in page",
+      "label": "Technique: Phishing page",
       "kind": "item",
       "optional": false
     },
