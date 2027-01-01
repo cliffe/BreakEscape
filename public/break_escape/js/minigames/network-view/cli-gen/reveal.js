@@ -1,0 +1,124 @@
+/**
+ * SCAN PACE (H5)
+ * ==============
+ * A scanner answer is in the log at once, in order; the Terminal draws it line by line. This module marks the
+ * lines to pace and holds how far the screen has got. Nothing here sends anything.
+ */
+
+/** Design values for the eye to judge: the longest a reveal takes, and the longest gap between two lines. */
+export const PACE = Object.freeze({ sweepMs: 1500, hostMs: 900, lineMs: 150 });
+
+const SCAN_TYPES = Object.freeze({ sweep: 'Ping Scan', scan: 'Service Scan', check: 'Script Scan' });
+const PENDING = new WeakMap();
+
+/** The scanner's lines just added to `log`, waiting to be paced (terminal-format.js recordResult). */
+export function markPaced(log, lines, action) {
+    if (!lines.length || !Object.prototype.hasOwnProperty.call(SCAN_TYPES, action)) return;
+    PENDING.set(log, { lines, action });
+}
+
+const textOf = (line) => line.map(s => s.text).join('');
+
+function clock(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const two = (n) => String(n).padStart(2, '0');
+    return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+
+/**
+ * One console's reveal. `options.timers`: `{ setTimeout, clearTimeout }` (tests; giving it turns pacing on);
+ * without it pacing is on in a game only. `onStep` after each line, `onDone` when it is over.
+ */
+export class Reveal {
+    constructor({ timers = null, onStep, onDone } = {}) {
+        this.timers = timers;
+        this.onStep = onStep;
+        this.onDone = onDone;
+        this.now = null; // { log, action, hidden, total, reports, elapsed, gap, timer, said }
+    }
+
+    get active() { return this.now !== null; }
+
+    /**
+     * Start on the lines waiting for `log`, if any. `still`: show them at once (reduced motion, a run going).
+     * True when a reveal began.
+     */
+    take(log, still = false) {
+        const batch = PENDING.get(log);
+        if (!batch) return false;
+        PENDING.delete(log);
+        const id = globalThis.window?.breakEscapeConfig?.gameId;
+        const on = this.timers !== null || (id !== undefined && id !== null && String(id) !== '');
+        if (still || !on) return false;
+        // A second answer while one is going joins its end
+        if (this.now) { this.now.hidden.push(...batch.lines); return false; }
+        const cap = batch.action === 'sweep' ? PACE.sweepMs : PACE.hostMs;
+        const done = batch.lines.map(textOf).map(t => /^Nmap done: (\d+) IP address/.exec(t)).find(Boolean);
+        this.now = {
+            log, action: batch.action, hidden: batch.lines.slice(), total: done ? Number(done[1]) : 1,
+            elapsed: 0, reports: 0, gap: Math.min(PACE.lineMs, cap / batch.lines.length), timer: null, said: false
+        };
+        this._next();
+        return true;
+    }
+
+    /** The lines of `log` the screen has got to. */
+    visible(log) {
+        if (this.now?.log !== log) return log.lines;
+        const at = log.lines.indexOf(this.now.hidden[0]);
+        return at < 0 ? log.lines : log.lines.slice(0, at);
+    }
+
+    /** A key pressed: nmap's own status line, once per reveal, at the point the screen has got to. */
+    stats() {
+        const r = this.now;
+        if (!r || r.said) return;
+        r.said = true;
+        const sweep = r.action === 'sweep';
+        const up = sweep ? r.reports : 1;
+        const text = `Stats: ${clock(r.elapsed)} elapsed; ${sweep ? r.reports : 0} hosts completed (${up} up), `
+            + `${sweep ? Math.max(0, r.total - r.reports) : 1} undergoing ${SCAN_TYPES[r.action]}`;
+        const at = r.log.lines.indexOf(r.hidden[0]);
+        if (at >= 0) r.log.lines.splice(at, 0, [{ text }]);
+        this.onStep?.();
+    }
+
+    /** Ctrl+C: what has not been shown never is. */
+    cancel() {
+        const r = this.now;
+        if (!r) return;
+        const from = r.log.lines.indexOf(r.hidden[0]);
+        const unseen = new Set(r.hidden);
+        // With them go the echoes of lines typed ahead, which are dropped and never run
+        if (from >= 0) {
+            r.log.lines.splice(from, Infinity, ...r.log.lines.slice(from).filter(l => !unseen.has(l) && l[0]?.cls !== 'prompt'));
+        }
+        this._end();
+    }
+
+    /** Stop pacing and leave the lines to be drawn at once (`clear`, the console closing). */
+    finish() {
+        if (this.now) this._end();
+    }
+
+    _end() {
+        const timers = this.timers ?? globalThis;
+        timers.clearTimeout(this.now.timer);
+        this.now = null;
+        this.onDone?.();
+    }
+
+    _next() {
+        const r = this.now;
+        const timers = this.timers ?? globalThis;
+        r.timer = timers.setTimeout(() => {
+            if (this.now !== r) return;
+            r.elapsed += r.gap;
+            const line = r.hidden.shift();
+            if (line && textOf(line).startsWith('Nmap scan report for ')) r.reports += 1;
+            if (!r.hidden.length) { this._end(); return; }
+            this.onStep?.();
+            this._next();
+        }, r.gap);
+    }
+}

@@ -12,6 +12,7 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
+import { markPaced } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
@@ -408,8 +409,15 @@ export function emptyScanRepeat(log, result, word = '', view = null) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
+export function recordResult(log, offer, answer, view, options = {}) {
     if (!alive(log)) return;
+    const last = log.lines[log.lines.length - 1];
+    writeResult(log, offer, answer, view, options);
+    // A scanner answer the server gave is paced on screen (cli-gen/reveal.js); a refusal or no reply shows at once
+    if (answer && answer.success !== false) markPaced(log, log.lines.slice(log.lines.indexOf(last) + 1), offer?.action);
+}
+
+function writeResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
     const action = offer?.action;
     const gen = generatorFor(action);
     const sent = isObj(log) ? SENT.get(log)?.get(sentKey(offer)) : null;

@@ -54,6 +54,7 @@ import * as shell from './cli-gen/session-shell.js';
 import { systemOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
+import { Reveal } from './cli-gen/reveal.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
@@ -292,6 +293,9 @@ export class TerminalRenderer {
         this._releaseList = null; // the held lines a release is running through (a shell that closes drops the rest)
         this._begunInShell = false; // the field held a shell line when the shell closed: the next Enter keeps it
         this._id = `network-term-${(counter += 1)}`;
+        // A scanner answer drawn at a pace: typed lines wait for it as they do for a request
+        this._revealHold = null;
+        this.reveal = new Reveal({ timers: options?.pace ?? null, onStep: () => this._syncLog(), onDone: () => this._revealDone() });
     }
 
     // -----------------------------------------------------------------------------------------
@@ -382,7 +386,7 @@ export class TerminalRenderer {
         });
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._foldIfSmall(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
-        this._on(this.input, 'input', () => { if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
+        this._on(this.input, 'input', () => { this.reveal.stats(); if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
         // Ctrl+C away from the prompt stops a run (at the prompt _ctrl takes it first)
         this._on(doc, 'keydown', (e) => this._onCtrlC(e));
         // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
@@ -422,6 +426,8 @@ export class TerminalRenderer {
     }
 
     unmount() {
+        this._revealHold = null;
+        this.reveal.finish();
         for (const [el, name, fn] of this._listeners) el.removeEventListener(name, fn);
         this._listeners = [];
         this.suggest?.destroy();
@@ -481,11 +487,12 @@ export class TerminalRenderer {
 
     /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
     _onCtrlC(e) {
-        if (e.defaultPrevented || !this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        if (e.defaultPrevented || !(this._running() || this.reveal.active) || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
         const i = this.input;
         const win = i?.ownerDocument?.defaultView;
         if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
         e.preventDefault();
+        if (this.reveal.active) { this._interrupt(); return; }
         // As at the prompt: lines typed ahead are dropped with it. The Stop button only ends the run
         if (this._wait) this._wait.held = [];
         this.ctx?.stopRun();
@@ -552,6 +559,7 @@ export class TerminalRenderer {
         this._drawMark();
         this._drawSuggest();
         this._drawStop();
+        this._takeReveal();
         // A run just over: what was held behind it goes now
         if (this._wait && !this._running()) this._release();
         this._syncLog();
@@ -748,8 +756,33 @@ export class TerminalRenderer {
     /** Add the log's new lines to the screen (terminal-log-lines.js). */
     _syncLog() {
         if (!this.lines) return;
+        this._takeReveal();
         const log = this._log(false);
-        this.lines.draw(log ? log.lines : [], this._cleared);
+        this.lines.draw(log ? this.reveal.visible(log) : [], this._cleared);
+    }
+
+    /** Start pacing a scanner answer that has just landed (not with reduced motion, nor during a run). */
+    _takeReveal() {
+        const log = this.lines ? this._log(false) : null;
+        if (!log) return;
+        const still = this._running()
+            || !!this.root?.ownerDocument?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        if (!this.reveal.take(log, still)) return;
+        const wait = this._waitNow();
+        wait.busy += 1;
+        if (!wait.win) this._armWait(wait, TYPEAHEAD_WAIT_MS);
+        this._revealHold = wait;
+    }
+
+    /** The reveal is over: draw the rest, then the lines typed meanwhile. */
+    _revealDone() {
+        const hold = this._revealHold;
+        this._revealHold = null;
+        this._syncLog();
+        this._scrollLog();
+        if (!hold) return;
+        this._unbusy(hold);
+        this._release();
     }
 
     /** To the newest line, unless the player has scrolled up to read. */
@@ -1062,7 +1095,7 @@ export class TerminalRenderer {
         // Behind typed lines that wait, a press waits at the end of their queue; with none, it goes at once.
         // A press already waiting (queued, or out and not yet answered) is not queued again: a double tap sends once.
         // Unplug never waits, as it doesn't for a run: it takes the cable out now
-        if (offer.action !== 'unplug' && this._wait?.held.length && !this._releasing) {
+        if (offer.action !== 'unplug' && (this._wait?.held.length || this.reveal.active) && !this._releasing) {
             if (!this._pressWaiting(offer)) this._wait.held.push({ press: offer });
         } else this._send(offer, offer.command ?? undefined);
         this._focusAfterPress();
@@ -1153,6 +1186,8 @@ export class TerminalRenderer {
     _onKey(e) {
         // An input method is composing: its keys are its own (Up, Tab and Ctrl pick and confirm there)
         if (e.isComposing || e.keyCode === 229) return;
+        // Any key while a scan is drawn: nmap's status line (a touch keyboard's letters come as `input`, see mount)
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'Enter' || e.key?.length === 1)) this.reveal.stats();
         if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this._ctrl(String(e.key || '').toLowerCase(), e)) return;
         if (e.key === 'ArrowUp') { e.preventDefault(); this._walk(-1); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); this._walk(1); return; }
@@ -1296,6 +1331,16 @@ export class TerminalRenderer {
         // Lines typed ahead are dropped, as a terminal drops them; the request out goes on and is not said to stop
         if (this._wait) this._wait.held = [];
         const text = this.input.value;
+        // A scan still being drawn stops where it is, as nmap does: `^C` and nothing more
+        if (this.reveal.active) {
+            this.input.value = '';
+            this._tabAttr();
+            const scanLog = this._log(true);
+            this.reveal.cancel();
+            if (scanLog) appendLine(scanLog, [span('^C')]);
+            this._syncLog();
+            return;
+        }
         this.input.value = '';
         this._tabAttr();
         this.historyAt = null;
@@ -2025,6 +2070,7 @@ export class TerminalRenderer {
 
     /** `clear`: the screen empties; the log keeps its lines (a later skin switch draws from here on). */
     _clear() {
+        this.reveal.finish();
         const log = this._log(false);
         this._cleared = log && log.lines.length ? log.lines[log.lines.length - 1] : null;
         this.lines?.reset();

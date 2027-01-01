@@ -36,6 +36,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-log-lines.js',
     'minigames/network-view/terminal-addresses.js',
     'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/cli-gen/reveal.js',
     'minigames/network-view/cli-gen/clean-text.js',
     'minigames/network-view/terminal-log-panel.js',
     'minigames/network-view/cli-gen/defaults.js',
