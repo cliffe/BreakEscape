@@ -87,13 +87,15 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {ito_reward_told and ito_doing_done and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
++ {pq_ito_handed and ito_doing_done and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
     -> ito_gift ->
     -> topics
 + {relic_open() and pq_ito_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_ito_wants != "" and not ito_doing_yes and not ito_doing_no and not ito_doing_done} [I'll tell the Skerry to stand off. #kind:help] -> doing_yes
 + {relic_open() and pq_ito_wants != "" and not ito_doing_yes and not ito_doing_no and not ito_doing_done} [I'm not sending the Skerry away. #kind:say] -> doing_no
+// After a no, until the hand-in: one way to change their mind.
++ {relic_open() and pq_ito_wants != "" and ito_doing_no and not ito_doing_done} [I'll tell the Skerry to stand off. #kind:help] -> change_mind
 + {pq_ito_ready and pq_ito_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -155,6 +157,23 @@ If Jun's one of them, that goes on the foghorn and calls them out of the water. 
 Jun Ito: Thank you. The set's on the bridge. They call every few minutes.
 -> hub.topics
 
+=== change_mind ===
+#set_global:ito_doing_no:false
+~ ito_doing_no = false
+-> doing_yes
+
+// A yes they can't or won't carry out: take it back and hand over with no gift.
+=== doing_stuck ===
++ [I'll come back when it's done. #kind:say] -> hub.topics
++ [I'm not sending the Skerry off. Take it anyway. #kind:say] -> take_anyway
+
+=== take_anyway ===
+#set_global:ito_doing_yes:false
+#set_global:ito_doing_no:true
+~ ito_doing_yes = false
+~ ito_doing_no = true
+-> hand_in
+
 === doing_no ===
 #set_global:ito_doing_no:true
 ~ ito_doing_no = true
@@ -194,7 +213,7 @@ Jun Ito: My handset? What's it done?
     -> doing_choice
 - ito_doing_yes and not ito_doing_done:
     Jun Ito: Sorry, could you answer the Skerry first? They'll call again any minute.
-    -> hub.topics
+    -> doing_stuck
 }
 Jun Ito: Oh, can I see? #quest:ito
 {
@@ -219,8 +238,10 @@ Jun Ito: Oh, can I see? #quest:ito
     - pq_ito_wants == "int_charts": Jun Ito: Thank you very much for the old chart.
     }
     -> errand_done
+- pq_ito_refused == "kept":
+    Jun Ito: That's all right. Whenever you're ready.
 - else:
-    Jun Ito: That's all right, keep it for now.
+    Narrator: The hand-over didn't go through. Try again in a moment.
 }
 -> hub.topics
 
@@ -245,9 +266,10 @@ Jun Ito: Oh, can I see? #quest:ito
 -> hub.topics
 
 // FB4 gift, every role: the last of the ship's cake.
+// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === ito_gift ===
-~ ito_gift_taken = true
 Jun Ito: Here's the last of the cake. Eat it if you get hurt. #give_item:cake1:ito_cake
+~ ito_gift_taken = true
 ->->
 
 === after_beaten ===
