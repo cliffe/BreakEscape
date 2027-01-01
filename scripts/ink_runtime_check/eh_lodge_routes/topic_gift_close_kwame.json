@@ -1,0 +1,9 @@
+{"globals":{"lodge_topic_mode":true,"pq_ded_l_barman_ready":true},
+ "steps":[
+ {"note":"kwame, closed on the plug line: marked, not said again"},
+ {"answer":{"quest":{"pq_ded_l_barman_handed":true}}},
+ {"talk":"barman","knot":"hub","picks":["got you back into the till"],"closeOn":"little plug on my till"},
+ {"said":["little plug on my till"]},
+ {"talk":"barman","knot":"hub","reload":true,"picks":[]},
+ {"notSaid":["little plug on my till","[choice] I've got you back into the till"]}
+]}
