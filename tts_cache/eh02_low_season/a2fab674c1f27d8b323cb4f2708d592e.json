@@ -1,0 +1,13 @@
+{
+  "key": "a2fab674c1f27d8b323cb4f2708d592e",
+  "npc": "v_samira",
+  "text": "And I'll send word to the housekeeper to do her round after all. I'd sleep better if she did.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:20:51Z"
+}

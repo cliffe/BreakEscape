@@ -1,0 +1,13 @@
+{
+  "key": "e195371db34136386ab60f7d92b5b158",
+  "npc": "v_colin",
+  "text": "Kept her in the cool box, mind. I've lost track of my tackle box key. It's on a fishing swivel, somewhere in my room.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:54:27Z"
+}

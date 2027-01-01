@@ -1,0 +1,13 @@
+{
+  "key": "5d6fac973c726ed992a71551a3be5d16",
+  "npc": "v_rhys",
+  "text": "No way, is that it?",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:55:23Z"
+}
