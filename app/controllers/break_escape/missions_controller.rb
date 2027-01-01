@@ -36,13 +36,13 @@ module BreakEscape
       # Legacy behavior for non-VM missions - auto-create game. A player who
       # already has a game goes straight to it; creating a new one is gated by
       # create_game? (and so by the host's can_create_game hook).
-      @game = Game.find_by(player: current_player, mission: @mission)
+      # The end screen's "Next mission" (?next=1) never opens a finished game: it carries on
+      # with one still being played, else starts a new one and leaves the old rows as they are.
+      games = Game.where(player: current_player, mission: @mission)
+      @game = params[:next].present? ? games.order(updated_at: :desc).find(&:being_played?) : games.first
       if @game.nil?
         authorize @mission, :create_game? if defined?(Pundit)
-        @game = Game.find_or_create_by!(
-          player: current_player,
-          mission: @mission
-        )
+        @game = Game.create!(player: current_player, mission: @mission)
       end
         # Use explicit path instead of route helper to ensure it works in engine context
         redirect_to "/break_escape/games/#{@game.id}"

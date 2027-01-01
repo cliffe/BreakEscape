@@ -104,6 +104,12 @@ module BreakEscape
       status == 'completed' || mission_concluded_at.present?
     end
 
+    # Can the player carry on with this game? A run restarted after a conclusion keeps
+    # status 'completed'; Hacktivity's Finish sets that status without a conclusion.
+    def being_played?
+      status != 'abandoned' && (run_restarted? || (status == 'in_progress' && !run_concluded?))
+    end
+
     # Server-only boolean in player_state: true while a run restarted after a
     # conclusion is open, false once that run (or the first one) has concluded.
     # Never sent to a client, never read from a request. See

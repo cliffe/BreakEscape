@@ -47,6 +47,42 @@ module BreakEscape
       assert_match /\/games\/\d+/, @response.location
     end
 
+    test "next mission starts a new game when the existing one is finished, and keeps the old one" do
+      mission = break_escape_missions(:ceo_exfil)
+      get mission_url(mission)
+      old = Game.order(:id).last
+      %w[completed abandoned].each do |status|
+        Game.where(player: old.player, mission: mission).update_all(status: status)
+        before = Game.where(player: old.player, mission: mission).order(:id).map(&:attributes)
+
+        assert_difference 'Game.count', 1, status do
+          get mission_url(mission, next: 1)
+        end
+        assert_redirected_to "/break_escape/games/#{Game.order(:id).last.id}"
+        assert_equal before, Game.where(id: before.map { |a| a['id'] }).order(:id).map(&:attributes)
+      end
+    end
+
+    test "next mission carries on with a game still being played, restarted runs included" do
+      mission = break_escape_missions(:ceo_exfil)
+      get mission_url(mission)
+      old = Game.order(:id).last
+      finished = Game.create!(player: old.player, mission: mission)
+      finished.update_columns(status: 'completed')
+
+      assert_no_difference 'Game.count' do
+        get mission_url(mission, next: 1)
+      end
+      assert_redirected_to "/break_escape/games/#{old.id}"
+
+      old.update_columns(status: 'completed',
+                         player_state: old.player_state.merge(Game::RUN_RESTARTED_KEY => true))
+      assert_no_difference 'Game.count' do
+        get mission_url(mission, next: 1)
+      end
+      assert_redirected_to "/break_escape/games/#{old.id}"
+    end
+
     test "index lists a lab_games mission under the Lab Games heading" do
       mission = break_escape_missions(:lab_games_fixture)
       get missions_url
