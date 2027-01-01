@@ -467,7 +467,6 @@ v_reveal = {
     "v_call_answered": false,
     "v_samira_mail_bugged": false,
     "v_samira_mail_captured": false,
-    "v_samira_mail_log_taken": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -1957,7 +1956,7 @@ end
      ['samira', "Samira: stop the housekeeper's round", 'Wi-Fi box, or half a birthday cake if you have a box'],
      ['rhys', 'Rhys: wedge the back-stairs door open', '1,400 Mythos tokens'],
      ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have a print kit'],
-     ['colin', 'Colin: send Zadok home', 'Lock picks, or a flask of brandy if you have picks'],
+     ['colin', 'Colin: send Zadok home, then the bell','Lock picks, or a flask of brandy if you have picks'],
      ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have a PIN cracker']
    ].map { |g, title, reward|
      { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,

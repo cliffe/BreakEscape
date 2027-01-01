@@ -171,21 +171,15 @@
       "optional": false
     },
     {
-      "id": "grant_samira_mail_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
+      "id": "signin_v_samira",
+      "label": "Samira Haddad sign-in<br/>(samira)",
+      "kind": "key",
       "optional": false
     },
     {
       "id": "lounge",
       "label": "Guest Lounge",
       "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "signin_v_samira",
-      "label": "Samira Haddad sign-in<br/>(samira)",
-      "kind": "key",
       "optional": false
     },
     {
@@ -498,11 +492,6 @@
       "from": "laundry",
       "to": "lock_lorna_locker",
       "soft": false
-    },
-    {
-      "from": "lounge",
-      "to": "grant_samira_mail_log",
-      "soft": true
     },
     {
       "from": "lounge",

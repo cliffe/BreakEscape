@@ -173,7 +173,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 // is held the hand-in choice asks it instead.
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone() and not pq_v_colin_lost} [Anything you need doing? #kind:help] -> favour_ask
 // A no can be taken back until the hand-in, while Zadok is still in the kitchen.
-+ {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done and not pq_v_colin_lost} [I'll tell Zadok to go home. #kind:say]
++ {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done and not pq_v_colin_lost} [I'll tell Zadok you're watching tonight, so he can go home. #kind:say]
     ~ v_sq_colin_yes = true
     ~ v_sq_colin_no = false
     Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
@@ -251,7 +251,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
     Colin Thwaite: You can have my old pick set. If you've picks already, my flask of brandy. It'll see you right if you're hurt.
 }
 If Colin's one of them, I've sent the only man watching the slipway home through a storm, and nobody sees his boat go out at two. #speaker:player
-+ [I'll tell Zadok to go home. #kind:say]
++ [I'll tell Zadok you're watching tonight, so he can go home. #kind:say]
     ~ v_sq_colin_yes = true
     Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
 + [No. Zadok stays where he is. #kind:say]
@@ -309,7 +309,7 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - pq_v_colin_wants == "int_charts": Colin Thwaite: Chart of the bay; right, ta for that.
 - pq_v_colin_wants == "int_finds": Colin Thwaite: That seabed pot; aye, cheers.
 - pq_v_colin_wants == "int_diving": Colin Thwaite: Helmet; heavy old thing, thanks.
-- pq_v_colin_wants == "key_bells": Colin Thwaite: Chapel bell; I owe you one.
+- pq_v_colin_wants == "key_bells": Colin Thwaite: You found the chapel bell. I owe you one.
 - pq_v_colin_wants == "key_towns": Colin Thwaite: Village map; good, ta.
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
 - else: Colin Thwaite: Ta.
