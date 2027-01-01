@@ -525,6 +525,18 @@ export function deductionStrings(overrides) {
 }
 
 /** Replace each `<key>` for which `vars` has a value; any other placeholder is left as written. */
+// The verdict noun as the name of the whole group, for "one of the <noun>" and "outside the <noun>": "Cultist" gives
+// "Cultists". A noun that already names a group ("Order") or ends in s stays. TopicCaseScore.group_noun is the same rule.
+const GROUP_WORDS = /\b(order|circle|cult|lodge|coven|society|brotherhood|sisterhood|family|crew|cell|ring|group|court|guilty)$/i;
+
+export function groupNoun(noun) {
+    const n = String(noun);
+    if (GROUP_WORDS.test(n)) return n;
+    if (/(ch|sh|x|ss)$/i.test(n)) return `${n}es`;
+    if (/s$/i.test(n)) return n;
+    return /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`;
+}
+
 export function fillString(template, vars) {
     const v = vars || {};
     return String(template).replace(/<([^<>]+)>/g, (whole, key, at, line) => {

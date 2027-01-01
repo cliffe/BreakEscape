@@ -3206,6 +3206,7 @@ module BreakEscape
         Array(rs['objects_added']).each { |o| ids << o['id'] if o.is_a?(Hash) && o['id'].is_a?(String) }
         Array(rs['objects_removed']).each { |id| ids << id if id.is_a?(String) }
       end
+      ids.merge(handed_in_item_ids)
       Array(player_state['inventory']).each do |i|
         next unless i.is_a?(Hash)
 
@@ -4621,6 +4622,16 @@ module BreakEscape
           npc.merge('itemsHeld' => npc['itemsHeld'].reject do |held|
             given.any? { |g| BreakEscape::ItemIdentity.addressed_by?(held, g['type'], g['id'], g['name']) }
           end)
+        end
+      end
+
+      # An item handed in for a favour or quest is in nobody's hands, however the player got it
+      handed_in = handed_in_item_ids
+      if handed_in.any? && room['npcs'].is_a?(Array)
+        room['npcs'] = room['npcs'].map do |npc|
+          next npc unless npc.is_a?(Hash) && npc['itemsHeld'].is_a?(Array)
+
+          npc.merge('itemsHeld' => npc['itemsHeld'].reject { |i| i.is_a?(Hash) && handed_in.include?(i['id']) })
         end
       end
 

@@ -126,6 +126,18 @@ module BreakEscape
       end
     end
 
+    # The verdict noun as the name of the whole group, for "In the <noun>.": "Cultist" gives "Cultists". A noun that
+    # already names a group or ends in s stays. deduction-strings.js groupNoun is the same rule.
+    GROUP_WORDS = /\b(order|circle|cult|lodge|coven|society|brotherhood|sisterhood|family|crew|cell|ring|group|court|guilty)\z/i
+
+    def self.group_noun(noun)
+      return noun if noun.match?(GROUP_WORDS)
+      return "#{noun}es" if noun.match?(/(ch|sh|x|ss)\z/i)
+      return noun if noun.match?(/s\z/i)
+
+      noun.match?(/[^aeiou]y\z/i) ? "#{noun[0...-1]}ies" : "#{noun}s"
+    end
+
     # --- the end-of-case list -----------------------------------------------------------------------------------------
 
     # %<noun>s is the case's verdictNoun.guilty ("Order"), default OUTCOME_NOUN.
@@ -222,7 +234,7 @@ module BreakEscape
 
     def topic_outcome_noun
       noun = deduction_config&.dig('verdictNoun', 'guilty')
-      noun.is_a?(String) && !noun.strip.empty? ? noun.strip : OUTCOME_NOUN
+      noun.is_a?(String) && !noun.strip.empty? ? TopicCaseScore.group_noun(noun.strip) : OUTCOME_NOUN
     end
 
     # verdictNoun.outcome's text by name: a non-empty string, stripped, else nil (today's wording). Authored text is
