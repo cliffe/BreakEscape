@@ -118,7 +118,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 + {pq_ito_ready and pq_ito_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
 * {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
-* {not ito_done() and not ito_job_heard} [What do you do aboard? #kind:ask] -> job
+* {not ito_done() and not ito_job_heard and (ito_key_given or pq_ito_wants == "")} [What do you do aboard? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     {
     - ito_done():
@@ -173,7 +173,7 @@ If Jun's one of them, that goes on the foghorn and calls them out of the water. 
 {
 - pq_ito_wants == "key_bells": Jun Ito: Try the captain's cabin. That's where I last saw it.
 - pq_ito_wants == "key_towns": Jun Ito: Try the engine room. That's where I last saw it.
-- pq_ito_wants == "int_diving": Jun Ito: Try out on the open deck. That's where I last saw it.
+- pq_ito_wants == "int_diving": Jun Ito: Look out on the open deck. That's where I last saw it.
 - pq_ito_wants == "int_songs": Jun Ito: Try the mess. That's where I last saw it.
 - pq_ito_wants == "int_finds": Jun Ito: Try down in the basin. That's where I last saw it.
 - pq_ito_wants == "int_bottles": Jun Ito: Try the captain's cabin. That's where I last saw it.
@@ -261,10 +261,13 @@ Jun Ito: Oh, can I see? #quest:ito
 }
 -> hub.topics
 
-// The hand-in speech: thanks, then the gift (only once the Skerry was sent off), then the rest. Each mark is set with
-// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// The hand-in speech: the gift first (only once the Skerry was sent off), then the thanks and the rest. Each mark is set
+// with the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
 // second thank-you or gift.
 === speech ===
+{ ito_doing_done and not ito_gift_taken:
+    -> ito_gift ->
+}
 { not ito_reward_told:
     ~ ito_reward_told = true
     {
@@ -277,9 +280,6 @@ Jun Ito: Oh, can I see? #quest:ito
     - pq_ito_wants == "int_lighthouses": Jun Ito: The lighthouse model is perfect, thank you.
     - pq_ito_wants == "int_charts": Jun Ito: Thank you very much for the old chart.
     }
-}
-{ ito_doing_done and not ito_gift_taken:
-    -> ito_gift ->
 }
 -> errand_done
 
@@ -315,12 +315,15 @@ Jun Ito: Oh, can I see? #quest:ito
 { r_role_technician:
     Jun Ito: You've got keyloggers already, so have the first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:ito_first_aid #unlock_task:r_favour_ito #complete_task:r_favour_ito
 - else:
-    Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #unlock_task:r_favour_ito #complete_task:r_favour_ito
-    // FL6 A2: the log it writes to, unless Ingrid gave one first (r_log_given: never two logs in one bag).
+    // FL6 A2: the log it writes to, unless Ingrid gave one first (r_log_given: never two logs in one bag). Both are
+    // given by the first line; the second is words only.
     { not r_log_given:
         #set_global:r_log_given:true
         ~ r_log_given = true
-        Jun Ito: And the log it writes to. It's all in there. #give_item:capture_log:ito_capture_log
+        Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #give_item:capture_log:ito_capture_log #unlock_task:r_favour_ito #complete_task:r_favour_ito
+        Jun Ito: And here's the capture log. Whatever the keylogger records shows up there.
+    - else:
+        Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #unlock_task:r_favour_ito #complete_task:r_favour_ito
     }
 }
 ->->
