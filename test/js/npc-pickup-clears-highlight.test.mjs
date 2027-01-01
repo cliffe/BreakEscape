@@ -117,3 +117,35 @@ test('clearHighlight also destroys the interaction indicator and is safe on an u
     interactions.clearHighlight(sp);
     interactions.clearHighlight(null);
 });
+
+// ---- set down again: the inert rule, not an automatic highlight ----
+await import('../../public/break_escape/js/utils/inert-object.js');   // sets window.inertObject
+
+const CAKE = { id: 'usb', type: 'cake', name: 'Cake', needsTag: 'snack', takeable: false };
+const PUT_DOWN = {
+    dropHeld: (world) => world.dropHeld('amara', 'usb'),
+    placeHeld: (world) => world.placeHeld('amara', 'usb', { id: 'desk', x: 40, y: 40, roomId: 'lab' }),
+    koDropCarried: (world) => world.koDropCarried('amara', 'lab', { x: 20, y: 20 }),
+    refusedCarry: (world) => world._uncarryToOrigin('amara', 'usb')
+};
+for (const [how, putDown] of Object.entries(PUT_DOWN)) {
+    for (const [what, data, want] of [['textless', CAKE, false], ['useful', { ...CAKE, observations: 'A lemon cake.' }, true],
+        ['authored interactable: false', { ...CAKE, observations: 'A lemon cake.', interactable: false }, false]]) {
+        test(`${how}: a ${what} item comes back ${want ? 'highlighted' : 'quiet'}`, () => {
+            const { sp: s } = setup();
+            const world = createEngineWorld();
+            const rec = { id: 'amara', itemsHeld: [] };   // one record, so the carry is remembered
+            window.npcManager = { getNPC: () => rec };
+            s.scenarioData = data;
+            s.input = { cursor: want ? 'pointer' : undefined };
+            window.inventory = { items: [] };
+            assert.equal(world.pickUp('amara', 'usb'), true);
+            assert.equal(s.interactable, false);
+            putDown(world);
+            assert.deepEqual(rec._needsCarried, {}, 'precondition: it was put down');
+            assert.equal(s.visible, true);
+            assert.equal(s.interactable, want);
+            assert.equal(s.input.cursor, want ? 'pointer' : undefined);
+        });
+    }
+}

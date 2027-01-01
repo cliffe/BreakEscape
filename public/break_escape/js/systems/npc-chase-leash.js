@@ -145,10 +145,10 @@ export function stepLeashCalm({ outSince, mayChase, now, calmAfterMs, lastHitAt 
 // No storage (blocked, missing, full) is today's behaviour. Nothing else changes: no speed, damage or range numbers.
 export const BOSS_WAKE_KEY = 'break_escape_boss_woke_rooms';
 
-function readWakeRooms(store, gameId) {
+function readWakeRooms(store, gameId, key = BOSS_WAKE_KEY) {
     if (!store || gameId === undefined || gameId === null) return [];
     try {
-        const parsed = JSON.parse(store.getItem(BOSS_WAKE_KEY));
+        const parsed = JSON.parse(store.getItem(key));
         if (parsed && String(parsed.gameId) === String(gameId) && Array.isArray(parsed.rooms)) {
             return parsed.rooms.filter((r) => typeof r === 'string');
         }
@@ -181,6 +181,8 @@ export function wokeAtPageLoad(store, gameId, roomId) {
 /** Forgets the list (Restart keeps the game id and the tab, so the run that follows must not inherit it). */
 export function clearBossWake(store) {
     try { (store ?? globalThis.sessionStorage)?.removeItem(BOSS_WAKE_KEY); } catch (e) { /* blocked */ }
+    try { (store ?? globalThis.sessionStorage)?.removeItem(BOSS_LOST_KEY); } catch (e) { /* blocked */ }
+    try { (store ?? globalThis.sessionStorage)?.removeItem(FIGHT_TIP_SHOWN_KEY); } catch (e) { /* blocked */ }
 }
 
 /** Notes that a boss woke in this room in this game. A list for another game is replaced. Returns true if stored. */
@@ -208,4 +210,139 @@ export function hurtBelowStart(state) {
     if (!state || typeof state.currentHP !== 'number') return false;
     const start = state.startHP > 0 ? state.startHP : state.maxHP;
     return typeof start === 'number' && state.currentHP < start;
+}
+
+// Room tether (owner playtest 29 Dec point 31): behavior.hostile.roomTether.
+//   "stay"   - the NPC never leaves its home room. While the player is outside that room it takes no damage from
+//              the player, and while its fight is on the player's out-of-combat regen is held, so stepping out
+//              gains nothing (no free healing, no free hits from the doorway). Inside the room nothing changes.
+//   "follow" - once it has chased, it keeps chasing through doors whatever its leash, chaseRange or aggroDistance
+//              say, until the player is knocked out or its own fight ends (calm, KO, ending stood down).
+// Absent: today's behaviour.
+export const ROOM_TETHERS = ['follow', 'stay'];
+
+/** The authored roomTether, or undefined for anything else. */
+export function parseRoomTether(value) {
+    return ROOM_TETHERS.includes(value) ? value : undefined;
+}
+
+/** A "follow" NPC that has chased this page keeps the chase: hostile, the player up, and no stand-down. */
+export function followKeepsChase({ tether, engaged, isHostile, playerKO }) {
+    return tether === 'follow' && !!engaged && !!isHostile && !playerKO;
+}
+
+/**
+ * True when a "stay" NPC's player is outside its home room (two outdoor rooms with an open join count as one).
+ * No home room or no player room: false (nothing to hold).
+ */
+export function playerOutsideTether({ tether, homeRoomId, playerRoomId, roomsJoined = null }) {
+    if (tether !== 'stay' || !homeRoomId || !playerRoomId || playerRoomId === homeRoomId) return false;
+    if (typeof roomsJoined === 'function') {
+        try { if (roomsJoined(playerRoomId, homeRoomId)) return false; } catch (e) { /* no join info */ }
+    }
+    return true;
+}
+
+// Fight tip (point 30): behavior.hostile.fightTip, a short line on how to win this fight, shown as an on-screen
+// tip when the NPC's chase first starts, once per game. With hint layers on (Easy and Normal) that is the first
+// meeting; with them off (Tough) only once the player has lost to that fight. Both lists are remembered per tab
+// like the wake latch, keyed by game id and the tip's text (a boss whose NPC id changes by stage keeps one tip),
+// and cleared by Restart, so they survive the Respawn reload.
+export const FIGHT_TIP_MAX = 160;
+export const BOSS_LOST_KEY = 'break_escape_boss_lost_rooms';
+export const FIGHT_TIP_SHOWN_KEY = 'break_escape_fight_tips_shown';
+// How long the tip must have been up before it counts as seen
+export const FIGHT_TIP_SEEN_MS = 2000;
+// How long after a "stay" boss last chased the fight still counts as live (regen held, a KO counts as a loss)
+export const FIGHT_LIVE_MS = 20000;
+// A "follow" NPC with no path to the player tries again after these waits (the last one repeats)
+export const FOLLOW_RETRY_MS = [1000, 2000, 4000];
+
+// How long after a Respawn a leashed boss and its helpers leave the player be, and the mark the KO screen's
+// Respawn leaves for the next load (player-health.js markRespawn writes the same key)
+export const RESPAWN_GRACE_MS = 3000;
+export const RESPAWN_GRACE_KEY = 'break_escape_respawn_grace';
+
+/** True once if this load follows a respawn of this game. */
+export function takeRespawnGrace(store, gameId) {
+    if (!store || gameId === undefined || gameId === null) return false;
+    try {
+        const marked = store.getItem(RESPAWN_GRACE_KEY);
+        if (marked === null || marked === undefined) return false;
+        store.removeItem(RESPAWN_GRACE_KEY);
+        return marked === String(gameId);
+    } catch (e) { return false; }
+}
+
+/** The authored tip, trimmed, or undefined when it is not a non-empty string. Longer than FIGHT_TIP_MAX is cut. */
+export function parseFightTip(value) {
+    if (typeof value !== 'string') return undefined;
+    const t = value.trim();
+    if (!t) return undefined;
+    return t.length > FIGHT_TIP_MAX ? t.slice(0, FIGHT_TIP_MAX).trimEnd() : t;
+}
+
+/** Show the tip now? hintLayers is window.beHintLayers (false on Tough); lost is the lost-attempt latch. */
+export function shouldShowFightTip({ tip, hintLayers, lost, alreadyShown }) {
+    if (!tip || alreadyShown) return false;
+    return hintLayers !== false || !!lost;
+}
+
+/** Has the player lost this fight (its tip's text) in this game (this tab)? */
+export function bossLostFight(store, gameId, fight) {
+    if (!fight) return false;
+    return readWakeRooms(store, gameId, BOSS_LOST_KEY).includes(fight);
+}
+
+/** Has this tip been shown in this game (this tab)? */
+export function fightTipShown(store, gameId, tip) {
+    if (!tip) return false;
+    return readWakeRooms(store, gameId, FIGHT_TIP_SHOWN_KEY).includes(tip);
+}
+
+function noteInList(key, store, gameId, entry) {
+    if (!store || !entry || gameId === undefined || gameId === null) return false;
+    const list = readWakeRooms(store, gameId, key);
+    if (list.includes(entry)) return true;
+    list.push(entry);
+    try { store.setItem(key, JSON.stringify({ gameId: String(gameId), rooms: list })); return true; } catch (e) { return false; }
+}
+
+/** Notes that the player lost this fight in this game. A list for another game is replaced. */
+export function latchBossLost(store, gameId, fight) {
+    return noteInList(BOSS_LOST_KEY, store, gameId, fight);
+}
+
+/** Notes that this tip has been shown in this game. */
+export function latchFightTipShown(store, gameId, tip) {
+    return noteInList(FIGHT_TIP_SHOWN_KEY, store, gameId, tip);
+}
+
+/**
+ * Where a "follow" NPC with no path to the player waits: on the floor just inside its own room, in front of the
+ * doorway that leads to the player's room (or, with none, the doorway nearest the player). doors are
+ * door-gaps.js entries ({ to, direction, x, y }, the direction being the wall the door sits in). Null with no doors.
+ */
+export function doorWaitPoint(doors, playerRoomId, playerPos, inset = 40, walkTo = null) {
+    if (!Array.isArray(doors) || !doors.length) return null;
+    const valid = doors.filter(d => Number.isFinite(d?.x) && Number.isFinite(d?.y));
+    if (!valid.length) return null;
+    const spotBy = (d) => {
+        const step = { north: [0, inset], south: [0, -inset], east: [-inset, 0], west: [inset, 0] }[d.direction] || [0, 0];
+        return { x: d.x + step[0], y: d.y + step[1], to: d.to };
+    };
+    let door = valid.find(d => playerRoomId && d.to === playerRoomId);
+    if (!door && valid.length > 1 && typeof walkTo === 'function') {
+        // Shortest walk among the doors a path is known for
+        let best = Infinity;
+        for (const d of valid) {
+            const length = walkTo(spotBy(d));
+            if (Number.isFinite(length) && length < best) { best = length; door = d; }
+        }
+    }
+    if (!door) {
+        const px = playerPos?.x ?? 0, py = playerPos?.y ?? 0;
+        door = valid.reduce((a, b) => (Math.hypot(b.x - px, b.y - py) < Math.hypot(a.x - px, a.y - py) ? b : a));
+    }
+    return spotBy(door);
 }
