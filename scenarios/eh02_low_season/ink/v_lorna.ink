@@ -28,6 +28,8 @@ VAR lorna_lost_seen = false
 VAR lorna_reward_got = false
 // Her speech after a revealing hand-in has been said (a cut chat plays it, with the phone scene, on the next talk).
 VAR lorna_speech_said = false
+// Her thanks for the keepsake, set with the line: a cut chat brings it back only if it was never said.
+VAR lorna_thanked = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR lorna_reward_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
@@ -124,8 +126,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
 -> weather ->
+{ pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got and not lorna_reward_told: -> reward_again }
-{ pq_v_lorna_handed and not lorna_done() and (lorna_reward_got or not v_sq_lorna_yes) and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once she has been
@@ -295,13 +297,13 @@ If Lorna's one of them, I'm telling the lifeboat not to look, on the one night p
 -> give
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and the gift are the same whatever her role; then the phone scene while she locks it away, then any
+// The gift and then the thanks, the same whatever her role; then the phone scene while she locks it away, then any
 // reveal, or her innocent words. "kept" means she wasn't handed it.
 === give ===
 Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 {
 - pq_v_lorna_handed:
-    -> quest_thanks ->
+    -> owed_first ->
     -> phone ->
     { pq_v_lorna_revealed:
         -> quest_speech ->
@@ -328,9 +330,17 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - pq_v_lorna_wants == "int_songs": Lorna Petrie: The concertina, good, that's one thing sorted.
 - else: Lorna Petrie: Thank you.
 }
-// The gift goes with minding the desk: none after a no.
-{v_sq_lorna_yes:
+->->
+
+// After the hand-in, and on a talk after a cut: the gift first, then the thanks, each only if not had. The gift goes
+// with minding the desk: none after a no. A call already picked up or dealt with means an older save has had its thanks.
+=== owed_first ===
+{v_sq_lorna_yes and not lorna_reward_got:
     -> lorna_gift ->
+}
+{not lorna_thanked and not lorna_on_phone and not v_sq_lorna_done:
+    ~ lorna_thanked = true
+    -> quest_thanks ->
 }
 ->->
 
@@ -438,9 +448,11 @@ Narrator: That didn't go through. Try again in a moment.
 Lorna Petrie: Not after that. Keep it, and stay that side of the desk.
 -> hub.topics
 
-// The hand-in chat was cut before her innocent words: the phone scene (if it never started) and those words now.
+// The hand-in chat was cut before her innocent words: anything owed, the phone scene (if it never started) and those
+// words now.
 === after_cleared ===
 ~ back = 0
+-> owed_first ->
 -> phone ->
 -> cleared_lines ->
 -> hub.topics
@@ -450,6 +462,7 @@ Lorna Petrie: Not after that. Keep it, and stay that side of the desk.
 === after_found_out ===
 ~ back = 0
 {pq_v_lorna_handed and not lorna_speech_said:
+    -> owed_first ->
     -> phone ->
     ~ lorna_found_seen = true
     -> quest_speech ->

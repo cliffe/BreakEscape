@@ -6,7 +6,7 @@
   {"answer":{"pq_v_lorna_handed":true}},
   {"talk":"lorna","picks":["I found your"],"cutAfter":1},
   {"tags":{"quest:v_lorna":1,"give_item:pizza_boxes1:v_reward_supper":0}},
-  {"talk":"lorna","picks":["You said you owed me something?"]},
+  {"talk":"lorna"},
   {"tags":{"give_item:pizza_boxes1:v_reward_supper":1,"give_item:pin-cracker:v_reward_pin_cracker":0}},
   {"talk":"lorna"},
   {"notOffered":["owed me something","I found your"]},
