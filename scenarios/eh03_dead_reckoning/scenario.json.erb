@@ -1010,8 +1010,9 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'autopilot_set_course', 'name' => 'Enter the pencilled course', 'takeable' => false,
                   'observations' => "The pencilled course, ready to enter.",
                   'triggerOnInteract' => [
-                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_dev_done && !globalVars.pq_dev_handed',
-                      'text' => "Set Dev's course? Two degrees to port, over the deep water.",
+                    { 'type' => 'confirm_action',
+                      'condition' => 'globalVars.s_fav_dev_agreed === true && !globalVars.s_fav_dev_refused && !globalVars.s_fav_dev_done && !globalVars.pq_dev_handed && !globalVars.pq_dev_lost',
+                      'text' => "Set Dev's course? Two degrees to port, over the deep water. The captain won't be told.",
                       'confirmLabel' => 'Set the course', 'cancelLabel' => 'Leave it',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_dev_done', 'value' => true },
                                       { 'type' => 'play_sound', 'sound' => 'hit_impact' },
@@ -1100,7 +1101,8 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'scanner_radio_move', 'name' => 'Move the radio off sixteen', 'takeable' => false,
                   'observations' => 'The channel switch on the radio page.',
                   'triggerOnInteract' => [
-                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_conor_done && !globalVars.pq_conor_handed',
+                    { 'type' => 'confirm_action',
+                      'condition' => 'globalVars.s_fav_conor_agreed === true && !globalVars.s_fav_conor_refused && !globalVars.s_fav_conor_done && !globalVars.pq_conor_handed && !globalVars.pq_conor_lost',
                       'text' => 'Move the radio off the distress channel?',
                       'confirmLabel' => 'Move it', 'cancelLabel' => 'Leave it on sixteen',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_conor_done', 'value' => true },
@@ -1212,14 +1214,16 @@ v_objs = {
                             { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
                                                                'globalVars.s_fav_beatrix_refused === true || ' \
                                                                'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
-                                                               'globalVars.pq_beatrix_handed === true',
+                                                               'globalVars.pq_beatrix_handed === true || ' \
+                                                               'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
+                                                               'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true && globalVars.pq_beatrix_lost === true',
                               'title' => "Beatrix's tablet",
                               'message' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, and a little map of the ship\'s position and the course ahead.' },
                             { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_agreed !== true && globalVars.s_fav_beatrix_done !== true',
                               'title' => "Beatrix's tablet", 'message' => 'Her photo page. Evenings at sea, a cat, the grandchildren.' },
                             { 'type' => 'confirm_action',
                               'condition' => 'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
-                                             'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true',
+                                             'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true && globalVars.pq_beatrix_lost !== true',
                               'text' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, ' \
                                         "and a little map of the ship's position and the course ahead. Post the photo with the ship's position? " \
                                         'Anyone who reads it will know where the ship is tonight.',
@@ -1312,7 +1316,7 @@ v_objs = {
                 'observations' => 'A pail of fish scraps, well past their best.',
                 'triggerOnInteract' => [
                   { 'type' => 'confirm_action',
-                    'condition' => 'globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_done && !globalVars.s_fav_luis_refused && !globalVars.pq_luis_handed',
+                    'condition' => 'globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_done && !globalVars.s_fav_luis_refused && !globalVars.pq_luis_handed && !globalVars.pq_luis_lost',
                     'text' => 'Tip the scraps over the side?', 'confirmLabel' => 'Tip them over', 'cancelLabel' => 'Leave the pail',
                     'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_luis_done', 'value' => true },
                                     { 'type' => 'hint', 'title' => 'Open deck', 'message' => 'The scraps hit the wake and spread.' },
@@ -1324,6 +1328,8 @@ v_objs = {
                     'condition' => '!globalVars.s_fav_luis_done && globalVars.s_fav_luis_refused === true' },
                   { 'type' => 'hint', 'title' => 'Pail', 'message' => 'A pail of fish scraps, well past their best.',
                     'condition' => '!globalVars.s_fav_luis_done && globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_refused && globalVars.pq_luis_handed === true' },
+                  { 'type' => 'hint', 'title' => 'Pail', 'message' => 'A pail of fish scraps, well past their best.',
+                    'condition' => '!globalVars.s_fav_luis_done && globalVars.s_fav_luis_agreed === true && !globalVars.s_fav_luis_refused && !globalVars.pq_luis_handed && globalVars.pq_luis_lost === true' },
                   { 'type' => 'hint', 'title' => 'Pail', 'message' => 'An empty pail. It still smells.',
                     'condition' => 'globalVars.s_fav_luis_done === true && !globalVars.s_fav_luis_fixed' },
                   { 'type' => 'hint', 'title' => 'Pail', 'message' => 'An empty pail, scrubbed and turned upside down.',
@@ -1356,7 +1362,8 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'engine_governor_off', 'name' => 'Take the governor off', 'takeable' => false,
                   'observations' => 'The governor switch on the engine PC.',
                   'triggerOnInteract' => [
-                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_joan_done && !globalVars.pq_joan_handed',
+                    { 'type' => 'confirm_action',
+                      'condition' => 'globalVars.s_fav_joan_agreed === true && !globalVars.s_fav_joan_refused && !globalVars.s_fav_joan_done && !globalVars.pq_joan_handed && !globalVars.pq_joan_lost',
                       'text' => "Take the governor off? She'll run flat out, and there's no quick stop.",
                       'confirmLabel' => 'Take it off', 'cancelLabel' => 'Leave it on',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_joan_done', 'value' => true },

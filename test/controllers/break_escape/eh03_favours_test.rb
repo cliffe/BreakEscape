@@ -186,6 +186,29 @@ module BreakEscape
       assert_equal true, tokens['takeable']
     end
 
+    def confirms(node = @data, found = [])
+      case node
+      when Hash
+        found << node if node['type'] == 'confirm_action'
+        node.each_value { |v| confirms(v, found) }
+      when Array
+        node.each { |v| confirms(v, found) }
+      end
+      found
+    end
+
+    test "each favour's doing is offered only after a yes, and not once it is too late" do
+      PEOPLE.each do |person|
+        doing = confirms.select { |a| Array(a['onConfirm']).any? { |c| c['key'] == "s_fav_#{person}_done" } }
+        assert_equal 1, doing.size, person
+        terms = doing.first['condition'].split('&&').map(&:strip)
+        assert_includes terms, "globalVars.s_fav_#{person}_agreed === true", person
+        %W[s_fav_#{person}_refused s_fav_#{person}_done pq_#{person}_handed pq_#{person}_lost].each do |key|
+          assert terms.any? { |t| ["!globalVars.#{key}", "globalVars.#{key} !== true"].include?(t) }, "#{person}: off on #{key}"
+        end
+      end
+    end
+
     def favour_aim
       @data['objectives'].last
     end
