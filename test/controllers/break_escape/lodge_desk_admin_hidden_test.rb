@@ -17,7 +17,7 @@ module BreakEscape
     JACK = 'lodge_hall_jack'.freeze
     NETWORK = 'office_lan'.freeze
     FINDING = "#{PC}.this_machine.desk_conf_password".freeze
-    ROOMS = %w[lodge_quay lodge_foyer lodge_hall lodge_bar lodge_library].freeze
+    LOG = 'lodge_proxy_log'.freeze
 
     def build_game(role)
       # The standalone controller's own player, so the game page is served to them as it is in play.
@@ -33,9 +33,14 @@ module BreakEscape
       preference.update!(selected_sprite: sprite)
       assert_equal :ok, @game.choose_difficulty!('normal')[:status], 'difficulty' if @game.difficulty_choice_needed?
       assert_equal :ok, @game.choose_player_role!(role)[:status], "role #{role}"
-      @game.player_state['unlockedRooms'] = ROOMS
+      @game.player_state['unlockedRooms'] = room_ids
       @game.player_state['currentRoom'] = 'lodge_foyer'
       @game.save!
+    end
+
+    # Every room in the scenario, so a room added later is scanned too.
+    def room_ids
+      @game.scenario_data['rooms'].keys
     end
 
     def role_ids
@@ -76,14 +81,15 @@ module BreakEscape
 
     def fetch(reply, suffix, **params)
       get path(suffix), params: params.presence
-      assert_response :success, "#{reply} reply: status #{response.status} #{response.location}"
+      # Scanned first: an error reply must not carry them either.
       refute_shown(reply)
+      assert_response :success, "#{reply} reply: status #{response.status} #{response.location}"
     end
 
     def send_to(reply, suffix, params)
       post path(suffix), params: params, as: :json
-      assert_response :success, "#{reply} reply: status #{response.status} #{response.parsed_body.is_a?(Hash) ? response.parsed_body.values_at('reason', 'error').compact.join(' ') : response.location}"
       refute_shown(reply)
+      assert_response :success, "#{reply} reply: status #{response.status} #{response.parsed_body.is_a?(Hash) ? response.parsed_body.values_at('reason', 'error').compact.join(' ') : response.location}"
     end
 
     # The network drop box the chosen role starts with, plugged into the hall socket.
@@ -97,14 +103,23 @@ module BreakEscape
       foothold
     end
 
-    def starts_with_drop_box?
-      Array(@game.player_state['inventory']).any? { |i| (i['scenarioData'] || i)['rogueDevice'] }
+    def drop_box
+      Array(@game.player_state['inventory']).find { |i| (i['scenarioData'] || i)['rogueDevice'] }
+    end
+
+    # A role that starts without a drop box can be given one in play, so it is handed a copy here
+    # and its network replies are checked too.
+    def hand_over(box)
+      return if drop_box
+
+      @game.player_state['inventory'] = Array(@game.player_state['inventory']) + [box.deep_dup]
+      @game.save!
     end
 
     def before_the_file(foothold)
       fetch 'page', nil
       fetch 'game', 'scenario'
-      ROOMS.each { |room| fetch "room #{room}", "room/#{room}" }
+      room_ids.each { |room| fetch "room #{room}", "room/#{room}" }
       fetch 'sign-in picker', 'login_accounts', pc_id: PC
       assert response.body.include?(account(DESK)['creds']['username']), 'sign-in picker: no desk tile'
       fetch 'remote sign-in picker', 'login_accounts', pc_id: PC, foothold: foothold if foothold
@@ -113,6 +128,7 @@ module BreakEscape
       assert sign_in(DESK), 'sign-in: the desk account could not sign in'
       refute_shown 'sign-in'
       fetch 'desk PC contents', "container/#{PC}"
+      fetch 'mail link log', 'log_rows', object_id: LOG
       fetch 'sign-in picker after signing in', 'login_accounts', pc_id: PC
       fetch 'keyring', 'keyring'
       fetch 'network after signing in', 'network', foothold: foothold if foothold
@@ -126,16 +142,17 @@ module BreakEscape
     end
 
     test 'the administrator is nowhere until the settings file is read, then the sign-in works' do
-      with_box = role_ids.select do |role|
+      box = nil
+      role_ids.each do |role|
         build_game(role)
-        starts_with_drop_box?
+        break if (box = drop_box)
       end
-      assert with_box.any?, 'no role starts with a drop box'
+      assert box, 'no role starts with a drop box'
 
       role_ids.each do |role|
         build_game(role)
-        # A role without a drop box has no network replies to check: the keyboard is its way in.
-        before_the_file(with_box.include?(role) ? plant_drop_box : nil)
+        hand_over(box)
+        before_the_file(plant_drop_box)
 
         read_the_file
         assert_includes response.parsed_body['findings'].map { |f| f['id'] }, FINDING, "#{role}: no finding"

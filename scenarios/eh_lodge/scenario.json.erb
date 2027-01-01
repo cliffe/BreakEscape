@@ -947,7 +947,7 @@
                 {"type": "screen_shake", "strength": 3, "durationMs": 500},
                 {"type": "lighting_dip"}
               ]},
-              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
+              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true","onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
               {"_why": "Favours v4 G5: leaving the foyer with the mail still open (before the hand-in) is remembered; Gwen says so at her next menu and locks it. room_exited is emitted bare, hence the roomId test. Appended last.", "eventPattern": "room_exited", "condition": "data.roomId === 'lodge_foyer' && globalVars.lodge_fav_mail_open === true && !globalVars.pq_ded_l_steward_handed && !globalVars.lodge_fav_mail_left", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_left": true}},
               {"_why": "Favours v4 (Oduya, O5): the world answers her speech. pq_ded_l_oduya_seen is set only on its last line. A rattle from the bar and the lights dip. No glass sound exists, so the plain interact sound. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_oduya_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "item_interact_1"},
@@ -1867,15 +1867,15 @@
           "observationVariants": [
             { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it." }
           ],
-          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer beside the PC. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Lock the screen file puts it right.",
+          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer beside the PC. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
           "contents": [
             {
               "type": "text_file",
               "id": "lodge_desk_lock_screen",
-              "name": "Lock the screen",
+              "name": "Close the mail",
               "takeable": false,
               "readable": true,
-              "text": "The screen locks. The mail is out of sight.",
+              "text": "You close the mail window.",
               "onRead": { "setVariable": { "lodge_fav_mail_open": false } }
             },
             {
@@ -5833,7 +5833,7 @@
         {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
         {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
-          "type": "pc", "id": "lodge_forum_pc", "system": "linux", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
+          "type": "pc", "id": "lodge_forum_pc", "system": "windows", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
           "services": [
             {
@@ -8427,7 +8427,7 @@ CREDITS
         "tc_ded_l_hargreaves_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ]
       },
       "topicClues": {
-        "staffRecords": [ { "pc": "front_desk_pc", "name": "the front desk's cloakroom and visitors' log", "topics": ["location", "belongings"] } ],
+        "staffRecords": [ { "pc": "front_desk_pc", "name": "the front desk's cloakroom and visitors' log", "topics": ["location", "belongings"], "lines": { "done": "Copied. The desk log notes the export." } } ],
         "cultists": { "min": 1, "max": 2 },
         "openers": {
           "ded_l_quayle": ["lodge_ask_ded_l_quayle", "tc_ded_l_quayle_interests_1", "tc_ded_l_quayle_belongings_1"],
