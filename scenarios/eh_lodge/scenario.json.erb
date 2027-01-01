@@ -3604,6 +3604,7 @@
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {},
+          "locked": false,
           "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
           "contents": [
             {
@@ -5410,7 +5411,6 @@
               "name": "maint_jobs", "label": "Maintenance jobs", "port": 9090, "product": "Latchwell Maintenance", "version": "1.4",
               "weaknesses": [
                 { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
-                  "unconfirmed": "A nightly maintenance job runs here. Check: who is allowed to change it.",
                   "summary": "The nightly job runs as admin, and any signed-in user can change it.",
                   "needs": { "session": "user" },
                   "grants": { "session": { "account": "ded_l_secretary", "access": "admin" } } }
@@ -8889,7 +8889,7 @@ CREDITS
       ],
       "answer": "editable",
       "lookAgain": "Read the sheet's lines about the login and the jobs service: which login does the engineer use, and what do they change with it?",
-      "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "maintenance_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
+      "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "editable_admin_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
   "techniques": {
@@ -8949,7 +8949,7 @@ CREDITS
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
     },
-    "maintenance_jobs": {
+    "editable_admin_jobs": {
       "name": "Jobs anyone can change",
       "group": "hacking",
       "picture": "m09_door_controller1",
