@@ -740,6 +740,18 @@ test('a network just reached scrolls into view once; never while the player move
     h.end();
 });
 
+test('next step signed in where looking round is offered: the look and its finding come before a scan', () => {
+    const row = { id: 'pc', kind: 'pc', host: 'PC', address: '10.0.0.5', scanned: false, session: { username: 'desk', via: 'password' } };
+    const block = { ops: true, swept: true, techniques: {}, scanned: [], sessions: [] };
+    const next = (look, findings = []) => nextStep({ looks: look ? { pc: look } : undefined }, { ...row, findings }, block);
+    const SCAN = 'Next: scan PC to see what it runs.';
+    assert.equal(next(null), SCAN, 'no looking round here: as before');
+    assert.match(next({ done: false }), /press Look round/);
+    assert.match(next({ done: true, unread: ['/etc/a.conf'] }), /read the settings file/);
+    assert.notEqual(next({ done: true, unread: [] }, [{ id: 'pc.x', alias: 'f1', local: true, status: 'unconfirmed' }]), SCAN);
+    assert.equal(next({ done: true, unread: [] }), SCAN, 'nothing found: a scan is next');
+});
+
 test('next step with a settings file and looking round', () => {
     const FILE_NEXT = 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
     const session = { username: 'desk', via: 'password' };

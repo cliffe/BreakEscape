@@ -265,6 +265,8 @@ function theThing(label) {
 function metSentence(need) {
     const label = String(need?.label ?? '').trim();
     if (!label) return '';
+    // An attack made on the machine itself needs only the sign-in already held there, which is no win yet
+    if (need.kind === 'session' && need.local === true && need.level !== 'admin') return `You are signed in on ${label}, which this needs.`;
     if (need.kind === 'session') return `You have ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label}.`;
     return `You have ${theThing(label)}.`;
 }
@@ -280,7 +282,7 @@ export function findingNeeds(f) {
     return f.needs.filter(n => n && typeof n === 'object')
         .map(n => ({
             kind: String(n.kind ?? ''), label: String(n.label ?? ''), met: n.met === true,
-            ...(n.level === 'admin' ? { level: 'admin' } : {})
+            ...(n.level === 'admin' ? { level: 'admin' } : {}), ...(f.local === true ? { local: true } : {})
         }));
 }
 

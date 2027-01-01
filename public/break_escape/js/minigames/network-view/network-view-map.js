@@ -64,6 +64,7 @@ export const MAP_TEXT = Object.freeze({
     services: 'Services',
     attacks: 'Attacks that match',
     attacksForService: 'Attacks for this service',
+    attacksForMachine: 'Attacks for this machine',
     dropFalse: 'That vulnerability is false, so there is nothing to run against it.',
     dropFixed: 'That vulnerability is already fixed, so there is nothing to run against it.',
     dropWorked: 'That vulnerability has already been worked. Pick another one.',
@@ -201,8 +202,11 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
         if (act === 'locked') return 'Needs an account with access. It opens from that account\u2019s desktop.';
         return `Next: look at ${name}.`;
     }
-    if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const findings = rowFindings(row);
+    // Signed in where looking round is offered: the look and what it found come before a scan from outside
+    const look = view?.looks?.[row.id];
+    const inside = look && (!look.done || look.unread?.length || findings.some(f => f.local === true && f.status !== 'false'));
+    if (!inside && block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const worked = findings.find(f => workedOn(view, f, workedBy));
     if (row.kind === 'pc' && hostAction(row) === 'sign-in' && badgeOf(row, block, workedBy, view) === 'signin') {
         return 'Next: you have a sign-in to use here, so press Sign in.';
@@ -224,7 +228,6 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (unlooked) return `Next: look for vulnerabilities on ${unlooked.label || unlooked.name}.`;
     if (row.kind === 'pc' && hostAction(row) === 'open') {
         // `looks` holds the rows that draw "Look round" (only a mission with looking round has it)
-        const look = view?.looks?.[row.id];
         if (look?.unread?.length) return 'Next: read the settings file, or press Open to use this machine.';
         if (look && !look.done) return 'Next: press Look round to check this machine, or Open to use it.';
         return 'Next: open the session to look around.';
@@ -1164,7 +1167,7 @@ export class MapRenderer extends PanelsRenderer {
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : f.local === true ? MAP_TEXT.attacksForMachine : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 
