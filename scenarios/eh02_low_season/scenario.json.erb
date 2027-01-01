@@ -178,7 +178,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold arm ring.Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five are cultists, then get through the night.",
   "show_scenario_brief": "on_resume",
   "skip_brief_popup_if_global": "pq_finale",
@@ -597,7 +597,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
   'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'lighthouse models'],
   'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
-  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'A pendant of pale gold, kept under the collar.', 'A pale-gold pendant, a family thing.', 'a pale-gold pendant'],
+  'key_pendant' => ['Keeps a pale-gold arm ring out of sight.', 'An arm ring of pale gold, kept up a sleeve.', 'A pale-gold arm ring, a family thing.', 'a pale-gold arm ring'],
   'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave tattoo done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -737,26 +737,26 @@ v_ot_x = {
   'interests' => { 'key_bells' => 'drowned-bell tales', 'key_towns' => 'drowned villages', 'int_diving' => 'wreck diving',
                    'int_songs' => 'the Homecoming verses', 'int_finds' => 'pots off the seabed', 'int_bottles' => 'ships in bottles',
                    'int_lighthouses' => 'lighthouse models', 'int_charts' => 'old sea charts' },
-  'belongings' => { 'key_pendant' => 'a pale-gold pendant', 'key_medal' => 'a lifeboat medal', 'key_tattoo' => 'a wave tattoo on one wrist',
+  'belongings' => { 'key_pendant' => 'a pale-gold arm ring', 'key_medal' => 'a lifeboat medal', 'key_tattoo' => 'a wave tattoo on one wrist',
                     'bel_coin' => 'an old wreck coin', 'bel_badge' => "a museum volunteer's pass", 'bel_compass' => 'a brass pocket compass',
                     'bel_spyglass' => 'a folding spyglass', 'bel_souwester' => "a yellow sou'wester", 'bel_whistle' => "a bosun's whistle on a cord" }
 }
 # Approaches (PAGE_eh02 1-3): a second object on a belongings_1 cell shows the thing a new way, one whole text per
 # value (the set is a Hash, the form '%s'), never the first object's words.
 v_ot_own = {
-  'store' => { 'key_pendant' => 'wears a pale-gold pendant.', 'key_medal' => 'has a lifeboat medal pinned to the jacket.',
+  'store' => { 'key_pendant' => 'has a pale-gold arm ring on, patterned with waves.', 'key_medal' => 'has a lifeboat medal pinned to the jacket.',
                'key_tattoo' => 'has a sleeve pushed up, showing a wave tattoo on the wrist.', 'bel_coin' => 'holds up an old wreck coin.',
                'bel_badge' => "has a museum volunteer's pass on a lanyard.", 'bel_compass' => 'holds a brass pocket compass, lid open.',
                'bel_spyglass' => 'has a folding spyglass in one hand.', 'bel_souwester' => "wears a yellow sou'wester against the rain.",
                'bel_whistle' => "has a bosun's whistle on a cord round the neck." }
     .transform_values { |s| "Taped inside the door, a staff photo on the hotel steps. The owner #{s}" },
-  'phone' => { 'key_pendant' => 'My pale-gold pendant, in the window light.', 'key_medal' => 'My lifeboat medal, polished for once.',
+  'phone' => { 'key_pendant' => 'My pale-gold arm ring, in the window light.', 'key_medal' => 'My lifeboat medal, polished for once.',
                'key_tattoo' => 'The wave tattoo on my wrist, in good light.', 'bel_coin' => 'My old wreck coin, still lucky.',
                'bel_badge' => "My museum volunteer's pass, ready for Saturday.", 'bel_compass' => 'My brass pocket compass, still pointing north.',
                'bel_spyglass' => 'My folding spyglass, all the way out.', 'bel_souwester' => "My yellow sou'wester, drying by the door.",
                'bel_whistle' => "My bosun's whistle on its cord." }
     .transform_values { |s| %(A close-up in the photo app, captioned "#{s}") },
-  'tackle' => { 'key_pendant' => 'a pale-gold pendant at the collar.', 'key_medal' => 'a lifeboat medal pinned to the jumper.',
+  'tackle' => { 'key_pendant' => 'a pale-gold arm ring above the wrist.', 'key_medal' => 'a lifeboat medal pinned to the jumper.',
                 'key_tattoo' => 'hauling a line, a wave tattoo on one wrist.', 'bel_coin' => 'holding up an old wreck coin.',
                 'bel_badge' => "a museum volunteer's pass clipped to the coat.", 'bel_compass' => 'checking a brass pocket compass.',
                 'bel_spyglass' => 'looking through a folding spyglass.', 'bel_souwester' => "in a yellow sou'wester.",
@@ -852,7 +852,7 @@ v_case = {
       'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
       'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouse models', 'icon' => 'lighthouse' },
       'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
-      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold arm ring', 'icon' => 'eh-relic-armring', 'count' => 1 },
       'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
       'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
       'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
@@ -863,7 +863,7 @@ v_case = {
       'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold arm ring.',
         'rule' => { 'has' => 'key_pendant' } },
       { 'id' => 'line2', 'label' => 'The bells', 'text' => 'Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out.',
         'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
