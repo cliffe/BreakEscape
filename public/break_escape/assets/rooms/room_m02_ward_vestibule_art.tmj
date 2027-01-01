@@ -328,9 +328,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6001,
-     "x": 8,
-     "y": 180,
+     "gid": 6000,
+     "x": 12,
+     "y": 172,
      "width": 16,
      "height": 21
     },
@@ -340,47 +340,11 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6002,
-     "x": 136,
-     "y": 182,
+     "gid": 6001,
+     "x": 132,
+     "y": 172,
      "width": 16,
      "height": 21
-    },
-    {
-     "id": 17,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6003,
-     "x": 34,
-     "y": 188,
-     "width": 17,
-     "height": 30
-    },
-    {
-     "id": 19,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6000,
-     "x": 54,
-     "y": 189,
-     "width": 40,
-     "height": 36
-    },
-    {
-     "id": 21,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6004,
-     "x": 97,
-     "y": 188,
-     "width": 30,
-     "height": 28
     }
    ],
    "opacity": 1,
@@ -426,41 +390,7 @@
    "draworder": "topdown",
    "id": 13,
    "name": "Object Layer 1",
-   "objects": [
-    {
-     "id": 18,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 36,
-     "y": 180,
-     "width": 13,
-     "height": 8
-    },
-    {
-     "id": 20,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 56,
-     "y": 177,
-     "width": 36,
-     "height": 12
-    },
-    {
-     "id": 22,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 99,
-     "y": 178,
-     "width": 26,
-     "height": 10
-    }
-   ],
+   "objects": [],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -469,7 +399,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 23,
+ "nextobjectid": 17,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7077,41 +7007,23 @@
    "margin": 0,
    "name": "objects/camp_t",
    "spacing": 0,
-   "tilecount": 5,
-   "tileheight": 36,
+   "tilecount": 2,
+   "tileheight": 21,
    "tiles": [
     {
      "id": 0,
-     "image": "../art_holding/camp_t/objects/camp_t_table.png",
-     "imagewidth": 40,
-     "imageheight": 36
-    },
-    {
-     "id": 1,
      "image": "../objects/health_poster1.png",
      "imagewidth": 16,
      "imageheight": 21
     },
     {
-     "id": 2,
+     "id": 1,
      "image": "../objects/health_poster3.png",
      "imagewidth": 16,
      "imageheight": 21
-    },
-    {
-     "id": 3,
-     "image": "../objects/plant-large2.png",
-     "imagewidth": 17,
-     "imageheight": 30
-    },
-    {
-     "id": 4,
-     "image": "../objects/toy_box1.png",
-     "imagewidth": 30,
-     "imageheight": 28
     }
    ],
-   "tilewidth": 40
+   "tilewidth": 16
   },
   {
    "columns": 5,
