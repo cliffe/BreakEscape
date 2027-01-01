@@ -3,6 +3,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
+import { resolveAttemptLimit } from '../../utils/lock-scope-refusal.js';
 
 // Device names, MACs and UUIDs are scenario text: escaped once on the way into HTML.
 
@@ -38,6 +39,11 @@ export function applyBlePairEffects(scenarioData) {
             if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
         });
     }
+}
+
+// maxPinAttempts, or the shared maxAttempts: 0 on either field means no limit
+function pinAttemptLimit(sd) {
+    return resolveAttemptLimit(sd.maxPinAttempts ?? (sd.maxAttempts === 0 ? 0 : undefined), 3);
 }
 
 export class BleScannerMinigame extends MinigameScene {
@@ -507,10 +513,8 @@ export class BleScannerMinigame extends MinigameScene {
             const hasPins = sd.allowedPins?.length > 0;
             pinSection.style.display = hasPins ? 'block' : 'none';
             if (hasPins) {
-                const maxAttempts = sd.maxPinAttempts ?? 3;
-                const remaining = Math.max(0, maxAttempts - device.pinAttempts);
-                const attemptsEl = this.gameContainer.querySelector('#ble-attempts-remaining');
-                if (attemptsEl) attemptsEl.textContent = `Attempts remaining: ${remaining}`;
+                const maxAttempts = pinAttemptLimit(sd);
+                this.showAttemptsRemaining(Math.max(0, maxAttempts - device.pinAttempts));
                 if (device.pinAttempts >= maxAttempts || device.paired) this.disablePinButtons();
             }
         }
@@ -539,6 +543,15 @@ export class BleScannerMinigame extends MinigameScene {
         }
     }
 
+    /** The count under "PIN Pairing"; empty and hidden when there is no limit. */
+    showAttemptsRemaining(remaining) {
+        const el = this.gameContainer.querySelector('#ble-attempts-remaining');
+        if (!el) return;
+        const limited = Number.isFinite(remaining);
+        el.textContent = limited ? `Attempts remaining: ${remaining}` : '';
+        if (el.style) el.style.display = limited ? '' : 'none';
+    }
+
     disablePinButtons() {
         const input = this.gameContainer.querySelector('#ble-pin-input');
         const submit = this.gameContainer.querySelector('#ble-pin-submit');
@@ -562,7 +575,7 @@ export class BleScannerMinigame extends MinigameScene {
         if (!device || device.paired) return;
 
         const sd = device._scenarioData || {};
-        const maxAttempts = sd.maxPinAttempts ?? 3;
+        const maxAttempts = pinAttemptLimit(sd);
 
         if (device.pinAttempts >= maxAttempts) {
             this.showActionFeedback('Max attempts reached. PIN entry locked.', 'failure');
@@ -578,12 +591,11 @@ export class BleScannerMinigame extends MinigameScene {
             this.handlePairingSuccess(device, `PIN ${pin}`);
         } else {
             const remaining = maxAttempts - device.pinAttempts;
-            const msg = remaining > 0
-                ? `Incorrect PIN. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining.`
+            const msg = !Number.isFinite(remaining) ? 'Incorrect PIN. Try again.'
+                : remaining > 0 ? `Incorrect PIN. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining.`
                 : 'Incorrect PIN. No attempts remaining.';
             this.handlePairingFailure(device, msg);
-            const attemptsEl = this.gameContainer.querySelector('#ble-attempts-remaining');
-            if (attemptsEl) attemptsEl.textContent = `Attempts remaining: ${remaining}`;
+            this.showAttemptsRemaining(remaining);
             if (device.pinAttempts >= maxAttempts) this.disablePinButtons();
         }
     }

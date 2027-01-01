@@ -20,6 +20,7 @@ NETWORK_OPS_ID = /\A[a-z][a-z0-9_]{0,39}\z/.freeze
 NETWORK_OPS_MAX_ID = 40
 NETWORK_OPS_MAX_SERVICES = 8
 NETWORK_OPS_MAX_SERVICE_HOSTS = 64
+NETWORK_OPS_MADE_UP_ENDINGS = (100..199).freeze
 NETWORK_OPS_OBJECTS_DIR = File.expand_path('../public/break_escape/assets/objects', __dir__)
 NETWORK_OPS_PRODUCTS_FILE = File.expand_path('real_product_names.txt', __dir__)
 
@@ -62,6 +63,8 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
   if json_data.key?('techniqueHints') && !%w[ask show].include?(json_data['techniqueHints'])
     err.call('`techniqueHints` must be "ask" or "show" (or left out)')
   end
+
+  network_ops_check_addresses(json_data, networks, err, warn)
 
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
@@ -350,6 +353,54 @@ def network_ops_check_findings(json_data, carriers, err, warn)
     network_ops_check_written_ids(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
+end
+
+# The console makes up an address for every host a mission gives none, always one ending .100 to .199
+# (public/break_escape/js/minigames/network-view/cli-gen/host-address.js draws from the same numbers). A
+# mission's own address may not end there: found later, it would take a made-up one and move that host.
+def network_ops_check_addresses(json_data, networks, err, warn)
+  networks.each do |net_id, net|
+    cli = net['cli']
+    next unless cli.is_a?(Hash)
+
+    where = "networks/#{net_id.to_s[0, 40]}"
+    written = cli['hosts'].is_a?(Hash) ? cli['hosts'] : {}
+    written.each do |host_id, entry|
+      address = entry.is_a?(Hash) ? entry['address'] : nil
+      last = address.is_a?(String) ? address[/\A\d{1,3}(?:\.\d{1,3}){2}\.(\d{1,3})\z/, 1] : nil
+      next unless last && NETWORK_OPS_MADE_UP_ENDINGS.cover?(last.to_i)
+
+      err.call("'#{where}/cli/hosts/#{host_id.to_s[0, 40]}' address #{address} ends in .100 to .199, which the console keeps " \
+               'for the addresses it makes up; use an ending of 2 to 99 or 200 to 254')
+    end
+
+    free = network_ops_made_up_count(cli['range'])
+    next unless free
+
+    needs = BreakEscape::NetworkModel.hosts_on(net_id, json_data).count do |host|
+      entry = written[host[:id]]
+      !(entry.is_a?(Hash) && entry['address'].is_a?(String))
+    end
+    next if needs.zero? || needs < free # one is kept for the player's own machine
+
+    warn.call("'#{where}' range #{cli['range']} has #{free} address(es) ending .100 to .199 for the console to make up, but " \
+              "#{needs} host(s) without a written one, plus the player; write their addresses in `cli.hosts` or use a wider range")
+  end
+end
+
+# How many addresses ending .100 to .199 a range holds, without its first, its gateway (the next one) and
+# its last. nil when the range is missing or one the console replaces with its own /24.
+def network_ops_made_up_count(range)
+  match = range.is_a?(String) ? range.match(%r{\A(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})/(\d{1,2})\z}) : nil
+  return nil unless match
+
+  prefix = match[5].to_i
+  return nil unless prefix.between?(8, 32)
+  return NETWORK_OPS_MADE_UP_ENDINGS.size * (2**(24 - prefix)) if prefix <= 24
+
+  size = 2**(32 - prefix)
+  first = match[4].to_i / size * size
+  ((first + 2)..(first + size - 2)).count { |ending| NETWORK_OPS_MADE_UP_ENDINGS.cover?(ending) }
 end
 
 # EH1: `unconfirmed` is what a finding says before the player checks it. On some findings of a host

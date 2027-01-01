@@ -297,6 +297,27 @@ test('bluetooth (gated): the alert waits for success; a cancel shows none', asyn
     assert.ok(!opened(o));
 });
 
+test('bluetooth: each refusal ends with the lock\'s own lockedHint, and is unchanged without one', () => {
+    const scanner = [{ scenarioData: { type: 'bluetooth_scanner', name: 'BT' } }];
+    const cases = [
+        ['no scanner', [], [], /^You need a Bluetooth scanner to access this item\.$/],
+        ['not detected', scanner, [], /^This item requires connection to 'AA:BB', which hasn't been detected yet\.$/],
+        ['too weak', scanner, [{ mac: 'AA:BB', name: 'Tag', signalStrength: -95 }], /^Bluetooth device detected but signal too weak \(-95dBm\)\. Move closer\.$/]
+    ];
+    for (const [name, items, bluetoothDevices, line] of cases) {
+        for (const lockedHint of [undefined, 'The captain has a scanner.']) {
+            reset({ items });
+            window.gameState = { bluetoothDevices };
+            handleUnlock(bluetoothObject(lockedHint ? { lockedHint } : {}), 'item');
+            assert.equal(alerts.length, 1, name);
+            const [text, , , , options] = alerts[0];
+            assert.match(lockedHint ? text.replace(` ${lockedHint}`, '') : text, line, name);
+            assert.equal(text.endsWith('The captain has a scanner.'), !!lockedHint, `${name}: ${text}`);
+            assert.equal(options.whole, true, `${name}: a phone shows it all`);
+        }
+    }
+});
+
 test('bluetooth (ungated): the alert waits for the server like the gated one (rfid-bt-bio-server-first.test.mjs)', async () => {
     reset({ answer: success(), ...btWorld() });
     window.gameState = { bluetoothDevices: [{ mac: 'AA:BB', name: 'Tag', signalStrength: -40 }] };
