@@ -137,6 +137,40 @@ function withProcess(system, processes, seed, command) {
     return Object.freeze(list.sort((a, b) => a.pid - b.pid));
 }
 
+/** How many product folders every PC lists, planted ones counted: room for two harmless products and two mistakes. */
+const PRODUCTS = 4;
+const SETTINGS = 2;
+
+/** Fill both places up with spare harmless products, so that a clean PC lists as many folders as one with a mistake. */
+function graftSpares(system, root, seed, t, looks) {
+    const win = system === 'windows';
+    const cap = (w) => (win ? w[0].toUpperCase() + w.slice(1) : w);
+    const h = harmlessFor(system, seed);
+    const planted = looks.flatMap(l => [l.file, l.script, l.path, toolOf(l.rule ?? '')?.path]).filter(Boolean).map(partsOf);
+    // The product folders in one place: `/opt` or `C:\`, and `/etc` or `C:\ProgramData`
+    const count = (paths, above, skip) => new Set(paths
+        .filter(x => x.length > above.length + 1 && above.every((w, i) => same(system, w, x[i])) && !skip.includes(x[above.length].toLowerCase()))
+        .map(x => x[above.length].toLowerCase())).size;
+    const own = [h.job.script, h.program.path, h.settings.file].map(partsOf);
+    const all = [...planted, ...own];
+    const programs = count(all, win ? [] : ['opt'], win ? ['programdata', 'program files', 'windows', 'users'] : []);
+    const settings = count(all, win ? ['ProgramData'] : ['etc'], win ? [] : ['cron.d']);
+    const used = new Set(all.flat().map(x => x.toLowerCase()));
+    const names = MADE_UP.filter(n => !used.has(n));
+    const from = draw(seed, 'spare') % names.length;
+    const pick = (i) => names[(from + i) % names.length];
+    for (let i = 0; i < PRODUCTS - programs; i++) {
+        const path = win ? `C:\\${cap(pick(i))}\\${cap(pick(i))}.exe` : `/opt/${pick(i)}/bin/${pick(i)}`;
+        const node = put(system, root, path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x');
+        if (node) { t.admin.add(node); t.adminPaths.push(partsOf(path)); }
+    }
+    for (let i = 0; i < SETTINGS - settings; i++) {
+        const path = win ? `C:\\ProgramData\\${cap(pick(i))}\\${pick(i)}.ini` : `/etc/${pick(i)}/${pick(i)}.conf`;
+        const config = put(system, root, path, win ? [`; ${cap(pick(i))}: settings`, '[service]', 'workers=1'] : [`# ${pick(i)}: settings`, 'workers = 1']);
+        if (config) t.configs.add(config);
+    }
+}
+
 /** Put the harmless files in, noting them beside any planted ones. */
 function graftHarmless(system, root, facts, seed, t) {
     const h = harmlessFor(system, seed);
@@ -199,6 +233,7 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
         }
     }
     graftHarmless(system, root, next, seed, t);
+    graftSpares(system, root, seed, t, looks);
     return { tracker: t, facts: Object.freeze(next) };
 }
 

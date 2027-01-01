@@ -205,3 +205,27 @@ test('windows: findstr /s reading a settings file is a look, as type is', () => 
         assert.deepEqual(posted('windows', kind, `findstr /s = ${parent(kind === 'settings' ? file : harmless('windows').settings.file)}\\*`), ['config'], kind);
     }
 });
+
+// Folders a player can list before any look must not tell a faulty PC from a clean one
+const unlooked = (system, looks, id, line) => SH.run(line, {}, rowFor(system, id), null,
+    { ...optsFor(system, 'clean'), look: looks }).lines.map(l => [l].flat().map(s => s.text ?? '').join(''));
+const PLACES = { linux: ['ls /opt', 'ls /etc', 'ls /', 'ls -l /opt', 'ps aux', 'help'], windows: ['dir C:\\', 'dir C:\\ProgramData', 'help', 'tasklist'] };
+const words = (system, line, out) => (system === 'linux' && /^ls \S+$/.test(line) ? out.join(' ').split(/\s+/).filter(Boolean) : out).length;
+
+for (const system of SYSTEMS) {
+    test(`${system}: a PC lists as many things with any mistake, or two, as with none, on every seed`, () => {
+        const kinds = KINDS.filter(k => k !== 'clean' && !(system === 'windows' && k === 'sudo_rule'));
+        const sets = [...kinds.map(k => [k]), ...kinds.flatMap((a, i) => kinds.slice(i + 1).map(b => [a, b]))];
+        for (let n = 0; n < 40; n++) {
+            const id = `desk-${n}`;
+            for (const line of PLACES[system]) {
+                const clean = words(system, line, unlooked(system, [], id, line));
+                assert.ok(clean > 0, line);
+                for (const set of sets) {
+                    const out = unlooked(system, set.map(k => PLANTED[system][k]), id, line);
+                    assert.equal(words(system, line, out), clean, `${id} ${line} ${set}: ${out.join(' | ')}`);
+                }
+            }
+        }
+    });
+}
