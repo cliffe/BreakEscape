@@ -533,7 +533,8 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 === oduya_fav_choices ===
 * [I'll silence it for you. #kind:help]
     ~ lodge_fav_oduya_yes = true
-    Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_w_{pq_ded_l_oduya_wants}:true #set_global:lodge_fav_oduya_yes:true
+    -> fav_row_oduya(pq_ded_l_oduya_wants) ->
+    Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_yes:true
 * [No, the alarm stays on. #kind:say]
     ~ lodge_fav_oduya_no = true
     Delphine Oduya: Fair enough. I'll talk over it. Bring me the piece all the same. #set_global:lodge_fav_oduya_no:true

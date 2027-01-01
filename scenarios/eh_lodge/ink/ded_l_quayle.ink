@@ -518,7 +518,8 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 === quayle_fav_choices ===
 * [I'll read them for you. #kind:help]
     ~ lodge_fav_quayle_yes = true
-    Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_w_{pq_ded_l_quayle_wants}:true #set_global:lodge_fav_quayle_yes:true
+    -> fav_row_quayle(pq_ded_l_quayle_wants) ->
+    Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true
 * [No, I'd rather not. #kind:say]
     ~ lodge_fav_quayle_no = true
     Prof. Harriet Quayle: Perfectly fair. Bring the piece anyway, if you find it. #set_global:lodge_fav_quayle_no:true

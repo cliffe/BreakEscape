@@ -540,7 +540,8 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 === wrona_fav_choices ===
 * [I'll free it for you. #kind:help]
     ~ lodge_fav_wrona_yes = true
-    Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_w_{pq_ded_l_wrona_wants}:true #set_global:lodge_fav_wrona_yes:true
+    -> fav_row_wrona(pq_ded_l_wrona_wants) ->
+    Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true
 * [No, not that door. #kind:say]
     ~ lodge_fav_wrona_no = true
     Tomasz Wrona: As you like. If you find the piece, I still want it. #set_global:lodge_fav_wrona_no:true
