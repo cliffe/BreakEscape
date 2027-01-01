@@ -940,9 +940,11 @@ test('account folders: /home and every service home passwd lists are there; noth
     assert.deepEqual(said(mine, `ls ${dir}`, `cd ${dir}`)[0], [`ls: cannot open directory '${dir}': Permission denied`]);
     assert.deepEqual(said(mine, `cd ${dir}`)[0], [`bash: cd: ${dir}: Permission denied`]);
     assert.deepEqual(said(dbRow({ access: 'admin' }), `ls ${dir}`)[0], []);
-    const win = texts(one(winRow(), 'dir /b C:\\Users'));
+    // a machine no other test has signed in on: an admin would find their profiles too
+    const fresh = (session) => ({ ...winRow(session), id: 'zq_row_fresh' });
+    const win = texts(one(fresh(), 'dir /b C:\\Users'));
     assert.deepEqual(win, ['Public', 'raffle']);
-    assert.deepEqual(texts(one(winRow({ access: 'admin' }), 'dir /b C:\\Users')), ['Public', 'raffle']);
+    assert.deepEqual(texts(one(fresh({ access: 'admin' }), 'dir /b C:\\Users')), ['Public', 'raffle']);
 });
 
 test('account folders: an unscanned row prints the same with or without services', () => {
@@ -972,4 +974,16 @@ test('account folders: below a folder the session cannot open, every tool says d
     }
     // a folder that is not there at all still says so
     assert.deepEqual(said(win, 'dir C:\\Users\\nobody_here\\Desktop')[0], ['The system cannot find the path specified.']);
+});
+
+test('H1: an admin dir of C:\\Users lists every account that has had a session there', () => {
+    const on = (session) => ({ ...winRow(session), id: 'zq_row_users' });
+    const listed = (row) => texts(one(row, 'dir C:\\Users')).filter(l => l.includes('<DIR>')).map(l => l.split(/\s+/).at(-1));
+    assert.ok(listed(on({ username: 'samj' })).includes('samj'));
+    // signed in again as someone else, without admin: that profile only
+    assert.ok(!listed(on({ username: 'priya' })).includes('samj'));
+    const admin = listed(on({ username: 'itadmin', access: 'admin' }));
+    for (const name of ['samj', 'priya', 'itadmin', 'Public']) assert.equal(admin.filter(n => n === name).length, 1, name);
+    // another machine's accounts stay on that machine
+    assert.ok(!listed({ ...winRow({ username: 'itadmin', access: 'admin' }), id: 'zq_row_elsewhere' }).includes('samj'));
 });

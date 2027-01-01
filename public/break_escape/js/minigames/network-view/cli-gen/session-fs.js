@@ -193,8 +193,22 @@ export function fsFor(row, view, opts = {}) {
         f.home = Object.freeze(user === 'root' ? ['root'] : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
+    graftProfiles(f, machine.root, str(row?.id));
     f.root = freezeDeep(machine.root);
     return Object.freeze(f);
+}
+
+// The accounts that have had a session on each Windows machine since the page loaded: a row names only today's
+const signedIn = new Map();
+
+/** An admin finds a profile folder under `Users` for each of them, not only for the account they came in as. */
+function graftProfiles(f, root, id) {
+    if (f.system !== 'windows' || !id) return;
+    const seen = signedIn.get(id) || new Set();
+    signedIn.set(id, seen.add(f.account));
+    if (!f.admin) return;
+    const users = childOf(f, root, 'Users');
+    for (const name of seen) if (!childOf(f, users, name)) users.children.push({ name, dir: true, children: [], owner: name, group: name, mode: 'drwxr-xr-x' });
 }
 
 /**
