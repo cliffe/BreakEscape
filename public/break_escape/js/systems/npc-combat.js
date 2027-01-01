@@ -1298,6 +1298,8 @@ export class NPCCombat {
     const isPlayer = sprite === window.player;
     
     if (isPlayer) {
+      // The hit that knocked the player out: the fall (player-health.js) stays on the sprite
+      if (window.playerHealth?.isKO?.()) return;
       // player.js registers the atlas 'taking-punch' as 'hit_<compass>'
       const hitAnimKey = playerHitAnimKey(direction);
 
