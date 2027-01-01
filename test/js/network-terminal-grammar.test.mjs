@@ -1186,7 +1186,7 @@ test('H1: help lists the game verbs under Game Commands, and help game lists onl
     const at = shell.findIndex(l => l.startsWith('Game Commands'));
     assert.ok(at > 0, 'the shell help has a Game Commands heading');
     const before = shell.slice(1, at).map(l => l.split(/[ :]/)[0]);
-    assert.deepEqual(before, ['nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'clear', 'exit']);
+    assert.deepEqual(before, ['nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'clear', 'exit', 'john', 'cat', 'head', 'tail', 'grep']);
     const after = shell.slice(at + 1).map(l => l.split(/[ :]/)[0]);
     for (const v of ['sweep', 'scan', 'check', 'confirm', 'signin', 'open', 'look', 'unplug', 'use', 'show', 'panels']) assert.ok(after.includes(v), v);
     assert.deepEqual(G.helpFor('game', SHELL), shell.slice(at));

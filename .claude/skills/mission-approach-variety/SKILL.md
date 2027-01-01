@@ -88,13 +88,16 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] Refusal lines are plain and short: what stopped it, in the words the person or machine would use. New speech goes through `npc-dialog-review` before it is voiced.
 - [ ] Update the walkthrough, the hints and the lab sheet for every route added or changed.
 - [ ] Validator with no new errors; the mission's own route tests; the lock and key graph.
+- [ ] A keylogger's catch is filed as a real capture, never as a loose note. Settings: `references/approaches.md`, "A keylogger's catch is a real capture".
 - [ ] If the case deals clues, check that every deal can still be finished by every role.
 - [ ] Update the mission's column in `references/coverage.md` in the same pull request.
 - [ ] Build each favour with its suspect's approaches, in the same commit. `references/side-quests.md`, "Building it", has the settings. The giver holds the reward item from the start, the task shows "Reward: <item>", and knocking them out drops it.
+- [ ] Put `#unlock_task:<id>` straight before `#complete_task:<id>` on the gift line, or a favour finished before its task opened never ticks.
 
 ## Stage 5: proof in a browser
 
 - [ ] Every new "yes" is played once through the real controls. So is every "no": the reason reads clearly, and afterwards the player can carry on at once with the same tool elsewhere and another approach here.
+- [ ] Keylogger: fit it, get the catch, then check that the caught sign-in shows in Catches and signs you in.
 - [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
 - [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
 - [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.

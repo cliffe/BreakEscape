@@ -1,0 +1,13 @@
+{
+  "key": "681efb96f2d5f3d258905cb09f5b0f2c",
+  "npc": "bell",
+  "text": "Would you take it up the Door steps and hold it up at the top? My meter reads it from here. Later I'll take it up myself.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:53Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "66c66a8c303b0b21671e636a4be25abc",
+  "npc": "bell",
+  "text": "I've nothing to add. Read your own soundings.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:06Z"
+}

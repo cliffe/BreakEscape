@@ -1,0 +1,13 @@
+{
+  "key": "48a367110463eb0a60f5f6ea6ab4c5d5",
+  "npc": "brooks",
+  "text": "That's going in my satchel, well away from the engine.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:29Z"
+}

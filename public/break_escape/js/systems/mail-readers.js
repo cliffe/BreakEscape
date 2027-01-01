@@ -1,0 +1,303 @@
+/**
+ * People visibly read their email (PHONE_CALL_PLAN "Email reading", slice M1).
+ *
+ * A phish target with `inRoom: "<person NPC id>"` is seen reading what the
+ * player sends: their phone buzzes, they read for up to 5 seconds on their own
+ * desk computer or their phone, and any reply comes forward to the moment they
+ * finish. A reply is only ever brought forward, never put back.
+ *
+ * An email sent while they are already reading gets its own buzz and read
+ * afterwards, if there is still time before its reply is due. Nothing buzzes or
+ * starts reading while the game menu has the game paused.
+ *
+ * Nothing here knows whether the email worked: onSent takes the target and the
+ * message id, and keeps only the link, the reply time and the id. Nothing is
+ * saved, so after a reload a waiting reply keeps its saved time.
+ *
+ * The person's state, the buzz, the hold, the pose and the bubble belong to the
+ * shared phone moment (systems/npc-phone-moment.js, `window.npcPhoneMoment`:
+ * stateOf, buzz, start, end). Without it this module does nothing and replies
+ * arrive on today's timer.
+ */
+
+export const BUZZ_AFTER_CLOSE_MS = 1000;
+export const BUZZ_AFTER_SEND_MS = 6000;
+export const LEAD_MS = 1000;        // buzz, then this long before the read
+export const BUZZ_SOUND = 'muffled_buzz';
+export const READ_MS = 5000;
+export const MIN_READ_MS = 3000;    // a shorter read is not shown
+export const CHECK_MS = 1000;
+export const NEAR_DESK_PX = 64;     // two tiles
+const TILE = 32;
+const TICK_SLACK_MS = 250;          // a timer tick this early still counts
+const NO_END_EVENT_MS = 10000;      // forget a moment whose end was never heard
+
+/**
+ * What to do about one person who has unread mail, now.
+ * @param {Object} a
+ * @param {number} a.D        when the reply is due (wall clock ms)
+ * @param {number} a.sentAt
+ * @param {?number} a.closedAt when the mail app was closed after the send, or null
+ * @param {string} a.state    'free', 'busy', 'chat'; anything else means they cannot read
+ * @param {boolean} a.nearDesk at or near their own desk computer
+ * @param {boolean} a.phoneOnly the target says readOn: "phone"
+ * @param {number} a.now
+ * @returns {{action: 'wait'} | {action: 'skip', reason: string} |
+ *           {action: 'buzz', on: 'pc'|'phone', readMs: number}}
+ */
+export function planRead({ D, sentAt, closedAt = null, state, nearDesk = false, phoneOnly = false, now }) {
+    const latest = sentAt + BUZZ_AFTER_SEND_MS;
+    const buzzAt = Number.isFinite(closedAt) ? Math.min(closedAt + BUZZ_AFTER_CLOSE_MS, latest) : latest;
+    if (now < buzzAt) return { action: 'wait' };
+    if (state !== 'free' && state !== 'busy' && state !== 'chat') return { action: 'skip', reason: 'away' };
+    const readMs = Math.min(READ_MS, D - now - LEAD_MS);
+    if (!(readMs >= MIN_READ_MS)) return { action: 'skip', reason: 'too_late' };
+    if (state !== 'free') return { action: 'wait' };
+    return { action: 'buzz', on: nearDesk && !phoneOnly ? 'pc' : 'phone', readMs };
+}
+
+// ── looking a person up in the running game ─────────────────────────────────
+
+const isDeskData = (sd) => !!sd && (sd.workstation === true || sd.locksScreenOnLeave !== undefined
+    || sd.lockChance !== undefined || sd.lockType === 'login');
+
+function ownDesk(w, id) {
+    const fromNeeds = w.npcNeedsSystem?.world?.getObject?.(id);
+    if (fromNeeds) return fromNeeds.desk && fromNeeds._sprite?.visible !== false ? fromNeeds : null;
+    for (const [roomId, room] of Object.entries(w.rooms || {})) {
+        for (const sp of Object.values(room?.objects || {})) {
+            const sd = sp?.scenarioData;
+            if (sd?.id !== id) continue;
+            if (!isDeskData(sd) || sp.active === false || sp.visible === false) return null;
+            const c = sp.getCenter ? sp.getCenter() : sp;
+            return { id, roomId, x: c.x, y: c.y };
+        }
+    }
+    return null;
+}
+
+function inDoorway(w, feet) {
+    for (const room of Object.values(w.rooms || {})) {
+        for (const d of room?.doorSprites || []) {
+            if (d && Math.abs(d.x - feet.x) < TILE && Math.abs(d.y - feet.y) < TILE) return true;
+        }
+    }
+    return false;
+}
+
+function inChat(w, id) {
+    const world = w.npcNeedsSystem?.world;
+    if (world?.inChatWith?.(id)) return true;
+    const mg = w.MinigameFramework?.currentMinigame;
+    return !!mg && mg.npcId === id && w.currentConversationMinigameType === 'person-chat';
+}
+
+/**
+ * What the shared stateOf can't be relied on for:
+ * { state: 'free'|'busy'|'chat'|'gone', nearDesk, noPhone }.
+ * 'chat' is a chat with the player, 'busy' a chase, a flight or a doorway, and
+ * 'gone' a stopped mission. Knocked out, hostile, hidden, unloaded, desk-phone
+ * calls and scripted holds come from npcPhoneMoment.stateOf.
+ */
+export function lookupPerson(npcId, w = typeof window !== 'undefined' ? window : {}) {
+    const rec = w.npcManager?.getNPC?.(npcId) || null;
+    const behaviour = w.npcBehaviorManager?.getBehavior?.(npcId) || null;
+    const sprite = behaviour?.sprite || rec?._sprite || null;
+    const needs = w.npcNeedsSystem?.states?.get?.(npcId) || null;
+    const feet = sprite?.body?.center || sprite;
+    let nearDesk = false;
+    const deskId = typeof rec?.needsHome === 'string' ? rec.needsHome : null;
+    const desk = deskId && feet ? ownDesk(w, deskId) : null;
+    if (desk && !needs?.lockedOut?.has(deskId) && !w.npcNeedsSystem?._isOff?.(desk)
+        && Math.hypot(desk.x - feet.x, desk.y - feet.y) <= NEAR_DESK_PX
+        && (!behaviour?.roomId || behaviour.roomId === desk.roomId)
+        && (w.npcSightOcclusion?.isClearBetween?.(feet, desk) ?? true)) {
+        nearDesk = true;
+    }
+
+    let state = 'free';
+    if (Number.isFinite(w.scenarioTimersStoppedSince?.())) state = 'gone';
+    else if (inChat(w, npcId)) state = 'chat';
+    else if (behaviour?.currentState === 'chase' || behaviour?.currentState === 'flee'
+        || (feet && inDoorway(w, feet))) state = 'busy';
+    return { state, nearDesk, noPhone: rec?.phone === false };
+}
+
+// ── the runtime ─────────────────────────────────────────────────────────────
+
+export class MailReaders {
+    /**
+     * @param {Object} deps
+     * @param {Object} deps.scheduler      the mail scheduler (replyDelayMs, hastenReplies)
+     * @param {Object} [deps.phoneMoment]  { stateOf, buzz, start, end }; default window.npcPhoneMoment
+     * @param {function(string):Object} [deps.lookup]  lookupPerson
+     * @param {function():number} [deps.now]
+     * @param {Object} [deps.dispatcher]   default window.eventDispatcher
+     * @param {function():boolean} [deps.isPaused]  default: the game menu is open (ui/game-menu.js)
+     */
+    constructor({ scheduler, phoneMoment = null, lookup = lookupPerson, now = () => Date.now(), dispatcher = null,
+        isPaused = () => typeof window !== 'undefined' && window.gameMenuOpen === true } = {}) {
+        this.isPaused = isPaused;
+        this.scheduler = scheduler;
+        this._phoneMoment = phoneMoment;
+        this._dispatcher = dispatcher;
+        this.lookup = lookup;
+        this.now = now;
+        this.waiting = new Map();   // person id -> entry (entry.next: sent mid-read); in memory only
+    }
+
+    get phoneMoment() {
+        const m = this._phoneMoment || (typeof window !== 'undefined' ? window.npcPhoneMoment : null);
+        return typeof m?.stateOf === 'function' ? m : null;
+    }
+
+    get dispatcher() {
+        return this._dispatcher || (typeof window !== 'undefined' ? window.eventDispatcher : null) || null;
+    }
+
+    /** The player has sent `msgId` to `target`. Anything else passed in is ignored. */
+    onSent({ target, msgId } = {}) {
+        const npcId = target?.inRoom;
+        if (typeof npcId !== 'string' || !npcId || !msgId || !this.phoneMoment) return;
+        const pending = this.waiting.get(npcId);
+        // A read already under way is not joined: later sends queue behind it, together
+        const joins = pending?.reading ? pending.next : pending;
+        if (joins) { joins.msgIds.push(msgId); return; }
+        const sentAt = this.now();
+        // The same rule the reply job uses (the two kinds of target differ), worked out here
+        // because an unopened send has no job and must look the same as one that has.
+        const delay = this.scheduler.replyDelayMs(typeof target.character === 'string' && target.character
+            ? { character: target.character } : { targetId: target.id });
+        const entry = {
+            msgIds: [msgId], sentAt, D: sentAt + delay, closedAt: null,
+            phoneOnly: target.readOn === 'phone', buzzed: null, reading: null
+        };
+        if (pending) pending.next = entry;
+        else this.waiting.set(npcId, entry);
+    }
+
+    onMailClosed() {
+        const now = this.now();
+        for (const first of this.waiting.values()) {
+            for (let entry = first; entry; entry = entry.next) if (entry.closedAt === null) entry.closedAt = now;
+        }
+    }
+
+    /** The one-second check. */
+    check() {
+        if (this.isPaused()) return this._pause();
+        for (const [npcId, entry] of [...this.waiting]) {
+            try {
+                if (entry.reading) this._watch(npcId, entry);
+                else if (entry.buzzed) this._startRead(npcId, entry);
+                else this._consider(npcId, entry);
+            } catch (e) {
+                console.warn('[mail-readers] check failed', e);
+                this._drop(npcId, entry);
+            }
+        }
+    }
+
+    // Paused: no buzz, no read. A buzz not yet followed by its read is planned again
+    // afterwards, and a running read (frozen with the scene) is not given up on.
+    _pause() {
+        const now = this.now();
+        for (const entry of this.waiting.values()) {
+            entry.buzzed = null;
+            if (entry.reading) entry.reading.endsAt = Math.max(entry.reading.endsAt, now);
+        }
+    }
+
+    // One person now: the shared module's state, plus what only this module checks
+    _person(npcId) {
+        const shared = this.phoneMoment?.stateOf(npcId)?.state;
+        const own = this.lookup(npcId);
+        let state = own.state;
+        if (shared !== 'free' && shared !== 'busy') state = 'gone';
+        else if (state === 'free') state = shared;
+        return { ...own, state };
+    }
+
+    // No phone: only their own computer will do
+    _stateToRead(person, entry) {
+        if (person.state === 'free' && person.noPhone && (!person.nearDesk || entry.phoneOnly)) return 'busy';
+        return person.state;
+    }
+
+    // Waiting: buzz once they are free and there is time left
+    _consider(npcId, entry) {
+        const moment = this.phoneMoment;
+        if (!moment) return this._drop(npcId, entry);
+        const now = this.now();
+        const person = this._person(npcId);
+        const plan = planRead({
+            D: entry.D, sentAt: entry.sentAt, closedAt: entry.closedAt,
+            state: this._stateToRead(person, entry),
+            nearDesk: person.nearDesk, phoneOnly: entry.phoneOnly, now
+        });
+        if (plan.action === 'skip') return this._drop(npcId, entry);
+        if (plan.action !== 'buzz') return;
+        moment.buzz(npcId, { sound: BUZZ_SOUND });
+        entry.buzzed = { readAt: now + LEAD_MS, ms: plan.readMs };
+    }
+
+    // A second after the buzz: read, or go back to waiting
+    _startRead(npcId, entry) {
+        const moment = this.phoneMoment;
+        if (!moment) return this._drop(npcId, entry);
+        const now = this.now();
+        const { readAt, ms } = entry.buzzed;
+        if (now < readAt - TICK_SLACK_MS) return;
+        entry.buzzed = null;
+        const person = this._person(npcId);
+        if (this._stateToRead(person, entry) !== 'free') return;
+
+        const owner = `mail:${entry.msgIds[0]}`;
+        const handle = moment.start(npcId, {
+            kind: 'read', where: person.nearDesk && !entry.phoneOnly ? 'pc' : 'phone',
+            ms, sound: null, owner
+        });
+        if (!handle || handle.refused) return;          // back to waiting
+        if (handle.offscreen) return this._drop(npcId, entry);
+        const event = `npc_phone_moment_ended:${npcId}`;
+        const heard = data => {
+            if (data?.kind !== 'read' || data.owner !== owner) return;
+            this._drop(npcId, entry);
+            // 'done' only when the read ran its whole time; any other reason cut it short
+            if (data.reason === 'done') for (const id of entry.msgIds) this.scheduler.hastenReplies(id, this.now());
+        };
+        entry.reading = { handle, endsAt: now + ms, event, heard };
+        this.dispatcher?.on?.(event, heard);
+    }
+
+    // A chat, a knock-out, a stop and the like end the read quietly: nothing has moved yet.
+    // stateOf says 'busy' while our own moment runs, so only its 'gone' states count here.
+    _watch(npcId, entry) {
+        const { state } = this._person(npcId);
+        if (state === 'gone' || state === 'chat') {
+            const { handle } = entry.reading;
+            this._drop(npcId, entry);
+            this.phoneMoment?.end?.(handle, state);
+        } else if (this.now() > entry.reading.endsAt + NO_END_EVENT_MS) {
+            this._drop(npcId, entry);
+        }
+    }
+
+    _drop(npcId, entry) {
+        if (entry.reading) this.dispatcher?.off?.(entry.reading.event, entry.reading.heard);
+        if (this.waiting.get(npcId) !== entry) return;
+        if (entry.next) this.waiting.set(npcId, entry.next);
+        else this.waiting.delete(npcId);
+    }
+}
+
+let timer = null;
+
+/** Set window.mailReaders and start the one-second check. */
+export function installMailReaders(deps) {
+    if (timer !== null) clearInterval(timer);
+    const readers = new MailReaders(deps);
+    window.mailReaders = readers;
+    timer = setInterval(() => readers.check(), CHECK_MS);
+    return readers;
+}

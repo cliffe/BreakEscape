@@ -1,0 +1,13 @@
+{
+  "key": "441dd0ab252a03fe825977574c7e5b17",
+  "npc": "bell",
+  "text": "There's a print of a drowned town I'd very much like to have.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:19Z"
+}

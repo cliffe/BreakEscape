@@ -1,0 +1,13 @@
+{
+  "key": "0aa2a98ec94aa2d87d3865958508c363",
+  "npc": "joan",
+  "text": "Since you ask, yes.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:41Z"
+}

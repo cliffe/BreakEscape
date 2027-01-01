@@ -92,6 +92,11 @@
       "default": false,
       "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Rooms are built asleep and wake when the player, a door or an NPC reaches them; the validator checks eventMappings of NPCs outside the start room against that (README_scenario_design.md, Room preload)."
     },
+    "outdoorLoadAhead": {
+      "type": "boolean",
+      "default": false,
+      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+    },
     "runWhilePreviewed": {
       "type": "boolean",
       "default": false,
@@ -4119,6 +4124,8 @@
         "firstName": {"type": "string"},
         "role": {"type": "string"},
         "character": {"type": "string"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and the reply comes when they finish, never later than emailReplyDelay (systems/mail-readers.js)"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
         "serverJudge": {"type": "boolean", "description": "True: the server judges this target's sends (POST se/lure_send) and writes the landed global (BreakEscape::LureJudge; one narrow target shape). Absent: the browser judges"},
         "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
@@ -4233,7 +4240,11 @@
         },
         "urgency": {
           "type": "object",
-          "properties": {"advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]}},
+          "properties": {
+            "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
+            "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },

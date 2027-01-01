@@ -28,6 +28,7 @@
  *   msf.info { findingId, alias }         msf.options { findingId, alias }
  *   msf.set { name: 'TECHNIQUE', value }  msf.unset { name: 'TECHNIQUE' }
  *   msf.sessions {}                       sweep.listed { networkId, block, rows, ports, versions }
+ *   crack.console { words }               (`$` only: john and the ~/loot files; cracker-run.js answers it)
  *   msf.interact { number, rowId }        (`sessions -i <n>`: the renderer enters that session's shell; nothing sent)
  *   scan.listed { hostId, word, ports, versions }
  *     (a repeat sweep or scan of what the view already holds: printed again from it, nothing sent)
@@ -166,6 +167,11 @@ const T = Object.freeze({
     HELP_VERSION: 'version: print the framework and console versions.',
     HELP_BACK: 'back: leave the selected module.',
     HELP_SHOW_SHELL: 'show: list what is on this network.',
+    HELP_JOHN: "john: guess a captured hash's password, as in john -w=intel.txt name.hash",
+    HELP_CAT: 'cat <file>: show a file in ~/loot, such as intel.txt.',
+    HELP_HEAD: 'head -n N <file>: show the first N lines of a file in ~/loot.',
+    HELP_TAIL: 'tail -n N <file>: show the last N lines of a file in ~/loot.',
+    HELP_GREP: 'grep <text> <file>: show matching lines. Add > name.txt to save a list.',
     HELP_SHOW_MSF: 'show options: list the module options.',
     HELP_CLEAR: 'clear: clear the screen.',
     HELP_EXIT: 'exit: leave this console (quit is the same).',
@@ -1005,6 +1011,21 @@ export function commandFor(offer, view) {
     }
 }
 
+// The shell words the cracker console answers (cli-gen/cracker-console.js). Not SHELL_VERBS: no prefixes, no typo guesses.
+const CRACK_HELP = Object.freeze({ john: T.HELP_JOHN, cat: T.HELP_CAT, head: T.HELP_HEAD, tail: T.HELP_TAIL, grep: T.HELP_GREP });
+
+/**
+ * One command as the cracker console's words (sudo and a pasted prompt dropped, quotes removed), or null when it
+ * is not the cracker's: a local copy of its handles(), so this module imports nothing more.
+ */
+function crackWords(segment) {
+    const words = (segment.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+|["']/g) || []).map(w => w.replace(/["']/g, ''));
+    while (words.length > 1 && BEFORE_VERB.test(words[0])) words.shift();
+    const [verb, ...args] = words;
+    if (Object.hasOwn(CRACK_HELP, verb ?? '')) return words;
+    return verb === 'ls' && args.some(a => /(^|\/)loot(\/|$)/.test(a) || /\.(hash|txt)$/.test(a)) ? words : null;
+}
+
 /** The help text for a verb (or the whole list for null) in a mode: an array of lines. */
 export function helpFor(verb, mode) {
     const prompt = normMode(mode).prompt;
@@ -1020,12 +1041,14 @@ export function helpFor(verb, mode) {
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
         msfconsole: T.HELP_MSFCONSOLE, whoami: T.HELP_WHOAMI, pwd: T.HELP_PWD, ps: T.HELP_PS, ip: T.HELP_IP, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
-        jobs: T.HELP_JOBS, version: T.HELP_VERSION
+        jobs: T.HELP_JOBS, version: T.HELP_VERSION,
+        ...(prompt === 'msf' ? {} : CRACK_HELP)
     };
     const gameList = () => [T.HELP_HEAD_GAME, ...(prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP).map(x => byVerb[x])];
     if (v === null) {
         if (prompt === 'msf') return [T.HELP_HEAD_MSF, ...verbsOf(prompt).map(x => byVerb[x])];
-        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]), ...gameList()];
+        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]),
+            ...Object.values(CRACK_HELP), ...gameList()];
     }
     if (v === 'game') return gameList();
     if (v === 'nmap' || v === 'db_nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
@@ -1968,6 +1991,7 @@ function doBox(st, verb, args) {
 function doHelp(st, args) {
     if (args.length > 1) return notSent(args.slice(1));
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
+    if (st.mode.prompt !== 'msf' && Object.hasOwn(CRACK_HELP, norm(args[0]))) return { kind: 'local', name: 'help', args: { verb: norm(args[0]) } };
     if (norm(args[0]) === 'game') return { kind: 'local', name: 'help', args: { verb: 'game' } };
     const r = resolveVerb(args[0], st.mode.prompt, { allowNmap: true });
     if (!r.msg) return { kind: 'local', name: 'help', args: { verb: r.verb } };
@@ -2162,15 +2186,20 @@ function parseInner(line, offers, view, mode) {
     // `nmap -h | less` is the one pipe here: the whole of the long help page
     const paged = PAGED_HELP.exec(text);
     if (paged) text = paged[1];
-    const words = text.split(/\s+/).filter(Boolean);
-    if (words.some(w => REDIRECTS.has(w))) return message(T.PIPES);
+    // At `$` the cracker's own commands keep their `>` and `|` (it answers both)
+    const segments = text.split(';');
+    const cracks = (segment) => (st.mode.prompt === 'shell' ? crackWords(segment) : null);
+    if (segments.some(s => !cracks(s) && s.split(/\s+/).some(w => REDIRECTS.has(w)))) return message(T.PIPES);
+    // john holds the prompt while it runs, so it shares a line with nothing else
+    if (segments.filter(s => s.trim()).length > 1 && segments.some(s => cracks(s)?.[0] === 'john')) return message(fill(T.ON_ITS_OWN, { verb: 'john' }));
 
     const results = [];
     let offerCount = 0;
     for (const segment of text.split(';')) {
         const tokens = segment.split(/\s+/).filter(Boolean);
         if (!tokens.length) continue;
-        const r = runCommand(tokens, st);
+        const words = cracks(segment);
+        const r = words ? { kind: 'local', name: 'crack.console', args: { words } } : runCommand(tokens, st);
         // A refused line says what earlier commands on it had ignored, too
         if (r.kind === 'message') return withNotes(r, results.flatMap(x => x.notes || []));
         if (r.kind === 'offer' && ++offerCount > 1) return message(T.ONE_ACTION);
