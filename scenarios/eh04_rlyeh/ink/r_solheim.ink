@@ -197,7 +197,7 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 === doing_ask ===
 Ingrid Solheim: One more thing. The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.
 Ingrid Solheim: Bring me that as well and it'll live up here, by the wheel.
-Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. If you've those already, have my thermos of coffee. It'll set you up if you're hurt.
+Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. Already carry a Wi-Fi point? Then take my thermos. It'll set you up if you're hurt.
 -> doing_choice
 
 === doing_choice ===
