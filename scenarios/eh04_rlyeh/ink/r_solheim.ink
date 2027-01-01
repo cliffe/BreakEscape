@@ -35,6 +35,8 @@ VAR pq_finale = false
 VAR solheim_reward_told = false
 VAR solheim_gift_taken = false
 VAR solheim_box_given = false
+// The hand-in speech reached its last line.
+VAR solheim_told = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR cap_rules_told = false
 VAR r_bridge_pc_bugged = false
@@ -65,7 +67,8 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 === hub ===
 { pq_solheim_beaten and not solheim_beaten_seen: -> after_beaten }
 { pq_solheim_wronged and not solheim_wronged_seen: -> after_wronged }
-{ pq_solheim_helped and not solheim_found_seen: -> errand_done }
+// A hand-in speech closed before its last line: the rest plays once on the next talk.
+{ pq_solheim_handed and not solheim_told and not pq_solheim_beaten and not pq_solheim_wronged: -> speech }
 // Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
 {
 - solheim_done():
@@ -81,7 +84,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 - pq_solheim_lost and not solheim_lost_seen:
     ~ back = 0
     ~ solheim_lost_seen = true
-    Narrator: After that fight, Ingrid won't take anything from you.
+    Ingrid Solheim: You came at me. I won't take anything from you now.
 - pq_solheim_lost:
     ~ back = 0
     Ingrid Solheim: What now?
@@ -103,6 +106,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     -> solheim_gift ->
     -> topics
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {relic_open() and pq_solheim_wants != "" and not pq_solheim_ready} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> topics
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
 + {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [The captain should stay up. Sorry. #kind:say] -> doing_no
@@ -188,13 +194,32 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 === doing_ask ===
 Ingrid Solheim: One more thing. The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.
 Ingrid Solheim: Bring me that as well and it'll live up here, by the wheel.
-Ingrid Solheim: You can have the bridge's spare Wi-Fi point for it. If you've one already, have my thermos of coffee. It'll set you up if you're hurt.
+Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. If you've those already, have my thermos of coffee. It'll set you up if you're hurt.
 -> doing_choice
 
 === doing_choice ===
 If Ingrid's one of them, that goes on the wheel and the Orme can't leave the basin. And I'll have sent the captain to bed. #speaker:player
+-> answers
+= answers
+* {not pq_solheim_ready} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> answers
 + [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
 + [The captain should stay up. Sorry. #kind:say] -> doing_no
+
+// Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
+=== where ===
+{
+- pq_solheim_wants == "key_bells": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
+- pq_solheim_wants == "key_towns": Ingrid Solheim: Try the engine room. That's where I last saw it.
+- pq_solheim_wants == "int_diving": Ingrid Solheim: Try out on the open deck. That's where I last saw it.
+- pq_solheim_wants == "int_songs": Ingrid Solheim: Try the mess. That's where I last saw it.
+- pq_solheim_wants == "int_finds": Ingrid Solheim: Try down in the basin. That's where I last saw it.
+- pq_solheim_wants == "int_bottles": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
+- pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Try the lab hut. That's where I last saw it.
+- pq_solheim_wants == "int_charts": Ingrid Solheim: Try the bridge. That's where I last saw it.
+}
+->->
 
 === doing_yes ===
 #set_global:solheim_doing_yes:true
@@ -222,7 +247,7 @@ Ingrid Solheim: Good. She won't listen if it comes from me. #unlock_task:r_favou
 === doing_no ===
 #set_global:solheim_doing_no:true
 ~ solheim_doing_no = true
-Ingrid Solheim: Then just the keepsake, if you come across it.
+Ingrid Solheim: You said no to telling the captain. Fine. Just the keepsake, then, if you come across it.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever her role.
@@ -240,13 +265,22 @@ Ingrid Solheim: Let me see. #quest:solheim
 - pq_solheim_refused == "finale":
     Ingrid Solheim: Too late. The muster's called.
 - pq_solheim_refused == "accused":
-    Narrator: After that fight, Ingrid won't take anything from you.
+    Ingrid Solheim: You came at me. Keep it.
 - pq_solheim_handed:
+    -> speech
+- pq_solheim_refused == "kept":
+    Ingrid Solheim: Suit yourself. Bring it when you're ready.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The hand-in speech: thanks, then the gift (only once the doing is done), then the rest. Each mark is set with the
+// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// second thank-you or gift.
+=== speech ===
+{ not solheim_reward_told:
     ~ solheim_reward_told = true
-    // FB4: the gift comes first, and only once the doing is done; a refuser goes straight to the thanks.
-    { solheim_doing_done:
-        -> solheim_gift ->
-    }
     {
     - pq_solheim_wants == "key_bells": Ingrid Solheim: Thank you for the chapel bell, that is kind.
     - pq_solheim_wants == "key_towns": Ingrid Solheim: Thank you for the print, I will keep it safe.
@@ -257,18 +291,15 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
     }
-    -> errand_done
-- pq_solheim_refused == "kept":
-    Ingrid Solheim: Suit yourself. Bring it when you're ready.
-- else:
-    Narrator: The hand-over didn't go through. Try again in a moment.
 }
--> hub.topics
+{ solheim_doing_done and not solheim_gift_taken:
+    -> solheim_gift ->
+}
+-> errand_done
 
-// After the hand-in (from hand_in, or from hub on the next talk if she was helped and it has not played).
+// The rest of the speech. The told mark is set with the last line.
 === errand_done ===
 { pq_solheim_helped:
-    ~ solheim_found_seen = true
     { solheim_doing_done:
         Ingrid Solheim: You sent the captain to bed. Nobody's watching this wheel but me.
     - else:
@@ -276,12 +307,17 @@ Ingrid Solheim: Let me see. #quest:solheim
     }
     Narrator: Ingrid lashes it to the wheel and pulls the knot tight.
     Ingrid Solheim: With that on the wheel, the Orme can't leave the basin. Tonight she stays where she's put.
+    ~ solheim_told = true
     Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me.
 - else:
     Ingrid Solheim: I said I'd keep it by the wheel. I've changed my mind. It stays in my pocket till we're home.
-    Ingrid Solheim: Nobody ties anything to that wheel tonight.
     { solheim_doing_done:
+        Ingrid Solheim: Nobody ties anything to that wheel tonight.
+        ~ solheim_told = true
         Ingrid Solheim: I'll wake the captain at four. Two of us on the bridge tonight.
+    - else:
+        ~ solheim_told = true
+        Ingrid Solheim: Nobody ties anything to that wheel tonight.
     }
 }
 -> hub.topics
@@ -290,13 +326,13 @@ Ingrid Solheim: Let me see. #quest:solheim
 // The "given" marks come after each give line, so a chat closed mid-speech can still be given the rest.
 === solheim_gift ===
 { r_role_technician:
-    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #complete_task:r_favour_solheim
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
     { not solheim_box_given:
         Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
         ~ solheim_box_given = true
     }
-    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #complete_task:r_favour_solheim
+    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 }
 ~ solheim_gift_taken = true
 ->->
