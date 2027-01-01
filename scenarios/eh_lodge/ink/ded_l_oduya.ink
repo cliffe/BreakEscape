@@ -491,6 +491,9 @@ Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cel
 === oduya_fav_ask ===
 -> fav_risk_piece(pq_ded_l_oduya_wants) ->
 Narrator: If Oduya's one of them, nobody will hear the water coming.
+-> oduya_fav_choices
+
+=== oduya_fav_choices ===
 * [I'll silence it for you. #kind:help]
     ~ lodge_fav_oduya_yes = true
     Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_yes:true
@@ -504,7 +507,7 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 === oduya_fav_back ===
 { not oduya_fav_heard: -> oduya_fav_offer }
 Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
--> oduya_fav_ask
+-> oduya_fav_choices
 
 // The tool line (A: print kit, B: first-aid tin for the Examiner, Private Eye and The Hacker). Only if the alarm
 // was silenced before the hand-in; once only. The give tag and the global sit on the one line, so an early close

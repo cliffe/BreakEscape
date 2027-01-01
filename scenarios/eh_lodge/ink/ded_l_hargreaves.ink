@@ -376,6 +376,9 @@ Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water 
 === hargreaves_fav_ask ===
 -> fav_risk_piece(pq_ded_l_hargreaves_wants) ->
 Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea for her.
+-> hargreaves_fav_choices
+
+=== hargreaves_fav_choices ===
 * [I'll ask Kwame for you. #kind:help]
     ~ lodge_fav_hargreaves_yes = true
     Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true
@@ -389,7 +392,7 @@ Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea f
 === hargreaves_fav_back ===
 { not hargreaves_fav_heard: -> hargreaves_fav_offer }
 Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
--> hargreaves_fav_ask
+-> hargreaves_fav_choices
 
 // The tool line (A: PIN cracker, B: the Examiner's brandy). Only if Kwame fetched the notebook before the hand-in;
 // once only. The give tag and the global sit on the one line, so an early close after it keeps the gift.

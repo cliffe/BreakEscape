@@ -479,6 +479,9 @@ Prof. Harriet Quayle: My voice won't carry these days. Take my recorder up there
 === quayle_fav_ask ===
 -> fav_risk_piece(pq_ded_l_quayle_wants) ->
 Narrator: If Quayle's one of them, you'll have lent them your voice.
+-> quayle_fav_choices
+
+=== quayle_fav_choices ===
 * [I'll read them for you. #kind:help]
     ~ lodge_fav_quayle_yes = true
     Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true
@@ -492,7 +495,7 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 === quayle_fav_back ===
 { not quayle_fav_heard: -> quayle_fav_offer }
 Prof. Harriet Quayle: Changed your mind, dear? Just the old words, read aloud at the lectern.
--> quayle_fav_ask
+-> quayle_fav_choices
 
 // The tool line (A: two raffle cards, B: the Con Artist's whole strip of four). Only if the words were read before
 // the hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.

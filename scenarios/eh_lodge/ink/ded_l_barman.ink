@@ -83,6 +83,7 @@ VAR kwame_errand_dropped = false // NPC-local: the player backed out of sending 
 VAR kwame_lie_said = false // NPC-local: the "Gwen says she never asked" line was said
 VAR kwame_soak_asked = false // NPC-local: "What happened down there?" was asked
 VAR kwame_alarm_told = false // NPC-local: the player told him the flood alarm is off
+VAR kwame_till_heard = false // NPC-local: the whole till request has been said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -103,6 +104,8 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
 // The till favour (WORDS.md 2, with the WORDS_V4 7 cost). `+` choices: a no comes back through the hub.
 // The plug condition matches the hand-over's gate, so he never promises a plug he won't give.
 === kwame_till_offer ===
+{ kwame_till_heard: -> kwame_till_back }
+~ kwame_till_heard = true
 {
 - player_role == "technician":
     Kwame Mensah: Get me back into it and you can have the plug the alarm engineer left on the till. And I'll go through lost property with you.
@@ -115,6 +118,14 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
 Kwame Mensah: Careful on the admin page. The same screen runs the cellar pump.
 Kwame Mensah: Switch the wrong thing off and the cellar floods.
 Kwame Mensah: And once you're in, change the password, would you? Then it's not just anyone's.
+-> kwame_till_choices
+
+// A return hears one line, not the whole request again.
+=== kwame_till_back ===
+Kwame Mensah: Till's still locked, if you'll have a go.
+-> kwame_till_choices
+
+=== kwame_till_choices ===
 * [I'll have a go. #kind:help]
     ~ pq_ded_l_barman_taken = true
     Kwame Mensah: Good. Shout if you need anything from me. #set_global:pq_ded_l_barman_taken:true
@@ -340,9 +351,12 @@ Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd nev
 -> hub.topics
 
 === kwame_glasses ===
-{ not (kwame_glasses_heard and kwame_offer_live()):
+{
+- not kwame_glasses_heard:
     Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
     Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+- not kwame_offer_live():
+    Kwame Mensah: Same three glasses. Still not polished.
 }
 ~ kwame_glasses_heard = true
 -> kwame_glasses_offers

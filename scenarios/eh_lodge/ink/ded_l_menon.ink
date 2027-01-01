@@ -383,6 +383,9 @@ Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 === menon_fav_ask ===
 -> fav_risk_piece(pq_ded_l_menon_wants) ->
 Narrator: If Menon's one of them, you'll have shown it to the sea for them.
+-> menon_fav_choices
+
+=== menon_fav_choices ===
 * [I'll hold it up for you. #kind:help]
     ~ lodge_fav_menon_yes = true
     Ravi Menon: Legend. Send me the photo when you've got it. #set_global:lodge_fav_menon_yes:true
@@ -396,7 +399,7 @@ Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 === menon_fav_back ===
 { not menon_fav_heard: -> menon_fav_offer }
 Ravi Menon: Still up for holding it at the rail for me? Same deal.
--> menon_fav_ask
+-> menon_fav_choices
 
 // The tool line (A: the card copier, B: the Con Artist's two blank cards). Only if the photo was taken before the
 // hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.

@@ -498,6 +498,9 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 === wrona_fav_ask ===
 -> fav_risk_piece(pq_ded_l_wrona_wants) ->
 Narrator: If Wrona's one of them, you'll have opened the sea door for them.
+-> wrona_fav_choices
+
+=== wrona_fav_choices ===
 * [I'll free it for you. #kind:help]
     ~ lodge_fav_wrona_yes = true
     Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true
@@ -511,7 +514,7 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 === wrona_fav_back ===
 { not wrona_fav_heard: -> wrona_fav_offer }
 Tomasz Wrona: So. The bar on the sea door. Same as before.
--> wrona_fav_ask
+-> wrona_fav_choices
 
 // The tool line (A: picks, B: the Examiner's flask). Only if the bar was freed before the hand-in; once only.
 // The give tag and the global sit on the one line, so an early close after it keeps the gift.
