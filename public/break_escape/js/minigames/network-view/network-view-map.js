@@ -226,7 +226,7 @@ export class MapRenderer extends PanelsRenderer {
         this.panelOpen = false;
         // What a Run left under each finding (finding id -> { ok, lines }), kept until the next Run on it
         this.results = new Map();
-        // Ask mode: the fits the player asked for, by finding id
+        // Ask mode: the fits the player asked for and the attacks held then, by finding id (read with askedFits)
         this.hintFitsBy = new Map();
         this.hintAsking = new Set();
         // A hint that got no reply, by finding id: said by the attacks until it is asked again
@@ -614,24 +614,35 @@ export class MapRenderer extends PanelsRenderer {
     listedAttacks(row, f) {
         const { shown, more } = orderedAttacks(this.view, row, f, { kindShown: this.scene?.kindShown });
         // The player opened the list, or a hint names an attack that is behind the button
-        const hinted = this.hintFitsBy.get(f.id);
+        const hinted = this.askedFits(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
         if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
         return { shown, more };
     }
 
+    /**
+     * The fits a hint brought for a finding, or null where none was asked. "None fits" stands only for
+     * the attacks held when it was said: once another is learnt, the hint can be asked again.
+     */
+    askedFits(id) {
+        const said = this.hintFitsBy.get(id);
+        if (!said) return null;
+        return !said.fits.length && techniqueList(this.view).some(t => !said.held.includes(t.id)) ? null : said.fits;
+    }
+
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
     async askHintFor(alias) {
         if (this.hailRunning()) return;
         const id = findFinding(this.view, alias)?.finding.id;
-        if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
+        if (!id || this.askedFits(id) || this.hintAsking.has(id)) return;
         this.hintAsking.add(id);
         this.hintError.delete(id);
+        const held = techniqueList(this.view).map(t => t.id);
         const fits = await this.ctx?.hintFits?.(id);
         this.hintAsking.delete(id);
         if (fits) {
-            this.hintFitsBy.set(id, fits);
+            this.hintFitsBy.set(id, { fits, held });
             this.ctx?.showKind?.(id);
         } else {
             this.hintError.set(id, refusalText('no_answer'));
@@ -1029,7 +1040,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!this.offersAttacks(row, f)) return '';
         const mode = hintMode(this.view);
         const show = mode === 'show';
-        const asked = this.hintFitsBy.get(f.id) || null;
+        const asked = this.askedFits(f.id);
         const fits = show ? fitsOf(this.view, f).map(t => t.id) : (asked || []);
         const held = techniqueList(this.view);
         const listed = this.listedAttacks(row, f);
@@ -1058,16 +1069,22 @@ export class MapRenderer extends PanelsRenderer {
                 + progress(t.id)
                 + '</li>';
         }).join('');
+        // In a mission with hints the heading claims a match only once one is known: the same words before a hint
+        // whether or not an attack fits
+        const matches = (!mode || fits.length > 0) && kindMatched(this.view, row, f, this.scene?.kindShown);
+        // The mission's sentence on learning more waits for a confirmed finding (an unconfirmed one may be nothing)
+        const noneFits = !!asked && !asked.length;
+        const learn = f.status === 'confirmed' && this.scene?.learnHint ? ` ${escapeHtml(this.scene.learnHint)}` : '';
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
             : !cards.length ? `<p class="network-ask-none">${MAP_TEXT.noMatch}</p>`
-            : (asked && !asked.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
+            : (noneFits ? `<p class="network-ask-none">${HINT_NONE_TEXT}${learn}</p>` : '');
         const moreBtn = listed.more.length
             ? `<button type="button" class="minigame-button network-row-action nv-more" data-more>${MAP_TEXT.more(listed.more.length)}</button>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${kindMatched(this.view, row, f, this.scene?.kindShown) ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 

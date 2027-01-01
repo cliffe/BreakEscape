@@ -182,7 +182,7 @@ function setup(entry = {}, { unplug = false } = {}) {
     window.openRemoteDesktop = (pcId, fid) => opened.push([pcId, fid]);
     window.MinigameFramework = framework();
     window.startNetworkViewMinigame = (footholdId, { unplugJack = null } = {}) =>
-        window.MinigameFramework.startMinigame('network-view', null, { title: 'Link', footholdId, unplugJack });
+        window.MinigameFramework.startMinigame('network-view', null, { title: 'Link', footholdId, unplugJack, learnHint: window.gameScenario?.networkView?.learnHint });
     window.networkLinks = new NetworkLinks();
     window.networkLinks.load([foothold], ['port_a']);
     if (unplug) window.networkLinks.trip = { footholdId: 'jack_a', atJack: 'port_a' };
@@ -1012,6 +1012,45 @@ hintsTest('ask: the hint asks the server about this finding and marks what it sa
     await mount(HINTED([mkFinding()]));
     await press('[data-finding="f1"] [data-hint]');
     assert.match(askBox().textContent, /None of the techniques you hold fits/);
+});
+
+hintsTest('ask: where none fits, the list claims no match, and the mission\'s sentence follows on a confirmed finding only', 'ask', async () => {
+    const said = async (finding, learnHint) => {
+        window.gameScenario = { networkView: { learnHint } };
+        await mount(HINTED([mkFinding({ kindShown: true, ...finding })]));
+        await press('[data-finding="f1"] [data-hint]');
+        return [askBox().querySelector('.nv-attacks-head').textContent, askBox().querySelector('.network-ask-none').textContent];
+    };
+    const NONE = 'None of the techniques you hold fits this one.';
+    try {
+        window.gameScenario = {};
+        await mount(HINTED([mkFinding({ kindShown: true })]));
+        assert.equal(askBox().querySelector('.nv-attacks-head').textContent, 'Attacks for this service', 'before the hint: no claim yet');
+        hintImpl = async () => ['factory_defaults'];
+        await press('[data-finding="f1"] [data-hint]');
+        assert.equal(askBox().querySelector('.nv-attacks-head').textContent, 'Attacks that match', 'a hint found one');
+        hintImpl = async () => [];
+        assert.deepEqual(await said({}, undefined), ['Attacks for this service', NONE]);
+        assert.deepEqual(await said({}, 'Something here may teach you.'), ['Attacks for this service', `${NONE} Something here may teach you.`]);
+        assert.deepEqual(await said({ status: 'unconfirmed', needs: undefined }, 'Something here may teach you.'), ['Attacks for this service', NONE]);
+        for (const bad of [7, {}, ['x'], '  ']) assert.equal((await said({}, bad))[1], NONE);
+        assert.equal((await said({}, '<img src=x onerror=alert(1)>'))[1], `${NONE} <img src=x onerror=alert(1)>`);
+        assert.equal(askBox().querySelector('img[src="x"]'), null);
+    } finally { delete window.gameScenario; }
+});
+
+hintsTest('ask: after another attack is learnt, a hint that found none can be asked again', 'ask', async () => {
+    const entry = HINTED([mkFinding()]);
+    entry.techniques = { old_firmware: CARD_B };
+    await mount(entry);
+    await press('[data-finding="f1"] [data-hint]');
+    assert.equal(q('[data-finding="f1"] [data-hint]'), null);
+    view().view.techniques = { old_firmware: CARD_B, factory_defaults: CARD_A };
+    view().redraw();
+    assert.equal(askBox().querySelector('.network-ask-none'), null);
+    hintImpl = async () => ['factory_defaults'];
+    await press('[data-finding="f1"] [data-hint]');
+    assert.ok(pickBtn('factory_defaults').parentNode.querySelector('.nv-attack-fit'));
 });
 
 hintsTest('ask: a hint with no reply says so and can be asked again', 'ask', async () => {
