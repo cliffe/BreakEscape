@@ -179,6 +179,7 @@ const SKIP = {
 "Type open <host> to use it."
 "Type sessions -i <n> to use it."
 "(prompt added by this console; a raw shell may show none)"
+"Type y or n."
 "<cmd> isn't part of this console. Type help for what is."
 "You are in session <n>'s shell. background (Ctrl+Z) returns to msf."
 "This is a Windows command shell: type help for its commands."

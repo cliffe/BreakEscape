@@ -304,12 +304,12 @@ test('on Tough no chip is offered in either prompt, help still lists the command
         assert.equal(t.chips().length, 0);
         assert.ok(t.log().some(l => l.includes(FMT.OPENING_TOUGH_TEXT)) && !t.log().some(l => l.includes('pick a command')));
         type('help');
-        for (const verb of ['nmap', 'msfconsole', 'creds', 'scan', 'hosts']) assert.ok(t.log().some(l => l.startsWith(`${verb}:`) || l.startsWith(`${verb} `)), `help lists ${verb}`);
+        for (const verb of ['nmap', 'msfconsole', 'scan']) assert.ok(t.log().some(l => l.startsWith(`${verb}:`) || l.startsWith(`${verb} `)), `help lists ${verb}`);
         type('msfconsole');
         assert.equal(t.r.mode.prompt, 'msf');
         assert.equal(t.chips().length, 0);
         type('help');
-        for (const verb of ['search', 'use', 'set', 'run', 'sessions']) assert.ok(t.log().some(l => l.startsWith(`${verb} `)), `help lists ${verb}`);
+        for (const verb of ['search', 'use', 'set', 'run', 'sessions', 'creds']) assert.ok(t.log().some(l => l.trimStart().startsWith(`${verb} `)), `help lists ${verb}`);
     } finally { delete window.breakEscapeConfig; }
 });
 

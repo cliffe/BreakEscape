@@ -222,6 +222,10 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
     // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
     if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
+    // A mistake on the machine itself: the goal, not the steps (the steps are on the finding)
+    if (open.length && techniqueList(view).length && open.every(f => f.local === true) && row.session?.access !== 'admin') {
+        return `Next: become the administrator of ${name}.`;
+    }
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
