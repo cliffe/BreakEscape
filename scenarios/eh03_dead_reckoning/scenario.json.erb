@@ -18,6 +18,8 @@ v_satlink_login = v_word.call
 v_beatrix_login = v_word.call
 # scanner_pc: the desk sticker and the captain's comms sheet.
 v_scanner_login = v_word.call
+# SP3: the scanner PC's own administrator. Never shown: the Local misconfiguration card grants it.
+v_scanner_admin = "#{v_word.call}-#{v_word.call}"
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
 # unused_in_mission draws again if the code is also some other number in this file.
 v_dev_pin       = unused_in_mission { format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12)) }
@@ -252,7 +254,11 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
       "sentence": "Help someone out, and they hand over things they would normally keep." },
     "borrowed_authority": { "name": "Authority impersonation", "group": "social", "worksOn": { "class": "talk" },
       "summary": "Uses the name of someone in charge, so people do what you ask.",
-      "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
+      "sentence": "Uses the name of someone in charge, so people do what you ask without checking." },
+    "local_misconfig": { "name": "Local misconfiguration", "group": "hacking",
+      "summary": "For a setting on the machine itself that lets an ordinary account do what only an administrator should.",
+      "sentence": "Turns an ordinary sign-in into the administrator's, through a setting on the machine itself.",
+      "worksOn": { "class": "misconfig", "families": ["sudo_rule", "root_job", "service_perms"] } }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
@@ -1097,9 +1103,9 @@ v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
 # Laptop slice: a ship PC that signs in with an account-only account and can also be reached over the crew Wi-Fi.
 # Clue slice 2 (decision 19d): the sat-link uses the shared crew account (ship_watch, its own dealt word); the autopilot
 # uses the bridge watch account (bridge_watch, the ship login). The tile shows the account's name at the keyboard.
-v_laptop_target = lambda do |account, host, services|
+v_laptop_target = lambda do |account, host, services, system = 'linux'|
   { 'lockType' => 'login', 'access' => { 'people' => [account] }, 'sharedTile' => account,
-    'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'services' => services }
+    'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'system' => system, 'services' => services }
 end
 v_weak = lambda do |pc, account, id, cls, summary, family = nil|
   { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
@@ -1114,7 +1120,7 @@ v_satlink_lock = v_laptop_target.call('ship_watch', 'radio-satlink', [
   { 'name' => 'relay', 'label' => 'Sat-link relay', 'port' => 443, 'product' => 'Halyard SkyRelay', 'version' => '2.7',
     'decoys' => [v_decoy.call('relay_plain', 'Messages sent ashore through the sat link may cross the Wi-Fi unprotected.',
                               'The relay encrypts every message before it leaves the terminal, so nothing readable crosses the Wi-Fi.')] }
-])
+], 'windows')
 v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
   { 'name' => 'maintenance', 'label' => 'Maintenance page', 'port' => 8080, 'product' => 'Tidewell NavService', 'version' => '3.1',
     'weaknesses' => [v_weak.call('autopilot_pc', 'bridge_watch', 'maker_login', 'default_creds',
@@ -1127,7 +1133,7 @@ v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
 # Over the crew Wi-Fi it opens with No password set (Innsmouth's colin_finder shape). A wrong card only gets a text
 # from the handler; it never closes the remote way.
 v_galley_lock = { 'lockType' => 'login', 'access' => { 'people' => ['luis'] }, 'owner' => 'luis',
-                  'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'mess-galley-tablet', 'services' => [
+                  'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'mess-galley-tablet', 'system' => 'linux', 'services' => [
   { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Galleymate Share', 'version' => '2.1',
     'weaknesses' => [v_weak.call('galley_tablet', 'luis', 'tablet_screen', 'misconfig',
                                  'The scan found the galley tablet sharing its screen with anyone on the Wi-Fi. Nobody set a password.', 'open_screens')],
@@ -1137,7 +1143,7 @@ v_galley_lock = { 'lockType' => 'login', 'access' => { 'people' => ['luis'] }, '
 # Slice 5 (CS10D): Joan's laptop, headless and with no owner (VN:273), on its own account-only account (engine_laptop,
 # engine_control npcs). Its only way in is Missing updates over the crew Wi-Fi, so the weakness never closes: no fixedIf.
 v_joan_lock = { 'lockType' => 'login', 'access' => { 'people' => ['engine_laptop'] }, 'headless' => true,
-                'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'engine-laptop', 'services' => [
+                'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'engine-laptop', 'system' => 'windows', 'services' => [
   { 'name' => 'files', 'label' => 'File sharing', 'port' => 445, 'product' => 'Bilgeport Share', 'version' => '1.3',
     'weaknesses' => [v_weak.call('joan_laptop', 'engine_laptop', 'old_share', 'unpatched',
                                  "The scan found the laptop's file sharing on an old version with a known flaw. The maker fixed it years ago.")] },
@@ -1356,7 +1362,7 @@ v_objs = {
       # S3 (open screen): a sign-in PC that admits only her account. Whenever she leaves her seat (a bite at the counter
       # or urn, her bunk) she leaves it signed in (lockChance 0, in every game), so the player can claim her open screen
       # until she sits back down; her awayTiming warning bark comes first. No idle lock, so no unwarned lock.
-      .merge('access' => { 'people' => ['beatrix'] }, 'workstation' => true, 'lockChance' => 0)
+      .merge('access' => { 'people' => ['beatrix'] }, 'workstation' => true, 'lockChance' => 0, 'system' => 'windows')
       .merge('private' => true, 'owner' => 'beatrix',
              'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
