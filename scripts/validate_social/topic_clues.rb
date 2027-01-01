@@ -3,6 +3,7 @@
 require 'set'
 require_relative '../../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues)
 require_relative '../../lib/break_escape/ops_log_events' unless defined?(BreakEscape::OpsLogEvents)
+require_relative '../validate_admin_reach'
 
 # Topic-clue cases (clue engine, ENGINE_PLAN_A.md 6.1; README_scenario_design.md "Topic clues"): rules TC1 to TC27.
 # Called from ValidateSocial::Deduction.check after DL61. Silent without `social.deduction.topicClues`.
@@ -546,8 +547,8 @@ module ValidateSocial
 
     # TC28 (H7b R1, CONTRACT_PICK.md): topicClues.staffRecords, the staff desks where an admin session copies one guest
     # record. A list of at most two { pc, name, topics?, doomSource?, lines? }; pc a sign-in PC in a room, once; name
-    # reads after "You saw it in". No suspect may own a staff desk. The wider reach check (cached accounts, the access
-    # list, grants) is StaffReach's, from branch hack2/admin-reach, called here once it lands.
+    # reads after "You saw it in". No suspect may own a staff desk, be cached on it, sign in to it or be granted a
+    # session there (ValidateAdminReach.staff_errors).
     def self.tc28(c)
       return [] unless c.tc.key?('staffRecords')
 
@@ -558,6 +559,7 @@ module ValidateSocial
       issues << err("TC28: topicClues.staffRecords lists #{list.size} desks; at most #{STAFF_RECORDS_MAX}") if list.size > STAFF_RECORDS_MAX
       pcs = staff_login_pcs(c.d.json)
       seen = Set.new
+      desks = []
       list.each_with_index do |e, i|
         where = "TC28: topicClues.staffRecords #{i + 1}"
         next issues << err("#{where} must be { pc, name }") unless e.is_a?(Hash)
@@ -570,6 +572,7 @@ module ValidateSocial
           issues << err("#{where} pc '#{e['pc']}' is listed twice")
         end
         seen << e['pc']
+        desks << e['pc'] if pc
         issues << err("#{where} name must be non-empty, at most 60 characters (it reads after \"You saw it in\")") unless text?(e['name'], TEXT_MAX)
         if e.key?('topics')
           t = e['topics']
@@ -581,19 +584,21 @@ module ValidateSocial
           if lines.is_a?(Hash)
             (lines.keys - STAFF_LINE_KEYS).each { |k| issues << err("#{where} lines has an unknown key '#{k}'") }
             (lines.keys & STAFF_LINE_KEYS).each do |k|
-              issues << err("#{where} lines.#{k} must be plain text, at most #{STAFF_LINE_MAX} characters") unless text?(lines[k], STAFF_LINE_MAX)
+              ok = text?(lines[k], STAFF_LINE_MAX) && plain?(lines[k])
+              issues << err("#{where} lines.#{k} must be plain text (no < > or line breaks), at most #{STAFF_LINE_MAX} characters") unless ok
             end
           else
             issues << err("#{where} lines must be { done?, again?, empty? }")
           end
         end
         issues.concat(staff_doom_issues(c, where, e['doomSource'])) if e.key?('doomSource')
-        owner = pc.is_a?(Hash) ? pc['owner'] : nil
-        if owner.is_a?(String) && c.suspects.include?(owner)
-          issues << err("#{where} pc '#{e['pc']}' is owned by suspect '#{owner}': admin there would open their files; a staff desk needs a staff owner")
-        end
       end
-      issues
+      issues + staff_reach_issues(c, desks.uniq)
+    end
+
+    # Admin at a staff desk must open no suspect's files: owner, cached accounts, who may sign in, session grants.
+    def self.staff_reach_issues(c, pc_ids)
+      ValidateAdminReach.staff_errors(c.d.json, pc_ids).map { |line| err("TC28: #{line.split('admin reach: ', 2).last}") }
     end
 
     # Sign-in PCs in the rooms, nested ones too: id => object.
