@@ -53,7 +53,7 @@ test('hailMary alone gives the friendly view no button (it turns on the console 
 test('the button shows the tokens, the most it can cost and a "?" help, all as text', async () => {
     const h = await open(body(3));
     assert.equal(q(h, HAIL).textContent, 'Mythos');
-    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12,000 tokens. A run here costs up to 1,200.');
+    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, 'You have 12,000 tokens. A run here costs up to 1,200.');
     const about = q(h, '[data-panel-host="web"] [data-assistant-about]');
     assert.ok(about.hidden);
     await click(h, '[data-panel-host="web"] [data-assistant-help]');

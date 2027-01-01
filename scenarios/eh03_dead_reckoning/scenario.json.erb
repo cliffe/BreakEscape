@@ -258,7 +258,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
                 "bridge_lan": { "name": "Bridge network", "discovery": "scan" } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "You can learn more attacks aboard." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint": "You can learn more attacks aboard." },
 <%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
   "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
@@ -366,7 +366,11 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
 <% end %>
 <%# Start screens: Missing updates is the Hacker's (v_roles); everyone else finds a copy on the Radio Room desk. %>
     { "type": "technique_card", "id": "card_favour", "name": "Technique: Favour for a favour", "technique_card": "favour",
-      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People who owe you a favour hand things over." }
+      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People who owe you a favour hand things over." },
+<%# Every role can read a catch (the mess PC keylogger or the rogue AP). Nobody aboard hands over a second one. %>
+    { "type": "capture_log", "id": "ship_capture_log", "sprite": "notes2","name": "Capture log", "takeable": true,
+      "observations": "Your capture log. Sign-ins your kit catches are listed here.",
+      "holds": { "captures": true, "items": true } }
   ],
   "globalVariables": {
 <% %w[satlink_terminal autopilot_pc galley_tablet].each do |pc| %>    "lap_<%= pc %>_warned": false,
@@ -394,7 +398,6 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
-    "s_mess_pc_log_taken": false,
 <%# Approaches (PAGE_eh03 change 1): the rogue AP's room (its roomGlobal, '' when not hidden), its copy of the crew Wi-Fi,
     its sign-in page, the other phones' Log lines and the two catches. %>
     "s_ap_room": "",
@@ -1216,8 +1219,9 @@ v_objs = {
       .merge('private' => true, 'owner' => 'beatrix',
              'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
-    # ink), the keylogger shows what she typed. A second tap takes it back (takeBack clears s_mess_pc_bugged, so her ink
-    # catches nothing after that); what it already caught stays readable.
+    # ink), her sign-in goes into the capture log (captureProof and the last row on her record, below in the mess npcs).
+    # A second tap takes the keylogger back (takeBack clears s_mess_pc_bugged, so her ink catches nothing after that);
+    # what was caught stays in the log.
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The mess PC's keyboard lead, plugged in round the back.",
                 'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged === true',
@@ -1230,30 +1234,6 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 's_mess_pc_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 7.0, 1.9),
-    # What it caught is given as an item with the note in its contents, never written on this object: the server sends
-    # an object's text, variants and unlocked contents with the room, but a given item's contents only once it is held.
-    v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 's_mess_pc_captured',
-                'observations' => 'Your keylogger, on the mess PC lead. It has caught a sign-in.',
-                # First match wins: once taken back, the keylogger is no longer on the lead.
-                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged !== true',
-                                            'value' => 'What your keylogger caught on the mess PC, before you took it back.' },
-                                          { 'condition' => 'globalVars.s_mess_pc_log_taken === true',
-                                            'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
-                'triggerOnInteract' => [
-                  { 'type' => 'give_item', 'condition' => '!globalVars.s_mess_pc_log_taken',
-                    'item' => { 'type' => 'safe', 'id' => 'mess_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
-                                'takeable' => true, 'locked' => false, 'hasContents' => true,
-                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
-                                'onPickup' => { 'setVariable' => { 's_mess_pc_log_taken' => true } },
-                                'observations' => 'A copy of what your keylogger caught on the mess PC.',
-                                'contents' => [{ 'type' => 'notes', 'id' => 'mess_pc_catch', 'name' => 'Caught by your keylogger',
-                                                 'takeable' => false, 'readable' => true,
-                                                 'observations' => 'What your keylogger caught on the mess PC.',
-                                                 'text' => "Typed on the mess PC.\nUser name: blund\nPassword: #{v_beatrix_login}" }] } },
-                  { 'type' => 'hint', 'condition' => 'globalVars.s_mess_pc_log_taken === true', 'title' => 'Keylogger',
-                    'message' => 'You already have a copy of what it caught.' }
-                ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')])
       .merge('affordance' => { 'satisfies' => 'chores', 'restores' => 40, 'useSeconds' => 30, 'capacity' => 1,
@@ -1909,7 +1889,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                   'conor' => "You shot Conor. The radio's all yours now." }.map { |s, text|
                   { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 300, 'message' => text } }.to_json }.join(",\n            ") %>,
             { "eventPattern": "global_variable_changed:s_mess_pc_captured", "condition": "value === true", "onceOnly": true,
-              "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger on the mess PC caught Beatrix's sign-in." } ] },
+              "sendTimedMessage": { "delay": 3000, "waitUntilIdle": true, "message": "Nice work. That login runs the mess PC, so get on it and see what's there." } },
 <%# Laptop slice: a wrong technique on a target's real weakness gets a text, then a second one. Nothing closes: the right technique still works afterwards. Second-text row first, so one attempt never sends both. %>
             <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal'],
                   'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC'] }.flat_map { |pc, (finding, the_pc)|
@@ -2098,7 +2078,19 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
 <%# Approaches (change 1): Beatrix's mess PC sign-in is her account; she goes online on the mess PC itself. %>
         <%= v_routine.call(v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'blund', 'password' => v_beatrix_login)) }), 'mess').then { |n|
-              v_ap_catch.call(n, 'mess_pc', 'blund', 'the mess PC', 'Beatrix') }.then { |n| v_ko_last.call(n) } %>,
+              v_ap_catch.call(n, 'mess_pc', 'blund', 'the mess PC', 'Beatrix') }.then { |n| v_ko_last.call(n) }.then { |n|
+              # The keylogger's catch, added after everything else so its row stays last. Any keylogger a player can
+              # hold counts, and so does the rogue AP's proof that v_ap_catch put on her.
+              h = n.is_a?(String) ? JSON.parse(n) : n
+              proofs = [h['captureProof']].flatten.compact +
+                       %w[s_role_logger_a s_role_logger_b gift_logger_joan].map { |i| { 'planted' => i, 'on' => 'mess_pc_bug' } }
+              row = { 'eventPattern' => 'global_variable_changed:s_mess_pc_captured', 'condition' => 'value === true',
+                      'onceOnly' => true, 'cooldown' => 0,
+                      'addCapture' => { 'targetId' => 'mess_pc_keys', 'kind' => 'credential', 'address' => 'blund', 'host' => 'Mess PC',
+                                        'note' => 'Typed on the mess PC while your keylogger was on the lead.' },
+                      'actions' => [{ 'type' => 'hint', 'openCapture' => 'mess_pc_keys', 'title' => 'Keylogger: login caught',
+                                      'message' => "Beatrix's sign-in is in your capture log." }] }
+              h.merge('captureProof' => proofs, 'eventMappings' => (h['eventMappings'] || []) + [row]).to_json } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,

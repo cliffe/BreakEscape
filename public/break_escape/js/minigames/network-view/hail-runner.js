@@ -21,7 +21,7 @@ import {
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, priceQuestion, tokensText
+    TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, outLine, withTopUps, priceQuestion, tokensText
 } from './mythos.js';
 
 // Tokens of an assistant with no global to keep them in: this page only, by name
@@ -204,7 +204,7 @@ export function openLeftIds(settings, view, row, { workedBy = null, kindShown = 
 /**
  * What pressing for a run on this machine can cost: null when the press costs nothing (a session
  * open, nothing left to take, too few tokens to begin, or no looking owed and no attack to run),
- * else `{ most, left }`. `row` is the masked one (seenMachine), or null for a machine not seen yet.
+ * else `{ most, left }`, with `looking: true` while the looking is still to be paid. `row` is the masked one (seenMachine), or null for a machine not seen yet.
  *
  * `most` is a ceiling that holds for the whole run. With the looking still owed, the scan and checks
  * may turn up any number of vulnerabilities, and every attack held may be tried on each, so no count
@@ -219,7 +219,7 @@ export function runPrice(settings, view, row, hostId, { workedBy = null, kindSho
     if (now.state === 'session' || idle(now.state)) return null;
     const looking = owesLooking(settings, hostId, row);
     if (!canStart(left, { looking })) return null;
-    if (now.unknown) return { most: left, left };
+    if (now.unknown) return { most: left, left, ...(looking ? { looking: true } : {}) };
     const runs = hailMaryRuns(view, row, { workedBy, kindShown }).filter(r => !hasGot(settings, hostId, r.findingId)).length;
     if (!runs) return null;
     return { most: Math.min(left, largestCost(runs, { started: true })), left };
@@ -278,7 +278,8 @@ function say(scene, key, vars = {}) {
     if (!scene.assistant || scene._reported || scene._ending) return;
     const turn = TURNS.get(key) ?? 0;
     TURNS.set(key, turn + 1);
-    appendLine(logFor(scene.footholdId, { create: true }), [{ text: consoleLine(scene.assistant.name, key, vars, turn), cls: 'note' }]);
+    const line = consoleLine(scene.assistant.name, key, vars, turn);
+    appendLine(logFor(scene.footholdId, { create: true }), [{ text: key === 'short' || key === 'out' ? withTopUps(scene.assistant, line) : line, cls: 'note' }]);
     scene.resyncTerminal?.();
     drawMeter(scene);
 }
@@ -302,7 +303,7 @@ function pause(scene, h) {
  */
 export async function askPrice(settings, { machine, price, unseen = false, w = (typeof window !== 'undefined' ? window : {}) } = {}) {
     if (!settings || !price || typeof w.gameConfirm !== 'function') return true;
-    const q = priceQuestion({ name: settings.name, machine, most: price.most, left: price.left, unseen: unseen === true });
+    const q = priceQuestion({ name: settings.name, machine, most: price.most, left: price.left, looking: price.looking === true, unseen: unseen === true });
     try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
 }
 
@@ -481,7 +482,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     const looking = !!assistant && owesLooking(assistant, rowId, rowAtStart);
     if (assistant && !canStart(wallet.left(), { looking })) {
         const short = { left: wallet.left(), need: largestCost(1, { started: !looking }) };
-        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(outKey(short.left), { name: assistant.name, ...short }) };
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: outLine(assistant, short) };
         say(scene, outKey(short.left), short);
         blink();
         scene.redraw();
@@ -611,7 +612,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         : why === 'refused' ? refusalText(last?.answer?.reason)
         : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')
         : 'The link is not ready.';
-    h.message = why === 'out' ? (capped ? fillLine('capped', { most: tokensText(cap) }) : fillLine(outKey(wallet.left()), { name: assistant.name, left: wallet.left(), need }))
+    h.message = why === 'out' ? (capped ? fillLine('capped', { most: tokensText(cap) }) : outLine(assistant, { left: wallet.left(), need }))
         : why === 'absent' || why === 'already' || why === 'none' ? ending
             : `${said} ${tried}`;
     // With no assistant to say it in the log, a run stopped from the console ends with the button's words there

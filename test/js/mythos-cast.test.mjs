@@ -13,7 +13,7 @@ const F = await imp('systems/mythos-cast-fx.js');
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, tokens = 900, scene = null, ask = null, glance = null } = {}) {
+function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, tokens = 900, scene = null, ask = null, glance = null, more } = {}) {
     const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
     const w = dom.window;
     const s = { opened: [], reached: [], cries: [], signals: [], lines: [], sounds: [], down: 0, walks: [], hold: null, cleared: 0 };
@@ -27,12 +27,12 @@ function setup({ reach = { ok: true, footholdId: 'wifi' }, reduced = false, toke
     w.setInterval = (fn) => { s.tick = fn; return 1; };
     w.clearInterval = () => {};
     w.matchMedia = () => ({ matches: reduced });
-    w.gameAlert = (text, type) => { s.lines.push(text); (s.types ||= []).push(type); };
+    w.gameAlert = (text, type, title, ms, options) => { s.lines.push(text); (s.types ||= []).push(type); (s.options ||= []).push(options); };
     w.soundManager = { play: (n) => s.sounds.push(n) };
     w.pcSessions = { has: (id) => s.session === id };
     w.__clearPendingTapUse = () => s.cleared++;
     const api = {
-        mythosConfig: () => ({ name: 'Mythos', cry: 'Mythos!', tokens }),
+        mythosConfig: () => ({ name: 'Mythos', cry: 'Mythos!', tokens, more }),
         mythosReach: async (id) => { s.reached.push(id); return reach; },
         mythosOpen: async (o) => { s.opened.push(o); },
         ...(ask ? { mythosAsk: async (q) => { (s.asked ||= []).push(q); return ask(q); } } : {}),
@@ -87,7 +87,7 @@ test('a tap on a machine that does not glow still casts and says why', async () 
     t.cast.arm();
     assert.equal(t.tap(t.pc), true);
     await flush();
-    assert.deepEqual(t.s.lines, ["I can't reach it. Get onto its network first."]);
+    assert.deepEqual(t.s.lines, ["I can't find it on any network you've joined. If it's on your network map, start me from there."]);
 });
 
 test('no route to a network the player\'s view shows: the refusal names it', async () => {
@@ -122,8 +122,19 @@ test('a device is reached by its networkHost id', async () => {
     assert.deepEqual(t.s.reached, ['ops-printer']);
 });
 
+test('no route: a device that names its machine says to get onto its network, one that names none does not', async () => {
+    for (const [what, want] of [['printer', /^I can't reach it\. Get onto its network first\.$/], ['pc', /^I can't find it on any network you've joined\./]]) {
+        const t = setup({ reach: { ok: false, reason: 'no_route' } });
+        t.cast.arm();
+        t.tap(t[what]);
+        await flush();
+        assert.equal(t.s.lines.length, 1);
+        assert.match(t.s.lines[0], want);
+    }
+});
+
 for (const [reason, want, tokens] of [
-    ['no_route', "I can't reach it. Get onto its network first."],
+    ['no_route', "I can't find it on any network you've joined. If it's on your network map, start me from there."],
     ['no_tokens', 'Not enough Mythos tokens for this: 900 left, 1200 needed. You can still attack it yourself.'],
     ['no_tokens', 'Out of Mythos tokens: 0 left, 1200 needed. You can still attack it yourself.', 0]
 ]) {
@@ -138,6 +149,15 @@ for (const [reason, want, tokens] of [
         assert.equal(t.cast.armed(), false);
     });
 }
+
+test('too few tokens in a mission with more to be had: the line says so', async () => {
+    const t = setup({ reach: { ok: false, reason: 'no_tokens', left: 900, need: 1200 }, more: 'You can find or earn more tokens as you play.' });
+    t.cast.arm();
+    t.tap(t.pc);
+    await flush();
+    assert.match(t.s.lines[0], /attack it yourself\. You can find or earn more tokens as you play\.$/);
+    assert.equal(t.s.options[0]?.whole, true, 'a phone shows the whole sentence');
+});
 
 test('not a networked device: the line, no cry, still armed', () => {
     const t = setup();

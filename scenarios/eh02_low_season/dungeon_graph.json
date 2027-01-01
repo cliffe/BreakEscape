@@ -316,31 +316,31 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_default_logins_found",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in",
       "kind": "item",
       "optional": false
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins (The Hacker only)",
+      "label": "Technique: Default account sign-in (The Hacker only)",
       "kind": "item",
       "optional": false
     },
     {
       "id": "tech_borrowed_authority",
-      "label": "Borrowed authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_borrowed_authority",
-      "label": "Technique: Borrowed authority (The Con Artist only)",
+      "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
     },

@@ -222,7 +222,7 @@ Conor Devlin: And the crew Wi-Fi, when it behaves.
 // Favour (FB3): the second request, straight after he names the keepsake. Same words whatever his role.
 === doing_ask ===
 Conor Devlin: And while you're at it, I want a test tone on the old band all night, to see how far my new aerial reaches.
-Conor Devlin: Move the set off sixteen on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my prints kit is yours.
+Conor Devlin: Move the set off sixteen on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my fingerprint kit is yours.
 Conor Devlin: Have one of your own? Then you're welcome to my Wi-Fi test box instead.
 -> doing_choice
 
@@ -351,7 +351,7 @@ Conor Devlin: Ah, is that it? #quest:conor
 {s_role_examiner or s_role_private_eye:
     Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap #unlock_task:s_favour_conor #complete_task:s_favour_conor
 - else:
-    Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #unlock_task:s_favour_conor #complete_task:s_favour_conor
+    Conor Devlin: Here, have my fingerprint kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #unlock_task:s_favour_conor #complete_task:s_favour_conor
 }
 ->->
 
