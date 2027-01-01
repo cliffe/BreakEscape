@@ -547,7 +547,8 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     if (!(resume && Number.isFinite(own(started, hashId)))) started = { ...started, [hashId]: nowMs };
     let next = { ...state, started, fg: { hashId, user }, restorable: state.restorable === hashId ? null : state.restorable };
     if (st === 'infeasible') {
-        return { ...result({ ...next, fg: null }, [...head, ...press, ...doneLines(next, hashId, nowMs, false, user), ...outcomeNotes(run)]) };
+        // nothing runs, so a run another console holds stays in front
+        return result({ ...next, fg: state.fg }, [...head, ...press, ...doneLines(next, hashId, nowMs, false, user), ...outcomeNotes(run)]);
     }
     if (CM.isBusy(run)) return { state: next, lines: [...head, ...press, note(TEXT.N_BUSY)], post: null, wait: CM.secondsLeft(run, nowMs) };
     if (st === 'running') {
@@ -558,7 +559,8 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
         for (const id of ids) pickRun = CM.togglePick(pickRun, id);
         const req = CM.buildRequest(pickRun);
         const lines = [...head, ...press];
-        next = { ...next, runs: { ...next.runs, [hashId]: { ...req.state, listed: ids.length > 0 } } };
+        // autoPosted: this post stands in for the automatic one, which must not follow it with no facts
+        next = { ...next, runs: { ...next.runs, [hashId]: { ...req.state, autoPosted: true, listed: ids.length > 0 } } };
         return { state: next, lines, post: { hashId, seq: req.seq, body: req.body }, wait: null };
     }
     run = { ...run, picks: [] };

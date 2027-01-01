@@ -342,3 +342,28 @@ test('the key row\'s Up asks for status while john runs', async () => {
     assert.equal(t.input.value, '');
     assert.equal(t.count('ETA'), before + 1);
 });
+
+test('john as the first line after reopening, the wait over, posts once with the typed list', async () => {
+    const rows = [clone(SALTED)];
+    const never = () => new Promise(() => {});
+    const t = setup({ rows, answers: [{ success: true, status: 'running', readyInSeconds: 30 }, never, never] });
+    await t.enter('john -w=intel.txt dchen.hash');
+    rows[0] = { ...SALTED, status: 'running', readyInSeconds: 0 };
+    t.r.unmount();
+    await t.clock.advance(31000);
+    t.open();
+    await t.enter('john -w=intel.txt dchen.hash');
+    await t.clock.advance(0);
+    await t.clock.advance(0);
+    assert.deepEqual(t.posts.map(p => p.facts), [['f_dog', 'f_year'], ['f_dog', 'f_year']]);
+});
+
+test('another console reading a finished hash leaves the running one its prompt', async () => {
+    const spent = { id: 'h3', kind: 'hash', token: 'AAAA-BBBB-CCCC', salted: true, status: 'infeasible', account: { username: 'ebrandt' } };
+    const t = setup({ rows: [SALTED, spent], answers: [WAIT] });
+    await t.enter('john dchen.hash');
+    const b = t.second();
+    await b.enter('john ebrandt.hash');
+    assert.equal(b.r._cracking(), false);
+    assert.equal(t.r._cracking(), true);
+});
