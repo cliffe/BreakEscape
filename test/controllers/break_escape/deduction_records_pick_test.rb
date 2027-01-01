@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 require_relative '../../lib/break_escape/topic_clues_test'
 
 # POST deduction/records_pick (H7b R1, tmp/handover/hack2/CONTRACT_PICK.md): an admin session at a staff desk copies
@@ -276,6 +277,60 @@ module BreakEscape
       refute response.parsed_body.key?('records')
       refute game.deduction_client_case.key?('recordsPicks')
       assert_equal 'not_staff', pick(game, pc: DESK, suspect: 's1', topic: 'location')['reason']
+    end
+
+    def desktop(game, pc = DESK)
+      get "/break_escape/games/#{game.id}/container/#{pc}"
+      assert_response :success, response.body
+      response.parsed_body
+    end
+
+    test 'only the first two staff desks count' do
+      data = scenario
+      list = data['social']['deduction']['topicClues']['staffRecords']
+      list.unshift({ 'pc' => 'x_pc', 'name' => 'a' }, { 'pc' => 'y_pc', 'name' => 'b' })
+      game = make_game(data: data)
+      refute desktop(game).key?('records'), 'the third entry is no staff desk'
+      assert_equal 'not_staff', pick(game, pc: DESK, suspect: 's1', topic: 'location')['reason']
+      assert_empty earned(game)
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'a desk whose topics are all unknown is not a staff desk' do
+      [%w[where], []].each do |topics|
+        data = scenario
+        data['social']['deduction']['topicClues']['staffRecords'][0]['topics'] = topics
+        game = make_game(data: data)
+        refute desktop(game).key?('records'), topics.inspect
+        assert_equal 'not_staff', pick(game, pc: DESK, suspect: 's1', topic: 'location')['reason'], topics.inspect
+      end
+    end
+
+    test 'a cell the case does not have is never stored or charged' do
+      game = make_game
+      ids = BreakEscape::DeductionRoutes.cell_ids(game.scenario_data) - ['tc_s1_location_0']
+      BreakEscape::DeductionRoutes.stub(:cell_ids, ids) do
+        2.times do
+          assert_equal 'nothing_new', pick(game, pc: DESK, suspect: 's1', topic: 'location')['reason']
+        end
+      end
+      assert_nil game.reload.player_state.dig('deduction', 'recordsPicks')
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'no records window on a closed case or in the finale, unless the desk is spent' do
+      [['closed', true], ['finale', {}]].each do |key, value|
+        game = make_game
+        game.player_state['deduction'][key] = value
+        game.save!
+        refute desktop(game).key?('records'), key
+
+        spent = make_game
+        pick(spent, pc: DESK, suspect: 's1', topic: 'location')
+        spent.reload.player_state['deduction'][key] = value
+        spent.save!
+        assert desktop(spent).dig('records', 'spent'), key
+      end
     end
 
     test 'after the pick, Ask about drops the topic once every cell is certain' do

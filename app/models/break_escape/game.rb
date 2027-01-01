@@ -6528,7 +6528,8 @@ module BreakEscape
     def login_session_answer(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)
       answer = login_session_answer_fields(npc, via, pc_id: pc_id, foothold: foothold, relay: relay,
                                                      credential: credential, from: from)
-      pc_id.present? ? answer.merge(ops_local_session_fields(pc_id)) : answer
+      # a relay session can never look round, so its answer carries none of the look fields
+      pc_id.present? && !relay ? answer.merge(ops_local_session_fields(pc_id)) : answer
     end
 
     def login_session_answer_fields(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)

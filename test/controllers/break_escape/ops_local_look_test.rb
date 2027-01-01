@@ -44,12 +44,25 @@ module BreakEscape
         pc['access'] = { 'roles' => %w[it staff] }
         pc['network'] = 'office_lan'
       end
+      if @contained
+        drawer_pc = object(rooms, 'desk_a').merge('id' => 'drawer_pc', 'name' => 'Drawer laptop',
+                                                  'services' => [local_service([card_weaknesses.first])])
+        cabinet['contents'] << drawer_pc
+      end
       unless @no_local
         object(rooms, 'desk_a')['services'] = [local_service(card_weaknesses)]
         object(rooms, 'lab_pc')['services'] = [local_service([config_weakness])]
         object(rooms, 'store_pc')['services'] << local_service([card_weaknesses.first.merge('id' => 'store_rule')])
         object(rooms, 'bay_pc')['services'] = [local_service([card_weaknesses.first.merge('id' => 'bay_rule')])]
         object(rooms, 'hot_desk')['services'] = [local_service([card_weaknesses.first.merge('id' => 'hot_rule')])]
+      end
+      if @fixed
+        card = object(rooms, 'desk_a')['services'].first['weaknesses'].first
+        card['fixedIf'] = { 'desk_rule_fixed' => true }
+        data['globalVariables'] = (data['globalVariables'] || {}).merge('desk_rule_fixed' => true)
+      end
+      if @spoil
+        @spoil.call(rooms.values.flat_map { |r| r['npcs'] || [] }.find { |n| n['id'] == 'deskadmin' })
       end
       data
     end
@@ -463,6 +476,69 @@ module BreakEscape
       refute body.key?('localFindings')
       held = bootstrap.dig('sessions', 'desk_b')
       assert_equal ['sudo'], held['looked']
+    end
+
+    test 'a PC inside a container is clean: looking finds nothing and stores no finding' do
+      @contained = true
+      build
+      body = olu_in('drawer_pc')
+      refute body.key?('look'), body.to_s
+      found = look('drawer_pc')
+      assert_response :success
+      assert_equal [], found['findings']
+      assert_nil b_state['opsFindings'].presence
+    end
+
+    test 'a mission with no local service: look is 404, nothing is saved, the session answer is unchanged' do
+      @no_local = true
+      build
+      before = olu_in('desk_a')
+      saved = b_state
+      look('no_such_pc')
+      unknown = response.body
+      look('desk_a')
+      assert_response :not_found
+      assert_equal unknown, response.body
+      assert_equal saved, b_state
+      game = Game.find(BEATS_GAME_ID)
+      game.player_state['opsDiscovered'] = { 'looks' => ['desk_a.sudo'] }
+      game.save!
+      assert_equal before, olu_in('desk_a'), 'a stale looks list never shows'
+    end
+
+    test 'a fixed mistake leaves look' do
+      @fixed = true
+      build
+      assert_equal %w[cron perms], olu_in('desk_a')['look'].map { |l| l['via'] }.sort
+    end
+
+    test 'a relay session answer carries no look fields' do
+      build
+      olu_in('desk_b')
+      look('desk_b', 'sudo')
+      b_take('text_file', 'assist_code', 'Uma assist code.txt')
+      post b_path('login'), params: { pc_id: 'store_pc', credential: 'uma_assist', relay: true }, as: :json
+      body = response.parsed_body
+      assert body['success'], response.body
+      %w[look looked localFindings].each { |key| refute body.key?(key), key }
+    end
+
+    { 'a suspect account' => ->(npc) { npc.delete('accountOnly') },
+      'not an administrator' => ->(npc) { npc['creds'].delete('admin') },
+      'not local to this PC' => ->(npc) { npc['creds'].delete('accountKind'); npc['creds']['localTo'] = ['lab_pc'] } }.each do |name, spoil|
+      test "a local grant naming #{name} gives nothing" do
+        @spoil = spoil
+        build
+        take_card
+        olu_in('desk_a')
+        look('desk_a', 'sudo')
+        confirm(SUDO, pc: 'desk_a')
+        done = use(SUDO, pc: 'desk_a')
+        assert_equal false, done['success'], done.to_s
+        assert_equal 'no_grant', done['reason'], done.to_s
+        assert_equal 'olu', b_state.dig('sessions', 'desk_a', 'id')
+        assert_nil b_state['opsUsed'].presence
+      end
     end
 
     test 'the owner claim answer carries the look fields' do

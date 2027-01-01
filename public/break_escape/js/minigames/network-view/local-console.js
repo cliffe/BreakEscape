@@ -28,6 +28,10 @@ const held = (pcId) => {
     try { return window.pcSessions?.get?.(pcId) ?? null; } catch (e) { return null; }
 };
 
+const localOf = (pcId) => {
+    try { return window.pcSessions?.localOf?.(pcId) ?? null; } catch (e) { return null; }
+};
+
 /** How far along a finding is: an older copy never takes a newer one's place. */
 const rank = (f) => (f.used === true || f.status === 'used' ? 2 : f.status && f.status !== 'unconfirmed' ? 1 : 0);
 
@@ -48,13 +52,13 @@ export function localFindingsOf(row) {
 
 /** The vias already sent for this PC, in the contract's order. */
 export function lookedOf(row) {
-    const all = new Set([...list(held(row?.id)?.looked), ...list(row?.session?.looked), ...list(row?.looked),
+    const all = new Set([...list(localOf(row?.id)?.looked), ...list(row?.session?.looked), ...list(row?.looked),
         ...(LEARNT.get(row?.id)?.looked ?? [])]);
     return VIAS.filter(v => all.has(v));
 }
 
-/** The session's `look` for this PC. */
-export const lookOf = (row) => LEARNT.get(row?.id)?.session?.look ?? held(row?.id)?.look ?? row?.session?.look ?? [];
+/** The session's `look` for this PC: the copy in pcSessions is read by localOf(), as get() leaves it out. */
+export const lookOf = (row) => LEARNT.get(row?.id)?.session?.look ?? localOf(row?.id)?.look ?? row?.session?.look ?? [];
 
 /** A found settings file's lines. */
 export const localLinesOf = (row) => localFindingsOf(row).find(f => Array.isArray(f.lines))?.lines ?? [];

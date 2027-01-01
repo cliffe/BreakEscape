@@ -740,6 +740,7 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     assert_tc28('must be { pc, name }', json)
     assert_tc28('name must be non-empty', staffed('name' => ''))
     assert_tc28('name must be non-empty', staffed('name' => 'x' * 61))
+    ['<b>x</b>', "a\nb", "a\u0007b"].each { |bad| assert_tc28('name must be non-empty plain text', staffed('name' => bad)) }
     assert_tc28('topics must be', staffed('topics' => []))
     assert_tc28('topics must be', staffed('topics' => %w[motive]))
     assert_tc28('topics must be', staffed('topics' => %w[location location]))
@@ -752,6 +753,14 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     ['', 'x' * 161, '<b>x</b>', 'a > b', "a\nb", "a\tb", "a\u0007b", 5].each do |bad|
       %w[done again empty].each { |k| assert_tc28("lines.#{k} must be plain text", staffed('lines' => { k => bad })) }
     end
+  end
+
+  test 'TC28: a pc id longer than the route takes' do
+    long = 'd' * 65
+    json = staffed('pc' => long)
+    json['rooms']['harbour_office']['objects'] << { 'type' => 'pc', 'id' => long, 'name' => 'long', 'lockType' => 'login',
+                                                     'locked' => true, 'owner' => 'mo', 'contents' => [] }
+    assert_tc28('pc id is longer than 64 characters', json)
   end
 
   test 'TC28: at most two desks, each a sign-in PC listed once' do

@@ -16,6 +16,8 @@ module BreakEscape
     extend ActiveSupport::Concern
 
     RECORDS_PARAM_MAX = 64
+    # Only the first two `staffRecords` entries count (the validator allows no more).
+    RECORDS_DESKS_MAX = 2
     RECORDS_LINE_KEYS = %w[done again empty].freeze
     RECORDS_DEFAULT_LINES = {
       'done' => 'Export logged. Duty manager notified.',
@@ -77,8 +79,12 @@ module BreakEscape
       entry = topic_records_entry(pc_id.to_s)
       return nil unless entry && session_admin?(pc_id.to_s)
 
+      spent = topic_records_picks.key?(entry['pc'])
+      # a closed case or the finale offers no new pick; a spent desk still shows what it said
+      return nil if !spent && topic_records_closed?
+
       { 'pc' => entry['pc'], 'name' => entry['name'], 'topics' => topic_records_topics(entry),
-        'spent' => topic_records_picks.key?(entry['pc']), 'lines' => topic_records_lines(entry) }
+        'spent' => spent, 'lines' => topic_records_lines(entry) }
     end
 
     # The authored staff desk for this PC id, or nil (no list, not listed, or a malformed entry).
@@ -86,8 +92,9 @@ module BreakEscape
       list = TopicClues.config(scenario_data)&.dig('staffRecords')
       return nil unless list.is_a?(Array) && pc_id.is_a?(String)
 
-      list.find do |e|
-        e.is_a?(Hash) && e['pc'] == pc_id && e['name'].is_a?(String) && !e['name'].strip.empty?
+      list.first(RECORDS_DESKS_MAX).find do |e|
+        e.is_a?(Hash) && e['pc'] == pc_id && e['name'].is_a?(String) && !e['name'].strip.empty? &&
+          topic_records_topics(e).any?
       end
     end
 
@@ -99,13 +106,16 @@ module BreakEscape
 
     # The first check a new pick fails, or nil: closed, no admin at the PC, not a staff desk, topic not offered.
     def topic_records_refusal(entry, pc_id, topic)
-      rec = deduction_record || {}
-      return 'closed' if rec['closed'] == true || deduction_finale?
+      return 'closed' if topic_records_closed?
       return 'not_admin' unless session_admin?(pc_id)
       return 'not_staff' unless entry
       return 'not_offered' unless topic_records_topics(entry).include?(topic)
 
       nil
+    end
+
+    def topic_records_closed?
+      (deduction_record || {})['closed'] == true || deduction_finale?
     end
 
     # The lowest cell of the person and topic not yet certain, skipping a faded cell the player does not hold.
@@ -115,8 +125,10 @@ module BreakEscape
 
       certain = Set.new(topic_certain_cells)
       earned = Set.new(deduction_earned_cells)
+      # a cell the case does not have would never be earned, so it must not be stored or charged for
+      cells = Set.new(deduction_cell_ids)
       (0...n).map { |i| TopicClues.cell_id(suspect, topic, i) }.find do |id|
-        !certain.include?(id) && (earned.include?(id) || !deduction_cell_faded?(id))
+        cells.include?(id) && !certain.include?(id) && (earned.include?(id) || !deduction_cell_faded?(id))
       end
     end
 
