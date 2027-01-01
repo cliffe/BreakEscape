@@ -1,10 +1,12 @@
 // Jun Ito: radio officer, at the bridge radio and foghorn. Young, easy, friendly; one ear always on the set; talks about his daughter Hana.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
-// Quest: the spare radio handset from the radio spares drawer (item ito_handset; steps ito_p, ito_k).
-// Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; P has two readings (sent list A, router B) and a clean pick.
+// Same words whoever is dealt.
+// Quest: a relic the server picks (pq_ito_wants); handing it in gets the radio keylogger.
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Story mark: the handset that joined an open network by itself (written by the server)
+VAR tc_mark_ito = false
 
 // Server and engine globals
-VAR pq_ito_taken = false
 VAR ito_key_given = false
 VAR pq_ito_handed = false
 VAR pq_ito_revealed = false
@@ -13,39 +15,29 @@ VAR pq_ito_lost = false
 VAR pq_ito_beaten = false
 VAR pq_ito_wronged = false
 VAR pq_ito_ready = false
-VAR pq_ito_early = false
 VAR pq_ito_refused = ""
-VAR se_intel_ito_e = false
-VAR se_intel_ito_c = false
-VAR se_intel_ito_p = false
-VAR se_intel_ito_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_karimi_p = false
-VAR r_hs_mark_bell_k = false
-VAR se_intel_hs_karimi_p = false
-VAR se_intel_hs_bell_k = false
-VAR pq_karimi_beaten = false
-VAR pq_karimi_wronged = false
-VAR pq_bell_beaten = false
-VAR pq_bell_wronged = false
 
 // Story state
 VAR ito_met = false
 VAR ito_job_heard = false
-VAR ito_asked_e = false
-VAR ito_asked_c = false
-VAR ito_asked_p = false
-VAR ito_asked_k = false
 VAR ito_beaten_seen = false
 VAR ito_wronged_seen = false
 VAR ito_found_seen = false
-VAR ito_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR ito_lost_seen = false
-VAR ito_errand_heard = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR ito_reward_told = false
+VAR ito_gift_taken = false
+// Relic quest: the clue id they ask for (server). The engine sets pq_ito_ready while the player holds it.
+VAR pq_ito_wants = ""
 
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not ito_done() and not pq_ito_lost and not pq_finale and not pq_ito_handed
 
 === start ===
 { ito_met or ito_done(): -> hub }
@@ -58,7 +50,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 { pq_ito_beaten and not ito_beaten_seen: -> after_beaten }
 { pq_ito_wronged and not ito_wronged_seen: -> after_wronged }
 { pq_ito_helped and not ito_found_seen: -> errand_done }
-{ ito_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- ito_done():
+    ~ back = 0
     {
     - pq_ito_beaten:
         Jun Ito: That's all. Listen to the static, if you like.
@@ -67,69 +62,70 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     - else:
         Jun Ito: I'm off the air. Find someone else.
     }
-}
-{ not ito_done():
-    {
-    - pq_ito_lost and not ito_lost_seen:
-        ~ ito_lost_seen = true
-        ~ ito_left = false
-        Narrator: After that fight, Jun won't take anything from you.
-    - pq_ito_lost:
-        ~ ito_left = false
-        Jun Ito: What do you want?
-    - ito_left:
-        ~ ito_left = false
-        Jun Ito: Hello again. What's up?
-    }
+- pq_ito_lost and not ito_lost_seen:
+    ~ back = 0
+    ~ ito_lost_seen = true
+    Narrator: After that fight, Jun won't take anything from you.
+- pq_ito_lost:
+    ~ back = 0
+    Jun Ito: Yes?
+- back == 2:
+    ~ back = 0
+    Jun Ito: {&Hello again. What's up?|Hi. One ear on the set, sorry. Yes?|Oh, hi. Go ahead.}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// Six at most, in order: Ask about, the relic slot (ask or hand-over; one at a time), the story mark (greyed until
+// found), the drawer key and the job (once each), the exit. The relic slot stays sticky while it is open.
+// The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_ito_taken and not pq_ito_lost and not ito_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_ito_taken and not pq_ito_lost and ito_errand_heard} [About the handset.] -> errand
-+ {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
-+ {not ito_done() and not ito_job_heard} [Who are you talking to out here?] -> job
-+ {not ito_done() and se_intel_ito_e and not ito_asked_e} [About the engine room.] -> ask_e
-+ {not ito_done() and se_intel_ito_c and not ito_asked_c} [About the camp ashore.] -> ask_c
-+ {not ito_done() and se_intel_ito_p and not ito_asked_p} [About your messages.] -> ask_p
-+ {not ito_done() and se_intel_ito_k and not ito_asked_k} [About your kit bag.] -> ask_k
-+ {not ito_done() and hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid, the lookout?] -> rumour_karimi
-+ {not ito_done() and hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell, the surveyor?] -> rumour_bell
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
-+ [I'll leave you to it.]
-    ~ ito_left = true
-    #exit_conversation
++ {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {ito_reward_told and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
+    -> ito_gift ->
+    -> topics
++ {relic_open() and pq_ito_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_ito_ready and pq_ito_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_ito_ready and pq_ito_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
++ {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
+* {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
+* {not ito_done() and not ito_job_heard} [What do you do aboard? #kind:ask] -> job
++ [I'll leave you to it. #kind:leave]
     {
     - ito_done():
-        Jun Ito: Bye.
-    - not pq_ito_lost:
-        Jun Ito: Sure. Catch you later.
+        Jun Ito: Bye. #exit_conversation
+        -> hub.topics
+    - pq_ito_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Jun Ito: Sure. Catch you later. #exit_conversation
+        -> hub
     }
-    -> hub.topics
 
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the handset.
-=== errand ===
-{ pq_ito_early or pq_ito_ready:
-    #set_global:pq_ito_taken:true
-    ~ pq_ito_taken = true
-    Jun Ito: Oh, that's the spare handset. I'd like that here with me.
-    -> hub.topics
+// Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_ito_wants.
+=== ask_relic ===
+Jun Ito: Um, let me think. #quest_ask:ito
+{
+- pq_ito_wants == "key_bells": Jun Ito: Could you look out for the bell from a drowned chapel, please?
+- pq_ito_wants == "key_towns": Jun Ito: If you see a print of a drowned town, I'd be grateful.
+- pq_ito_wants == "int_diving": Jun Ito: I'd like the old brass diving helmet, if it's no trouble.
+- pq_ito_wants == "int_songs": Jun Ito: The old concertina, please, if you happen to find it.
+- pq_ito_wants == "int_finds": Jun Ito: Might you find me the clay jar off the seabed?
+- pq_ito_wants == "int_bottles": Jun Ito: I would like the ship in a bottle, please.
+- pq_ito_wants == "int_lighthouses": Jun Ito: If you find the little lighthouse model, may I have it?
+- pq_ito_wants == "int_charts": Jun Ito: Could you bring me the old chart of these waters, please?
+- else: Jun Ito: No, I'm all right, thanks.
 }
-{ ito_errand_heard:
-    Jun Ito: The spare handset. Spares drawer, right there.
-- else:
-    ~ ito_errand_heard = true
-    Jun Ito: I can't leave the set while ships are calling. The spare handset in that drawer would let me move about. Could you fetch it?
-}
-+ [I'll bring it.]
-    #set_global:pq_ito_taken:true
-    ~ pq_ito_taken = true
-    Jun Ito: Thanks. I'll be right here.
-    -> hub.topics
-+ [Maybe later.]
-    -> hub.topics
+-> hub.topics
 
 === key ===
 #set_global:ito_key_given:true
@@ -144,128 +140,60 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 
 === job ===
 ~ ito_job_heard = true
-Jun Ito: Ships, mostly. And my daughter, Hana. She's six.
-Jun Ito: I don't log those calls. I pay for the channel myself, so the captain lets it go.
+Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six.
 -> hub.topics
 
-=== ask_e ===
-~ ito_asked_e = true
-Jun Ito: The engine room? What about it?
-+ [Your card opened it just before a setting changed.]
-    Jun Ito: The radio's power runs through there.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Jun Ito: OK. I'd check me too.
-    -> hub.topics
-
-=== ask_c ===
-~ ito_asked_c = true
-Jun Ito: The camp? Sure, what?
-+ [The camp has your name and your job aboard.]
-    Jun Ito: I talk to everyone on the radio.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Jun Ito: Never heard a word from them. Odd, that.
-    -> hub.topics
-
-=== ask_p ===
-~ ito_asked_p = true
-Jun Ito: My messages? Go on.
-+ [Two of your unlogged messages went to the supply ship.]
-    Jun Ito: I don't log my family.
-    -> hub.topics
-+ [Your handset joined the camp router by itself at first light.]
-    Jun Ito: I sold their clerk my old phone. Ask him.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Jun Ito: Fine. Don't tell the captain how many I send.
-    -> hub.topics
-
-=== ask_k ===
-~ ito_asked_k = true
-Jun Ito: You opened my bag?
-+ [There's a map of this basin in it.]
-    Jun Ito: Somebody gave it to me at the gangway.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Jun Ito: There's a drawing from Hana in there. Don't crease it.
-    -> hub.topics
-
-=== rumour_karimi ===
-~ se_intel_hs_karimi_p = true
-Jun Ito: Hamid doesn't say much. He listens, though.
-{ r_hs_mark_karimi_p:
-    Jun Ito: Somebody paid Hamid for that carving. He won't say who. #grant_fact:hs_karimi_p
-- else:
-    Jun Ito: Hamid showed me his posts. Hundreds dreamed that skyline. #grant_fact:hs_karimi_p
-}
+// The story mark (auto-join). True whatever his role.
+=== mark_talk ===
+Jun Ito: My handset? What's it done?
++ [It joined an open network ashore, all by itself. #kind:show]
+- Jun Ito: It does that. I use it to call my daughter.
++ [Whoever runs that network can see what your handset sends. #kind:say]
+- Jun Ito: I hadn't thought of that. I'm turning auto-join off now.
 -> hub.topics
 
-=== rumour_bell ===
-~ se_intel_hs_bell_k = true
-Jun Ito: Dr Bell lent me his gloves on the mud. Nice man.
-{ r_hs_mark_bell_k:
-    Jun Ito: Bell folded a map into his bag before we left the Skerry. #grant_fact:hs_bell_k
-- else:
-    Jun Ito: I carried Bell's bag over the mud. Clothes and a torch. #grant_fact:hs_bell_k
-}
--> hub.topics
-
-=== reminder ===
-Jun Ito: The spare handset. Spares drawer, right there.
--> hub.topics
-
-=== early ===
-~ ito_left = true
-#exit_conversation
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+=== hand_in ===
+Jun Ito: Oh, can I see? #quest:ito
 {
-- not se_intel_ito_p and not se_intel_ito_k:
-    Narrator: You decide to hold on to it until you've looked at Jun's messages (chart-table locker or camp router) and Jun's kit bag.
-- not se_intel_ito_p:
-    Narrator: You decide to hold on to it until you've looked at Jun's messages, in the chart-table locker or the camp router.
-- else:
-    Narrator: You decide to hold on to it until you've looked in Jun's kit bag in the brig.
-}
--> hub.topics
-
-=== give ===
-Narrator: You hold out the handset. #quest:ito
-{ pq_ito_refused == "kept":
-    Jun Ito: All right. I'll use the set on the bridge.
-    -> hub.topics
-}
-{ pq_ito_refused == "finale":
-    Jun Ito: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_ito_refused == "accused":
+- pq_ito_refused == "finale":
+    Jun Ito: Sorry, the muster's already been called.
+- pq_ito_refused == "accused":
     Narrator: After that fight, Jun won't take anything from you.
-    -> hub.topics
-}
-{ pq_ito_refused != "":
-    -> refused
-}
-{ pq_ito_beaten:
-    -> after_beaten
-}
-{ pq_ito_helped:
+- pq_ito_handed:
+    ~ ito_reward_told = true
+    {
+    - pq_ito_wants == "key_bells": Jun Ito: Thank you very much for the chapel bell.
+    - pq_ito_wants == "key_towns": Jun Ito: Thank you for the print, it means a lot.
+    - pq_ito_wants == "int_diving": Jun Ito: Thank you for the diving helmet, truly.
+    - pq_ito_wants == "int_songs": Jun Ito: Thank you for the concertina, I'm grateful.
+    - pq_ito_wants == "int_finds": Jun Ito: Thank you for the clay jar, really.
+    - pq_ito_wants == "int_bottles": Jun Ito: Thank you kindly for the ship in a bottle.
+    - pq_ito_wants == "int_lighthouses": Jun Ito: The lighthouse model is perfect, thank you.
+    - pq_ito_wants == "int_charts": Jun Ito: Thank you very much for the old chart.
+    }
+    -> ito_gift ->
     -> errand_done
+- else:
+    Jun Ito: That's all right, keep it for now.
 }
-{ pq_ito_handed:
-    Jun Ito: Thank you. Now I can ring Hana without missing a call.
-    -> hub.topics
-}
--> refused
+-> hub.topics
 
+// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
 === errand_done ===
-~ ito_found_seen = true
-Jun Ito: Thank you. I'll sound the horn for them, so they know you're coming.
-Jun Ito: And no call for help leaves this ship. Not while I'm on the set.
+{ pq_ito_helped:
+    ~ ito_found_seen = true
+    Jun Ito: Thank you. I'll sound the foghorn for them the moment the Door opens.
+    Jun Ito: And no call for help leaves this ship. Not while I'm on the set.
+- else:
+    Jun Ito: Thanks again.
+}
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
+=== ito_gift ===
+~ ito_gift_taken = true
+Jun Ito: Please take this keylogger from the radio spares. #give_item:keylogger:ito_logger
+->->
 
 === after_beaten ===
 ~ ito_beaten_seen = true
@@ -283,7 +211,7 @@ Jun Ito: Who's on the radio now?
 ->->
 
 // Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_ito_beaten and not ito_beaten_seen:
@@ -291,6 +219,9 @@ Jun Ito: Who's on the radio now?
     -> caught_speech ->
 - pq_ito_wronged and not ito_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Jun is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END

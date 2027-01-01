@@ -11,7 +11,7 @@ module BreakEscape
     include Engine.routes.url_helpers
 
     # [scenario folder, finding id (pc.service.weakness)]: every hackable PC in the mission (checked below).
-    # eh02's rows live in eh02_laptop_routes_test.rb.
+    # eh02's rows live in eh02_laptop_routes_test.rb and eh04's in eh04_laptop_routes_test.rb.
     TARGETS = [
       %w[eh03_dead_reckoning satlink_terminal.signin.crew_login],
       %w[eh03_dead_reckoning autopilot_pc.maintenance.maker_login],

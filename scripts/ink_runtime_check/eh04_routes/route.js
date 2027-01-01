@@ -29,7 +29,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh04_rlyeh';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { handler: 'r_handler', captain: 'r_captain', kit: 'r_kit', pilar: 'r_pilar', clerk: 'r_clerk', solheim: 'r_solheim', brooks: 'r_brooks', bell: 'r_bell', ito: 'r_ito', karimi: 'r_karimi', steps: 'r_steps', deep: 'r_deep', captain_run: 'r_captain_run' };
+const FILES = { handler: 'r_handler', handler_here: 'r_handler_here', captain: 'r_captain', kit: 'r_kit', pilar: 'r_pilar', clerk: 'r_clerk', solheim: 'r_solheim', brooks: 'r_brooks', bell: 'r_bell', ito: 'r_ito', karimi: 'r_karimi', steps: 'r_steps', deep: 'r_deep', captain_run: 'r_captain_run' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
@@ -45,7 +45,7 @@ let last = null; // { name, story, lines: [] }
 
 function check(ok, what) { if (!ok) fails++; console.log(`   [${ok ? 'PASS' : 'FAIL'}] ${what}`); }
 const speakerOf = (t) => { const m = t.match(/^([A-Z][A-Za-z' ]{0,30}): /); return m ? m[1] : ''; };
-const wordsIn = (t) => t.replace(/^[A-Z][A-Za-z' ]{0,30}: /, '').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+const wordsIn = (t) => t.replace(/^(?:[A-Z][A-Za-z' ]{0,30}|[a-z][a-z0-9_]{0,30}): /, '').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 
 function countVisits(container) {
   container.visitsShouldBeCounted = true;

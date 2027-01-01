@@ -1,0 +1,65 @@
+{
+ "steps": [
+  {
+   "note": "Kits: Ingrid signs in on the bugged bridge PC only once the captain has given the job"
+  },
+  {
+   "set": {
+    "r_bridge_pc_bugged": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "notOffered": [
+    "sign in on the bridge PC"
+   ]
+  },
+  {
+   "set": {
+    "cap_rules_told": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start",
+   "picks": [
+    "sign in on the bridge PC"
+   ]
+  },
+  {
+   "expect": {
+    "r_bridge_pc_captured": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "notOffered": [
+    "sign in on the bridge PC"
+   ]
+  },
+  {
+   "note": "once she has lost a fight she is never asked"
+  },
+  {
+   "set": {
+    "r_bridge_pc_captured": false,
+    "pq_solheim_lost": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "notOffered": [
+    "sign in on the bridge PC"
+   ]
+  }
+ ]
+}
