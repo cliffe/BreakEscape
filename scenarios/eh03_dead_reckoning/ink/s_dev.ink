@@ -257,6 +257,8 @@ Dev Raman: May I see? #quest:dev
     -> errand_done
 - pq_dev_refused == "kept":
     Dev Raman: Of course, hold on to it if you'd rather.
+- pq_dev_refused == "accused":
+    Dev Raman: Not after that. Keep it.
 - else:
     Dev Raman: One moment. Offer it again, would you?
 }
@@ -273,6 +275,7 @@ Dev Raman: May I see? #quest:dev
         Dev Raman: Every mile since has taken us over the deep water, where the chart finds no bottom. That's where it comes up to meet us.
     - else:
         Dev Raman: You never set my course. I'll set it myself once the captain's asleep.
+        Dev Raman: We'll still be over the deep water by high water.
     }
     Dev Raman: I'll drop this over the side myself when we're there.
 - else:
@@ -291,9 +294,9 @@ Dev Raman: May I see? #quest:dev
 // so gets his flask instead.
 === dev_gift ===
 { s_role_examiner:
-    Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask #complete_task:s_favour_dev
+    Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask #unlock_task:s_favour_dev #complete_task:s_favour_dev
 - else:
-    Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev #complete_task:s_favour_dev
+    Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev #unlock_task:s_favour_dev #complete_task:s_favour_dev
 }
 ~ dev_gift_taken = true
 ->->
