@@ -4,13 +4,16 @@
  *
  * The one shared pure module for the network screen's ops loop: the abstract view
  * (network-view-minigame.js) and, later, the command-line skin both import it. It imports
- * nothing, touches no DOM and no `window`, and reads only the answers the server sends.
+ * only attack-words.js (pure word tables), touches no DOM and no `window`, and reads only the
+ * answers the server sends.
  *
  * S1 and S2 hold: the refusal table (`REFUSAL_TEXT`, the only place a refusal `reason` code
  * becomes words), the pending key, row and answer merging for a sweep and a host scan, and
  * the plain facts about a block or a host row (does it offer Sweep, does it offer Scan, the
  * service line). S2 and S3 add the works-on line, need labels and alias lookups here.
  */
+
+import { CLASS_WORDS, tryNextText } from './attack-words.js';
 
 /**
  * A refusal's `reason` code to words. No server answer carries display text. Every code any
@@ -26,12 +29,12 @@ export const REFUSAL_TEXT = Object.freeze({
     not_needed: 'There is nothing more to find out here.',
     not_confirmed: 'That finding has not been confirmed yet.',
     false_positive: 'That finding turned out to be false.',
-    no_grant: 'That finding gives nothing to use.',
-    fixed: 'That weakness has been fixed.',
-    wrong_class: 'That technique does not work on this kind of weakness.',
-    wrong_family: 'That technique works on a different kind of this weakness.',
-    wrong_product: 'That technique does not work on this product.',
-    wrong_version: 'That technique does not work on this version.',
+    no_grant: 'This finding gives nothing to use.',
+    fixed: 'That vulnerability has been fixed.',
+    wrong_class: 'This attack is for a different kind of vulnerability from the one on this service.',
+    wrong_family: 'Right kind of vulnerability, but not the variant this attack is made for.',
+    wrong_product: 'This attack is made for a different product.',
+    wrong_version: 'This attack does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
     no_recipe: 'This hash cannot be cracked.',
     fact_not_held: 'You have not learned that yet.',
@@ -171,14 +174,8 @@ export function applyScanAnswer(view, offer, answer) {
 // S2: findings (check, confirm). Pure helpers; the view draws what these return.
 // ---------------------------------------------------------------------------------------------
 
-/** The class words, one per class of section 0. A class not in the table is shown as sent. */
-export const CLASS_WORDS = Object.freeze({
-    default_creds: 'Default login',
-    unpatched: 'Unpatched',
-    misconfig: 'Misconfigured',
-    weak_auth: 'Weak sign-in',
-    cleartext: 'Open traffic'
-});
+/** The class words, one per class of section 0 (finding words, from attack-words.js). A class not in the table is shown as sent. */
+export { CLASS_WORDS };
 
 /** The severity words. */
 export const SEVERITY_WORDS = Object.freeze({ low: 'Low', medium: 'Medium', high: 'High' });
@@ -247,22 +244,40 @@ export function offersConfirm(row, finding) {
 function unmetSentence(need) {
     const label = String(need?.label ?? '').trim();
     if (!label) return 'You need something else first.';
-    if (need?.kind === 'session') return `You need a session on ${label} first.`;
-    if (/^\S+['\u2019]s\s/.test(label)) return `You need ${label} first.`;
+    if (need?.kind === 'session') {
+        return `You need ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label} first.`;
+    }
+    return `You need ${theThing(label)} first.`;
+}
+
+/** A need's label as it reads inside a sentence: "the printer manual", "a lab pass", "Sam's notebook". */
+function theThing(label) {
+    if (/^\S+['\u2019]s\s/.test(label)) return label;
     const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
-    return `You need ${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name} first.`;
+    return `${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name}`;
 }
 
-/** A need's line text: "<label>: yes" when met, else a sentence saying it is needed. */
+/** The sentence for a need that already holds; '' with nothing to name. */
+function metSentence(need) {
+    const label = String(need?.label ?? '').trim();
+    if (!label) return '';
+    if (need.kind === 'session') return `You have ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label}.`;
+    return `You have ${theThing(label)}.`;
+}
+
+/** A need's line: a sentence saying it is held, or that it is needed. */
 export function needLine(need) {
-    return need?.met === true ? `${String(need?.label ?? '')}: yes` : unmetSentence(need);
+    return need?.met === true ? metSentence(need) : unmetSentence(need);
 }
 
-/** The needs of a confirmed finding, each `{ kind, label, met }`; none for any other status. */
+/** The needs of a confirmed finding, each `{ kind, label, met }` (`level: 'admin'` kept); none for any other status. */
 export function findingNeeds(f) {
     if (f?.status !== 'confirmed' || !Array.isArray(f.needs)) return [];
     return f.needs.filter(n => n && typeof n === 'object')
-        .map(n => ({ kind: String(n.kind ?? ''), label: String(n.label ?? ''), met: n.met === true }));
+        .map(n => ({
+            kind: String(n.kind ?? ''), label: String(n.label ?? ''), met: n.met === true,
+            ...(n.level === 'admin' ? { level: 'admin' } : {})
+        }));
 }
 
 /** Fixed is drawn from `fixed: true` on a confirmed finding alone. */
@@ -373,7 +388,7 @@ export function worksOnLine(worksOn) {
 
 /**
  * The held cards of a view (the foothold entry's `techniques` map), by id, each reduced to what
- * a card face shows: `{ id, name, summary, worksOn (the line), itemId }`. Only what the server
+ * a card face shows: `{ id, name, summary, defence, worksOn (the line), itemId }`. Only what the server
  * sends for a held card; nothing here knows which finding a card fits.
  */
 export function techniqueList(view) {
@@ -385,6 +400,7 @@ export function techniqueList(view) {
             id,
             name: typeof t.name === 'string' && t.name ? t.name : id.replace(/[_-]+/g, ' '),
             summary: typeof t.summary === 'string' ? t.summary : '',
+            defence: typeof t.defence === 'string' ? t.defence : '',
             worksOn: worksOnLine(t.worksOn),
             itemId: typeof t.itemId === 'string' ? t.itemId : ''
         };
@@ -421,7 +437,13 @@ const classOpen = (finding, shown) => (finding?.status === 'confirmed' && findin
 const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
 
 function maskFinding(f, shown) {
-    if (!f || typeof f !== 'object' || classOpen(f, shown)) return f;
+    if (!f || typeof f !== 'object') return f;
+    if (classOpen(f, shown)) {
+        // The server sends a written advisory only once the kind shows: an id already on screen must not change
+        if (!f.cli || !f.cli.advisories) return f;
+        const { advisories, ...cli } = f.cli;
+        return { ...f, cli };
+    }
     const out = { ...f, kindHidden: true };
     delete out.class;
     if (out.cli && typeof out.cli === 'object') {
@@ -553,6 +575,30 @@ function whyLine(view, target, findingShown = false) {
     return findingShown ? why : `${why} This one: ${words}.`;
 }
 
+/**
+ * The wrong_class or wrong_family line with names in it: what the card says it works on, against what
+ * the scan found on the finding's service. Never the finding's own class or family, which an ask game
+ * may not have shown. '' when a name is missing or the line would be too long to read at a glance.
+ */
+function namedRefusal(reason, view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const at = use ? findFinding(view, use.finding) : null;
+    const service = at ? rowServices(at.row).find(s => s.name === at.finding.service) : null;
+    const found = service ? service.product || service.label : '';
+    if (!found) return '';
+    let line = '';
+    if (reason === 'wrong_class') {
+        const kind = card?.worksOn?.class ? classWord(card.worksOn.class) : '';
+        if (kind) line = `This attack is for “${kind}”. The vulnerability on ${found} is another kind.`;
+    } else if (reason === 'wrong_family') {
+        const names = (Array.isArray(card?.families) ? card.families : [])
+            .map(f => f?.name).filter(n => typeof n === 'string' && n);
+        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is another variant.`;
+    }
+    return line.length <= 110 ? line : '';
+}
+
 /** The refusals that say a technique was the wrong one for a finding. */
 const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
 export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
@@ -585,16 +631,18 @@ export const opensKind = (view, answer) => isWrongPick(answer) && (hintMode(view
 
 /**
  * What to draw as worked on a finding: this window's own record of the use (`workedBy`), else the
- * server's `workedWith`, which carries the card only. null when nothing has worked.
+ * server's `workedWith` (the card) and `workedGrant` (what it gave). null when nothing has worked.
+ * With no grant sent, `grant` is '': it worked, and nothing says the machine was got into.
  */
 export function workedOn(view, finding, workedBy = null) {
     const here = workedBy?.get?.(finding?.id);
     if (here) return here;
     const id = finding?.workedWith;
-    if (typeof id !== 'string' || !id) return null;
-    const name = findTechnique(view, id)?.name;
-    // `session`: a card may be tried again unless the row holds its technique session
-    return { name: typeof name === 'string' ? name : '', grant: 'session', gain: '' };
+    const grant = typeof finding?.workedGrant === 'string' ? finding.workedGrant : '';
+    const carded = typeof id === 'string' && !!id;
+    if (!carded && !grant) return null;
+    const name = carded ? findTechnique(view, id)?.name : '';
+    return { name: typeof name === 'string' ? name : '', grant, gain: '' };
 }
 
 /** "Kind: B" for a finding whose family the server has sent, or ''. */
@@ -616,17 +664,27 @@ function familyLine(view, target) {
 
 /**
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
- * need by name when the server sent `need.label`. For `wrong_class` and `wrong_family`, given the view
+ * need by name when the server sent `need.label` (a session need as its own sentence). For `wrong_class` and `wrong_family`, given the view
  * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
- * kinds by name when the view holds them. No other part of a body is drawn.
+ * kinds by name when the view holds them; failing that, `namedRefusal`. No other part of a body is drawn.
  */
-export function refusalLine(body, view = null, target = null, { findingShown = false } = {}) {
+export function refusalLine(body, view = null, target = null, opts = {}) {
+    const line = refusalWords(body, view, target, opts);
+    // What to try next (attack-words.js TRY_NEXT): a step to take, never the attack that works
+    const next = opts.next === false ? '' : tryNextText(body ? body.reason : 'no_answer');
+    return next ? `${line}${/[.!?]$/.test(line) ? '' : '.'} ${next}` : line;
+}
+
+function refusalWords(body, view, target, { findingShown = false } = {}) {
     const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
     if (kinds) return kinds;
+    const named = body ? namedRefusal(body.reason, view, target) : '';
+    if (named) return named;
     const base = refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
+    if (label && body.need.kind === 'session') return unmetSentence(body.need);
     return label ? `${base} Missing: ${label}` : base;
 }
 

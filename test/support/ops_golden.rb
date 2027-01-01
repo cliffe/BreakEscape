@@ -49,6 +49,38 @@ module OpsGolden
 
   module_function
 
+  # The attack cards' display text was reworded on purpose after main's capture, so these three
+  # fields under `techniques` are left out of a comparison, on both sides. Nothing else is.
+  REWORDED_CARD_FIELDS = %w[name summary defence].freeze
+
+  def without_card_text(node)
+    case node
+    when Array then node.map { |v| without_card_text(v) }
+    when Hash
+      node.to_h do |key, value|
+        next [key, without_card_text(value)] unless key == 'techniques' && value.is_a?(Hash)
+
+        [key, value.transform_values { |card| card.is_a?(Hash) ? card.except(*REWORDED_CARD_FIELDS) : card }]
+      end
+    else node
+    end
+  end
+
+  # The bootstrap also lists who is knocked out (ids) since the favour rewards work, after main's
+  # capture. It is left out only where the captured body has no such key.
+  def without_later_keys(expected, actual)
+    if actual.is_a?(Array) && expected.is_a?(Array)
+      return actual.each_with_index.map { |value, i| without_later_keys(expected[i], value) }
+    end
+    return actual unless actual.is_a?(Hash) && expected.is_a?(Hash)
+
+    actual.each_with_object({}) do |(key, value), kept|
+      next if key == 'knockedOutNpcs' && !expected.key?(key)
+
+      kept[key] = without_later_keys(expected[key], value)
+    end
+  end
+
   def fixture_paths
     Dir[File.join(DIR, '*.json')].sort
   end

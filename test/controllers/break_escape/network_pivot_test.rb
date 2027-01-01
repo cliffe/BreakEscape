@@ -178,6 +178,38 @@ module BreakEscape
       assert_equal 'Sam Okafor', server['via']['displayName'], 'the bridging account display name'
     end
 
+    # ---- the way in is the nearer one: a machine beyond a network is never the way into it ----
+
+    test 'a session on a machine reached through a network is never named as the way into it' do
+      data = NS.with_pivot
+      data['networks']['plant_net'] = { 'name' => 'Plant network' }
+      data['networkLinks'] = [%w[office_lan server_net], %w[server_net plant_net]]
+      data['rooms']['server_room']['objects'] << {
+        'id' => 'nas', 'type' => 'pc', 'name' => 'Plant NAS', 'host' => 'OPS-NAS', 'network' => 'plant_net',
+        'locked' => true, 'lockType' => 'login', 'access' => { 'roles' => ['it'] }, 'policy' => 'counted'
+      }
+      build_network_game({}, data)
+      take_drop_box
+      plant('comms_port')
+      assert_response :success, response.body
+      # jsonb puts the shorter key first, so the NAS holds the lowest session seq
+      @game.reload.player_state['sessions'] = %w[lena_pc sv_fs02 nas].to_h { |id| [id, { 'id' => 'lena', 'via' => 'password' }] }
+      @game.save!
+      @game.reload
+
+      # What can be reached does not depend on the label
+      assert_equal Set['office_lan', 'server_net', 'plant_net'], @game.player_reach(OFFICE)
+      assert_equal Set['office_lan', 'server_net', 'plant_net'], @game.structural_reach(OFFICE)
+      blocks = networks_block(OFFICE).to_h { |b| [b['id'], b] }
+      assert_equal %w[office_lan plant_net server_net], blocks.keys.sort
+      assert_includes blocks['server_net']['hosts'].map { |h| h['id'] }, 'sv_fs02'
+      assert_equal %w[nas], blocks['plant_net']['hosts'].select { |h| h['kind'] == 'pc' }.map { |h| h['id'] }
+
+      assert_nil blocks['office_lan']['via']
+      assert_equal 'lena_pc', blocks['server_net']['via']['hostId']
+      assert_equal 'sv_fs02', blocks['plant_net']['via']['hostId']
+    end
+
     # ---- m3: an open share on a linked network needs a pivot, not a bare session --------
 
     # with_pivot's backup_vault is access-listed; add an open share on server_net to exercise

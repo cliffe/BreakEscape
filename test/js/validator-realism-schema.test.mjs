@@ -42,6 +42,7 @@ const svc = (s) => s.hosts.files01.services[0];
 const CASES = [
   ['networkView: an unknown key', (s) => { s.networkView.skin = 'cli'; }, '#/networkView', 'skin'],
   ['networkView.defaultSkin: a bad value', (s) => { s.networkView.defaultSkin = 'terminal'; }, '#/networkView/defaultSkin', 'gui, cli'],
+  ['networkView.hailMary: not a boolean', (s) => { s.networkView.hailMary = 'yes'; }, '#/networkView/hailMary', 'boolean'],
   ['networks.cli: an unknown key', (s) => { s.networks.lan.cli.gateway = '10.0.0.1'; }, '#/networks/lan/cli', 'gateway'],
   ['networks.cli.range: not a CIDR', (s) => { s.networks.lan.cli.range = '10.0.0.0'; }, '#/networks/lan/cli/range', 'regex'],
   ['networks.cli.hosts[].address: not dotted', (s) => { s.networks.lan.cli.hosts.files01.address = 'files'; }, '/hosts/files01/address', 'regex'],

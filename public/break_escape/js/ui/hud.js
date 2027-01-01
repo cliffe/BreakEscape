@@ -246,6 +246,7 @@ export class PlayerHUD {
 
     const punch = (e) => {
       e.preventDefault();
+      window.mythosCast?.disarm(); // fists, not Mythos
       window.endWaitingWalk?.(); // a punch ends a waiting walk
       window.playerCombat?.attack();
     };
@@ -255,6 +256,7 @@ export class PlayerHUD {
     const blockOn = (e) => {
       e.preventDefault();
       const source = e.type === 'touchstart' ? 'touch' : 'mouse';
+      window.mythosCast?.disarm();
       if (window.playerCombat?.startBlock(source)) this.blockButton.classList.add('held');
     };
     const blockOff = (e) => {
@@ -449,6 +451,10 @@ export function createPlayerHUD(scene) {
     if (typeof document !== 'undefined' && !window.__techniquesButtonDisabled) m.startTechniquesButton(document, window);
   }).catch(e => console.debug('[techniques-button] not started:', e));
 
+  // The Mythos button, only where the mission sets the assistant up. Both modules load on demand.
+  Promise.all([import('../systems/mythos-run.js'), import('./mythos-button.js')]).then(([api, m]) => {
+    if (typeof document !== 'undefined') m.startMythosButton({ api, scene, doc: document, w: window });
+  }).catch(e => console.debug('[mythos] not started:', e));
   // #show_item:<item> in ink: the item's icon over the conversation for a moment
   import('./item-flash.js').then(m => {
     if (typeof document !== 'undefined') m.startItemFlash(document, window);

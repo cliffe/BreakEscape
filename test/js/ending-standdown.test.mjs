@@ -26,7 +26,7 @@ globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escap
 
 const dir = mkdtempSync(join(tmpdir(), 'ending-standdown-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'systems/npc-attack-guard.js']) {
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'systems/npc-attack-guard.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
