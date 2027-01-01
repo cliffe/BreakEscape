@@ -31,7 +31,8 @@
  * assistant says is a fixed line (minigames/network-view/mythos.js MYTHOS_LINES).
  */
 
-import { assistantSettings, canStart, largestCost, MYTHOS_LINES } from '../minigames/network-view/mythos.js';
+import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, fillLine, personQuestion, PEOPLE_COSTS, withTopUps, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
+import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
 import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
 
@@ -47,13 +48,19 @@ export function mythosConfig() {
 
 // The mission's starting number: the player's role's, else the declared global's, else the
 // assistant's own. The bar is that long, or longer while the player holds more
-function startCount(s, left) {
+/** The player's role, from the player_role global (never by its name). */
+function playerRole() {
+    const scenario = win().gameScenario;
+    const roleId = win().gameState?.globalVariables?.player_role;
+    return (Array.isArray(scenario?.playerRoles) ? scenario.playerRoles : []).find(r => r?.id === roleId) || null;
+}
+
+export function startCount(s, left) {
     const scenario = win().gameScenario;
     const name = s.tokensGlobal;
-    const roleId = win().gameState?.globalVariables?.player_role;
-    const role = (Array.isArray(scenario?.playerRoles) ? scenario.playerRoles : []).find(r => r?.id === roleId);
+    const role = playerRole();
     const set = name ? role?.startGlobals?.[name] ?? scenario?.globalVariables?.[name] : null;
-    return Math.max(Number.isFinite(set) && set > 0 ? set : s.tokens, left);
+    return Math.max(Number.isFinite(set) && (set > 0 || (set === 0 && s.people === true)) ? set : s.tokens, left);
 }
 
 /** What the token bar draws, or null: `{ name, left, start, perJob }` (a typical job is two attacks). */
@@ -223,4 +230,200 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
     queueCast(null);
     const open = win().MinigameFramework?.currentMinigame;
     return !!open && open.footholdId === footholdId;
+}
+
+// ---- Mythos at a person (where the mission sets `assistant.people`) ----
+//
+//   mythosUses()                 null when people is off (every cast is today's), else what the
+//                                player's role may cast at: ['machines'?, 'people'?]
+//   mythosPersonGlance(npcId)    null, or { mail } for someone whose feed the player can have read
+//                                (an OSINT profile names them); `mail`: the player has a mail contact
+//   mythosPersonLine(key, vars)  a MYTHOS_LINES line about a person, filled in
+//   mythosPersonReach(npcId)     Promise of { ok: true, run } or { ok: false, reason, text }: the free
+//                                refusals, in order: locked out, no computer, tokens
+//   mythosPersonAsk(reach)       Promise of true to go on (personQuestion through the game's yes/no)
+//   mythosPersonOpen(run)        loads mythos-people.js and runs runOnPerson(run)
+// Nothing here reads how a person would take an email: every refusal is the same for anyone.
+
+/** Lines of the run at a person that MYTHOS_LINES has no entry for. */
+export const PERSON_RUN_LINES = Object.freeze({
+    fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
+    lockedOut: '{person} will not read your mail right now.',
+    alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.',
+    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent."
+});
+
+const globals = () => win().gameState?.globalVariables || {};
+const social = () => win().gameScenario?.social || {};
+const listOf = (v) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+
+/** The role's uses, or null when the mission does not cast at people. */
+export function mythosUses() {
+    const s = settings();
+    if (!s || s.people !== true) return null;
+    return assistantUses(s, playerRole());
+}
+
+/** The feed profile that names this NPC, with its site's id, or null. */
+function profileOf(npcId) {
+    for (const site of listOf(social().osint?.sites)) {
+        const profile = listOf(site.profiles).find(p => p.npc === npcId);
+        if (profile) return { profile, siteId: site.id };
+    }
+    return null;
+}
+
+/** The player's mail contact for this person (shown in the mail program now), or null. */
+function contactOf(personId) {
+    if (typeof personId !== 'string' || !personId) return null;
+    const g = globals();
+    return listOf(social().mailClient?.contacts).find(c => c.person === personId && !(c.revealedBy && g[c.revealedBy] !== true)) || null;
+}
+
+function personName(npcId, found) {
+    const personId = found?.profile?.person;
+    const p = listOf(social().people).find(x => x.id === personId);
+    const name = [p?.forms?.full, p?.name, found?.profile?.name].find(n => typeof n === 'string' && n.trim());
+    if (name) return name.trim();
+    const npc = Object.values(win().rooms || {}).flatMap(r => (Array.isArray(r?.npcSprites) ? r.npcSprites : [])).find(n => n?.npcId === npcId);
+    return (typeof npc?.displayName === 'string' && npc.displayName) || 'them';
+}
+
+export function mythosPersonGlance(npcId) {
+    const s = settings();
+    if (!s || s.people !== true || typeof npcId !== 'string' || !npcId) return null;
+    const found = profileOf(npcId);
+    if (!found) return null;
+    return { mail: !!contactOf(found.profile.person) };
+}
+
+export function mythosPersonLine(key, vars = {}) {
+    const s = settings();
+    if (!s) return '';
+    const { npcId, ...rest } = vars;
+    const found = typeof npcId === 'string' ? profileOf(npcId) : null;
+    const person = typeof npcId === 'string' ? personName(npcId, found) : rest.person;
+    // The person's authored pronouns, else "them"
+    const P = pronounWords(listOf(social().people).find(x => x.id === found?.profile?.person)?.pronouns);
+    const all = { name: s.name, person, them: P.them, their: P.their, ...rest };
+    if (PERSON_RUN_LINES[key]) {
+        return PERSON_RUN_LINES[key].replace(/\{(\w+)\}/g, (_, k) => (all[k] === undefined || all[k] === null ? '' : String(all[k])));
+    }
+    return fillLine(key, all);
+}
+
+// The laptops the player carries, unlocked, with their apps
+const heldLaptops = () => listOf(win().inventory?.items).map(it => it?.scenarioData)
+    .filter(d => d?.laptopDesktop === true && d.locked !== true);
+const appsOf = (laptop) => listOf(laptop.contents).filter(a => a.laptopApp && typeof a.laptopApp === 'object');
+const siteShown = (siteIds, siteId) => !Array.isArray(siteIds) || !siteIds.length || siteIds.includes(siteId);
+const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `laptop_app_${app?.id || 'x'}` });
+const roomObjects = () => Object.values(win().rooms?.[win().currentPlayerRoom]?.objects || {});
+
+/** Device accountIds that give an account now, from which this contact can be written to. */
+function mailUsable(accountIds, contact) {
+    if (!Array.isArray(accountIds) || !accountIds.length) return false;
+    const config = social().mailClient;
+    const g = globals();
+    return resolveAccounts(config, accountIds, g).some(a => visibleContacts(config, a.id, g).includes(contact));
+}
+
+/** Where the feed and the mail open from: the same laptop for both where it can, else the room's. */
+function computersFor(siteId, contact) {
+    let feed = null;
+    let mail = null;
+    for (const laptop of heldLaptops()) {
+        const apps = appsOf(laptop);
+        const f = apps.find(a => a.laptopApp.kind === 'osint-browser' && siteShown(a.minigameData?.siteIds, siteId));
+        const m = contact ? apps.find(a => a.laptopApp.kind === 'mail' && mailUsable(a.minigameData?.accountIds, contact)) : null;
+        if (f && (m || !contact)) return { feed: asSprite(f), mail: m ? asSprite(m) : null };
+        if (f) feed ??= asSprite(f);
+        if (m) mail ??= asSprite(m);
+    }
+    const objects = roomObjects().filter(o => o && o.active !== false && o.scenarioData);
+    feed ??= objects.find(o => o.scenarioData.type === 'osint-workstation' && siteShown(o.scenarioData.minigameData?.siteIds, siteId)) || null;
+    if (contact) mail ??= objects.find(o => o.scenarioData.type === 'mail_terminal' && mailUsable(o.scenarioData.minigameData?.accountIds, contact)) || null;
+    return { feed, mail };
+}
+
+// An ink reply still not delivered this long past its due time (its story never loaded) is not waited for
+const INK_GIVE_UP_MS = 120000;
+
+/**
+ * Where an email to this target stands in this game, by Mythos or by hand, read from what the player can see:
+ * 'landed' once it has truly worked (the landing global the reply writes; with none, a send the page shows as
+ * landed whose reply is in), 'waiting' while a send's reply isn't in yet (the same whatever the judge thought),
+ * else 'open', a reply that said no included. `sentMark`: Mythos marked a send of its own that no record shows
+ * yet (a reload straight after Send), counted as waiting.
+ */
+export function personMailStatus(target, { sentMark = false } = {}) {
+    if (!target || typeof target.id !== 'string' || !target.id) return 'open';
+    const w = win();
+    const states = [w.mailScheduler?.state, w.mailState].filter(x => x && typeof x === 'object');
+    const sends = [];
+    const jobIds = new Set();
+    const givenUp = new Set();
+    const queue = w.mailScheduler;
+    const stuck = (j) => j.kind === 'ink' && queue?._due?.has(j.jobId) && queue.now() - queue._due.get(j.jobId) > INK_GIVE_UP_MS;
+    for (const st of states) {
+        for (const box of Object.values(st.mailboxes && typeof st.mailboxes === 'object' ? st.mailboxes : {})) {
+            for (const m of listOf(box?.messages)) if (m.targetId === target.id && typeof m.id === 'string') sends.push(m);
+        }
+        for (const j of listOf(st.jobs)) if (typeof j.msgId === 'string') (stuck(j) ? givenUp : jobIds).add(j.msgId);
+    }
+    const want = target.outcome?.setGlobal;
+    const g = globals();
+    const keys = want && typeof want === 'object' && !Array.isArray(want) ? Object.keys(want) : [];
+    const hasGlobal = (typeof want === 'string' && want) || keys.length > 0;
+    if (typeof want === 'string' && want && g[want] === true) return 'landed';
+    if (keys.length && keys.every(k => g[k] === want[k])) return 'landed';
+    if (sends.some(m => jobIds.has(m.id))) return 'waiting';
+    if (!hasGlobal && sends.some(m => m.landed === true && !givenUp.has(m.id))) return 'landed';
+    if (sentMark && !sends.length) return 'waiting';
+    return 'open';
+}
+
+export async function mythosPersonReach(npcId) {
+    const s = settings();
+    const found = typeof npcId === 'string' ? profileOf(npcId) : null;
+    if (!s || s.people !== true || !found) return { ok: false, reason: 'not_person', text: mythosPersonLine('notPerson') };
+    const name = personName(npcId, found);
+    const say = (reason, key, vars = {}) => ({ ok: false, reason, text: mythosPersonLine(key, { npcId, ...vars }) });
+    const contact = contactOf(found.profile.person);
+    const targetId = typeof contact?.targetId === 'string' && contact.targetId ? contact.targetId : null;
+    const target = targetId ? listOf(social().phishTargets).find(t => t.id === targetId) || null : null;
+    const character = target?.character || contact?.character;
+    // An email to them has already worked, or its reply isn't in yet (by hand or by Mythos): one line, no
+    // question, nothing spent. A reply that said no leaves them open to a cast like anyone else.
+    const status = target ? personMailStatus(target) : 'open';
+    if (status === 'landed') return say('already_landed', 'alreadyLanded');
+    if (status === 'waiting') return say('reply_pending', 'replyPending');
+    const influence = win().socialInfluence;
+    if (contact && typeof character === 'string' && character && typeof influence?.isLockedOut === 'function' && influence.isLockedOut(character, 'email')) {
+        return say('locked_out', 'lockedOut');
+    }
+    const { feed, mail } = computersFor(found.siteId, contact);
+    if (!feed || (contact && !mail)) return say('no_computer', contact ? 'needComputer' : 'needComputerFeed');
+    const left = assistantWallet(s).left();
+    if (left < PEOPLE_COSTS.post) {
+        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));
+        return { ok: false, reason: 'no_tokens', text, left, need: PEOPLE_COSTS.post };
+    }
+    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null } };
+}
+
+/** The one question before a run at a person: the same words for anyone bar the name and the mail. */
+export async function mythosPersonAsk(reach) {
+    const s = settings();
+    const w = win();
+    if (!s || !reach?.run) return false;
+    if (typeof w.gameConfirm !== 'function') return true;
+    const q = personQuestion({ name: s.name, person: reach.run.name, left: assistantWallet(s).left(), mail: !!reach.run.mail });
+    try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
+}
+
+export async function mythosPersonOpen(run) {
+    if (!run) return null;
+    const { runOnPerson } = await import('./mythos-people.js');
+    return runOnPerson(run);
 }

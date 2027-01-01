@@ -349,7 +349,8 @@
                 "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
                 "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 3200. Looking over a machine costs 400, a run's first attack 800 and each one after it 200." },
                 "topUps": { "type": "boolean", "description": "True when the mission has more tokens to find or earn (an item's or a task's addGlobal on tokensGlobal). The help and the not-enough-tokens messages then say so; they never say where. Default: false." },
-                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
+                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." },
+                "people": { "type": "boolean", "description": "True lets the assistant be cast at a calm person: it reads their public feed (social.osint profile with `npc`) and works on an email to them (their mail contact's targetId). It also turns on playerRoles[].assistantUses. Each post read and each message tried costs 100 tokens (up to 8 and 10), sending is free. Default: false, and the assistant works on machines only, for every role." }
               }
             }
           ]
@@ -995,6 +996,7 @@
           "icon": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "Object art name (assets/objects/<name>.png). Default: the first item's art." },
           "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/definitions/item" } },
           "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with. Every name listed by any role is server-owned: ink, events and the browser can read it but not write it." },
+          "assistantUses": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "enum": ["machines", "people"] }, "description": "What this role's assistant (networkView.assistant) can be cast at: machines, people or both. Both when absent. Counts only in a mission that sets networkView.assistant.people to true; elsewhere the assistant works on machines for every role. The role card then says it, with the starting tokens." },
           "_comment": { "type": "string" }
         },
         "additionalProperties": false
@@ -3783,6 +3785,7 @@
       "required": ["person"],
       "properties": {
         "person": {"type": "string"},
+        "npc": {"type": "string", "description": "The room NPC this profile belongs to: with networkView.assistant.people, the assistant can be cast at that NPC to read this feed"},
         "showIf": {"type": "string"},
         "name": {"type": "string"},
         "avatar": {"type": "string"},

@@ -3967,8 +3967,11 @@ module BreakEscape
       filtered.delete('roles')
 
       # EH1 player roles: the role page reads them through Game#role_public_view; the game page
-      # needs none of them, and another role's items never reach the browser.
+      # needs none of them, and another role's items never reach the browser. Where the assistant
+      # works on people, the page gets what the player's own role may use it on, and no more.
       filtered.delete('playerRoles')
+      own_role = player_role_assistant_view
+      filtered['playerRoles'] = [own_role] if own_role
 
       # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
       # GET /writable_cards names only the members the player knows.
