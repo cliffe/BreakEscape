@@ -23,7 +23,7 @@
  {"talk":"menon","knot":"hub","reload":"wipe","picks":["photo at the rail","hold it up for you"]},
  {"set":{"lodge_fav_menon_done":true}},
  {"talk":"menon","knot":"hub","reload":true,"picks":[]},
- {"said":["Great photo, that. Now bring me the 1801 chart and the card copier's yours"]},
+ {"said":["Great photo, that. Now bring me the piece and the card copier's yours"]},
  {"set":{"pq_ded_l_menon_ready":true}},
  {"talk":"menon","knot":"hub","reload":true,"picks":["found what you asked for"]},
  {"notSaid":["Great photo"]},
