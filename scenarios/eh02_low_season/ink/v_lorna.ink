@@ -169,16 +169,17 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 + {pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got} [You said you owed me something? #kind:ask]
     -> lorna_gift ->
     -> hub.topics
-+ {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed} [Anything I can find for you? #kind:help] -> relic_ask
+// After a lost fight nothing can be handed to her, so none of the asking or handing shows.
++ {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed and not pq_v_lorna_lost} [Anything I can find for you? #kind:help] -> relic_ask
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
-+ {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and not pq_v_lorna_ready and not v_sq_lorna_yes and not v_sq_lorna_no} [Can I help with anything? #kind:help] -> favour_ask
++ {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and not pq_v_lorna_ready and not v_sq_lorna_yes and not v_sq_lorna_no and not pq_v_lorna_lost} [Can I help with anything? #kind:help] -> favour_ask
 // A no can be taken back until the hand-in.
-+ {not lorna_done() and v_sq_lorna_no and not v_sq_lorna_yes and not pq_v_lorna_handed} [I'll mind the desk and answer the phone. #kind:say]
++ {not lorna_done() and v_sq_lorna_no and not v_sq_lorna_yes and not pq_v_lorna_handed and not pq_v_lorna_lost} [I'll mind the desk and answer the phone. #kind:say]
     ~ v_sq_lorna_yes = true
     ~ v_sq_lorna_no = false
     Lorna Petrie: Thanks. It won't take a minute when the time comes. #unlock_task:v_favour_lorna
     -> hub.topics
-+ {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> hand_in
++ {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready and not pq_v_lorna_lost} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
 * {not lorna_done()} [Who brings the bottled water? #kind:ask] -> water
 // Grace's favour: shown once the player has agreed to fetch the list, until Lorna has written it.
@@ -282,6 +283,7 @@ If Lorna's one of them, I'm telling the lifeboat not to look, on the one night p
 
 // The hand-in choice: her favour first if it was never answered, else the hand-in (the doing is inside it).
 === hand_in ===
+{pq_v_lorna_lost: -> keep_it}
 {not v_sq_lorna_yes and not v_sq_lorna_no: -> favour_ask}
 -> give
 
@@ -328,9 +330,9 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === lorna_gift ===
 {v_role_examiner:
-    Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper #complete_task:v_favour_lorna
+    Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper
 - else:
-    Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker #complete_task:v_favour_lorna
+    Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker
 }
 ~ lorna_reward_got = true
 ->->
@@ -385,7 +387,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - -> desk_back
 
 = desk_back
-Lorna Petrie: Right, that's locked away. Thanks for minding the desk.
+Lorna Petrie: Right, that's locked away. Thanks for minding the desk. #unlock_task:v_favour_lorna #complete_task:v_favour_lorna
 ->->
 
 // An innocent Lorna after the hand-in: it stays locked away, and she puts right whatever the lifeboat heard.
@@ -411,8 +413,14 @@ Lorna Petrie: Good. It stays locked in the back, where nobody can get at it.
 Lorna Petrie: I owe you something for finding that.
 -> hub.topics
 
+// "accused": a fight was started with her, so the server takes nothing more. Anything else can be tried again.
 === refused ===
-Lorna Petrie: Hold on to it a minute; the phone's ringing.
+{pq_v_lorna_refused == "accused": -> keep_it}
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== keep_it ===
+Lorna Petrie: Not after that. Keep it, and stay that side of the desk.
 -> hub.topics
 
 // The hand-in chat was cut before her innocent words: the phone scene (if it never started) and those words now.
