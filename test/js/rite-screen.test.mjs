@@ -494,3 +494,21 @@ test('the cue also shows while RESTART is still under the foot of the card (844x
   const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
   assert.match(css, /max-height: 520px\) \{[^@]*\.rite-restart-row \{ margin-top: 6px; padding-top: 4px; \}/);
 });
+
+test('a lost night takes its reason from the server\'s lostBy counts, with or without tiers', () => {
+  const because = (lostBy, extra = {}) => riteView({ trigger: 'seal', data: { level: 100, max: 100, fed: true, lostBy }, ...extra }).because;
+  for (const extra of [{}, { tiers }, { tiers, wronged: 3, helped: 2 }]) {
+    assert.equal(because({ wrong: 1, helped: 0 }, extra), 'Too late because: you knocked out 1 innocent person');
+    assert.equal(because({ wrong: 3, helped: 0 }, extra), 'Too late because: you knocked out 3 innocent people');
+    assert.equal(because({ wrong: 0, helped: 1 }, extra), 'Too late because: you helped 1 cultist');
+    assert.equal(because({ wrong: 0, helped: 2 }, extra), 'Too late because: you helped 2 cultists');
+    assert.equal(because({ wrong: 2, helped: 1 }, extra), 'Too late because: you knocked out 2 innocent people, you helped 1 cultist');
+    assert.equal(because({ wrong: 0, helped: 0 }, extra), '');
+  }
+});
+
+test('a lost night with no lostBy reads as before', () => {
+  const because = (extra) => riteView({ trigger: 'seal', data: { level: 100, max: 100, fed: true }, wronged: 1, ...extra }).because;
+  assert.equal(because({ tiers }), 'Too late because: 1 innocent knocked out');
+  assert.equal(because({}), '');
+});

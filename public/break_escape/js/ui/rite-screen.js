@@ -24,6 +24,10 @@ export const RITE_STRINGS = Object.freeze({
     below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
     lostBelow: 'You are too late to stop the rite.', // the server says the night is already lost (`fed`)
     lostBecause: 'Too late because: <parts>',
+    lostWrongOne: 'you knocked out 1 innocent person', // the parts, from the server's `lostBy`
+    lostWrongMany: 'you knocked out <n> innocent people',
+    lostHelpedOne: 'you helped 1 cultist',
+    lostHelpedMany: 'you helped <n> cultists',
     lostNext: 'Go below to see how it ends, or start the evening again.',
     lastWrongOne: 'You have made 1 wrong accusation.',
     lastWrong: 'You have made <n> wrong accusations.',
@@ -93,6 +97,14 @@ function lastMistakeSentence(counts, ends, back) {
     return `${fill(made, vars)} ${fill(back ? RITE_STRINGS.lastNext : RITE_STRINGS.lastNextNoBack, vars)}`;
 }
 
+/** "Too late because: ..." from the server's `lostBy` counts ({ wrong, helped }); '' when it counts nothing. */
+function lostBecauseLine(counts) {
+    const parts = [['wrong', RITE_STRINGS.lostWrongOne, RITE_STRINGS.lostWrongMany], ['helped', RITE_STRINGS.lostHelpedOne, RITE_STRINGS.lostHelpedMany]]
+        .map(([key, one, many]) => { const n = Math.max(0, counts[key] | 0); return n ? fill(n === 1 ? one : many, { n }) : ''; })
+        .filter(Boolean);
+    return parts.length ? fill(RITE_STRINGS.lostBecause, { parts: parts.join(', ') }) : '';
+}
+
 /**
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, start?, causes: [{ amount, reason, count }] });
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
@@ -138,7 +150,8 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
                     : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
         belowLine: fed ? R.lostBelow : below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
-        because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
+        // The server's own counts come first: they need no tiers and don't depend on the page's globals
+        because: fed && d.lostBy ? lostBecauseLine(d.lostBy) : !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
         // Why the night ended before the player chose to: the `rite` mark's own trigger, which a reload gives again
