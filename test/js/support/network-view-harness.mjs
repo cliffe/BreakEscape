@@ -45,7 +45,7 @@ const copyFolder = (rel) => {
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js']) copy(f);
+    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'systems/mythos-run.js']) copy(f);
 copyFolder('minigames/network-view');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
@@ -212,6 +212,20 @@ export async function mount(body, { unplug = false, hold = false, footholdId = n
     return h;
 }
 
+/**
+ * Answers what a press is waiting on. A Run on an untested finding holds a confirm first: that one is answered
+ * "real", so the Use goes out and its own refusal (and events) are recorded too.
+ */
+async function releaseRun(h, body, isRun) {
+    const last = h.calls[h.calls.length - 1];
+    if (isRun && h.held.length && last?.[0] === 'confirm') {
+        const finding = body.footholds.flatMap(f => [...(f.hosts || []), ...(f.networks || []).flatMap(n => n.hosts || [])])
+            .flatMap(row => row.findings || []).find(f => f.id === last[2]?.findingId || f.id === last[1]);
+        if (finding) await h.release({ success: true, finding: { ...finding, status: 'confirmed' } });
+    }
+    await h.release();
+}
+
 /** Presses control `index` of a fresh mount; resolves { record, pendingDom }. */
 async function pressOne(body, opts, index) {
     const h = await mount(body, { ...opts, hold: true });
@@ -221,7 +235,7 @@ async function pressOne(body, opts, index) {
     btn.click();
     await settle();
     const pendingDom = localOnly || disabled ? null : h.dom();
-    await h.release();
+    await releaseRun(h, body, btn.dataset.action === 'use');
     const out = { record: h.record(), pendingDom, disabled };
     h.end();
     return out;
@@ -255,7 +269,7 @@ async function runSequence(body, opts, seq) {
         await settle();
     }
     const pendingDom = h.dom();
-    await h.release();
+    await releaseRun(h, body, true);
     const out = { steps: done, record: h.record(), pendingDom };
     h.end();
     return out;

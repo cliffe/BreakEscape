@@ -31,15 +31,22 @@ import { maskKinds,
 import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
-import { CONTROLS } from './view-controls.js';
+import { CONTROLS, runGoesOn } from './view-controls.js';
 import { parse, complete } from './terminal-grammar.js';
 import {
-    logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL
+    logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, PRACTICE_TEXT
 } from './terminal-format.js';
-import { promptMark } from './cli-gen/framework-console.js';
+import { createLineView } from './terminal-log-lines.js';
+import { SUGGEST_BAR_ON, SuggestBar, suggestions } from './terminal-suggest.js';
+import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
 
-export const HISTORY_MAX = 20;
+export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
+export const KEYS_LABEL = 'Console keys';
+export const STOP_LABEL = 'Stop';
+/** The one answer to any line but `stop` typed while a run goes (`name`: the assistant's, else Hail Mary). */
+export const runningNote = (name) => `${name || 'Hail Mary'} is working. Type stop or press Ctrl+C to end the run.`;
+const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
 
@@ -55,21 +62,61 @@ const span = (text, cls) => (cls ? { text: String(text), cls } : { text: String(
 
 let counter = 0;
 
+// `creds` shows a held password exactly where the Captured passwords list shows it (ui/captured-passwords.js): every
+// row that list would draw, drawn the same way, by the stylesheet from a data-value attribute. The value is never a
+// span's text, so it is in no log text, history line, Tab match or test state; it is kept here, by the log line that
+// draws it, and goes when the log drops that line.
+const SECRETS = new WeakMap();
+/** A captured password is drawn as the Captured passwords list draws it: by the stylesheet, from the attribute. */
+function drawSecret(part, s, line) {
+    const secret = SECRETS.get(line);
+    if (!secret || s !== line[secret.at]) return false;
+    part.classList.add('network-term-secret');
+    part.dataset.value = secret.value;
+    return true;
+}
+const MAX_VALUE = 200;
+const MAX_LABEL = 80;
+
+/** The rows the Captured passwords list would draw for a sign-in screen, as `{ owner, source, where, value }`. */
+export function credsRows(rows) {
+    const text = (v) => (typeof v === 'string' ? v.slice(0, MAX_LABEL) : '');
+    const out = [];
+    for (const row of (Array.isArray(rows) ? rows : [])) {
+        const value = isObj(row) ? row.value : null;
+        if (typeof value !== 'string' || !value || value.length > MAX_VALUE) continue;
+        out.push({ owner: text(row.owner), source: text(row.source), where: text(row.where), value });
+    }
+    return out;
+}
+
+/** No reader given (the scene passes the real one): the store cannot be read, and `creds` says to try again. */
+async function noReader() { throw new Error('no credentials reader'); }
+
 export class TerminalRenderer {
-    constructor() {
+    /**
+     * `options.readCreds()`: resolves to the Captured passwords rows, or throws. The scene passes the real request
+     * (network-view-minigame.js), so this module reaches no server itself.
+     * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
+     */
+    constructor(options = {}) {
+        this.options = options;
+        this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : noReader;
+        this.suggestOn = typeof options?.suggest === 'boolean' ? options.suggest : SUGGEST_BAR_ON;
+        this.suggest = null;
         this.root = null;
         this.ctx = null;
         this.view = null;
         this.offers = [];
         this.scene = {};
         this.mode = freshMode();
-        this.folded = false;
+        this.folded = true; // layout C1: the log has the frame; the commands list is one toggle above it
+        this.lines = null; // the log's drawer and follow rule (terminal-log-lines.js)
         this.useStep = null;
         this.history = [];
         this.historyAt = null;
         this.draft = '';
         this._listeners = [];
-        this._drawn = [];
         this._cleared = null;
         this._logKey = null;
         this._id = `network-term-${(counter += 1)}`;
@@ -92,6 +139,12 @@ export class TerminalRenderer {
         };
         root.textContent = '';
         this.wrap = make('div', 'network-term');
+        // Development and test servers only: a page that says nothing gets no line
+        if (this.options.practiceNote ?? (window.breakEscapeConfig?.practiceNote === true)) {
+            const practice = make('div', 'network-term-practice');
+            practice.textContent = PRACTICE_TEXT;
+            this.wrap.append(practice);
+        }
         const body = make('div', 'network-term-body');
         this.logEl = make('div', 'network-term-log pixel-scroll', { role: 'log', 'aria-live': 'off' });
         this.stripEl = make('div', 'network-term-strip');
@@ -99,7 +152,7 @@ export class TerminalRenderer {
         this.toggle.textContent = STRIP_LABEL;
         this.listEl = make('div', 'network-term-list', { id: `${this._id}-list` });
         this.stripEl.append(this.toggle, this.listEl);
-        body.append(this.logEl, this.stripEl);
+        body.append(this.stripEl, this.logEl);
 
         this.form = make('form', 'network-term-form');
         this.label = make('label', 'network-term-label', { for: `${this._id}-input` });
@@ -111,14 +164,39 @@ export class TerminalRenderer {
         });
         line.append(this.markEl, this.input);
         this.form.append(this.label, line);
-        this.wrap.append(body, this.form);
+        // Layout C1: output, prompt, then the suggestion bar in the flow under it (never over anything)
+        // The keys a touch keyboard lacks (the stylesheet shows them on coarse pointers only)
+        this.keysEl = make('div', 'network-term-keys', { role: 'group', 'aria-label': KEYS_LABEL });
+        for (const [key, label] of KEY_ROW) {
+            const btn = make('button', 'network-term-key', { type: 'button', 'data-key': key });
+            btn.textContent = label;
+            // The prompt keeps the focus, so the on-screen keyboard stays up
+            this._on(btn, 'pointerdown', (e) => e.preventDefault());
+            this._on(btn, 'mousedown', (e) => e.preventDefault());
+            this._on(btn, 'click', (e) => { e.preventDefault(); this._key(key); });
+            this.keysEl.append(btn);
+        }
+        if (this.suggestOn) this.suggest = new SuggestBar(doc, (item) => this._pickSuggestion(item));
+        this.wrap.append(body, this.form, this.keysEl);
+        if (this.suggest) this.wrap.append(this.suggest.el);
         root.appendChild(this.wrap);
+        this.lines = createLineView(this.logEl, { decorate: drawSecret });
+        this.listEl.hidden = this.folded;
+        this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        // A keyboard coming up shrinks the log: keep the newest line in sight if it was
+        const win = doc.defaultView;
+        if (win?.addEventListener) this._on(win, 'resize', () => this._scrollLog());
+        // iOS raises its keyboard without resizing the window
+        if (win?.visualViewport?.addEventListener) this._on(win.visualViewport, 'resize', () => this._scrollLog());
 
         this._on(this.toggle, 'click', () => this.fold(!this.folded));
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
+        this._on(doc, 'keydown', (e) => this._onCtrlC(e));
         this._on(this.input, 'input', () => this._tabAttr());
-        this._on(this.input, 'focus', () => this._soft(this.input));
+        // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
+        this._on(this.input, 'focus', () => { this._soft(this.input); this._scrollLog(); });
+        this._on(this.input, 'blur', () => this._scrollLog());
         this._drawMark();
         this._tabAttr();
         try { window.pauseKeyboardInput?.(); } catch (e) { /* a page with no key pause has nothing to pause */ }
@@ -128,16 +206,70 @@ export class TerminalRenderer {
     unmount() {
         for (const [el, name, fn] of this._listeners) el.removeEventListener(name, fn);
         this._listeners = [];
+        this.suggest?.destroy();
+        this.suggest = null;
         this.ctx = null;
         this.mode = freshMode();
         this.useStep = null;
         this.draft = '';
         this.historyAt = null;
-        this._drawn = [];
+        this.lines?.destroy();
+        this.lines = null;
         this._cleared = null;
         if (this.wrap?.parentNode) this.wrap.parentNode.removeChild(this.wrap);
         this.wrap = null;
         this.root = null;
+        this.stopBtn = null;
+    }
+
+    // ----- while a run goes (hail-runner.js) -----
+
+    _running() { return this.scene?.hail?.running === true; }
+
+    /** A tappable Stop above the prompt, there only while a run goes. */
+    _drawStop() {
+        if (!this._running()) { this.stopBtn?.remove(); this.stopBtn = null; return; }
+        if (!this.stopBtn) {
+            const btn = this.root.ownerDocument.createElement('button');
+            btn.type = 'button';
+            btn.className = 'network-term-key network-term-stop';
+            btn.textContent = STOP_LABEL;
+            // The prompt keeps the focus, as with the key row
+            btn.addEventListener('pointerdown', (e) => e.preventDefault());
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', (e) => { e.preventDefault(); this.ctx?.stopRun(); this.focusPrompt(); });
+            this.wrap.insertBefore(btn, this.form);
+            this.stopBtn = btn;
+        }
+        this.stopBtn.disabled = this.scene.hail.stopped === true;
+    }
+
+    /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
+    _onCtrlC(e) {
+        if (!this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        const i = this.input;
+        const win = i?.ownerDocument?.defaultView;
+        if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
+        e.preventDefault();
+        this.ctx?.stopRun();
+    }
+
+    /** A line typed during a run: `stop` ends it; anything else stays in the prompt with one note. */
+    _enterWhileRunning(text) {
+        const log = this._log(true);
+        this.lines?.follow();
+        if (text.trim().toLowerCase() === 'stop') {
+            this._remember(text);
+            this.input.value = '';
+            this._tabAttr();
+            if (log) appendLine(log, this._echo(text));
+            this.ctx?.stopRun();
+        } else {
+            const note = runningNote(this.scene.assistant?.name);
+            const last = log?.lines?.[log.lines.length - 1];
+            if (log && last?.map(s => s.text).join('') !== cleanText(note)) appendLine(log, [span(note, 'note')]);
+        }
+        this._syncLog();
     }
 
     _on(el, name, fn) {
@@ -162,6 +294,8 @@ export class TerminalRenderer {
         const focusKey = hadFocus ? this._focusKey(active) : null;
         this._drawStrip();
         this._drawMark();
+        this._drawSuggest();
+        this._drawStop();
         this._syncLog();
         // The first fill is silent: the lines already on screen are not read out again after a switch or a return
         if (this.logEl.getAttribute('aria-live') !== 'polite') this.logEl.setAttribute('aria-live', 'polite');
@@ -185,7 +319,8 @@ export class TerminalRenderer {
     showResult(offer, answer, scene) {
         if (scene) this.scene = scene;
         if (!this.root) return;
-        if (offer?.action === 'use') this.useStep = null;
+        // A Run's check that goes no further (refused, unanswered or a false finding) ends the step as a use's answer does
+        if (offer?.action === 'use' || (offer?.action === 'confirm' && !runGoesOn(answer))) this.useStep = null;
         this.render(this.fullView, this.offers, this.scene);
         this._scrollLog();
         this._soft(this.input);
@@ -203,7 +338,7 @@ export class TerminalRenderer {
     testState() {
         return {
             skin: 'cli',
-            log: this._drawn.map(d => d.spans.map(s => s.text).join('')),
+            log: (this.lines?.drawn() || []).map(spans => spans.map(s => s.text).join('')),
             folded: this.folded,
             mode: { ...this.mode }
         };
@@ -217,42 +352,48 @@ export class TerminalRenderer {
         return logFor(key, { create });
     }
 
-    /** Add the log's new lines to the screen. Lines already drawn stay; a line the log dropped at its cap goes. */
+    /** Add the log's new lines to the screen (terminal-log-lines.js). */
     _syncLog() {
-        if (!this.logEl) return;
+        if (!this.lines) return;
         const log = this._log(false);
-        const lines = log ? log.lines : [];
-        while (this._drawn.length && !lines.includes(this._drawn[0].spans)) this._drawn.shift().el.remove();
-        let from = 0;
-        if (this._drawn.length) {
-            const at = lines.indexOf(this._drawn[this._drawn.length - 1].spans);
-            if (at < 0) { this._drawn = []; this.logEl.textContent = ''; } else from = at + 1;
-        }
-        if (!this._drawn.length && this._cleared) from = Math.max(from, lines.indexOf(this._cleared) + 1);
-        const doc = this.root.ownerDocument;
-        let added = false;
-        for (let i = from; i < lines.length; i++) {
-            const el = doc.createElement('div');
-            el.className = lines[i].some(s => s.w !== undefined) ? 'network-term-line-out network-term-row' : 'network-term-line-out';
-            for (const s of lines[i]) {
-                const part = doc.createElement('span');
-                const cls = ['network-term-span'];
-                if (s.w !== undefined) cls.push('network-term-cell');
-                if (s.cls) cls.push(s.cls);
-                part.className = cls.join(' ');
-                if (s.w !== undefined && Number.isInteger(s.w)) part.style.minWidth = `${s.w}ch`;
-                part.textContent = s.text;
-                el.appendChild(part);
-            }
-            this.logEl.appendChild(el);
-            this._drawn.push({ spans: lines[i], el });
-            added = true;
-        }
-        if (added) this._scrollLog();
+        this.lines.draw(log ? log.lines : [], this._cleared);
     }
 
+    /** To the newest line, unless the player has scrolled up to read. */
     _scrollLog() {
-        if (this.logEl) this.logEl.scrollTop = this.logEl.scrollHeight;
+        this.lines?.toNewest();
+    }
+
+    /** A key of the touch row, as the keyboard's own key. */
+    _key(key) {
+        if (!this.input) return;
+        if (key === 'tab') this._onKey({ key: 'Tab', shiftKey: false, preventDefault() {} });
+        else if (key === 'up') this._walk(-1);
+        else this._enter();
+        this.focusPrompt();
+    }
+
+    _drawSuggest() {
+        if (!this.suggest) return;
+        let items = [];
+        try { items = suggestions(this.view || {}, this.offers, this.mode); } catch (e) { items = []; }
+        this.suggest.update(items);
+    }
+
+    /** A chip: a line that sends nothing runs at once; one that sends an offer fills the prompt for Enter. */
+    _pickSuggestion(item) {
+        if (!this.input || !item || typeof item.command !== 'string') return;
+        this.input.value = item.command;
+        this._tabAttr();
+        if (item.run) {
+            // On a touch screen, focusing the prompt raises the keyboard over the output: leave focus alone
+            const win = this.input.ownerDocument?.defaultView;
+            this._enter({ focus: !win?.matchMedia?.('(pointer: coarse)')?.matches });
+            return;
+        }
+        this.focusPrompt();
+        const end = this.input.value.length;
+        try { this.input.setSelectionRange?.(end, end); } catch (e) { /* a field with no selection keeps its caret */ }
     }
 
     _drawMark() {
@@ -406,6 +547,7 @@ export class TerminalRenderer {
     // -----------------------------------------------------------------------------------------
 
     _press(offer) {
+        this.lines?.follow();
         if (!this.ctx) return;
         this.ctx.perform(offer, offer.command ?? undefined);
         this.focusPrompt();
@@ -426,13 +568,16 @@ export class TerminalRenderer {
     }
 
     _pressUse(offer) {
+        this.lines?.follow();
         if (!this.ctx) return;
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
         this.input.value = '';
         this._tabAttr();
         this.ctx.perform(offer, offer.command ?? undefined);
         // A press the scene did not hold (a refused one) ends the step now; a held one ends with its answer (showResult)
-        if (!this._pendingOf(offer)) { this.useStep = null; this._drawStrip(); }
+        // On an untested finding what is held first is the check: the step stays so the attack after it wears "Using..."
+        const testing = this.offers.some(o => o.action === 'confirm' && o.target === offer.ids?.findingId && this._pendingOf(o));
+        if (!testing && !this._pendingOf(offer)) { this.useStep = null; this._drawStrip(); }
         this.focusPrompt();
     }
 
@@ -522,10 +667,13 @@ export class TerminalRenderer {
     }
 
     /** Enter: an empty prompt does nothing; otherwise the line is read and acted on. */
-    _enter() {
+    _enter({ focus = true } = {}) {
+        // During a run the line goes no further (a blank one does nothing, as ever)
+        if (this._running() && this.input.value.trim() !== '') { this._enterWhileRunning(this.input.value); if (focus) this.focusPrompt(); return; }
         const text = this.input.value;
         if (text.trim() === '') return;
         this._remember(text);
+        this.lines?.follow(); // a line just sent: show what comes of it
         this.input.value = '';
         this._tabAttr();
         const result = parse(text, this.offers, this.view, this.mode);
@@ -542,10 +690,13 @@ export class TerminalRenderer {
             // A line with earlier local output: the echo comes first, so the scene is handed an empty echo
             const lead = (result.before && result.before.length) || (result.notes && result.notes.length);
             if (lead) put(this._echo(text));
+            // The options this line set (USERNAME) are in force for the request it sends
+            if (result.mode) this.mode = { ...result.mode };
             for (const r of (result.before || [])) logLocal(r);
             for (const n of (result.notes || [])) putText(n, 'note');
             if (result.mode) this.mode = { ...result.mode };
             this._drawMark();
+            this._drawSuggest();
             this._syncLog();
             // An echo in the framework console carries its mark, so the scene's log line reads as typed there
             const echo = before.prompt === 'msf' && !PROMPT_AT_START.test(text) ? `${promptMark(before, this.view || {})} ${text}` : text;
@@ -556,14 +707,16 @@ export class TerminalRenderer {
 
         put(this._echo(text));
         if (result.kind === 'message') {
+            for (const n of (result.notes || [])) putText(n, 'note');
             for (const l of (result.lines || [])) putText(l);
         } else if (result.kind === 'local') {
             for (const r of (result.before || [])) logLocal(r);
             this._local(result, logLocal);
         }
         this._drawMark();
+        this._drawSuggest();
         this._syncLog();
-        this.focusPrompt();
+        if (focus) this.focusPrompt();
     }
 
     _local(result, logLocal) {
@@ -577,15 +730,37 @@ export class TerminalRenderer {
             case 'back':
                 if (result.mode) this.mode = { ...result.mode };
                 return;
+            case 'msf.creds':
+                logLocal(result);
+                this._readCreds();
+                return;
             default: logLocal(result);
         }
+    }
+
+    /** `creds`: after the loading line, the held passwords as the Captured passwords list has them, or what to do next. */
+    async _readCreds() {
+        const log = this._log(true);
+        if (!log) return;
+        let rows = null;
+        try { rows = credsRows(await this.readCreds()); } catch (e) { rows = null; }
+        const lines = credsListing(rows);
+        const first = rows ? lines.length - rows.length : lines.length;
+        lines.forEach((spans, i) => {
+            if (!appendLine(log, spans)) return;
+            const row = i >= first ? rows[i - first] : null;
+            if (!row) return;
+            const line = log.lines[log.lines.length - 1];
+            const at = line.findIndex(s => s.text.trim() === MASKED_SECRET);
+            if (at >= 0) SECRETS.set(line, { at, value: row.value });
+        });
+        if (this.root) this._syncLog();
     }
 
     /** `clear`: the screen empties; the log keeps its lines (a later skin switch draws from here on). */
     _clear() {
         const log = this._log(false);
         this._cleared = log && log.lines.length ? log.lines[log.lines.length - 1] : null;
-        this._drawn = [];
-        this.logEl.textContent = '';
+        this.lines?.reset();
     }
 }

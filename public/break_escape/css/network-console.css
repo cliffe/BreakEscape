@@ -1,0 +1,105 @@
+/* The console look, layout C1: the terminal fills the frame, then the prompt, then the suggestion bar.
+   Loaded after network-view-minigame.css, so these rules win over its Terminal rules. */
+.network-term .network-term-practice {
+    flex: 0 0 auto;
+    color: #b8c4cc;
+    line-height: 18px;
+}
+
+/* The commands list sits above the log as one toggle; unfolded it takes at most two fifths of the height. */
+.network-term .network-term-body {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.network-term .network-term-log {
+    flex: 1 1 0;
+    min-height: 40px;
+}
+
+.network-term .network-term-strip {
+    flex: 0 0 auto;
+    max-height: 40%;
+}
+
+.network-term .network-term-fold {
+    width: auto;
+    align-self: flex-end;
+    min-height: 32px;
+}
+
+.network-term .network-term-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.network-term .network-term-list[hidden] { display: none; }
+
+.network-term .network-term-cmd { flex: 1 1 220px; }
+
+.network-term .network-term-form { flex: 0 0 auto; }
+
+/* The chips wrap, so none is hidden off the side */
+.network-term .network-term-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
+.network-term .network-term-suggest[hidden] { display: none; }
+
+.network-term .network-term-chip {
+    min-height: 44px;
+    min-width: 44px;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Tab, Up and Enter for a touch keyboard that has no Tab or arrows */
+.network-term .network-term-keys { display: none; }
+
+@media (pointer: coarse) {
+    .network-term .network-term-keys {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    .network-term .network-term-fold { min-height: 44px; }
+}
+
+.network-term .network-term-key {
+    flex: 1 1 0;
+    min-height: 44px;
+    min-width: 44px;
+    border: 2px solid #2d3a44;
+    border-radius: 0;
+    background: #0a0f13;
+    color: #e8eef2;
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.network-term .network-term-key:active,
+.network-term .network-term-key:focus-visible { border-color: #ffe680; outline: 0; }
+
+/* Stop, above the prompt on every device while a run goes */
+.network-term .network-term-stop { flex: 0 0 auto; width: 100%; }
+.network-term .network-term-stop:disabled { opacity: 0.6; cursor: default; }
+
+/* A phone on its side: tighter gaps, so the log keeps some lines */
+@media (max-height: 460px) {
+    .network-term { gap: 4px; padding: 4px; }
+    .network-term .network-term-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* With the keyboard up there is about 200px: the log, the prompt and the key row only */
+    .network-term:has(.network-term-input:focus) :is(.network-term-suggest, .network-term-practice, .network-term-strip) { display: none; }
+    .network-term:has(.network-term-input:focus) :is(.network-term-body, .network-term-log) { min-height: 76px; } /* three 20px lines */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .network-term *,
+    .network-term *::before { animation: none; transition: none; scroll-behavior: auto; }
+}

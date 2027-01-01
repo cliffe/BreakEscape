@@ -1313,3 +1313,17 @@ test('m6: for a toWorld session trip, sign out, no session, unreachable and not 
     delete window.startNetworkViewMinigame;
     delete window.openRemoteDesktop;
 });
+
+test('a click on a joined access point opens the view again and asks for no key', async () => {
+    await reset();
+    withStarters();
+    await links.interactWifiAp(wifiApSprite());
+    await settle();
+    views.length = 0;
+    calls.length = 0;
+    const r = await links.interactWifiAp(wifiApSprite());
+    await settle();
+    assert.equal(r.action, 'already');
+    assert.equal(views.length, 1);
+    assert.equal(calls.filter(c => c[0] === 'join').length, 0);
+});

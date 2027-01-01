@@ -18,6 +18,7 @@
  */
 
 import { MinigameScene } from '../framework/base-minigame.js';
+import { makeCasebookPeekButton } from '../../ui/casebook-peek.js';
 import { ApiClient } from '../../api-client.js';
 import {
     COLUMNS, TIME_RANGES, EMPTY_FILTERS, buildFilterOptions, applyFilters, cellText,
@@ -797,6 +798,9 @@ export class OpsLogMinigame extends MinigameScene {
         const intro = this._el('p', 'ol-pick-intro', { 'data-ops-log': 'pick-intro' });
         intro.textContent = opened ? fillString(S.logPickSealedAfter, { whose: possessive(opened.name), name: opened.name }) : S.logPickIntro;
         box.appendChild(intro);
+        // Owner point 15: the casebook over this choice, back to the same list on close (nothing spent)
+        const peek = makeCasebookPeekButton({ className: 'ol-btn ol-pick-casebook-open' });
+        if (peek) box.appendChild(peek);
         const list = this._el('ul', 'ol-pick-list', { 'data-ops-log': 'pick-list', 'aria-label': this._title || this._frameTitle || 'Log' });
         this._pick.forEach((entry, i) => list.appendChild(this._pickRowEl(entry, i, opened, S)));
         box.appendChild(list);

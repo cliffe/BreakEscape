@@ -1,7 +1,13 @@
-[head|Module: ]training/viewline/stock_account
-[head|Title: ]Stream account left at its default
-[head|Target: ]guest_cam01 (10.40.0.4), port 554, viewline
+[head|Module: ]exploit/multi/rtsp/tarnwick_viewline_settings_review
+[head|Name: ]Settings review
+[head|Rank: ]normal
+[head|Disclosed: ]2024-06-25
+[head|Check: ]Yes
+[head|Description: ]For a setting somebody left open by mistake.
+[head|References:]
+  CVE-0000-19939
+[head|Target: ]guest_cam01 (10.40.0.4)
+[head|Port: ]554
 [head|Finding: ]f4
 [head|Status: ]Unconfirmed
 [head|Risk: ]High
-[head|Summary: ]A factory account may still be accepted.

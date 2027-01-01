@@ -14,7 +14,7 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
@@ -30,12 +30,14 @@ import * as framework from './cli-gen/framework-console.js';
 // Texts only the Terminal prints
 // ---------------------------------------------------------------------------------------------
 
-export const OPENING_TEXT = 'Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.';
+export const OPENING_TEXT = 'Type help, or pick a command below.';
+// Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
+export const PRACTICE_TEXT = 'Practice console. The tool names are real; machines, products and results are made up.';
 export const STRIP_LABEL = 'Commands:';
 export const CHANGE_LINE_TEXT = '-- network changed. show lists it again --';
 export const PROMPT_LABEL = 'Type a command';
-const SET_TEXT = 'TECHNIQUE => <value>';
-const UNSET_TEXT = 'Unsetting TECHNIQUE...';
+const SET_TEXT = '<name> => <value>';
+const UNSET_TEXT = 'Unsetting <name>...';
 
 const HOST_HEAD = ['HOST', 'NAME', 'STATUS'];
 // The host table when some row of the run carries an address (served display text, as in the sweep report)
@@ -57,18 +59,12 @@ const KIND_GROUPS = Object.freeze({
     pc: 'Computers', device: 'Devices', file_share: 'File shares', printer: 'Printers and devices', phone: 'Phones'
 });
 
-// The labels of the framework generator's `info` lines. Its TEMPLATES list leaves them out, so they are named here
-// (the Terminal prints them and Panels never does)
-const FRAMEWORK_INFO_LABELS = Object.freeze([
-    'Module: ', 'Title: ', 'Target: ', ', port ', 'Finding: ', 'Status: ', 'Risk: ', 'Summary: ', 'Because: '
-]);
-
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
-    OPENING_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
+    OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
     '$', 'msf >', 'msf (<module>) >',
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
-    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...FRAMEWORK_INFO_LABELS, ...GRAMMAR_TEXT
+    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -90,6 +86,25 @@ const str = (v) => String(v ?? '');
 const isObj = (o) => o !== null && typeof o === 'object';
 
 const LOGS = new Map();
+const WATCHERS = new Map();
+
+/** Call `fn` after a foothold's log gains a line or is dropped. Returns the function that stops it. */
+export function onLogChange(footholdId, fn) {
+    let set = WATCHERS.get(footholdId);
+    if (!set) WATCHERS.set(footholdId, set = new Set());
+    set.add(fn);
+    return () => {
+        set.delete(fn);
+        if (!set.size && WATCHERS.get(footholdId) === set) WATCHERS.delete(footholdId);
+    };
+}
+
+// A watcher that throws must not stop the console writing its own log
+function changed(footholdId) {
+    for (const fn of [...(WATCHERS.get(footholdId) || [])]) {
+        try { fn(); } catch (e) { console.error('network log watcher failed', e); }
+    }
+}
 
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */
 export function logFor(footholdId, { create = false } = {}) {
@@ -106,7 +121,7 @@ export function logFor(footholdId, { create = false } = {}) {
 /** End a foothold's log. A holder of that log object can no longer write to it. */
 export function dropLog(footholdId) {
     const log = LOGS.get(footholdId);
-    if (log) { log.dropped = true; LOGS.delete(footholdId); }
+    if (log) { log.dropped = true; LOGS.delete(footholdId); changed(footholdId); }
 }
 
 const alive = (log) => isObj(log) && log.dropped !== true && Array.isArray(log.lines);
@@ -134,6 +149,7 @@ export function appendLine(log, spans) {
     // Whole commands: the cap never cuts into the newest command, so its echo and its output stay together
     while (log.lines.length > LOG_CAP && log.lines[0] !== log.lastEcho) log.lines.shift();
     while (log.lines.length > LOG_HARD_CAP) log.lines.shift();
+    changed(log.footholdId);
     return true;
 }
 
@@ -153,12 +169,12 @@ function echoLine(text) {
 }
 
 /** The line a sent offer leaves (the echo), then what the generator prints while the request is out. */
-export function recordSent(log, offer, echo, view) {
+export function recordSent(log, offer, echo, view, mode = null) {
     if (!alive(log)) return;
     const text = echo ?? commandFor(offer, view);
     if (typeof text === 'string' && text !== '') appendLine(log, echoLine(text));
     const gen = generatorFor(offer?.action);
-    if (gen) appendLines(log, gen.started(offer, view));
+    if (gen) appendLines(log, gen.started(offer, view, mode));
 }
 
 function plainResult(offer, answer, view) {
@@ -179,11 +195,11 @@ function plainResult(offer, answer, view) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false } = {}) {
+export function recordResult(log, offer, answer, view, { askMode = false, mode = null } = {}) {
     if (!alive(log)) return;
     const action = offer?.action;
     const gen = generatorFor(action);
-    const lines = gen ? gen.result(offer, answer, view) : plainResult(offer, answer, view);
+    const lines = gen ? gen.result(offer, answer, view, mode) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.
     // A sweep or scan keeps its second sentence on its row in Panels: the log holds both, and `show` draws it too (the scene's `rowNotice`)
     if (answer === null && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) {
@@ -273,29 +289,24 @@ function tableLines(head, rows, indent = '') {
 // Finding and service layouts
 // ---------------------------------------------------------------------------------------------
 
-/** One need as spans: a met one is its mark, label and a yes of its own; an unmet one its mark and sentence. */
+/** One need as spans: its mark, then the sentence Panels show for it. */
 function needSpans(need) {
-    if (!need.met) return [span(needMark(need), 'bad'), span(' '), span(needLine(need))];
-    const tail = needLine(need).slice(String(need.label).length);
-    return [
-        span(needMark(need), 'ok'), span(' '),
-        span(String(need.label)), span(tail.slice(0, -'yes'.length)), span('yes', 'ok')
-    ];
+    return [span(needMark(need), need.met ? 'ok' : 'bad'), span(' '), span(needLine(need), need.met ? 'ok' : undefined)];
 }
 
 /** The detail of a settled finding: the summary, its needs and the reason it is false. */
-export function findingDetail(f, indent = '      ') {
+export function findingDetail(f, indent = '      ', worked = false) {
     const out = [];
     const summary = findingSummary(f);
     if (summary) out.push([span(indent), span(summary)]);
-    for (const need of findingNeeds(f)) out.push([span(indent), ...needSpans(need)]);
+    for (const need of findingNeeds(f)) if (needLine(need) && !(need.met && worked)) out.push([span(indent), ...needSpans(need)]);
     const why = falseReason(f);
     if (why) out.push([span(indent), span(why, 'note')]);
     return out;
 }
 
 /** The findings list of one service: a line per finding (alias, class unless hidden, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null) {
+export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null, workedBy = null) {
     const out = [];
     for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
@@ -305,18 +316,18 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
             span(statusWord(status), status === 'confirmed' ? 'ok' : (status === 'false' ? 'bad' : undefined)),
             isFixed(f) ? span(FIXED_TEXT, 'note') : null
         ])]);
-        out.push(...findingDetail(f, `${indent}  `));
+        out.push(...findingDetail(f, `${indent}  `, !!workedOn(view, f, workedBy)));
     }
     return out;
 }
 
 /** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
-function serviceLines(row, keep = () => true, view = null, shown = null) {
+function serviceLines(row, keep = () => true, view = null, shown = null, workedBy = null) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || row.id)}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [s.label, str(s.port ?? ''), s.product, s.version]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown, workedBy));
     return out;
 }
 
@@ -343,7 +354,7 @@ function hostStatus(row, ds) {
 
 function hostCells(row, down, withAddress = false) {
     const ds = downState(row, { inDownBlock: down });
-    const label = row.kind === 'pc' || down ? (row.host || row.id) : (row.name || row.id);
+    const label = row.kind === 'pc' || down ? (row.host || scanner.hostName(row)) : (row.name || scanner.hostName(row));
     const name = row.kind === 'pc' || down ? (row.name || '') : '';
     return withAddress ? [str(label), name, str(row.address ?? ''), hostStatus(row, ds)] : [str(label), name, hostStatus(row, ds)];
 }
@@ -376,7 +387,7 @@ function rowLines(rows, down, kinds) {
         if (down || isHostRow(run[0])) {
             const withAddress = !down && run.some(r => str(r.address ?? '') !== '');
             out.push(...tableLines(withAddress ? HOST_ADDR_HEAD : HOST_HEAD, run.map(r => hostCells(r, down, withAddress)), '  '));
-            for (const r of run) if (!down) out.push(...serviceLines(r, undefined, kinds.view, kinds.shown));
+            for (const r of run) if (!down) out.push(...serviceLines(r, undefined, kinds.view, kinds.shown, kinds.workedBy));
         } else {
             out.push(...tableLines(RESOURCE_HEAD, run.map(r => resourceCells(r, kinds.labels)), '  '));
         }
@@ -434,7 +445,7 @@ function techniqueLines(view, scene) {
 export function formatListing(view, scene = {}) {
     const v = isObj(view) ? view : {};
     const s = isObj(scene) ? scene : {};
-    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS, view: v, shown: s.kindShown };
+    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS, view: v, shown: s.kindShown, workedBy: s.workedBy };
     const out = [];
     if (s.status) out.push(note(s.status));
     if (s.message) out.push(note(s.message));
@@ -495,9 +506,16 @@ export function sweepListed(block, view) {
 
 /** The lines a grammar `local` result prints: `result` is `{ name, args }`; `mode` the mode after the line. */
 export function localLines(result, view, mode, scene = {}) {
+    // An option that was dropped says so above what the command prints
+    const notes = (Array.isArray(result?.notes) ? result.notes : []).map(n => [span(n, 'note')]);
+    const lines = commandLines(result, view, mode, scene);
+    return notes.length && result.kind === 'local' ? [...notes, ...lines] : lines;
+}
+
+function commandLines(result, view, mode, scene) {
     const name = result?.name;
     const args = isObj(result?.args) ? result.args : {};
-    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null };
+    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null, technique: args.attackId ?? mode?.technique ?? null };
     switch (name) {
         case 'help': {
             const lines = helpFor(args.verb ?? null, mode);
@@ -505,12 +523,22 @@ export function localLines(result, view, mode, scene = {}) {
         }
         case 'show': return formatListing(view, scene);
         case 'msfconsole': return framework.banner();
-        case 'msf.search': return framework.search(view, args.word ?? '');
+        case 'msf.search': {
+            const found = framework.search(view, args.word ?? '');
+            // Nothing for a word, though there are modules: say how to see them
+            const miss = args.word && found.length === 1 && found[0][0]?.cls === 'note' && framework.search(view, '').length > 1;
+            return miss ? [...found, [span('Type search on its own to list them all.', 'note')]] : found;
+        }
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
-        case 'msf.set': return [[span(`TECHNIQUE => ${str(args.value)}`)]];
-        case 'msf.unset': return [[span(UNSET_TEXT, 'note')]];
+        case 'msf.hosts': return framework.hosts(view);
+        case 'msf.services': return framework.services(view);
+        case 'msf.vulns': return framework.vulns(view);
+        // The store is read by the renderer (network-view-terminal.js); this is the line while it is out
+        case 'msf.creds': return framework.credsLoading();
+        case 'msf.set': return [[span(SET_TEXT.replace('<name>', () => str(args.name)).replace('<value>', () => str(args.value)))]];
+        case 'msf.unset': return [[span(UNSET_TEXT.replace('<name>', str(args.name)), 'note')]];
         case 'sweep.listed': return sweepListed(args, view);
         default: return [];
     }

@@ -104,6 +104,13 @@
         --bag-side: 220px;
         right: calc(var(--bag-side) + var(--bag-size) + 10px);
     }
+    /* Three buttons with Mythos, or Mythos alone (hud.css) */
+    body:has(#hud-mythos-button) #inventory-container:has(> .bag-button) {
+        --bag-side: 312px;
+    }
+    body:has(#hud-mythos-button:only-child) #inventory-container:has(> .bag-button) {
+        --bag-side: 128px;
+    }
 }
 
 #inventory-container:has(> .bag-button)::after {
@@ -131,22 +138,33 @@
     box-shadow: 0 0 0 2px #e0b040;
 }
 
-/* Phones: the strip scrolls freely to the Bag button; this says there is more (inventory.js) */
+/* Phones: the strip scrolls freely to the Bag button; this says there is more and a tap pages the
+   strip (inventory.js sizes it to the gutter after the last whole slot, at least 40px) */
 #inventory-more-arrow {
     position: fixed;
     z-index: 1002;
     box-sizing: border-box;
-    width: 16px;
-    height: 24px;
+    min-width: 16px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0;
     /* Its own plate: bare, the yellow triangle was lost over yellow art (a worn hi-vis vest) */
     border: 2px solid #ffd54a;
+    border-radius: 0;
     background: rgb(20, 22, 40);
     color: #ffd54a;
     font-family: 'GNF', monospace;
-    font-size: 12px;
-    line-height: 20px;
+    font-size: 16px;
+    line-height: 1;
     text-align: center;
-    pointer-events: none;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+#inventory-more-arrow:focus-visible {
+    outline: 2px solid #ffd54a;
+    outline-offset: 2px;
 }
 
 #inventory-more-arrow[hidden] {

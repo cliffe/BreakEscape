@@ -388,6 +388,7 @@ function setupKeyboardInput() {
         
         // F punches (jab, jab, cross for presses in a row); Q held blocks.
         // A held key's auto-repeat doesn't count as more presses.
+        if (key === 'f' || key === 'q') window.mythosCast?.disarm(); // fists, not Mythos
         if (key === 'f') {
             // The revolver drawn (player-gun.js): F fires at the nearest hostile in a clear line instead
             if (window.playerGun?.isDrawn?.()) {
@@ -403,6 +404,12 @@ function setupKeyboardInput() {
         }
         if (key === 'q') {
             if (!event.repeat && window.playerCombat) window.playerCombat.startBlock('key');
+            event.preventDefault();
+            return;
+        }
+        // T switches the phone torch in a dark room (ui/torch-button.js); nothing where the room is lit
+        if (key === 't' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            if (!event.repeat) window.playerTorchSwitch?.toggle();
             event.preventDefault();
             return;
         }
