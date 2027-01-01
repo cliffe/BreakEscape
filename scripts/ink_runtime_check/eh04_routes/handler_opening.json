@@ -4,7 +4,7 @@
   {"expect": {"r_call_answered": false, "r_briefing_done": false}},
   {"talk": "handler_here", "knot": "opening"},
   {"choiceCount": 0},
-  {"says": ["This is R'lyeh.", "Anyone with a pale-gold pendant.", "A lifeboat medal rules that out.", "a wave tattoo. Find them before the muster.", "The signs are in your casebook."]},
+  {"says": ["This is R'lyeh.", "Anyone with a green stone idol.", "A lifeboat medal rules that out.", "a wave tattoo. Find them before the muster.", "The signs are in your casebook."]},
   {"expect": {"r_call_answered": true, "r_briefing_done": true}},
   {"tags": {"set_global:r_briefing_done:true": 1, "exit_conversation": 1}},
   {"note": "the text thread afterwards: no key offer once the opening is done"},
