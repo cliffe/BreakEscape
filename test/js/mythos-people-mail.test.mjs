@@ -40,17 +40,26 @@ for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'sys
     'systems/phish-rules.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
     'systems/mail-ink.js', 'systems/se-lure-send-client.js', 'systems/captures.js',
     'minigames/landing-page-builder/landing-page-model.js']) copy(f);
-// The ink runner stands in for systems/mail-runner.js (its ink engine is out of scope here): like the real one it
-// queues a character's reply as a scheduler job on the sent record, and the reply, when it runs, sets the
-// target's landed global as the authored ink does on a landed send.
+// The ink runner stands in for systems/mail-runner.js (its ink engine is out of scope here). As the real one:
+// no job unless the character has an email channel (social.characters[c].channels.email); the job reports
+// "running" on its first due tick and finishes on a later one. The landed global is written only by the
+// "authored ink": globalThis.__standInInkSets (default true) says whether this fixture's ink sets it on a landing.
 put('systems/mail-runner.js', `
 const installed = new WeakSet();
+const states = new Map();
 export function installMailRunner({ scheduler }) {
     if (scheduler && !installed.has(scheduler)) {
         installed.add(scheduler);
         scheduler.registerKind('ink', (job) => {
-            for (const [k, v] of Object.entries(job.sets || {})) scheduler.writeGlobal(k, v);
-            return true;
+            const st = states.get(job.jobId);
+            if (st === 'done') { states.delete(job.jobId); return true; }
+            if (st === 'running') return false;
+            states.set(job.jobId, 'running');
+            Promise.resolve().then(() => {
+                for (const [k, v] of Object.entries(job.sets || {})) scheduler.writeGlobal(k, v);
+                states.set(job.jobId, 'done');
+            });
+            return false;
         });
     }
     return {};
@@ -59,9 +68,12 @@ export function getMailRunner() { return null; }
 export function scheduleChoiceReply() { return null; }
 export function scheduleInkReply(scheduler, { target, message, result } = {}) {
     if (!scheduler || !target || typeof target.character !== 'string') return null;
+    const npcId = window.gameScenario?.social?.characters?.[target.character]?.channels?.email;
+    if (typeof npcId !== 'string') return null;
     installMailRunner({ scheduler });
-    const sets = result && result.landed && target.outcome && typeof target.outcome.setGlobal === 'object' ? target.outcome.setGlobal : {};
-    return scheduler.addJob({ kind: 'ink', targetId: target.id, msgId: message && message.id, sets }, 1000);
+    const inkSets = globalThis.__standInInkSets !== false;
+    const sets = inkSets && result && result.landed && target.outcome && typeof target.outcome.setGlobal === 'object' ? target.outcome.setGlobal : {};
+    return scheduler.addJob({ kind: 'ink', targetId: target.id, msgId: message && message.id, npcId, sets }, 1000);
 }
 `);
 
@@ -151,6 +163,7 @@ function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, fre
             payloadKit: [{ id: 'kit_sheet', label: 'Sponsors.xlsx', kind: 'spreadsheet' }, { id: 'kit_link', label: 'Page', kind: 'link' }],
             checklistTiming: 'onSend'
         },
+        characters: { ruth_npc: { channels: { email: 'ruth_npc' } } },
         phishTargets: [{
             id: 'ruth', address: 'ruth@ledger.example', character: null,
             subjects: [{ id: 's_event', text: 'Sponsorship', topic: 'charity' }],
@@ -179,7 +192,8 @@ function setup({ tokens = 6400, s = {}, o = {}, globals = {} } = {}) {
     delete window.socialInfluence;
     scheduler = new MailScheduler({ now: () => 0 });
     scheduler.init({ scenario: window.gameScenario, saved: null });
-    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, tryMs: 0 });
+    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, tryMs: 0, replyWaitMs: 45000 });
+    globalThis.__standInInkSets = true;
     alerts.length = 0;
 }
 
@@ -202,6 +216,8 @@ MailClientMinigame.prototype.judgeDraft = function (m) {
     judged.push(JSON.stringify([m.fromAccount, m.templates, m.slots, m.subject, m.attachment]));
     return realJudge.call(this, m);
 };
+// Run the scheduler until the ink job has started and then finished (it reports running first)
+const deliver = async () => { for (let i = 0; i < 4; i += 1) { scheduler.tick(10 ** 9); await new Promise((r) => setTimeout(r, 0)); } };
 const PLAYER_DRAFT = { contactId: 'ruth', to: 'ruth@ledger.example', subject: 's_event', templates: { greeting: 'greet_generic' }, slots: {}, attachment: null, link: null, freeText: '' };
 
 // A cast needs: Sam trusted, Ruth named, the 10k. Sender order: guest own, Sam/Sam (lands on try 2).
@@ -213,6 +229,7 @@ test('lands and sends once: two tries charged, one send, learning line', async (
     assert.equal(out.drafts, 2);
     assert.equal(g()[TOKENS], 6400 - 2 * PEOPLE_COSTS.draft, 'the send is free');
     assert.equal(sentCount(), 1);
+    assert.equal(scheduler.state.drafts?.guest ?? null, null, 'no draft of the player\'s own: nothing left behind');
     // As with a player send, the landed global is written when Ruth's reply job runs, not at Send.
     const reply = scheduler.state.jobs.find((j) => j.kind === 'text' && j.targetId === 'ruth');
     assert.equal(reply?.outcomeGlobal, 'phish_ruth_landed', 'the same catch as a player send');
@@ -473,11 +490,142 @@ test('character target: the strip waits for the reply before the learning line',
     assert.equal(done, false, 'waits while the reply is queued');
     assert.equal(g().phish_ruth_landed, undefined);
     scheduler.tick(10 ** 9);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(done, false, 'the reply job is still running after its first due tick');
+    await deliver();
     const out = await p;
     assert.equal(out.ended, 'sent');
     assert.equal(sentCount(), 1);
     assert.equal(g().phish_ruth_landed, true, 'the reply set the landed global');
     assert.match(stripText(), /^Sent\. It worked because/);
+    close();
+});
+
+test('character target: the ink sets nothing, so the reply is in the inbox', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    globalThis.__standInInkSets = false;
+    const p = cast();
+    await until(() => /reply will tell you/.test(stripText()));
+    await deliver();
+    const out = await p;
+    assert.equal(out.ended, 'sent');
+    assert.equal(sentCount(), 1);
+    assert.equal(g().phish_ruth_landed, undefined);
+    assert.equal(stripText(), "Sent. Ruth's reply is in the inbox.");
+    close();
+});
+
+test('character target: the wait ends when the mail window closes; never a second send or charge', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    const p = cast();
+    await until(() => /reply will tell you/.test(stripText()));
+    const spent = 6400 - g()[TOKENS];
+    const t0 = Date.now();
+    close();
+    const out = await p;
+    assert.ok(Date.now() - t0 < 1000, 'ends at once');
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.line, "Sent. Ruth's reply will be in the inbox.");
+    const again = await cast();
+    assert.equal(again.ended, 'already-sent');
+    assert.equal(again.spent, 0);
+    assert.equal(6400 - g()[TOKENS], spent, 'never a second charge');
+    await deliver();
+    assert.equal(sentCount(), 1, 'never a second send');
+    close();
+});
+
+test('character target: the wait has a limit', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    PEOPLE_PACE.replyWaitMs = 40;
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(stripText(), "Sent. Ruth's reply will be in the inbox.");
+    assert.equal(sentCount(), 1);
+    close();
+});
+
+// D1: a draft of the player's own comes back unchanged on every ending
+const OWN_ELSEWHERE = { ...PLAYER_DRAFT, contactId: 'other', to: 'other@mailer.example', freeText: 'my words' };
+const OWN_TO_RUTH = { ...PLAYER_DRAFT, freeText: 'my words' };
+
+test('own draft kept: Mythos sends from the same account', async () => {
+    setup();
+    scheduler.setDraft('guest', { ...OWN_ELSEWHERE });
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(sentCount(), 1);
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_ELSEWHERE);
+    close();
+});
+
+test('own draft kept: reload while waiting for the reply', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    scheduler.setDraft('guest', { ...OWN_TO_RUTH });
+    const p = cast();
+    await until(() => /reply will tell you/.test(stripText()));
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH, 'back in storage before the wait');
+    reload();
+    await p;
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
+});
+
+test('own draft kept: cap, with what Mythos settled remembered for the recast', async () => {
+    setup({ s: { trusts: ['sam'], distinct: ['ev9'], events: 12 } });
+    scheduler.setDraft('guest', { ...OWN_TO_RUTH });
+    const first = await cast();
+    assert.equal(first.ended, 'cap');
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
+    assert.equal(mg().composer.choice.greeting, 'greet_generic', 'the player\'s own draft on screen');
+    close();
+    const second = await cast();
+    assert.equal(second.ended, 'sent');
+    assert.equal(second.drafts, 1, 'the recast is not charged again for what was settled');
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
+    close();
+});
+
+test('own draft kept: Stop after a settled part', async () => {
+    setup({ s: { trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    scheduler.setDraft('guest', { ...OWN_TO_RUTH });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.match(stripText(), /Your own draft is back\.$/);
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
+    close();
+});
+
+test('own draft kept: out of tokens after a settled part', async () => {
+    setup({ tokens: 250, s: { trusts: ['sam'], distinct: ['ev9'], events: 12 } });
+    scheduler.setDraft('freemail', { ...OWN_ELSEWHERE });
+    const out = await cast();
+    assert.equal(out.ended, 'tokens');
+    assert.deepEqual(scheduler.state.drafts.freemail, OWN_ELSEWHERE);
+    assert.equal(scheduler.state.drafts.guest ?? null, null, 'no try saved on another account');
+    close();
+});
+
+test('own draft kept: close partway and a failed judge', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    scheduler.setDraft('guest', { ...OWN_TO_RUTH });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 100);
+    close();
+    assert.equal((await p).ended, 'closed');
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
+    PEOPLE_PACE.tryMs = 0;
+    const judge = MailClientMinigame.prototype.judgeDraft;
+    MailClientMinigame.prototype.judgeDraft = () => null;
+    try {
+        const out = await cast();
+        assert.equal(out.ended, 'failed');
+    } finally { MailClientMinigame.prototype.judgeDraft = judge; }
+    assert.deepEqual(scheduler.state.drafts.guest, OWN_TO_RUTH);
     close();
 });
 

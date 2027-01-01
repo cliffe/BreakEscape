@@ -22,7 +22,7 @@ import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWith
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text. */
-export const PEOPLE_PACE = { postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, tryMs: 1200 };
+export const PEOPLE_PACE = { postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, tryMs: 1200, replyWaitMs: 45000 };
 
 const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
@@ -371,8 +371,8 @@ async function mailRun(run, state) {
         }
     };
 
-    // The player's own drafts: Mythos's tries are never saved over them (reload-safe), and this copy puts them
-    // back when the run ends with nothing settled and nothing sent.
+    // The player's own drafts: Mythos's tries are never saved over them (saving is off during the run, so a
+    // reload partway finds theirs), and this copy puts them back on every ending, a send included.
     const origAccount = client.account?.id || null;
     const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
     const hadOwn = Object.values(savedDrafts).some((d) => d && typeof d === 'object');
@@ -380,30 +380,43 @@ async function mailRun(run, state) {
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
     client._onDraftChange = () => {};
-    const restoreOwn = () => {
+    const putBackStored = () => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
-            const d = savedDrafts[id] || null;
+            const d = savedDrafts[id] ? JSON.parse(JSON.stringify(savedDrafts[id])) : null;
             if (client.scheduler?.setDraft) client.scheduler.setDraft(id, d);
             else if (client.mailState) {
                 const ds = client.mailState.drafts || (client.mailState.drafts = {});
                 if (d) ds[id] = d; else delete ds[id];
             }
         }
+    };
+    const restoreOwn = () => {
+        putBackStored();
         if (!opened || client._gone === true || fw.currentMinigame !== client) return;
         if (client.composeOpen) client.closeCompose(false);
         if (origAccount && client.account?.id !== origAccount) client.switchAccount(origAccount);
         client.openCompose();
     };
-    const end = (ended, line) => {
-        state.ended = ended;
+    // The one place drafts are settled, once: at a send (before any wait for the reply) or at end().
+    // With a draft of the player's own: theirs comes back unchanged, whatever the ending. With none: a send
+    // leaves nothing behind, and a settled part (or section 7's paid try) stays in the composer to carry on.
+    // What Mythos settled is kept in the marks either way, so a recast isn't charged for it again.
+    let draftsSettled = false;
+    const settleDrafts = () => {
+        if (draftsSettled) return;
+        draftsSettled = true;
         delete client._onDraftChange;
         const byHand = sentCount() !== sentAtStart && !sent; // the player sent one themselves meanwhile
-        if (!sent && !byHand) {
-            const settled = plan ? plan.settled() : [];
-            if ((keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
-            else restoreOwn();
-        }
+        if (sent) { if (hadOwn) putBackStored(); return; }
+        if (byHand) return;
+        const settled = plan ? plan.settled() : [];
+        if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
+        else restoreOwn();
+    };
+    const end = (ended, line) => {
+        state.ended = ended;
+        settleDrafts();
         if (line) show(line);
         strip.done();
     };
@@ -502,7 +515,7 @@ async function mailRun(run, state) {
         return `Nothing you hold makes this convincing to ${name}. Nothing sent.`;
     };
     const stoppedLine = () => {
-        const kept = plan.settled().length ? 'The draft is kept.' : 'Your own draft is back.';
+        const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
         return `Stopped after ${state.drafts === 1 ? '1 try' : `${state.drafts} tries`}. Nothing sent. ${kept}`;
     };
     show(`Writing to ${name}.`);
@@ -594,10 +607,19 @@ async function mailRun(run, state) {
         }
         sent = true;
         state.sent = true;
+        settleDrafts();
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. ${name}'s reply will tell you.`);
-            await client._whenReplyDelivered(info.record.id);
+            // The send is over: the wait ends when the reply lands, the mail window closes or the limit passes
+            let landed = false;
+            const reply = Promise.resolve(client._whenReplyDelivered(info.record.id)).then(() => { landed = true; });
+            const gone = () => client._gone === true || fw.currentMinigame !== client;
+            const until = Date.now() + PEOPLE_PACE.replyWaitMs;
+            while (!landed && !gone() && Date.now() < until) {
+                await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
+            }
+            if (!landed) { end('sent', `Sent. ${name}'s reply will be in the inbox.`); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
