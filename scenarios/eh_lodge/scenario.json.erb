@@ -354,7 +354,7 @@
         { "type": "usb", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
-          "observations": "Plug it into a network socket and it lets your laptop in." },
+          "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
         { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
@@ -2070,6 +2070,8 @@
           "name": "Raffle printer",
           "host": "raffle01",
           "network": "guest_wifi",
+          "networkHost": "raffle01",
+          "interactable": true,
           "sprite": "pnw_portable_printer1",
           "takeable": false,
           "locked": false,
@@ -3035,6 +3037,29 @@
                 "storyPath" => "scenarios/eh_lodge/ink/tide_guest.json", "currentKnot" => tg["knot"],
                 "eventMappings" => tg["maps"] }.merge(tg_extra).to_json %>,
 <% end %>
+          <%# Bar PC slice 2: the Saltgate engineer's maintenance login on the door controller. No person behind it (accountOnly), an
+              ordinary user, signs in at lodge_doorctl_pc only. Named on the visit sheet on the bar PC. Kept here beside the bar PC. %>
+          {
+            "id": "lodge_saltgate_maint",
+            "displayName": "Saltgate maintenance",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "saltgate_service",
+            "creds": { "username": "saltgate.maint", "password": "Slipway-Latch-62", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
+          <%# Bar PC slice 2b: the door controller's own admin account. No person behind it, local to lodge_doorctl_pc. Nothing in the
+              lodge gives its password: it is reached only by the maint_jobs step up, and its profile (lodge_doorctl_admin_files) is the
+              admin session's payoff. %>
+          {
+            "id": "lodge_doorctl_admin",
+            "displayName": "Controller admin",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "controller_admin",
+            "creds": { "username": "latch.admin", "password": "qT4v-Norrow-8xKe-Brackwater", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
           {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
@@ -3156,7 +3181,14 @@
              { "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_kwame_wet === true", "onceOnly": true, "cooldown": 0, "bark": "Mind the floor. I'm still drying off." },
             <%# Favours v4 K7: the cellar pump on the till's admin screen. Once each; the second only after someone switched it back on (lodge_fav_pump_back), so the declared false never counts. Appended last. %>
              { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === true", "onceOnly": true, "cooldown": 0, "bark": "Who's turned the pump off? There's water over the cellar floor!" },
-             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === false && globalVars.lodge_fav_pump_back === true", "onceOnly": true, "cooldown": 0, "bark": "That's the pump going again. Thank you." }
+             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === false && globalVars.lodge_fav_pump_back === true", "onceOnly": true, "cooldown": 0, "bark": "That's the pump going again. Thank you." },
+            <%# Bar PC slice: a box on the bar wall point is tracked in lodge_bar_box_in; a sign-in at the bar PC while it is in says once that the network view has more to show. No answer named. Appended last. %>
+             { "eventPattern": "network_foothold_gained:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": true } },
+             { "eventPattern": "network_device_unplugged:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "network_foothold_dropped", "condition": "data.sourceId === 'lodge_bar_jack'", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "pc_signed_in:lodge_bar_pc", "condition": "globalVars.lodge_bar_box_in === true && !globalVars.lodge_bar_reach_told", "onceOnly": true, "cooldown": 0,
+               "setGlobal": { "lodge_bar_reach_told": true },
+               "actions": [ { "type": "hint", "title": "Network view", "message": "Signed in at the bar PC with your box on its network. Open the network view again: there may be more to see from here." } ] }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3732,10 +3764,52 @@
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
-          "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. Staff sign in for the stock page; members borrow it for the portal and the feed.",
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
-          "minigameData": {}
+          "minigameData": {},
+          "locked": true,
+          "lockType": "login",
+          "network": "members_lan",
+          "host": "taproom01",
+          "access": { "people": ["ded_l_barman"] },
+          "showPostit": false,
+          "services": [
+            {
+              "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
+              "weaknesses": [
+                { "id": "old_build", "class": "unpatched", "severity": "medium",
+                  "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+                  "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+                  "grants": { "record": true } }
+              ]
+            }
+          ],
+          "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
+          "contents": [
+            {
+              "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 9090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "observations": "A job sheet the alarm engineer saved on the bar PC."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "lodge_bar_jack",
+          "name": "Bar wall network point",
+          "sprite": "network_port_cabinet",
+          "position": { "x": 1.5, "y": 0.78 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "networkJack": true,
+          "network": "members_lan",
+          "plantedSprite": "network_dropbox_planted_cabinet",
+          "linkName": "Drop box: bar",
+          "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
+          "requiresItemHint": "You need a network drop box in hand to plug in here.",
+          "observations": "A wall network point on the back wall, by the hall door. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
@@ -3801,7 +3875,7 @@
           "name": "Sherry glass",
           "takeable": false,
           "position": {
-            "x": 3.8,
+            "x": 3.5,
             "y": 3.3125
           },
           "observations": "A sherry glass, left on the bar.",
@@ -5219,6 +5293,8 @@
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
+          "networkHost": "catalogue01",
+          "interactable": true,
           "takeable": false,
           "position": {
             "x": 5.2,
@@ -5723,13 +5799,26 @@
         },
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
-          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint", "lodge_doorctl_admin" ] },
           "services": [
             {
               "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
               "weaknesses": [
                 { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass.",
                   "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            },
+            <%# Bar PC slice 2: the engineer's maintenance service. Signed in as any user (the Saltgate login from the visit sheet, or the
+                old_firmware session), the nightly job can be changed, and it runs as admin. Without the sheet a scan still shows the service
+                and says it needs a sign-in first. Slice 2b: the step up signs in as lodge_doorctl_admin, whose profile
+                (accountProfiles.lodge_doorctl_admin_files) shows only to that admin session. %>
+            {
+              "name": "maint_jobs", "label": "Maintenance jobs", "port": 9090, "product": "Latchwell Maintenance", "version": "1.4",
+              "weaknesses": [
+                { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
+                  "summary": "The nightly job runs as admin, and any signed-in user can change it.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "lodge_doorctl_admin", "access": "admin" } } }
               ]
             }
           ],
@@ -9119,22 +9208,6 @@ CREDITS
         }
       ]
     },
-    "taproom01": {
-      "name": "Bar PC",
-      "network": "members_lan",
-      "sprite": "pc1",
-      "services": [
-        {
-          "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
-          "weaknesses": [
-            { "id": "old_build", "class": "unpatched", "severity": "medium",
-              "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-              "summary": "The stock page runs a build years old, with a known fault nobody patched.",
-              "grants": { "record": true } }
-          ]
-        }
-      ]
-    },
     "catalogue01": {
       "name": "Library catalogue PC",
       "network": "members_lan",
@@ -9161,6 +9234,7 @@ CREDITS
     "shared": { "name": "Shared accounts", "about": "one login, many people" },
     "leftover": { "name": "Left-behind accounts", "about": "machines still signed in" },
     "cleartext": { "name": "Read in the clear", "about": "machines that send sign-ins unprotected" },
+    "maint_job": { "name": "Jobs anyone can change", "about": "admin jobs an ordinary user can edit" },
     "urgency": { "name": "Urgency", "about": "talk: hurrying them" },
     "cover_story": { "name": "Cover story", "about": "talk: looking like you belong" },
     "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
@@ -9192,6 +9266,19 @@ CREDITS
       "answer": "shared",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
       "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+    },
+    {
+      "id": "lodge_maint_job",
+      "prompt": "The sheet gives you an ordinary login and a service that runs a nightly job. Where would you look for a way to admin?",
+      "evidence": [ { "kind": "held", "id": "lodge_saltgate_visit_sheet" } ],
+      "options": [
+        { "id": "firmware", "label": "The old firmware: it means the ordinary login on the sheet already counts as admin.", "reply": "The sheet says the firmware is old, and still calls that login an ordinary user, not admin." },
+        { "id": "editable", "label": "The job itself: it may run as admin and still let an ordinary login change it.", "reply": "Yes. A job that runs as admin does whatever it says, so whoever can edit it has admin." },
+        { "id": "port", "label": "The open port: 9090 answers on the office network, so whoever reaches it is admin.", "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all." }
+      ],
+      "answer": "editable",
+      "lookAgain": "What kind of login does the sheet give, and what might the jobs service let that login do? Testing the controller's findings tells you more.",
+      "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "editable_admin_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
   "techniques": {
@@ -9251,6 +9338,14 @@ CREDITS
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
     },
+    "editable_admin_jobs": {
+      "name": "Jobs anyone can change",
+      "group": "hacking",
+      "picture": "m09_door_controller1",
+      "sentence": "Edits a job that runs as admin, where any signed-in user is allowed to change it.",
+      "summary": "Changes a job that runs as admin, so it hands you admin. Works where any signed-in user can edit the job.",
+      "worksOn": { "class": "misconfig", "families": ["maint_job"] }
+    },
     "urgency": {
       "name": "Urgency",
       "group": "social",
@@ -9296,6 +9391,12 @@ CREDITS
           "takeable": true, "readable": true,
           "text": "Minutes of the March meeting. Chair Quayle (staff no. <%= dc_staff_no %>, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
           "observations": "The lodge's meeting minutes."
+        },
+        {
+          "type": "text_file", "id": "lodge_collection_register", "name": "collection_register.txt",
+          "takeable": true, "readable": true,
+          "text": "Collection register\nBell: Hall\nMap of Old Ravensey: Foyer\nHelmet faceplate: Foyer\n1801 chart: Foyer\nConcertina: Vestry\nClay jar handle: Vestry\nShip in a bottle: Cloakroom\nLighthouse album: Office",
+          "observations": "Which room each of the lodge's keepsakes is kept in."
         }
       ]
     }
@@ -9879,9 +9980,22 @@ CREDITS
     "lodge_menon_deep_up": false,
     "lodge_menon_deep_gone": false,
     "lodge_ko_menon_deep": false,
-    "mythos_tokens": 3200
+    "mythos_tokens": 3200,
+    "lodge_bar_box_in": false,
+    "lodge_bar_reach_told": false
   },
   "accountProfiles": {
+    "lodge_doorctl_admin_files": {
+      "for": { "roles": [ "controller_admin" ] },
+      "contents": [
+        {
+          "type": "text_file", "id": "lodge_doorctl_settings", "name": "controller_settings.txt",
+          "takeable": true, "transfer": "copy", "readable": true,
+          "text": "LATCHWELL CONTROLLER 1.4. Admin settings.\nDoors on this controller: Hall, Library, Terrace, Vestry, Sea steps.\nReader log: every card swipe on these doors. Also readable at the office panel and the vestry reader.\nNightly job, 02:00: relocks every door. Runs as admin; any signed-in user can change it. Saltgate to fix.\nFirmware 1.4: update pending.\nContractor logins: 1 (Saltgate). Remove after each visit.",
+          "observations": "The door controller's settings, readable only from its admin account."
+        }
+      ]
+    },
     "lodge_portal_quayle": {
       "for": {
         "people": [
