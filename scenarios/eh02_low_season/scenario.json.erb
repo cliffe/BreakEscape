@@ -448,7 +448,7 @@ v_reveal = {
           "laptopApp": { "kind": "networks" } },
         { "id": "app_osint", "type": "notes", "name": "Case pack", "takeable": false,
           "laptopApp": { "kind": "osint-browser" },
-          "minigameData": { "siteIds": ["v_case_pack"], "start": "~tools" } }
+          "minigameData": { "siteIds": ["v_case_pack", "harbour_life"], "start": "~tools" } }
       ] },
     <%= [['no_password', 'No password set', 'technique_icon_visible', 'A remote screen nobody set a password on.'],
          ['favour', 'Favour for a favour', 'technique_icon_pc-user-silhouette', 'People who owe you a favour hand things over.']].map { |id, name, sprite, obs|
@@ -570,7 +570,13 @@ v_reveal = {
     "v_ap_clone_guest": false,
     "v_rhys_caught": false,
     "v_lorna_caught": false,
-    "v_ap_nobody_left": false
+    "v_ap_nobody_left": false,
+<%# Harbour Life: notes taken from the guests' posts (and Grace's letter), and whether the player has opened a feed. %>
+    "se_intel_hl_samira_coach": false,
+    "se_intel_hl_colin_catch": false,
+    "se_intel_hl_lorna_bookings": false,
+    "se_intel_hl_grace_lab": false,
+    "v_hl_feed_seen": false
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
 <%# Readers for the topic clues: the dealer appends one row per guest to each at creation (the door log shows only
@@ -719,9 +725,39 @@ v_osint = {
         block = { 'id' => "v_cp_#{g}", 'kind' => 'post', 'text' => '', 'fact' => "tc_v_#{g}_interests_0" }
         block['claimOnOpen'] = true if g == 'samira'
         { 'id' => g, 'title' => v_cp_title[g], 'blocks' => [block] }
-      end }
+      end },
+    # Harbour Life (PS1): two guests' public pages. Same words every game; nothing here touches a clue or a relic.
+    { 'id' => 'harbour_life', 'name' => 'Harbour Life', 'url' => 'https://harbourlife.example/', 'type' => 'social',
+      'profiles' => [
+        { 'person' => 'v_samira', 'name' => 'Haddad Coach Tours', 'handle' => '@haddadtours',
+          'bio' => 'Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.',
+          'posts' => [
+            { 'id' => 'hl_s1', 'date' => 'Sat', 'fact' => 'hl_samira_coach',
+              'text' => 'Coast trip, coach times: we leave the hotel at 9.15 sharp on Thursday, lunch stop in Whitby, home by six. Bring a brolly.' },
+            { 'id' => 'hl_s2', 'date' => 'Fri', 'text' => "Doreen turned eighty-one today. Half a cake left, and she's already asking about next year's trip." },
+            { 'id' => 'hl_s3', 'date' => 'Mon', 'text' => 'Booked for the spring: four days in the Lakes. Names to me by the end of the month, please.' }
+          ] },
+        { 'person' => 'v_colin', 'name' => 'Holderness Sea Anglers', 'handle' => '@holdernessanglers',
+          'bio' => 'Club reports, match results and the odd tall tale. Colin Thwaite, secretary.',
+          'posts' => [
+            { 'id' => 'hl_c1', 'date' => 'Sun', 'fact' => 'hl_colin_catch',
+              'text' => 'Sunday match: first place to Colin T. with a 9lb 4oz cod off the harbour wall. Drinks are on him, he says.' },
+            { 'id' => 'hl_c2', 'date' => 'Sat', 'text' => 'AGM moved to the 14th. Subs stay at £20. Bring your own mug.' },
+            { 'id' => 'hl_c3', 'date' => 'Mon', 'fact' => 'hl_lorna_bookings',
+              'text' => "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast." }
+          ] }
+      ] }
   ]
 }
+# Harbour Life notes: source is the post (or Grace's letter). Same words every game, no deduction, nothing about guilt.
+v_facts['hl_samira_coach'] = { 'subject' => 'v_samira', 'source' => 'hl_s1', 'label' => "Samira's coach times",
+                               'text' => "Samira's party leaves at 9.15 on Thursday, lunch in Whitby." }
+v_facts['hl_colin_catch'] = { 'subject' => 'v_colin', 'source' => 'hl_c1', 'label' => "Colin's prize cod",
+                              'text' => "Colin won Sunday's club match with a 9lb 4oz cod." }
+v_facts['hl_lorna_bookings'] = { 'subject' => 'v_lorna', 'source' => 'hl_c3', 'label' => "The hotel's booking mix-up",
+                                 'text' => "The hotel's new booking system lost Colin's room on his first night." }
+v_facts['hl_grace_lab'] = { 'subject' => 'v_grace', 'source' => 'grace_letter', 'label' => "Grace's lab",
+                            'text' => 'Grace works in the Estuary Chemistry Group at Hull, under Dr Ruth Kendal.' }
 # Location index 0 is read by the door log (one pick a game; the break-in is its second route); belongings index 0 by
 # the camera stills. Belongings index 1 has no route of its own: the break-in (part two), the KO search or an answer finds it.
 v_g.each do |g|
@@ -1378,7 +1414,12 @@ v_objs = {
   'room_17' => [
     v_desk.call('grace', 2.4, 1.75,[{ 'type' => 'notes', 'id' => 'grace_chest_note', 'name' => 'Note in the drawer', 'takeable' => true,
                                       'readable' => true, 'noticeStyle' => 'paper', 'observations' => 'A folded note in Grace\'s hand.',
-                                      'text' => "Sample chest: #{v_grace_chest}" }]),
+                                      'text' => "Sample chest: #{v_grace_chest}" },
+                                    { 'type' => 'notes', 'id' => 'grace_letter', 'name' => 'Letter from the lab', 'takeable' => true,
+                                      'readable' => true, 'addToNotes' => true, 'noticeStyle' => 'paper', 'revealsFacts' => ['hl_grace_lab'],
+                                      'observations' => 'A printed letter on university paper, addressed to Grace.',
+                                      'text' => "Estuary Chemistry Group, University of Hull\n\nGrace,\nThe spectrometer is booked for you from the 20th. " \
+                                                "Send me your first results before then and we can talk them through.\n\nRuth\nDr Ruth Kendal, group leader" }]),
     v_note.call('case_label', 'Label on a sample case', "G. ADEYEMI\nLaptop password (I keep forgetting): #{v_grace_laptop}", 'A sticky label on an empty sample case.', 6.6, 3)
   ],
   'room_18' => [
