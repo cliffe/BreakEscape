@@ -47,7 +47,7 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './terminal-addresses.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './cli-gen/session-tools.js', './ops-model.js', './realism/index.js', './terminal-addresses.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
@@ -1163,7 +1163,7 @@ test('H1: help lists the game verbs under Game Commands, and help game lists onl
     const at = shell.findIndex(l => l.startsWith('Game Commands'));
     assert.ok(at > 0, 'the shell help has a Game Commands heading');
     const before = shell.slice(1, at).map(l => l.split(/[ :]/)[0]);
-    assert.deepEqual(before, ['nmap', 'msfconsole', 'help', 'clear', 'exit']);
+    assert.deepEqual(before, ['nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'clear', 'exit']);
     const after = shell.slice(at + 1).map(l => l.split(/[ :]/)[0]);
     for (const v of ['sweep', 'scan', 'check', 'confirm', 'signin', 'open', 'look', 'unplug', 'use', 'show', 'panels']) assert.ok(after.includes(v), v);
     assert.deepEqual(G.helpFor('game', SHELL), shell.slice(at));
@@ -1202,4 +1202,25 @@ test('H1: exit at msf with a session open asks for exit -y; exit -y leaves with 
     assert.equal(r.notes, undefined);
     // at the shell prompt exit is bash's and needs no -y
     assert.equal(p('exit', held, offers, SHELL).name, 'exit');
+});
+
+test('H1: the box at $ has whoami, pwd, ps and ip, agreeing with the address and ARP entry the game gives it', async () => {
+    const view = build([hostRow('h1', { address: '10.20.30.40' })], { block: { range: '10.20.30.0/24' } });
+    view.network.range = '10.20.30.0/24';
+    const own = G.playerWord(view);
+    assert.match(own, /^10\.20\.30\.\d+$/);
+    const out = (line) => { const r = p(line, view, []); assert.equal(r.kind, 'message', line); return r.lines; };
+    assert.deepEqual(out('whoami'), ['agent']);
+    assert.deepEqual(out('pwd'), ['/home/agent']);
+    const P = await import(pathToFileURL(join(dir, 'cli-gen/pivot.js')));
+    const mac = P.arpNeighbours(view.hosts[0], view, null, []).find(n => n.address === own).mac;
+    const a = out('ip a');
+    assert.equal(a[0], '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN');
+    assert.ok(a.includes(`    link/ether ${mac} brd ff:ff:ff:ff:ff:ff`));
+    assert.ok(a.includes(`    inet ${own}/24 brd 10.20.30.255 scope global eth0`));
+    assert.deepEqual(out('ip route').map(l => l.trimEnd()), ['default via 10.20.30.1 dev eth0', `10.20.30.0/24 dev eth0 proto kernel scope link src ${own}`]);
+    assert.match(out('ps')[0], /^ +PID TTY +TIME CMD$/);
+    assert.ok(out('ps').some(l => / bash$/.test(l)));
+    assert.match(out('ps aux')[0], /^USER +PID %CPU/);
+    for (const word of ['whoami', 'pwd', 'ps', 'ip']) assert.ok(G.complete(word.slice(0, -1), [], view, SHELL).matches.concat(G.complete(word.slice(0, -1), [], view, SHELL).completed.trim()).includes(word), word);
 });

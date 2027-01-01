@@ -123,7 +123,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/msf-banner.js': [],
     'cli-gen/help-pages.js': ['./msf-table.js'],
     'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-order.js', './attack-words.js',
-        './realism/index.js', './terminal-addresses.js'],
+        './realism/index.js', './terminal-addresses.js', './cli-gen/session-tools.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js',
         './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js'],

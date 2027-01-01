@@ -12,7 +12,7 @@
  * tool's error lines and `{ k: 'n' }` this console's own notes, which read differently from any
  * tool's wording. All row text stays plain text.
  */
-import { resolvePath, nodeAt, displayPath, KERNEL } from './session-fs.js';
+import { resolvePath, nodeAt, displayPath, hostSeed, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
 import * as pivot from './pivot.js';
 
@@ -2234,6 +2234,40 @@ function net(c, args) {
         ['Home directory', ''], null, ['Local Group Memberships', groups.join('').trimEnd()], ['Global Group memberships', '*None']
     ];
     return R([...rows.map(r => o(r ? `${r[0].padEnd(29)}${r[1]}`.trimEnd() : '')), o(WE.netDone), o('')]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The player's own box (the `$` prompt)
+// ---------------------------------------------------------------------------------------------
+
+export const BOX_USER = 'agent';
+// [pid, ppid, user, tty, stat, cpu time, vsz, rss, command]
+const BOX_PROCS = Object.freeze([
+    [1, 0, 'root', '?', 'Ss', '0:01', 168140, 11808, '/sbin/init'],
+    [214, 1, 'root', '?', 'Ss', '0:00', 33100, 9984, '/lib/systemd/systemd-journald'],
+    [241, 1, 'root', '?', 'Ss', '0:00', 25480, 6272, '/lib/systemd/systemd-udevd'],
+    [612, 1, 'agent', 'pts/0', 'Ss', '0:00', 8672, 5248, 'bash']
+]);
+
+/**
+ * `whoami`, `pwd`, `ps` and `ip` on the player's own box, printed by the code a session's shell uses:
+ * `{ lines, notes }`. `address` and `prefix` are what the console's address book gives the player ('' and
+ * null with no network). The card's hardware address is the one a neighbour's ARP cache holds (pivot.js).
+ */
+export function boxTool(name, args, { address = '', prefix = null } = {}) {
+    const seed = hostSeed({ id: `player|${address}` });
+    const mac = address ? `52:54:00:${[16, 8, 0].map(s => ((seed >>> s) & 255).toString(16).padStart(2, '0')).join(':')}` : '';
+    const c = {
+        fs: { system: 'linux', user: BOX_USER, address, prefix, mac, seed },
+        facts: {
+            processes: BOX_PROCS.map(([pid, ppid, user, tty, stat, time, vsz, rss, command]) =>
+                ({ pid, ppid, user, tty, stat, time, vsz, rss, command, cpu: 0, mem: 0.1, start: '08:14' })),
+            logins: [], session: { tty: 'pts/0', pid: 612 }
+        }
+    };
+    const r = name === 'ip' ? ipAddr(c, args) : name === 'ps' ? ps(c, args)
+        : R([o(name === 'whoami' ? BOX_USER : `/home/${BOX_USER}`)]);
+    return { lines: r.items.filter(i => i.k !== 'n').map(i => i.text), notes: r.items.filter(i => i.k === 'n').map(i => i.text) };
 }
 
 // ---------------------------------------------------------------------------------------------

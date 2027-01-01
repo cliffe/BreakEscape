@@ -50,6 +50,7 @@ import { addressBook, hostWord, rowIdOf, sessionNumbers } from './terminal-addre
 import { serviceKind } from './attack-fit.js';
 import { orderedAttacks, onPeople } from './attack-order.js';
 import { realismFor, fill as fillRealism, slug } from './realism/index.js';
+import { boxTool } from './cli-gen/session-tools.js';
 
 // ---------------------------------------------------------------------------------------------
 // Fixed texts
@@ -164,6 +165,10 @@ const T = Object.freeze({
     HELP_PANELS: 'panels: switch to the Panels look.',
     HELP_HELP: 'help [verb]: list the commands, or describe one.',
     HELP_MSFCONSOLE: 'msfconsole: start the framework console.',
+    HELP_WHOAMI: 'whoami: the account you are using on your own box.',
+    HELP_PWD: 'pwd: the folder you are in.',
+    HELP_PS: 'ps: the processes running on your own box (ps, ps -ef, ps aux).',
+    HELP_IP: 'ip: your own network card and routes (ip a, ip route).',
     HELP_NMAP: 'nmap: the scanner. Type help nmap for its flags.',
     HELP_DB_NMAP: 'db_nmap: nmap from inside the console; it saves what it finds for hosts, services and vulns.',
     HELP_HOSTS: 'hosts: the machines you have found.',
@@ -582,7 +587,7 @@ function lookup(token, ents, verbWord, names = null) {
 // ---------------------------------------------------------------------------------------------
 
 const GAME_VERBS = ['sweep', 'scan', 'confirm', 'signin', 'open', 'look', 'unplug'];
-const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'help', 'show', 'clear', 'exit', 'panels']);
+const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'show', 'clear', 'exit', 'panels']);
 const MSF_VERBS = Object.freeze([...GAME_VERBS, 'nmap', 'db_nmap', 'hosts', 'services', 'vulns', 'check', 'use', 'run', 'search', 'info', 'set', 'unset',
     'sessions', 'route', 'jobs', 'version', 'desktop', 'creds', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
 const ALIASES = Object.freeze({
@@ -948,7 +953,7 @@ export function helpFor(verb, mode) {
         run: T.HELP_RUN, search: T.HELP_SEARCH, info: T.HELP_INFO, set: T.HELP_SET, unset: T.HELP_UNSET,
         sessions: T.HELP_SESSIONS, route: T.HELP_ROUTE, back: T.HELP_BACK, show: prompt === 'msf' ? T.HELP_SHOW_MSF : T.HELP_SHOW_SHELL,
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
-        msfconsole: T.HELP_MSFCONSOLE, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
+        msfconsole: T.HELP_MSFCONSOLE, whoami: T.HELP_WHOAMI, pwd: T.HELP_PWD, ps: T.HELP_PS, ip: T.HELP_IP, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
         jobs: T.HELP_JOBS, version: T.HELP_VERSION
     };
@@ -1830,6 +1835,13 @@ function withPairs(st, pairs, send) {
 // One command
 // ---------------------------------------------------------------------------------------------
 
+/** The shell's own tools at `$`: what the player's box says, from the address the console already gives it. */
+function doBox(st, verb, args) {
+    const range = st.book.ranges?.[st.view.network?.id];
+    const { lines, notes } = boxTool(verb, args, { address: st.book.player || '', prefix: range ? Number(range.split('/')[1]) : null });
+    return { kind: 'message', lines, notes };
+}
+
 function doHelp(st, args) {
     if (args.length > 1) return notSent(args.slice(1));
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
@@ -1926,6 +1938,7 @@ function runVerb(verb, args, st, typed) {
         case 'check': return msf ? doModuleCheck(st, args, typed) : doCheck(st, args);
         case 'use': return msf ? doModuleUse(st, args) : doUseGame(st, args);
         case 'run': return doRun(st, args, typed);
+        case 'whoami': case 'pwd': case 'ps': case 'ip': return doBox(st, verb, args);
         case 'nmap': return msf ? execLine(args, doNmap(st, args)) : doNmap(st, args);
         case 'db_nmap': return doNmap(st, args);
         case 'hosts': return doListing(st, 'hosts', args);
