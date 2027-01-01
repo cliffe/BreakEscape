@@ -245,6 +245,22 @@ body.hud-compact .notification.error:not(.verbatim) .notification-message {
     line-clamp: 3;
 }
 
+/* A phone held upright has height to spare: a line that needs more grows the card, to five lines where
+   five (with title and button) stay under a third of the screen, four on a shorter one. Text that fits
+   the limits above looks the same. Below 660px high those limits stand. */
+@media (orientation: portrait) and (min-height: 660px) {
+    body.hud-compact .notification:not(.verbatim):not(.whole):not(.brief):not(.placed-over-panel) .notification-message {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
+}
+@media (orientation: portrait) and (min-height: 760px) {
+    body.hud-compact .notification:not(.verbatim):not(.whole):not(.brief):not(.placed-over-panel) .notification-message {
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+    }
+}
+
 /* A short line with no title: a finished task or aim on a phone (objectives-manager.js). The
    whole text shows, wrapping (two lines for most task names), so it is never cut (R1 M2). */
 body.hud-compact .notification.brief {

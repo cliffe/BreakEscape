@@ -1,13 +1,14 @@
 { "steps": [
-  {"note":"errand done, the hand-in reveals them"},
+  {"note":"relic hand-in that reveals them: thanks, tool, then the speech, once"},
   {"talk":"samira","picks":[]},
-  {"set":{"pq_v_samira_taken":true,"pq_v_samira_ready":true}},
+  {"set":{"pq_v_samira_wants":"int_charts","pq_v_samira_ready":true}},
   {"answer":{"pq_v_samira_handed":true,"pq_v_samira_revealed":true}},
-  {"talk":"samira","picks":["list of your party","Here you are"]},
-  {"tags":{"quest:v_samira":1}},
+  {"talk":"samira","picks":["I found your"]},
+  {"tags":{"quest:v_samira":1,"give_item:keylogger:v_reward_logger":1}},
   {"expect":{"pq_v_samira_handed":true,"pq_v_samira_revealed":true}},
   {"visits":{"quest_speech":1,"found_out_lines":1}},
   {"talk":"samira"},
+  {"notOffered":["I found your","Anything I can find"]},
   {"visits":{"quest_speech":1}},
   {"talk":"samira","reload":"page"},
   {"visits":{"quest_speech":1}}

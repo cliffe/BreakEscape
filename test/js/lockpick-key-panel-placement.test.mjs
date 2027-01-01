@@ -265,8 +265,7 @@ test('the keys keep their places after a wrong try and after a mode switch', () 
     const { p } = t;
     const keys = ['a', 'b', 'c'].map((id) => ({ id, cuts: [1, 2, 3, 4] }));
     const shown = [];
-    let shuffles = 0;
-    p.gameUtil.shuffleArray = (list) => { shuffles++; list.reverse(); };
+    p.gameUtil.shuffleArray = () => assert.fail('held keys are never shuffled');
     p.availableKeys = null;
     p.keySelection.createKeySelectionUI = (list) => shown.push(list.map((k) => k.id).join(''));
     p.startWithKeySelection(keys, 'a');
@@ -274,8 +273,7 @@ test('the keys keep their places after a wrong try and after a mode switch', () 
     tools.switchToPickMode();
     tools.switchToKeyMode();
     p.startWithKeySelection(p.originalInventoryKeys, 'a');
-    assert.deepEqual(shown, ['cba', 'cba', 'cba', 'cba']);
-    assert.equal(shuffles, 1, 'shuffled once, when the lock opened');
+    assert.deepEqual(shown, ['abc', 'abc', 'abc', 'abc']);
 });
 
 test('a wrong key from page 2 brings the panel back on page 2', () => {
@@ -405,4 +403,110 @@ test('the key picture reports where it ends, in its own box', () => {
     const group = box.list[0];
     assert.equal(box.inkBottom, Math.ceil(group.y + 140 * group.sy), 'the foot of the handle, below the blade');
     assert.ok(box.inkBottom > 30 && box.inkBottom <= 52, `inkBottom ${box.inkBottom}`);
+});
+
+// ---- The order the keys are offered in (key-order.js) ----
+const order = await load('key-order.js');
+let game = 0;
+// A game of its own: a fresh record, four keys picked up in the order a, b, c, d
+function history() {
+    localStorage.clear();
+    window.breakEscapeConfig = { gameId: ++game };
+    window.currentPlayerRoom = 'hall';
+    for (const [id, room] of [['a', 'office'], ['b', 'hall'], ['c', 'office'], ['d', 'hall']]) {
+        order.pickedUp({ name: 'Key ' + id, opens_lock: id }, room);
+    }
+    return ['a', 'b', 'c', 'd'].map((id) => ({ id, name: 'Key ' + id, cuts: [1, 2, 3, 4] }));
+}
+const ids = (keys, room) => order.orderKeys(keys, room).map((k) => k.id).join('');
+const openWith = (key) => { order.turned(key); order.opened(true); };
+// The module as a reload finds it: nothing in memory, only the browser's storage
+const reloaded = () => import(pathToFileURL(join(dir, 'key-order.js')).href + '?reload=' + game);
+
+test.describe('key order', () => {
+    test.before(() => {
+        const saved = new Map();
+        Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+            getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)), clear: () => saved.clear() } });
+        globalThis.localStorage = window.localStorage;
+    });
+
+    test("this room's keys first, newest first, then the rest in pickup order", () => {
+        const keys = history();
+        assert.equal(ids(keys), 'dbac');
+        assert.equal(ids(keys, 'office'), 'cabd');
+        assert.equal(ids(keys, 'yard'), 'abcd');
+        assert.equal(keys.map((k) => k.id).join(''), 'abcd', 'the list passed in is left alone');
+    });
+
+    test('a used key goes last, even from this room, and counts only once the lock opened', () => {
+        const keys = history();
+        order.turned(keys[3]);
+        order.opened(false);        // the server said no, or a second step was closed
+        assert.equal(ids(keys), 'dbac');
+        assert.ok(!order.isUsed(keys[3]));
+        openWith(keys[3]);
+        assert.equal(ids(keys), 'bacd');
+        order.opened(true);         // a later answer with no key turned marks nothing
+        assert.deepEqual(keys.filter(order.isUsed).map((k) => k.id), ['d']);
+    });
+
+    test('one key that opened two locks stays used, last, and can still be chosen', () => {
+        const keys = history();
+        openWith(keys[0]);
+        openWith({ ...keys[0] });
+        assert.equal(ids(keys), 'dbca');
+    });
+
+    test('a reload keeps the room and the used mark, for that game only', async () => {
+        const keys = history();
+        openWith(keys[1]);
+        const after = await reloaded();
+        assert.equal(after.orderKeys(keys, 'hall').map((k) => k.id).join(''), 'dacb');
+        assert.ok(after.isUsed(keys[1]));
+        window.breakEscapeConfig = { gameId: 'another' };
+        assert.equal(after.orderKeys(keys, 'hall').map((k) => k.id).join(''), 'abcd');
+        window.breakEscapeConfig = { gameId: game };
+        window.keyOrder = order;
+    });
+
+    test('keys with no record keep pickup order; a single key is just that key', () => {
+        history();
+        const unknown = ['x', 'y', 'z'].map((id) => ({ id, name: 'Key ' + id }));
+        assert.equal(ids(unknown), 'xyz');
+        assert.equal(ids(unknown.slice(0, 1)), 'x');
+    });
+
+    test('storage that throws still orders this visit', () => {
+        const keys = history();
+        const real = window.localStorage.setItem;
+        window.localStorage.setItem = () => { throw new Error('full'); };
+        try { openWith(keys[3]); assert.equal(ids(keys), 'bacd'); } finally { window.localStorage.setItem = real; }
+    });
+
+    test('the picker offers the same order whichever lock is in front, and marks the used key', () => {
+        const keys = history();
+        openWith(keys[3]);
+        const panels = ['a', 'c', 'nothing held'].map((lockRef) => {
+            const { p } = open(1400, 1000, 2);
+            const ks = new KeySelection(p);
+            p.keyData = { cuts: [9, 9, 9, 9] };
+            ks.createKeysFromInventory(keys, lockRef);
+            const texts = () => p.keySelectionContainer.list.map((i) => i.text).filter((s) => /^(Key|Used)/.test(s ?? ''));
+            const first = texts();
+            ks._keyPage = 1;
+            ks.createKeySelectionUI(ks.inShownOrder(keys), lockRef);
+            return [first, texts()];
+        });
+        assert.deepEqual(panels[0], [['Key b', 'Key a', 'Key c'], ['Key d', 'Used']]);
+        assert.deepEqual(panels[1], panels[0]);
+        assert.deepEqual(panels[2], panels[0]);
+    });
+
+    test('the pickup, the key turning and the server answer are each wired in', () => {
+        const src = (f) => readFileSync(join(dir, '../..', f), 'utf8');
+        assert.match(src('systems/inventory.js'), /if \(!sprite\._restoredFromSave\) window\.keyOrder\?\.pickedUp\(sprite\.scenarioData, window\.currentPlayerRoom\)/);
+        assert.match(src('minigames/lockpicking/key-operations.js'), /keyUnlocked = true;\s*globalThis\.window\?\.keyOrder\?\.turned\(this\.parent\.selectedKeyData\)/);
+        assert.match(src('systems/unlock-system.js'), /if \(method === 'key'\) window\.keyOrder\?\.opened\(!!serverResponse\?\.success\)/);
+    });
 });

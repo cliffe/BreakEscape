@@ -30,7 +30,8 @@ const REAL = [
     'systems/biometric-samples.js',
     'ui/interaction-menu.js', 'ui/modal-stack.js', 'utils/scroll-cue.js',
     'minigames/framework/base-minigame.js', 'minigames/pin/pin-minigame.js',
-    'minigames/password/password-minigame.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js'
+    'minigames/password/password-minigame.js', 'minigames/combination/combination-minigame.js',
+    'minigames/cryptex/cryptex-minigame.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js'
 ];
 // Stand-ins for modules a lock step never reaches: art, other minigames, the room loader
 const STUBS = {
@@ -79,6 +80,8 @@ export async function buildStack() {
         starters: await load('systems/minigame-starters.js'),
         pin: await load('minigames/pin/pin-minigame.js'),
         password: await load('minigames/password/password-minigame.js'),
+        combination: await load('minigames/combination/combination-minigame.js'),
+        cryptex: await load('minigames/cryptex/cryptex-minigame.js'),
         refusal: await load('utils/lock-scope-refusal.js'),
         inventoryMenu: await load('systems/inventory-menu.js')
     };
@@ -122,8 +125,9 @@ export function quickTimers() {
 export function installFramework(S) {
     const fw = { currentMinigame: null, mainGameScene: {}, started: [], ended: [] };
     fw.startMinigame = (name, _container, params) => {
-        const Pad = name === 'pin' ? S.pin.PinMinigame : name === 'password' ? S.password.PasswordMinigame : null;
-        if (!Pad) throw new Error(`the stack only runs the PIN and password pads (asked for ${name})`);
+        const Pad = name === 'pin' ? S.pin.PinMinigame : name === 'password' ? S.password.PasswordMinigame
+            : name === 'combination' ? S.combination.CombinationMinigame : name === 'cryptex' ? S.cryptex.CryptexMinigame : null;
+        if (!Pad) throw new Error(`the stack only runs the four code pads (asked for ${name})`);
         const container = document.createElement('div');
         container.className = 'minigame-container';
         document.body.appendChild(container);

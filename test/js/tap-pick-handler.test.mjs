@@ -97,7 +97,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'downedUnderTap', 'tapYieldsToBody', 'bodyWalkStoppedShort', 'watchBodyWalks', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
+    'downedUnderTap', 'tapYieldsToBody', 'bodyTapped', 'bodyWalkStoppedShort', 'watchBodyWalks', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
     'openWaysNow', 'pastOpenWay', 'openWayTapNow', 'doorFitsTarget',
     'seatRoomObjects', 'seatRoomStations', 'seatRoomSeats', 'ownerPost', 'otherNeedsPosts', 'useObjectInReachOrWalk'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
@@ -114,7 +114,7 @@ const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPres
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'ownSeatPick', 'farSeatUnderTap', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
-    'standerYieldsToBody', 'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
+    'standerYieldsToBody', 'standsAsideForBody', 'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
     'openlyReachable', 'targetInLineWithDoor', 'REPEAT_WINDOW_MS', 'backWallFoot', 'createSeatTap', 'postSeatKey', 'freshCardPick'];
 const body = [
     ...HELPERS.map(fnSource),

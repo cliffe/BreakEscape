@@ -4,7 +4,7 @@
   {"notOffered":["Lorna said","Lorna sent me","I'm in twelve"]},
   {"note":"the con artist can bluff for the key"},
   {"set":{"v_role_con_artist":true}},
-  {"talk":"housekeeper","picks":["Lorna sent me"]},
+  {"talk":"housekeeper","picks":["master key","Lorna sent me"]},
   {"expect":{"hk_key_lent":true}},
   {"tags":{"give_item:key:master_key":1}}
 ] }

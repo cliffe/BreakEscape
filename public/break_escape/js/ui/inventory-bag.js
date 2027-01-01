@@ -189,14 +189,15 @@ export function createInventoryBag(doc = document, win = window) {
     /** A phone layout, either way up: the strip is short of room and reads in its own order. */
     const phone = () => bagLayout(win.innerWidth, win.innerHeight).mode !== 'wide';
 
-    /** The order the slots are drawn in. On a phone: Notepad and phone (they stay put), the weapon,
-     *  the pins, then the rest of the kit. The number keys keep stripItems()'s order. */
+    /** The order the slots are drawn in. On a phone: the casebook (EH's most used item, pinned first:
+     *  trayLeadItem), Notepad and phone (they stay put), the weapon, the pins, then the rest of the kit.
+     *  The number keys keep stripItems()'s order. */
     function drawnOrder(shown, kit) {
         if (!phone()) return shown;
         const rank = (el) => {
             if (!kit.has(el)) return 3;
             const kind = kitKind(el.scenarioData);
-            return kind === 'notepad' ? 0 : kind === 'phone' ? 1 : kind === 'weapon' ? 2 : 4;
+            return kind === 'casebook' ? -1 : kind === 'notepad' ? 0 : kind === 'phone' ? 1 : kind === 'weapon' ? 2 : 4;
         };
         return [...shown].sort((a, b) => rank(a) - rank(b));
     }
@@ -1146,6 +1147,8 @@ export function createInventoryBag(doc = document, win = window) {
         arrived,
         heard,
         trayItemSticky: (data) => !phone() && kitKind(data) === 'laptop',
+        // On a phone the casebook takes the first pinned place, ahead of the Notepad (systems/inventory.js)
+        trayLeadItem: (data) => phone() && kitKind(data) === 'casebook',
         // The strip scrolls freely up to the Bag button (systems/inventory.js): no snapping, no gutter
         trayFreeScroll: () => phone(),
         isPinned: (el) => pinKeys().includes(keyOf(el)),

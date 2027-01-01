@@ -24,7 +24,7 @@ module BreakEscape
     # room is the start room or unlocked. Called
     # before the removal; the removal happens either way. Returns true when recorded.
     def record_planted_item!(item_id, used_on)
-      held_data, found = plant_target_for(item_id, used_on)
+      held_data, found, held_entry = plant_target_for(item_id, used_on)
       return false unless held_data
       # Slice 9.2 sub-slice U: a plant the object's USB policy refuses is never recorded, whatever
       # the browser decided (review R1, client reviewer's server item 1). S5a: an unlocked admin
@@ -38,9 +38,47 @@ module BreakEscape
 
       list = (player_state['plantedItems'] ||= [])
       entry = { 'item' => item_id, 'on' => used_on }
-      list << entry unless list.include?(entry)
+      # takeBack (keylogger take-back): the held entry rides in the record so a take-back returns
+      # the same item (retrieve_device!). Never stored otherwise.
+      setting = take_back_setting(found[:object])
+      entry['kept'] = held_entry.deep_dup if setting && held_entry.is_a?(Hash)
+      list << entry unless list.any? { |e| e.is_a?(Hash) && e['item'] == item_id && e['on'] == used_on }
+      # takeBack.clearGlobal: the server owns both edges (true at the fit, false at the take-back),
+      # so a whileGlobals proof holds even if the page reloads before its own set_global syncs.
+      write_server_globals!(setting['clearGlobal'] => true) if setting && setting['clearGlobal']
       save!
       true
+    end
+
+    # An object's takeBack setting (keylogger take-back), normalised: nil when off, else
+    # { 'clearGlobal' => name or nil }. `true` or { "clearGlobal": "<global>" } turn it on.
+    def take_back_setting(obj)
+      return nil unless obj.is_a?(Hash)
+
+      value = obj['takeBack']
+      return { 'clearGlobal' => nil } if value == true
+      return nil unless value.is_a?(Hash)
+
+      name = value['clearGlobal']
+      { 'clearGlobal' => name.is_a?(String) && !name.empty? ? name : nil }
+    end
+
+    # [{ item, on, name, global }] (name: the kept item's; global: the clearGlobal, when set) for each fitted item this player can take back (a kept record on an object
+    # with takeBack), for the browser's "Take it back" after a reload. Server record only.
+    def take_back_fitted_for_client
+      Array(player_state['plantedItems']).filter_map do |entry|
+        next unless entry.is_a?(Hash) && entry['kept'].is_a?(Hash)
+        next if HidingSpots.item_defs(scenario_data).key?(entry['item'])
+
+        found = planted_target_object(entry['on'].to_s)
+        setting = found && take_back_setting(found[:object])
+        next unless setting
+
+        kept = entry['kept']
+        data = kept['scenarioData'].is_a?(Hash) ? kept['scenarioData'] : kept
+        { 'item' => entry['item'], 'on' => entry['on'], 'name' => data['name'] || kept['name'],
+          'global' => setting['clearGlobal'] }.compact
+      end
     end
 
     # The USB policy's refusal line for a plant the inventory remove would make, or nil. Judges
@@ -74,6 +112,19 @@ module BreakEscape
       'occupied' => 'Something is already hidden in this plant.',
       'retired' => 'That is not here any more.'
     }.freeze
+
+    RETRIEVE_MESSAGES = {
+      'not_hidden' => 'That is not hidden anywhere.',
+      'not_retrievable' => 'That cannot be taken back.',
+      'room_locked' => 'You cannot reach that room.',
+      'not_fitted' => 'Nothing of yours is fitted there.'
+    }.freeze
+
+    # True while this hideable device is hidden. An item used on an object is not counted: a
+    # mission may give another copy of it.
+    def device_hidden?(item_id)
+      item_id.present? && hidden_devices_for_client.any? { |e| e['item'] == item_id.to_s }
+    end
 
     # POST /inventory action_type 'hide'. Returns { ok: true, hidden: { item, on, room } } (also
     # for an idempotent repeat), or { ok: false, reason:, message: } with a `hidden` entry when
@@ -116,13 +167,44 @@ module BreakEscape
       end
       return hide_refusal('occupied') if taken
 
-      (player_state['plantedItems'] ||= []) << { 'item' => item_id, 'on' => spot_id }
+      record = { 'item' => item_id, 'on' => spot_id }
+      # hideable.retrievable (rogue WiFi): the held entry rides in the record so a take-back
+      # returns the same item (retrieve_device!). Never stored otherwise.
+      record['kept'] = held if defn['retrievable']
+      (player_state['plantedItems'] ||= []) << record
       record_collected_item!(held, create_state: true)
       player_state['inventory'].reject! { |e| e.equal?(held) }
       release_worn_unless_held!
       sync_held_item_globals!
       save!
       { ok: true, hidden: { 'item' => item_id, 'on' => spot_id, 'room' => spot[:room] } }
+    end
+
+    # POST /inventory action_type 'retrieve' (rogue WiFi): take a hidden device back. Refused
+    # unless this player's plantedItems holds it, its hideable is retrievable, the record kept
+    # the held entry and the room is reachable. The caller holds the game lock (with_game_lock
+    # reloads the row), so a second take-back finds no record and gives no second item. Proofs
+    # that hold now are stamped first: a capture the device earned stays served (the latch,
+    # latched_proof?). Returns { ok: true, retrieved: { item, room } } or a refusal.
+    #
+    # on (keylogger take-back): the object the item was fitted to. A fitted item (not hideable)
+    # is taken back from an object with takeBack; its clearGlobal is set false in the same save.
+    def retrieve_device!(item_id, on: nil)
+      item_id = item_id.to_s
+      on = on.to_s.presence
+      list = Array(player_state['plantedItems'])
+      entry = list.find { |e| e.is_a?(Hash) && e['item'] == item_id && (on.nil? || e['on'] == on) }
+      return retrieve_refusal(on ? 'not_fitted' : 'not_hidden').merge(item: held_retrievable(item_id, on: on)) unless entry
+
+      defn = HidingSpots.item_defs(scenario_data)[item_id]
+      return retrieve_fitted!(entry) unless defn
+      return retrieve_refusal('not_retrievable') unless defn['retrievable'] && entry['kept'].is_a?(Hash)
+
+      room = hidden_entry_for(entry, defn)['room']
+      return retrieve_refusal('room_locked') unless room_unlocked?(room)
+
+      give_back_planted!(entry)
+      { ok: true, retrieved: { 'item' => item_id, 'room' => room }, item: entry['kept'] }
     end
 
     # [{ item, on, room }] for each plantedItems entry whose item is hideable. Bounded by the
@@ -148,6 +230,8 @@ module BreakEscape
         dev = defn['device'] && planted_target_object(defn['device'])
         out = defn.slice('rooms', 'spots', 'exclude', 'device', 'overlay', 'spotAt', 'confirm')
         out['retireOnGlobal'] = defn['retireOnGlobal'] if defn['retireOnGlobal']
+        out['retrievable'] = true if defn['retrievable']
+        out['roomGlobal'] = defn['roomGlobal'] if defn['roomGlobal']
         if dev && Array(defn['rooms']) != [dev[:room_id]]
           out['deviceData'] = dev[:object].slice(*DEVICE_DATA_FIELDS)
         end
@@ -185,7 +269,7 @@ module BreakEscape
       return nil unless found
       return nil unless CaptureModel.object_takes_item?(found[:object], held_data)
 
-      [held_data, found]
+      [held_data, found, held]
     end
 
     # The PC whose session judges the USB override for a plant on this object (S5a): the PC of
@@ -225,6 +309,142 @@ module BreakEscape
       { ok: false, reason: reason, message: HIDE_MESSAGES.fetch(reason) }
     end
 
+    def retrieve_refusal(reason)
+      { ok: false, reason: reason, message: RETRIEVE_MESSAGES.fetch(reason) }
+    end
+
+    # The held inventory entry of an item a take-back could have returned, or nil: a
+    # retrievable hideable, or with on an item that takeBack object takes.
+    def held_retrievable(item_id, on: nil)
+      held = Array(player_state['inventory']).find do |inv|
+        next false unless inv.is_a?(Hash) && !BreakEscape::ItemIdentity.client_forged?(inv)
+
+        (inv['scenarioData'] || inv)['id'].to_s == item_id
+      end
+      return nil unless held
+
+      defn = HidingSpots.item_defs(scenario_data)[item_id]
+      return (held if defn['retrievable']) if defn
+
+      found = on && planted_target_object(on)
+      return nil unless found && take_back_setting(found[:object])
+
+      held if CaptureModel.object_takes_item?(found[:object], held['scenarioData'] || held)
+    end
+
+    # Keeps what a plant had proved before it leaves plantedItems: where it was, and the authored
+    # NPC capture proofs holding at that moment (quest evidence reads both).
+    def remember_taken_back!(entry)
+      held = Array(scenario_data['rooms']&.values).flat_map { |room| Array(room.is_a?(Hash) && room['npcs']) }
+                                                 .flat_map { |npc| Array(capture_proofs_for(npc)) }
+                                                 .select { |p| p['planted'] == entry['item'] && capture_proof_holds?(p) }
+      (player_state['takenBackPlants'] ||= []) << { 'item' => entry['item'], 'on' => entry['on'], 'held' => held }
+      player_state['takenBackPlants'].uniq!
+    end
+
+    # Keylogger take-back: an item fitted to an object whose takeBack allows it, in a reachable
+    # room, with the held entry kept at the fit.
+    def retrieve_fitted!(entry)
+      found = planted_target_object(entry['on'].to_s)
+      setting = found && take_back_setting(found[:object])
+      return retrieve_refusal('not_retrievable') unless setting && entry['kept'].is_a?(Hash)
+      return retrieve_refusal('room_locked') unless room_unlocked?(found[:room_id])
+
+      cleared = setting['clearGlobal']
+      give_back_planted!(entry, clear_global: cleared)
+      { ok: true, retrieved: { 'item' => entry['item'], 'on' => entry['on'], 'room' => found[:room_id] },
+        item: entry['kept'], cleared_global: cleared }
+    end
+
+    # Stamp what holds now (the latch), drop the plantedItems record and put the kept held entry
+    # back unless an identical item is already held. One save!.
+    def give_back_planted!(entry, clear_global: nil)
+      stamp_proven_captures!(scenario: scenario_data)
+      remember_taken_back!(entry)
+      write_server_globals!(clear_global => false) if clear_global
+      player_state['plantedItems'].reject! { |e| e.equal?(entry) }
+      inv = (player_state['inventory'] ||= [])
+      kept = entry['kept']
+      inv << kept if kept.is_a?(Hash) && !BreakEscape::ItemIdentity.held_in?(kept, inv)
+      sync_held_item_globals!
+      save!
+    end
+
+    # The room a plantedItems record sits in now, from the server's own record: a hidden device's
+    # resolved spot, else the room of the object it was fitted to. nil when neither resolves (an
+    # inRoom proof then does not hold; hidden_entry_for's first-room fallback is not used here).
+    def planted_entry_room(entry)
+      ensure_scenario_data_loaded! # the narrow sync_state row has no scenario_data
+      defn = HidingSpots.item_defs(scenario_data)[entry['item']]
+      if defn
+        spot = HidingSpots.resolve_spot(defn, entry['on'].to_s, method(:planted_target_object))
+        return spot && spot[:room]
+      end
+      found = planted_target_object(entry['on'].to_s)
+      found && found[:room_id]
+    end
+
+    # A proof's whileGlobals ({ name => value }) against the stored globals over the scenario
+    # defaults. These are synced story flags the browser writes (the accepted limit: the device's
+    # place is server-owned, whether it is cloning is not). nil holds; any other non-Hash fails.
+    def proof_globals_hold?(want)
+      return true if want.nil?
+      return false unless want.is_a?(Hash)
+
+      ensure_scenario_data_loaded! # the narrow sync_state row has no scenario_data
+      globals = frustration_globals
+      want.all? { |name, value| globals[name] == value }
+    end
+
+    public
+
+    # Whether a planted proof names an item the player can take back (hideable.retrievable). Such
+    # a proof latches: once a capture it backs is stored proven: true, the capture stays served
+    # after the item leaves (authored_capture_secret, latched_account_capture?).
+    def latched_proof?(proof)
+      return false unless CaptureModel.proof_kind(proof) == 'planted'
+
+      ensure_scenario_data_loaded! # the narrow sync_state row has no scenario_data
+      defn = HidingSpots.item_defs(scenario_data)[proof['planted']]
+      return defn['retrievable'] == true if defn
+
+      take_back_target?(proof)
+    end
+
+    # Keylogger take-back: the object a planted proof names (on), or with no on any object that
+    # takes the item (by id, type or name, as the fit is judged), has takeBack.
+    def take_back_target?(proof)
+      on = proof['on']
+      if CaptureModel.present_string?(on)
+        found = planted_target_object(on.to_s)
+        return !take_back_setting(found && found[:object]).nil?
+      end
+      planted = proof['planted'].to_s
+      item = CredentialModel.item_definition(scenario_data, planted) || { 'id' => planted }
+      Array(scenario_data['rooms']&.values).any? do |room|
+        room.is_a?(Hash) && Array(room['objects']).any? do |obj|
+          obj.is_a?(Hash) && take_back_setting(obj) && CaptureModel.object_takes_item?(obj, item)
+        end
+      end
+    end
+
+    # An account holder whose proofs latch, with a proven credential capture stored for its
+    # username (the server's record, never a client claim alone).
+    def latched_account_capture?(npc, proofs)
+      return false unless proofs.any? { |proof| latched_proof?(proof) }
+
+      user = self.class.normalise_username(npc.dig('creds', 'username'))
+      record = player_state['seCaptures']
+      return false unless record.is_a?(Hash) && user.present?
+
+      record.each_value.any? do |entry|
+        entry.is_a?(Hash) && entry['proven'] == true && (entry['kind'] || 'credential') == 'credential' &&
+          entry['address'].is_a?(String) && self.class.normalise_username(entry['address']) == user
+      end
+    end
+
+    private
+
     # A record whose `on` no longer resolves takes the first room in hideable.rooms.
     def hidden_entry_for(entry, defn)
       spot = HidingSpots.resolve_spot(defn, entry['on'].to_s, method(:planted_target_object))
@@ -238,10 +458,16 @@ module BreakEscape
       case CaptureModel.proof_kind(proof)
       when 'planted'
         on = proof['on']
+        in_room = proof['inRoom']
         planted = Array(player_state['plantedItems']).any? do |entry|
-          entry.is_a?(Hash) && entry['item'] == proof['planted'] && (on.nil? || entry['on'] == on)
+          entry.is_a?(Hash) && entry['item'] == proof['planted'] && (on.nil? || entry['on'] == on) &&
+            (in_room.nil? || planted_entry_room(entry) == in_room)
         end
-        planted || (CaptureModel.present_string?(on) && Array(player_state['gainedFootholds']).include?(on))
+        # Rogue WiFi: inRoom (where the record sits now) and whileGlobals (story flags) narrow it
+        planted &&= proof_globals_hold?(proof['whileGlobals'])
+        foothold = CaptureModel.present_string?(on) && in_room.nil? && proof['whileGlobals'].nil? &&
+                   Array(player_state['gainedFootholds']).include?(on)
+        planted || foothold
       when 'dropped'
         # EH1 blank cards: a card made with a flawed page gives nothing when it is looked at
         Array(player_state['droppedItems']).include?(proof['dropped']) && !card_flaw(proof['dropped'])
@@ -250,6 +476,13 @@ module BreakEscape
       else
         false
       end
+    rescue ActiveRecord::ActiveRecordError
+      raise # a failed query has aborted the transaction: nothing to carry on with
+    rescue StandardError => e
+      # Fails closed. This runs inside sync_state, where the browser resends a capture until it is
+      # answered: raising here would roll back that sync and every later one.
+      Rails.logger.error("[BreakEscape] capture proof check failed: #{e.class}: #{e.message.to_s[0, 200]}")
+      false
     end
 
     def capture_proofs_for(npc)
@@ -291,7 +524,7 @@ module BreakEscape
       end
       return true unless account_password_opens_something?(npc)
 
-      proofs.any? { |proof| capture_proof_holds?(proof) }
+      proofs.any? { |proof| capture_proof_holds?(proof) } || latched_account_capture?(npc, proofs)
     end
 
     # The capture target ids the scenario declares (CaptureModel.declared_target_ids).
@@ -881,9 +1114,9 @@ module BreakEscape
       capture_evidence_holds?(entry, scenario: scenario)
     end
 
-    # Stamp proven: true on each stored entry whose evidence now holds. The proof records
-    # (plantedItems, droppedItems, signedInPcs, gainedFootholds) only grow, so a proof that held
-    # keeps holding; the phish evidence now lives in the two server-owned stores, written only by
+    # Stamp proven: true on each stored entry whose evidence now holds. droppedItems, signedInPcs
+    # and gainedFootholds only grow; plantedItems shrinks on a take-back, which stamps first, and
+    # an inRoom or whileGlobals proof can stop holding. A stamp is never removed. The phish evidence now lives in the two server-owned stores, written only by
     # the two gated routes (each of which re-stamps), and the bootstrap stamp picks up a migrated
     # legacy save. No save; the caller saves. Returns whether anything changed.
     def stamp_proven_captures!(scenario:)

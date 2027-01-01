@@ -211,7 +211,8 @@ function makeNode() {
     style: {},
     set textContent(v) { _t = v; }, get textContent() { return _t; },
     set innerHTML(v) { _h = v; }, get innerHTML() { return _h; },
-    addEventListener() {}, remove() {},
+    addEventListener(type, fn) { if (type === 'click') this.onClick = fn; },
+    click() { this.onClick?.(); }, remove() {},
   };
 }
 let lastOverlay = null;
@@ -263,4 +264,20 @@ test('gameConfirm with { html: true } keeps the innerHTML path (labels interpola
   assert.match(lastOverlay.innerHTML, /Plain message/);
   assert.match(lastOverlay.innerHTML, /Yes/);
   assert.match(lastOverlay.innerHTML, /No/);
+});
+
+test('answering a gameConfirm arms the world press guard, so a second press does not reach the world', async () => {
+  const { swallowWorldPressAfterClose, notePanelPress, GUARD_MS } =
+    await import('../../public/break_escape/js/core/world-click-guard.js');
+  for (const button of ['.game-confirm-ok', '.game-confirm-cancel']) {
+    delete globalThis.__minigameClosedAt;
+    const answer = gameConfirm('Take it back?', 'Take it back', 'Leave it');
+    const el = lastOverlay.querySelector(button);
+    notePanelPress({ target: { tagName: 'BUTTON' } });
+    el.click();
+    await answer;
+    const closedAt = globalThis.__minigameClosedAt;
+    assert.equal(swallowWorldPressAfterClose(closedAt + 60), true, `${button}: a press 60 ms later is dropped`);
+    assert.equal(swallowWorldPressAfterClose(closedAt + GUARD_MS), false, 'a later tap works');
+  }
 });

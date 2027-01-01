@@ -154,6 +154,8 @@ function clampValue(value, clamp) {
  * @param {string}  [opts.npcId]   When given, the open chat's story is written
  *                                 only if the open chat is this NPC's
  * @param {boolean} [opts.openChat=true] Also write the open chat's story
+ * @param {boolean} [opts.reconcile=false] Mark the event data _reconcile: a catch-up after a
+ *                                 load, which npc-manager mappings answer with state only
  * @param {{min?:number,max?:number}} [opts.clamp] Clamp a numeric value; the
  *                                 clamped value is what every target receives,
  *                                 including the calling story (write-back)
@@ -167,7 +169,8 @@ export function writeGlobal(name, value, {
     engine = null,
     npcId = null,
     openChat = true,
-    clamp = null
+    clamp = null,
+    reconcile = false
 } = {}) {
     const result = { name, value: undefined, previous: undefined, changed: false, storiesWritten: 0, events: [] };
     const globals = (typeof window !== 'undefined') ? window.gameState?.globalVariables : null;
@@ -209,7 +212,7 @@ export function writeGlobal(name, value, {
 
     // 4. emit
     if (result.changed || emitAlways) {
-        const pending = { event: `global_variable_changed:${name}`, data: { name, value: next } };
+        const pending = { event: `global_variable_changed:${name}`, data: { name, value: next, ...(reconcile ? { _reconcile: true } : {}) } };
         if (deferEmit) result.events.push(pending);
         else emitGlobalEvents([pending]);
     }
