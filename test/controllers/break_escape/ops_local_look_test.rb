@@ -512,4 +512,53 @@ module BreakEscape
       refute claim.key?('localFindings')
     end
   end
+
+  # The same routes on the mission-shaped fixture, scenarios/test_ops_local_step, unchanged.
+  class OpsLocalStepFixtureTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include NetworkOpsRequests
+
+    FIXTURE = File.expand_path('../../../scenarios/test_ops_local_step/scenario.json.erb', __dir__)
+    FINDING = 'fd_desk_01.this_machine.dbctl_rule'.freeze
+    CARD = 'card_local_misconfig'.freeze
+    RAVINA = %w[rpatel Bluebell-Desk-14].freeze
+
+    def look(pc, via)
+      post game_path('network/look'), params: { pc: pc, via: via }, as: :json
+      response.parsed_body
+    end
+
+    test 'the fixture: nothing before the look, then the card or the settings password gives admin' do
+      data = JSON.parse(ScenarioBinding.render(File.read(FIXTURE)))
+      build_network_game({ 'currentRoom' => 'front_office', 'unlockedRooms' => ['front_office'],
+                           'encounteredNPCs' => ['receptionist'] }, data)
+      assert sign_in('fd_desk_01', *RAVINA)['success'], response.body
+      before = response.body
+      get game_path('network'), as: :json
+      view = response.parsed_body
+      assert_equal true, view['localLook']
+      [before, view.to_json].each do |text|
+        %w[this_machine Harbour-Admin-62 conf_password].each { |word| refute_includes text, word }
+      end
+      assert_equal %w[sudo config], JSON.parse(before)['look'].map { |l| l['via'] }
+
+      clean = sign_in('fd_desk_02', *RAVINA)
+      refute clean.key?('look'), clean.to_s
+      assert_equal [], look('fd_desk_02', %w[sudo cron perms config])['findings']
+
+      body = look('fd_desk_01', %w[sudo cron perms config])
+      assert_equal [FINDING, 'fd_desk_01.this_machine.conf_password'].sort, body['findings'].map { |f| f['id'] }.sort
+      assert_equal true, body['keyringChanged']
+
+      post game_path('inventory'), params: { action_type: 'add', item: { type: 'technique_card', id: CARD, name: 'Field note' } }, as: :json
+      assert_response :success, response.body
+      post game_path('network/confirm'), params: { pc: 'fd_desk_01', finding_id: FINDING }, as: :json
+      assert_response :success, response.body
+      post game_path('network/technique'), params: { pc: 'fd_desk_01', finding_id: FINDING, item_id: CARD }, as: :json
+      assert_equal 'admin', response.parsed_body.dig('session', 'access'), response.body
+
+      post game_path('logout'), params: { pc_id: 'fd_desk_01' }, as: :json
+      assert_equal 'admin', sign_in('fd_desk_01', 'deskadmin', 'Harbour-Admin-62')['access'], response.body
+    end
+  end
 end
