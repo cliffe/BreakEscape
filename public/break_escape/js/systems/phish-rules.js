@@ -126,8 +126,9 @@ export const CANONICAL = Object.freeze({
     // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
     wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' }),
     // SE-B: a page in the target's near band (nearThreshold): they opened it, got as far as the
-    // password box, then something put them off. Says they were close, not what to fix.
-    weakPage: Object.freeze({ fail: 'The page nearly had me, but something about it put me off before I typed my password.' })
+    // password box, then something put them off. Sends the player back to compare the page with
+    // the real one; the page's own rows say what differs.
+    weakPage: Object.freeze({ fail: 'The page nearly had me, but it wasn’t quite our usual sign-in page, so I stopped before typing my password.' })
   })
 });
 
