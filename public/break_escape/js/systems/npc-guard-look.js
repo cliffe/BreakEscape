@@ -1,0 +1,271 @@
+/**
+ * NPC blocking: the look. Listens to the four guard events from npc-combat.js (events/combat-events.js) and
+ * shows the player what the guard did:
+ *  - up: a small grey shield over the fighter's head for as long as the guard holds (the pose itself is
+ *    npc-behavior.js showGuardPose, polled each frame while isGuarding)
+ *  - hit: a clink (a lockpick click, a little higher with each punch on the same guard) and a small spark
+ *    where the fist met the guard; no blood, no hurt flash, no shake (the number is left to player-combat.js)
+ *  - broken: a white flash and a shake (neither with reduced motion), a heavier knock, and an amber cracked
+ *    shield held for the stagger, the still sign that shows with reduced motion too
+ *  - the first blocked punch in this browser: one fight tip
+ * Sounds go through soundManager.play, so mute and the volume settings apply. Marks go on a KO, the fighter
+ * turning calm or hiding, a room change, the sprite going, or the engine's guard record going. Nothing runs
+ * per frame while no mark is up.
+ */
+
+import { CombatEvents } from '../events/combat-events.js';
+import { COMBAT_CONFIG } from '../config/combat-config.js';
+import { overheadLift } from '../utils/constants.js';
+
+export const GUARD_TIP_KEY = 'guard_tip_shown';
+export const GUARD_TIP_TEXT = 'Blocked. Wait for their swing, then hit back.';
+export const GUARD_TIP_MS = 5000;
+export const CLINK_SOUND = 'lockpick_click';
+// All eight lockpick_* files are the same click; a second name lets the break's low click overlap a clink
+export const BREAK_CLICK_SOUND = 'lockpick_set';
+export const BREAK_CLICK_RATE = 0.55;
+export const CLINK_STEP = 0.08;
+export const CLINK_MAX_RATE = 1.5;
+export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
+export const MARK_LIFT = 50;         // the "!" mark's height over the sprite's centre
+export const MARK_DEPTH = 900;
+export const SPARK_MS = 90;
+export const MARK_SAFETY_MS = 4000;  // a shield nothing hid goes anyway
+export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066 };
+
+// '#' outline, 'o' fill, 'h' shine, '.' clear
+export const SHIELD = [
+  '.#######.',
+  '#ooooooo#',
+  '#ohooooo#',
+  '#ohooooo#',
+  '#ohooooo#',
+  '.#ooooo#.',
+  '.#ooooo#.',
+  '..#ooo#..',
+  '...#o#...',
+  '....#....'
+];
+export const SHIELD_BROKEN = [
+  '.#######.',
+  '#ooo#ooo#',
+  '#ohoo#oo#',
+  '#oho#ooo#',
+  '#oo#oooo#',
+  '.#oo#oo#.',
+  '.#o#ooo#.',
+  '..#o#o#..',
+  '...#o#...',
+  '....#....'
+];
+export const SPARK = [
+  '..t..',
+  '.t.t.',
+  't.s.t',
+  '.t.t.',
+  '..t..'
+];
+
+/** Pure: the playback rate of the clink for the `count`-th punch on one guard (1 for the first). */
+export function clinkRate(count) {
+  const n = Math.max(1, Math.floor(Number(count) || 1));
+  return Math.min(CLINK_MAX_RATE, 1 + CLINK_STEP * (n - 1));
+}
+
+/** Does the player ask for reduced motion? */
+export function prefersReducedMotion(win = globalThis.window) {
+  try { return !!win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch (e) { return false; }
+}
+
+/** Pure: the cells of a pixel map as { x, y, colour } (no entry for clear cells). */
+export function markCells(rows, palette) {
+  const cells = [];
+  rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const colour = palette[ch];
+      if (colour !== undefined) cells.push({ x, y, colour });
+    });
+  });
+  return cells;
+}
+
+const SHIELD_PALETTE = { '#': COLOURS.outline, o: COLOURS.shield, h: COLOURS.shine };
+const BROKEN_PALETTE = { '#': COLOURS.crack, o: COLOURS.broken, h: COLOURS.shine };
+const SPARK_PALETTE = { s: COLOURS.spark, t: COLOURS.sparkTip };
+
+function storage(win) {
+  try { return win?.localStorage || null; } catch (e) { return null; }
+}
+
+export class NPCGuardLook {
+  /**
+   * @param {Phaser.Scene} scene
+   * @param {object} [deps] for tests: { win, dispatcher, spriteOf(npcId), now() }
+   */
+  constructor(scene, deps = {}) {
+    this.scene = scene;
+    this.win = deps.win || globalThis.window;
+    this.dispatcher = deps.dispatcher || this.win?.eventDispatcher || null;
+    this.spriteOf = deps.spriteOf || ((id) => this.win?.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
+    this.now = deps.now || (() => (typeof scene?.time?.now === 'number' ? scene.time.now : Date.now()));
+    this.marks = new Map();    // npcId -> { g, sprite, kind: 'guard' | 'broken', until, h }
+    this.sparks = new Set();   // { g, timer }
+    this.handled = new Map();  // npcId -> 'hit' | 'broken': the last guard event, for player-combat to read once
+    this.listeners = [];
+    const on = (ev, fn) => {
+      if (!this.dispatcher?.on) return;
+      this.dispatcher.on(ev, fn);
+      this.listeners.push([ev, fn]);
+    };
+    on(CombatEvents.NPC_GUARD_UP, (d) => this.onUp(d));
+    on(CombatEvents.NPC_GUARD_HIT, (d) => this.onHit(d));
+    on(CombatEvents.NPC_GUARD_DROPPED, (d) => this.clear(d?.npcId, 'guard'));
+    on(CombatEvents.NPC_GUARD_BROKEN, (d) => this.onBroken(d));
+    on(CombatEvents.NPC_KO, (d) => this.clear(d?.npcId));
+    on(CombatEvents.NPC_HOSTILE_CHANGED, (d) => { if (d?.isHostile === false) this.clear(d.npcId); });
+    on('npc_hidden', (d) => this.clear(d?.npcId));
+    on('room_entered', () => this.clearAll());
+    this.updateFn = () => this.update();
+    scene?.events?.on?.('update', this.updateFn);
+    this.shutdownFn = () => this.destroy();
+    scene?.events?.once?.('shutdown', this.shutdownFn);
+  }
+
+  /** player-combat.js: what the guard events said about this punch ('hit', 'broken' or null), read once. */
+  take(npcId) {
+    const v = this.handled.get(npcId) || null;
+    this.handled.delete(npcId);
+    return v;
+  }
+
+  onUp(d) {
+    const sprite = d?.npcId && this.spriteOf(d.npcId);
+    if (!sprite || sprite.active === false) return;
+    this.showMark(d.npcId, sprite, 'guard');
+  }
+
+  onHit(d) {
+    const npcId = d?.npcId;
+    if (!npcId) return;
+    this.handled.set(npcId, 'hit');
+    this.win?.soundManager?.play?.(CLINK_SOUND, { rate: clinkRate(d.count) });
+    const sprite = this.spriteOf(npcId);
+    if (sprite && sprite.active !== false) this.spark(sprite);
+    this.maybeTip();
+  }
+
+  onBroken(d) {
+    const npcId = d?.npcId;
+    if (!npcId) return;
+    this.handled.set(npcId, 'broken');
+    const sound = this.win?.soundManager;
+    if (sound?.sounds?.combat_guard_break) {
+      sound.play('combat_guard_break');
+    } else {
+      sound?.play?.(BREAK_CLICK_SOUND, { rate: BREAK_CLICK_RATE });
+      sound?.play?.('hit_impact');
+      sound?.play?.('punch_swipe_cross');
+    }
+    const sprite = this.spriteOf(npcId);
+    if (!sprite || sprite.active === false) { this.clear(npcId); return; }
+    if (!prefersReducedMotion(this.win)) {
+      this.win?.spriteEffects?.flashTint?.(sprite, 0xffffff, 160);
+      this.win?.screenEffects?.shakeNPCHit?.();
+    }
+    this.showMark(npcId, sprite, 'broken', COMBAT_CONFIG.npc.guardBreakStaggerMs);
+  }
+
+  /** The first blocked punch ever (in this browser): one short tip in the fight-tip spot. */
+  maybeTip() {
+    const store = storage(this.win);
+    try { if (store?.getItem?.(GUARD_TIP_KEY)) return; } catch (e) { return; }
+    const show = this.win?.showFightTip;
+    if (typeof show !== 'function') return;
+    // Another tip (a boss's) is up: leave it; the next blocked punch tries again
+    if (this.win?.document?.getElementById?.('fight-tip')) return;
+    show(GUARD_TIP_TEXT, GUARD_TIP_MS);
+    try { store?.setItem?.(GUARD_TIP_KEY, '1'); } catch (e) { /* private mode: it may show again next load */ }
+  }
+
+  drawMap(rows, palette) {
+    const g = this.scene?.add?.graphics?.();
+    if (!g) return null;
+    for (const c of markCells(rows, palette)) {
+      g.fillStyle(c.colour, 1);
+      g.fillRect(c.x * MARK_CELL, c.y * MARK_CELL, MARK_CELL, MARK_CELL);
+    }
+    g.setDepth?.(MARK_DEPTH);
+    return g;
+  }
+
+  showMark(npcId, sprite, kind, ms = MARK_SAFETY_MS) {
+    this.clear(npcId);
+    const rows = kind === 'broken' ? SHIELD_BROKEN : SHIELD;
+    const g = this.drawMap(rows, kind === 'broken' ? BROKEN_PALETTE : SHIELD_PALETTE);
+    if (!g) return;
+    const mark = { g, sprite, kind, until: this.now() + ms, w: rows[0].length * MARK_CELL, h: rows.length * MARK_CELL };
+    this.marks.set(npcId, mark);
+    this.place(npcId, mark);
+  }
+
+  place(npcId, mark) {
+    const s = mark.sprite;
+    const x = Math.round(s.x - mark.w / 2);
+    const y = Math.round(s.y - MARK_LIFT - overheadLift(s) - mark.h / 2);
+    mark.g.setPosition?.(x, y);
+    // The "!" of a wind-up takes the same spot; a shield never sits on it
+    const telegraph = this.win?.attackTelegraph?.isActive?.(npcId) === true;
+    mark.g.setVisible?.(s.visible !== false && !telegraph);
+  }
+
+  spark(sprite) {
+    const g = this.drawMap(SPARK, SPARK_PALETTE);
+    if (!g) return;
+    const player = this.win?.player;
+    const side = player && typeof player.x === 'number' ? Math.sign(player.x - sprite.x) : 0;
+    const half = (SPARK[0].length * MARK_CELL) / 2;
+    g.setPosition?.(Math.round(sprite.x + side * 8 - half), Math.round(sprite.y - 12 - overheadLift(sprite) - half));
+    const entry = { g, timer: null };
+    this.sparks.add(entry);
+    const end = () => { if (!this.sparks.has(entry)) return; this.sparks.delete(entry); g.destroy?.(); };
+    entry.timer = this.scene?.time?.delayedCall?.(SPARK_MS, end) || null;
+    if (!entry.timer) end();
+  }
+
+  /** Remove this NPC's mark (only a mark of `kind` when given). */
+  clear(npcId, kind = null) {
+    const mark = npcId && this.marks.get(npcId);
+    if (!mark) return;
+    if (kind && mark.kind !== kind) return;
+    mark.g.destroy?.();
+    this.marks.delete(npcId);
+  }
+
+  clearAll() {
+    for (const id of [...this.marks.keys()]) this.clear(id);
+    for (const s of [...this.sparks]) { s.timer?.remove?.(); s.g.destroy?.(); }
+    this.sparks.clear();
+    this.handled.clear();
+  }
+
+  update() {
+    if (this.marks.size === 0) return;
+    const now = this.now();
+    const guardMap = this.win?.npcCombat?.reactiveGuardUntil;
+    for (const [npcId, mark] of [...this.marks]) {
+      const s = mark.sprite;
+      const gone = !s || s.active === false || s.destroyed === true || !s.scene;
+      const stale = now >= mark.until || (mark.kind === 'guard' && guardMap?.has && !guardMap.has(npcId));
+      if (gone || stale) { this.clear(npcId); continue; }
+      this.place(npcId, mark);
+    }
+  }
+
+  destroy() {
+    this.clearAll();
+    for (const [ev, fn] of this.listeners) this.dispatcher?.off?.(ev, fn);
+    this.listeners = [];
+    this.scene?.events?.off?.('update', this.updateFn);
+    this.scene?.events?.off?.('shutdown', this.shutdownFn);
+  }
+}

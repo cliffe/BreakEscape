@@ -37,6 +37,7 @@ import { createGlimpse } from '../systems/glimpse.js';
 import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
+import { NPCGuardLook } from '../systems/npc-guard-look.js';  // NPC blocking: shield, clink, spark, break, first-block tip
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
@@ -2718,6 +2719,8 @@ export async function create() {
     window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
+    window.npcGuardLook?.destroy?.();   // a scene restart: the old one stops listening
+    window.npcGuardLook = new NPCGuardLook(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
     window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
     window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);

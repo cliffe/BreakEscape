@@ -1,0 +1,420 @@
+// NPC blocking, the look (systems/npc-guard-look.js): the shield while a fighter covers up, the clink and spark on a
+// blocked punch, the break's flash, sound and cracked shield (and its still sign under reduced motion), the one-time
+// tip, clean-up, the pose on the two sheets without a jab, the sound-manager pitch option, and the wiring in
+// player-combat.js (a stub guard and the real engine). Run with: node test/js/npc-guard-look.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { engineModuleUrl, STUB_NPC_SPRITES } from './helpers/engine-module-url.mjs';
+
+if (!process.env.GUARD_DEBUG) ['log', 'warn', 'info'].forEach((k) => { console[k] = () => {}; });
+globalThis.window = globalThis;
+const phaserMath = { Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) }, Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) } };
+const anyConst = () => new Proxy(function () {}, { get: (t, k) => (k === 'Math' ? phaserMath : anyConst()) });
+globalThis.Phaser = new Proxy({ Math: phaserMath }, { get: (t, k) => (k in t ? t[k] : anyConst()) });
+const stubs = {
+  'systems/interaction-walls.js': 'export const wallClearFrom = () => true; export const playerFeet = (p) => ({ x: p.x, y: p.y }); export const feetClear = () => true; export const doorGapRects = () => [];',
+  'systems/npc-sprites.js': STUB_NPC_SPRITES
+};
+const L = await import(engineModuleUrl('systems/npc-guard-look.js'));
+const { CombatEvents: E } = await import(engineModuleUrl('events/combat-events.js'));
+const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
+const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js', { stubs }));
+const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js', { stubs }));
+const SoundManager = (await import(engineModuleUrl('systems/sound-manager.js'))).default;
+const { NPCBehavior } = (await import(engineModuleUrl('systems/npc-behavior.js', { stubs }))).default;
+
+// ---- fakes -----------------------------------------------------------------
+
+function makeDispatcher() {
+  const map = new Map();
+  return {
+    on(ev, fn) { if (!map.has(ev)) map.set(ev, new Set()); map.get(ev).add(fn); },
+    off(ev, fn) { map.get(ev)?.delete(fn); },
+    emit(ev, d) { for (const fn of [...(map.get(ev) || [])]) fn(d); },
+    count() { let n = 0; for (const s of map.values()) n += s.size; return n; }
+  };
+}
+
+function makeScene() {
+  const scene = { time: { now: 0 }, timers: [], graphics: [], handlers: new Map() };
+  scene.time.delayedCall = (ms, fn) => {
+    const t = { at: scene.time.now + ms, fn, dead: false, remove() { t.dead = true; } };
+    scene.timers.push(t);
+    return t;
+  };
+  scene.tick = (ms) => {
+    const end = scene.time.now + ms;
+    for (;;) {
+      const due = scene.timers.filter((t) => !t.dead && t.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!due) break;
+      scene.time.now = due.at; due.dead = true; due.fn();
+    }
+    scene.time.now = end;
+    for (const fn of [...(scene.handlers.get('update') || [])]) fn();
+  };
+  scene.add = {
+    graphics() {
+      const g = { rects: [], x: 0, y: 0, visible: true, destroyed: false, depth: 0, fill: null,
+        fillStyle(c) { g.fill = c; }, fillRect(x, y, w, h) { g.rects.push({ x, y, w, h, c: g.fill }); },
+        setDepth(d) { g.depth = d; return g; }, setPosition(x, y) { g.x = x; g.y = y; return g; },
+        setVisible(v) { g.visible = v; return g; }, destroy() { g.destroyed = true; } };
+      scene.graphics.push(g);
+      return g;
+    }
+  };
+  scene.events = {
+    on(ev, fn) { if (!scene.handlers.has(ev)) scene.handlers.set(ev, new Set()); scene.handlers.get(ev).add(fn); },
+    once(ev, fn) { scene.events.on(ev, fn); },
+    off(ev, fn) { scene.handlers.get(ev)?.delete(fn); },
+    emit(ev) { for (const fn of [...(scene.handlers.get(ev) || [])]) fn(); }
+  };
+  scene.anims = { exists: () => true, get: () => ({ duration: 450 }) };
+  return scene;
+}
+
+function makeStore() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+let scene, dispatcher, look, sprite, played, tints, shakes, tips, store, reduced, tipUp, guardMap;
+function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
+  scene = makeScene();
+  dispatcher = makeDispatcher();
+  played = []; tints = []; shakes = 0; tips = []; reduced = reducedMotion; tipUp = false;
+  if (!keepStore || !store) store = makeStore();
+  guardMap = new Map();
+  sprite = { npcId: 'n', x: 100, y: 100, active: true, visible: true, scene, displayHeight: 80 };
+  const win = {
+    eventDispatcher: dispatcher,
+    soundManager: { sounds, play: (name, opts = {}) => played.push([name, opts.rate]) },
+    spriteEffects: { flashTint: (s, c) => tints.push(c) },
+    screenEffects: { shakeNPCHit: () => { shakes++; } },
+    matchMedia: (q) => ({ matches: reduced && q.includes('reduce') }),
+    localStorage: store,
+    showFightTip: (text, ms) => tips.push([text, ms]),
+    document: { getElementById: (id) => (id === 'fight-tip' && tipUp ? {} : null) },
+    player: { x: 120, y: 100 },
+    npcCombat: { reactiveGuardUntil: guardMap },
+    attackTelegraph: { isActive: () => false }
+  };
+  look = new L.NPCGuardLook(scene, { win, dispatcher, spriteOf: (id) => (id === 'n' ? sprite : null) });
+  return win;
+}
+const up = () => { guardMap.set('n', 9999); dispatcher.emit(E.NPC_GUARD_UP, { npcId: 'n', own: false }); };
+const hitEv = (count = 1) => dispatcher.emit(E.NPC_GUARD_HIT, { npcId: 'n', count, kind: 'jab', strain: 10, breakAt: 70 });
+const mark = () => look.marks.get('n');
+
+// ---- pure ------------------------------------------------------------------
+
+test('pure: the clink rises a little with each punch on one guard and stops at a cap', () => {
+  assert.equal(L.clinkRate(1), 1);
+  assert.ok(L.clinkRate(2) > L.clinkRate(1) && L.clinkRate(3) > L.clinkRate(2));
+  assert.ok(L.clinkRate(2) - L.clinkRate(1) <= 0.1, 'a little');
+  assert.equal(L.clinkRate(50), L.CLINK_MAX_RATE);
+  assert.equal(L.clinkRate(undefined), 1);
+});
+
+test('pure: the shield and cracked shield are small pixel maps with a black outline, the size of the "!" mark', () => {
+  const cells = L.markCells(L.SHIELD, { '#': 0, o: 1, h: 2 });
+  assert.ok(cells.some((c) => c.colour === 0) && cells.some((c) => c.colour === 1));
+  assert.equal(L.SHIELD.length * L.MARK_CELL, 20, '20 px tall, beside the 21 px "!"');
+  assert.equal(L.SHIELD_BROKEN.length, L.SHIELD.length);
+  for (const row of [...L.SHIELD, ...L.SHIELD_BROKEN]) assert.equal(row.length, L.SHIELD[0].length);
+  assert.notDeepEqual(L.SHIELD, L.SHIELD_BROKEN, 'the broken one shows a crack');
+});
+
+// ---- up / pose mark ----------------------------------------------------------
+
+test('guard up: a grey shield over the head, the "!" spot, held and following the fighter until the guard drops', () => {
+  setup();
+  up();
+  const m = mark();
+  assert.ok(m, 'a mark');
+  assert.equal(m.kind, 'guard');
+  assert.equal(m.g.depth, L.MARK_DEPTH);
+  assert.ok(m.g.rects.some((r) => r.c === L.COLOURS.shield), 'grey fill');
+  assert.equal(m.g.x, Math.round(100 - m.w / 2));
+  assert.ok(m.g.y < 100 - 40, 'above the head');
+  sprite.x = 140; scene.tick(16);
+  assert.equal(m.g.x, Math.round(140 - m.w / 2), 'follows');
+  scene.tick(1500);
+  assert.equal(mark(), m, 'held for the whole guard');
+  dispatcher.emit(E.NPC_GUARD_DROPPED, { npcId: 'n', reason: 'time', counter: true });
+  assert.equal(mark(), undefined);
+  assert.equal(m.g.destroyed, true, 'gone at once');
+});
+
+test('the shield hides while the wind-up "!" takes its spot', () => {
+  const win = setup();
+  up();
+  win.attackTelegraph.isActive = () => true;
+  scene.tick(16);
+  assert.equal(mark().g.visible, false);
+  win.attackTelegraph.isActive = () => false;
+  scene.tick(16);
+  assert.equal(mark().g.visible, true);
+});
+
+// ---- hit ---------------------------------------------------------------------
+
+test('a punch on the guard: a lockpick clink, higher each time, a spark that goes in 90 ms, no flash or shake', () => {
+  setup();
+  up();
+  hitEv(1); hitEv(2); hitEv(3);
+  const clinks = played.filter(([n]) => n === L.CLINK_SOUND);
+  assert.equal(clinks.length, 3);
+  assert.ok(clinks[1][1] > clinks[0][1] && clinks[2][1] > clinks[1][1], 'rising pitch');
+  assert.equal(played.some(([n]) => n === 'hit_impact'), false, 'no thud');
+  assert.deepEqual(tints, [], 'no hurt flash');
+  assert.equal(shakes, 0);
+  assert.equal(look.sparks.size, 3);
+  const spark = [...look.sparks][0].g;
+  assert.ok(spark.x > 100 - 10, 'on the player\'s side of the fighter');
+  scene.tick(L.SPARK_MS + 1);
+  assert.equal(look.sparks.size, 0);
+  assert.equal(spark.destroyed, true);
+  assert.equal(look.take('n'), 'hit');
+  assert.equal(look.take('n'), null, 'read once');
+});
+
+// ---- break -------------------------------------------------------------------
+
+test('guard broken: white flash, a shake, the heavy knock, and an amber cracked shield for the stagger', () => {
+  setup();
+  up();
+  dispatcher.emit(E.NPC_GUARD_BROKEN, { npcId: 'n', caught: false });
+  assert.deepEqual(tints, [0xffffff]);
+  assert.equal(shakes, 1);
+  const names = played.map(([n]) => n);
+  assert.ok(names.includes(L.BREAK_CLICK_SOUND) && names.includes('hit_impact') && names.includes('punch_swipe_cross'));
+  assert.equal(played.find(([n]) => n === L.BREAK_CLICK_SOUND)[1], L.BREAK_CLICK_RATE, 'a low click');
+  assert.equal(mark().kind, 'broken');
+  assert.ok(mark().g.rects.some((r) => r.c === L.COLOURS.broken));
+  assert.equal(look.take('n'), 'broken');
+  guardMap.delete('n'); // the engine's record has gone; the cracked shield stays for the stagger
+  scene.tick(COMBAT_CONFIG.npc.guardBreakStaggerMs - 50);
+  assert.equal(mark()?.kind, 'broken');
+  scene.tick(100);
+  assert.equal(mark(), undefined, 'gone with the stagger');
+});
+
+test('a dedicated combat_guard_break sound is used when one exists', () => {
+  setup({ sounds: { combat_guard_break: {} } });
+  dispatcher.emit(E.NPC_GUARD_BROKEN, { npcId: 'n', caught: true });
+  assert.deepEqual(played.map(([n]) => n), ['combat_guard_break']);
+});
+
+test('reduced motion: no flash or shake on a break, but the cracked shield still shows', () => {
+  setup({ reducedMotion: true });
+  up();
+  dispatcher.emit(E.NPC_GUARD_BROKEN, { npcId: 'n', caught: false });
+  assert.deepEqual(tints, []);
+  assert.equal(shakes, 0);
+  assert.equal(mark().kind, 'broken');
+  assert.ok(played.length > 0, 'the sound still plays');
+});
+
+// ---- tip ---------------------------------------------------------------------
+
+test('the tip shows on the first blocked punch, once per browser, not over another tip', () => {
+  setup();
+  tipUp = true;
+  hitEv(1);
+  assert.equal(tips.length, 0, 'a boss tip is up: wait');
+  tipUp = false;
+  hitEv(2);
+  assert.deepEqual(tips, [[L.GUARD_TIP_TEXT, L.GUARD_TIP_MS]]);
+  hitEv(3);
+  assert.equal(tips.length, 1);
+  assert.ok(L.GUARD_TIP_TEXT.length < 60, 'short');
+  assert.doesNotMatch(L.GUARD_TIP_TEXT, /press|tap|click|key/i, 'the same words for keyboard and touch');
+  look.destroy();
+  setup({ keepStore: true }); // a reload: the browser remembers
+  hitEv(1);
+  assert.equal(tips.length, 0);
+});
+
+// ---- clean-up ----------------------------------------------------------------
+
+test('clean-up: the mark goes on a KO, calm, hiding, a room change, the sprite going, or the engine record going', () => {
+  const cases = [
+    () => dispatcher.emit(E.NPC_KO, { npcId: 'n' }),
+    () => dispatcher.emit(E.NPC_HOSTILE_CHANGED, { npcId: 'n', isHostile: false }),
+    () => dispatcher.emit('npc_hidden', { npcId: 'n' }),
+    () => dispatcher.emit('room_entered', { roomId: 'x' }),
+    () => { sprite.active = false; scene.tick(16); },
+    () => { guardMap.delete('n'); scene.tick(16); },
+    () => scene.events.emit('shutdown')
+  ];
+  for (const [i, act] of cases.entries()) {
+    setup();
+    up();
+    hitEv(1);
+    const g = mark().g;
+    act();
+    assert.equal(mark(), undefined, `case ${i}`);
+    assert.equal(g.destroyed, true, `case ${i} destroyed`);
+  }
+  // a room change takes sparks too, and shutdown stops every listener
+  setup();
+  hitEv(1);
+  dispatcher.emit('room_entered', {});
+  assert.equal(look.sparks.size, 0);
+  assert.equal(scene.graphics.every((g) => g.destroyed), true);
+  look.destroy();
+  assert.equal(dispatcher.count(), 0, 'no listeners left');
+  assert.equal(scene.handlers.get('update').size, 0);
+});
+
+test('a dropped guard leaves a cracked shield alone (the stagger keeps it)', () => {
+  setup();
+  up();
+  dispatcher.emit(E.NPC_GUARD_BROKEN, { npcId: 'n', caught: false });
+  dispatcher.emit(E.NPC_GUARD_DROPPED, { npcId: 'n', reason: 'stagger', counter: false });
+  assert.equal(mark()?.kind, 'broken');
+});
+
+test('no cost when nobody is guarding: the frame update reads nothing', () => {
+  const win = setup();
+  Object.defineProperty(win, 'npcCombat', { get() { throw new Error('read'); } });
+  scene.tick(16); scene.tick(16);
+  assert.equal(look.marks.size, 0);
+});
+
+// ---- sound manager -----------------------------------------------------------
+
+function makeSound() {
+  const s = { rate: 1, volume: 1, plays: 0, setRate(r) { s.rate = r; }, setVolume(v) { s.volume = v; }, setLoop() {}, play() { s.plays++; } };
+  return s;
+}
+
+test('sound manager: play() takes a rate, resets it to 1 for a plain play, and respects mute and volume', () => {
+  const sm = new SoundManager({ time: { delayedCall: () => {} } });
+  const click = makeSound();
+  sm.sounds.lockpick_click = click;
+  sm.play('lockpick_click', { rate: 1.16 });
+  assert.equal(click.rate, 1.16);
+  sm.play('lockpick_click');
+  assert.equal(click.rate, 1, 'back to 1');
+  sm.setVolume?.('effects', 0.5);
+  sm.volumeSettings.effects = 0.5;
+  sm.play('lockpick_click', { rate: 1.08 });
+  assert.equal(click.volume, 0.5 * sm.masterVolume, 'the effects volume setting');
+  sm.setEnabled(false);
+  const before = click.plays;
+  sm.play('lockpick_click', { rate: 1.24 });
+  assert.equal(click.plays, before, 'muted: nothing plays');
+});
+
+// ---- pose --------------------------------------------------------------------
+
+function poseFor(animSet) {
+  const set = [];
+  const b = Object.create(NPCBehavior.prototype);
+  const anims = { get: (k) => animSet[k] || null };
+  const s = { anims: { isPlaying: true, stop() { s.anims.isPlaying = false; } }, frame: { name: 'x' }, texture: { key: 't' },
+    setTexture: (k, f) => set.push(['tex', k, f]), setFlipX: (v) => set.push(['flip', v]) };
+  Object.assign(b, { npcId: 'n', direction: 'left', scene: { anims }, sprite: s, lastAnimationKey: 'idle', playAnimation: (t, d) => set.push(['play', t, d]) });
+  b.showGuardPose();
+  return set;
+}
+const fr = (name) => ({ frames: [{ textureKey: 'sheet', textureFrame: name }] });
+
+test('pose: the lead-jab first frame in the facing direction; female_scientist (no jab) uses the cross-punch first frame', () => {
+  assert.deepEqual(poseFor({ 'npc-n-jab-left': fr('lead-jab_west_frame_000'), 'npc-n-attack-left': fr('cross-punch_west_frame_000') })[0],
+    ['tex', 'sheet', 'lead-jab_west_frame_000']);
+  assert.deepEqual(poseFor({ 'npc-n-attack-left': fr('cross-punch_west_frame_000') })[0], ['tex', 'sheet', 'cross-punch_west_frame_000']);
+});
+
+test('pose: hodan_warsame_bedpack (idle and walk only) stands idle, and a legacy sheet\'s attack frame is not used', () => {
+  assert.deepEqual(poseFor({}), [['play', 'idle', 'left']]);
+  assert.deepEqual(poseFor({ 'npc-n-attack-left': fr('12') }), [['play', 'idle', 'left']]);
+});
+
+// ---- player-combat wiring ------------------------------------------------------
+
+function wire({ broke = false, emit = true } = {}) {
+  const win = setup();
+  const numbers = [];
+  let hp = 100;
+  const sp = { npcId: 'n', x: 100, y: 100, active: true, scene, anims: { isPlaying: false, stop() {}, timeScale: 1 }, play() {}, once() {}, off() {} };
+  sprite = sp;
+  Object.assign(globalThis, {
+    eventDispatcher: dispatcher, npcGuardLook: look, soundManager: win.soundManager, spriteEffects: win.spriteEffects,
+    screenEffects: { shakeNPCHit: () => { shakes++; }, shake: () => { shakes++; } },
+    damageNumbers: { show: (x, y, d, type) => numbers.push([d, type]) }, player: { x: 120, y: 100 }, rooms: {},
+    npcAreaAttacks: null, attackTelegraph: null, gameScenario: {},
+    npcHostileSystem: { getState: () => ({ isHostile: true, isKO: false, bystander: false }), isNPCKO: () => hp <= 0, damageNPC: (id, d) => { hp -= d; return true; } },
+    npcBehaviorManager: { getBehavior: () => ({ direction: 'down', sprite: sp }) },
+    npcCombat: {
+      guardIntake: (id) => {
+        if (emit) dispatcher.emit(broke ? E.NPC_GUARD_BROKEN : E.NPC_GUARD_HIT, { npcId: id, count: 2, kind: 'jab', caught: false });
+        return { guarded: true, scale: broke ? 1 : 0.25, broke, raised: false };
+      },
+      styleFor: () => ({})
+    }
+  });
+  const pc = new PlayerCombat(scene);
+  pc.applyDamage({ id: 'n', sprite: sp }, 10, 'jab');
+  return { numbers, hp };
+}
+
+test('wiring: a punch on a guard plays the clink, a small grey number, and no thud, flash or shake', () => {
+  const { numbers, hp } = wire();
+  assert.ok(played.some(([n]) => n === L.CLINK_SOUND));
+  assert.equal(played.some(([n]) => n === 'hit_impact'), false);
+  assert.deepEqual(tints, []);
+  assert.equal(shakes, 0);
+  assert.deepEqual(numbers, [[3, 'blocked']]);
+  assert.equal(hp, 97);
+});
+
+test('wiring: a break uses the look (white flash, not the old grey one) and an amber number', () => {
+  const { numbers } = wire({ broke: true });
+  assert.deepEqual(tints, [0xffffff]);
+  assert.equal(shakes, 1, 'one shake, not two');
+  assert.deepEqual(numbers, [[10, 'poise']]);
+});
+
+test('wiring: without guard events (a phase beat) the old blocked feedback stays', () => {
+  const { numbers } = wire({ emit: false });
+  assert.ok(played.some(([n]) => n === 'hit_impact'));
+  assert.deepEqual(numbers.map((x) => x[1]), ['blocked']);
+});
+
+// ---- the real engine ---------------------------------------------------------
+
+test('real engine: crosses into a guarded fighter clink, then break with the cracked shield, and nothing is left after a KO', () => {
+  setup();
+  const sc = scene;
+  const combat = new NPCCombat(sc);
+  const pc = new PlayerCombat(sc);
+  let hp = 1000;
+  const sp = { npcId: 'n', x: 100, y: 100, active: true, scene: sc, played: [], anims: { isPlaying: false, stop() {}, timeScale: 1 },
+    play(k) { sp.played.push(k); }, once() {}, off() {}, body: { setVelocity() {}, velocity: { x: 0, y: 0 } } };
+  sprite = sp;
+  const state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: 10, bystander: false, poiseScale: 1, reactivityScale: 1 };
+  Object.assign(globalThis, {
+    eventDispatcher: dispatcher, npcGuardLook: look, npcCombat: combat, player: { x: 110, y: 100, lastDirection: 'left', body: null },
+    playerHealth: { damage() {}, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 }, playerCombat: {}, rooms: {},
+    npcHostileSystem: { getState: () => state, isNPCKO: () => hp <= 0, fightDifficulty: () => 'standard', damageNPC: (id, d) => { hp -= d; return true; } },
+    npcBehaviorManager: { getBehavior: () => ({ direction: 'down', isMoving: false, sprite: sp, config: { hostile: { fightStyle: 'guarded' } } }) },
+    npcManager: { getNPC: () => ({ displayName: 'N' }) }, npcAreaAttacks: null, attackTelegraph: null,
+    damageNumbers: { show() {} }, screenEffects: { shakeNPCHit: () => { shakes++; } }, gameScenario: {}
+  });
+  let broke = false;
+  for (let i = 0; i < 12 && !broke; i++) {
+    pc.applyDamage({ id: 'n', sprite: sp }, 25, 'cross');
+    broke = mark()?.kind === 'broken';
+    sc.tick(150);
+  }
+  assert.ok(played.some(([n]) => n === L.CLINK_SOUND), 'clinked first');
+  assert.ok(broke, 'then broke');
+  assert.ok(tints.includes(0xffffff));
+  hp = 0;
+  dispatcher.emit(E.NPC_KO, { npcId: 'n' });
+  sc.tick(200);
+  assert.equal(look.marks.size, 0);
+  assert.equal(look.sparks.size, 0);
+});

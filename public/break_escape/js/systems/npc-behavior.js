@@ -4093,8 +4093,15 @@ export class NPCBehavior {
      * faces (fists up, knees bent). Sprites without a jab keep their idle.
      */
     showGuardPose() {
+        // The guard is the lead-jab's first frame (fists up). A sheet with no jab (female_scientist) uses the
+        // cross-punch's first frame, which also has the fists by the face; one with neither (hodan_warsame_bedpack)
+        // stands idle, and the shield over its head (npc-guard-look.js) says it is covering up
         const jab = this.scene?.anims?.get(`npc-${this.npcId}-jab-${this.direction}`);
-        const frame = jab?.frames?.[0];
+        let frame = jab?.frames?.[0];
+        if (!frame) {
+            const cross = this.scene?.anims?.get(`npc-${this.npcId}-attack-${this.direction}`)?.frames?.[0];
+            if (String(cross?.textureFrame ?? '').startsWith('cross-punch')) frame = cross;
+        }
         if (!frame) {
             this.playAnimation('idle', this.direction);
             return;
