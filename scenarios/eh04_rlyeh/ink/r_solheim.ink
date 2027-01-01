@@ -34,7 +34,6 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR solheim_reward_told = false
 VAR solheim_gift_taken = false
-VAR solheim_box_given = false
 // The hand-in speech reached its last line.
 VAR solheim_told = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
@@ -108,7 +107,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     -> solheim_gift ->
     -> topics
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
-+ {relic_open() and pq_solheim_wants != "" and not pq_solheim_ready} [Where should I look for it? #kind:ask]
++ {relic_open() and pq_solheim_wants != "" and not pq_solheim_ready and (solheim_doing_yes or solheim_doing_no or solheim_doing_done)} [Where should I look for it? #kind:ask]
     -> where ->
     -> topics
 // A chat closed before the favour was answered: the two answers wait here.
@@ -125,8 +124,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
-* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
-* {r_role_con_artist and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
+// The job and the login ask wait while the log check shows, so the menu stays at six.
+* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not pq_solheim_lost)} [What happened on the Skerry? #kind:ask] -> job
+* {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + [I'll leave you to it. #kind:leave]
     {
@@ -214,7 +214,7 @@ If Ingrid's one of them, that goes on the wheel and the Orme can't leave the bas
 {
 - pq_solheim_wants == "key_bells": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
 - pq_solheim_wants == "key_towns": Ingrid Solheim: Try the engine room. That's where I last saw it.
-- pq_solheim_wants == "int_diving": Ingrid Solheim: Try out on the open deck. That's where I last saw it.
+- pq_solheim_wants == "int_diving": Ingrid Solheim: Look out on the open deck. That's where I last saw it.
 - pq_solheim_wants == "int_songs": Ingrid Solheim: Try the mess. That's where I last saw it.
 - pq_solheim_wants == "int_finds": Ingrid Solheim: Try down in the basin. That's where I last saw it.
 - pq_solheim_wants == "int_bottles": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
@@ -277,10 +277,13 @@ Ingrid Solheim: Let me see. #quest:solheim
 }
 -> hub.topics
 
-// The hand-in speech: thanks, then the gift (only once the doing is done), then the rest. Each mark is set with the
-// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// The hand-in speech: the gift first (only once the doing is done), then the thanks and the rest. Each mark is set with
+// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
 // second thank-you or gift.
 === speech ===
+{ solheim_doing_done and not solheim_gift_taken:
+    -> solheim_gift ->
+}
 { not solheim_reward_told:
     ~ solheim_reward_told = true
     {
@@ -293,9 +296,6 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
     }
-}
-{ solheim_doing_done and not solheim_gift_taken:
-    -> solheim_gift ->
 }
 -> errand_done
 
@@ -332,20 +332,15 @@ Ingrid Solheim: Let me see. #quest:solheim
     ~ solheim_gift_taken = true
     Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
-    // FL6 A2: no second log. If nobody has given the player a log yet (r_log_given), she claims it with the box line
-    // and the log line follows; if Jun gave one first, the box line carries the task marks and there is no log line.
-    // A chat closed after the box line still owes the log (solheim_box_given), and never gives the box twice.
-    { not solheim_box_given and not r_log_given:
+    // FL6 A2: no second log. If nobody has given the player a log yet (r_log_given), the first line gives both and the
+    // log line follows as words only; if Jun gave one first, the first line gives the box alone.
+    ~ solheim_gift_taken = true
+    { not r_log_given:
         #set_global:r_log_given:true
         ~ r_log_given = true
-        ~ solheim_box_given = true
-        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
-    }
-    ~ solheim_gift_taken = true
-    { solheim_box_given:
-        Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+        Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there.
     - else:
-        ~ solheim_box_given = true
         Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
     }
 }
