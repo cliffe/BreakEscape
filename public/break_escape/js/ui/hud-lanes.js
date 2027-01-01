@@ -165,6 +165,32 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
   return false;
 }
 
+// Boxes that stand at the top centre only some of the time: the speech stack starts under them
+const TOP_CENTRE = ['.tutorial-overlay.tutorial-compact .tutorial-panel', '#cthulhu-callout'];
+export const SPEECH_TOP = 14;          // px from the top of a wide screen to the speech stack (the objectives' top)
+export const SPEECH_TOP_MIN_WIDTH = 240; // narrower than this between the top bar's ends, the stack stays above the dock
+export const SPEECH_TOP_CARDS = 2;     // the most speech lines shown at the top; the next ones wait
+
+/**
+ * Wide screens: where passing speech goes, at the top centre between the objectives panel and the
+ * menu buttons, out of the middle of the room. Centred on the screen where that fits, else shifted
+ * and narrowed into the gap. `blocks` are boxes that may stand in that gap (countdown, doom strip,
+ * boss bar, ringing call): the stack starts below any it would cover. The values are screen px.
+ * @returns {{top:number,left:number,width:number}|null} null when the gap is too narrow
+ */
+export function speechTopSpot({ vw, z = 1, leftEdge = 0, rightEdge = vw, preferred = 720, blocks = [], gap = LANE_GAP } = {}) {
+  const lo = Math.max(SIDE_GUTTER, leftEdge + gap);
+  const hi = Math.min(vw - SIDE_GUTTER, rightEdge - gap);
+  if (hi - lo < SPEECH_TOP_MIN_WIDTH * z) return null;
+  const width = Math.min(preferred, hi - lo);
+  const left = Math.min(Math.max((vw - width) / 2, lo), hi - width);
+  let top = SPEECH_TOP * z;
+  for (const b of blocks.filter(Boolean).sort((a, c) => a.top - c.top)) {
+    if (b.left < left + width && b.right > left && b.bottom + gap > top) top = b.bottom + gap;
+  }
+  return { top: Math.round(top), left: Math.round(left), width: Math.floor(width) };
+}
+
 /**
  * The lane rectangles in screen pixels.
  * @param {object} m
@@ -2156,7 +2182,7 @@ const SPEECH_WAITING = 'speech-waiting';
 /** Waiting cards nobody can see. The first card still there never waits, so it counts at once. */
 function unseenSpeechCards(speechEl) {
   const cards = Array.from(speechEl.querySelectorAll('.npc-bark'));
-  const first = cards.find(c => !c._removing);
+  const first = speechEl.dataset.frozen ? null : cards.find(c => !c._removing);
   return cards.filter(c => c !== first && c.classList.contains(SPEECH_WAITING));
 }
 
@@ -2172,12 +2198,17 @@ function speechContentOf(speechEl) {
 }
 
 /**
+ * `top` is the wide screen's stack: SPEECH_TOP_CARDS show and the rest wait, under the same age and
+ * card limits, except that a line kept at any age is never closed (_capHeld).
  * `room` is the lane's height in screen px, or null to let every card go. A card never yet seen that has
  * grown stale by the time it is due to be let go is closed instead (el._laneStale, el._laneDrop), and the speech host then keeps its
  * card limit (_capHeld, npc-barks.js). Returns true when which cards are waiting has changed.
  */
-function holdSpeechCards(speechEl, room, covered) {
+function holdSpeechCards(speechEl, room, covered, top = false, frozen = false) {
   if (!speechEl) return false;
+  // `frozen` (a panel over the top stack): what is waiting stays waiting, not let out behind it
+  if (frozen) speechEl.dataset.frozen = '1';
+  else delete speechEl.dataset.frozen;
   if (room === null) delete speechEl.dataset.waits;
   else speechEl.dataset.waits = '1';   // the bark system then closes no card early to make room
   const look = () => Array.from(speechEl.querySelectorAll('.npc-bark'), c => +c.classList.contains(SPEECH_WAITING)).join('');
@@ -2185,8 +2216,19 @@ function holdSpeechCards(speechEl, room, covered) {
   const gap = LANE_GAP * zoomOf(speechEl);
   let used = 0;
   let full = false;
-  let shown = 0;
-  const max = speechEl._maxCards || Infinity;   // the bark system's card limit: one past it waits, room or not
+  // The top stack: a line already on screen is not taken back, and a voiced line is never hidden
+  // while its voice loads or plays (its audio started when it was drawn). Those take their places first.
+  // A line marked to show over a minigame never waits; one the minigame's CSS hides takes no place
+  const stays = card => top && !card._removing && gcs(card).display !== 'none'
+    && (card.classList.contains('npc-bark--over-minigame') || !!(card._voiceDue || card._voiceHold)
+      || (!!card._topSeen && !card.classList.contains(SPEECH_WAITING)));
+  let shown = Array.from(speechEl.querySelectorAll('.npc-bark')).filter(stays).length;
+  // A line on screen that no longer fits whole (the bag opened under the top stack) waits too, unless
+  // it is voiced or over a minigame; the room those need further down is kept for them (`due`)
+  const pinned = card => stays(card) && (card.classList.contains('npc-bark--over-minigame') || !!(card._voiceDue || card._voiceHold));
+  let due = Array.from(speechEl.querySelectorAll('.npc-bark')).filter(pinned)
+    .reduce((sum, card) => sum + card.getBoundingClientRect().height + gap, 0);
+  const max = top ? SPEECH_TOP_CARDS : speechEl._maxCards || Infinity;   // the bark system's card limit: one past it waits, room or not
   for (const card of speechEl.querySelectorAll('.npc-bark')) {
     // A line drawn on the boss bar (css/boss-bar.css), or one a minigame hides, takes no room
     const h = card.classList.contains('boss-bar-line') ? 0 : card.getBoundingClientRect().height;
@@ -2195,18 +2237,27 @@ function holdSpeechCards(speechEl, room, covered) {
     const hidden = gcs(card).display === 'none';
     let wait = false;
     // 1 px: the lane's max-height is rounded. Once one waits, those under it wait too
-    if (room !== null && h && !hidden) wait = full || shown >= max || (used > 0 && used + h > room + 1);
-    if (!wait && !hidden) shown++;
+    let staying = stays(card);
+    const kept = pinned(card);
+    if (kept) due -= h + gap;
+    const short = room !== null && h > 0 && used + due > 0 && used + h + due > room + 1;
+    if (staying && !kept && short) { staying = false; shown--; wait = true; }
+    else if (!staying && frozen && h && !hidden && card.classList.contains(SPEECH_WAITING)) wait = true;
+    else if (!staying && room !== null && h && !hidden) wait = full || shown >= max || short;
+    if (!staying && !wait && !hidden) shown++;
     const held = room !== null && (wait || covered || hidden);
     // Stale closes only a card never seen: one partly read resumes its remaining time
     if (!held && card._laneHeld && !card._laneSeen && card._laneStale?.()) { card._laneDrop?.(); continue; }
     if (!held) card._laneSeen = true;
-    if (room !== null && h && !hidden) { full = wait; used += h + gap; }
+    if (!held && top) card._topSeen = true;   // on screen in the top stack (stays)
+    if (room !== null && h && !hidden) { if (!staying) full = wait; if (!wait) used += h + gap; }   // a waiting line takes no room
     if (!hidden || room === null) card.classList.toggle(SPEECH_WAITING, wait);
     if (held === !!card._laneHeld) continue;
     card._laneHeld = held;
     try { card._onLaneWait?.(held); } catch (e) { /* the bark closed meanwhile */ }
   }
+  if (top) speechEl.dataset.top = '1';
+  else delete speechEl.dataset.top;
   if (room !== null) speechEl._capHeld?.();
   return look() !== before;
 }
@@ -2906,9 +2957,21 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // The clue popup's card (ui/clue-popup.js) is the notify lane's first member: the toasts sit under it
   const clueEl = doc.getElementById('clue-popup-layer');
   const clueH = clueEl ? Array.from(clueEl.children).reduce((h, c) => h + (c.offsetHeight || 0), 0) * zoomOf(clueEl) : 0;
+  // Wide screens with nothing open: passing speech is a stack at the top centre, not in the message
+  // lane over the room. Its width is set first, so its height is measured as it will show
+  let speechTop = null;
+  if (!m.compact && !panelOpen && speechEl) {
+    const z = m.messageWidth / 720;
+    // (only while they are at the top: the tutorial strip also sits at the foot, or the bottom left)
+    const centre = TOP_CENTRE.map(sel => shownRect(doc.querySelector(sel))).filter(r => r && r.top < m.vh / 2);
+    speechTop = speechTopSpot({ vw: m.vw, z, leftEdge: m.leftPanelRight, rightEdge: Math.min(m.menuLeft, m.rightRailLeft),
+      preferred: m.messageWidth, blocks: [...m.topBoxes, ...centre, boss && { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height }] });
+    if (speechTop) setPx(speechEl, 'width', speechTop.width);
+  }
   const speechH = speechContentOf(speechEl);
+  const laneSpeechH = speechTop ? 0 : speechH;   // the message lane's share of it
   m.notifyContent = sum([clueH, toastH, phoneSum(null)]);
-  m.messageContent = sum([cap.h, speechH]);
+  m.messageContent = sum([cap.h, laneSpeechH]);
   const bossBox = boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null;
   // With nothing open, on any size of screen, the cards start under a ringing call's banner, never over its
   // Answer and Decline (on a wide one a countdown pushes the banner down beside them: m07 at 1400x1000).
@@ -2923,6 +2986,17 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     if (ring && ring.left < n0.left + n0.width && ring.right > n0.left) {
       underRing = true;
       m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
+    }
+  }
+  // The notify lane (clue card, toasts, phone texts) shares the top: it starts under the speech stack
+  if (speechTop && speechH > 0) {
+    const ringing = shownRect(doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)'));
+    if (ringing && ringing.top < m.vh / 2 && ringing.left < speechTop.left + speechTop.width && ringing.right > speechTop.left) {
+      speechTop.top = Math.max(speechTop.top, Math.round(ringing.bottom + LANE_GAP));
+    }
+    const n0 = computeLanes(m).notify;
+    if (n0.left < speechTop.left + speechTop.width && n0.left + n0.width > speechTop.left) {
+      m.notifyTopMin = Math.max(m.notifyTopMin || 0, speechTop.top + speechH);
     }
   }
   // A text hidden under a ringing banner would, once the call is answered, come up behind the call's own panel
@@ -2993,7 +3067,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     const older = Math.max(ringHeld, fight && !phoneStays ? textH.length - 1 : 0);
     // The texts that share the lanes: not held after a ring or by the fight column, nor waiting behind a panel
     const sharing = phoneStays ? [] : textH.map((h, i) => i).filter(i => i >= older && !panelHeld[i]);
-    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: sharing.map(i => textH[i]), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
+    const out = laneYields({ caption: cap.h, speech: laneSpeechH, toasts: toastH, phone: sharing.map(i => textH[i]), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
@@ -3012,7 +3086,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // the waiting texts come back oldest first.
     const reading = (el) => typeof el._seenAt === 'number' && !el.classList.contains('hud-lane-yield');
     const flags = textsToHide({ h: sharing.map(i => textH[i]), seen: sharing.map(i => oldOrder || reading(texts[i])),
-      fixed: sum([out.caption ? 0 : cap.h, speechH, toastH]), extra: phoneStays ? 0 : clearAllH, seenMayHide,
+      fixed: sum([out.caption ? 0 : cap.h, laneSpeechH, toastH]), extra: phoneStays ? 0 : clearAllH, seenMayHide,
       keep: speechH > 0 || toastH > 0 ? 0 : 1 }, yieldBudget);
     const hide = textH.map((h, i) => i < older || panelHeld[i]);
     sharing.forEach((i, k) => { if (flags[k]) hide[i] = true; });
@@ -3035,7 +3109,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     captionEl.classList.remove('hud-lane-yield');   // display: none cannot be measured
     captionEl._wideFor = captionEl.textContent;
     cap.h = captionEl._wideH = capOf(captionEl);
-    m.messageContent = sum([cap.h, speechH]);
+    m.messageContent = sum([cap.h, laneSpeechH]);
     lanes = computeLanes(m);
     y = decide();
   }
@@ -3061,7 +3135,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   if (phoneEl?.classList.contains('hud-lane-yield')) phoneEl.classList.remove('hud-lane-yield');
   if (y.caption || y.phoneHidden) {
     m.notifyContent = sum([clueShown, toastH, phoneSum(y.hide)]);
-    m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
+    m.messageContent = sum([y.caption ? 0 : cap.h, laneSpeechH]);
     lanes = computeLanes(m);
   }
   // The open tide card is read, so the toasts keep off it (lanes.notify is what the block is placed from)
@@ -3124,7 +3198,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       // caption of an object the player stands beside would keep it waiting for good
       const capAway = !fits && !y.caption && cap.h > 0;
       if (capAway) {
-        message = sum([0, speechH]);
+        message = sum([0, laneSpeechH]);
         fits = sum([tH + back, phoneSum(y.hide)]) + message <= budget;
       }
       if (!fits && (tH > 0 || phoneSum(y.hide) + message > 0)) break;
@@ -3221,6 +3295,15 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     setPx(speech, 'maxHeight', spot.maxHeight);
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
+  } else if (speech && speechTop) {
+    speech.style.position = 'fixed';
+    setPx(speech, 'top', speechTop.top);
+    speech.style.bottom = 'auto';
+    setPx(speech, 'left', speechTop.left);
+    setPx(speech, 'width', speechTop.width);
+    setPx(speech, 'maxHeight', Math.max(0, (Number.isFinite(m.dockTop) ? m.dockTop : m.vh) - speechTop.top - LANE_GAP));
+    speech.style.overflow = 'hidden';
+    speech.dataset.lane = 'message';
   } else if (speech) {
     speech.style.position = 'fixed';
     setPx(speech, 'bottom', g.bottom + mStack[1].offset);
@@ -3257,8 +3340,11 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   if (speech && speech.classList.contains('speech-covered') !== !!block.coversSpeech) speech.classList.toggle('speech-covered', !!block.coversSpeech);
   // Only held sideways (and released on turning upright): desktop and portrait are as they were
   const sticky = !!toasts && Array.from(toasts.children).some(t => t._toast && !(t._toast.duration > 0));
-  const speechChanged = holdSpeechCards(speech, column && !kitBox ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
-    !!block.coversSpeech && !sticky);
+  // A panel opened over the top stack keeps its waiting lines waiting, under the same age and card limits
+  const frozen = !m.compact && panelOpen && !!speech?.querySelector(`.npc-bark.${SPEECH_WAITING}`);
+  const speechChanged = holdSpeechCards(speech,
+    frozen ? Infinity : speechTop || (column && !kitBox) ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
+    !!block.coversSpeech && !sticky, !!speechTop || frozen, frozen);
   return { measured: m, lanes, block, speechChanged };
 }
 
@@ -3352,7 +3438,8 @@ export function startHudLanes(doc = document, win = window) {
   const watched = new Set();
   const watch = () => {
     if (!ro) return;
-    for (const sel of [...TOP_BAR, ...DOCK, BOSS_BAR, '#notification-container', '#hud-info-label', '#npc-bark-container', '#npc-speech-container']) {
+    for (const sel of [...TOP_BAR, ...DOCK, BOSS_BAR, '#notification-container', '#hud-info-label', '#npc-bark-container', '#npc-speech-container',
+      ...TOP_CENTRE]) {   // shown or hidden, the speech stack moves
       const el = doc.querySelector(sel);
       if (el && !watched.has(el)) { watched.add(el); ro.observe(el); }
     }
