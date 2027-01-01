@@ -1,3 +1,4 @@
-[prompt|msf > ]use training/filehold/update_lag; set TECHNIQUE update_notes; run
-[note|[*]] Trying update_notes against 10.20.0.10:445
-[note|[*]] Session opened on 10.20.0.10 as Ian Okafor You now hold a session on FILES01 as Ian Okafor.
+[prompt|msf > ]use 2; run
+[note|[*]] 10.20.0.10:445 (File server) - Running exploit/multi/smb/tarnwick_filehold_update_notes
+[ok|[+]] You now hold a session on FILES01 as Ian Okafor.
+[note|Type open files01 to look around.]

@@ -1,3 +1,4 @@
-[prompt|msf > ]use training/filehold/release_line; set TECHNIQUE update_notes; run
-[note|[*]] Trying update_notes against 10.20.0.10:445
-[bad|[-]] That finding has not been confirmed yet.
+[prompt|msf > ]use 4; run
+[note|[*]] 10.20.0.10:445 (File server) - Running exploit/multi/smb/tarnwick_filehold_update_notes
+[bad|[-]] Target not verified. Run check first.
+[bad|That finding has not been confirmed yet. Confirm it first.]

@@ -36,6 +36,23 @@ module BreakEscape
       end
     end
 
+    # The attack cards' display text was reworded on purpose after main's capture, so these three
+    # fields under `techniques` are left out of the comparison, on both sides. Nothing else is.
+    REWORDED_CARD_FIELDS = %w[name summary defence].freeze
+
+    def without_card_text(node)
+      case node
+      when Array then node.map { |v| without_card_text(v) }
+      when Hash
+        node.to_h do |key, value|
+          next [key, without_card_text(value)] unless key == 'techniques' && value.is_a?(Hash)
+
+          [key, value.transform_values { |card| card.is_a?(Hash) ? card.except(*REWORDED_CARD_FIELDS) : card }]
+        end
+      else node
+      end
+    end
+
     CORE_FIXTURES.each do |path|
       name = File.basename(path, '.json')
       fixture = OpsGolden.load_fixture(path)
@@ -54,7 +71,8 @@ module BreakEscape
       test "#{name} answers as main did" do
         actual = OpsGolden.play(self, fixture, mission: break_escape_missions(:ceo_exfil),
                                                player: break_escape_demo_users(:test_user))
-        diffs = OpsGolden.compare(fixture['expected'], actual, defaults: Game::ACCESS_STATE_DEFAULTS)
+        diffs = OpsGolden.compare(without_card_text(fixture['expected']), without_card_text(actual),
+                                  defaults: Game::ACCESS_STATE_DEFAULTS)
         assert_empty diffs, "#{name} differs from main's capture (do not recapture to silence it):\n#{diffs.first(30).join("\n")}"
       end
     end

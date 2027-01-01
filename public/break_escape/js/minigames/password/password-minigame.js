@@ -2500,7 +2500,8 @@ export class PasswordMinigame extends MinigameScene {
         if (s.accountsFailed) return remoteAccountsFailedLine(host);
         if (s.capturedFailed) return REMOTE_CAPTURES_FAILED_TEXT;
         if (s.keyringFailed) return KEYRING_FAILED_TEXT;
-        if (s.headless) return remoteHeadlessLine(host);
+        // Not beside an account the player has saved for this machine
+        if (s.headless) return s.keyring?.length ? SIGNIN_PROMPT : remoteHeadlessLine(host);
         if (s.remoteScreen === 'typed') return remoteTypedLine(host);
         return SIGNIN_PROMPT;
     }

@@ -1,8 +1,14 @@
-[head|Module: ]auxiliary/scanner/web/unpatched_f3
-[head|Title: ]Unpatched on web
-[head|Target: ]print01, port 80, web
+[head|Module: ]exploit/multi/http/brackley_printpanel_phish
+[head|Name: ]Phishing note
+[head|Rank: ]normal
+[head|Disclosed: ]2021-01-09
+[head|Check: ]Yes
+[head|Description: ]Phishing note: a note.
+[head|References:]
+  CVE-0000-20036
+[head|Target: ]print01
+[head|Port: ]80
 [head|Finding: ]f3
 [head|Status: ]False positive
 [head|Risk: ]Low
-[head|Summary: ]Summary for f3.
 [head|Because: ]The build number is cosmetic.

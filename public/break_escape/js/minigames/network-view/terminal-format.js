@@ -30,12 +30,14 @@ import * as framework from './cli-gen/framework-console.js';
 // Texts only the Terminal prints
 // ---------------------------------------------------------------------------------------------
 
-export const OPENING_TEXT = 'Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.';
+export const OPENING_TEXT = 'Type help, or pick a command below.';
+// Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
+export const PRACTICE_TEXT = 'Practice console. The tool names are real; machines, products and results are made up.';
 export const STRIP_LABEL = 'Commands:';
 export const CHANGE_LINE_TEXT = '-- network changed. show lists it again --';
 export const PROMPT_LABEL = 'Type a command';
-const SET_TEXT = 'TECHNIQUE => <value>';
-const UNSET_TEXT = 'Unsetting TECHNIQUE...';
+const SET_TEXT = '<name> => <value>';
+const UNSET_TEXT = 'Unsetting <name>...';
 
 const HOST_HEAD = ['HOST', 'NAME', 'STATUS'];
 // The host table when some row of the run carries an address (served display text, as in the sweep report)
@@ -57,18 +59,12 @@ const KIND_GROUPS = Object.freeze({
     pc: 'Computers', device: 'Devices', file_share: 'File shares', printer: 'Printers and devices', phone: 'Phones'
 });
 
-// The labels of the framework generator's `info` lines. Its TEMPLATES list leaves them out, so they are named here
-// (the Terminal prints them and Panels never does)
-const FRAMEWORK_INFO_LABELS = Object.freeze([
-    'Module: ', 'Title: ', 'Target: ', ', port ', 'Finding: ', 'Status: ', 'Risk: ', 'Summary: ', 'Because: '
-]);
-
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
-    OPENING_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
+    OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
     '$', 'msf >', 'msf (<module>) >',
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
-    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...FRAMEWORK_INFO_LABELS, ...GRAMMAR_TEXT
+    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -90,6 +86,25 @@ const str = (v) => String(v ?? '');
 const isObj = (o) => o !== null && typeof o === 'object';
 
 const LOGS = new Map();
+const WATCHERS = new Map();
+
+/** Call `fn` after a foothold's log gains a line or is dropped. Returns the function that stops it. */
+export function onLogChange(footholdId, fn) {
+    let set = WATCHERS.get(footholdId);
+    if (!set) WATCHERS.set(footholdId, set = new Set());
+    set.add(fn);
+    return () => {
+        set.delete(fn);
+        if (!set.size && WATCHERS.get(footholdId) === set) WATCHERS.delete(footholdId);
+    };
+}
+
+// A watcher that throws must not stop the console writing its own log
+function changed(footholdId) {
+    for (const fn of [...(WATCHERS.get(footholdId) || [])]) {
+        try { fn(); } catch (e) { console.error('network log watcher failed', e); }
+    }
+}
 
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */
 export function logFor(footholdId, { create = false } = {}) {
@@ -106,7 +121,7 @@ export function logFor(footholdId, { create = false } = {}) {
 /** End a foothold's log. A holder of that log object can no longer write to it. */
 export function dropLog(footholdId) {
     const log = LOGS.get(footholdId);
-    if (log) { log.dropped = true; LOGS.delete(footholdId); }
+    if (log) { log.dropped = true; LOGS.delete(footholdId); changed(footholdId); }
 }
 
 const alive = (log) => isObj(log) && log.dropped !== true && Array.isArray(log.lines);
@@ -134,6 +149,7 @@ export function appendLine(log, spans) {
     // Whole commands: the cap never cuts into the newest command, so its echo and its output stay together
     while (log.lines.length > LOG_CAP && log.lines[0] !== log.lastEcho) log.lines.shift();
     while (log.lines.length > LOG_HARD_CAP) log.lines.shift();
+    changed(log.footholdId);
     return true;
 }
 
@@ -153,12 +169,12 @@ function echoLine(text) {
 }
 
 /** The line a sent offer leaves (the echo), then what the generator prints while the request is out. */
-export function recordSent(log, offer, echo, view) {
+export function recordSent(log, offer, echo, view, mode = null) {
     if (!alive(log)) return;
     const text = echo ?? commandFor(offer, view);
     if (typeof text === 'string' && text !== '') appendLine(log, echoLine(text));
     const gen = generatorFor(offer?.action);
-    if (gen) appendLines(log, gen.started(offer, view));
+    if (gen) appendLines(log, gen.started(offer, view, mode));
 }
 
 function plainResult(offer, answer, view) {
@@ -179,11 +195,11 @@ function plainResult(offer, answer, view) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false } = {}) {
+export function recordResult(log, offer, answer, view, { askMode = false, mode = null } = {}) {
     if (!alive(log)) return;
     const action = offer?.action;
     const gen = generatorFor(action);
-    const lines = gen ? gen.result(offer, answer, view) : plainResult(offer, answer, view);
+    const lines = gen ? gen.result(offer, answer, view, mode) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.
     // A sweep or scan keeps its second sentence on its row in Panels: the log holds both, and `show` draws it too (the scene's `rowNotice`)
     if (answer === null && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) {
@@ -495,9 +511,16 @@ export function sweepListed(block, view) {
 
 /** The lines a grammar `local` result prints: `result` is `{ name, args }`; `mode` the mode after the line. */
 export function localLines(result, view, mode, scene = {}) {
+    // An option that was dropped says so above what the command prints
+    const notes = (Array.isArray(result?.notes) ? result.notes : []).map(n => [span(n, 'note')]);
+    const lines = commandLines(result, view, mode, scene);
+    return notes.length && result.kind === 'local' ? [...notes, ...lines] : lines;
+}
+
+function commandLines(result, view, mode, scene) {
     const name = result?.name;
     const args = isObj(result?.args) ? result.args : {};
-    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null };
+    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null, technique: args.attackId ?? mode?.technique ?? null };
     switch (name) {
         case 'help': {
             const lines = helpFor(args.verb ?? null, mode);
@@ -505,12 +528,22 @@ export function localLines(result, view, mode, scene = {}) {
         }
         case 'show': return formatListing(view, scene);
         case 'msfconsole': return framework.banner();
-        case 'msf.search': return framework.search(view, args.word ?? '');
+        case 'msf.search': {
+            const found = framework.search(view, args.word ?? '');
+            // Nothing for a word, though there are modules: say how to see them
+            const miss = args.word && found.length === 1 && found[0][0]?.cls === 'note' && framework.search(view, '').length > 1;
+            return miss ? [...found, [span('Type search on its own to list them all.', 'note')]] : found;
+        }
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
-        case 'msf.set': return [[span(`TECHNIQUE => ${str(args.value)}`)]];
-        case 'msf.unset': return [[span(UNSET_TEXT, 'note')]];
+        case 'msf.hosts': return framework.hosts(view);
+        case 'msf.services': return framework.services(view);
+        case 'msf.vulns': return framework.vulns(view);
+        // The store is read by the renderer (network-view-terminal.js); this is the line while it is out
+        case 'msf.creds': return framework.credsLoading();
+        case 'msf.set': return [[span(SET_TEXT.replace('<name>', () => str(args.name)).replace('<value>', () => str(args.value)))]];
+        case 'msf.unset': return [[span(UNSET_TEXT.replace('<name>', str(args.name)), 'note')]];
         case 'sweep.listed': return sweepListed(args, view);
         default: return [];
     }

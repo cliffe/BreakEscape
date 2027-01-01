@@ -1,7 +1,13 @@
-[head|Module: ]training/filehold/update_lag
-[head|Title: ]Storage service behind its fixes
-[head|Target: ]files01 (10.20.0.10), port 445, filehold
+[head|Module: ]exploit/multi/smb/tarnwick_filehold_settings_review
+[head|Name: ]Settings review
+[head|Rank: ]normal
+[head|Disclosed: ]2022-07-22
+[head|Check: ]Yes
+[head|Description: ]For a setting somebody left open by mistake.
+[head|References:]
+  CVE-0000-43006
+[head|Target: ]files01 (10.20.0.10)
+[head|Port: ]445
 [head|Finding: ]f1
 [head|Status: ]Unconfirmed
 [head|Risk: ]High
-[head|Summary: ]The storage service is behind its published fixes.

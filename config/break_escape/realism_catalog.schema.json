@@ -22,8 +22,8 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} },
       "properties": {
-        "title": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The finding's title line." },
-        "module": { "type": "string", "maxLength": 80, "pattern": "^[a-z][a-z0-9_]*(/[a-z0-9_]+){1,5}$", "description": "The framework console's module path. Unique across the catalog; the first segment is checked by the validator." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The finding's title line. Printed by the scanner's script block; the framework console no longer shows it (it names a module after the held attack)." },
+        "module": { "type": "string", "maxLength": 80, "pattern": "^[a-z][a-z0-9_]*(/[a-z0-9_]+){1,5}$", "description": "Still accepted and required, but no longer shown: the framework console's module path now comes from the held attack. Unique across the catalog; the first segment is checked by the validator." },
         "script": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "description": "The scanner's script name." },
         "advisories": {
           "type": "array",
@@ -35,7 +35,7 @@
           "type": "array",
           "minItems": 1,
           "maxItems": 6,
-          "description": "What a scanner reports: the state, a one-line description and a disclosure date. Never a step, a request form or a trigger.",
+          "description": "What a scanner reports: the state, a one-line description and a disclosure date. Never a step, a request form or a trigger. Printed by the scanner's script block; the framework console no longer shows it.",
           "items": { "type": "string", "minLength": 1, "maxLength": 80 }
         }
       },

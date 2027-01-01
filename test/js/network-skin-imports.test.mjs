@@ -21,7 +21,7 @@ const read = (name) => readFileSync(join(dir, name), 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'network-skin-imports-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js',
+for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
     'minigames/network-view/network-view-panels.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
@@ -32,12 +32,14 @@ const load = (name) => import(pathToFileURL(join(tmp, 'minigames/network-view', 
 // Each file and the modules it may import (the escape helper and the bolt canvas are the helpers
 // the scene's drawing already used)
 const ALLOWED = Object.freeze({
-    'ops-model.js': [],
+    'ops-model.js': ['./attack-words.js'],
+    'attack-words.js': [],
+    'attack-fit.js': ['./ops-model.js'],
     'view-texts.js': [],
     'view-controls.js': ['./ops-model.js', './view-texts.js'],
     'network-view-panels.js': [
         '../../utils/escape-html.js', '../../utils/compromise-bolt.js',
-        './ops-model.js', './view-texts.js', './view-controls.js'
+        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js'
     ]
 });
 
@@ -100,15 +102,20 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 
 const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js'];
 const TERMINAL_ALLOWED = Object.freeze({
-    'cli-gen/defaults.js': ['../ops-model.js'],
+    'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js'],
-    'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js'],
+    'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
+        '../realism/index.js', '../realism/failures.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js'],
+    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-words.js',
+        './realism/index.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],
+    'terminal-suggest.js': ['./ops-model.js', './terminal-grammar.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
-        './terminal-format.js', './cli-gen/framework-console.js']
+        './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js'],
+    'terminal-log-lines.js': [],
+    'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });
 
 // Code with its comments taken out, so a name in a comment is not a use
@@ -145,7 +152,8 @@ for (const name of Object.keys(TERMINAL_ALLOWED).concat(['network-view-terminal.
 for (const name of GENERATORS) {
     test(`${name}: pure (no clock, no randomness, no storage, no DOM)`, () => {
         const src = code(name);
-        assert.doesNotMatch(src, /\bDate\b/);
+        // The clock, not the word: a column head in a quoted string ("Disclosure Date") is text
+        assert.doesNotMatch(src.replace(/'(?:[^'\\\n]|\\.)*'/g, "''"), /\bDate\b/);
         assert.doesNotMatch(src, /performance\.now/);
         assert.doesNotMatch(src, /Math\.random/);
         assert.doesNotMatch(src, /\bcrypto\b/);
