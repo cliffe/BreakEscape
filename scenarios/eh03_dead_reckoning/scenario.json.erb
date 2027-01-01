@@ -351,7 +351,10 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "id": "app_osint", "type": "notes", "name": "Web search", "takeable": false,
                       "laptopApp": { "kind": "osint-browser" },
-                      "minigameData": { "siteIds": ["s_booking", "s_crew"] } } ] },
+                      "minigameData": { "siteIds": ["s_booking", "s_crew"] } },
+                    { "id": "app_mail", "type": "notes", "name": "Mail", "takeable": true,
+                      "laptopApp": { "kind": "mail" },
+                      "minigameData": { "accountIds": ["me"], "defaultAccount": "me" } } ] },
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
     ['shared_accounts', 'Shared-account sign-in', 'technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
@@ -484,7 +487,17 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "se_intel_ml_conor_waits": false,
     "se_intel_ml_luis_waits": false,
     "se_intel_ml_beatrix_waits": false,
-    "se_intel_ml_joan_waits": false
+    "se_intel_ml_joan_waits": false,
+    "phish_dev_attempts": 0,
+    "phish_conor_attempts": 0,
+    "phish_luis_attempts": 0,
+    "phish_beatrix_attempts": 0,
+    "phish_joan_attempts": 0,
+    "s_mail_dev_landed": false,
+    "s_mail_conor_landed": false,
+    "s_mail_luis_landed": false,
+    "s_mail_beatrix_landed": false,
+    "s_mail_joan_landed": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -578,6 +591,29 @@ v_mail_sender.each do |s, (from, doc)|
 end
 v_facts['ml_joan_rings'] = { 'subject' => 'joan', 'source' => 'post_ml_joan_rule',
                              'text' => 'Joan rings a supplier before she opens anything from them.', 'provides' => [] }
+v_mail_subject = { 'dev' => 'Chart corrections', 'conor' => 'Firmware notes', 'luis' => 'Stores invoice',
+                   'beatrix' => 'Harbour photos', 'joan' => 'Parts list' }
+v_mail_replies = {
+  'dev' => "Dev: Thanks. If you need my ticket dates for your records, they're on the crew list in the captain's key cabinet.",
+  'conor' => "Conor: Cheers. If I'm asleep when it lands, the scanner login is on the edge of the radio-room desk.",
+  'luis' => "Luis: Got it, thanks. I'll check it on the galley tablet. The password's on the note beside it.",
+  'beatrix' => "Beatrix: Lovely, thank you! Kit fixed my cabin door earlier. He has a key for every lock aboard.",
+  'joan' => 'Joan: Got it.' # never reached: no fact gives the sender she trusts
+}
+# A refusal says what bothers that person, factor by factor, and never what would work.
+v_mail_refusals = {
+  'dev' => { 'senderTrust' => { 'fail' => "Dev: I don't know this sender. I'm not opening files from a stranger." },
+             'pretextRelevant' => { 'fail' => "Dev: I don't know what this is about. I've a watch to keep." } },
+  'conor' => { 'senderTrust' => { 'fail' => "Conor: I don't know you. Nothing goes on my radios from just anyone." },
+               'pretextRelevant' => { 'fail' => "Conor: No idea what this is for. I've enough on tonight." } },
+  'luis' => { 'senderTrust' => { 'fail' => "Luis: Who are you? I only deal with people I buy from." },
+              'pretextRelevant' => { 'fail' => "Luis: I don't know what this is about, and I've soup on." },
+              'attachmentPlausible' => { 'fail' => "Luis: There's nothing here I can check." } },
+  'beatrix' => { 'senderTrust' => { 'fail' => "Beatrix: I'm sorry, I don't think we've met. I don't open things from strangers." },
+                 'pretextRelevant' => { 'fail' => "Beatrix: I don't understand this one, I'm afraid. I'll leave it alone." } },
+  'joan' => { 'senderTrust' => { 'fail' => "Joan: I rang Brennock. They sent nothing tonight. Whoever you are, stay away from my engine." },
+              'pretextRelevant' => { 'fail' => "Joan: This means nothing to me. I've an engine to mind." } }
+}
 v_tc_text = {
   # id => [text, said, saidSelf, x]
   'key_tide' => ['Was out at the stern rail.', 'Out at the stern rail, late on.', 'Out at the stern rail; I needed the air.', 'out at the stern rail'],
@@ -894,6 +930,47 @@ v_case = {
           'profiles' => v_s.map { |s| { 'person' => s, 'npc' => s, 'handle' => v_handle.fetch(s),
             'posts' => v_posts.fetch(s).map { |id, text, fact| { 'id' => id, 'text' => text }.merge(fact ? { 'fact' => fact } : {}) } } } }
     ]
+  },
+  'templates' => {
+    'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>', 'slots' => [
+      { 'id' => 'sender_name', 'label' => 'Name', 'type' => 'name', 'about' => 'sender' },
+      { 'id' => 'sender_address', 'label' => 'Address', 'type' => 'address' }] },
+    'greet_generic' => { 'part' => 'greeting', 'text' => 'Hi,', 'slots' => [] },
+    'greet_named' => { 'part' => 'greeting', 'text' => 'Hi {name},', 'slots' => [{ 'id' => 'name', 'label' => 'Name', 'type' => 'name', 'about' => 'recipient' }] },
+    'pretext_doc' => { 'part' => 'pretext', 'text' => 'Here is {document}, as promised.', 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+    'pretext_attached' => { 'part' => 'pretext', 'text' => 'Sorry for the wait. {document} is attached.', 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+    'pretext_weather' => { 'part' => 'pretext', 'text' => 'Just checking you got the weather warning for tonight.', 'urgency' => 'low', 'slots' => [] },
+    'ask_click' => { 'part' => 'ask', 'text' => 'Can you open it and check it?', 'urgency' => 'low', 'slots' => [] },
+    'ask_attached' => { 'part' => 'ask', 'text' => 'Can you open the attachment and check the totals?', 'urgency' => 'low', 'slots' => [], 'needsAttachment' => 'spreadsheet' }
+  },
+  'phishTargets' => v_mail_sender.map do |s, (from, _doc)|
+    t = { 'id' => s, 'address' => v_crew_mail[s], 'displayName' => v_full[s],
+          'subjects' => [{ 'id' => "s_ml_#{s}", 'text' => v_mail_subject.fetch(s), 'topic' => "ml_#{s}" },
+                         { 'id' => "s_ml_quick_#{s}", 'text' => 'Quick one', 'topic' => 'general' }],
+          'interests' => { 'topics' => ["ml_#{s}"] },
+          'primedFor' => { 'distinctiveValues' => ["mail_doc_#{s}"], 'minDistinct' => 1,
+                           'trusts' => [s == 'joan' ? 'brennock_rep' : from] },
+          'requiredFactors' => %w[senderTrust pretextRelevant],
+          'templateSets' => { 'from' => ['from_named'], 'greeting' => %w[greet_generic greet_named],
+                              'pretext' => [s == 'luis' ? 'pretext_attached' : 'pretext_doc', 'pretext_weather'],
+                              'ask' => s == 'luis' ? %w[ask_attached ask_click] : ['ask_click'] },
+          'outcome' => { 'setGlobal' => { "s_mail_#{s}_landed" => true } },
+          'factorStrings' => v_mail_refusals.fetch(s),
+          'replies' => { 'landed' => v_mail_replies.fetch(s) } }
+    if s == 'luis'
+      t['primedFor']['expectedAttachment'] = 'spreadsheet'
+      t['requiredFactors'] << 'attachmentPlausible'
+    end
+    t
+  end,
+  'mailClient' => {
+    'mailboxes' => [{ 'id' => 'me' }],
+    'accounts' => [{ 'id' => 'me', 'address' => 'relay@quaynet.example', 'displayName' => 'Relay', 'kind' => 'given',
+                     'person' => nil, 'mailbox' => 'me', 'spoofsFrom' => true }],
+    'contacts' => v_mail_sender.keys.map { |s| { 'id' => "c_#{s}", 'person' => s, 'name' => v_full[s],
+                                                 'addresses' => [v_crew_mail[s]], 'role' => v_role[s], 'targetId' => s } },
+    'payloadKit' => [{ 'id' => 'kit_sheet', 'label' => 'Invoice (spreadsheet)', 'kind' => 'spreadsheet' },
+                     { 'id' => 'kit_letter', 'label' => 'Cover letter (document)', 'kind' => 'document' }]
   },
   'deduction' => {
     'title' => 'Who answers to the sea?',
