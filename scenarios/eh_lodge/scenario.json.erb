@@ -7387,6 +7387,7 @@ CREDITS
           "profiles": [
             {
               "person": "ded_l_oduya",
+              "npc": "ded_l_oduya",
               "name": "Delphine Oduya",
               "handle": "@oduyabooks",
               "bio": "Antiquarian bookseller.",
@@ -7396,11 +7397,21 @@ CREDITS
                   "text": "Twenty years of Oduya Books today! Cake in the shop.",
                   "date": "<%= dc_oduya_day %> June",
                   "fact": "lodge_oduya_date"
+                },
+                {
+                  "id": "lodge_tid_oduya_b",
+                  "text": "Gwen Pryce promised to email me the supper seating plan. Hoping for a seat by the fire.",
+                  "fact": "lodge_gwen_oduya"
+                },
+                {
+                  "id": "lodge_tid_oduya_c",
+                  "text": "Rain all day and not one customer. Perfect reading weather."
                 }
               ]
             },
             {
               "person": "ded_l_hargreaves",
+              "npc": "ded_l_hargreaves",
               "name": "Mei Lin Hargreaves",
               "handle": "@meilin_folk",
               "bio": "Folklore, cats, tea.",
@@ -7410,6 +7421,81 @@ CREDITS
                   "text": "Biscuit is three today!! Tuna for everyone.",
                   "date": "<%= dc_hargreaves_day %> March",
                   "fact": "lodge_hargreaves_date"
+                },
+                {
+                  "id": "lodge_tid_hargreaves_b",
+                  "text": "Gwen Pryce says she'll email me the welcome pack for new members. Far too excited about a welcome pack.",
+                  "fact": "lodge_gwen_hargreaves"
+                },
+                {
+                  "id": "lodge_tid_hargreaves_c",
+                  "text": "Tea, footnotes, more tea."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_quayle",
+              "npc": "ded_l_quayle",
+              "name": "Prof. Harriet Quayle",
+              "handle": "@hquayle",
+              "bio": "Chair of the Athenaeum.",
+              "posts": [
+                {
+                  "id": "lodge_tid_quayle_a",
+                  "text": "The committee still won't let me retire. I've stopped asking."
+                },
+                {
+                  "id": "lodge_tid_quayle_b",
+                  "text": "Gwen Pryce is emailing me the running order for tonight's talk. I'll ring her to check it's hers, as I always do.",
+                  "fact": "lodge_gwen_quayle"
+                },
+                {
+                  "id": "lodge_tid_quayle_c",
+                  "text": "Members' Night on Friday. Do come, and do bring cake."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_menon",
+              "npc": "ded_l_menon",
+              "name": "Ravi Menon",
+              "handle": "@rmenon_av",
+              "bio": "Webmaster.",
+              "posts": [
+                {
+                  "id": "lodge_tid_menon_a",
+                  "text": "New projector bulb at last. No more squinting."
+                },
+                {
+                  "id": "lodge_tid_menon_b",
+                  "text": "Gwen Pryce says she'll email me tonight's slide list for the big screen. Standing by.",
+                  "fact": "lodge_gwen_menon"
+                },
+                {
+                  "id": "lodge_tid_menon_c",
+                  "text": "Who keeps tying knots in the long cable? Asking for me."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_wrona",
+              "npc": "ded_l_wrona",
+              "name": "Tomasz Wrona",
+              "handle": "@tw_pilot",
+              "bio": "Harbour pilot.",
+              "posts": [
+                {
+                  "id": "lodge_tid_wrona_a",
+                  "text": "Still seasick on the ferry. Don't tell the other pilots."
+                },
+                {
+                  "id": "lodge_tid_wrona_b",
+                  "text": "Gwen Pryce is emailing me when my lift home's booked. No rush, for once.",
+                  "fact": "lodge_gwen_wrona"
+                },
+                {
+                  "id": "lodge_tid_wrona_c",
+                  "text": "Fog on the water this morning. Coffee helped."
                 }
               ]
             }
@@ -7762,6 +7848,62 @@ CREDITS
             "label": "her antiquarian stock",
             "kind": "distinctive"
           }
+        ]
+      },
+      <%# Mythos on people: one Gwen fact per guest, each from that guest's own Tidings post. Plain facts, never cells. %>
+      "lodge_gwen_quayle": {
+        "text": "Prof. Quayle is waiting for Gwen Pryce to email the running order for tonight's talk, and will ring her to check it.",
+        "label": "Quayle: waiting on a mail from Gwen",
+        "subject": "ded_l_quayle",
+        "source": "lodge_tid_quayle_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_quayle", "label": "tonight's running order", "kind": "distinctive" }
+        ]
+      },
+      "lodge_gwen_menon": {
+        "text": "Ravi Menon is waiting for Gwen Pryce to email tonight's slide list.",
+        "label": "Menon: waiting on a mail from Gwen",
+        "subject": "ded_l_menon",
+        "source": "lodge_tid_menon_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_menon", "label": "tonight's slide list", "kind": "distinctive" }
+        ]
+      },
+      "lodge_gwen_oduya": {
+        "text": "Delphine Oduya is waiting for Gwen Pryce to email the supper seating plan.",
+        "label": "Oduya: waiting on a mail from Gwen",
+        "subject": "ded_l_oduya",
+        "source": "lodge_tid_oduya_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_oduya", "label": "the supper seating plan", "kind": "distinctive" }
+        ]
+      },
+      "lodge_gwen_wrona": {
+        "text": "Tomasz Wrona is waiting for Gwen Pryce to email when his lift home is booked.",
+        "label": "Wrona: waiting on a mail from Gwen",
+        "subject": "ded_l_wrona",
+        "source": "lodge_tid_wrona_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_wrona", "label": "your lift home", "kind": "distinctive" }
+        ]
+      },
+      "lodge_gwen_hargreaves": {
+        "text": "Mei Lin Hargreaves is waiting for Gwen Pryce to email the new members' welcome pack.",
+        "label": "Hargreaves: waiting on a mail from Gwen",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_tid_hargreaves_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_hargreaves", "label": "the new members' welcome pack", "kind": "distinctive" }
         ]
       }
     },
