@@ -73,6 +73,10 @@ VAR quayle_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except quayle_fav_heard.
 VAR player_role = "" // server-written role id (con_artist has blank cards already)
 VAR lodge_fav_quayle_yes = false // the player agreed to read the old words aloud
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (quayle_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_quayle_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_quayle_done = false // the words were read (scenario, at the lectern, only before the hand-in)
 VAR lodge_fav_quayle_tool = false // her raffle cards were given (set on the give line)
@@ -555,7 +559,6 @@ Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to t
 // The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
 === quayle_fav_ask ===
 -> fav_risk_piece(pq_ded_l_quayle_wants) ->
-Narrator: If Quayle's one of them, you'll have lent them your voice.
 -> quayle_fav_choices
 
 === quayle_fav_choices ===
@@ -571,10 +574,12 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === quayle_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_quayle_yes = true
 ~ lodge_fav_quayle_no = false
 -> fav_row_quayle(pq_ded_l_quayle_wants) ->
 Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true #set_global:lodge_fav_quayle_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === quayle_fav_back ===

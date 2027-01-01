@@ -73,6 +73,10 @@ VAR oduya_mark_heard = false // NPC-local, saved with her variables: the story m
 // Favours v4. Synced scenario globals (declared false in the scenario), except oduya_fav_heard.
 VAR player_role = "" // server-written role id (examiner, private_eye and technician get the first-aid tin)
 VAR lodge_fav_oduya_yes = false // the player agreed to silence the flood alarm
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (oduya_fav_yes)
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_oduya_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_oduya_done = false // the alarm was silenced (scenario, at the panel, only before the hand-in)
 VAR lodge_fav_oduya_tool = false // her tool was given (set on the give line)
@@ -609,7 +613,7 @@ Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cel
 // The risk line, then yes, no or later. Later comes back through the hub's "About the flood alarm."
 === oduya_fav_ask ===
 -> fav_risk_piece(pq_ded_l_oduya_wants) ->
-Narrator: If Oduya's one of them, nobody will hear the water coming.
+Narrator: With the alarm silenced, nobody will hear the water coming.
 -> oduya_fav_choices
 
 === oduya_fav_choices ===
@@ -625,10 +629,12 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === oduya_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_oduya_yes = true
 ~ lodge_fav_oduya_no = false
 -> fav_row_oduya(pq_ded_l_oduya_wants) ->
 Delphine Oduya: Thank you. It's the panel by the window in the Great Hall. #set_global:lodge_fav_oduya_yes:true #set_global:lodge_fav_oduya_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === oduya_fav_back ===

@@ -23,6 +23,14 @@
 }
 ->->
 
+// The favour rule, said once per game: on the first favour the player accepts, from whichever guest.
+// The caller works out first before setting its own yes global. Call as a tunnel: -> fav_rule_once(first) ->
+=== fav_rule_once(first) ===
+{ first:
+    Narrator: A favour for a cultist is a favour for the tide.
+}
+->->
+
 // The lock on the way to a piece, glued onto each guest's "Where should I look" line. It names the kind of lock,
 // never the furniture, a code or where a code is noted. Nothing for a piece that isn't locked away.
 // FIX9: the two number-locked pieces name who to ask (Gwen gives the store code to any role); never the code.

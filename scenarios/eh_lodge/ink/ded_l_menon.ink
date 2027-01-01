@@ -64,6 +64,10 @@ VAR menon_mark_heard = false // NPC-local, saved with his variables: the story m
 // Favours v4. Synced scenario globals (declared false in the scenario), except menon_fav_heard.
 VAR player_role = "" // server-written role id (con_artist has a copier already)
 VAR lodge_fav_menon_yes = false // the player agreed to hold the piece up at the terrace rail
+VAR lodge_fav_oduya_yes = false // Synced: read only for the once-per-game favour rule (fav_none_yet)
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_menon_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_menon_done = false // the photo was taken (scenario, at the rail, only before the hand-in)
 VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
@@ -495,7 +499,6 @@ Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 // The risk line, then yes, no or later. Later comes back through the hub's "About that photo at the rail."
 === menon_fav_ask ===
 -> fav_risk_piece(pq_ded_l_menon_wants) ->
-Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 -> menon_fav_choices
 
 === menon_fav_choices ===
@@ -511,10 +514,12 @@ Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === menon_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_menon_yes = true
 ~ lodge_fav_menon_no = false
 -> fav_row_menon(pq_ded_l_menon_wants) ->
 Ravi Menon: Legend. You hold it up at the rail, and I'll take the photo. #set_global:lodge_fav_menon_yes:true #set_global:lodge_fav_menon_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === menon_fav_back ===

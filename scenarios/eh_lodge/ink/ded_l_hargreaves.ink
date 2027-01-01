@@ -64,6 +64,10 @@ VAR hargreaves_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except hargreaves_fav_heard.
 VAR player_role = "" // server-written role id (examiner has a PIN cracker already)
 VAR lodge_fav_hargreaves_yes = false // the player agreed to ask Kwame
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (hargreaves_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
 VAR lodge_fav_hargreaves_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_hargreaves_done = false // Kwame came back with the notebook (set in Kwame's ink, only before the hand-in)
 VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give line)
@@ -476,7 +480,6 @@ Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water 
 // The risk line, then yes, no or later. Later comes back through the hub's "About your field notebook."
 === hargreaves_fav_ask ===
 -> fav_risk_piece(pq_ded_l_hargreaves_wants) ->
-Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea for her.
 -> hargreaves_fav_choices
 
 === hargreaves_fav_choices ===
@@ -492,10 +495,12 @@ Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea f
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === hargreaves_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_hargreaves_yes = true
 ~ lodge_fav_hargreaves_no = false
 -> fav_row_hargreaves(pq_ded_l_hargreaves_wants) ->
 Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true #set_global:lodge_fav_hargreaves_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === hargreaves_fav_back ===
