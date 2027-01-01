@@ -1846,6 +1846,8 @@
           "access": { "roles": ["lodge_desk_shared", "lodge_desk_it"] },
           "sharedTile": "lodge_frontdesk",
           "codeFoundIn": ["lodge_desk_signin_card"],
+          "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+          "showPostit": true,
           "services": [
             {
               "name": "this_machine",
@@ -1874,7 +1876,7 @@
           "observationVariants": [
             { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it." }
           ],
-          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer beside the PC. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
+          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer, at the other end of the counter so one tap can't mean both. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
           "contents": [
             {
               "type": "text_file",
@@ -1882,7 +1884,7 @@
               "name": "Close the mail",
               "takeable": false,
               "readable": true,
-              "text": "You close the mail window.",
+              "text": "The office mail is closed now. The next person at the desk won't see it.",
               "onRead": { "setVariable": { "lodge_fav_mail_open": false } }
             },
             {
@@ -1939,7 +1941,7 @@
               "name": "Desk notes",
               "takeable": false,
               "readable": true,
-              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong."
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too."
             }
           ]
         },
@@ -1951,7 +1953,7 @@
           "takeable": false,
           "locked": false,
           "position": {
-            "x": 3.875,
+            "x": 5.6,
             "y": 3.0
           },
           "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
@@ -2623,8 +2625,8 @@
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
           "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
-          "requiresItemHint": "A spare network port. Something small with a lead would fit.",
-          "observations": "A spare network port in the skirting, behind the signing table."
+          "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here.",
+          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
         },
         <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
             stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets

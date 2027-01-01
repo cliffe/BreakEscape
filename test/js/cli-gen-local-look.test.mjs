@@ -32,20 +32,25 @@ const KINDS = { linux: Object.keys(PLANTED.linux), windows: Object.keys(PLANTED.
 
 const rowFor = (system, id = 'fd-desk-01') => ({ id, kind: 'pc', name: system === 'windows' ? 'Windows PC' : 'Linux PC',
     session: { username: 'sam', displayName: 'Sam' } });
-const optsFor = (system, kind, looked = []) => ({ system, env: { when: '2027-01-11 10:30:00' }, session: { opened: 'signin' },
+const optsFor = (system, kind, looked = [], lookSeen = []) => ({ lookSeen, system, env: { when: '2027-01-11 10:30:00' }, session: { opened: 'signin' },
     look: PLANTED[system][kind] ? [PLANTED[system][kind]] : [], looked });
-const run = (system, kind, line, looked) => SH.run(line, {}, rowFor(system), null, optsFor(system, kind, looked));
+const run = (system, kind, line, looked, seen) => SH.run(line, {}, rowFor(system), null, optsFor(system, kind, looked, seen));
 /** The looks a command posts. */
-const posted = (system, kind, line) => { const r = run(system, kind, line); return r.request?.kind === 'look' ? r.request.via : []; };
+const posted = (system, kind, line, seen) => { const r = run(system, kind, line, [], seen); return r.request?.kind === 'look' ? r.request.via : []; };
 const printed = (system, kind, line) => run(system, kind, line, [...LL.VIAS]).lines.map(l => [l].flat().map(s => s.text ?? "").join("")).join("\n");
 
 const harmless = (system) => LL.harmlessFor(system, FS.hostSeed(rowFor(system)));
 const parent = (p) => p.slice(0, p.lastIndexOf(p.includes('\\') ? '\\' : '/'));
 
 /** The kinds a command says are fine on the screen it printed. */
-const saidFine = (system, kind, line) => (run(system, kind, line).look?.fine ?? []).map(f => f.via);
+const saidFine = (system, kind, line, seen) => (run(system, kind, line, [], seen).look?.fine ?? []).map(f => f.via);
 
-/** Each command, the kinds a clean PC says are fine after it, and the looks it posts on a PC with a mistake. */
+/** What an earlier line showed: the other half of every job and service, by what this line shows (its rights, or what runs it). */
+const otherHalf = (line, paths) => paths.flatMap(p => (/^(ls|find|icacls)/.test(line) ? [`cron:${p}`, `service:${p}`] : [`perms:${p}`]));
+const programsOf = (system) => [harmless(system).job.script, harmless(system).program.path,
+    ...Object.values(PLANTED[system]).filter(Boolean).map(l => l.script ?? l.path).filter(Boolean)];
+
+/** Each command, once the other half has been seen, the kinds a clean PC says are fine after it, and the looks it posts on a PC with a mistake. */
 const COMMANDS = {
     linux: (h) => [
         ['sudo -l', ['sudo'], { sudo_rule: ['sudo'] }], ['crontab -l', []], ['ls /etc/cron.d', []], ['ls -l /etc/cron.d', []],
@@ -59,6 +64,7 @@ const COMMANDS = {
     windows: (h) => [
         ['schtasks', ['cron'], { root_job: ['cron'] }], [`icacls ${h.job.script}`, ['perms']], [`icacls ${h.program.path}`, ['perms']],
         [`icacls ${parent(h.program.path)}`, []], ['icacls C:\\Windows\\win.ini', []],
+        ['icacls C:\\Deskbook\\Sync\\sync.exe', [], { service_perms: ['perms'] }], ['sc qc BookingSync', [], { service_perms: ['perms'] }],
         [`sc qc ${h.program.name}`, []], ['sc qc NoSuchService', []],
         [`type ${h.settings.file}`, ['config']], ['type C:\\Windows\\win.ini', []], ['tasklist', []]
     ]
@@ -68,8 +74,20 @@ for (const system of SYSTEMS) {
     test(`${system}: a clean PC posts nothing and says what it showed is fine; a faulty one posts only for its own mistake`, () => {
         for (const [line, fine, found = {}] of COMMANDS[system](harmless(system))) {
             for (const kind of KINDS[system]) {
-                assert.deepEqual(posted(system, kind, line), found[kind] ?? [], `${kind}: ${line}`);
-                if (!found[kind]) assert.deepEqual(saidFine(system, kind, line), fine, `${kind}: ${line}`);
+                const seen = otherHalf(line, programsOf(system));
+                assert.deepEqual(posted(system, kind, line, seen), found[kind] ?? [], `${kind}: ${line}`);
+                if (!found[kind]) assert.deepEqual(saidFine(system, kind, line, seen), fine, `${kind}: ${line}`);
+            }
+        }
+    });
+
+    test(`${system}: half of a job or service posts nothing; the job's half says the same on every PC, sound or not`, () => {
+        for (const [line, fine, found = {}] of COMMANDS[system](harmless(system))) {
+            for (const kind of KINDS[system]) {
+                const halves = kind === 'root_job' || kind === 'service_perms';
+                if (halves) assert.deepEqual(posted(system, kind, line), [], `${kind}: ${line}`);
+                if (fine.includes('cron')) assert.deepEqual(saidFine(system, kind, line), ['job'], `${kind}: ${line}`);
+                else if (halves && found[kind]) assert.deepEqual(saidFine(system, kind, line), line.startsWith('sc ') ? [] : ['rights'], `${kind}: ${line}`);
             }
         }
     });
@@ -95,7 +113,7 @@ for (const system of SYSTEMS) {
             ? { root_job: ['icacls C:\\Rota\\sync.cmd', ['perms']], service_perms: ['icacls C:\\Deskbook\\Sync\\sync.exe', ['perms']],
                 settings: ['type C:\\ProgramData\\Deskbook\\deskbook.ini', ['config']] }
             : { sudo_rule: ['ls -l /opt/deskbook/bin', []], root_job: ['ls -l /opt/rota', ['perms']], settings: ['cat /etc/deskbook/deskbook.conf', ['config']] };
-        for (const [kind, [line, via]] of Object.entries(own)) assert.deepEqual(posted(system, kind, line), via, line);
+        for (const [kind, [line, via]] of Object.entries(own)) assert.deepEqual(posted(system, kind, line, otherHalf(line, programsOf(system))), via, line);
         // and the harmless ones are still there with it
         assert.ok(printed(system, 'settings', `${system === 'windows' ? 'type' : 'cat'} ${harmless(system).settings.file}`).includes('workers'));
     });
@@ -244,6 +262,8 @@ const pcOf = (system, id, paths, looks, looked = [], extra = {}) => ({
     opts: { ...optsFor(system, 'clean', looked), look: looks, ...extra }
 });
 const runOn = (pc, line) => SH.run(line, {}, pc.row, null, pc.opts);
+/** When a job runs is its own on every PC, mistake or not: left out of the comparison. */
+const noTimes = (s) => s.replace(/\S+ \S+ \S+ \S+ \S+(?= root \/opt\/)/g, 'WHEN').replace(/\((?:hourly|daily[^)]*)\)\s*/g, '(WHEN) ');
 const viaOf = (r) => (r.request?.kind === 'look' ? r.request.via : null);
 
 /** Every program and script run as admin, and every settings file, that a PC of the mission holds. */
@@ -287,6 +307,7 @@ function evidence(system, look, via, out) {
     if (look.shape === 'root_job' && out.includes(system === 'windows' ? look.job.slice(0, 40) : look.job)) return true;
     const path = look.script ?? look.path;
     if (!path) return false;
+    if (look.shape === 'service_perms' && out.includes(`BINARY_PATH_NAME   : ${path}`) && out.includes('LocalSystem')) return true;
     const name = path.split(/[\\/]/).pop();
     if (system === 'windows') return rows[0].startsWith(path.slice(0, path.length - name.length - 1)) && /BUILTIN\\Users:\S*\(M\)/.test(out);
     // `ls -l` shows the rights, `find` by rights prints the path
@@ -326,11 +347,14 @@ test('windows: a service path that names a folder is a folder on the faulty PC a
     assert.match(textOf(runOn(faulty, 'icacls C:\\Deskbook\\Sync\\BookingSync.exe')), /BUILTIN\\Users:\(M\)/);
     assert.match(textOf(runOn(clean, 'icacls C:\\Deskbook\\Sync')), /BUILTIN\\Users:\(OI\)\(CI\)\(RX\)/);
     // and the rights of either one are the mistake's own line; the service's entry only says where the program is
-    const via = (line, looks) => viaOf(runOn(pcOf('windows', 'desk-1', paths, looks), line));
+    const program = 'C:\\Deskbook\\Sync\\BookingSync.exe';
+    const via = (line, looks, lookSeen = []) => viaOf(runOn(pcOf('windows', 'desk-1', paths, looks, [], { lookSeen }), line));
     for (const line of ['icacls C:\\Deskbook\\Sync', 'icacls C:\\Deskbook\\Sync\\BookingSync.exe']) {
-        assert.deepEqual([via(line, [look]), via(line, [])], [['perms'], null], line);
+        assert.deepEqual([via(line, [look]), via(line, [])], [null, null], line);
+        assert.deepEqual([via(line, [look], [`service:${program}`]), via(line, [], [`service:${program}`])], [['perms'], null], line);
     }
     assert.deepEqual([via('sc qc BookingSync', [look]), via('sc qc BookingSync', [])], [null, null]);
+    assert.deepEqual(via('sc qc BookingSync', [look], [`perms:${program}`]), ['perms']);
 });
 
 test('a path no other PC could have a copy of is not planted, so no listing gives the PC away', () => {
@@ -381,13 +405,18 @@ for (const system of SYSTEMS) {
                 const paths = missionOf(system);
                 const clean = pcOf(system, id, paths, []);
                 const faulty = pcOf(system, id, paths, looks);
-                for (const line of commandsOf(system, id, paths)) {
-                    const a = runOn(clean, line);
-                    const b = runOn(faulty, line);
+                for (const line of commandsOf(system, id, paths)) for (const second of [false, true]) {
+                    // `second`: the other half of every job and service was seen before this line
+                    const lookSeen = second ? otherHalf(line, filesOf(system, id, paths).programs) : [];
+                    const a = runOn({ ...clean, opts: { ...clean.opts, lookSeen } }, line);
+                    const b = runOn({ ...faulty, opts: { ...faulty.opts, lookSeen } }, line);
                     const via = viaOf(b);
                     const fine = (r) => (r.look?.fine ?? []).map(f => f.text).join();
                     if (viaOf(a)) differences.add(`clean: ${line} [${viaOf(a)}]`);
-                    if (!via && (textOf(a) !== textOf(b) || fine(a) !== fine(b))) differences.add(`${set}: ${line}`);
+                    // Rights that are on the screen speak for themselves; anything else reads alike
+                    const open = looks.some(l => evidence(system, l, 'perms', textOf(b)) && !textOf(b).includes(l.job ?? 'LocalSystem'));
+                    if (!via && !open && (noTimes(textOf(a)) !== noTimes(textOf(b)) || fine(a) !== fine(b))) differences.add(`${set}: ${line}`);
+                    if (!via && !open && fine(b).includes(LL.LOOK_HALF.rights)) unproved.add(`${set}: ${line} [rights]`);
                     if (via) {
                         // Run again as the Console does, with the look sent: what it prints must hold the mistake
                         const out = textOf(runOn(pcOf(system, id, paths, looks, via, { localLines: [PASSWORD] }), line));
