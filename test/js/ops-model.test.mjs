@@ -247,3 +247,35 @@ test('refusalLine: words from REFUSAL_TEXT; need_unmet adds the need label only 
     assert.equal(M.refusalLine({ reason: 'brand_new' }), M.UNKNOWN_REFUSAL_TEXT);
     assert.equal(M.refusalLine(null), M.REFUSAL_TEXT.no_answer);
 });
+
+const refusalView = (worksOn, families, service) => ({
+    techniques: { c: { name: 'Card', worksOn, families } },
+    hosts: [{ id: 'h', scanned: true, services: service ? [service] : [], findings: [{ id: 'x', alias: 'f1', service: 'files' }] }]
+});
+const SHARE = { name: 'files', label: 'File share', product: 'Brackley ShareServe', version: '3.1' };
+
+test('wrong_class names what the attack is for and what the scan found, else says it plainly', () => {
+    const say = (view) => M.refusalLine({ reason: 'wrong_class' }, view, 'c|x');
+    const next = 'Read the finding again, then pick another attack.';
+    assert.equal(say(refusalView({ class: 'misconfig' }, [], SHARE)),
+        `This attack is for “Unsafe setting”. The vulnerability on Brackley ShareServe is another kind. ${next}`);
+    assert.equal(say(refusalView({ class: 'misconfig' }, [], { ...SHARE, product: '' })),
+        `This attack is for “Unsafe setting”. The vulnerability on File share is another kind. ${next}`);
+    for (const view of [refusalView({}, [], SHARE), refusalView({ class: 'misconfig' }, [], null),
+        refusalView({ class: 'misconfig' }, [], { ...SHARE, product: 'A'.repeat(80) }), null]) {
+        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_class} ${next}`);
+    }
+    assert.ok(M.REFUSAL_TEXT.wrong_class.length <= 110);
+});
+
+test('wrong_family names the variant the attack is for and what the scan found, else says it plainly', () => {
+    const say = (view) => M.refusalLine({ reason: 'wrong_family' }, view, 'c|x');
+    const next = 'Pick an attack made for this variant.';
+    const families = [{ id: 'a', name: 'Shared accounts' }];
+    assert.equal(say(refusalView({ class: 'weak_auth' }, families, SHARE)),
+        `This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
+    for (const view of [refusalView({}, [], SHARE), refusalView({}, families, null), null]) {
+        assert.equal(say(view), `${M.REFUSAL_TEXT.wrong_family} ${next}`);
+    }
+    assert.ok(M.REFUSAL_TEXT.wrong_family.length <= 110);
+});

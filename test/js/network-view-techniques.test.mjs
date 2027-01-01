@@ -385,7 +385,9 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
         wrong_version: 'Pick an attack made for this version, or another finding.', need_unmet: 'Get that first, then try again.'
     };
     for (const code of Object.keys(next)) {
-        const line = `${M.REFUSAL_TEXT[code]} ${next[code]}`;
+        const words = code === 'wrong_class'
+            ? 'This attack is for “Factory password still set”. The vulnerability on Brackley PrintPanel is another kind.' : M.REFUSAL_TEXT[code];
+        const line = `${words} ${next[code]}`;
         events.length = 0;
         techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: code } }); };
         useBtn().click();
@@ -976,7 +978,8 @@ hintsTest('ask: a wrong pick says why in the list and leaves it open; a right on
     techImpl = async () => ({ success: false, reason: 'wrong_class' });
     await tryCard('old_firmware');
     const said = () => [...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].map(e => e.textContent);
-    assert.ok(said().includes(`${M.refusalText('wrong_class')} Read the finding again, then pick another attack.`), said().join(' | '));
+    assert.ok(said().includes(`${M.refusalLine({ reason: 'wrong_class' }, view().view, `old_firmware|${F1.id}`)}`), said().join(' | '));
+    assert.ok(said().some(t => t.startsWith('This attack is for “')), said().join(' | '));
     assert.equal(askBox().querySelectorAll('.nv-attack-pick').length, 2);
     assert.equal(askBox().querySelector('.nv-attack-fit'), null);
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: false });

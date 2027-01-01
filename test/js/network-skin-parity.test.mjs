@@ -457,13 +457,15 @@ test('5 each refusal code reads the same in both skins, with one request', async
     for (const code of REFUSAL_CODES) {
         const answer = { success: false, reason: code };
         for (const [name, pick] of moves) {
-            const sentence = name === 'use' ? MODEL.refusalLine(answer) : MODEL.refusalText(code);
+            let sentence = MODEL.refusalText(code);
             assert.ok(sentence && sentence !== MODEL.UNKNOWN_REFUSAL_TEXT, `${code} has words`);
             const seen = {};
             for (const skin of ['gui', 'cli']) {
                 const h = await mount(richBody(), { params: { skin }, hold: true });
                 const offer = offersOf(h).find(pick);
                 assert.ok(offer, `${name} is offered`);
+                // The line for an attack may name what it is for and what the scan found
+                if (name === 'use') sentence = MODEL.refusalLine(answer, h.view().view, offer.target);
                 await press(h, offer, skin === 'gui' ? (name === 'use' ? 'select' : 'button') : 'typed');
                 await settle(2);
                 assert.equal(h.calls.length, 1, `${skin} ${name} ${code}: one request`);
