@@ -232,11 +232,40 @@ for (const kind of Object.keys(KINDS)) {
 test('kinds picked from words: new kinds are found, older ones keep their rows', () => {
     const pick = (name) => SM.kindFor({ name, kind: 'device' });
     assert.equal(pick('Till 3'), 'till');
-    assert.equal(pick('Shop checkout'), 'till');
+    assert.equal(pick('Shop checkout 1'), 'till');
     assert.equal(pick('Online shop'), 'web_server');
     assert.equal(pick('Front door camera'), 'camera');
     assert.equal(pick('Office file share'), 'file_server');
     assert.equal(pick('Staff tills pos-2'), 'till');
+});
+
+// [row, kind]: the kinds other than till are what origin/main gives the row
+const TILL_WORDS = [
+    [{ name: 'Checkout web server' }, 'web_server'],
+    [{ name: 'Online checkout' }, 'unknown'],
+    [{ name: 'Checkout API' }, 'unknown'],
+    [{ name: 'Checkout' }, 'unknown'],
+    [{ name: 'Web server', host: 'shop-pos' }, 'web_server'],
+    [{ name: 'Reception', host: 'POS-3' }, 'office_pc'],
+    [{ name: 'Spare box', host: 'POS-3' }, 'unknown'],
+    [{ name: "Till's laptop", kind: 'pc' }, 'office_pc'],
+    [{ name: 'Till Becker desktop', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Back office', host: 'POS-3', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Front till 2', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Front till 2' }, 'till'],
+    [{ name: 'Till 1', host: 'SHOP-TILL' }, 'till'],
+    [{ name: 'Checkout 3' }, 'till'],
+    [{ name: 'Checkout lane 2' }, 'till'],
+    [{ name: 'Self-checkout 4' }, 'till'],
+    [{ name: 'POS terminal' }, 'till'],
+    [{ label: 'POS 2' }, 'till']
+];
+
+test('the words that choose a till, and the rows that stay what they were', () => {
+    for (const [row, kind] of TILL_WORDS) assert.equal(SM.kindFor({ kind: 'device', ...row }), kind, JSON.stringify(row));
+    // A pc row stays an office PC when only a scanned product names a till
+    const scanned = { name: 'Box', kind: 'pc', scanned: true, services: [{ name: 'http', port: 80, product: 'EPOS lane' }] };
+    assert.equal(SM.kindFor(scanned), 'office_pc');
 });
 
 test('a product a new kind\'s words match keeps the settings its ports give it', () => {
