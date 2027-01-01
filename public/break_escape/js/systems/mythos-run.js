@@ -17,7 +17,7 @@
  *                                  A refusal for a machine seen only on a network that is down says
  *                                  which (`network`: its name as the player's view shows it), unless
  *                                  a link has not answered or has a network still to sweep.
- *   mythosFetch()                  fetches the view of each held link that has none yet (for the glow)
+ *   mythosFetch()                  fetches the view of each held link that has none yet, or lacks only an attack (for the glow)
  *   mythosGlance(hostId)           'reach' | 'taken' | 'maybe' | 'none', at once, from the views
  *                                  already fetched: what the room's outline shows (no request).
  *   mythosAsk({ machine, price, unseen }) Promise of true to go on: asks once what the run can cost
@@ -121,12 +121,24 @@ export function mythosGlance(hostId) {
 }
 
 let fetching = null;
-/** Fetch the view of each held link that has none yet, once (the tap's own fetch). A failure leaves none. */
+/** A machine held on this view has a found mistake and no attack for it: a card picked up since changes that. */
+function wantsAttack(s, view) {
+    return viewRows(view).some(r => r.session && mythosOffer(s, view, r, seenMachine(view, r.id)).noAttack === true);
+}
+
+/**
+ * Fetch the view of each held link that has none yet, once (the tap's own fetch), and again one where only
+ * an attack is missing (wantsAttack), so the glow follows a card picked up. A failure leaves what was there.
+ */
 export function mythosFetch() {
     mailbox();
     const links = win().networkLinks;
-    if (!settings() || typeof links?.list !== 'function' || typeof links.view !== 'function') return Promise.resolve();
-    const missing = links.list().filter(f => !links.lastView?.(f.id));
+    const s = settings();
+    if (!s || typeof links?.list !== 'function' || typeof links.view !== 'function') return Promise.resolve();
+    const missing = links.list().filter(f => {
+        const view = links.lastView?.(f.id);
+        return !view || wantsAttack(s, view);
+    });
     if (!missing.length) return Promise.resolve();
     fetching ??= (async () => {
         try {

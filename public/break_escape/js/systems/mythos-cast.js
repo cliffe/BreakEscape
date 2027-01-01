@@ -334,6 +334,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const held = (obj) => (w.pcSessions?.has?.(obj.scenarioData.id) === true
         || w.pcSessions?.has?.(hostIdOf(obj)) === true)
         && api.mythosStepUp?.(hostIdOf(obj)) !== true;
+    const noAttack = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack';
 
     // ---- mail on a machine the player holds ----
 
@@ -345,11 +346,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
      * A tap or key at a machine held by hand. Unread mail: Mythos takes it (`go` walks into reach and casts,
      * and the cast offers the mail) and it is true. Else false, and the device opens as today: with a mail
      * program it says nothing is unread, without one today's words.
+     * A found mistake with no attack held for it goes through the cast too: the fetched view may predate a
+     * card picked up since, so the cast asks the server before it says there is none.
      */
     function heldTap(obj, go) {
+        if (noAttack(obj)) { go(); return true; }
         if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
         if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
-        else say(api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack' ? 'noAttack' : 'already');
+        else say('already');
         handle.disarm();
         return false;
     }
@@ -392,9 +396,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         try {
             const hostId = hostIdOf(obj);
             // Held by hand (the mail offer walked here): no reach asked, as the player may have no network link
-            const byHand = mailOn() && held(obj);
+            // (not where a found mistake had no attack for it: the server says whether one is held now)
+            const stuck = held(obj) && noAttack(obj);
+            const byHand = mailOn() && held(obj) && !stuck;
             const reaching = Promise.resolve().then(() => (byHand ? { ok: true, session: true, hand: true } : api.mythosReach(hostId)))
-                .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; });
+                .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; })
+                // No answer about a machine the player holds: what the page last knew, and it opens
+                .then((r) => (stuck && !r?.ok && r?.reason !== 'no_tokens' ? { ok: true, session: true, hand: true, noAttack: true } : r));
             takeDown = cry(scene, player, cfg.cry);
             const down = takeDown;
             let up = true;
