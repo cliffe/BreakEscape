@@ -84,6 +84,8 @@ VAR kwame_lie_said = false // NPC-local: the "Gwen says she never asked" line wa
 VAR kwame_soak_asked = false // NPC-local: "What happened down there?" was asked
 VAR kwame_alarm_told = false // NPC-local: the player told him the flood alarm is off
 VAR kwame_till_heard = false // NPC-local: the whole till request has been said
+VAR lodge_fav_till_in = false // scenario: the till drawer has been opened by its PIN
+VAR kwame_drawer_noted = false // NPC-local: "that's the drawer" was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -171,6 +173,10 @@ Kwame Mensah: Till's still locked, if you'll have a go.
     // Round 3: both steps are ticked (till open, float tallied), so he says thanks before the hand-in choice shows.
     ~ kwame_ready_noted = true
     Kwame Mensah: The till's open and the float tallies. Thank you. Tell me it's done and I'll hold up my end.
+- lodge_fav_till_in and pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed and not kwame_drawer_noted:
+    // The drawer is open but the admin login isn't cracked: say what is left (a live tester stopped here).
+    ~ kwame_drawer_noted = true
+    Kwame Mensah: That's the drawer, thanks. I still need the admin password. All I've got is the hash on that printout.
 - doom_threshold_robes and not kwame_robes_noted:
     ~ kwame_robes_noted = true
     Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
