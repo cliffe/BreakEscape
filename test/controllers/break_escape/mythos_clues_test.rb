@@ -193,7 +193,28 @@ module BreakEscape
         g.save!
         clue(g, FEED1).body
       end
+      answers['profile taken down'] = hidden_clue { |profile| profile['hideIf'] = 'bea_gone' }
+      answers['post taken down'] = hidden_clue { |profile| clue_post(profile)['hideIf'] = %w[bea_gone] }
       answers.each { |why, body| assert_equal '{"granted":false,"facts":{}}', body, why }
+    end
+
+    test 'a hideIf that does not hold leaves the post readable: unset, or a list with one name unset' do
+      ['bea_later', %w[bea_gone bea_later], []].each do |names|
+        body = hidden_clue { |profile| clue_post(profile)['hideIf'] = names }
+        assert JSON.parse(body)['granted'], names.inspect
+      end
+    end
+
+    # The answer for FEED1 with Bea's profile changed by the block and the global bea_gone set
+    def hidden_clue
+      g = game(state: { 'globalVariables' => { 'bea_gone' => true } })
+      yield g.scenario_data['social']['osint']['sites'][0]['profiles'][0]
+      g.save!
+      clue(g, FEED1).body
+    end
+
+    def clue_post(profile)
+      (Array(profile['posts']) + Array(profile['blocks'])).find { |b| b.is_a?(Hash) && b['id'] == S::POSTS.fetch(FEED1) }
     end
 
     test 'bad shapes are 400; a mission without people, or without a case, is 404 whatever the post' do
