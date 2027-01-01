@@ -10051,7 +10051,7 @@
    ]
   },
   "test_side_quests": {
-   "fightDifficulty": "standard",
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sq_devan",
