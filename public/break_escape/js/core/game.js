@@ -2878,6 +2878,7 @@ export async function create() {
         window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
+        window.mythosCast?.newTap();   // ...and a walk to cast Mythos
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
@@ -2906,6 +2907,7 @@ export async function create() {
         if (pointer.rightButtonDown()) {
             if (window.isWalkWaiting?.()) stopClickToMove();
             if (window.playerCombat) {
+                window.mythosCast?.disarm();   // fists, not Mythos
                 window.playerCombat.attack({ x: worldX, y: worldY });
             }
             return;
@@ -2944,6 +2946,22 @@ export async function create() {
                 }
             });
             if (took) return;
+        }
+
+        // Mythos armed (systems/mythos-cast.js): a device is cast at, walking into reach first; anything else
+        // clickable gets a line. Floor, doors, seats, hostiles and downed people go on as today.
+        if (window.mythosCast?.armed?.()) {
+            const alpha = tapAlphaAt(this);
+            const objects = findObjectsAtPosition(worldX, worldY)
+                .filter(o => o.interactable && !o.isSwivelChair && !isSeatOrSwivel(o));
+            const people = findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, alpha)
+                && !window.npcHostileSystem?.isNPCKO?.(n.npcId) && !window.npcHostileSystem?.isNPCHostile?.(n.npcId));
+            if (window.mythosCast.handleTap({
+                objects, people,
+                onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
+                inReach: (o) => isObjectInInteractionRange(o),
+                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })
+            })) return;
         }
 
         // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
@@ -4810,6 +4828,7 @@ function coveringNpcStillInReach(cover) {
 function useFarTapArrival(obj) {
     const cover = pendingCoverRepick;
     pendingCoverRepick = null;
+    if (window.mythosCast?.takeArrival?.(obj)) return;   // the walk was to cast at it
     if (cover && coveringNpcStillInReach(cover)) {
         openCoverArrivalMenu(cover, obj);
         return;

@@ -199,6 +199,54 @@ html .game-display-dialog {
   }
 }
 
+/* Mythos (ui/mythos-button.js): a third button, only in a mission that sets the assistant up.
+   Icon mythos.png is 32x32, shown at 2x. */
+#hud-mythos-button .combat-button-icon {
+  background: url('../assets/icons/mythos.png') no-repeat center / 64px 64px;
+}
+
+/* Armed: the face stays down on a violet bezel */
+#hud-mythos-button.armed {
+  --bezel: #b26bff;
+  --face: #4a2a6e;
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--bezel-dark),
+    0 0 0 9px var(--bezel),
+    0 0 0 11px var(--bezel-dark),
+    0 2px 0 11px var(--bezel-base);
+}
+
+#hud-mythos-button .mythos-tokens {
+  position: absolute;
+  top: -16px;
+  right: -8px;
+  padding: 2px 3px;
+  background: #000;
+  border: 2px solid #b26bff;
+  font-family: 'GNF', 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 1;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+/* The strip ends further left for three buttons, and less far for Mythos alone */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  body:has(#hud-mythos-button) #inventory-container {
+    right: 312px;
+  }
+  body:has(#hud-mythos-button:only-child) #inventory-container {
+    right: 128px;
+  }
+}
+
+/* Armed: the pointer changes over the game (mythos-cast.js sets it per device as well) */
+body.mythos-armed canvas {
+  cursor: crosshair;
+}
+
 /* Guard strain: four pips in a 2px-bordered strip on top of the block button, shown while strain is above 0 */
 #hud-strain {
   position: absolute;

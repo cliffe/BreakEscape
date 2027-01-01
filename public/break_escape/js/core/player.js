@@ -385,6 +385,7 @@ function setupKeyboardInput() {
         
         // F punches (jab, jab, cross for presses in a row); Q held blocks.
         // A held key's auto-repeat doesn't count as more presses.
+        if (key === 'f' || key === 'q') window.mythosCast?.disarm(); // fists, not Mythos
         if (key === 'f') {
             // The revolver drawn (player-gun.js): F fires at the nearest hostile in a clear line instead
             if (window.playerGun?.isDrawn?.()) {

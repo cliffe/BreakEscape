@@ -595,6 +595,14 @@
   --combat-button-size: 68px;
 }
 
+/* The themed button has no box-shadow bezel: armed Mythos is pressed, lit and outlined */
+[data-ui-theme] #hud-mythos-button.armed {
+  transform: translateY(2px);
+  filter: brightness(1.35);
+  outline: 2px solid #b26bff;
+  outline-offset: 2px;
+}
+
 [data-ui-theme] .combat-button {
   box-sizing: border-box;
   border-radius: 0;
