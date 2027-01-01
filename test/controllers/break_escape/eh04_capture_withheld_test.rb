@@ -62,19 +62,27 @@ module BreakEscape
       out
     end
 
-    # Text only: a code is always served as text, and a position, size or delay can hold the same four digits by chance.
-    def strings_in(node, out = [])
+    # Positions, sizes and times: a number in one of these can hold the same four digits as a code by chance.
+    PLAIN_NUMBERS = %w[x y w h delay delayMs gapMs ms dwellTime durationMs barkDelay].freeze
+
+    # Every text, and every whole number outside PLAIN_NUMBERS, with a short number's leading noughts put back. The
+    # digits after a decimal point are never a code.
+    def strings_in(node, out = [], key = nil)
       case node
-      when Hash then node.each_value { |v| strings_in(v, out) }
-      when Array then node.each { |v| strings_in(v, out) }
-      when String then out << node
+      when Hash then node.each { |k, v| strings_in(v, out, k.to_s) }
+      when Array then node.each { |v| strings_in(v, out, key) }
+      when Numeric then out << node.to_i.to_s.rjust(4, '0') if node == node.to_i && PLAIN_NUMBERS.exclude?(key)
+      else out << node.to_s
       end
       out
     end
 
     # A number must stand on its own (not inside a longer number). JSON is read as strings, so an escape hides nothing.
     def carries?(value)
-      texts = response.media_type == 'application/json' ? strings_in(response.parsed_body) : [response.body]
+      found_in?(response.media_type == 'application/json' ? strings_in(response.parsed_body) : [response.body], value)
+    end
+
+    def found_in?(texts, value)
       return texts.any? { |t| t.match?(/(?<![0-9])#{value}(?![0-9])/) } if value.match?(/\A\d+\z/)
 
       texts.any? { |t| t.include?(value) }
@@ -134,6 +142,16 @@ module BreakEscape
 
     test 'the four given notes are withheld until given' do
       GIVEN_NOTES.each { |npc, id| assert_equal true, held_item(npc, id)['withholdTextUntilGiven'], id }
+    end
+
+    test 'a made-up code is found as text or as a number, but not in a position, a size or a time' do
+      seen = ->(data, code = '7294') { found_in?(strings_in({ 'objects' => [data] }), code) }
+      assert seen.call({ 'text' => 'Box: 7294' }), 'missed in text'
+      assert seen.call({ 'requires' => 7294 }), 'missed as a number'
+      assert seen.call({ 'position' => { 'x' => 1, 'code' => 7294.0 } }), 'missed as a number beside a position'
+      assert seen.call({ 'requires' => 294 }, '0294'), 'missed as a number that lost its leading nought'
+      assert_not seen.call({ 'position' => { 'x' => 3.7294, 'y' => 7294 }, 'delayMs' => 7294, 'gapMs' => [7294, 7294] })
+      assert_not seen.call({ 'alpha' => 0.7294, 'count' => 17_294 })
     end
 
     test 'none of the five reaches the page, a room, the scenario data or a reload before it is earned' do
