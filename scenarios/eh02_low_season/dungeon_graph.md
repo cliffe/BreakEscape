@@ -125,10 +125,10 @@ flowchart TD
   reader_v_stills_view{"Camera stills<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins_found{"Technique: Default logins"}
   cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
@@ -319,10 +319,10 @@ flowchart TD
   reader_v_stills_view{"Camera stills<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins_found{"Technique: Default logins"}
   cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}

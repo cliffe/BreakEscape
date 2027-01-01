@@ -129,16 +129,16 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
   cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_missing_updates_found{"Technique: Missing updates"}
   cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
 
   door_engine_room --> engine_room
@@ -348,16 +348,16 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
   cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_missing_updates_found{"Technique: Missing updates"}
   cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   aim_r_night{{"The muster"}}
   aim_r_run{{"The run deck"}}
