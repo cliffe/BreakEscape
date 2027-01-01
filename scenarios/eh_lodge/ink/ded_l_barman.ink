@@ -113,18 +113,21 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
     Kwame Mensah: Get me back into it and you can have the plug the alarm engineer left on the till. And I'll go through lost property with you.
     Narrator: It sounded like a keylogger, the same as the ones in your kit. A spare meant one more keyboard you could watch.
 - not kwame_keylogger_given and not lodge_keylogger_held:
-    Kwame Mensah: Get me back into it and you can have the plug and the box the alarm engineer left. And I'll go through lost property with you.
+    Kwame Mensah: Get me back into it and you can have what the alarm engineer left: a little USB plug, and a box that puts a laptop on the network. And I'll go through lost property with you.
 - else:
-    Kwame Mensah: Get me back into it and you can have the box the alarm engineer left in the cellar. And I'll go through lost property with you.
+    Kwame Mensah: Get me back into it and you can have the box the alarm engineer left in the cellar. It puts a laptop on the lodge network. And I'll go through lost property with you.
 }
-Kwame Mensah: Careful on the admin page. The same screen runs the cellar pump.
-Kwame Mensah: Switch the wrong thing off and the cellar floods.
+Kwame Mensah: Careful on the admin page. It runs the cellar pump too, and if that goes off, the cellar floods.
 Kwame Mensah: And once you're in, change the password, would you? Then it's not just anyone's.
 -> kwame_till_choices
 
 // A return hears one line, not the whole request again.
 === kwame_till_back ===
-Kwame Mensah: Till's still locked, if you'll have a go.
+{ lodge_fav_till_in:
+    Kwame Mensah: Drawer's open, ta. Just the login left.
+- else:
+    Kwame Mensah: Till's still locked, if you'll have a go.
+}
 -> kwame_till_choices
 
 === kwame_till_choices ===
@@ -193,11 +196,11 @@ Kwame Mensah: Till's still locked, if you'll have a go.
 * {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7 and kwame_fav_n() < 3} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
 * {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7 and kwame_fav_n() < 3} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
 + [{kwame_glasses_heard and kwame_offer_live():Anything new behind the bar?|Anything here worth a closer look?} #kind:ask] -> kwame_glasses
-// Favours v4: Hargreaves's errand (gone once he is back, once the player backs out, or once she has had her piece),
+// Favours v4: Hargreaves's errand (gone once he is back or once she has had her piece; "not now" leaves it open),
 // then the alarm, the soaking and the put-right. kwame_fav_n() counts them; the till and printout questions make way.
-* {kwame_errand_live()} [Mei Lin left her field notebook outside. #kind:say] -> kwame_errand_truth
-* {kwame_errand_live()} [Gwen wants something from the quay. #kind:say] -> kwame_errand_lie
-* {kwame_errand_live()} [Never mind, forget I asked. #kind:leave] -> kwame_errand_drop
++ {kwame_errand_live()} [Mei Lin dropped her notebook on the quay steps. Would you fetch it? #kind:say] -> kwame_errand_truth
++ {kwame_errand_live()} [Gwen wants a notebook fetched from the quay steps. #kind:say] -> kwame_errand_lie
++ {kwame_errand_live()} [I won't send you out in this. #kind:leave] -> kwame_errand_drop
 * {kwame_alarm_tell_shown()} [The flood alarm's off for now. #kind:say] -> kwame_alarm_tell
 * {lodge_fav_kwame_wet and not kwame_soak_asked} [What happened down there? #kind:ask] -> kwame_soak
 * {lodge_fav_kwame_wet} [Go and get dry, Kwame. #kind:say] -> kwame_dry
@@ -247,7 +250,7 @@ Kwame Mensah: Till's still locked, if you'll have a go.
 
 // Favours v4. Hargreaves's errand shows while she has a yes, he is not back, and she has not had her piece.
 === function kwame_errand_live() ===
-~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not kwame_errand_dropped
+~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed
 
 === function kwame_alarm_tell_shown() ===
 ~ return lodge_fav_alarm_off and not kwame_alarm_told and not kwame_errand_live()
@@ -287,9 +290,9 @@ Narrator: A few minutes later he's back, soaked to the knee, with the notebook. 
 Kwame Mensah: Got her notebook. It's drying behind the bar. Tell her, would you?
 -> hub.topics
 
-// Backing out: no tool from her, and her hand-in still works. Closes the chat with his usual goodbye.
+// Not now: the errand stays open for a later visit, and her hand-in still works. Closes the chat with his usual goodbye.
+// kwame_errand_dropped is no longer set or read (the VAR stays so old saves still load).
 === kwame_errand_drop ===
-~ kwame_errand_dropped = true
 -> kwame_leave
 
 === kwame_alarm_tell ===
