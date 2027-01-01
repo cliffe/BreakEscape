@@ -185,11 +185,16 @@
 
 /* Explain this line (terminal-log-lines.js): a line with a note takes a tap; the newest shows "?", older ones
    on hover or when picked. The mark is css content (alt text empty), so it is never copied or read out. */
-.network-term-log .network-term-explainable { cursor: pointer; }
+.network-term-log .network-term-explainable { cursor: pointer; position: relative; padding-right: 2ch; }
+/* A table row never wraps: as wide as its cells, so the mark's room is after them, not over them */
+.network-term-log .network-term-explainable.network-term-row { min-width: max-content; }
 .network-term-log .network-term-explainable:is(.network-term-explain-last, :hover, :focus, .network-term-explain-open)::after {
     content: " ?";
     content: " ?" / "";
     color: #ffe680;
+    position: absolute;
+    right: 0;
+    top: 0;
 }
 .network-term-log .network-term-explainable:focus { outline: 2px solid #ffe680; outline-offset: -2px; }
 .network-term-log:focus-visible { outline: 2px solid #ffe680; outline-offset: -2px; }
@@ -197,7 +202,6 @@
     position: sticky;
     left: 0;
     box-sizing: border-box;
-    max-width: 100cqw;
     margin: 2px 0 4px;
     padding: 2px 6px;
     border: 2px solid #2d3a44;
