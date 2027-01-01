@@ -87,12 +87,14 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     /**
      * Somebody from an area the server has not opened is standing in the player's area: the server has not
      * met them, so it would refuse what they give. Route rooms are gated and stay as they are.
+     * `anywhere` (a knock-out) asks only whether their home is still to be opened, wherever anybody stands.
      */
-    function needsMeet(npcId) {
+    function needsMeet(npcId, { anywhere = false } = {}) {
         if (!npcId || !preload()?.enabled?.()) return false;
         const home = homeOf(npcId);
         const here = win.npcBehaviorManager?.getBehavior?.(npcId)?.roomId || win.npcManager?.getNPC?.(npcId)?.roomId;
-        if (!home || !here || here !== win.currentPlayerRoom || home === here) return false;
+        if (!home) return false;
+        if (!anywhere && (!here || here !== win.currentPlayerRoom || home === here)) return false;
         return isShut(home) && !win.rooms?.[home]?.routeRoom && !refusedMeets.has(home);
     }
 
@@ -109,13 +111,15 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
 
     /**
      * The first-entry handshake for an NPC's home area, without entering it (no room_entered, reveal or music).
-     * Resolves 'met', 'refused' (the server said no) or 'failed' (no answer). One request per area at a time:
+     * Resolves 'met', 'refused' (the server said no) or 'failed' (no answer), and never 'met' while the area is
+     * shut; where the player stands makes no difference (needsMeet decides whether to ask). One request per area at a time:
      * callers share the returned promise. The record is soft, so a player who walks in meanwhile waits on it
      * and, if it fails, gets the normal entry.
      */
     function meet(npcId) {
-        if (!needsMeet(npcId)) return Promise.resolve('met');
-        const home = homeOf(npcId);
+        const home = npcId && preload()?.enabled?.() ? homeOf(npcId) : null;
+        if (!home || !isShut(home)) return Promise.resolve('met');
+        if (refusedMeets.has(home) || win.rooms?.[home]?.routeRoom) return Promise.resolve('refused');
         const live = pending.get(home);
         if (live) return (live.meeting ||= live.promise.then(() => (isShut(home) ? 'failed' : 'met')));
         const rec = { cancelled: false, soft: true, meet: true };

@@ -45,7 +45,39 @@ export function trackKoSync(npcId, promise) {
 
 // KO'd walkers the server has not met yet (room-wake.js needsMeet): their KO is kept out of the
 // state sync until it has, or the server would drop it and the client would not send it again.
+// One the server never heard of (no answer, or refused) is sent again by resendKo().
 const koAwaitingMeet = new Set();
+
+// The room the server lists this NPC in: a walker's npc.roomId is the room it stands in
+function koHomeRoom(npcId) {
+  return window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || window.npcManager?.getNPC(npcId)?.roomId;
+}
+
+const postKo = (room, npcId) => window.RoomStateSync.updateNpcState(room, npcId, {
+  isKO: true,
+  currentHP: 0
+}, { reportRefusal: true });
+
+// The server has it: the state sync may carry the KO now
+function koLanded(npcId) {
+  if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
+}
+
+/** The player is in `roomId`, so the server has met whoever lives there: send the KOs it never got. */
+function resendKo(roomId) {
+  for (const npcId of koAwaitingMeet) {
+    // Still being asked: that request's own retries will do it
+    if (pendingKoSyncs.has(npcId) || koHomeRoom(npcId) !== roomId) continue;
+    const post = async () => {
+      const answer = await postKo(roomId, npcId);
+      if (answer === true) koLanded(npcId);
+      return answer;
+    };
+    const sent = withSyncRetries(post, 'NPC KO state');
+    trackKoSync(npcId, sent);
+    sent.then(() => redropPending(npcId)).catch(() => {});
+  }
+}
 
 // A hurt NPC (not KO'd) also records its HP, so a reload doesn't bring it back
 // at full health (7.1g, m08 E12): { hostile, ko, hp, maxHP }.
@@ -234,7 +266,7 @@ export function reassertKOGlobals(deps = {}) {
 
 export function initNPCHostileSystem() {
   console.log('✅ NPC hostile system initialized');
-  window.eventDispatcher?.on?.('room_entered', () => { refreshHostileStats(); reassertKOGlobals(); });
+  window.eventDispatcher?.on?.('room_entered', (data) => { refreshHostileStats(); reassertKOGlobals(); resendKo(data?.roomId); });
   window.eventDispatcher?.on?.('game_loaded', () => reassertKOGlobals());
 
   return {
@@ -773,25 +805,21 @@ function damageNPC(npcId, amount) {
     let koSynced = null;
     // Under the scenario room: a walker's npc.roomId is the room it stands in, which the server
     // refuses for an NPC it does not list there (422)
-    const koRoom = window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || npc?.roomId;
+    const koRoom = koHomeRoom(npcId);
     if (window.RoomStateSync && koRoom) {
-      const post = () => window.RoomStateSync.updateNpcState(koRoom, npcId, {
-        isKO: true,
-        currentHP: 0
-      }, { reportRefusal: true });
+      const post = () => postKo(koRoom, npcId);
       // Somebody out of an area not yet opened: the server meets them first. Nothing on screen waits.
       const meetFirst = async () => {
         const result = await window.firstEntry.meet(npcId);
         if (result === 'failed') return false;   // no answer: asked again on the retry delays
-        if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
-        return post();
+        if (result === 'met') koLanded(npcId);
+        const answer = await post();
+        if (answer === true) koLanded(npcId);
+        return answer;
       };
-      const unmet = window.firstEntry?.needsMeet?.(npcId) === true;
+      const unmet = window.firstEntry?.needsMeet?.(npcId, { anywhere: true }) === true;
       if (unmet) koAwaitingMeet.add(npcId);
-      koSynced = withSyncRetries(unmet ? meetFirst : post, 'NPC KO state').finally(() => {
-        // Gave up on meeting: the record goes as it is (the server decides)
-        if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
-      }).catch(err => {
+      koSynced = withSyncRetries(unmet ? meetFirst : post, 'NPC KO state').catch(err => {
         console.error('Failed to sync NPC KO state to server:', err);
       });
       trackKoSync(npcId, koSynced);

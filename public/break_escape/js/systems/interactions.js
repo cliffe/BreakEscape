@@ -33,8 +33,8 @@ import * as examineModule from './examine.js';
 import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
-import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked, talkWithoutConversation } from './interaction-reach.js';
-import { refuseTalkIfClosed } from './talk-closed.js';
+import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked, talkWithoutConversation, npcOnlyBarks } from './interaction-reach.js';
+import { refuseTalkIfClosed, talkClosedByScene } from './talk-closed.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { firePendingRead, interactionWarningKey, recordWifiCardSeen } from '../utils/read-action.js';
@@ -1054,6 +1054,20 @@ function canStillTalk(sprite) {
     return distSq <= INTERACTION_RANGE_SQ && interactionLineClear(player, sprite);
 }
 
+// Would a tap on this person open a talk, not a refusal or a bark? Says nothing itself: the checks
+// further down in handleObjectInteraction do that
+function tapWouldTalk(npcId) {
+    const svc = window.socialInfluence;
+    if (talkClosedByScene() || svc?.isLockedOut?.(npcId, 'person')) return false;
+    const npc = window.npcManager?.getNPC?.(npcId);
+    if (!npc || npcOnlyBarks(npc)) return false;
+    if (!npc.callId) return true;
+    // A pretext call (startPretextCall) has refusals of its own
+    const call = window.gameScenario?.social?.pretextNpcs?.find?.(c => c?.callId === npc.callId);
+    return !!call && !svc?.isLockedOut?.(call.character, 'person') &&
+        !everyAskHeld(call, window.gameState?.globalVariables || {});
+}
+
 // Somebody from an area not yet opened (room-wake.js needsMeet): have the server meet them, then talk
 function meetThenTalk(sprite) {
     const request = window.firstEntry.meet(sprite.npcId);
@@ -1091,7 +1105,7 @@ export function handleObjectInteraction(sprite) {
     // Before anything else happens, so nothing happens twice when the talk opens after the answer
     if (sprite._isNPC && sprite.npcId && !sprite._beMet && window.firstEntry?.needsMeet?.(sprite.npcId) &&
         !window.npcHostileSystem?.isNPCHostile?.(sprite.npcId) && !window.npcHostileSystem?.isNPCKO?.(sprite.npcId) &&
-        !window.npcBehaviorManager?.isWalkingOut?.(sprite.npcId)) {
+        !window.npcBehaviorManager?.isWalkingOut?.(sprite.npcId) && tapWouldTalk(sprite.npcId)) {
         meetThenTalk(sprite);
         return;
     }

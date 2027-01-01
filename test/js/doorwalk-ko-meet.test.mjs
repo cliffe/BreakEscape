@@ -19,7 +19,11 @@ const quiet = async (fn) => {
 };
 
 const rooms = { office: { position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 320 }, objects: {} } };
-globalThis.window = { rooms };
+// The listeners the system subscribes at init; setup() replaces window.eventDispatcher later
+const onRoomEntered = [];
+globalThis.window = { rooms, eventDispatcher: { on: (name, fn) => { if (name === 'room_entered') onRoomEntered.push(fn); }, emit() {} } };
+const enter = (roomId) => onRoomEntered.forEach((fn) => fn({ roomId }));
+const { createFirstEntry } = await import('../../public/break_escape/js/systems/room-wake.js');
 
 const swap = (src) => src
     .split("'../config/combat-config.js'").join(`'${dataUrl(read('config/combat-config.js'))}'`)
@@ -95,12 +99,66 @@ test('no answer: asked again before the server is told', async () => {
     assert.deepEqual(w.posts, [['shed', 'runner2']]);
 });
 
-test('no answer at all: nothing is posted and the record is not held back for ever', async () => {
+test('no answer at all: nothing is posted until the player enters the home area, then once', async () => {
     const w = walker('runner3', Array(20).fill('failed'));
     await quiet(async () => { w.ko(); w.release(); await settle(); });
     assert.deepEqual(w.posts, []);
+    assert.equal(hostile.exportHostility().runner3.ko, false, 'the server would drop it and it would not be sent again');
+    const before = w.soon();
+    await quiet(async () => { enter('yard'); await settle(); });
+    assert.deepEqual(w.posts, []);
+    await quiet(async () => { enter('shed'); enter('shed'); await settle(); enter('shed'); await settle(); });
+    assert.deepEqual(w.posts, [['shed', 'runner3']]);
     assert.equal(hostile.exportHostility().runner3.ko, true);
+    assert.ok(w.soon() > before);
 });
+
+test('refused: the record is held back, and sent again when the player enters the home area', async () => {
+    const w = walker('runner4', ['refused']);
+    let opened = false;
+    window.RoomStateSync.updateNpcState = async (room, npcId) => { w.posts.push([room, npcId]); return opened ? true : hostile.SYNC_REFUSED; };
+    await quiet(async () => { w.ko(); w.release(); await settle(); });
+    assert.equal(w.posts.length, 1);
+    assert.equal(hostile.exportHostility().runner4.ko, false);
+    opened = true;
+    await quiet(async () => { enter('shed'); await settle(); });
+    assert.equal(w.posts.length, 2);
+    assert.equal(hostile.exportHostility().runner4.ko, true);
+});
+
+test('entering the home area while the question is still out does not post early', async () => {
+    const w = walker('runner5', ['met']);
+    await quiet(async () => { w.ko(); await settle(); enter('shed'); await settle(); });
+    assert.deepEqual(w.posts, []);
+    await quiet(async () => { w.release(); await settle(); });
+    assert.deepEqual(w.posts, [['shed', 'runner5']]);
+});
+
+// The real createFirstEntry: the first question gets no answer and the player changes area before the retry
+for (const [name, atKo, id] of [['the player walks on before the retry', 'quay', 'sam'],
+    ['the player is already elsewhere at the knock-out', 'yard', 'sam2']]) {
+    test(`${name}: the server still meets them before it hears of the knock-out`, async () => {
+        const posts = setup(id, { scenarioRoom: 'slip' });
+        const sends = [], early = [];
+        Object.assign(window, { currentPlayerRoom: atKo, stateSync: { requestSoon() {} },
+            rooms: { ...rooms, quay: {}, slip: { unpromoted: true }, yard: {} },
+            roomPreload: { enabled: () => true, isUnpromoted: () => false, clearUnpromoted() {}, noteHandshake() {} },
+            npcBehaviorManager: { scenarioRoomOf: () => 'slip', getBehavior: () => ({ roomId: 'quay' }) } });
+        window.RoomStateSync.updateNpcState = async (room, npcId) => {
+            if (window.rooms.slip.unpromoted) early.push(npcId);
+            posts.push([room, npcId]); return true;
+        };
+        window.firstEntry = createFirstEntry({ win: window, setT: (fn) => setTimeout(fn, 5), clearT: clearTimeout,
+            send: (r) => { sends.push(r); return sends.length === 1 ? new Promise(() => {}) : Promise.resolve({ success: true }); } });
+        hostile.setRetryWait(async () => { window.currentPlayerRoom = 'yard'; });
+        await quiet(async () => { sys.setNPCHostile(id, true); sys.damageNPC(id, 10_000); await settle(); });
+        hostile.setRetryWait(async (ms) => { waits.push(ms); });
+        window.rooms = rooms;
+        assert.equal(sends.length, 2);
+        assert.deepEqual(early, []);
+        assert.deepEqual(posts, [['slip', id]]);
+    });
+}
 
 test('somebody already met: posted in the same tick', async () => {
     const posts = setup('local', { scenarioRoom: 'reception' });

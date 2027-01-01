@@ -568,3 +568,16 @@ test('meet: joins an entry already being asked for', async () => {
     assert.equal(await p, 'met');
     assert.deepEqual(calls, ['x']);
 });
+
+test('meet: never met while the home area is shut, wherever the player stands', async () => {
+    const calls = [], noted = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return Promise.resolve({ success: true }); } });
+    w.win.roomPreload.noteHandshake = (id) => noted.push(id);
+    w.win.currentPlayerRoom = 'z';
+    assert.equal(w.fe.needsMeet('n'), false);
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), true);
+    assert.equal(await w.fe.meet('n'), 'met');
+    assert.deepEqual(calls, ['x'], 'asked, not assumed');
+    assert.deepEqual(noted, ['x']);
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), false);
+});

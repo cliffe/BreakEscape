@@ -1688,7 +1688,7 @@ export default class NPCManager {
       if (this._scriptedCall !== holding) return;   // the manager was torn down
       this._scriptedCall = null;
       const hold = this._combatHold(c) || this._vmHold() || this._koHold();
-      if (!hold && !this._tutorialPromptHold() && !this._endingModalOpen() && !window.MinigameFramework.currentMinigame) {
+      if (!hold && !this._tutorialPromptHold() && !this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
         this._scriptedCall = holding;
         this._attemptScriptedStart(c, run, { at, wasHeld });
         return;

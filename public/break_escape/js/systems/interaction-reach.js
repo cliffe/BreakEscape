@@ -984,13 +984,16 @@ export function npcTalkMute(npcId) {
 export const SPOKEN_TAP_GAP_MS = 3000;
 const spokenTaps = new WeakMap();   // npc record -> { at, n }
 
+/** A person a talk opens no chat with (talkWithoutConversation takes it). */
+export const npcOnlyBarks = npc => isPerson(npc) && !npcHasConversation(npc);
+
 /**
  * A talk with a person who has no conversation: say one of their lines as a bark (nothing when they have none).
  * Returns true when it took the talk, so no chat opens; false when there is a conversation to open.
  */
 export function talkWithoutConversation(npcId, now = Date.now()) {
     const npc = npcId ? W().npcManager?.getNPC?.(npcId) : null;
-    if (!isPerson(npc) || npcHasConversation(npc)) return false;
+    if (!npcOnlyBarks(npc)) return false;
     const lines = npcSpokenLines(npc);
     const last = spokenTaps.get(npc);
     if (!lines.length || (last && now - last.at < SPOKEN_TAP_GAP_MS)) return true;

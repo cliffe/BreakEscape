@@ -203,3 +203,26 @@ test('somebody who needs no meeting opens in the same tick', () => {
         assert.deepEqual(t.asked, []);
     } finally { t.done(); }
 });
+
+test('the manager torn down during the wait: nothing opens', async () => {
+    const t = doorwalk();
+    try {
+        fire(t.m, 'victoria', 'person-chat', 'confront');
+        t.runAll(3);
+        t.m._scriptedCall = null;   // destroy() replaces the slot
+        await t.answer('met');
+        t.runAll();
+        assert.deepEqual(t.fw.opened, []);
+    } finally { t.done(); }
+});
+
+test('no minigame framework when the answer comes: the conversation is not lost in a throw', async () => {
+    const t = doorwalk();
+    try {
+        let ran = 0;
+        t.m._meetThenStart({ npcId: 'victoria', sceneType: 'person-chat', label: 'x' }, () => { ran += 1; }, { at: 0, wasHeld: false });
+        delete window.MinigameFramework;
+        await t.answer('met');
+        assert.equal(ran, 1);
+    } finally { t.done(); }
+});

@@ -36,7 +36,7 @@ const stubs = {
   './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
   './combat-input.js': 'export function showPastTalkingToast(){}',
   './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
-  './talk-closed.js': 'export function refuseTalkIfClosed(){return false;} export function talkClosedByScene(){return false;}',
+  './talk-closed.js': 'export * from "' + new URL('../../public/break_escape/js/systems/talk-closed.js', import.meta.url).href + '";',
   './interaction-walls.js': 'export function interactionLineClear(){return true;}',
   '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
   './requires-item-hint.js': 'export function requiresItemHint(data){ return (data && data.requiresItemHint) || ""; }',
@@ -156,4 +156,49 @@ test('somebody in their own area talks at once, with no request', async () => {
     await w.tap();
     assert.deepEqual(w.talks, TALK);
     assert.deepEqual(w.sends, []);
+});
+
+const npcIs = (w, record) => { window.npcManager.getNPC = () => ({ roomId: 'shed', displayName: 'Sam', ...record }); };
+const pretext = (locked, record = { npcType: 'person', callId: 'c1' }) => (w) => {
+    npcIs(w, record);
+    window.gameScenario = { social: { pretextNpcs: [{ callId: 'c1', character: 'sam_c' }] } };
+    window.socialInfluence = { isLockedOut: (id) => id === locked, getCharacterConfig: () => ({}) };
+};
+
+// Nothing would open for these, so the server is not asked and nobody waits
+for (const [name, arrange] of [
+    ['somebody with only barks', (w) => npcIs(w, { npcType: 'person', chatter: { idle: ['Morning.'] } })],
+    ['somebody who has locked the player out', () => { window.socialInfluence = { isLockedOut: () => true }; }],
+    ['a pretext call whose character has locked the player out', pretext('sam_c')],
+    ['somebody while a scene closes talk', () => {
+        window.gameScenario = { talkClosed: { whenGlobal: 'deep' } };
+        window.gameState = { globalVariables: { deep: true } };
+    }],
+    ['a hostile person', () => { window.npcHostileSystem = { isNPCHostile: () => true, isNPCKO: () => false }; }],
+    ['a knocked-out person', () => { window.npcHostileSystem = { isNPCHostile: () => false, isNPCKO: () => true }; }],
+    ['somebody walking out', () => { window.npcBehaviorManager.isWalkingOut = () => true; }]]) {
+    test(`${name}: no request and no message about reaching them`, async () => {
+        const w = setup();
+        arrange(w);
+        await w.tap();
+        assert.deepEqual(w.sends, []);
+        assert.deepEqual(w.alerts.filter(a => /reach/.test(a[0])), []);
+    });
+}
+
+test('a pretext call that would open is still asked about', async () => {
+    const w = setup();
+    pretext('nobody')(w);
+    await w.tap();
+    assert.deepEqual(w.sends, ['shed']);
+});
+
+test('the person tapped last is the one talked to', async () => {
+    const w = setup();
+    const other = { ...w.sprite, npcId: 'jo', name: 'jo' };
+    await w.tap();
+    handleObjectInteraction(other); await flush();
+    w.answer().resolve({ success: true });
+    await flush();
+    assert.deepEqual(w.talks, [['person-chat', 'jo']]);
 });
