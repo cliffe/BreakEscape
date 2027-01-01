@@ -101,57 +101,61 @@ VAR pq_v_lorna_wronged = false
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> hub}
 {not samira_met: -> first_meeting}
-// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
-{back == 0:
-    {
-    - pq_v_samira_lost:
-        Samira Haddad: That's close enough. What do you want?
-    - pq_v_samira_handed:
-        Samira Haddad: Oh, hello! I still can't believe you found it.
-    - pq_v_samira_wants != "":
-        Samira Haddad: Any luck finding it?
-    - else:
-        Samira Haddad: Oh, you're back, love.
-    }
-}
+// The hub says the opening line (a reload starts here).
 -> hub
 
 === first_meeting ===
 ~ samira_met = true
 Samira Haddad: You're not staff, are you? No. Shame.
 Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain to. #delivery: tired, half laughing at herself
--> hub
+-> hub.checks(false)
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
+// A reopen opens with one line that is true now; returns inside a talk come in by hub.checks(false), with no line.
 === hub ===
+-> checks(true)
+
+= checks(reopened)
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {speech_owed(): -> handed_over}
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
-// Return line after a goodbye. Plain once she has beaten the player.
+// Return line after a goodbye or a reopen.
 {
-- back == 2:
-    ~ back = 0
-    {pq_v_samira_lost:
-        Samira Haddad: That's close enough. What do you want?
-    - else:
-        {pq_v_samira_wants != "" and not pq_v_samira_handed:
-            Samira Haddad: Still looking for it, love?
-        - else:
-            Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
-        }
-    }
 - back == 1:
     ~ back = 2
+- back == 2 or reopened:
+    ~ back = 0
+    -> status ->
 }
 -> topics
+
+// One line that is true now. Plain once she has beaten the player.
+= status
+{
+- pq_v_samira_lost:
+    Samira Haddad: That's close enough. What do you want?
+- pq_v_samira_handed:
+    Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
+- pq_v_samira_ready and v_sq_samira_yes and not favour_done():
+    Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
+- pq_v_samira_ready:
+    Samira Haddad: Is that my {relic_name()} you've got there, love?
+- v_sq_samira_yes and not favour_done():
+    Samira Haddad: Have you had a word with the housekeeper yet, love?
+- pq_v_samira_wants != "":
+    Samira Haddad: Still looking for it, love?
+- else:
+    Samira Haddad: {&Oh, you're back, love.|Hello again.|What can I do for you?}
+}
+->->
 
 // Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
 // her two once-only choices, the exit. At most six.
 = topics
 + [Ask about... #kind:ask #ask_about]
-    -> hub
+    -> hub.checks(false)
 // A gift still owed after a cut thanks (the gift line sits in a choice reply). Only if the favour was done.
 + {pq_v_samira_handed and favour_done() and not samira_reward_got} [You mentioned something for me? #kind:ask]
     -> samira_gift ->
@@ -170,7 +174,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     ~ v_sq_samira_yes = true
     ~ v_sq_samira_no = false
     Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
-    -> hub
+    -> hub.checks(false)
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready and not pq_v_samira_lost} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
@@ -193,22 +197,22 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 ~ samira_met = true
 ~ samira_lost_seen = true
 Samira Haddad: You started that, and you lost. Keep your distance.
--> hub
+-> hub.checks(false)
 
 === job ===
 Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lunch. #delivery: dry
--> hub
+-> hub.checks(false)
 
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
 === check_mail ===
 ~ v_samira_mail_captured = true
 Samira Haddad: Let me look; only the coach firm moaning about fuel.
--> hub
+-> hub.checks(false)
 
 // The story mark (phishing). True whatever her role.
 === mark_talk ===
 Samira Haddad: It said the hotel had free rooms for my whole party, so I clicked the link and booked.
--> hub
+-> hub.checks(false)
 
 // The relic request: one line per clue id she can be dealt. #quest_ask:v_samira waits for the server.
 === relic_ask ===
@@ -225,7 +229,7 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 - else: Samira Haddad: Let me think about it and ask me again.
 }
 -> relic_where ->
--> hub
+-> hub.checks(false)
 
 // Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
 // ask skips straight to the risk. The same words whoever is dealt.
@@ -243,7 +247,7 @@ If Samira's one of them, her coach party follow her down to the water at two, an
 + [No. I won't lie to her in Lorna's name. #kind:say]
     ~ v_sq_samira_no = true
     Samira Haddad: Suit yourself, love. Bring me what I lost anyway, if it turns up.
-- -> hub
+- -> hub.checks(false)
 
 // The hand-in choice: her favour first if it was never answered, a nudge if the round is still on, else the hand-in.
 === hand_in ===
@@ -253,13 +257,15 @@ If Samira's one of them, her coach party follow her down to the water at two, an
 - not v_sq_samira_yes and not v_sq_samira_no and not round_gone():
     -> favour_ask
 - v_sq_samira_yes and not favour_done():
-    Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
     -> not_done
 }
 -> quest_give
 
-// The favour not done: she takes the thing without it, and then there is nothing for the player.
+// The favour not done: she takes the thing without it, and then there is nothing for the player. A chat reopened
+// here says the nudge again while it is true, and goes back to the hub once the round is off.
 === not_done ===
+{favour_done(): -> hub}
+Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
 + [I can't do it. Take it anyway. #kind:say]
     // A chat closed on this choice can reopen after the deed, which must not become a no.
     {not favour_done():
@@ -268,7 +274,7 @@ If Samira's one of them, her coach party follow her down to the water at two, an
     }
     -> quest_give
 + [Not yet. #kind:say]
-    -> hub
+    -> hub.checks(false)
 
 // One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
 // reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
@@ -286,7 +292,7 @@ Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 - else:
     -> quest_refused
 }
--> hub
+-> hub.checks(false)
 
 // After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
 === handed_over ===
@@ -308,17 +314,17 @@ Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
     ~ samira_told = true
     Samira Haddad: And I've told the housekeeper to do her round after all. I'd sleep better if she did.
 }
--> hub
+-> hub.checks(false)
 
 // "accused": a fight was started with her, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
 {pq_v_samira_refused == "accused": -> keep_it}
 Narrator: That didn't go through. Try again in a moment.
--> hub
+-> hub.checks(false)
 
 === keep_it ===
 Samira Haddad: After that? Keep it, love. I want nothing from you now.
--> hub
+-> hub.checks(false)
 
 === quest_thanks ===
 {
@@ -413,7 +419,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 ~ back = 0
 Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
 ~ v_samira_saw_ko = true
--> hub
+-> hub.checks(false)
 
 // ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.1).
 === caught_speech ===

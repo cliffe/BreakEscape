@@ -105,9 +105,14 @@ VAR pq_v_lorna_wronged = false
 ~ colin_met = true
 { pq_v_colin_lost: -> hub }
 Colin Thwaite: Evening; Colin, room eighteen, same week every November for twenty years.
--> hub
+-> hub.checks(false)
 
+// A reopened chat lands here (the game reopens at the knot of the waiting choices) and opens with one line that is
+// true now. Returns inside a talk come in by hub.checks(false), with no line of their own.
 === hub ===
+-> checks(true)
+
+= checks(reopened)
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { speech_owed() and not pq_v_colin_beaten and not pq_v_colin_wronged: -> handed_over }
@@ -118,35 +123,44 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 { v_sq_colin_fixed and not colin_fixed_said and not colin_done(): -> later_fixed }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
-// Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once he has been
-// fought or accused, or has beaten the player.
+// Return line after a goodbye or a reopen (after the event jumps above, which set back = 0).
 {
-- back == 2:
-    ~ back = 0
-    { colin_done():
-        Colin Thwaite: I'm not talking to you.
-    - else:
-        { pq_v_colin_lost:
-            Colin Thwaite: Come back for another go?
-        - else:
-            Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
-        }
-    }
 - back == 1:
     ~ back = 2
-- else:
-    { colin_done():
-        Colin Thwaite: I'm not talking to you.
-    }
+- back == 2 or reopened:
+    ~ back = 0
+    -> status ->
 }
 -> topics
+
+// One line that is true now. Nothing friendly once he has been fought or accused, or has beaten the player.
+= status
+{
+- colin_done():
+    Colin Thwaite: I'm not talking to you.
+- pq_v_colin_lost:
+    Colin Thwaite: Come back for another go?
+- pq_v_colin_handed:
+    Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
+- pq_v_colin_ready and v_sq_colin_yes and not favour_done():
+    Colin Thwaite: Zadok's still in the kitchen. Tell him first, then I'll have it.
+- pq_v_colin_ready:
+    Colin Thwaite: Is that my {relic_name()} you've got there?
+- v_sq_colin_yes and not favour_done():
+    Colin Thwaite: Zadok's still in the kitchen, by the window.
+- pq_v_colin_wants != "":
+    Colin Thwaite: Found my {relic_name()} yet?
+- else:
+    Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
+}
+->->
 
 = topics
 * {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
 * {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
 * {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
-+ {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub.checks(false)
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
 + {pq_v_colin_handed and not colin_done() and favour_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
     -> colin_gift ->
@@ -184,7 +198,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 ~ back = 0
 ~ colin_lost_seen = true
 Colin Thwaite: You want to pick on someone slower next time.
--> hub
+-> hub.checks(false)
 
 // The fishing-gear answer is folded in here.
 === job ===
@@ -250,13 +264,15 @@ If Colin's one of them, I've sent the only man watching the slipway home through
 - not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone():
     -> favour_ask
 - v_sq_colin_yes and not favour_done():
-    Colin Thwaite: Zadok's still in the kitchen. Tell him first, then I'll have it.
     -> not_done
 }
 -> give
 
-// Zadok not sent home: he takes the thing without it, and then there is nothing for the player.
+// Zadok not sent home: he takes the thing without it, and then there is nothing for the player. A chat reopened here
+// says the nudge again while it is true, and goes back to the hub once Zadok has gone.
 === not_done ===
+{favour_done(): -> hub}
+Colin Thwaite: Zadok's still in the kitchen. Tell him first, then I'll have it.
 + [Zadok's staying put. Take it anyway. #kind:say]
     // A chat closed on this choice can reopen after the deed, which must not become a no.
     {not favour_done():

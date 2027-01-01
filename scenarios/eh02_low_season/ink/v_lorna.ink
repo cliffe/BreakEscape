@@ -279,7 +279,7 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
     ~ v_sq_lorna_asked = true
     Lorna Petrie: When you bring it, I'll lock it in the back. Mind the desk for me while I do.
     Lorna Petrie: If the lifeboat station rings, tell them nobody from the hotel's on the water. They turn out for nothing otherwise.
-    Lorna Petrie: The keypad firm left me a PIN cracker. It's yours. Got one? Have the staff supper, then. It'll set you up if you're hurt.
+    Lorna Petrie: The keypad firm left me a PIN cracker. It's yours. If you've one already, have the staff supper. It'll set you up if you're hurt.
 }
 If Lorna's one of them, I'm telling the lifeboat not to look, on the one night people may walk into the sea. #speaker:player
 + [I'll mind the desk and answer the phone. #kind:say]

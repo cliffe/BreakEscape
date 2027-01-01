@@ -73,8 +73,8 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 - back == 1:
     ~ back = 2
 }
-// Her fire-door check while the door stands wedged open (once).
-{v_hk_door_asked and v_sq_rhys_open and not v_hk_door_checked and not hk_door_open_said:
+// Her fire-door check while the door stands wedged open (once), until her thanks for it.
+{v_hk_door_asked and v_sq_rhys_open and not v_hk_logger_given and not hk_door_open_said:
     ~ hk_door_open_said = true
     Housekeeper: That fire door's stood open in a gale. I'm not ticking it till it's barred.
 }
@@ -101,7 +101,8 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 + {v_hk_door_asked and not v_hk_door_checked} [Which door was it? #kind:ask]
     Housekeeper: The fire door on the back stairs, love. Through the door at the end of this landing.
     -> hub
-+ {v_hk_door_checked and not v_hk_logger_given} [The fire door's shut. #kind:say]
+// Not while Rhys's wedge holds it open; back once it is barred again.
++ {v_hk_door_checked and not v_hk_logger_given and not v_sq_rhys_open} [The fire door's shut. #kind:say]
     ~ v_hk_logger_given = true
     Housekeeper: Bless you. Have this, it came in a box of old office cables. The label says keylogger. It clips onto a keyboard lead, apparently. #give_item:keylogger:v_hk_logger
     {not v_role_technician and not v_log_given:

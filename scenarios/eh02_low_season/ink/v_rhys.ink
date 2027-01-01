@@ -88,58 +88,62 @@ VAR pq_v_lorna_wronged = false
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> hub}
 {not rhys_met: -> first_meeting}
-// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
-{back == 0:
-    {
-    - pq_v_rhys_lost:
-        Rhys Morgan: Keep back, mind. What's up?
-    - pq_v_rhys_handed:
-        Rhys Morgan: There you are; I still owe you one.
-    - pq_v_rhys_wants != "":
-        Rhys Morgan: Any joy finding it?
-    - else:
-        Rhys Morgan: Back again; grab a chair, they're all free.
-    }
-}
+// The hub says the opening line (a reload starts here).
 -> hub
 
 === first_meeting ===
 ~ rhys_met = true
 Rhys Morgan: Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out on the table. #delivery: quick, friendly
 Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.
--> hub
+-> hub.checks(false)
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
+// A reopen opens with one line that is true now; returns inside a talk come in by hub.checks(false), with no line.
 === hub ===
+-> checks(true)
+
+= checks(reopened)
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {speech_owed(): -> handed_over}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got and not rhys_reward_told: -> reward_again}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
-// Return line after a goodbye. Plain once he has beaten the player.
+// Return line after a goodbye or a reopen.
 {
-- back == 2:
-    ~ back = 0
-    {pq_v_rhys_lost:
-        Rhys Morgan: Keep back, mind. What's up?
-    - else:
-        {pq_v_rhys_wants != "" and not pq_v_rhys_handed:
-            Rhys Morgan: Found it yet?
-        - else:
-            Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
-        }
-    }
 - back == 1:
     ~ back = 2
+- back == 2 or reopened:
+    ~ back = 0
+    -> status ->
 }
 -> topics
+
+// One line that is true now. Plain once he has beaten the player.
+= status
+{
+- pq_v_rhys_lost:
+    Rhys Morgan: Keep back, mind. What's up?
+- pq_v_rhys_handed:
+    Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
+- pq_v_rhys_ready and v_sq_rhys_yes and not v_sq_rhys_done:
+    Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
+- pq_v_rhys_ready:
+    Rhys Morgan: Is that my {relic_name()} you've got there?
+- v_sq_rhys_yes and not v_sq_rhys_done:
+    Rhys Morgan: That fire door's still barred, mind. Third landing, right at the end.
+- pq_v_rhys_wants != "":
+    Rhys Morgan: Any joy finding it?
+- else:
+    Rhys Morgan: {&Back again; grab a chair, they're all free.|Hiya again.|Go on, what's up?}
+}
+->->
 
 // Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
 // his once-only choice, the exit.
 = topics
 + [Ask about... #kind:ask #ask_about]
-    -> hub
+    -> hub.checks(false)
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
 + {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got} [You mentioned something for me? #kind:ask]
     -> rhys_gift ->
@@ -158,7 +162,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     ~ v_sq_rhys_yes = true
     ~ v_sq_rhys_no = false
     Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
-    -> hub
+    -> hub.checks(false)
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready and not pq_v_rhys_lost} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
@@ -178,16 +182,16 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 ~ rhys_met = true
 ~ rhys_lost_seen = true
 Rhys Morgan: Easy, now. You've had one go at me already.
--> hub
+-> hub.checks(false)
 
 === job ===
 Rhys Morgan: The ballroom; somebody wants to do weddings here, so I'm doing the brochure. #delivery: pleased with himself
--> hub
+-> hub.checks(false)
 
 // The story mark (physical recon). True whatever his role.
 === mark_talk ===
 Rhys Morgan: Old brass locks photograph beautifully, so I shoot every one I see.
--> hub
+-> hub.checks(false)
 
 // The relic request: one line per clue id he can be dealt. #quest_ask:v_rhys waits for the server.
 === relic_ask ===
@@ -204,7 +208,7 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 - else: Rhys Morgan: Can't think of anything just now; ask me later.
 }
 -> relic_where ->
--> hub
+-> hub.checks(false)
 
 // His favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
 // ask skips straight to the risk. The same words whoever is dealt.
@@ -213,11 +217,10 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
     ~ v_sq_rhys_asked = true
     Rhys Morgan: When you find it, I want a shot of it in the back-stairs fire doorway, with the storm behind it.
     Rhys Morgan: Lift the bar on that door and wedge it open for me, then bring it to me. Two minutes, tops.
-    Rhys Morgan: Do that for me and I'll see you're paid for your trouble. It's on the agency.
     {v_favour_mythos:
-        Narrator: Rhys will give you 1,400 Mythos tokens.
+        Rhys Morgan: Do that for me and I'll give you 1,400 Mythos tokens for your trouble.
     - else:
-        Narrator: Rhys will give you the staff locker key.
+        Rhys Morgan: Do that for me and I'll give you the staff locker key for your trouble.
     }
 }
 If Rhys is one of them, I've opened the back stairs to whatever comes up off the shingle, and that door's meant to stay barred in a storm. #speaker:player
@@ -227,7 +230,7 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
 + [No. That door stays barred in this weather. #kind:say]
     ~ v_sq_rhys_no = true
     Rhys Morgan: Fair enough. Bring it down anyway if it turns up.
-- -> hub
+- -> hub.checks(false)
 
 // The hand-in choice: his favour first if it was never answered, a nudge if the door is still barred, else the hand-in.
 === hand_in ===
@@ -237,13 +240,15 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
 - not v_sq_rhys_yes and not v_sq_rhys_no:
     -> favour_ask
 - v_sq_rhys_yes and not v_sq_rhys_done:
-    Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
     -> not_done
 }
 -> quest_give
 
-// The door not wedged: he takes the thing without it, and then there is nothing for the player.
+// The door not wedged: he takes the thing without it, and then there is nothing for the player. A chat reopened
+// here says the nudge again while it is true, and goes back to the hub once the door is wedged.
 === not_done ===
+{v_sq_rhys_done: -> hub}
+Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
 + [I'm not doing that door. Take it anyway. #kind:say]
     // A chat closed on this choice can reopen after the deed, which must not become a no.
     {not v_sq_rhys_done:
@@ -252,7 +257,7 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
     }
     -> quest_give
 + [Not yet. #kind:say]
-    -> hub
+    -> hub.checks(false)
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The tool and then the thanks, the same whatever his role; a reveal follows, or his innocent words (and, if the
@@ -267,7 +272,7 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
 - else:
     -> quest_refused
 }
--> hub
+-> hub.checks(false)
 
 // After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
 === handed_over ===
@@ -294,17 +299,17 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
     ~ rhys_told = true
     Rhys Morgan: I've barred that fire door again on my way back. The stairs were running like a stream.
 }
--> hub
+-> hub.checks(false)
 
 // "accused": a fight was started with him, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
 {pq_v_rhys_refused == "accused": -> keep_it}
 Narrator: That didn't go through. Try again in a moment.
--> hub
+-> hub.checks(false)
 
 === keep_it ===
 Rhys Morgan: After that? Keep it. I'm done doing deals with you.
--> hub
+-> hub.checks(false)
 
 === quest_thanks ===
 {
@@ -325,7 +330,7 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 // The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
 ~ rhys_reward_got = true
-Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
@@ -389,7 +394,7 @@ Rhys Morgan: Don't come near me again. #exit_conversation
 ~ back = 0
 Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, thanks.
 ~ v_rhys_saw_ko = true
--> hub
+-> hub.checks(false)
 
 // ROUGH_EH02 11.5: his speech once he is put down as a cultist (lore plan 6.2).
 === caught_speech ===
