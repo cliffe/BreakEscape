@@ -133,8 +133,8 @@ module ValidateSocial
         where = "social.phishTargets[#{id}]"
         list(t['hints']).each_with_index { |h, i| issues << err("#{where}.hints[#{i}] is empty; a hint stage would show nothing") if blank?(h) }
         if t['replies'].is_a?(Hash)
-          # byChoice is a nested object (checked by target_replies), not a reply string.
-          t['replies'].each { |k, v| next if k == 'byChoice'; issues << err("#{where}.replies.#{k} is empty; the reply would be blank") if blank?(v) }
+          # byChoice and onMiss are nested objects (checked by target_replies / target_on_miss).
+          t['replies'].each { |k, v| next if %w[byChoice onMiss].include?(k); issues << err("#{where}.replies.#{k} is empty; the reply would be blank") if blank?(v) }
         end
         issues.concat(factor_strings(t['factorStrings'], "#{where}.factorStrings")) if t.key?('factorStrings')
       end
@@ -255,8 +255,79 @@ module ValidateSocial
         issues.concat(target_sender_values(ctx, t, tpls, where))
         issues.concat(target_factor_bias(ctx, t, where))
         issues.concat(target_replies(t, tpls, where))
+        issues.concat(target_on_miss(ctx, t, tlist, where))
       end
       issues
+    end
+
+    # SE-A: replies.onMiss, a person's fixed habit on an opened email that did not land.
+    MISS_HABITS = %w[ignore ask ring question report].freeze
+    ON_MISS_KEYS = %w[habit line setGlobal].freeze
+
+    def self.target_on_miss(ctx, t, tlist, where)
+      om = t['replies'].is_a?(Hash) ? t['replies']['onMiss'] : nil
+      return [] if om.nil?
+
+      at = "#{where}.replies.onMiss"
+      return [err("#{at} must be an object { habit, line, setGlobal }")] unless om.is_a?(Hash)
+
+      issues = []
+      if t['character']
+        issues << err("#{at} is set on a target with a character; its on_email ink writes the reply, so onMiss would be ignored")
+      end
+      if t['serverJudge'] == true
+        issues << err("#{at} is set on a serverJudge target; the server judges it, so onMiss would be ignored")
+      end
+      om.each_key do |k|
+        next if k.to_s.start_with?('_') || ON_MISS_KEYS.include?(k)
+
+        issues << err("#{at} has unknown key '#{k}' (allowed: #{ON_MISS_KEYS.join(', ')})")
+      end
+      habit = om['habit']
+      issues << err("#{at}.habit #{habit.inspect} is not one of #{MISS_HABITS.join(', ')}") unless MISS_HABITS.include?(habit)
+      issues.concat(on_miss_line(om, habit, at))
+      issues.concat(on_miss_global(ctx, om['setGlobal'], tlist, at)) if om.key?('setGlobal')
+      issues
+    end
+
+    def self.on_miss_line(om, habit, at)
+      line = om['line']
+      if habit == 'ignore'
+        return om.key?('line') ? [err("#{at}.line is given, but habit ignore sends no reply; remove the line")] : []
+      end
+      return [] unless MISS_HABITS.include?(habit)
+      return [err("#{at} has habit #{habit} but no line; the person would have nothing to say")] unless om.key?('line')
+
+      lines = line.is_a?(Array) ? line : [line]
+      return [err("#{at}.line must be a string or a non-empty list of strings")] if lines.empty?
+
+      lines.each_with_index.filter_map do |l, i|
+        err("#{at}.line#{line.is_a?(Array) ? "[#{i}]" : ''} is empty; the reply would be blank") if blank?(l)
+      end
+    end
+
+    def self.on_miss_global(ctx, g, tlist, at)
+      return [err("#{at}.setGlobal must be one global name (a string)")] if blank?(g)
+
+      issues = []
+      d = declared_written(ctx, g, "#{at}.setGlobal")
+      issues << d if d
+      if landed_globals(tlist).include?(g)
+        issues << err("#{at}.setGlobal '#{g}' is also a landed global; a miss must never set what a landing sets")
+      end
+      issues << err("#{at}.setGlobal '#{g}' is server-owned; a client sync cannot write it") if found_gate_server_owned?(ctx, g)
+      issues
+    end
+
+    # Every global a landing can set: outcome.setGlobal keys, outcome.byChoice names and serverGrant keys.
+    def self.landed_globals(tlist)
+      tlist.flat_map do |t|
+        o = t['outcome'].is_a?(Hash) ? t['outcome'] : {}
+        sets = o['setGlobal'].is_a?(Hash) ? o['setGlobal'].keys : [o['setGlobal']]
+        by = o['byChoice'].is_a?(Hash) ? o['byChoice'].values : []
+        grants = hash_list(o['serverGrant']).map { |r| r['key'] }
+        sets + by + grants
+      end.grep(String)
     end
 
     # E13 D1: replies.byChoice gives a data-only target a reply per sent pretext. Each key names a
