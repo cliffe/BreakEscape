@@ -1952,11 +1952,11 @@ end
 <%# Favours: one task per guest, opened by #unlock_task on the yes and ticked on the gift line (their inks). Never %>
 <%# scored, never holds the ending. A no, a lost fight (the hand-in is refused after it) or the night closes a task. %>
 <% v_favour_tasks = [
-     ['samira', "Samira: get the 2 o'clock round skipped", 'Wi-Fi box and capture log, or a birthday cake'],
-     ['rhys', 'Rhys: wedge the back-stairs fire door', '1,400 Mythos tokens'],
-     ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have one'],
+     ['samira', "Samira: stop the housekeeper's round", 'Wi-Fi box, or half a birthday cake if you have a box'],
+     ['rhys', 'Rhys: wedge the back-stairs door open', '1,400 Mythos tokens'],
+     ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have a print kit'],
      ['colin', 'Colin: send Zadok home', 'Lock picks, or a flask of brandy if you have picks'],
-     ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have one']
+     ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have a cracker']
    ].map { |g, title, reward|
      { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
        'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",
