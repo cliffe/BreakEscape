@@ -47,7 +47,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
     'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'systems/mythos-run.js',
     'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
-    'minigames/mail-client/mail-data.js', 'systems/mythos-people.js',
+    'minigames/mail-client/mail-data.js', 'systems/mythos-people.js', 'systems/mythos-hints.js',
     'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/osint-browser/osint-model.js']) copy(f);
 copyFolder('minigames/network-view');
 

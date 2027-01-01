@@ -427,3 +427,16 @@ export async function mythosPersonOpen(run) {
     const { runOnPerson } = await import('./mythos-people.js');
     return runOnPerson(run);
 }
+
+// ---- a hint at a locked door or object (systems/mythos-hints.js, loaded on demand) ----
+
+/**
+ * One hint at a lock: `{ kind: 'door'|'object', id, thing, here }` (mythos-cast.js). A mission
+ * without the assistant sends nothing. Resolves to mythos-hints.js askHint's { status }.
+ */
+export async function mythosHint(target = {}) {
+    const s = settings();
+    if (!s) return { status: 'off' };
+    const { askHint } = await import('./mythos-hints.js');
+    return askHint({ ...target, settings: s, w: win() });
+}

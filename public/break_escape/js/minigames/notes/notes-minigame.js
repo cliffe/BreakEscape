@@ -1426,7 +1426,10 @@ function nextNoteId() {
 window.nextNoteId = nextNoteId; // for notes made elsewhere (npc-game-bridge.js)
 
 // Global addNote function for compatibility with the old notes system
-window.addNote = function(title, text, important = false, noticeStyle = null) {
+// `key` (optional, fifth argument): a note kept under a key is replaced, not added again, when a
+// later call brings the same key (a Mythos hint asked again at the same lock, systems/mythos-hints.js).
+// Without a key every caller behaves as before.
+window.addNote = function(title, text, important = false, noticeStyle = null, { key = null } = {}) {
     // Tolerate a missing body: a caller (e.g. introduceScenario with a scenario that
     // ships no scenario_brief) may pass undefined/null. Coerce to '' so text.length and
     // the later text.split calls never throw. A brief-less note is simply empty.
@@ -1441,6 +1444,19 @@ window.addNote = function(title, text, important = false, noticeStyle = null) {
         window.gameState.notes = [];
     }
     
+    if (typeof key === 'string' && key) {
+        const keyed = window.gameState.notes.find(note => note.key === key);
+        if (keyed) {
+            keyed.title = title;
+            keyed.text = text;
+            keyed.timestamp = new Date();
+            keyed.read = false;
+            keyed.important = important;
+            window.eventDispatcher?.emit?.('note_saved', { title });
+            return keyed;
+        }
+    }
+
     // Dedup by title + base content (strip observation suffix before comparing).
     // This prevents a duplicate when re-reading a note the player has annotated.
     const newBase = text.split('\n\nObservation:')[0];
@@ -1473,6 +1489,7 @@ window.addNote = function(title, text, important = false, noticeStyle = null) {
     };
     // The object's own look, so the Notepad shows the page as the object did (absent otherwise)
     if (noticeStyle) note.noticeStyle = noticeStyle;
+    if (typeof key === 'string' && key) note.key = key;
     
     console.log('Note created:', note);
     
