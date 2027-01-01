@@ -1171,6 +1171,9 @@ v_tc = {
   'places' => { 'lobby' => 'the lobby', 'lounge' => 'the lounge', 'kitchen' => 'the kitchen', 'laundry' => 'the laundry',
                 'back_office' => 'the back office', 'staff_room' => 'the staff room' },
   'askCap' => { 'perSpeaker' => 3 },
+  # SP2: the bookings laptop's administrator copies one record about one guest (STAFF_PC_NOTES). Late key returns and the
+  # night porter's book (location); the luggage room and deposit box (belongings). Interests come free from the case pack.
+  'staffRecords' => [{ 'pc' => 'booking_pc', 'name' => 'the hotel booking records', 'topics' => %w[location belongings] }],
   # The storm (doom block): each new answer and each new break-in brings it in. Replayed answers are free. Keep the cap
   # at 3 or 4: ask_noticed's repeat is suspects x cap (TC11), and DB4 allows at most 20.
   'askCost' => { 'doomSource' => 'ask_noticed' },
