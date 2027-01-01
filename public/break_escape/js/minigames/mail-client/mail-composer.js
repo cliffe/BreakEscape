@@ -27,6 +27,8 @@ const PARTS = ['from', 'greeting', 'pretext', 'ask'];
 const ATTACHMENT_KINDS = new Set(['spreadsheet', 'document', 'pdf', 'archive', 'image', 'executable']);
 const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
+/** The "More below" strip's height (mail-client-minigame.css .mail-more): 18px line, 4px padding, 2px edge. */
+const MORE_STRIP_PX = 24;
 /** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
 export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
 
@@ -1544,6 +1546,8 @@ export class MailComposer {
      * Scroll the composer so `node` sits above its pinned foot. The foot (or, where the foot is
      * display:contents, the Send bar) is sticky over the bottom of the scrolling panel, so
      * scrollIntoView 'nearest' counts a line behind it as already in view and leaves it cut off.
+     * The "More below" strip lies over the panel on the foot's top edge, so its height is kept clear
+     * too, shown or not: it may only appear once the disclosure has opened.
      */
     _revealAbovePinned(node) {
         const box = this.root;
@@ -1552,7 +1556,8 @@ export class MailComposer {
         const pinned = foot?.offsetHeight ? foot : box.querySelector?.('.mail-compose-send-bar');
         const view = box.getBoundingClientRect();
         const rect = node.getBoundingClientRect();
-        const over = rect.bottom + 4 - (pinned ? pinned.getBoundingClientRect().top : view.bottom);
+        const strip = pinned ? (pinned.querySelector?.('.mail-more')?.offsetHeight || MORE_STRIP_PX) : 0;
+        const over = rect.bottom + 4 + strip - (pinned ? pinned.getBoundingClientRect().top : view.bottom);
         // Never so far that the top of the line leaves the panel.
         if (over > 0) box.scrollTop += Math.min(over, Math.max(0, rect.top - view.top));
     }

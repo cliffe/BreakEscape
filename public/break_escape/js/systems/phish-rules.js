@@ -120,9 +120,8 @@ export const CANONICAL = Object.freeze({
     rushed: Object.freeze({
       // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
       fail: 'The pressure was a warning sign, and it worked: they hurried past it.',
-      // What the pressure did on a landing: it stood in for a detail, it was not needed because
-      // the details were right, or there was none.
-      helped: '✓ The hurry helped: with a deadline close, people act before they check',
+      // What the pressure did on a landing: it was not needed because the details were right, or
+      // there was none. Where it stood in for a detail, pretextRelevant.rushed says so.
       anyway: '✓ You hurried them, but the details were right, so it would have worked anyway',
       calm: '✓ No hurry needed: the details were enough to convince them'
     })
@@ -805,9 +804,9 @@ export function evaluateMessage(target, message, ctx) {
     const detailsRight = factors.every((f) => f.id !== 'pretextRelevant' || f.pass);
     const calm = (urgencyRead || 'low') === 'low';
     let key = null;
-    if (rushedIn) key = 'helped';
-    else if (detailsRight && urgencyRead === 'high') key = 'anyway';
-    else if (detailsRight && calm) key = 'calm';
+    // rushedIn: the reason row has already said the rush did it
+    if (!rushedIn && detailsRight && urgencyRead === 'high') key = 'anyway';
+    else if (!rushedIn && detailsRight && calm) key = 'calm';
     if (row && key) {
       row.passLine = row.line = pick(strings(target, row.id).pass, CANONICAL.urgencyCalibrated.rushed[key]);
       row.show = true;

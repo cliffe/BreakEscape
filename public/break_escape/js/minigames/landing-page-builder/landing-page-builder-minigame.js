@@ -904,7 +904,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
             const neutral = fits || note;
             list.appendChild(h('li', { class: `lpb-check-item is-${neutral ? 'neutral' : f.result}`, 'data-factor': f.id },
                 h('span', { class: 'lpb-check-word', text: fits ? 'Fits' : note ? 'Note' : (RESULT_WORD[f.result] || f.result) }),
-                h('span', { class: 'lpb-check-line lpb-readable', text: neutral ? String(f.line).replace(/^✓\s*/, '') : f.line })));
+                h('span', { class: 'lpb-check-line lpb-readable', text: String(f.line).replace(/^(?:[✓~✗]\s*|x (?=[A-Z]))/, '') })));
         }
         // P5-14: the count also names where the form sends and where the link goes, which no
         // factor scores. Give each a neutral row, so every giveaway counted has a line.

@@ -1046,6 +1046,8 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     _handleComposeSend(message, composer) {
         if (this._sendCapReached()) return;
+        // News of an earlier email goes, or it heads the result of this one
+        this._clearNotice();
         this.lastComposed = message;
         let sendInfo = null;
         try {
