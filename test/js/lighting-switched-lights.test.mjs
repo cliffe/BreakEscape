@@ -56,5 +56,5 @@ test('a switched light follows the room level; others stay at 60% while the room
 
 test('the render loop reads extraLightLevel (no second copy of the rule)', () => {
   const src = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
-  assert.match(src, /l\.intensity \* extraLightLevel\(l, state\.on, state\.level\) \* dip/);
+  assert.match(src, /l\.intensity \* (?:lightsIn \* )?extraLightLevel\(l, state\.on, state\.level\) \* dip/);
 });
