@@ -55,7 +55,8 @@ export function takeCast(footholdId) {
     return c && (!c.footholdId || c.footholdId === footholdId) ? c : null;
 }
 
-const machineName = (row, id) => row?.name || row?.hostname || id;
+// A machine not found yet has no name to show: its id is the mission's, and may say what it is
+const machineName = (row) => row?.name || row?.hostname || 'that machine';
 
 /** The scene's run is over when the screen is closing or no longer live. */
 const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
@@ -96,7 +97,7 @@ async function findAndScan(scene, rowId, h, spend) {
     while (!rowNow()) {
         if (h.stopped || gone()) return { why: 'stopped' };
         const sweep = scene.currentOffers().find(o => o.action === 'sweep' && !tried.has(o.target));
-        if (!sweep) { say(scene, 'notFound', { machine: rowId }); return { why: 'absent' }; }
+        if (!sweep) { say(scene, 'notFound', { machine: 'That machine' }); return { why: 'absent' }; }
         tried.add(sweep.target);
         const block = scene.networkBlocks?.().find(b => b.id === sweep.target);
         say(scene, 'sweep', { network: block?.name || scene.view?.network?.name || sweep.target });
@@ -105,11 +106,11 @@ async function findAndScan(scene, rowId, h, spend) {
         if (rowNow()) spend.start();
     }
     const row = rowNow();
-    if (row.session) { say(scene, 'already', { machine: machineName(row, rowId) }); return { why: 'already' }; }
+    if (row.session) { say(scene, 'already', { machine: machineName(row) }); return { why: 'already' }; }
     const scan = scene.currentOffers().find(o => o.action === 'scan' && o.target === rowId);
     if (scan && row.scanned !== true) {
         if (h.stopped || gone()) return { why: 'stopped' };
-        say(scene, 'scan', { machine: machineName(row, rowId) });
+        say(scene, 'scan', { machine: machineName(row) });
         const out = await scene.dispatch(scan, undefined);
         if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
         spend.start();
@@ -163,7 +164,7 @@ export async function runHail(scene, rowId) {
                 queue = runsNow();
                 h.total = queue.length;
                 const row = found.row;
-                if (!queue.length) { say(scene, 'noFit', { machine: machineName(row, rowId) }); why = 'none'; }
+                if (!queue.length) { say(scene, 'noFit', { machine: machineName(row) }); why = 'none'; }
                 else {
                     const open = rowFindings(row).filter(f => queue.some(r => r.findingId === f.id)).length;
                     say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length) });
@@ -210,7 +211,7 @@ export async function runHail(scene, rowId) {
         const row = scene.allRows().find(r => r.id === rowId);
         const tried = h.tried;
         const line = { won: 'won', end: 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: 'out' }[why];
-        if (line) say(scene, line, { machine: machineName(row, rowId), tried });
+        if (line) say(scene, line, { machine: machineName(row), tried });
         if (spent) say(scene, 'spent', { spent, left: wallet.left() });
     }
     if (scene.hail !== h) return why;

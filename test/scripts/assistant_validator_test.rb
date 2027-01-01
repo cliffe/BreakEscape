@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require 'active_support/concern'
+require_relative '../../scripts/validate_scenario'
+require_relative '../../app/models/break_escape/network_access'
+
+# networkView.assistant and networkHost. No Rails, no database: ruby -Itest test/scripts/assistant_validator_test.rb
+class AssistantValidatorTest < Minitest::Test
+  def scenario(assistant: nil, objects: [], globals: {})
+    { 'networkView' => assistant.nil? ? {} : { 'assistant' => assistant }, 'globalVariables' => globals,
+      'hosts' => { 'cam1' => { 'network' => 'lan' } }, 'rooms' => { 'r' => { 'objects' => objects } } }
+  end
+
+  def test_a_declared_number_global_and_known_hosts_pass
+    objects = [ { 'networkHost' => 'cam1' }, { 'id' => 'pc1', 'lockType' => 'login' }, { 'networkHost' => 'pc1' } ]
+    assert_empty check_assistant(scenario(assistant: { 'tokensGlobal' => 't' }, globals: { 't' => 900 }, objects: objects))
+    assert_empty check_assistant(scenario)
+    assert_empty check_assistant(scenario(assistant: false))
+  end
+
+  def test_no_tokens_global_is_a_warning
+    [ true, {}, { 'name' => 'Helper' } ].each do |setting|
+      out = check_assistant(scenario(assistant: setting))
+      assert_equal 1, out.size, setting.inspect
+      assert_match(/WARNING.*reload/, out.first)
+    end
+  end
+
+  def test_an_undeclared_or_non_number_global_is_an_error
+    set = { 'tokensGlobal' => 't' }
+    assert_match(/ERROR.*not declared/, check_assistant(scenario(assistant: set)).join)
+    [ '900', true, -1, 1.5, nil ].each do |value|
+      assert_match(/ERROR.*whole number/, check_assistant(scenario(assistant: set, globals: { 't' => value })).join, value.inspect)
+    end
+  end
+
+  def test_tokens_that_disagree_with_the_global_are_a_warning
+    out = check_assistant(scenario(assistant: { 'tokensGlobal' => 't', 'tokens' => 5 }, globals: { 't' => 900 }))
+    assert_match(/WARNING.*wins/, out.join)
+  end
+
+  def test_network_host_must_name_a_host
+    [ 'nope', '', 7, nil ].each do |value|
+      out = check_assistant(scenario(objects: [ { 'networkHost' => value } ]))
+      assert_match(/ERROR.*names no host/, out.join, value.inspect)
+    end
+  end
+
+  # The cast reads it from the room payload, so the server must not strip it
+  def test_network_host_is_not_withheld_from_the_browser
+    refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'
+  end
+end

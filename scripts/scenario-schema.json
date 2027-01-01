@@ -315,6 +315,23 @@
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
         "hailMary": { "type": "boolean", "description": "true turns on the full console's own Hail Mary command, which tries every matching attack, one after another. It adds nothing to the friendly view: the button there comes from networkView.assistant. Off by default." },
+        "assistant": {
+          "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": { "^_": {} },
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Its name on screen. Default: Mythos." },
+                "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
+                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 12000. A machine costs 500 to start on and each attack 420." },
+                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
+              }
+            }
+          ]
+        },
         "_comment": { "type": "string" }
       }
     },
@@ -8601,6 +8618,7 @@
         "id": { "type": "string", "description": "This object's own unique identity, distinct from opens_lock (which names the lock it opens). Used to target this specific object." },
         "name": { "type": "string" },
         "takeable": { "type": "boolean" },
+        "networkHost": { "type": "string", "minLength": 1, "description": "A room object only: the host this device is on the network (a key of the top-level hosts, or a sign-in PC's id), so the assistant (networkView.assistant) can be cast at it. Needs interactable: true. It is sent to the browser with the room, before the host is found, so use an id that gives nothing away." },
         "consumable": { "type": "boolean", "description": "Read by consumables.js consumableHealAmount. false: the object never heals or gets drunk or eaten, even when its type is a drinkable cup sprite (scenery such as an NPC's own mug). true: it heals even without a known consumable type." },
         "giveRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH), opt-in on an NPC itemsHeld entry: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before the NPC hands this item over, by a give or a pickpocket. One kind key ({ \"npcKo\": \"victoria_sterling\" }, { \"serverGlobal\": \"name\" }, { \"ops\": \"<hostId>.<service>.<weaknessId>\" }, { \"unlocked\": \"<room or object id>\" }), a list (all), or { \"anyOf\": [...] }. Until it is met POST /inventory answers exactly as for an item that is not there, and a KO does not drop the entry (unless koDrop). The client retries a refused give once after any pending KO sync. A takeable world copy of the same id bypasses it (validator ERROR)." },
         "koDrop": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S8: on a gated NPC itemsHeld entry (giveRequires), true lets a KO drop the item (and the KO'd NPC hand it over) while the gate is unmet. Default false. Ignored without giveRequires." },

@@ -1186,6 +1186,7 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 | Jack | `panelOf` | The id of a patch panel in the same room. The jack is one of that panel's ports: it has no sprite and no position and is reached only through the panel. See **Patch panels** |
 | Object | `panelPorts` | This object is a patch panel. A list of `{ port, label, desk, jack }`, one per port. See **Patch panels** |
 | Jack | `portSecurity` | `true`: the jack refuses every device and gives no foothold. Optional `portSecurityMessage`. See **Port security** |
+| Object | `networkHost` | The host this device is, so the hacking assistant can be cast at it. See **The hacking assistant** |
 | Object | `wifiAp` | `true`: this object is a Wi-Fi access point for its network (its own or its room's), which must have a `wifi` block. Optional `linkName` |
 | Object | `wifiTwin` | `true`: this object is a planted rogue access point; its click opens the rogue AP console, driven by `apScan`, `apPortal` and `apCaptureLog`. See **The pocket rogue AP** |
 | Item | `rogueDevice` | A takeable item with an `id` that can be planted in a jack |
@@ -1195,6 +1196,22 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 | Policy | `remoteScreen` | `"tiles"` (the default) or `"typed"`: the remote sign-in screen over a foothold. See **The remote sign-in screen** |
 
 `networks` (so every `offWhen`, SSID and Wi-Fi key), `networkLinks`, `resources`, every `network` field and an object's `linkName` never reach the browser. `wifiAp`, `portSecurity` and `portSecurityMessage` do, on the object, so the client can run the join and draw the refusal. The server sends a network's name, and the names, hosts and contents of what it exposes, only from `GET /network` and `GET /container`, and only for a foothold or session the server holds.
+
+**The hacking assistant.** A simulated AI assistant that runs the player's own matching attacks on one machine and spends tokens. Every line it says is written in advance; there is no AI and nothing touches a network. Set it at the top level:
+
+```json
+"networkView": { "assistant": { "name": "Mythos", "tokens": 12000, "tokensGlobal": "mythos_tokens", "cry": "Mythos!" } },
+"globalVariables": { "mythos_tokens": 12000 }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `name` | Its name on screen. Default `Mythos` |
+| `cry` | What the player calls out when casting it. Default: the name and `!` |
+| `tokens` | Tokens at the start. Default 12000. A machine costs 500 to start on and each attack 420 |
+| `tokensGlobal` | A number global that keeps the count, so it is saved with the game. Declare it in `globalVariables`: its starting value is the starting count. Without it the count starts again on a reload |
+
+`"assistant": true` takes every default. The setting adds a HUD button (arm it, then cast it at a device) and a button on a machine in the network view. A sign-in PC can be cast at as it is. Any other device needs `networkHost` on its room object, naming its entry in `hosts` (or a sign-in PC's id), and `interactable: true`. `networkHost` reaches the browser with the room, before the player has found the host, so give the host an id that says nothing about it. `networkView.hailMary` is separate: it turns on only the full console's own Hail Mary command.
 
 **The jack and the device.** A jack is any room object with `"networkJack": true` and a network (its own or its room's): a wall port, the back of a router, or a port on a patch panel (see **Patch panels**). It takes no `triggerOnInteract`, no `requiresItem`, no lock and no `lockType`, because its click is the plant flow: the player confirms, the server takes the device out of the inventory, and a link item ("Drop box: comms room") arrives in its place. Clicking the link item opens the network view. Clicking the jack again offers to unplug, which gives the device back and ends every remote session that went through it; a toast names the hosts whose sessions ended ("Unplugged. Your session on LW-DOOR01 ended."), and an open remote desktop closes with "The link dropped". A rogue device may be defined anywhere an item can come from (a room object, a container, `startItemsInInventory`, an NPC's `itemsHeld`, a declared grant). It must have an `id`, be takeable and not be `droppable`, and nothing may require and consume it. A foothold reaches its own network; it reaches a linked network only through a pivot (below).
 
