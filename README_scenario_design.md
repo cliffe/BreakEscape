@@ -2750,6 +2750,28 @@ Objectives structure the mission with `aims` (groups) containing `tasks` (indivi
 
 **Optional aims.** An aim can carry `"optional": true` (a side aim such as the lab's wireless aim). Every task in it then counts as optional wherever the player or the score looks: the objectives panel shows no `*` required marker or "* required" key for it and dims its tasks, the ending warning lists its open tasks as optional, and the score breakdown leaves them out of `required_missing` and the required totals (they still count in `total_tasks`). It does not change when the aim completes (the rule above), and `validate_office_life` skips the aim's tasks in its required-task checks. Example: `{ "aimId": "wireless", "title": "Wireless (optional)", "status": "active", "order": 6, "optional": true, "tasks": [ ... ] }`.
 
+### Calling people in the building (`inRoom`)
+
+A phone contact with `inRoom` is answered by that room NPC. The player rings them from the phone, and it works only from somewhere they can't be seen.
+
+```json
+{ "id": "nadia_phone", "displayName": "Nadia Rahman", "npcType": "phone", "phoneId": "player_phone",
+  "inRoom": "nadia", "storyPath": "scenarios/my_scenario/ink/nadia_phone.json",
+  "currentKnot": "start", "voiced": true, "call": { "knot": "call_store_code" } }
+```
+
+Put the contact in a room's `npcs` (the start room does): one in the top-level `npcs` never loads. A `when` on its `call` works: while it doesn't hold, their phone only buzzes and the call gets no answer.
+
+- **Refused** while the person can see the player: same cone as `los` (their own `range` and `angle` if set, otherwise 400 px and 120 degrees), walls and closed doors block it, darkness doesn't. `los.enabled: false` makes no difference here.
+- **No answer** if they are knocked out or gone. **Busy** if they are hostile, on another call, in a conversation or held by a script. Someone in a room that isn't loaded answers normally.
+- Nothing else counts: not their role, not guilt, not earlier failed calls.
+- Give each person a spot where they are on screen and can't see the player.
+- In the call knot use `+`, never `*`, so a ring-back offers everything again. Give the same `voice` and `avatar` to the contact and the room NPC.
+- A researched line is two choices: `+ {not se_intel_x} [...] #needs:se_intel_x #needs_reason:needs_x` and `+ {se_intel_x} [...]`. Every global the call reads goes in `globalVariables`.
+- One contact per person, and every `inRoom` contact needs a `call` entry.
+
+**Messages.** Give the contact's `home` knot a few replies and they work as texts to that person, with no extra keys. A reply is judged like a call: refused (nothing sent, the choice stays) while they can see the player or if they can't answer, sent with a buzz if they are busy, and otherwise read at their desk, with the phone shrinking on the first message so the player can watch. Texting costs nothing when it fails. A choice that only leaves the thread (no line, no tags, no variables, `#exit_conversation` or `-> DONE`) is never judged.
+
 ### Task Types
 
 | `type` | Required fields | Notes |
@@ -4289,6 +4311,8 @@ A target declares which factors are mandatory and which only advise, as `require
 | `requiredFactors[]` / `advisoryFactors[]` / `factors[]` | factor ids | Which factors gate a landing. |
 | `senderAuth` | `{ domainPublishesAuth, spoofAligns, dmarcPolicy, override? }` | Drives the `senderAuth` factor. `dmarcPolicy` is `none` / `quarantine` / `reject`; `override` forces `would-pass` / `would-fail`. |
 | `urgency.advisoryMax` | `"low"`/`"medium"`/`"high"` | Highest urgency that still passes `urgencyCalibrated`. |
+| `urgency.rushed` | boolean | SE-C, a busy person: high urgency stands in for ONE missing distinctive detail in `pretextRelevant` (at least one real detail is still needed; never the sender or the page). The row reads that the rush did it and `urgencyCalibrated` joins the tells. Needs `pretextRelevant` required and `primedFor.minDistinct` 2 or more. Example: Jo in `scenarios/test_se_reactions`. |
+| `urgency.gates` | boolean | SE-C, a careful person: urgency over `advisoryMax` (`low` or `medium`) fails the send, as `urgencyCalibrated` becomes required, with the person's own `factorStrings.urgencyCalibrated.fail`. Reply order on a miss is unchanged: a careful person complains about the pressure before the page, and the checklist still lists both. `gates` makes `urgencyCalibrated` required, so `boostIfGlobal` or `advisoryFactors` naming it are ignored. Not with `rushed` (over a limit below high the rush could never help) or `serverJudge: true`. Example: Kamal in `scenarios/test_se_reactions`. |
 | `expectedLink` | `{ brandId, realDomain }` | For a target that requires `linkCredible`, the brand and real host a credible link must use. |
 | `requiresIntelToAttempt[]` | string[] | Globals that must be set before the target can be attempted. |
 | `factorStrings` | per-factor `{ pass, fail, redFlag }` | Authored feedback, keyed by factor id (plus `open`). Each entry's `pass` and `fail` are **strings** and `redFlag` is a string or `null`; an absent key or `null` takes the canonical line. `attachmentPlausible` may add **sibling** keys `missing` and `wrong-type` — each an object `{ fail, redFlag }` (a failure state, so no `pass`) that sits **beside** the top-level `pass`/`fail`/`redFlag`, not nested inside `fail`. The top-level `fail` stays a plain string. Empty strings are a lint error (omit the key, or use `null`, for the canonical line). See the worked example below. |
@@ -4346,6 +4370,8 @@ The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `
 ```
 
 The open inbox trusts every sender (`trusts: ["*"]`), so the message opens and `senderTrust` passes without recon. `pretextRelevant` is deliberately **not** in `requiredFactors` (this target has no distinctive values to match — see the `minDistinct` note above). A task keys on the landing global `phish_clerk_landed`, not on the mail minigame closing; declare that global (default `false`). `factorStrings` must give a non-empty `pass`/`fail` for each evaluated factor and an `open` entry.
+
+**Seen reading it: `inRoom` and `readOn`.** Set `"inRoom": "<person NPC id>"` on a target whose owner is in the building and the player sees them read what is sent. One second after the mail app closes (or six after the send, if sooner) their phone gives a muffled buzz, and after another second they read for five, on their own `needsHome` computer if they are within two tiles of it, otherwise on their phone. Any reply arrives when they finish; it is only ever brought forward from `emailReplyDelay`, never put back. It looks the same whether the email landed, missed, was ignored or was never opened. Add `"readOn": "phone"` for someone who never signs in at a computer. Someone with `"phone": false` reads only at their own computer. A busy or chatting person reads once free; one who is knocked out, gone, hostile, hidden or in a room not yet loaded does not, and the reply keeps its usual time. An email sent while they are already reading gets its own buzz and read afterwards, if there is still time. Nothing buzzes or starts reading while the game menu is open. `emailReplyDelay` must be more than 5 s for a read ever to show (the validator warns, as it does for `readOn` without `inRoom` and for a `phone: false` person who can never be seen reading). A character target's `inRoom` must match the character's `channels.person`. Without `inRoom` nothing changes.
 
 ### Mail reply follow-ups, highlights and found accounts
 
@@ -6126,3 +6152,11 @@ The scenario validator (`scripts/validate_scenario.rb`) will:
 - Emit a `⚠ WARNING` if a `puzzle_graph_unlocks` target is not a recognised room ID, object ID, or `lock_*` ID
 - Emit a `✅ GOOD PRACTICE` confirmation when the scenario has any `puzzle_graph_*` metadata
 - Emit a `💡 SUGGESTION` to add metadata when none is found at all
+
+### How people react to a phishing miss (`replies.onMiss`)
+
+A data-only phish target can carry `replies.onMiss: { habit, line, setGlobal }`. It applies only to an email the person opened that did not land; unopened mail gets nothing. `habit` is fixed per person: `ignore` (no reply at all; the checklist says so), `ask`, `ring`, `question` or `report`, each with a `line` in the person's voice (a list is used in turn across repeated misses, holding at the last). `setGlobal` names one declared global set true when the reply job is delivered, for every habit, so a colleague's ink can mention it ("Hana sent me a dodgy email"). It must not be a landed global or server-owned. Not allowed with `character` or `serverJudge: true`. Reply order on a miss: `byChoice` missed, the link-cause reply, `onMiss.line`, `missed`, the factor line. Example: `scenarios/test_se_reactions`.
+
+### A page that nearly works (`nearThreshold`)
+
+A data-only phish target that requires `linkCredible` can set `nearThreshold`, a number under the `linkThreshold` of every `landingPages[].targets.<target id>` entry. A built page that passed its gates and scored at or above `nearThreshold`, but under `linkThreshold`, still misses, with `linkCause` `weakPage`: the person opened the page, got as far as the password box and backed out. The reply is `replies.missWeakPage` in the person's voice, and the checklist says they were close without saying what to fix. Nothing is captured, no landed global is set and a better page still lands later. A page that failed a gate (careful reader, brand) stays `wrongAddress` whatever it scored, because its address gave it away. Cause order: `noPage`, `wrongPerson`, `wrongService`, `weakPage`, `wrongAddress`; the `onMiss` habit and miss global work as above, and `ignore` still sends nothing. Not allowed with `character` or `serverJudge: true`; `missWeakPage` needs `nearThreshold`. Example: Ivy in `scenarios/test_se_reactions`.
