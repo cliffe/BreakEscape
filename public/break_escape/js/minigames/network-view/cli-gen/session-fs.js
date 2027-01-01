@@ -190,7 +190,9 @@ export function fsFor(row, view, opts = {}) {
     if (system === 'windows') {
         f.home = Object.freeze(['Users', account]);
     } else {
-        f.home = Object.freeze(user === 'root' ? ['root'] : ['home', account]);
+        // A session signed in as one of the kind's own users has that user's uid and home
+        f.uid = machine.account?.uid ?? f.uid;
+        f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
     f.root = freezeDeep(machine.root);

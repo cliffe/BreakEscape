@@ -15,6 +15,7 @@ const NV = join(here, '../../public/break_escape/js/minigames/network-view');
 const FIX = join(here, 'fixtures/network-view/machine-kinds');
 const FS = await import(pathToFileURL(join(NV, 'cli-gen/session-fs.js')));
 const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
+const SH = await import(pathToFileURL(join(NV, 'cli-gen/session-shell.js')));
 
 const NIGHT = { env: { when: '2026-12-31 22:02 GMT' } };
 const MORNING = { env: { when: '2027-01-01 10:30 GMT' }, from: '10.20.9.9', session: { opened: 'signin' } };
@@ -64,12 +65,14 @@ test('the eight older kinds are byte for byte as they were before the new kinds'
  */
 const KINDS = {
     till: {
+        accounts: ['pos', 'dialout'],
         names: ['Front till 2', 'EPOS lane 1', 'Checkout', 'Café till'], services: [{ name: 'ssh', port: 22 }],
-        programs: [['/opt/harbourpos/bin/posd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/posd.log'],
-            ['/opt/harbourpos/bin/periphd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/periphd.log']],
-        own: /^(etc\/harbourpos|etc\/cron\.d|var\/log\/harbourpos|var\/lib\/harbourpos|var\/spool\/harbourpos|opt\/harbourpos)\//
+        programs: [['/opt/tallowgate/bin/posd', 'etc/tallowgate/lane.conf', 'var/log/tallowgate/posd.log'],
+            ['/opt/tallowgate/bin/periphd', 'etc/tallowgate/lane.conf', 'var/log/tallowgate/periphd.log']],
+        own: /^(etc\/tallowgate|etc\/cron\.d|var\/log\/tallowgate|var\/lib\/tallowgate|var\/spool\/tallowgate|opt\/tallowgate)\//
     },
     nas: {
+        accounts: ['nasd', 'users', 'disk'],
         names: ['Office NAS', 'NAS-2', 'Network storage', 'Storage box'], services: [{ name: 'ssh', port: 22 }, { name: 'smb', port: 445 }],
         programs: [['/opt/cobblestack/bin/volmgrd', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/volmgrd.log'],
             ['/opt/cobblestack/bin/diskwatch', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/diskwatch.log']],
@@ -239,7 +242,7 @@ for (const kind of Object.keys(KINDS)) {
 test('kinds picked from words: new kinds are found, older ones keep their rows', () => {
     const pick = (name) => SM.kindFor({ name, kind: 'device' });
     assert.equal(pick('Till 3'), 'till');
-    assert.equal(pick('Shop checkout'), 'till');
+    assert.equal(pick('Shop checkout 1'), 'till');
     assert.equal(pick('Online shop'), 'web_server');
     assert.equal(pick('Front door camera'), 'camera');
     assert.equal(pick('Office file share'), 'file_server');
@@ -252,22 +255,58 @@ test('kinds picked from words: new kinds are found, older ones keep their rows',
     assert.equal(pick('Dynasty records'), 'database');
 });
 
+// [row, kind]: the kinds other than till are what origin/main gives the row
+const TILL_WORDS = [
+    [{ name: 'Checkout web server' }, 'web_server'],
+    [{ name: 'Online checkout' }, 'unknown'],
+    [{ name: 'Checkout API' }, 'unknown'],
+    [{ name: 'Checkout' }, 'unknown'],
+    [{ name: 'Web server', host: 'shop-pos' }, 'web_server'],
+    [{ name: 'Reception', host: 'POS-3' }, 'office_pc'],
+    [{ name: 'Spare box', host: 'POS-3' }, 'unknown'],
+    [{ name: "Till's laptop", kind: 'pc' }, 'office_pc'],
+    [{ name: 'Till Becker desktop', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Back office', host: 'POS-3', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Front till 2', kind: 'pc' }, 'office_pc'],
+    [{ name: 'Front till 2' }, 'till'],
+    [{ name: 'Till 1', host: 'SHOP-TILL' }, 'till'],
+    [{ name: 'Checkout 3' }, 'till'],
+    [{ name: 'Checkout lane 2' }, 'till'],
+    [{ name: 'Self-checkout 4' }, 'till'],
+    [{ name: 'POS terminal' }, 'till'],
+    [{ label: 'POS 2' }, 'till'],
+    // Till words count only in the first three words of the name or label
+    [{ name: 'Ground floor second till' }, 'unknown'],
+    [{ name: 'Spare box beside the till' }, 'unknown'],
+    [{ name: 'Box kept for the POS' }, 'unknown'],
+    [{ label: 'Screen above checkout 3' }, 'unknown'],
+    [{ name: 'Shop floor till' }, 'till'],
+    [{ name: 'Box', label: 'Front till 2' }, 'till']
+];
+
+test('the words that choose a till, and the rows that stay what they were', () => {
+    for (const [row, kind] of TILL_WORDS) assert.equal(SM.kindFor({ kind: 'device', ...row }), kind, JSON.stringify(row));
+    // A pc row stays an office PC when only a scanned product names a till
+    const scanned = { name: 'Box', kind: 'pc', scanned: true, services: [{ name: 'http', port: 80, product: 'EPOS lane' }] };
+    assert.equal(SM.kindFor(scanned), 'office_pc');
+});
+
 test('a product a new kind\'s words match keeps the settings its ports give it', () => {
     // "POS" in a product name picks the till for the machine, never for the program's own settings
     const row = { id: 'zq_pos', host: 'SHOP-WEB', kind: 'device', name: 'Shop website', scanned: true,
-        services: [{ name: 'http', port: 80, product: 'Harbour POS Web', version: '2.1' }], session: { username: 'jo', displayName: 'Jo Vale' } };
+        services: [{ name: 'http', port: 80, product: 'Tallowgate POS Web', version: '2.1' }], session: { username: 'jo', displayName: 'Jo Vale' } };
     const fs = FS.fsFor(row, null, NIGHT);
-    const conf = files(fs.root).find(f => f.path[0] === 'etc' && /\.conf$/.test(f.node.name) && f.node.lines[0].includes('Harbour POS Web'));
+    const conf = files(fs.root).find(f => f.path[0] === 'etc' && /\.conf$/.test(f.node.name) && f.node.lines[0].includes('Tallowgate POS Web'));
     assert.ok(conf && conf.node.lines.includes('document_root = /var/www/html'), JSON.stringify(conf?.node.lines));
 });
 
 test('till: receipts, the end-of-day totals and the price list agree; sales only in opening hours', () => {
     for (const row of rowsOf('till')) {
         const fs = FS.fsFor(row, null, NIGHT);
-        const plu = FS.nodeAt(fs, ['var', 'lib', 'harbourpos', 'plu.csv']).lines;
-        const posd = FS.nodeAt(fs, ['var', 'log', 'harbourpos', 'posd.log']).lines;
+        const plu = FS.nodeAt(fs, ['var', 'lib', 'tallowgate', 'plu.csv']).lines;
+        const posd = FS.nodeAt(fs, ['var', 'log', 'tallowgate', 'posd.log']).lines;
         for (const l of posd.filter(x => /price list/.test(x))) assert.match(l, new RegExp(`: ${plu.length - 1} items$`));
-        const spool = FS.nodeAt(fs, ['var', 'spool', 'harbourpos']);
+        const spool = FS.nodeAt(fs, ['var', 'spool', 'tallowgate']);
         let last = null;
         for (const f of spool.children) {
             const date = /receipts-(\d{4}-\d\d-\d\d)\.log/.exec(f.name)[1];
@@ -340,5 +379,163 @@ test('nas: df, the space checks, mdstat, the scrub and the disk hours agree, wha
         if (v === 'noclock') for (const l of [...volmgr, ...watch]) assert.doesNotMatch(l, /^\d{4}-/, at);
         assert.equal(fs.facts.processes.find(p => /diskwatch/.test(p.command)).user, 'nasd', at);
         assert.ok(!FS.nodeAt(fs, ['etc', 'cron.d']), `${at}: the NAS has no cron.d`);
+    });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Accounts and groups
+// ---------------------------------------------------------------------------------------------
+
+/** One command's output, from the home folder. */
+const sh = (row, line, opts = NIGHT) => SH.run(line, SH.enter(row, null).state, row, null, opts).lines.map(l => l.map(x => x.text).join('')).join('\n');
+const etc = (fs, name) => FS.nodeAt(fs, ['etc', name]).lines.map(l => l.split(':'));
+
+for (const kind of Object.keys(KINDS)) {
+    test(`${kind}: id, id -G and /etc/group give one number for each group`, () => {
+        for (const row of rowsOf(kind).filter(r => r.session.access !== 'admin')) {
+            const number = Object.fromEntries(etc(FS.fsFor(row, null, NIGHT), 'group').map(l => [l[0], l[2]]));
+            const named = [...sh(row, 'id').split('groups=')[1].matchAll(/(\d+)\(([^)]+)\)/g)];
+            assert.ok(named.length > 1, row.id);
+            for (const [, gid, g] of named) assert.equal(gid, number[g], `${row.id}: ${g}`);
+            assert.deepEqual(sh(row, 'id -G').split(' '), sh(row, 'id -Gn').split(' ').map(g => number[g]), row.id);
+            assert.equal(sh(row, 'id -g'), number[row.session.username], row.id);
+        }
+    });
+}
+
+for (const kind of Object.keys(KINDS)) {
+    test(`${kind}: an account named like the kind's own user or group takes its numbers, and no name is listed twice`, () => {
+        const usual = FS.fsFor(kindRow(kind, 0), null, NIGHT);
+        for (const name of KINDS[kind].accounts) for (const access of [undefined, 'admin']) {
+            const row = kindRow(kind, 0, { session: { username: name, displayName: 'Jo Vale', ...(access ? { access } : {}) } });
+            const fs = FS.fsFor(row, null, NIGHT);
+            const passwd = etc(fs, 'passwd');
+            const group = etc(fs, 'group');
+            for (const list of [passwd, group]) assert.equal(new Set(list.map(l => l[0])).size, list.length, `${name}: a name twice`);
+            const line = passwd.find(l => l[0] === name);
+            const service = etc(usual, 'passwd').find(l => l[0] === name);
+            const own = etc(usual, 'group').find(l => l[0] === name);
+            if (service) assert.deepEqual([line[2], line[3], line[5]], [service[2], service[3], service[5]], name);
+            if (own) assert.equal(line[3], own[2], name);
+            assert.ok(!group.find(l => l[0] === name)[3].split(',').includes(name), `${name}: a member of its own group`);
+            if (access) continue;
+            assert.match(sh(row, 'id'), new RegExp(`^uid=${line[2]}\\(${name}\\) gid=${line[3]}\\(${name}\\) groups=${line[3]}\\(${name}\\)`));
+            assert.equal(sh(row, 'echo $HOME'), line[5]);
+            assert.equal(sh(row, 'pwd'), line[5]);
+            assert.match(sh(row, 'ls -a'), /\.bashrc/);
+            // Still in the groups the service user was in
+            for (const g of group.filter(l => l[3].split(',').includes(name))) assert.ok(sh(row, 'id -Gn').split(' ').includes(g[0]), g[0]);
+            // The groups the service user was in take the account in its place
+            if (service) for (const g of etc(usual, 'group').filter(l => l[3].split(',').includes(name))) assert.ok(group.find(l => l[0] === g[0])[3].split(',').includes(name), g[0]);
+        }
+    });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The till's days
+// ---------------------------------------------------------------------------------------------
+
+const DAY = 86400000;
+const till = (row, when) => FS.fsFor(row, null, { env: { when } });
+const spoolDates = (fs) => FS.nodeAt(fs, ['var', 'spool', 'tallowgate']).children.map(f => f.name.slice(9, 19));
+const posdLog = (fs) => FS.nodeAt(fs, ['var', 'log', 'tallowgate', 'posd.log']).lines;
+
+test('till: today\'s receipts whenever up since before opening, yesterday\'s only when it was up then; the log agrees', () => {
+    const seen = { beforeOpening: 0, afterOpening: 0 };
+    // Four weeks with no holiday, so every row passes through its boot day
+    for (const row of rowsOf('till')) for (let i = 0; i < 28; i++) {
+        const now = Date.UTC(2027, 1, 1, 22) + i * DAY;
+        const iso = (t) => new Date(t).toISOString().slice(0, 10);
+        const fs = till(row, `${iso(now)} 22:00`);
+        const boot = now - fs.facts.uptimeSeconds * 1000;
+        const opening = (t) => Date.parse(`${iso(t)}T${new Date(t).getUTCDay() === 0 ? '10:00' : '08:30'}:00Z`);
+        const want = [now - DAY, now].filter(t => boot < opening(t)).map(iso);
+        assert.deepEqual(spoolDates(fs), want, `${row.id} ${iso(now)} booted ${new Date(boot).toISOString()}`);
+        for (const t of [now - DAY, now]) {
+            assert.equal(posdLog(fs).some(l => l.startsWith(iso(t)) && /shift opened/.test(l)), want.includes(iso(t)), `${row.id} ${iso(t)} log`);
+        }
+        for (const l of posdLog(fs)) assert.ok(Date.parse(`${l.slice(0, 19).replace(' ', 'T')}Z`) >= boot, `before the boot: ${l}`);
+        if (iso(boot) === iso(now - DAY)) seen[boot < opening(now - DAY) ? 'beforeOpening' : 'afterOpening']++;
+    }
+    assert.ok(seen.beforeOpening && seen.afterOpening, JSON.stringify(seen));
+});
+
+test('bank holidays are worked out, Easter and substitute days included', () => {
+    const days = (y) => SM.bankHolidays(y).map(d => new Date(d * DAY).toISOString().slice(5, 10)).sort();
+    assert.deepEqual(days(2022), ['01-03', '04-15', '04-18', '05-02', '05-30', '08-29', '12-26', '12-27']);
+    assert.deepEqual(days(2026), ['01-01', '04-03', '04-06', '05-04', '05-25', '08-31', '12-25', '12-28']);
+    assert.deepEqual(days(2027), ['01-01', '03-26', '03-29', '05-03', '05-31', '08-30', '12-27', '12-28']);
+    assert.deepEqual(days(2038), ['01-01', '04-23', '04-26', '05-03', '05-31', '08-30', '12-27', '12-28']);
+    assert.ok(SM.isBankHoliday(Date.UTC(2027, 2, 29) / DAY));
+    assert.ok(!SM.isBankHoliday(Date.UTC(2027, 2, 30) / DAY));
+});
+
+test('till: closed on 25 December, Sunday hours on a bank holiday', () => {
+    // Every row, on days after each date so that some were up at its opening
+    const check = (date, rowsUp) => {
+        let up = 0;
+        for (const row of rowsOf('till')) {
+            const fs = till(row, `${date} 22:00`);
+            const file = FS.nodeAt(fs, ['var', 'spool', 'tallowgate', `receipts-${date}.log`]);
+            const day = posdLog(fs).filter(l => l.startsWith(date) && /shift opened|sync:|end of day/.test(l));
+            if (date.endsWith('12-25')) {
+                assert.equal(file, null, `${row.id} ${date}`);
+                assert.deepEqual(day, [], `${row.id} ${date}`);
+                up++;
+            } else if (file) {
+                up++;
+                for (const l of file.lines.slice(1)) assert.ok(l >= '10:00' && l < '16:00', `${row.id} ${date}: ${l}`);
+                assert.equal(day.length, 3);
+            }
+        }
+        assert.ok(up >= rowsUp, `${date}: ${up}`);
+    };
+    for (const date of ['2026-12-25', '2027-12-25', '2026-12-28', '2027-03-26', '2027-03-29', '2027-05-03', '2027-08-30']) check(date, 6);
+});
+
+test('till: the price list is dated by the log\'s last price-list update', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) for (let i = 0; i < 28; i += 3) for (const time of ['07:00', '15:00']) {
+        const now = Date.UTC(2027, 1, 1) + i * DAY + Number(time.slice(0, 2)) * 3600000;
+        const fs = till(row, `${new Date(now).toISOString().slice(0, 10)} ${time}`);
+        const last = posdLog(fs).filter(l => /price list updated/.test(l)).pop();
+        if (!last) continue;
+        const plu = FS.nodeAt(fs, ['var', 'lib', 'tallowgate', 'plu.csv']);
+        assert.equal(plu.age, (now - Date.parse(`${last.slice(0, 19).replace(' ', 'T')}Z`)) / 1000, `${row.id} ${last}`);
+        n++;
+    }
+    assert.ok(n > 100, String(n));
+});
+
+test('till: a day\'s receipt numbers are the same whichever day they are read', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) {
+        const seen = new Map();
+        for (let i = 0; i < 20; i++) {
+            const fs = till(row, `${new Date(Date.UTC(2026, 11, 18) + i * DAY).toISOString().slice(0, 10)} 22:00`);
+            for (const f of FS.nodeAt(fs, ['var', 'spool', 'tallowgate']).children) {
+                if (seen.has(f.name)) { assert.deepEqual(f.lines, seen.get(f.name), `${row.id} ${f.name}`); n++; }
+                seen.set(f.name, f.lines);
+            }
+        }
+    }
+    assert.ok(n > 100, String(n));
+});
+
+test('till: stamps are VAT exempt, not zero rated', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) {
+        const plu = FS.nodeAt(till(row, '2027-02-03 12:00'), ['var', 'lib', 'tallowgate', 'plu.csv']).lines;
+        for (const l of plu.filter(x => /stamp/.test(x))) { assert.match(l, /,exempt$/); n++; }
+    }
+    assert.ok(n > 0);
+});
+
+test('till: the made-up product is Tallowgate POS, in its files, paths and processes', () => {
+    everyCase('till', (fs) => {
+        const all = JSON.stringify([fs.root, fs.facts]);
+        assert.doesNotMatch(all, new RegExp(['harb', 'ou?r'].join(''), 'i'));
+        assert.match(all, /Tallowgate POS/);
+        assert.ok(fs.facts.processes.some(p => p.command.startsWith('/opt/tallowgate/bin/posd ')));
     });
 });
