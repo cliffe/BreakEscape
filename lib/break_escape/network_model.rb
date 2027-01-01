@@ -427,7 +427,9 @@ module BreakEscape
     # H7b L1: the weaknesses of a host's local service (findings_of shape). Decoys are never read on a
     # local service (the validator refuses them).
     def local_findings_of(host_id, host)
-      local_services_of(host).flat_map { |svc| findings_in(host_id, svc, 'weaknesses', 'weakness') }
+      local_services_of(host).flat_map do |svc|
+        findings_in(host_id, svc, 'weaknesses', 'weakness').map { |found| found.merge(local: true) }
+      end
     end
 
     # Ops core S2 (OPS_CORE_PLAN.md 5.1). Weaknesses and decoys of services, at most

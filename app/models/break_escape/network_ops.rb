@@ -9,6 +9,7 @@ module BreakEscape
   #   opsDiscovered  { 'networks' => [networkId], 'hosts' => [hostId] }, grow-only, bounded by the
   #                  scenario's networks and 64 hosts. It decides which rows GET /network builds.
   #                  S2 adds `services`: ["<hostId>.<serviceName>"], the services checked.
+  #                  H7b L1 adds `looks`: ["<pcId>.<via>"], the looks round a PC (at most 4 a PC).
   #   opsFindings    { "<findingId>" => "<u|c|f><n>" } (S2): the findings the player holds, the
   #                  letter its status (unconfirmed, confirmed, false) and n its alias number
   #                  (alias "f<n>", given in the order found, kept in the value because the JSON
@@ -212,8 +213,8 @@ module BreakEscape
 
     # POST /network/confirm: settles a held finding (free). A weakness becomes confirmed and a decoy
     # false. Returns { status:, body: }.
-    def confirm_finding!(foothold_id, finding_id)
-      found, record = ops_finding_reach(foothold_id, finding_id)
+    def confirm_finding!(foothold_id, finding_id, pc: nil)
+      found, record = ops_finding_reach(foothold_id, finding_id, pc: pc)
       return ops_not_found unless found
       return ops_refusal(:forbidden, 'not_responding') if ops_host_off?(record)
 
@@ -235,9 +236,24 @@ module BreakEscape
 
     # The one preamble of confirm and use_technique! (the first 404): the held finding and its host
     # record, only when the finding is held and its host is listed through the foothold; else nil.
-    def ops_finding_reach(foothold_id, finding_id)
+    #
+    # H7b L1 (CONTRACT_LOOK.md 5): the request names a foothold or a PC (`pc`), never both (the
+    # controller checks). A local finding is reached through a live session at its own PC, never the
+    # network listing: with `pc`, that PC must be the finding's; with a foothold, the foothold must be
+    # held. A network finding sent with `pc` is not found.
+    def ops_finding_reach(foothold_id, finding_id, pc: nil)
       found = ops_held_finding(finding_id)
       return nil unless found
+
+      if found[:local]
+        return nil if pc.nil? && !ops_foothold_held?(foothold_id)
+        return nil if !pc.nil? && pc != found[:host_id]
+        return nil unless ops_local_session_live?(found[:host_id])
+
+        record = ops_local_record(found[:host_id])
+        return record ? [found, record] : nil
+      end
+      return nil unless pc.nil?
 
       record = ops_listed_host(foothold_id, found[:host_id])
       record ? [found, record] : nil
@@ -280,6 +296,11 @@ module BreakEscape
           found = NetworkModel.findings_of(rec[:id], svc).find { |f| f[:finding_id] == finding_id }
           return found if found
         end
+      end
+      # H7b L1: a finding on a PC's local service (found: local: true)
+      NetworkModel.local_hosts(scenario_data).each do |rec|
+        found = NetworkModel.local_findings_of(rec[:id], rec).find { |f| f[:finding_id] == finding_id }
+        return found if found
       end
       nil
     end
@@ -402,6 +423,8 @@ module BreakEscape
     end
 
     def ops_finding_service(found)
+      return found[:service] if found[:local]
+
       host = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
       host && host[:services].find { |svc| svc['name'] == found[:service_name] }
     end
@@ -429,7 +452,7 @@ module BreakEscape
     def ops_worked_grant(found)
       return nil unless technique_finding_used?(found[:finding_id])
 
-      record = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      record = found[:local] ? ops_local_record(found[:host_id]) : NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
       record && ops_grant_of(found[:entry], record)&.fetch(:kind)
     end
 
@@ -465,9 +488,11 @@ module BreakEscape
       # sent on the confirm: it is the clue the player reasons from.
       kind_hidden = letter != 'f' && !ops_family_shown?(found[:finding_id]) &&
                     !(letter == 'c' && technique_finding_used?(found[:finding_id]))
-      row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
-              'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
-              'summary' => ops_finding_summary(entry, letter, found[:finding_id], kind_hidden), 'status' => FINDING_STATUS[letter] }
+      row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id], 'service' => found[:service_name] }
+      # H7b L1: a finding on the PC's own local service says so
+      row['local'] = true if found[:local]
+      row.merge!('class' => entry['class'], 'severity' => entry['severity'],
+                 'summary' => ops_finding_summary(entry, letter, found[:finding_id], kind_hidden), 'status' => FINDING_STATUS[letter])
       if kind_hidden
         row.delete('class')
         row.delete('severity') if letter == 'u'
@@ -501,6 +526,11 @@ module BreakEscape
       row['workedWith'] = worked if worked
       grant = ops_worked_grant(found)
       row['workedGrant'] = grant if grant
+      # H7b L1: a found settings-file mistake carries the file's text (the password in it)
+      if found[:local] && letter && entry['foundBy'] == 'config'
+        lines = ops_look_strings(entry['look'].is_a?(Hash) ? entry['look']['lines'] : nil)
+        row['lines'] = lines if lines
+      end
       row
     end
 
@@ -749,8 +779,8 @@ module BreakEscape
     # POST /network/technique: a held technique card used on a held finding. Returns { status:, body: }.
     # Checks in order (5.4): the finding held and its host listed (404); the card (404); the host
     # responding (403); the repeat; confirmed; has a grant; not fixed; the match; the needs.
-    def use_technique!(foothold_id, finding_id, item_id)
-      found, record = ops_finding_reach(foothold_id, finding_id)
+    def use_technique!(foothold_id, finding_id, item_id, pc: nil)
+      found, record = ops_finding_reach(foothold_id, finding_id, pc: pc)
       return ops_not_found unless found
 
       technique_id = ops_card_technique(item_id)
@@ -764,15 +794,17 @@ module BreakEscape
 
       entry = found[:entry]
       grant = ops_grant_of(entry, record)
-      repeat = ops_technique_repeat(grant, foothold_id, finding_id, record[:id])
-      return ops_technique_repeat_answer(grant, repeat, foothold_id, record, number, technique_id) if repeat
+      # H7b L1: a session granted at a local finding keeps the route of the session held there
+      route = ops_grant_route(found, foothold_id)
+      repeat = ops_technique_repeat(grant, route, finding_id, record[:id])
+      return ops_technique_repeat_answer(grant, repeat, route, record, number, technique_id) if repeat
 
       return refuse.call(:unprocessable_entity, 'not_confirmed') if letter == 'u'
       return refuse.call(:unprocessable_entity, 'false_positive') if letter == 'f'
       return refuse.call(:unprocessable_entity, 'no_grant') unless grant
       return refuse.call(:unprocessable_entity, 'fixed') if ops_fixed?(entry)
 
-      service = record[:services].find { |svc| svc['name'] == found[:service_name] }
+      service = found[:local] ? found[:service] : record[:services].find { |svc| svc['name'] == found[:service_name] }
       mismatch = ops_technique_mismatch(NetworkModel.techniques(scenario_data)[technique_id], service, entry)
       if mismatch
         # "ask" mode: the first wrong technique is told nothing about the finding's kind; a second,
@@ -790,7 +822,18 @@ module BreakEscape
       unmet = ops_unmet_need(entry['needs'], record[:id])
       return refuse.call(:unprocessable_entity, 'need_unmet', unmet) if unmet
 
-      ops_technique_grant!(grant, foothold_id, finding_id, record, number, technique_id)
+      ops_technique_grant!(grant, route, finding_id, record, number, technique_id)
+    end
+
+    # The route a granted session is opened by: { foothold:, from: }. Through the network, the foothold
+    # of the request. At a local finding, the route of the live session held at the PC (the same
+    # foothold or `from`, or neither: the keyboard).
+    def ops_grant_route(found, foothold_id)
+      return { foothold: foothold_id, from: nil } unless found[:local]
+
+      session = access_sessions[found[:host_id]]
+      session = {} unless session.is_a?(Hash)
+      { foothold: session['foothold'].presence, from: session['from'].presence }
     end
 
     # The grant a weakness carries, or nil when it has none that can be given: a record (the use is
@@ -835,7 +878,7 @@ module BreakEscape
     # The existing technique session an exact repeat reports: for a session grant, the held record when
     # it is a technique session for this finding through this foothold (and its account is known);
     # for a credential or record grant, true when opsUsed holds the finding. Otherwise nil.
-    def ops_technique_repeat(grant, foothold_id, finding_id, host_id)
+    def ops_technique_repeat(grant, route, finding_id, host_id)
       return nil unless grant
 
       if %w[credential record].include?(grant[:kind])
@@ -843,19 +886,19 @@ module BreakEscape
       end
       session = access_sessions[host_id]
       return nil unless session.is_a?(Hash) && session['via'] == 'technique' && session['technique'] == finding_id &&
-                        session['foothold'] == foothold_id
+                        session['foothold'] == route[:foothold] && session['from'] == route[:from]
 
       account_npcs.find { |n| n['id'].to_s == session['id'].to_s }
     end
 
-    def ops_technique_repeat_answer(grant, repeat, foothold_id, record, number, technique_id)
+    def ops_technique_repeat_answer(grant, repeat, route, record, number, technique_id)
       detail = { 'finding' => "f#{number}", 'technique' => technique_id, 'grant' => grant[:kind] }
       if grant[:kind] == 'session'
         stored = access_sessions[record[:id]]
         detail['access'] = stored.is_a?(Hash) && stored['access'] == 'admin' ? 'admin' : 'user'
         row = write_log_row!('technique_used', as: ops_account_as(repeat['id']), where: ops_where(record), detail: detail, save_limit: true)
         body = { success: true, already: true, grant: 'session',
-                 session: login_session_answer(repeat, 'technique', pc_id: record[:id], foothold: foothold_id) }
+                 session: login_session_answer(repeat, 'technique', pc_id: record[:id], foothold: route[:foothold], from: route[:from]) }
       else
         row = write_log_row!('technique_used', as: nil, where: ops_where(record), detail: detail, save_limit: true)
         body = { success: true, already: true, grant: grant[:kind] }
@@ -866,15 +909,16 @@ module BreakEscape
     end
 
     # A new use: the grant, the finding id in opsUsed (once), the row, the save.
-    def ops_technique_grant!(grant, foothold_id, finding_id, record, number, technique_id)
+    def ops_technique_grant!(grant, route, finding_id, record, number, technique_id)
       detail = { 'finding' => "f#{number}", 'technique' => technique_id, 'grant' => grant[:kind] }
       if grant[:kind] == 'session'
         npc = grant[:npc]
-        ended = start_login_session!(record[:id], npc, 'technique', foothold: foothold_id, access: grant[:access], technique: finding_id)
+        ended = start_login_session!(record[:id], npc, 'technique', foothold: route[:foothold], from: route[:from],
+                                                                    access: grant[:access], technique: finding_id)
         detail['access'] = grant[:access]
         as = ops_account_as(npc['id'])
         body = { success: true, grant: 'session',
-                 session: login_session_answer(npc, 'technique', pc_id: record[:id], foothold: foothold_id) }
+                 session: login_session_answer(npc, 'technique', pc_id: record[:id], foothold: route[:foothold], from: route[:from]) }
         body = with_ended_pc_ids(body, ended)
       else
         as = nil
@@ -958,7 +1002,7 @@ module BreakEscape
       return [] if hosts.nil? || hosts.empty?
 
       confirmed = ops_findings.select { |_id, value| value.to_s.start_with?('c') }.keys
-      NetworkModel.hosts_on_all(scenario_data).uniq { |rec| rec[:id] }.select do |rec|
+      (NetworkModel.hosts_on_all(scenario_data) + NetworkModel.local_hosts(scenario_data)).uniq { |rec| rec[:id] }.select do |rec|
         hosts.include?(rec[:id]) && confirmed.any? { |fid| fid.start_with?("#{rec[:id]}.") }
       end.sort_by { |rec| rec[:id] }
     end
@@ -1007,6 +1051,170 @@ module BreakEscape
                                             detail: { 'finding' => "f#{number}", 'status' => FINDING_STATUS[letter] })
         [found[:finding_id], card['name'].to_s]
       end
+    end
+
+    # --- H7b L1: looking round a machine from inside (CONTRACT_LOOK.md) ------------------------
+
+    # The four looks, in the order `looked` lists them.
+    LOOK_VIAS = %w[sudo cron perms config].freeze
+    # The `look` keys each shape copies to the session answer. A `settings` entry carries `file` only;
+    # its `lines` arrive on the finding row once found.
+    LOOK_SHAPE_KEYS = {
+      'sudo_rule' => %w[rule help],
+      'root_job' => %w[file job script mode],
+      'service_perms' => %w[service path acl],
+      'settings' => %w[file]
+    }.freeze
+    LOOK_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms] }.freeze
+    LOOK_LIST_MAX = 8
+    LOOK_STRING_MAX = 200
+
+    # POST /network/look: looks round a sign-in PC the player holds a live session at. `vias` is the
+    # controller's checked list (1 to 4 distinct LOOK_VIAS). Records the looks, then adds each local
+    # weakness a look finds that the player does not hold and that is not fixed: a card mistake
+    # unconfirmed, a settings-file mistake (foundBy config) confirmed and used at once, so the keyring
+    # serves its password. A wrong look, or a look at a clean PC, answers exactly as a clean PC does.
+    def look_round!(pc_id, vias, hint: nil)
+      return ops_not_found unless pc_id.is_a?(String) && ops_local_session_live?(pc_id)
+
+      changed = false
+      vias.each do |via|
+        key = "#{pc_id}.#{via}"
+        next if ops_discovered_list('looks').include?(key)
+
+        ops_discover!('looks', key)
+        changed = true
+      end
+      keyring_changed = false
+      record = ops_local_record(pc_id)
+      if record
+        globals = frustration_globals
+        NetworkModel.local_findings_of(pc_id, record).each do |found|
+          entry = found[:entry]
+          next unless vias.include?(entry['foundBy']) && ops_look_shape(entry)
+          next if ops_finding_value(found[:finding_id]) || ops_fixed?(entry, globals)
+
+          if entry['foundBy'] == 'config'
+            ops_set_finding!(found[:finding_id], 'c', ops_next_alias_number)
+            used = player_state['opsUsed'].is_a?(Array) ? player_state['opsUsed'] : []
+            player_state['opsUsed'] = used + [found[:finding_id]] unless used.include?(found[:finding_id])
+            keyring_changed = true
+          else
+            ops_set_finding!(found[:finding_id], 'u', ops_next_alias_number)
+          end
+          changed = true
+        end
+      end
+      hint = nil unless hint.is_a?(String) && ops_local_rows_held(pc_id).any? { |found| found[:finding_id] == hint }
+      if hint && technique_hints_mode == 'ask' && !ops_hinted.include?(hint)
+        player_state['opsHinted'] = ops_hinted + [hint]
+        changed = true
+      end
+      save! if changed
+
+      begin
+        @ops_hint = hint
+        body = { success: true, looked: ops_looked(pc_id), findings: ops_local_finding_rows(pc_id) }
+      ensure
+        @ops_hint = nil
+      end
+      body[:keyringChanged] = true if keyring_changed
+      { status: :ok, body: body }
+    end
+
+    # A live session (user or admin) at this sign-in PC: ops_need_session's test, so a look, a confirm
+    # and a use at a local finding all mean the same by it.
+    def ops_local_session_live?(pc_id)
+      info = pc_id.is_a?(String) ? find_login_pc(pc_id) : nil
+      return false unless info && info[:object]['id'].to_s == pc_id
+
+      ops_need_session(pc_id, 'user')['met'] == true
+    end
+
+    # The host record of a sign-in PC with a local service, or nil.
+    def ops_local_record(pc_id)
+      info = pc_id.is_a?(String) ? find_login_pc(pc_id) : nil
+      pc = info && info[:object]
+      return nil unless pc && pc['id'].to_s == pc_id && NetworkModel.local_services_of(pc).any?
+
+      { id: pc_id, kind: 'pc', object: pc, network: object_network(pc), services: NetworkModel.services_of(pc) }
+    end
+
+    # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
+    # its family and foundBy do not go together: such a weakness is never shown or found.
+    def ops_look_shape(entry)
+      return nil unless entry.is_a?(Hash) && LOOK_VIAS.include?(entry['foundBy'])
+      return (entry['foundBy'] == 'config' ? 'settings' : nil) unless entry.key?('family')
+
+      allowed = LOOK_FOUND_BY[entry['family']]
+      allowed&.include?(entry['foundBy']) ? entry['family'] : nil
+    end
+
+    # The looks done at a PC so far, in LOOK_VIAS order.
+    def ops_looked(pc_id)
+      done = ops_discovered_list('looks')
+      LOOK_VIAS.select { |via| done.include?("#{pc_id}.#{via}") }
+    end
+
+    # The held local findings of a PC (findings_of shape).
+    def ops_local_rows_held(pc_id)
+      record = ops_local_record(pc_id)
+      return [] unless record
+
+      NetworkModel.local_findings_of(pc_id, record).select { |found| ops_finding_value(found[:finding_id]) }
+    end
+
+    # The rows of the held local findings of a PC, by the one builder, in finding id order.
+    def ops_local_finding_rows(pc_id)
+      ops_local_rows_held(pc_id).map do |found|
+        letter, number = ops_finding_value(found[:finding_id])
+        ops_finding_row(found, letter, number)
+      end
+    end
+
+    # What a session answer at a PC gains: `look`, `looked` and `localFindings`, each only when it has
+    # something. A PC with no local service gains `looked` alone, and only once a look was made there.
+    def ops_local_session_fields(pc_id)
+      pc_id = pc_id.to_s
+      out = {}
+      record = ops_local_record(pc_id)
+      if record
+        look = NetworkModel.local_findings_of(pc_id, record).filter_map { |found| ops_look_entry(found[:entry]) }
+        out['look'] = look if look.any?
+      end
+      looked = ops_looked(pc_id)
+      out['looked'] = looked if looked.any?
+      rows = ops_local_finding_rows(pc_id)
+      out['localFindings'] = rows if rows.any?
+      out
+    end
+
+    # One `look` entry: { via, shape } and the shape's authored keys, strings only (lists of strings at
+    # most LOOK_LIST_MAX), so a `_` note never rides along.
+    def ops_look_entry(entry)
+      shape = ops_look_shape(entry)
+      return nil unless shape
+
+      look = entry['look'].is_a?(Hash) ? entry['look'] : {}
+      row = { 'via' => entry['foundBy'], 'shape' => shape }
+      LOOK_SHAPE_KEYS[shape].each do |key|
+        value = look[key]
+        if value.is_a?(Array)
+          list = ops_look_strings(value)
+          row[key] = list if list
+        elsif value.is_a?(String) && !value.empty?
+          row[key] = value[0, LOOK_STRING_MAX]
+        end
+      end
+      row
+    end
+
+    # A list of non-empty strings, at most LOOK_LIST_MAX, or nil when none is left.
+    def ops_look_strings(value)
+      return nil unless value.is_a?(Array)
+
+      list = value.select { |item| item.is_a?(String) && !item.empty? }.first(LOOK_LIST_MAX).map { |item| item[0, LOOK_STRING_MAX] }
+      list.empty? ? nil : list
     end
 
     # --- state --------------------------------------------------------------------------------
