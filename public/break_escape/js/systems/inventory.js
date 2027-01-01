@@ -1448,7 +1448,12 @@ export async function addToInventory(sprite) {
             return false;
         });
 
-        if (heldCopy) {
+        // The same item (same id) hidden in a plant is still the player's (plant-hiding.js). Not for a
+        // copy the server already holds: the tray follows the server.
+        const hiddenAway = !sprite._restoredFromSave && !sprite._serverAdded && !!itemData.id &&
+            window.plantHiding?.hidden?.has(itemData.id) === true;
+
+        if (heldCopy || hiddenAway) {
             console.log(`Item ${itemIdentifier} (id: ${itemData.id || window.lockRef(itemData) || 'none'}) is already in inventory - removing from environment`);
             
             // Remove from environment even if already in inventory

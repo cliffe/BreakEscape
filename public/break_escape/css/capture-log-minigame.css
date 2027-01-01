@@ -220,3 +220,9 @@
 
 /* The empty log's next step sits under its box as a plain line */
 .capture-log-empty + .capture-log-empty { border: 0; padding-top: 0; }
+
+/* The row a "Open capture log" button asked for */
+.capture-log .capture-log-target {
+    outline: 2px solid #ffd84d;
+    outline-offset: -2px;
+}

@@ -52,6 +52,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_take_back' # keylogger take-back (object takeBack)
 require_relative 'validate_unplaced_objects'
 require_relative '../lib/break_escape/object_reference_tokens' # inert_scenario_object_paths: the server's referenced rule
 require_relative 'validate_phone_calls'
@@ -11413,6 +11414,290 @@ def spec_names_task?(node, task_id)
   end
 end
 
+# Own rooms (gate.ownRoom): a guest on openFor goes in offstage; the player earns the room only by
+# its own lock, and the server refuses every NPC unlock of it. Errors: an own room that is not a
+# locked room with a lockType; an empty or unknown openFor; bad serves; playerMayPassIf, activeIf or
+# enabled: false on an own gate; a guest who lives inside its own room; any NPC unlock route naming
+# an own room (unlockable, an unlockDoor mapping, an ink #unlock_door tag, a prop_door workaround).
+# A locked room in anyone's needsKnownRooms whose doorway has no ownRoom gate is an ERROR in a
+# mission that uses own rooms, otherwise a WARNING (the visit unlocks it for the player).
+OWN_ROOM_SERVE_PRESETS = %w[bed sink].freeze
+
+# BRIEF_CALLOUT: call_out:<npcId> sends (a mapping's emitEvent + emitEventData, an emit_event
+# action + data) and gate.knock. The NPC must be a scenario NPC who has an own room (openFor on an
+# ownRoom gate); `to` (an object id or { room, x, y }) must not lie in a locked room or an own room;
+# staySeconds 5-120; urgent true/false. gate.knock only on an own room, { event: true, label? }.
+def check_call_outs(json_data)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  return issues unless rooms.is_a?(Hash)
+
+  npc_ids = each_npc_id(json_data).map { |id, _path| id }.to_set
+  own_rooms = Set.new
+  guests = Set.new
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each_with_index do |door, i|
+      gate = door.is_a?(Hash) ? door['gate'] : nil
+      next unless gate.is_a?(Hash)
+
+      at = "rooms/#{room_id}/doors[#{i}]/gate/knock"
+      if gate.key?('knock')
+        knock = gate['knock']
+        if gate['ownRoom'] != true
+          issues << "❌ ERROR: '#{at}' is only read on an own room (ownRoom: true)."
+        elsif !knock.is_a?(Hash) || knock['event'] != true
+          issues << "❌ ERROR: '#{at}' must be { \"event\": true, \"label\": \"Knock\" } (label optional)."
+        else
+          extra = knock.keys - %w[event label]
+          issues << "❌ ERROR: '#{at}' has unknown key(s) #{extra.join(', ')}." unless extra.empty?
+          if knock.key?('label') && !(knock['label'].is_a?(String) && !knock['label'].strip.empty?)
+            issues << "❌ ERROR: '#{at}/label' must be non-empty text."
+          end
+        end
+      end
+      next unless gate['ownRoom'] == true
+
+      own_rooms << door['connectedRoom'].to_s
+      (gate['openFor'].is_a?(String) ? [gate['openFor']] : Array(gate['openFor'])).each { |x| guests << x if x.is_a?(String) }
+    end
+  end
+
+  object_room = {}
+  find_objects = lambda do |node, room_id|
+    case node
+    when Array then node.each { |n| find_objects.call(n, room_id) }
+    when Hash
+      object_room[node['id']] ||= room_id if node['id'].is_a?(String)
+      %w[objects contents items].each { |k| find_objects.call(node[k], room_id) if node.key?(k) }
+    end
+  end
+  rooms.each { |room_id, room| find_objects.call(room['objects'], room_id) if room.is_a?(Hash) }
+  closed = lambda do |room_id|
+    room = rooms[room_id]
+    own_rooms.include?(room_id) || (room.is_a?(Hash) && room['locked'] == true)
+  end
+
+  check_send = lambda do |path, name, payload|
+    npc = name.delete_prefix('call_out:')
+    if npc.empty? || !npc_ids.include?(npc)
+      issues << "❌ ERROR: '#{path}' sends '#{name}', but '#{npc}' is not an NPC in this scenario."
+      return
+    end
+    unless guests.include?(npc)
+      issues << "❌ ERROR: '#{path}' sends '#{name}', but '#{npc}' has no own room (openFor on an ownRoom gate); nobody would answer."
+    end
+    return if payload.nil?
+
+    unless payload.is_a?(Hash)
+      issues << "❌ ERROR: '#{path}' call_out payload must be an object { to, staySeconds, urgent }."
+      return
+    end
+    extra = payload.keys - %w[to staySeconds urgent source]
+    issues << "❌ ERROR: '#{path}' call_out payload has unknown key(s) #{extra.join(', ')}." unless extra.empty?
+    to = payload['to']
+    case to
+    when nil then nil
+    when String
+      if !object_room.key?(to)
+        issues << "❌ ERROR: '#{path}' call_out 'to' names '#{to}', which is not an object in any room."
+      elsif closed.call(object_room[to])
+        issues << "❌ ERROR: '#{path}' call_out 'to' object '#{to}' is in '#{object_room[to]}', a locked or own room; the guest could not reach it."
+      end
+    when Hash
+      room_id = to['room']
+      if !(room_id.is_a?(String) && rooms.key?(room_id))
+        issues << "❌ ERROR: '#{path}' call_out 'to/room' must name a room in this scenario."
+      elsif closed.call(room_id)
+        issues << "❌ ERROR: '#{path}' call_out 'to/room' '#{room_id}' is a locked or own room; the guest could not reach it."
+      end
+      %w[x y].each do |k|
+        issues << "❌ ERROR: '#{path}' call_out 'to/#{k}' must be a number (room tiles, as patrol waypoints)." unless to[k].is_a?(Numeric)
+      end
+    else
+      issues << "❌ ERROR: '#{path}' call_out 'to' must be an object id or { room, x, y }."
+    end
+    if payload.key?('staySeconds') && !(payload['staySeconds'].is_a?(Numeric) && payload['staySeconds'].between?(5, 120))
+      issues << "❌ ERROR: '#{path}' call_out 'staySeconds' must be a number from 5 to 120 (default 40)."
+    end
+    issues << "❌ ERROR: '#{path}' call_out 'urgent' must be true or false." if payload.key?('urgent') && ![true, false].include?(payload['urgent'])
+  end
+
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      ev = node['emitEvent']
+      check_send.call(path, ev, node['emitEventData']) if ev.is_a?(String) && ev.start_with?('call_out:')
+      en = node['event_name']
+      if node['type'] == 'emit_event'
+        if en.is_a?(String) && en.start_with?('call_out:')
+          check_send.call(path, en, node['callOut'])
+          issues << "❌ ERROR: '#{path}' sends '#{en}' with 'data', which is not read; use 'callOut'." if node.key?('data')
+        elsif node.key?('callOut')
+          issues << "❌ ERROR: '#{path}' has 'callOut', which is only read on a call_out:<npcId> event."
+        end
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
+def check_own_rooms(json_data, repo_root = nil)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  return issues unless rooms.is_a?(Hash)
+
+  npc_ids = each_npc_id(json_data).map { |id, _path| id }.to_set
+  own = {} # room id -> [door paths]
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each_with_index do |door, i|
+      gate = door.is_a?(Hash) ? door['gate'] : nil
+      next unless gate.is_a?(Hash)
+
+      at = "rooms/#{room_id}/doors[#{i}]/gate"
+      if gate.key?('ownRoom') && ![true, false].include?(gate['ownRoom'])
+        issues << "❌ ERROR: '#{at}/ownRoom' must be true or false."
+      end
+      if gate.key?('serves') && gate['ownRoom'] != true
+        issues << "❌ ERROR: '#{at}/serves' is only read on an own room (ownRoom: true)."
+      end
+      next unless gate['ownRoom'] == true
+
+      { 'playerMayPassIf' => 'the player earns an own room by its own lock only',
+        'activeIf' => 'while the gate is inert its door cannot be earned' }.each do |key, why|
+        issues << "❌ ERROR: '#{at}' has both ownRoom and #{key}; #{why}." if gate.key?(key)
+      end
+      issues << "❌ ERROR: '#{at}' has both ownRoom and enabled: false; the server still treats the room as own but the page does not." if gate['enabled'] == false
+      target_id = door['connectedRoom'].to_s
+      (own[target_id] ||= []) << at
+      target = rooms[target_id]
+      unless target.is_a?(Hash) && target['locked'] == true && target['lockType'].is_a?(String) && !target['lockType'].strip.empty?
+        issues << "❌ ERROR: '#{at}' is an own room but '#{target_id}' is not a locked room with a lockType; " \
+                  'the player earns an own room by its own lock (key, pick, password, PIN, card).'
+      end
+      open_for = gate['openFor'].is_a?(String) ? [gate['openFor']] : gate['openFor']
+      if !open_for.is_a?(Array) || open_for.empty? || open_for.any? { |x| !x.is_a?(String) || x.strip.empty? }
+        issues << "❌ ERROR: '#{at}/openFor' must name one or more NPC ids for an own room."
+      else
+        open_for.reject { |x| npc_ids.include?(x) }.each do |x|
+          issues << "❌ ERROR: '#{at}/openFor' names '#{x}', which is not an NPC in this scenario."
+        end
+        inside = target.is_a?(Hash) ? Array(target['npcs']).grep(Hash).map { |n| n['id'] } : []
+        (open_for & inside).each do |x|
+          issues << "❌ ERROR: '#{at}/openFor' names '#{x}', who is placed inside '#{target_id}' and so never appears until the player earns it."
+        end
+      end
+      next unless gate.key?('serves')
+
+      serves = gate['serves']
+      unless serves.is_a?(Array)
+        issues << "❌ ERROR: '#{at}/serves' must be a list of 'bed', 'sink' or { need, restores, seconds, officeType }."
+        next
+      end
+      serves.each_with_index do |e, j|
+        p = "#{at}/serves[#{j}]"
+        if e.is_a?(String)
+          issues << "❌ ERROR: '#{p}' is '#{e}'; a named serve is one of #{OWN_ROOM_SERVE_PRESETS.join(', ')}." unless OWN_ROOM_SERVE_PRESETS.include?(e)
+        elsif e.is_a?(Hash)
+          extra = e.keys - %w[need restores seconds officeType]
+          issues << "❌ ERROR: '#{p}' has unknown key(s) #{extra.join(', ')}." unless extra.empty?
+          if e.key?('officeType') && !OWN_ROOM_SERVE_PRESETS.include?(e['officeType'])
+            issues << "❌ ERROR: '#{p}/officeType' must be one of #{OWN_ROOM_SERVE_PRESETS.join(', ')}."
+          end
+          need = e['need']
+          if !(need.is_a?(String) && !need.strip.empty?) && !OWN_ROOM_SERVE_PRESETS.include?(e['officeType'])
+            issues << "❌ ERROR: '#{p}' names no need (set need, or an officeType of #{OWN_ROOM_SERVE_PRESETS.join(' or ')})."
+          end
+          %w[restores seconds].each do |k|
+            next unless e.key?(k)
+
+            issues << "❌ ERROR: '#{p}/#{k}' must be a number of zero or more." unless e[k].is_a?(Numeric) && e[k] >= 0
+          end
+        else
+          issues << "❌ ERROR: '#{p}' must be 'bed', 'sink' or an object."
+        end
+      end
+    end
+  end
+
+  # NPC unlock routes naming an own room: the server refuses every one, so each is a dead or
+  # misleading route; give the player the key or code instead.
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      if node['do'] == 'prop_door' && own.key?(node['door'].to_s)
+        issues << "❌ ERROR: '#{path}' props open own room '#{node['door']}'; no NPC opens an own room for the player. Give the key or code instead."
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") }
+    end
+  end
+  walk.call(json_data, '') unless own.empty?
+
+  story_dirs = Set.new
+  npc_lists = rooms.filter_map { |room_id, room| ["rooms/#{room_id}/npcs", room['npcs']] if room.is_a?(Hash) }
+  npc_lists << ['npcs', json_data['npcs']]
+  npc_lists.each do |list_path, list|
+    Array(list).each_with_index do |npc, i|
+      next unless npc.is_a?(Hash)
+
+      at = "#{list_path}[#{i}] (#{npc['id']})"
+      Array(npc['unlockable']).map(&:to_s).select { |t| own.key?(t) }.each do |t|
+        issues << "❌ ERROR: #{at} lists own room '#{t}' in unlockable; the server refuses every NPC unlock of an own room " \
+                  '(a guest needs no listing for its own trips). Give the player the key or code instead.'
+      end
+      mappings = npc['eventMappings'].is_a?(Hash) ? npc['eventMappings'].values : Array(npc['eventMappings'])
+      mappings.grep(Hash).each do |m|
+        Array(m['unlockDoor']).map(&:to_s).select { |t| own.key?(t) }.each do |t|
+          issues << "❌ ERROR: #{at} has an unlockDoor mapping for own room '#{t}'; the server refuses every NPC unlock of an own room."
+        end
+      end
+      sp = npc['storyPath']
+      story_dirs << File.dirname(File.join(repo_root, sp)) if repo_root && sp.is_a?(String)
+    end
+  end
+  unless own.empty?
+    story_dirs.each do |dir|
+      Dir.glob(File.join(dir, '*.ink')).sort.each do |ink|
+        File.readlines(ink).each_with_index do |line, idx|
+          line.scan(/#\s*unlock_door\s*:\s*([A-Za-z0-9_\-]+)/).flatten.select { |t| own.key?(t) }.each do |t|
+            issues << "❌ ERROR: #{ink.sub("#{repo_root}/", '')}:#{idx + 1} has #unlock_door:#{t}, an own room; the server refuses every NPC unlock of an own room."
+          end
+        end
+      end
+    end
+  end
+
+  # needsKnownRooms naming a locked room with no ownRoom gate on its doorway
+  each_npc_with_known_rooms = []
+  rooms.each_value do |room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).grep(Hash).each { |npc| each_npc_with_known_rooms << npc if npc['needsKnownRooms'].is_a?(Hash) }
+  end
+  Array(json_data['npcs']).grep(Hash).each { |npc| each_npc_with_known_rooms << npc if npc['needsKnownRooms'].is_a?(Hash) }
+  each_npc_with_known_rooms.each do |npc|
+    npc['needsKnownRooms'].each_key do |room_id|
+      r = rooms[room_id]
+      next unless r.is_a?(Hash) && r['locked'] == true
+      next if own.key?(room_id)
+
+      lead = "NPC '#{npc['id']}' lists locked room '#{room_id}' in needsKnownRooms"
+      issues << (own.empty? ? "⚠️ WARNING: #{lead}; the visit unlocks it for the player (unless a splitting gate covers it). " \
+                              'For a private room, add gate.ownRoom: true (with openFor) on its door.'
+                            : "❌ ERROR: #{lead}, but no door into it has an ownRoom gate; the visit unlocks it for the player. " \
+                              'Add gate.ownRoom: true (with openFor) on its door.')
+    end
+  end
+  issues
+end
+
 def check_gated_door_credit(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -11495,7 +11780,7 @@ def check_gated_door_credit(json_data)
     # validator stayed silent on a client-writable pass; for every deployed/test scenario the only
     # cloner gates (lab, test_gate_tailgate) carry a requires card, so the split decision is
     # unchanged. Keep this in step with Game#gate_splits? and generate_dungeon_graph.rb.
-    splits = pass_server_owned || has_cloner
+    splits = gate['ownRoom'] == true || pass_server_owned || has_cloner
     credit = gate['creditOnPass']
 
     if splits
@@ -11592,6 +11877,11 @@ def check_gated_door_credit(json_data)
     end
     walk_client_complete.call(json_data)
   end
+
+  # An own room has no split credit to defeat and is never served unearned: an authored opener
+  # (flag reward, deduction action) is a fair way to earn it, and its readable text cannot leak early.
+  # check_own_rooms holds the NPC unlock routes.
+  gates.each { |g| split_rooms.delete(g[:connected]) if g[:gate]['ownRoom'] == true }
 
   unless split_rooms.empty?
     # §12 / Chunk E to-do (a): a second unlock route into a split gated room would unlock it without
@@ -14083,6 +14373,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('check_own_rooms') { check_own_rooms(json_data, repo_root) }
+  run.call('check_call_outs') { check_call_outs(json_data) }
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
@@ -14108,6 +14400,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_wearables') { check_wearables(json_data, scenario_dir) }
   run.call('check_plant_hiding') { check_plant_hiding(json_data, repo_root) }
   run.call('check_phone_calls') { check_phone_calls(json_data, repo_root) }
+  run.call('check_take_back') { check_take_back(json_data) }
   run.call('ValidateAccessWork') { ValidateAccessWork.check(json_data) }
   run.call('ValidateOfficeLife') do
     ValidateOfficeLife.check(json_data, scenario_id: File.basename(scenario_dir), campaign: options[:campaign])
