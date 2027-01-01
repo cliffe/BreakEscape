@@ -89,7 +89,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -1362,6 +1362,119 @@ end
                                       'affordance' => { 'satisfies' => 'rest', 'restores' => 60, 'useSeconds' => 45,
                                                         'capacity' => 1, 'useFrom' => { 'dx' => 0, 'dy' => 0 } } }, 2.0, 2.8)
 end
+
+# ===== SA5: the foredeck climax. Every place and time of it is in this one block, which sits before the rooms because
+# the handler's rows on the bridge read it too.
+# REBUILD (35x18, bow at the NORTH, door on the south): set v_fore_len 18, v_fore_axis 'y', v_fore_bow_dir -1; move the
+# lamps, glows, v_bow_at, v_door_at, v_fore_sea_glow and the fog/shimmer/waterLap rects onto the new deck. Figures keep
+# their spawn facing (down, towards the door), so nobody faces into a rail; check that again on the new deck.
+v_fore_len = 20      # deck length along the bow axis, in tiles
+v_fore_axis = 'x'    # the axis the bow lies along ("from the bow back" runs along it)
+v_fore_bow_dir = 1   # +1: bow at the high end (east today); -1: bow at the low end (north after the rebuild)
+# How far a point is from the door towards the bow: 0 at the door end, 1 at the bow.
+v_fore_share = lambda do |p|
+  t = p.fetch(v_fore_axis).to_f / v_fore_len
+  v_fore_bow_dir.positive? ? t : 1 - t
+end
+# Steps 1, 2 and 3 put out every lamp and glow further towards the bow than these shares.
+v_fore_cuts = [0.75, 0.45, 0.2]
+# Milliseconds: first failure after the player steps out, then each step, then the last wait before the settled state.
+v_fore_ms = { 'first' => 600, 'step' => 900, 'settle' => 1500, 'heave_again' => 3500 }
+v_fore_first_shake = [2, 400] # strength, ms
+# The sea once settled: roughness = people free (1-2) + the sea (0 clear, 1 fog, 2 lost). [strength, ms] per roughness.
+v_fore_heave = { 1 => [2, 500], 2 => [3, 700], 3 => [5, 900], 4 => [7, 1200] }
+v_fore_sea = { 0 => 'globalVars.s_sea_fog !== true && globalVars.s_sea_lost !== true',
+               1 => 'globalVars.s_sea_fog === true && globalVars.s_sea_lost !== true',
+               2 => 'globalVars.s_sea_lost === true' }
+v_fore_free = { 1 => ['globalVars.s_standing_n === 1 && globalVars.s_altar_n === 0', 'globalVars.s_standing_n === 0 && globalVars.s_altar_n === 1'],
+                2 => ['globalVars.s_standing_n >= 2', 'globalVars.s_standing_n === 1 && globalVars.s_altar_n >= 1',
+                      'globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 2'] }
+v_fore_gate = "globalVars.pq_finale === true && globalVars.ship_grade !== ''"
+v_fore_bark = { 'base' => 3000, 'gap' => 3000 } # bow lines, in crew order, once the lights have gone
+v_fore_empty_ring = 8000 # the handler's ring on a deck with no cultist, after the lights are back
+v_fore_lamps = [{ 'x' => 2.1, 'y' => 3.6, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.75 },
+                { 'x' => 17.4, 'y' => 2.4, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.75 },
+                { 'x' => 7.7, 'y' => 15.9, 'color' => '#ffb45c', 'radius' => 90, 'intensity' => 0.7 },
+                { 'x' => 10, 'y' => 9, 'color' => '#a8c0ff', 'radius' => 260, 'intensity' => 0.22 }]
+v_fore_glows = [{ 'x' => 1.53, 'y' => 4.4, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 2.62, 'y' => 4.4, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 17.0, 'y' => 3.1, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 18.06, 'y' => 3.1, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 7.75, 'y' => 15.9, 'color' => '#ffb45c', 'radius' => 14, 'intensity' => 0.7, 'effect' => 'fire' }]
+v_fore_fog_rects = [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]
+# SA4: every figure stands where a 1280x720 view from the door shows it (x 3.2-9.7, y 4-7.8): left of the course bar,
+# above Block/Punch, clear of the bollards and the lamp mast. The bow group stands mid-deck; back by the door each of the
+# five has a place of their own (crew order), where they stand if they are innocent and nobody stopped them.
+v_bow_at = [[7.0, 4.4], [8.3, 5.0], [7.0, 5.9], [8.3, 6.5], [7.0, 7.4]]
+v_door_at = [[3.6, 4.5], [4.7, 5.3], [3.6, 6.1], [4.7, 6.9], [3.6, 7.7]]
+# A bad night: a cold light off the sea on the bow group, so the figures stay readable with the lamps out.
+v_fore_sea_glow = { 'x' => 7.8, 'y' => 5.9, 'color' => '#5a8cc0', 'radius' => 170, 'intensity' => 0.4 }
+# A calm night with an innocent stopped: a cold pool on each stopped innocent's empty place by the door.
+v_fore_gap = { 'color' => '#c8d8ff', 'radius' => 44, 'intensity' => 0.6 }
+
+v_fore_door_lamp = v_fore_lamps.min_by { |l| v_fore_share.call(l) }
+v_fore_near = ->(list, cut) { list.select { |l| v_fore_share.call(l) <= cut } }
+v_fore_fog = ->(alpha, speed) { { 'color' => '#9ab0cc', 'alpha' => alpha, 'speed' => speed, 'direction' => 165, 'rects' => v_fore_fog_rects } }
+v_fore_calm = { 'ambient' => '#98a0c2', 'darkAmbient' => '#666f98', 'lights' => v_fore_lamps, 'glow' => v_fore_glows, 'fog' => v_fore_fog.call(0.14, 7) }
+v_fore_variants = []
+# Settled, nobody guilty free: every lamp back, a thin fog. First the nights with someone wrongly stopped (one row per set).
+v_fore_settled = 'globalVars.s_fore_dark === 4 && globalVars.s_fore_free === 0'
+(1..v_s.size).flat_map { |n| v_s.combination(n).to_a }.each do |wronged|
+  cond = v_s.map { |s| "globalVars.pq_#{s}_wronged #{wronged.include?(s) ? '===' : '!=='} true" }.join(' && ')
+  gaps = wronged.map { |s| x, y = v_door_at[v_s.index(s)]; v_fore_gap.merge('x' => x, 'y' => y) }
+  v_fore_variants << v_fore_calm.merge('condition' => "#{v_fore_settled} && #{cond}", 'lights' => v_fore_lamps + gaps)
+end
+v_fore_variants << v_fore_calm.merge('condition' => v_fore_settled)
+# Settled with someone guilty free: darker and foggier the rougher the sea; the door lamp dim at 1-2, gone at 3-4.
+{ 1 => ['#545c7c', '#3c4462', 0.32, 12], 2 => ['#4c5472', '#363c5a', 0.38, 14],
+  3 => ['#444a68', '#303652', 0.44, 16], 4 => ['#3c425e', '#2a3048', 0.5, 18] }.each do |rough, (amb, dark, alpha, speed)|
+  door = rough <= 2 ? [v_fore_door_lamp.merge('intensity' => (v_fore_door_lamp['intensity'] * 0.4).round(2))] : []
+  door_glows = rough <= 2 ? v_fore_near.call(v_fore_glows, v_fore_cuts.last).map { |g| g.merge('intensity' => (g['intensity'] * 0.4).round(2)) } : []
+  [1, 2].product([0, 1, 2]).select { |free, sea| free + sea == rough }.each do |free, sea|
+    v_fore_variants << { 'condition' => "globalVars.s_fore_dark === 4 && globalVars.s_fore_free === #{free} && #{v_fore_sea.fetch(sea)}",
+                         'ambient' => amb, 'darkAmbient' => dark, 'lights' => door + [v_fore_sea_glow], 'glow' => door_glows,
+                         'fog' => v_fore_fog.call(alpha, speed) }
+  end
+end
+# The failure from the bow back: step 3, 2, 1 (first match, so the latest step first).
+{ 3 => ['#5a6280', '#3e4664'], 2 => ['#6a7290', '#485070'], 1 => ['#7a82a2', '#50597c'] }.each do |step, (amb, dark)|
+  cut = v_fore_cuts[step - 1]
+  v_fore_variants << { 'condition' => "globalVars.s_fore_dark === #{step}", 'ambient' => amb, 'darkAmbient' => dark,
+                       'lights' => v_fore_near.call(v_fore_lamps, cut), 'glow' => v_fore_near.call(v_fore_glows, cut) }
+end
+v_fore_lighting = {
+  'mode' => 'on', 'ambient' => '#8a92b4', 'darkAmbient' => '#58618a', 'panels' => false, 'lights' => v_fore_lamps, 'glow' => v_fore_glows,
+  'fog' => v_fore_fog.call(0.26, 9),
+  'shimmer' => { 'color' => '#b8d0e8', 'alpha' => 0.2, 'rects' => [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]] },
+  'atmosphere' => { 'waterLap' => { 'rects' => [{ 'x' => 1, 'y' => 0, 'w' => 19, 'h' => 1, 'tint' => '#4a5668' },
+                                                { 'x' => 19.2, 'y' => 2, 'w' => 0.8, 'h' => 15, 'tint' => '#4a5668' },
+                                                { 'x' => 0, 'y' => 17.2, 'w' => 20, 'h' => 0.8, 'tint' => '#4a5668' }] } },
+  'variants' => v_fore_variants
+}
+v_fore_shake = ->((strength, ms)) { { 'type' => 'screen_shake', 'strength' => strength, 'durationMs' => ms, 'inRooms' => ['foredeck'] } }
+# The handler's rows (always loaded; appended last on the phone): who is free, the failure, the settled sea, a reload.
+v_fore_rows = []
+v_fore_free.each do |free, conds|
+  conds.each do |c|
+    v_fore_rows << { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_gate} && globalVars.s_fore_dark === 0 && #{c}",
+                     'setGlobal' => { 's_fore_free' => free } }
+  end
+end
+v_fore_rows << { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_gate} && globalVars.s_fore_dark === 0",
+                 'delayMs' => v_fore_ms['first'], 'setGlobal' => { 's_fore_dark' => 1 }, 'actions' => [v_fore_shake.call(v_fore_first_shake)] }
+[[1, v_fore_ms['step']], [2, v_fore_ms['step']], [3, v_fore_ms['settle']]].each do |step, ms|
+  v_fore_rows << { 'eventPattern' => 'global_variable_changed:s_fore_dark', 'condition' => "#{v_fore_gate} && globalVars.s_fore_dark === #{step}",
+                   'delayMs' => ms, 'setGlobal' => { 's_fore_dark' => step + 1 } }
+end
+[1, 2].product([0, 1, 2]).each do |free, sea|
+  cond = "#{v_fore_gate} && globalVars.s_fore_dark === 4 && globalVars.s_fore_free === #{free} && #{v_fore_sea.fetch(sea)}"
+  shake = v_fore_shake.call(v_fore_heave.fetch(free + sea))
+  v_fore_rows << { 'eventPattern' => 'global_variable_changed:s_fore_dark', 'condition' => cond, 'actions' => [shake] }
+  v_fore_rows << { 'eventPattern' => 'global_variable_changed:s_fore_dark', 'condition' => cond, 'delayMs' => v_fore_ms['heave_again'], 'actions' => [shake] }
+end
+# A reload part-way through lands on the settled state.
+v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate} && globalVars.s_fore_dark >= 1 && globalVars.s_fore_dark <= 3",
+                 'setGlobal' => { 's_fore_dark' => 4 } }
 %>
 
   "rooms": {
@@ -1484,7 +1597,7 @@ end
     for the rest; on an empty deck, soon after coming out; after a reload, with the deck already seen or not, if the call was
     never taken (no onceOnly on game_loaded: a later reload may need it again). Every row is held by s_fore_called. %>
             <%= [{ 'eventPattern' => 'global_variable_changed:s_fore_seen', 'condition' => "value === true && #{v_fore_base}", 'onceOnly' => true, 'delayMs' => 14000 },
-                 { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_base} && globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0", 'onceOnly' => true, 'delayMs' => 5000 },
+                 { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_base} && globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0", 'onceOnly' => true, 'delayMs' => v_fore_empty_ring },
                  { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_fore_seen === true", 'delayMs' => 4000 },
                  { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_on_foredeck === true && globalVars.s_fore_seen !== true", 'delayMs' => 30000 }
                 ].map { |m| m.merge(v_fore_call).to_json }.join(",\n            ") %>,
@@ -1520,7 +1633,9 @@ end
                   [{ 'eventPattern' => 'global_variable_changed:s_ap_twin_crew', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'global_variable_changed:s_ap_portal_signin', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'game_loaded', 'condition' => cond, 'delayMs' => ms, 'setGlobal' => { g => true } }]
-                }).map(&:to_json).join(",\n            ") %>
+                }).map(&:to_json).join(",\n            ") %>,
+<%# SA5, appended last (check_mapping_index_drift): the foredeck climax (v_fore_rows, in the SA5 block before the rooms). %>
+            <%= v_fore_rows.map(&:to_json).join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1697,7 +1812,8 @@ end
     "foredeck": {
       "type": "room_eh03d_foredeck", "door_sign": "Foredeck",
       "outdoor": { "openSides": ["north", "east", "south"] },
-      "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
+<%# SA5: the lamps fail from the bow back as the player steps out, then settle by how the night went (v_fore_lighting, before the rooms). %>
+      "lighting": <%= v_fore_lighting.to_json %>,
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
       "lockedHint": "No key or card opens this door. Sign off the night's log on the bridge, then press GO FORWARD. Signed it already? Message your Handler for GO FORWARD.",
@@ -1734,19 +1850,27 @@ end
 v_bow_cond = lambda do |s|
   s == 'beatrix' ? 'globalVars.pq_beatrix_helped === true' : "globalVars.ship_lost_ids.includes('#{s}') && globalVars.pq_#{s}_wronged !== true"
 end
-# SA4: every figure stands where a 1280x720 view from the door shows it (x 3.2-9.7, y 4-7.8): left of the course bar,
-# above Block/Punch, clear of the bollards and the lamp mast. At x 14 they stood off screen and the player saw nobody.
-# The bow group stands mid-deck, the helped innocents back by the door; one person shows at most one figure.
-v_bow_at = [[7.0, 4.4], [8.3, 5.0], [7.0, 5.9], [8.3, 6.5], [7.0, 7.4]]
-v_door_at = [[3.6, 4.5], [4.7, 5.3], [3.6, 6.1], [4.7, 6.9], [3.6, 7.7]]
+# SA4: places are in the SA5 block before the rooms (v_bow_at, v_door_at). At x 14 figures stood off screen and the player
+# saw nobody. The bow group stands mid-deck, the innocents back by the door; one person shows at most one figure.
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', *v_bow_at[i], v_bow_cond.call(s), "s_#{s}_forward")
        .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : [])) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
+# SA5: not if stopped (anybody stopped is not out here).
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', *v_door_at[i],
-             "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true", "s_#{s}_forward")
+             "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true && globalVars.pq_#{s}_wronged !== true && globalVars.pq_#{s}_beaten !== true",
+             "s_#{s}_forward")
+       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
+end
+# SA5: every other innocent nobody stopped also comes out and stands in their own place by the door, so an innocent the
+# player stopped is missing from the line (and on a calm night their empty place is lit, v_fore_gap). Not in ship_lost_ids
+# (wronged, standing, altar), not beaten, not handed in or helped (their own figures). Their ordinary talk, as indoors.
+v_fore += v_s.each_with_index.map do |s, i|
+  v_bow.call("#{s}_crew", v_full[s], v_sprite[s], v_ink.call(s), 'start', *v_door_at[i],
+             ["globalVars.ship_grade !== ''", "!globalVars.ship_lost_ids.includes('#{s}')", "globalVars.pq_#{s}_beaten !== true",
+              "globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_helped !== true"].join(' && '), "s_#{s}_forward")
        .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
 end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
@@ -1772,9 +1896,11 @@ v_fore.each do |n|
   next unless v_fore_lines.key?(s)
 
   # SB5: never from someone knocked out (s_down_<s>, set by the handler's npc_ko rows).
+  # SA5: the lines start once the lamps have gone (v_fore_bark), and a figure with a line keeps facing down the deck.
   n['eventMappings'] << { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{n['eventMappings'][0]['condition']} && globalVars.s_down_#{s} !== true", 'onceOnly' => true,
-                          'barkDelay' => 1500 + 3000 * v_s.index(s), 'bark' => v_fore_lines[s], 'applyOnShow' => true,
+                          'barkDelay' => v_fore_bark['base'] + v_fore_bark['gap'] * v_s.index(s), 'bark' => v_fore_lines[s], 'applyOnShow' => true,
                           'setGlobal' => { 's_fore_seen' => true } }
+  n['behavior'] = n['behavior'].merge('facePlayer' => false)
 end
 %>
       "npcs": <%= JSON.pretty_generate(v_fore) %>,

@@ -159,6 +159,12 @@
       "optional": false
     },
     {
+      "id": "lock_case_conor",
+      "label": "Conor's document case<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_bunk_drawer_luis",
       "label": "Luis's bunk drawer<br/>Key lock",
       "kind": "lock",
@@ -538,6 +544,11 @@
       "soft": false
     },
     {
+      "from": "cabin_conor",
+      "to": "lock_case_conor",
+      "soft": false
+    },
+    {
       "from": "cabin_luis",
       "to": "lock_bunk_drawer_luis",
       "soft": false
@@ -545,6 +556,26 @@
     {
       "from": "cabin_beatrix",
       "to": "lock_bunk_drawer_beatrix",
+      "soft": false
+    },
+    {
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
       "soft": false
     },
     {
