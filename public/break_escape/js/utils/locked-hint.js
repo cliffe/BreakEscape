@@ -135,7 +135,9 @@ export function doorRefusalTitle(lockable, fallback) {
 export function refusalOptions(lockable, gate = null) {
     const props = lockable?.doorProperties;
     if (!props) return {};
-    return { refusal: true, staleIf: () => (gate ? gate.open === true : (props.open === true || props.locked === false)) };
+    // An own-room door's armed Knock (gate.knock, npc-own-rooms.js) rides its refusal toast as the action
+    const knock = (typeof window !== 'undefined' && window.npcOwnRooms?.knockToastAction?.()) || {};
+    return { refusal: true, staleIf: () => (gate ? gate.open === true : (props.open === true || props.locked === false)), ...knock };
 }
 
 /** Shows the hint alone, as a refusal toast (for locks whose own overlay already said no). */

@@ -25,6 +25,36 @@ module BreakEscape
       SecureRandom.random_number(2**62)
     end
 
+    # Draws tried by deal_new_mystery! before it settles for the last one.
+    MYSTERY_DRAWS = 20
+
+    # Who did it, how, and where the clues are, compared together: two equal values are the same mystery. Wording,
+    # seeds and row ids are left out. nil for data with no deal. Server-only: never logged or sent.
+    def self.mystery_signature(data)
+      ded = data.is_a?(Hash) ? data.dig('social', 'deduction') : nil
+      return nil unless ded.is_a?(Hash)
+
+      roles = ded.dig('roleSets', 'dealt')
+      topics = ded.dig('topicClues', 'dealt')
+      return nil unless roles.is_a?(Hash) || topics.is_a?(Hash)
+
+      [roles&.slice('guilty', 'marks', 'hearsay', 'clean'), topics&.slice('guilty', 'tiles'), ded['solution']].as_json
+    end
+
+    # The case and topic-clue deals of a new game. `avoid` (mystery_signature of the last game): draws again, each on
+    # the undealt data, up to MYSTERY_DRAWS times until the mystery as a whole differs, else keeps the last draw. The
+    # same culprit may come up again when anything else differs: ruling them out alone would give a clue away.
+    def deal_new_mystery!(avoid: nil, strict: false)
+      undealt = avoid && scenario_data.deep_dup
+      (avoid ? MYSTERY_DRAWS : 1).times do |draw|
+        self.scenario_data = undealt.deep_dup if draw.positive?
+        deal_deduction_case!(seed: DeductionDeal.new_seed)
+        # Clues by topic: its own seed, drawn after the case's, so role-set deals are unchanged.
+        deal_topic_clues!(seed: DeductionDeal.new_seed, strict: strict)
+        break if avoid.nil? || DeductionDeal.mystery_signature(scenario_data) != avoid
+      end
+    end
+
     # Deal the case. `fixture` (an authored fixture id) wins over `seed`; `range` ({ min, max }) must lie inside
     # maxRangeProven. Raises DeductionDealer::RangeRefused or BadRoleSets on data the validator would refuse.
     # Returns the dealt record, or nil without roleSets.

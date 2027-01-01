@@ -10,7 +10,8 @@
 //   (also last on the kit menu, where a thread may be left), shown once any member is public (any_public, a public act,
 //   so the menu leaks nothing) or a way is open (way_open). It asks the same question every time and never checks who
 //   is left. Yes with a way open bumps rite_call; yes with none open asks the lodge for last bell early (pq_last_bell,
-//   whose trigger opens the rite). Once pq_finale is set the menu is gone: one line, then the thread ends.
+//   whose trigger opens the rite). Until it shows, "How do I get below?" stands in its place and says what is still
+//   needed (below_how). Once pq_finale is set the menu is gone: one line, then the thread ends.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
 //   contact; Go below reopens the rite after its X (rite_call + 1; the open_rite trigger is not onceOnly).
 // - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
@@ -158,18 +159,14 @@ This case's progress won't carry over. Start over won't help.
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
-- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
-- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- call_is_callback: You called back. Good.
+- call_answer_seconds > 10: Took your sweet time.
 }
-+ [Who opened it? #kind:ask]
-    The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
-+ [Go on. #kind:say]
-- I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
+I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them. #complete_task:lodge_answer_handler
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
 The staff aren't involved. Leave them out of it.
-Each member has five cards in your casebook: where they were when the bell rang, two interests and two belongings.
+Each member has five cards in your casebook: where they were earlier tonight, two interests and two belongings.
 What people tell you may not be true. What you find yourself is.
 -> brief_key ->
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
@@ -201,7 +198,7 @@ What people tell you may not be true. What you find yourself is.
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
 One: a pendant of pale gold.
-Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
 
@@ -263,7 +260,7 @@ Three: any three of the quay steps, drowned bells, drowned towns and a wave tatt
     Tonight's rite is to wake him, and the water rises with him.
 }
 + [A sea god. Seriously? #kind:ask]
-    I've seen the tide gauge. Tonight, I'm taking him seriously.
+    The tide gauge says the water's rising faster than any tide should. Whatever they're doing down there, it's working.
 + [What does that change? #kind:ask]
     Up here, not much. Below, everything.
 - Help the members if you like, but an errand for the cult helps the rite. Beat one of them and the water drops.
@@ -285,7 +282,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Hargreaves's folder is no longer shown, so the fallback names nobody.
 {
 - not quayle_shown():
-    Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    Professor Quayle usually sits in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     Once she trusts you, ask her about the others. If she won't, try another member.
     When you've found something, I'll text you.
 - else:
@@ -305,6 +302,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { lodge_inperson_on and not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
     // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
     { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
@@ -325,6 +323,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
 - lodge_brief_cut:
     Call me back. I'll go through the job there.
@@ -364,7 +363,10 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 + [Where do I start? #kind:ask] -> tips
 + { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
-+ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
++ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask]
+    What are you trying to get into?
+    -> kit_menu
++ { not below_offered() } [How do I get below? #kind:ask] -> below_how
 + { below_offered() } [Go below #kind:say] -> go_below
 
 = late_opt_in
@@ -423,6 +425,12 @@ Opening the way down. Go when you're ready, and not before. #exit_conversation
 ~ rite_call = rite_call + 1
 -> END
 
+=== below_how ===
+// Hub only, until Go below takes its place in the menu. The tracker and the undercroft door both send the player here.
+You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight.
+Then ask me again and I'll get the way opened.
+-> hub.choices
+
 === tips ===
 // Follows progress: the tips run in order, but once any member has been handed in, revealed or fought, the
 // opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the errands.
@@ -453,7 +461,7 @@ Win people over and they'll take your questions.
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. It has three lines.
 One: a pendant of pale gold.
-Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
 
@@ -589,7 +597,7 @@ Does their row match a line of the key now?
 + [That's enough for now. #kind:leave] -> hub.choices
 + {not tool_bags_text} [Bags. #kind:ask] -> tool_bags_text
 + {not tool_devices_text} [Phones and computers. #kind:ask] -> tool_devices_text
-+ {not tool_raffle_text} [The raffle cards. #kind:ask] -> tool_raffle_text
++ {not tool_raffle_text} [The QR code scam. #kind:ask] -> tool_raffle_text
 + {not tool_vestry_text} [The vestry reader. #kind:ask] -> tool_vestry_text
 + {not tool_office_text} [The secretary's office. #kind:ask] -> tool_office_text
 // A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
@@ -658,7 +666,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 
 === tool_raffle_text ===
 { lodge_blank_held:
-    You've got a blank card for this. Write a member's name on it.
+    You've got a QR code scam in your bag. Write a member's name on it.
     Gwen will do one too, or print your own once your laptop's into the raffle printer.
 - else:
     A raffle card with a code on it.

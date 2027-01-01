@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED, TYPE_HANDLED_PATTERNS, bindCandleTarget, candleIsTarget } from '../../public/break_escape/js/utils/inert-object.js';
+import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED, TYPE_HANDLED_PATTERNS, bindCandleTarget, candleIsTarget, returnToPlay,
+    isBreakableOnlyObject, breakableIsTarget, bindBreakableTarget } from '../../public/break_escape/js/utils/inert-object.js';
+import { OFFICE_TYPE_KINDS, kindOf } from '../../public/break_escape/js/systems/dispensers.js';
 import { pixelHits } from '../../public/break_escape/js/systems/tap-pick.js';
 
 const decor = (extra = {}) => ({ name: 'Slate chair', type: 'chair', takeable: false, readable: false, observations: '', ...extra });
@@ -85,10 +87,120 @@ test('every kind of keeper stays interactive', () => {
         minigame: { minigameData: { a: 1 } }, contents: { contents: [{ type: 'key' }] }, npc: { npcIds: ['n'] }, owner: { owner: 'tom' },
         phone: { type: 'phone' }, phoneId: { phoneId: 'p' }, door: { type: 'door' }, onInteract: { onInteract: { actions: [{ type: 'x' }] } },
         triggerOnInteract: { triggerOnInteract: 'x' }, hiding: { hidingSpot: true }, hideable: { hideable: true },
-        affordance: { affordance: { satisfies: 'work' } }, needsTag: { needsTag: 'printout' }, interactable: { interactable: true },
+        interactable: { interactable: true }, consumable: { consumable: true }, workstation: { workstation: true },
+        outputOf: { outputOf: 'copier1' }, revealOnGlobal: { revealOnGlobal: 'shown' }, actions: { actions: [{ label: 'Kick it', do: [] }] },
         app: { app: 'mail' }, inactive: { active: false }, handledType: { type: 'shredder' }, opensLock: { opens_lock: 'x' },
     };
     for (const [name, extra] of Object.entries(keepers)) assert.equal(isInertScenarioObject(sc(extra)), false, name);
+});
+
+// ---- character-use data (owner points 25 and 34): NPCs use it, the player has nothing to do ----
+const preset = { satisfies: 'caffeine', restores: 70, useSeconds: 12, capacity: 2, useFrom: { dx: 0, dy: 1 }, chatter: 'cooler',
+    queue: { cells: [{ dx: -1, dy: 1 }] }, useSound: 'drink_gulp', seat: 'fetch', pose: 'drink', accepts: ['to_shred'] };
+
+test('affordance, needsTag, officeType, offWhen and blocksSight alone leave an object inert', () => {
+    for (const [name, extra] of Object.entries({
+        affordance: { affordance: preset }, needsTag: { needsTag: 'printout' }, officeType: { officeType: 'sofa' },
+        offWhen: { offWhen: 'power_cut' }, blocksSight: { blocksSight: true },
+        all: { affordance: preset, needsTag: 'snack', officeType: 'window', offWhen: { power: true }, blocksSight: false },
+    })) assert.equal(isInertScenarioObject(sc(extra)), true, name);
+});
+
+test('character-use keys never make a live object inert', () => {
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, observations: 'A worn sofa.' })), false, 'text');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, referenced: true })), false, 'a player reference');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, takeable: true })), false, 'take');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, hidingSpot: true })), false, 'hide');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, requiresItem: 'keylogger' })), false, 'fit something');
+    assert.equal(isInertScenarioObject(sc({ needsTag: 'x', locked: true, lockType: 'key', requires: 'k' })), false, 'lock');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, type: 'coffee_station' })), false, 'a dispenser');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, type: 'pc' })), false, 'a handled type (sign-in PC)');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, active: false })), false, 'hidden until revealed');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, minigameData: { a: 1 } })), false, 'a minigame');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, contents: [{ type: 'key' }] })), false, 'search');
+    assert.equal(isInertScenarioObject(sc({ affordance: preset, actions: [{ label: 'Push it', do: [] }] })), false, 'a menu action');
+});
+
+// ---- break and mend (affordance.breakable): live while the menu offers the player an entry ----
+const breakable = (extra = {}) => ({ spoil: { label: 'Jam the paper tray', result: 'Jammed.' }, triedLine: 'Jammed again.', ...extra });
+const breakObj = (b = breakable(), extra = {}) => sc({ id: 'copier1', affordance: { ...preset, breakable: b }, ...extra });
+const needsSys = (state) => ({ spoilInfo: (id) => (id === 'copier1' && state.b ? { breakable: state.b, spoiled: !!state.spoiled, playerMends: !!state.playerMends } : null) });
+
+test('a breakable object is not statically inert; it is breakable-only when nothing else keeps it live', () => {
+    assert.equal(isInertScenarioObject(breakObj()), false);
+    assert.equal(isBreakableOnlyObject(breakObj()), true);
+    assert.equal(isBreakableOnlyObject(breakObj(breakable(), { observations: 'A copier.' })), false, 'live anyway');
+    assert.equal(isBreakableOnlyObject(breakObj(breakable(), { referenced: true })), false, 'live anyway');
+    assert.equal(isBreakableOnlyObject(sc({ affordance: preset })), false, 'no breakable block');
+});
+
+test('breakableIsTarget: spoil while it works, any spoiled one, nothing without the needs system', () => {
+    const b = breakable({ mend: { by: ['tech', 'player'], label: 'Clear the jam', needsItem: 'pliers' } });
+    const state = { b, spoiled: false, playerMends: true };
+    assert.equal(breakableIsTarget(breakObj(b), needsSys(state)), true, 'spoil entry');
+    state.spoiled = true;
+    assert.equal(breakableIsTarget(breakObj(b), needsSys(state)), true, 'mend entry (greyed without pliers still shown)');
+    state.playerMends = false;
+    assert.equal(breakableIsTarget(breakObj(b), needsSys(state)), true, 'spoiled, only an NPC mends it: the tap says so');
+    state.playerMends = true; state.b = breakable({ mend: { by: 'player' } });
+    assert.equal(breakableIsTarget(breakObj(b), needsSys(state)), true, 'spoiled with no mend label: the line still shows');
+    state.spoiled = false; state.b = breakable({ spoil: { label: '  ' } });
+    assert.equal(breakableIsTarget(breakObj(b), needsSys(state)), false, 'a spoil entry with no label is not offered');
+    assert.equal(breakableIsTarget(breakObj(b), null), false, 'no needs system: no menu');
+    assert.equal(breakableIsTarget(breakObj(b), {}), false);
+    assert.equal(breakableIsTarget(breakObj(b), { spoilInfo: () => { throw new Error('x'); } }), false);
+    assert.equal(breakableIsTarget(sc({ affordance: preset }), needsSys({ b })), false, 'no breakable block');
+});
+
+test('a breakable-only sprite follows spoil and mend; a spoiled one stays tappable for its line', () => {
+    const b = breakable({ mend: { by: 'tech', label: 'Clear the jam' } });
+    const state = { b, spoiled: false, playerMends: false };
+    const globals = {};
+    const set = (v) => { state.spoiled = v; globals.copier1_spoiled = v; };
+    const needs = needsSys(state);
+    let asked = 0;
+    const counted = { spoilInfo: (id) => { asked++; return needs.spoilInfo(id); } };
+    const sprite = { interactable: true, input: { cursor: 'pointer' }, x: 1, y: 1, roomId: 'office' };
+    bindBreakableTarget(sprite, breakObj(b), () => counted, () => globals);
+    assert.equal(sprite.interactable, true);
+    assert.equal(sprite.input.cursor, 'pointer');
+    assert.equal(sprite.inertDecor, true, 'no use pose from the inert path');
+    assert.equal(asked, 1, 'one lookup until something changes');
+    set(true);   // jammed; only the technician mends it: a tap still says so
+    assert.equal(sprite.interactable, true);
+    set(false);
+    assert.equal(sprite.interactable, true);
+    assert.equal(asked, 3);
+    sprite.x = 2;
+    assert.equal(sprite.interactable, true);
+    assert.equal(asked, 4, 'asked again after a move');
+});
+
+test('a later write does not make a breakable-only object live; a real take-over does', () => {
+    const b = breakable({ spoil: undefined, mend: { by: 'player', label: 'Clear the jam' } });
+    const state = { b, spoiled: false, playerMends: true };
+    const globals = {};
+    const sprite = { input: {}, x: 0, y: 0 };
+    bindBreakableTarget(sprite, breakObj(b), () => needsSys(state), () => globals);
+    assert.equal(sprite.interactable, false, 'no spoil entry while it works');
+    sprite.interactable = true;   // an NPC put-down or a reveal
+    assert.equal(sprite.interactable, false);
+    sprite._hpOrig = { interactable: false };   // plant hiding holds it
+    assert.equal(sprite.interactable, true);
+    delete sprite._hpOrig;
+    sprite._dispenser = true;
+    assert.equal(sprite.input.cursor, 'pointer');
+});
+
+test('rooms.js takes the hand cursor off an object authored interactable: false', () => {
+    const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
+    assert.match(rooms, /\} else if \(inertScenario \|\| sprite\.interactable === false\) \{[^\n]*\s+sprite\.interactable = false;\s+sprite\.inertDecor = true;\s+if \(sprite\.input\) sprite\.input\.cursor = undefined;/);
+});
+
+test('rooms.js binds a breakable-only object to the live rule', () => {
+    const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
+    assert.match(rooms, /const breakableOnly = !inertScenario && isBreakableOnlyObject\(scenarioObj\);/);
+    assert.match(rooms, /\} else if \(breakableOnly\) \{\s*bindBreakableTarget\(sprite, scenarioObj\);/);
 });
 
 test('an object the server marks referenced stays interactive; an unmarked one is decor', () => {
@@ -163,11 +275,27 @@ test('a dispenser named only by its sprite or type stays live; a plain sprite do
     assert.equal(isInertScenarioObject(sc({ sprite: 'table2' })), true);
 });
 
+for (const [officeType, kind] of Object.entries(OFFICE_TYPE_KINDS)) {
+    test(`a dispenser known only by officeType ${officeType} stays live (${kind})`, () => {
+        const data = sc({ id: 'counter1', type: 'counter', officeType, interactable: undefined });
+        assert.equal(kindOf({ roomId: 'r', scenarioData: data }), kind);
+        assert.equal(isInertScenarioObject(data), false);
+        assert.equal(isInertScenarioObject({ ...data, dispenses: false }), true, 'dispenses: false is no dispenser');
+    });
+}
+
+test('returnToPlay: a revealed object is judged as shown; only a carried one keeps an authored interactable: false', () => {
+    const back = (data, opts) => { const s = { scenarioData: data, input: {} }; returnToPlay(s, opts); return s.interactable; };
+    assert.equal(back(sc({ active: false, interactable: undefined })), false, 'textless');
+    assert.equal(back(sc({ active: false, observations: 'A tray.' })), true);
+    assert.equal(back(sc({ observations: 'A tray.' }), { carried: true }), false);
+});
+
 test('rooms.js applies the verdict after the data copy, phones excepted', async () => {
     const { readFileSync } = await import('node:fs');
     const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
     assert.match(rooms, /isInertScenarioObject\(scenarioObj\)/);
-    assert.match(rooms, /\} else if \(inertScenario\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
+    assert.match(rooms, /\} else if \(inertScenario \|\| sprite\.interactable === false\) \{[^\n]*\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
     assert.match(rooms, /if \(inertScenario && scenarioObj\.snuffable\) \{[^}]*bindCandleTarget\(sprite, scenarioObj/);
     assert.ok(rooms.indexOf('if (inertScenario') > rooms.indexOf('sprite[key] = scenarioObj[key]'));
 });

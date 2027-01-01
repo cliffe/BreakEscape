@@ -41,9 +41,10 @@ export function resolveRegenConfig(scenarioRegen, defaults) {
  * @param {number} p.now - ms
  * @param {number} p.lastHitAt - ms of the last damage
  * @param {object} p.config - from resolveRegenConfig
+ * @param {boolean} [p.held] - regen paused (a room-tethered boss fight is on and the player stepped out)
  */
-export function regenAmount({ hp, maxHP, ko, now, lastHitAt, config }) {
-  if (!config || ko || !(hp > 0) || !(maxHP > 0)) return 0;
+export function regenAmount({ hp, maxHP, ko, now, lastHitAt, config, held = false }) {
+  if (!config || ko || held || !(hp > 0) || !(maxHP > 0)) return 0;
   if (now - (lastHitAt || 0) < config.delayMs) return 0;
   const cap = Math.floor(maxHP * config.capFraction);
   if (hp >= cap) return 0;
@@ -52,10 +53,10 @@ export function regenAmount({ hp, maxHP, ko, now, lastHitAt, config }) {
 
 /**
  * Start the regen timer. Damage (a PLAYER_HP_CHANGED with a negative delta)
- * restarts the out-of-combat delay. Ticks are skipped while the tab is hidden.
+ * restarts the out-of-combat delay. Ticks are skipped while the tab is hidden, and while holdRegen() says so.
  * @returns {{stop: Function, config: object|null, lastHitAt: Function}}
  */
-export function startPlayerRegen({ scenario, defaults, eventDispatcher, hpEvent, getHealth }) {
+export function startPlayerRegen({ scenario, defaults, eventDispatcher, hpEvent, getHealth, holdRegen = null }) {
   const config = resolveRegenConfig(scenario?.playerRegen, defaults);
   let lastHitAt = Date.now();
   const onHP = (data) => { if (data && data.delta < 0) lastHitAt = Date.now(); };
@@ -68,7 +69,8 @@ export function startPlayerRegen({ scenario, defaults, eventDispatcher, hpEvent,
       if (!health) return;
       const add = regenAmount({
         hp: health.getHP(), maxHP: health.getMaxHP(), ko: health.isKO(),
-        now: Date.now(), lastHitAt, config
+        now: Date.now(), lastHitAt, config,
+        held: typeof holdRegen === 'function' && !!holdRegen()
       });
       if (add > 0) health.heal(add);
     }, config.tickMs);

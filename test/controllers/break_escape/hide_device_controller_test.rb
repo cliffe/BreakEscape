@@ -91,6 +91,52 @@ module BreakEscape
       assert_response :unprocessable_entity
     end
 
+    test 'an item used on an object does not count as hidden, so another copy can be given' do
+      data = scenario
+      data['rooms']['reception']['objects'] << { 'id' => 'spare_stick', 'type' => 'usb_stick', 'name' => 'USB stick', 'takeable' => true }
+      setup_game(data)
+      @game.player_state['plantedItems'] = [{ 'item' => 'spare_stick', 'on' => 'some_pc' }]
+      @game.save!
+      refute @game.device_hidden?('spare_stick')
+      post "/break_escape/games/#{@game.id}/inventory",
+           params: { action_type: 'add', item: { type: 'usb_stick', id: 'spare_stick', name: 'USB stick' } }, as: :json
+      assert_response :success
+      assert_includes held_ids, 'spare_stick'
+    end
+
+    test 'add is refused while the same id is hidden; another id of the type is allowed; a take-back frees it' do
+      data = scenario
+      kit = HidingScenario::KIT.deep_dup
+      kit['hideable']['retrievable'] = true
+      data['startItemsInInventory'] = [kit.deep_dup]
+      data['rooms']['reception']['objects'] += [
+        kit.deep_dup,
+        { 'id' => 'kit_spare', 'type' => 'rogue_ap', 'name' => 'Spare AP', 'takeable' => true }
+      ]
+      setup_game(data)
+      add = lambda do |item|
+        post "/break_escape/games/#{@game.id}/inventory", params: { action_type: 'add', item: item }, as: :json
+        response.parsed_body
+      end
+      hide('pot_a')
+      assert_response :success
+
+      body = add.call(kit.slice('type', 'id', 'name'))
+      assert_response :unprocessable_entity
+      assert_equal 'Already in inventory', body['message']
+      refute_includes held_ids, 'kit_rogue_ap'
+
+      add.call({ 'type' => 'rogue_ap', 'id' => 'kit_spare', 'name' => 'Spare AP' })
+      assert_response :success
+      assert_includes held_ids, 'kit_spare'
+
+      post "/break_escape/games/#{@game.id}/inventory", params: { action_type: 'retrieve', item: { id: 'kit_rogue_ap' } }, as: :json
+      assert_response :success
+      assert_includes held_ids, 'kit_rogue_ap'
+      add.call(kit.slice('type', 'id', 'name'))
+      assert_response :success
+    end
+
     test 'already_hidden on another spot carries the existing entry' do
       setup_game
       hide('pot_a')

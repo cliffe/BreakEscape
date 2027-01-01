@@ -3,7 +3,7 @@
   "clock": "2026-01-15T12:00:00Z",
   "description": "Ops core plan section 10 part 1: eh04_rlyeh through the network routes, captured before any ops-core edit.",
   "scenario": {
-    "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+    "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
     "endGoal": "Find out which of the five are cultists, then sound the muster.",
     "show_scenario_brief": "on_resume",
     "startRoom": "bridge",
@@ -298,7 +298,7 @@
         "technique_card": "no_password",
         "sprite": "technique_icon_visible",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -307,7 +307,7 @@
         "technique_card": "default_logins",
         "sprite": "technique_icon_password",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -316,7 +316,7 @@
         "technique_card": "shared_accounts",
         "sprite": "technique_icon_pc-user-silhouette",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       },
       {
         "type": "technique_card",
@@ -325,15 +325,13 @@
         "technique_card": "missing_updates",
         "sprite": "technique_icon_mark-exclamation",
         "takeable": true,
-        "observations": "One of your technique cards. Use it from the laptop's Networks app."
+        "observations": "One of your techniques. Use it from the laptop's Networks app."
       }
     ],
     "globalVariables": {
       "se_osint_state": {},
       "lap_bell_laptop_warned": false,
-      "lap_bell_laptop_shut": false,
       "lap_bridge_pc_warned": false,
-      "lap_bridge_pc_shut": false,
       "lap_ito_tablet_warned": false,
       "cap_rules_told": false,
       "cap_asked_night": false,
@@ -387,6 +385,9 @@
       "r_lost_go": false,
       "v_lost_started": false,
       "v_lost_done": false,
+      "r_cast_off": false,
+      "r_cast_wait": false,
+      "r_door_said": false,
       "r_closing": false,
       "pq_finale": false,
       "deduction_closed": false,
@@ -1431,7 +1432,7 @@
           {
             "id": "line3",
             "label": "Three signs",
-            "text": "Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo.",
+            "text": "Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo.",
             "rule": {
               "atLeast": {
                 "n": 3,
@@ -2550,7 +2551,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: gunwale07",
+                "text": "Bridge PC login: hawser63",
                 "giveRequires": {
                   "serverGlobal": "pq_solheim_handed"
                 }
@@ -2558,7 +2559,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "gunwale07"
+              "password": "hawser63"
             },
             "staff": false,
             "eventMappings": [
@@ -2659,7 +2660,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "4841cc32c6fb628d"
+              "password": "5f44d201378c6f32"
             }
           },
           {
@@ -2671,7 +2672,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "56996da4ee57debb"
+              "password": "0f644708249de7b3"
             }
           },
           {
@@ -2727,14 +2728,14 @@
               },
               {
                 "eventPattern": "cthulhu_lost",
-                "condition": "globalVars.r_closing !== true",
+                "condition": "globalVars.r_closing !== true && globalVars.r_none_stopped !== true",
                 "setGlobal": {
                   "r_closing": true
                 }
               },
               {
                 "eventPattern": "game_loaded",
-                "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true",
+                "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true && globalVars.r_none_stopped !== true",
                 "setGlobal": {
                   "r_closing": true
                 }
@@ -2743,12 +2744,9 @@
                 "eventPattern": "network_technique_refused:bell_laptop.remote.old_remote",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_bell_laptop_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -2757,14 +2755,14 @@
                 "eventPattern": "network_technique_refused:bell_laptop.remote.old_remote",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_bell_laptop_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The survey laptop has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The survey laptop has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_bell_laptop_warned": true
                 }
               },
               {
@@ -3007,12 +3005,9 @@
                 "eventPattern": "network_technique_refused:bridge_pc.remote.shared_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_bridge_pc_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The bridge PC now limits password tries from the Wi-Fi. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -3021,14 +3016,14 @@
                 "eventPattern": "network_technique_refused:bridge_pc.remote.shared_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_bridge_pc_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The bridge PC has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The bridge PC has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_bridge_pc_warned": true
                 }
               },
               {
@@ -3069,10 +3064,14 @@
               },
               {
                 "eventPattern": "doom_shown",
+                "condition": "data.level < 35 && globalVars.r_door_said !== true",
                 "onceOnly": true,
+                "setGlobal": {
+                  "r_door_said": true
+                },
                 "sendTimedMessage": {
                   "delay": 5000,
-                  "message": "It was already part open when you got here."
+                  "message": "It's shut for now. Keep it that way."
                 }
               },
               {
@@ -3179,6 +3178,113 @@
                   "delay": 1500,
                   "waitUntilIdle": true,
                   "message": "Get to the run deck. From the bridge, go west onto the open deck, then north."
+                }
+              },
+              {
+                "eventPattern": "cthulhu_lost",
+                "condition": "globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true",
+                "setGlobal": {
+                  "r_closing": true
+                }
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_lost_done === true && globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true",
+                "setGlobal": {
+                  "r_closing": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:r_cast_off",
+                "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true",
+                "delayMs": 7000,
+                "setGlobal": {
+                  "r_closing": true
+                }
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true",
+                "setGlobal": {
+                  "r_closing": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_beaten === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_brooks_beaten === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_bell_beaten === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_ito_beaten === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_karimi_beaten === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_beaten !== true && globalVars.pq_solheim_wronged !== true && globalVars.pq_brooks_beaten !== true && globalVars.pq_brooks_wronged !== true && globalVars.pq_bell_beaten !== true && globalVars.pq_bell_wronged !== true && globalVars.pq_ito_beaten !== true && globalVars.pq_ito_wronged !== true && globalVars.pq_karimi_beaten !== true && globalVars.pq_karimi_wronged !== true",
+                "unlockTask": "r_find_cultists",
+                "skipTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_wronged === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_brooks_wronged === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_bell_wronged === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_ito_wronged === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "global_variable_changed:pq_finale",
+                "condition": "globalVars.pq_finale === true && globalVars.pq_karimi_wronged === true",
+                "unlockTask": "r_find_cultists",
+                "completeTask": "r_find_cultists"
+              },
+              {
+                "eventPattern": "doom_shown",
+                "condition": "data.level >= 35 && globalVars.r_door_said !== true",
+                "onceOnly": true,
+                "setGlobal": {
+                  "r_door_said": true
+                },
+                "sendTimedMessage": {
+                  "delay": 5000,
+                  "message": "It's already moving. Don't let it open any further."
                 }
               }
             ]
@@ -3350,8 +3456,7 @@
                         "account": "solheim",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_bridge_pc_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -3520,7 +3625,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "gunwale07",
+            "requires": "hawser63",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -3776,7 +3881,7 @@
                       "takeable": false,
                       "readable": true,
                       "observations": "What your keylogger caught on the bridge PC.",
-                      "text": "Caught on the bridge PC.\nUser name: bridge\nPassword: gunwale07"
+                      "text": "Caught on the bridge PC.\nUser name: bridge\nPassword: hawser63"
                     }
                   ]
                 }
@@ -4098,7 +4203,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: gunwale07"
+                "text": "Bridge PC login: hawser63"
               }
             ]
           }
@@ -4210,7 +4315,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: gunwale07\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: hawser63\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               },
               {
@@ -4495,8 +4600,7 @@
                         "account": "bell",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_bell_laptop_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -5371,10 +5475,34 @@
             "takeable": false,
             "wallMounted": true,
             "position": {
-              "x": 13.15625,
-              "y": 0.1875
+              "x": 12.84375,
+              "y": 0.9375
             },
-            "observations": "The gangway's been hoisted. You can't reach it."
+            "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
+          },
+          {
+            "type": "empty_spot1",
+            "id": "basin_gangway_l",
+            "name": "Gangway",
+            "takeable": false,
+            "wallMounted": true,
+            "position": {
+              "x": 12.125,
+              "y": 0.9375
+            },
+            "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
+          },
+          {
+            "type": "empty_spot1",
+            "id": "basin_gangway_r",
+            "name": "Gangway",
+            "takeable": false,
+            "wallMounted": true,
+            "position": {
+              "x": 13.5625,
+              "y": 0.9375
+            },
+            "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
           }
         ]
       },
@@ -5786,6 +5914,7 @@
       "run_deck": {
         "type": "room_eh04k_run_deck",
         "door_sign": "Run Deck",
+        "chatBackground": "assets/backgrounds/rooms/eh04_run_deck_blended.png",
         "lighting": {
           "ambient": "#f2f8f4",
           "darkAmbient": "#8496aa",
@@ -5823,13 +5952,19 @@
             "eventMappings": [
               {
                 "eventPattern": "global_variable_changed:rlyeh_grade",
-                "condition": "globalVars.rlyeh_grade !== ''",
+                "condition": "globalVars.rlyeh_grade !== '' && globalVars.r_cast_off !== true",
                 "setVisible": true
               },
               {
                 "eventPattern": "room_entered:run_deck",
-                "condition": "globalVars.rlyeh_grade !== ''",
+                "condition": "globalVars.rlyeh_grade !== '' && globalVars.r_cast_off !== true",
                 "setVisible": true
+              },
+              {
+                "eventPattern": "global_variable_changed:r_cast_off",
+                "condition": "globalVars.r_cast_off === true",
+                "onceOnly": true,
+                "setVisible": false
               }
             ]
           },
@@ -5905,6 +6040,69 @@
                 "eventPattern": "room_entered:run_deck",
                 "condition": "globalVars.rlyeh_grade !== ''",
                 "setVisible": true
+              },
+              {
+                "eventPattern": "cthulhu_lost",
+                "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true",
+                "onceOnly": true,
+                "delayMs": 2500,
+                "waitUntilIdle": true,
+                "maxWaitMs": 600000,
+                "recheckAtOpen": true,
+                "conversationMode": "person-chat",
+                "targetKnot": "cast_off"
+              },
+              {
+                "eventPattern": "global_variable_changed:r_cast_off",
+                "condition": "globalVars.r_cast_off === true",
+                "onceOnly": true,
+                "delayMs": 300,
+                "actions": [
+                  {
+                    "type": "screen_shake",
+                    "strength": 6,
+                    "durationMs": 1200,
+                    "inRooms": [
+                      "run_deck"
+                    ]
+                  },
+                  {
+                    "type": "play_sound",
+                    "sound": "body_fall",
+                    "inRooms": [
+                      "run_deck"
+                    ]
+                  }
+                ]
+              },
+              {
+                "eventPattern": "global_variable_changed:r_cast_off",
+                "condition": "globalVars.r_cast_off === true",
+                "onceOnly": true,
+                "barkDelay": 2200,
+                "barkInRoomOnly": true,
+                "bark": "We're free of the city. She'll get us home, but we've left him awake."
+              },
+              {
+                "eventPattern": "global_variable_changed:r_cast_wait",
+                "condition": "globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true",
+                "onceOnly": true,
+                "delayMs": 15000,
+                "waitUntilIdle": true,
+                "maxWaitMs": 600000,
+                "recheckAtOpen": true,
+                "conversationMode": "person-chat",
+                "targetKnot": "cast_off"
+              },
+              {
+                "eventPattern": "room_entered:run_deck",
+                "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.v_lost_done === true && globalVars.r_closing !== true",
+                "delayMs": 2500,
+                "waitUntilIdle": true,
+                "maxWaitMs": 600000,
+                "recheckAtOpen": true,
+                "conversationMode": "person-chat",
+                "targetKnot": "cast_off"
               }
             ]
           }
@@ -6130,7 +6328,7 @@
                 "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
               },
               {
-                "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                 "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
               },
               {
@@ -6138,7 +6336,7 @@
                 "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
               },
               {
-                "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                "text": "The Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.",
                 "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
               },
               {
@@ -6210,6 +6408,7 @@
       "max": 100,
       "start": 20,
       "showWhen": "s_door_shown",
+      "hideWhen": "pq_finale",
       "hideLabelsUntilNear": false,
       "display": {
         "format": "band",
@@ -6352,6 +6551,12 @@
         }
       ]
     },
+    "objectivesFocus": [
+      {
+        "condition": "globalVars.pq_finale === true",
+        "aimId": "r_run"
+      }
+    ],
     "objectives": [
       {
         "aimId": "r_night",
@@ -6420,6 +6625,16 @@
             "type": "enter_room",
             "targetRoom": "run_deck",
             "status": "active",
+            "scored": false,
+            "onComplete": {
+              "unlockTask": "r_talk_run"
+            }
+          },
+          {
+            "taskId": "r_talk_run",
+            "title": "Talk to the captain (run deck)",
+            "type": "manual",
+            "status": "locked",
             "scored": false,
             "onComplete": {
               "unlockTask": "r_use_run"
@@ -6540,10 +6755,6 @@
           },
           {
             "type": "complete_task",
-            "taskId": "r_find_cultists"
-          },
-          {
-            "type": "complete_task",
             "taskId": "r_call_muster"
           },
           {
@@ -6583,11 +6794,35 @@
           },
           {
             "type": "complete_task",
-            "taskId": "r_find_cultists"
-          },
+            "taskId": "r_call_muster"
+          }
+        ]
+      },
+      {
+        "id": "t_r_run_turned",
+        "on": "global_variable_changed:v_turned",
+        "where": {
+          "value": true
+        },
+        "once": true,
+        "actions": [
           {
             "type": "complete_task",
-            "taskId": "r_call_muster"
+            "taskId": "r_talk_run"
+          }
+        ]
+      },
+      {
+        "id": "t_r_run_watch",
+        "on": "global_variable_changed:r_lost_go",
+        "where": {
+          "value": true
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "complete_task",
+            "taskId": "r_talk_run"
           }
         ]
       },
@@ -6599,6 +6834,10 @@
         },
         "once": true,
         "actions": [
+          {
+            "type": "complete_task",
+            "taskId": "r_talk_run"
+          },
           {
             "type": "complete_task",
             "taskId": "r_use_run"
@@ -6830,7 +7069,7 @@
       "params": {
         "pc_id": "bridge_pc",
         "username": "bridge",
-        "password": "gunwale07",
+        "password": "hawser63",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -6849,7 +7088,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "4841cc32c6fb628d",
+        "password": "5f44d201378c6f32",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -6868,7 +7107,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "56996da4ee57debb",
+        "password": "0f644708249de7b3",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -6918,6 +7157,7 @@
             "max": 100,
             "start": 20,
             "showWhen": "s_door_shown",
+            "hideWhen": "pq_finale",
             "hideLabelsUntilNear": false,
             "display": {
               "bands": [
@@ -7072,7 +7312,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
                     },
                     {
-                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
                     },
                     {
@@ -7080,7 +7320,7 @@
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
-                      "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "The Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
@@ -7393,6 +7633,7 @@
               "lockType": "story",
               "door_sign": "Run Deck",
               "lockedHint": "No key or card opens this door: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the Handler \"What now?\"",
+              "chatBackground": "assets/backgrounds/rooms/eh04_run_deck_blended.png",
               "lighting": {
                 "panels": false,
                 "ambient": "#f2f8f4",
@@ -8183,7 +8424,7 @@
                       ]
                     }
                   },
-                  "text": "Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo.",
+                  "text": "Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo.",
                   "label": "Three signs"
                 }
               ],
@@ -8426,10 +8667,6 @@
                 },
                 {
                   "type": "complete_task",
-                  "taskId": "r_find_cultists"
-                },
-                {
-                  "type": "complete_task",
                   "taskId": "r_call_muster"
                 },
                 {
@@ -8469,11 +8706,35 @@
                 },
                 {
                   "type": "complete_task",
-                  "taskId": "r_find_cultists"
-                },
+                  "taskId": "r_call_muster"
+                }
+              ]
+            },
+            {
+              "id": "t_r_run_turned",
+              "on": "global_variable_changed:v_turned",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
                 {
                   "type": "complete_task",
-                  "taskId": "r_call_muster"
+                  "taskId": "r_talk_run"
+                }
+              ]
+            },
+            {
+              "id": "t_r_run_watch",
+              "on": "global_variable_changed:r_lost_go",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "r_talk_run"
                 }
               ]
             },
@@ -8485,6 +8746,10 @@
                 "value": true
               },
               "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "r_talk_run"
+                },
                 {
                   "type": "complete_task",
                   "taskId": "r_use_run"
@@ -8647,9 +8912,19 @@
                   "status": "active",
                   "taskId": "r_reach_run_deck",
                   "onComplete": {
-                    "unlockTask": "r_use_run"
+                    "unlockTask": "r_talk_run"
                   },
                   "targetRoom": "run_deck"
+                },
+                {
+                  "type": "manual",
+                  "title": "Talk to the captain (run deck)",
+                  "scored": false,
+                  "status": "locked",
+                  "taskId": "r_talk_run",
+                  "onComplete": {
+                    "unlockTask": "r_use_run"
+                  }
                 },
                 {
                   "type": "manual",
@@ -8871,7 +9146,7 @@
             ],
             "operation": "R'LYEH"
           },
-          "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+          "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
           "techniqueHints": "ask",
           "globalVariables": {
             "v_rams": 0,
@@ -8884,11 +9159,14 @@
             "r_lost_go": false,
             "rite_call": 0,
             "doom_level": 20,
+            "r_cast_off": false,
             "r_down_ito": false,
             "tc_openers": 0,
             "player_role": "",
             "pq_ito_lost": false,
             "pq_ito_seen": false,
+            "r_cast_wait": false,
+            "r_door_said": false,
             "r_down_bell": false,
             "r_key_shown": false,
             "r_wronged_n": 0,
@@ -9024,7 +9302,6 @@
             "se_intel_karimi_e": false,
             "se_intel_karimi_k": false,
             "se_intel_karimi_p": false,
-            "lap_bridge_pc_shut": false,
             "pilar_asked_locker": false,
             "pq_brooks_revealed": false,
             "pq_karimi_revealed": false,
@@ -9040,7 +9317,6 @@
             "doom_threshold_rite": false,
             "pq_solheim_revealed": false,
             "se_intel_r_ito_mark": false,
-            "lap_bell_laptop_shut": false,
             "lap_bridge_pc_warned": false,
             "r_bridge_pc_captured": false,
             "se_intel_r_bell_mark": false,
@@ -9094,6 +9370,12 @@
             "se_intel_tc_solheim_belongings_0": false,
             "se_intel_tc_solheim_belongings_1": false
           },
+          "objectivesFocus": [
+            {
+              "aimId": "r_run",
+              "condition": "globalVars.pq_finale === true"
+            }
+          ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "show_scenario_brief": "on_resume",
           "titleScreenSubtitle": "R'lyeh",
@@ -9183,7 +9465,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -9192,7 +9474,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -9201,7 +9483,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -9210,7 +9492,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             }
           ],
@@ -9429,14 +9711,14 @@
                     "eventPattern": "room_entered:run_deck"
                   },
                   {
-                    "condition": "globalVars.r_closing !== true",
+                    "condition": "globalVars.r_closing !== true && globalVars.r_none_stopped !== true",
                     "setGlobal": {
                       "r_closing": true
                     },
                     "eventPattern": "cthulhu_lost"
                   },
                   {
-                    "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true",
+                    "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true && globalVars.r_none_stopped !== true",
                     "setGlobal": {
                       "r_closing": true
                     },
@@ -9445,14 +9727,11 @@
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned === true",
-                    "setGlobal": {
-                      "lap_bell_laptop_shut": true
-                    },
                     "eventPattern": "network_technique_refused:bell_laptop.remote.old_remote",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -9466,7 +9745,7 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The survey laptop has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The survey laptop has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
@@ -9709,14 +9988,11 @@
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned === true",
-                    "setGlobal": {
-                      "lap_bridge_pc_shut": true
-                    },
                     "eventPattern": "network_technique_refused:bridge_pc.remote.shared_login",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The bridge PC now limits password tries from the Wi-Fi. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -9730,7 +10006,7 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The bridge PC has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The bridge PC has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
@@ -9772,10 +10048,14 @@
                   },
                   {
                     "onceOnly": true,
+                    "condition": "data.level < 35 && globalVars.r_door_said !== true",
+                    "setGlobal": {
+                      "r_door_said": true
+                    },
                     "eventPattern": "doom_shown",
                     "sendTimedMessage": {
                       "delay": 5000,
-                      "message": "It was already part open when you got here."
+                      "message": "It's shut for now. Keep it that way."
                     }
                   },
                   {
@@ -9882,6 +10162,113 @@
                       "delay": 1500,
                       "message": "Get to the run deck. From the bridge, go west onto the open deck, then north.",
                       "waitUntilIdle": true
+                    }
+                  },
+                  {
+                    "condition": "globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true",
+                    "setGlobal": {
+                      "r_closing": true
+                    },
+                    "eventPattern": "cthulhu_lost"
+                  },
+                  {
+                    "condition": "globalVars.v_lost_done === true && globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true",
+                    "setGlobal": {
+                      "r_closing": true
+                    },
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "delayMs": 7000,
+                    "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true",
+                    "setGlobal": {
+                      "r_closing": true
+                    },
+                    "eventPattern": "global_variable_changed:r_cast_off"
+                  },
+                  {
+                    "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true",
+                    "setGlobal": {
+                      "r_closing": true
+                    },
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_beaten === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_brooks_beaten === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_bell_beaten === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_ito_beaten === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_karimi_beaten === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "skipTask": "r_find_cultists",
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_beaten !== true && globalVars.pq_solheim_wronged !== true && globalVars.pq_brooks_beaten !== true && globalVars.pq_brooks_wronged !== true && globalVars.pq_bell_beaten !== true && globalVars.pq_bell_wronged !== true && globalVars.pq_ito_beaten !== true && globalVars.pq_ito_wronged !== true && globalVars.pq_karimi_beaten !== true && globalVars.pq_karimi_wronged !== true",
+                    "unlockTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_solheim_wronged === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_brooks_wronged === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_bell_wronged === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_ito_wronged === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "condition": "globalVars.pq_finale === true && globalVars.pq_karimi_wronged === true",
+                    "unlockTask": "r_find_cultists",
+                    "completeTask": "r_find_cultists",
+                    "eventPattern": "global_variable_changed:pq_finale"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "data.level >= 35 && globalVars.r_door_said !== true",
+                    "setGlobal": {
+                      "r_door_said": true
+                    },
+                    "eventPattern": "doom_shown",
+                    "sendTimedMessage": {
+                      "delay": 5000,
+                      "message": "It's already moving. Don't let it open any further."
                     }
                   }
                 ]
@@ -11632,12 +12019,36 @@
                 "name": "Gangway",
                 "type": "empty_spot1",
                 "position": {
-                  "x": 13.15625,
-                  "y": 0.1875
+                  "x": 12.84375,
+                  "y": 0.9375
                 },
                 "takeable": false,
                 "wallMounted": true,
-                "observations": "The gangway's been hoisted. You can't reach it."
+                "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
+              },
+              {
+                "id": "basin_gangway_l",
+                "name": "Gangway",
+                "type": "empty_spot1",
+                "position": {
+                  "x": 12.125,
+                  "y": 0.9375
+                },
+                "takeable": false,
+                "wallMounted": true,
+                "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
+              },
+              {
+                "id": "basin_gangway_r",
+                "name": "Gangway",
+                "type": "empty_spot1",
+                "position": {
+                  "x": 13.5625,
+                  "y": 0.9375
+                },
+                "takeable": false,
+                "wallMounted": true,
+                "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east."
               }
             ],
             "outdoor": {
@@ -12132,14 +12543,20 @@
                 "nonCombatant": true,
                 "eventMappings": [
                   {
-                    "condition": "globalVars.rlyeh_grade !== ''",
+                    "condition": "globalVars.rlyeh_grade !== '' && globalVars.r_cast_off !== true",
                     "setVisible": true,
                     "eventPattern": "global_variable_changed:rlyeh_grade"
                   },
                   {
-                    "condition": "globalVars.rlyeh_grade !== ''",
+                    "condition": "globalVars.rlyeh_grade !== '' && globalVars.r_cast_off !== true",
                     "setVisible": true,
                     "eventPattern": "room_entered:run_deck"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "globalVars.r_cast_off === true",
+                    "setVisible": false,
+                    "eventPattern": "global_variable_changed:r_cast_off"
                   }
                 ]
               },
@@ -12214,6 +12631,69 @@
                     "condition": "globalVars.rlyeh_grade !== ''",
                     "setVisible": true,
                     "eventPattern": "room_entered:run_deck"
+                  },
+                  {
+                    "delayMs": 2500,
+                    "onceOnly": true,
+                    "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true",
+                    "maxWaitMs": 600000,
+                    "targetKnot": "cast_off",
+                    "eventPattern": "cthulhu_lost",
+                    "recheckAtOpen": true,
+                    "waitUntilIdle": true,
+                    "conversationMode": "person-chat"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "screen_shake",
+                        "inRooms": [
+                          "run_deck"
+                        ],
+                        "strength": 6,
+                        "durationMs": 1200
+                      },
+                      {
+                        "type": "play_sound",
+                        "sound": "body_fall",
+                        "inRooms": [
+                          "run_deck"
+                        ]
+                      }
+                    ],
+                    "delayMs": 300,
+                    "onceOnly": true,
+                    "condition": "globalVars.r_cast_off === true",
+                    "eventPattern": "global_variable_changed:r_cast_off"
+                  },
+                  {
+                    "bark": "We're free of the city. She'll get us home, but we've left him awake.",
+                    "onceOnly": true,
+                    "barkDelay": 2200,
+                    "condition": "globalVars.r_cast_off === true",
+                    "eventPattern": "global_variable_changed:r_cast_off",
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "delayMs": 15000,
+                    "onceOnly": true,
+                    "condition": "globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true",
+                    "maxWaitMs": 600000,
+                    "targetKnot": "cast_off",
+                    "eventPattern": "global_variable_changed:r_cast_wait",
+                    "recheckAtOpen": true,
+                    "waitUntilIdle": true,
+                    "conversationMode": "person-chat"
+                  },
+                  {
+                    "delayMs": 2500,
+                    "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.v_lost_done === true && globalVars.r_closing !== true",
+                    "maxWaitMs": 600000,
+                    "targetKnot": "cast_off",
+                    "eventPattern": "room_entered:run_deck",
+                    "recheckAtOpen": true,
+                    "waitUntilIdle": true,
+                    "conversationMode": "person-chat"
                   }
                 ],
                 "spriteVisemes": "assets/characters/abena_owusu_visemes.png"
@@ -12292,7 +12772,8 @@
             "lockedHint": "No key or card opens this door: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the Handler \"What now?\"",
             "connections": {
               "south": "open_deck"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh04_run_deck_blended.png"
           }
         }
       },
@@ -12451,7 +12932,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -12460,7 +12941,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -12469,7 +12950,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -12478,7 +12959,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             },
             {
@@ -12837,6 +13318,7 @@
             "max": 100,
             "start": 20,
             "showWhen": "s_door_shown",
+            "hideWhen": "pq_finale",
             "hideLabelsUntilNear": false,
             "display": {
               "bands": [
@@ -12991,7 +13473,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
                     },
                     {
-                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
                     },
                     {
@@ -12999,7 +13481,7 @@
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
-                      "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "The Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
@@ -13312,6 +13794,7 @@
               "lockType": "story",
               "door_sign": "Run Deck",
               "lockedHint": "No key or card opens this door: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the Handler \"What now?\"",
+              "chatBackground": "assets/backgrounds/rooms/eh04_run_deck_blended.png",
               "lighting": {
                 "panels": false,
                 "ambient": "#f2f8f4",
@@ -14102,7 +14585,7 @@
                       ]
                     }
                   },
-                  "text": "Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo.",
+                  "text": "Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo.",
                   "label": "Three signs"
                 }
               ],
@@ -14345,10 +14828,6 @@
                 },
                 {
                   "type": "complete_task",
-                  "taskId": "r_find_cultists"
-                },
-                {
-                  "type": "complete_task",
                   "taskId": "r_call_muster"
                 },
                 {
@@ -14388,11 +14867,35 @@
                 },
                 {
                   "type": "complete_task",
-                  "taskId": "r_find_cultists"
-                },
+                  "taskId": "r_call_muster"
+                }
+              ]
+            },
+            {
+              "id": "t_r_run_turned",
+              "on": "global_variable_changed:v_turned",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
                 {
                   "type": "complete_task",
-                  "taskId": "r_call_muster"
+                  "taskId": "r_talk_run"
+                }
+              ]
+            },
+            {
+              "id": "t_r_run_watch",
+              "on": "global_variable_changed:r_lost_go",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "r_talk_run"
                 }
               ]
             },
@@ -14404,6 +14907,10 @@
                 "value": true
               },
               "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "r_talk_run"
+                },
                 {
                   "type": "complete_task",
                   "taskId": "r_use_run"
@@ -14566,9 +15073,19 @@
                   "status": "active",
                   "taskId": "r_reach_run_deck",
                   "onComplete": {
-                    "unlockTask": "r_use_run"
+                    "unlockTask": "r_talk_run"
                   },
                   "targetRoom": "run_deck"
+                },
+                {
+                  "type": "manual",
+                  "title": "Talk to the captain (run deck)",
+                  "scored": false,
+                  "status": "locked",
+                  "taskId": "r_talk_run",
+                  "onComplete": {
+                    "unlockTask": "r_use_run"
+                  }
                 },
                 {
                   "type": "manual",
@@ -14790,7 +15307,7 @@
             ],
             "operation": "R'LYEH"
           },
-          "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+          "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
           "techniqueHints": "ask",
           "globalVariables": {
             "v_rams": 0,
@@ -14803,11 +15320,14 @@
             "r_lost_go": false,
             "rite_call": 0,
             "doom_level": 20,
+            "r_cast_off": false,
             "r_down_ito": false,
             "tc_openers": 0,
             "player_role": "",
             "pq_ito_lost": false,
             "pq_ito_seen": false,
+            "r_cast_wait": false,
+            "r_door_said": false,
             "r_down_bell": false,
             "r_key_shown": false,
             "r_wronged_n": 0,
@@ -14943,7 +15463,6 @@
             "se_intel_karimi_e": false,
             "se_intel_karimi_k": false,
             "se_intel_karimi_p": false,
-            "lap_bridge_pc_shut": false,
             "pilar_asked_locker": false,
             "pq_brooks_revealed": false,
             "pq_karimi_revealed": false,
@@ -14959,7 +15478,6 @@
             "doom_threshold_rite": false,
             "pq_solheim_revealed": false,
             "se_intel_r_ito_mark": false,
-            "lap_bell_laptop_shut": false,
             "lap_bridge_pc_warned": false,
             "r_bridge_pc_captured": false,
             "se_intel_r_bell_mark": false,
@@ -15013,6 +15531,12 @@
             "se_intel_tc_solheim_belongings_0": false,
             "se_intel_tc_solheim_belongings_1": false
           },
+          "objectivesFocus": [
+            {
+              "aimId": "r_run",
+              "condition": "globalVars.pq_finale === true"
+            }
+          ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "show_scenario_brief": "on_resume",
           "titleScreenSubtitle": "R'lyeh",
@@ -15162,7 +15686,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_visible",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "no_password"
             },
             {
@@ -15171,7 +15695,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_password",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "default_logins"
             },
             {
@@ -15180,7 +15704,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "shared_accounts"
             },
             {
@@ -15189,7 +15713,7 @@
               "type": "technique_card",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
-              "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
               "technique_card": "missing_updates"
             },
             {
@@ -15341,7 +15865,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_visible",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "no_password"
         },
         {
@@ -15350,7 +15874,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_password",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "default_logins"
         },
         {
@@ -15359,7 +15883,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_pc-user-silhouette",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "shared_accounts"
         },
         {
@@ -15368,7 +15892,7 @@
           "type": "technique_card",
           "sprite": "technique_icon_mark-exclamation",
           "takeable": true,
-          "observations": "One of your technique cards. Use it from the laptop's Networks app.",
+          "observations": "One of your techniques. Use it from the laptop's Networks app.",
           "technique_card": "missing_updates"
         },
         {
@@ -15467,7 +15991,7 @@
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
-      "roleBaseline": "770401f75103ae67dd699754b08b03d3ac16bf9c273610bcdc70f0b524c17a9a",
+      "roleBaseline": "c8d55d606a770bdef1a406f145c02e60b2ca6dcbf673b0f6dd3f2e7deb8e7b8f",
       "sePhishSends": {},
       "serverClones": {},
       "sharedLogins": [],

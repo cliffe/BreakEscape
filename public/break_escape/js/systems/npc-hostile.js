@@ -739,6 +739,7 @@ function damageNPC(npcId, amount) {
       // centre too, so the drop path (which uses body.center) and this capture now
       // resolve the same room and the body lands where it fell instead
       // of the sprite-anchor-to-body-centre offset higher (the 30 px cross-room gap).
+      try { uncoverFallenBody(sprite, npc); } catch (e) { /* stays where it fell */ }
       const { x: koFx, y: koFy } = koFeet(sprite);
       if (state.koRoom === undefined && Number.isFinite(koFx) && Number.isFinite(koFy)) {
         try {
@@ -786,6 +787,8 @@ function damageNPC(npcId, amount) {
         console.log(`💀 Disabled collisions for ${npcId}, starting death animation`);
       }
       
+      // A KO mid stomp puts it back on its feet first: the death animation takes the origin as it finds it
+      window.npcAreaAttacks?.cancel?.(npcId, sprite);
       playNPCDeathAnimation(npcId, sprite);
       
       // Disable physics body completely after death animation completes
@@ -880,6 +883,168 @@ function crossPhases(npcId, state, oldHP) {
     window.eventDispatcher?.emit?.(`npc_phase:${npcId}:${p}`, { npcId, phase: p });
   }
   lastCrossing.set(npcId, after);
+}
+
+// A knocked-out body must be seen. Its shape is a list of points round its feet: the lying picture's own
+// pixels (koLyingShape), or a box where they cannot be read. Furniture and people drawn above it hide them.
+const KO_BODY_W = 48, KO_BODY_H = 20, KO_BODY_DROP = 12;
+const KO_SEEN_SHARE = 0.05, KO_MOVE_MAX = 96, KO_DOOR_CLEAR = 48, KO_PERSON_CLEAR = 32, KO_SAMPLE = 4;
+
+const KO_BOX_SHAPE = [];
+for (let i = 0; i < 12; i++) {
+  for (let j = 0; j < 5; j++) {
+    KO_BOX_SHAPE.push({ x: ((i + 0.5) / 12 - 0.5) * KO_BODY_W, y: KO_BODY_DROP + ((j + 0.5) / 5 - 0.5) * KO_BODY_H });
+  }
+}
+
+const koHides = (o, x, y) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h && (!o.hit || o.hit(x, y));
+
+/** The share (0 to 1) of a body lying at `feet` hidden by what is drawn above `depth`. Pure. */
+export function koCoveredShare(feet, depth, covers, shape = KO_BOX_SHAPE) {
+  const above = covers.filter(o => o.depth > depth);
+  let covered = 0;
+  for (const p of shape) {
+    if (above.some(o => koHides(o, feet.x + p.x, feet.y + p.y))) covered++;
+  }
+  return covered / shape.length;
+}
+
+/**
+ * Where a body that cannot be seen whole should lie instead, or null to leave it. Of the `cells` within
+ * KO_MOVE_MAX that show all of it: in front of what hid it, then beside, then behind; nearest first. With
+ * none, the cell that shows most, if more than where it fell. A cell where the body would not lie over
+ * any of `usable` (floor items and other things the player can use) goes before one where it would.
+ * depthOffset is depth minus feet y. Pure.
+ */
+export function koUncoveredSpot(feet, depthOffset, covers, cells, shape = KO_BOX_SHAPE, usable = []) {
+  const depth = feet.y + depthOffset;
+  const now = koCoveredShare(feet, depth, covers, shape);
+  if (now <= KO_SEEN_SHARE) return null;
+  const hiding = covers.filter(o => o.depth > depth && shape.some(p => koHides(o, feet.x + p.x, feet.y + p.y)));
+  const left = Math.min(...hiding.map(o => o.x)), right = Math.max(...hiding.map(o => o.x + o.w));
+  const front = Math.max(...hiding.map(o => o.depth));
+  const rank = (c) => {
+    const drawnInFront = c.y + depthOffset >= front;
+    const alongside = c.x + KO_BODY_W / 2 <= left || c.x - KO_BODY_W / 2 >= right;
+    if (drawnInFront) return alongside ? 1 : 0;
+    return alongside && c.y + depthOffset >= front - KO_BODY_H * 2 ? 1 : 2;
+  };
+  const near = cells
+    .map(c => ({ c, d: Math.hypot(c.x - feet.x, c.y - feet.y) }))
+    .filter(e => e.d <= KO_MOVE_MAX)
+    .map(e => ({ ...e, r: rank(e.c) }))
+    .sort((a, b) => a.r - b.r || a.d - b.d);
+  const hidesUsable = (c) => usable.some(o => o.depth < c.y + depthOffset && shape.some(p => koHides(o, c.x + p.x, c.y + p.y)));
+  let seenOver = null, best = null, bestShare = now, clear = null, clearShare = now;
+  for (const { c } of near) {
+    const share = koCoveredShare(c, c.y + depthOffset, covers, shape);
+    if (share <= KO_SEEN_SHARE) {
+      if (!hidesUsable(c)) return c;
+      seenOver ??= c;
+      continue;
+    }
+    if (share < bestShare) { best = c; bestShare = share; }
+    if (share < clearShare && !hidesUsable(c)) { clear = c; clearShare = share; }
+  }
+  return seenOver || clear || best;
+}
+
+/**
+ * The opaque points of the frame the body will lie in (the death animation's last), as offsets from its
+ * feet, lowered as playNPCDeathAnimation lowers it. Null when the picture cannot be read.
+ */
+export function koLyingShape(sprite, npcId, feet) {
+  try {
+    const textures = sprite.scene?.textures;
+    const anim = sprite.scene?.anims?.get?.(`npc-${npcId}-death-${getNPCDirection(npcId, sprite)}`);
+    const last = anim?.frames?.[anim.frames.length - 1];
+    const frame = last?.frame;
+    if (!textures?.getPixelAlpha || !frame) return null;
+    const w = frame.realWidth ?? frame.width, h = frame.realHeight ?? frame.height;
+    const sx = sprite.scaleX || 1, sy = sprite.scaleY || 1;
+    const drop = Number.isFinite(sprite._koDropPx) && sprite.displayHeight > 0 ? sprite._koDropPx / sprite.displayHeight : 0.5;
+    const originX = sprite.originX ?? 0.5, originY = (sprite.originY ?? 0.5) - drop;
+    const shape = [];
+    for (let fy = KO_SAMPLE / 2; fy < h; fy += KO_SAMPLE) {
+      for (let fx = KO_SAMPLE / 2; fx < w; fx += KO_SAMPLE) {
+        if (!(textures.getPixelAlpha(fx, fy, last.textureKey, last.textureFrame) > 0)) continue;
+        shape.push({ x: sprite.x + (fx - originX * w) * sx - feet.x, y: sprite.y + (fy - originY * h) * sy - feet.y });
+      }
+    }
+    return shape.length ? shape : null;
+  } catch (e) { return null; }
+}
+
+/** A thing drawn in the world as a cover: its box, its depth and, where readable, its own pixels. */
+function koCover(o, alphaAt) {
+  if (!o || isGone(o) || o.active === false || o.visible === false) return null;
+  const w = o.displayWidth ?? o.width ?? 0, h = o.displayHeight ?? o.height ?? 0;
+  if (!(w > 0) || !(h > 0)) return null;
+  return {
+    x: o.x - (o.originX ?? 0.5) * w, y: o.y - (o.originY ?? 0.5) * h, w, h, depth: o.depth,
+    hit: alphaAt && window.opaqueAt ? (x, y) => window.opaqueAt(o, x, y, alphaAt) : undefined
+  };
+}
+
+/**
+ * A knockout that would leave the body partly out of sight (under a desk): move it to floor the player can
+ * reach in the same room, before the fall position is read and saved. The depth is worked out from where the
+ * sprite is, not read: one stepping off a chair still has the seat's depth, which the next tick replaces.
+ */
+export function uncoverFallenBody(sprite, npc) {
+  const feet = koFeet(sprite);
+  const roomId = roomIdAtFeet(feet.x, feet.y) || npc?.roomId;
+  const room = window.rooms?.[roomId];
+  const pm = window.pathfindingManager;
+  if (!room || !pm?.worldGrid) return false;
+  // As NPCBehavior.updateDepth draws it now, and as updateNPCDepth draws it after a reload (the lower one)
+  const pad = Number.isFinite(sprite._paddingBottom) ? sprite._paddingBottom : 6;
+  const sized = Number.isFinite(sprite.displayHeight);
+  const liveDepth = sized ? sprite.y + sprite.displayHeight / 2 - (pad - 6) + 0.5 : sprite.depth;
+  const lowDepth = sized ? liveDepth - 6 : sprite.depth;
+  if (!Number.isFinite(liveDepth)) return false;
+  sprite.setDepth(liveDepth);
+  const textures = sprite.scene?.textures;
+  // Each pixel is read from its texture once: the search asks for the same ones over and over
+  const read = new Map();
+  const alphaAt = textures?.getPixelAlpha ? (x, y, key, frame) => {
+    const at = `${key}|${frame}|${Math.floor(x)}|${Math.floor(y)}`;
+    if (!read.has(at)) read.set(at, textures.getPixelAlpha(x, y, key, frame));
+    return read.get(at);
+  } : null;
+  const people = Object.values(window.rooms).flatMap(r => r?.npcSprites || [])
+    .filter(o => o !== sprite && o && !isGone(o) && o.visible !== false);
+  const covers = [...Object.values(room.objects || {}), ...people].map(o => koCover(o, alphaAt)).filter(Boolean);
+  const shape = koLyingShape(sprite, npc?.id, feet) || KO_BOX_SHAPE;
+  const depthOffset = lowDepth - feet.y;
+  if (koCoveredShare(feet, lowDepth, covers, shape) <= KO_SEEN_SHARE) return false;
+  // Flood from the player, so a spot shut in behind furniture is never picked
+  const player = window.player;
+  const from = player?.body?.center || player || feet;
+  const floor = roomFloorRect(room);
+  const doors = Object.values(window.rooms).flatMap(r => r?.doorSprites || []);
+  const others = [player, ...people].filter(Boolean).map(o => (o === player ? from : koFeet(o)));
+  const clearOf = (c, list, gap) => list.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= gap);
+  const cells = koReachableCells({ x: from.x, y: from.y }, {
+    grid: pm.worldGrid,
+    bounds: pm.worldGridBounds,
+    maxDist: Math.hypot(from.x - feet.x, from.y - feet.y) + 256
+  }).filter(c => roomIdAtFeet(c.x, c.y, window.rooms, 0) === roomId &&
+    (!floor || (c.x >= floor.left && c.x <= floor.right && c.y >= floor.top && c.y <= floor.bottom)) &&
+    clearOf(c, doors, KO_DOOR_CLEAR) && clearOf(c, others, KO_PERSON_CLEAR));
+  const usable = Object.values(room.objects || {}).filter(o => o?.interactable).map(o => koCover(o, alphaAt)).filter(Boolean);
+  const spot = koUncoveredSpot(feet, depthOffset, covers, cells, shape, usable);
+  if (!spot) return false;
+  sprite.setPosition(sprite.x + spot.x - feet.x, sprite.y + spot.y - feet.y);
+  sprite.setDepth(liveDepth + spot.y - feet.y);
+  const body = sprite.body;
+  if (body?.reset) {
+    body.reset(sprite.x, sprite.y);
+    // reset() leaves the body at the sprite's corner until the next step; the drops read its centre now
+    body.position?.set?.(spot.x - body.width / 2, spot.y - body.height / 2);
+    body.updateCenter?.();
+  }
+  return true;
 }
 
 /**

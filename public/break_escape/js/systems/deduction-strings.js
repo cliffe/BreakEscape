@@ -302,7 +302,8 @@ const TABLE = {
     bookCopies: 'x<n>',
     bookInk: 'Ink: certain, you saw it',
     bookPencil: 'Pencil: hearsay, someone told you',
-    bookKeyIntro: 'Someone fits when they match one whole line of the key.',
+    // owner point 27: each line of the key is its own row (intel-board-casebook-book.css), so "one line" is one row
+    bookKeyIntro: 'Someone fits if they match all of one line.',
     // the book's count of how many fit: no "x", which the key's lines use for copies in play
     bookKeyGuilty: '<k> to find',
     bookNoCopies: 'none in play',
@@ -526,7 +527,10 @@ export function fillString(template, vars) {
     const v = vars || {};
     return String(template).replace(/<([^<>]+)>/g, (whole, key, at, line) => {
         if (!Object.prototype.hasOwnProperty.call(v, key) || v[key] == null) return whole;
-        return key === 'place' ? placeAt(line.slice(0, at), v[key]) : String(v[key]);
+        if (key === 'place') return placeAt(line.slice(0, at), v[key]);
+        // "the <profile label>" with a label such as "The cabinet": the article is said once
+        const value = String(v[key]);
+        return /\bthe $/i.test(line.slice(0, at)) ? value.replace(/^the /i, '') : value;
     });
 }
 

@@ -5002,7 +5002,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "3ea0c6e79b7b8adaaaf6e3997a10ee1c93b1ef1b47abc42ed36f096b04aa9393",
+      "sourceHash": "5dd9ef7bb1ef8c728863b82c8b2677c13da0bbd2ac79bde5178adfb99ea7fe17",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5827,7 +5827,7 @@
       "graphHtmlHash": "82eb6dbb4c4ecef5e3a93d390d124bbb3e823fdd476e6ac84879ae47b9a02686"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "3088e7a772b184667da1ab5bb4fb6279dd18c70ed3f1d87a8a03e189bf6b498d",
+      "sourceHash": "0a7510dc7e08d6fb2bc3ca4027773b3079f9060e1ea7284ccbf5b928c18fe0c1",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -8037,6 +8037,22 @@
       ],
       "reason": "new validator suggestion: a fixed note states a sign-in password no codeFoundIn names (135f5bd7a1)",
       "date": "2026-12-28"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact",
+        "m02_ransomed_trust"
+      ],
+      "reason": "Decoration loses its descriptions; items moved clear of doorways",
+      "date": "2026-12-31"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact",
+        "m02_ransomed_trust"
+      ],
+      "reason": "descriptions restored on tappable scenery in m01 and m02 (3fc8edd3da)",
+      "date": "2026-12-31"
     }
   ]
 }

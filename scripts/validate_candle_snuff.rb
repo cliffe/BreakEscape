@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../lib/break_escape/object_reference_tokens'
+
 # Snuffable candles (EH2 slice A1 adds the shape checks; slice C extends them). One entry point,
 # check_candle_snuff, called by scripts/validate_scenario.rb. The schema gives the shape of `snuffable`;
 # this checks that the candle can actually go out and look out:
@@ -12,23 +14,10 @@
 #
 # `snuffable` belongs on a scenario object. Tiled decor cannot swap its sprite, so it cannot carry the key.
 # A scenario with no `snuffable` gets no line from this file.
-# True when `id` appears as a token (as BreakEscape::ReferencedObjects reads tokens) anywhere in the scenario except
-# an object's own "id" value and the keys of an `emitters` hash (the candle's own lighting entry).
+# True when `id` is named where the player could have a reason to touch it: the walk the server marks `referenced` with
+# (BreakEscape::ObjectReferenceTokens), which leaves out lighting (the candle's own entry) and character-use data.
 def candle_id_named_elsewhere?(data, id)
-  walk = lambda do |v, key_is_emitter_map|
-    case v
-    when String then v.scan(/[A-Za-z0-9_-]+/).include?(id)
-    when Array then v.any? { |x| walk.call(x, false) }
-    when Hash
-      v.any? do |k, x|
-        next false if k == 'id'
-
-        (!key_is_emitter_map && walk.call(k, false)) || walk.call(x, k == 'emitters')
-      end
-    else false
-    end
-  end
-  walk.call(data, false)
+  BreakEscape::ObjectReferenceTokens.player_tokens(data).include?(id)
 end
 
 def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))

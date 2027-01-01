@@ -118,7 +118,7 @@ function game(extra = {}) {
 }
 // The new game's real order: the first call, then (in the foyer) the turn call, where the lesson is offered
 function openingCalls(g, answer) {
-    const brief = g.talk('brief_call', ['Go on', 'Go on']);
+    const brief = g.talk('brief_call', ['Go on']);
     g.write('lodge_inside', true); // no-op for a player who answered inside: eh_briefing_done rang it
     assert.equal(g.G.lodge_turn_rung, true, 'the turn call rang');
     const turn = g.talk('turn_call', ['What does that change?', answer]);
@@ -271,7 +271,7 @@ test('clue earned before opting in: no nudge then; the opt-in points at the thre
 test('nothing earned at the opt-in: the first step names Quayle and promises a text', () => {
     const g = game();
     const call = optIn(g);
-    assert.match(call.text, /Find Professor Quayle in the library/);
+    assert.match(call.text, /Professor Quayle usually sits in the library/);
     assert.match(call.text, /When you've found something, I'll text you\./);
     assert.equal(g.G.lodge_lesson_waiting, false);
 });
@@ -393,7 +393,7 @@ test('old save (lodge_turn_on false): the first call offers the lesson once, and
     for (const extra of [{ lodge_turn_on: false }, { lodge_turn_on: undefined }]) {
         const g = game(extra);
         assert.equal(offers(walk(g, 'brief_call')), 1);
-        g.talk('brief_call', ['Go on', 'Go on', OFFER]);
+        g.talk('brief_call', ['Go on', OFFER]);
         assert.equal(g.G.lodge_lesson_on, true);
         g.write('lodge_inside', true);
         g.emit('game_loaded');
@@ -405,13 +405,13 @@ test('old save (lodge_turn_on false): the first call offers the lesson once, and
 test('new game: the first call never offers the lesson, the turn call does', () => {
     for (const lodge_inside of [false, true]) {
         const g = game({ lodge_inside });
-        for (const first of ['Who opened it?', 'Go on']) {
-            const story = game({ lodge_inside }).talk('brief_call', [first, 'Go on']);
-            assert.deepEqual(story.choices, [], first);
+        for (const pick of ['How do I tell', 'Go on']) {
+            const story = game({ lodge_inside }).talk('brief_call', [pick]);
+            assert.deepEqual(story.choices, [], pick);
         }
         window.gameState.globalVariables = g.G;
         assert.equal(offers(walk(g, 'brief_call')), 0);
-        g.talk('brief_call', ['Go on', 'Go on']);
+        g.talk('brief_call', ['Go on']);
         assert.equal(offers(walk(g, 'turn_call')), 1);
     }
 });
@@ -421,7 +421,7 @@ test('missed first call: entering the foyer rings no turn call until the first c
     g.write('lodge_inside', true);
     assert.equal(g.emit('game_loaded'), handler.eventMappings.filter((m) => m.eventPattern === 'game_loaded' && m.targetKnot !== 'turn_call' && safeEvaluateCondition(m.condition, {})).length);
     assert.equal(g.G.lodge_turn_rung, false);
-    g.talk('brief_call', ['Go on', 'Go on']); // called back: heard now, already inside
+    g.talk('brief_call', ['Go on']); // called back: heard now, already inside
     assert.equal(g.G.lodge_turn_rung, true);
     const rows = handler.eventMappings.filter((m) => m.targetKnot === 'turn_call');
     assert.equal(rows.length, 3);
@@ -441,7 +441,7 @@ test('refused, then asked for in the thread with nothing found: same directions,
     const g = refusedGame();
     assert.ok(offersLate(g));
     const reply = g.talk('hub', ['Show me how the clues work.']);
-    assert.match(reply.text, /Find Professor Quayle in the library/);
+    assert.match(reply.text, /Professor Quayle usually sits in the library/);
     assert.match(reply.text, /When you've found something, I'll text you\./);
     assert.ok(reply.choices.includes('Nothing for now.'));
     assert.deepEqual([g.G.lodge_lesson_on, g.G.lodge_lesson_off, g.G.lodge_lesson_waiting], [true, false, false]);

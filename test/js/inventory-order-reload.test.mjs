@@ -232,3 +232,18 @@ test('a ring slot hidden by a tray rule stays hidden and in place after a rebuil
     off();
     assert.equal(slotOf().classList.contains('tray-hidden'), false);
 });
+
+test('a key already second or later on the ring is not listed twice; a same-named different key stays', async () => {
+    setup();
+    await initializeInventory();
+    const ring = () => window.inventory.keyRing.keys.map(k => k.scenarioData.id || k.scenarioData.key_id || k.scenarioData.keyPins.join());
+    const bare = { type: 'key', name: 'Spare', keyPins: [1, 1, 1], takeable: true };
+    await live(keyA);
+    await live(keyB);
+    assert.equal((await live(keyB)).reason, 'already');
+    await live(bare);
+    assert.equal((await live(bare)).reason, 'already');
+    await live({ ...bare, keyPins: [2, 2, 2] });
+    await live({ ...keyA, id: 'key_a2', key_id: 'lock_a2' });
+    assert.deepEqual(ring(), ['key_a', 'key_b', '1,1,1', '2,2,2', 'key_a2']);
+});

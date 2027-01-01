@@ -58,6 +58,7 @@
 <% fb_crowd_cooldown = 3600 %>   <%# attackCooldown (ms) of every doorman, start of one swing to the start of the next; the engine default is 2000 and the first cut of slice 6 used 2400. A brawler swing takes 1250 ms (500 wind-up, 750 swing), so 3600 leaves the player a gap of about 2.3 s to answer, close to the plan's one answer per 2 to 2.5 s with two on the floor %>
 <% fb_deep_damage = 7 %>        <%# attackDamage of the deep ones (ded_l_deep_1 to _3, sluggers: a long, readable wind-up and a heavy swing; one punishes a wrong call); they used fb_crowd_damage (2) before combat slice 6 %>
 <% fb_deep_cooldown = 3500 %>   <%# attackCooldown (ms) of the deep ones; the engine default is 2000. A slugger swing takes 1650 ms (900 wind-up, 750 swing), so 3500 gives a rest of 1850 ms between swings instead of about 400. Deep ones hit hard but slowly: 7 a swing, and two at once come to 4.0 HP/s, the burst ceiling (3000 gave 4.67) %>
+<% fb_deep_cooldown_standard = 3150 %>   <%# owner point 8 (29 Dec): the deep ones slightly tougher on normal only, about 11% more damage a second (3500 -> 3150 ms), set by hostile.byDifficulty.standard so story keeps 3500 and hard keeps 3500 at its own x1.4. maxHP can't be per difficulty (byDifficulty refuses it). Two at once: 4.44 HP/s, under the 4.5 burst ceiling %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
 <% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 168, 'risen' => 295, 'stands' => 320 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
@@ -166,9 +167,18 @@
   "noticeStyle": "aged",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
+  "validSprites": ["@spy_starters"],
   "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
-  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
+  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine", "social_media": "icon:npc-social", "print": "icon:npc-print", "warmth": "icon:npc-rest", "look": "icon:npc-curiosity" },
+  "showPressingNeeds": true,
+  "_chatter_comment": "Office life slice 4: text-only chatter (no NPC with chatter has a voice, so nothing is sent to TTS). Lines name no member beside a place, no clue label, nothing about the bell.",
+  "chatter": {
+    "coffee": ["This urn takes an age to boil.", "Milk's gone again, I see.", "One more cup and I'll never sleep.", "Is this decaf? Please say no.", "Who keeps taking the good mugs?", "Tea's stewed. Drinking it anyway."],
+    "cooler": ["Rain's coming in sideways now.", "Wind's got up since the talk.", "Did you follow the slides at all?", "Speaker ran over by half an hour.", "What's for supper, any idea?", "Sandwiches again, I'd bet.", "Bar's busier than the talk was.", "Boats will stay in tonight."],
+    "grumble_off": ["Dead. Of course it is.", "Who broke this? Again?", "Nothing works in this building.", "I'll tell the steward.", "Typical. Just when I wanted it.", "Someone should mend this."],
+    "news": ["There's food out, if you're quick.", "Food's out. Go on before it goes.", "Someone's put a plate out.", "Food's out. Don't tell the gulls."]
+  },
   "narrator": {
     "id": "narrator",
     "skipTextValidation": true,
@@ -221,6 +231,8 @@
       "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
       "observations": "A folded note about an admin-reset fault in old forum builds."
     },
+    { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+    { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." },
     {
       "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
       "takeable": true, "laptopDesktop": true,
@@ -244,7 +256,7 @@
           "observations": "Tries guesses against a password record.",
           "laptopApp": { "kind": "cracker", "showWhen": { "hasContent": true } } },
         { "type": "page-builder", "id": "lodge_app_pages", "name": "Page maker", "takeable": false,
-          "observations": "Makes the sign-in page behind a raffle card.",
+          "observations": "Makes the page your QR code scam sends people to.",
           "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } }
       ]
     },
@@ -271,12 +283,13 @@
       }
     }
   ],
+  "startScreens": true,
   "playerRoles": [
     {
       "id": "examiner",
-      "name": "Forensic examiner",
-      "summary": "You read what people leave behind. Good at: luggage locks, lifting prints, and using sessions people left open.",
-      "icon": "lockpick",
+      "name": "The Forensic Examiner",
+      "summary": "Evidence: reads what people leave behind. Lifts prints and picks luggage locks.",
+      "icon": "role_forensic",
       "items": [
         {
           "type": "lockpick", "id": "lodge_lockpick_kit",
@@ -298,17 +311,14 @@
           "observations": "A tension wrench and five picks. Fine for luggage locks."
         },
         { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
-          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
-        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
-        { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected." },
-        { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." }
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." }
       ]
     },
     {
       "id": "technician",
-      "name": "Technician",
-      "summary": "You let the network do the talking. Good at: catching passwords as they're typed, and getting into badly set-up equipment.",
-      "icon": "keylogger_flat",
+      "name": "The Hacker",
+      "summary": "Laptop: extra hacking tools.",
+      "icon": "role_hacker",
       "items": [
         { "type": "entropy_drive_case1", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer. Catches what's typed." },
@@ -316,48 +326,45 @@
           "observations": "Clips between a keyboard and its computer. Catches what's typed." },
         { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
-        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
-        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." }
+        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
+        { "type": "pin-cracker", "id": "lodge_pin_cracker", "name": "PIN cracker", "takeable": true,
+          "observations": "Clips onto a keypad and tells you how close each guess is, so a PIN takes a few tries instead of luck." }
       ]
     },
     {
       "id": "con_artist",
-      "name": "Con artist",
-      "summary": "You talk your way in. Good at: getting members to sign in for you, and guessing passwords from what people say about themselves.",
-      "icon": "rfid_cloner",
+      "name": "The Con Artist",
+      "summary": "People: more ways to con.",
+      "icon": "role_con_artist",
       "items": [
         { "type": "rfid_cloner", "id": "card_copier", "name": "Card copier", "onePerType": true, "takeable": true, "saved_cards": [],
           "observations": "Reads a staff badge held close for a few seconds." },
-        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
-          "observations": "A raffle card with a code and no name. Write a member's name on it." },
-        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
-          "observations": "A raffle card with a code and no name. Write a member's name on it." },
-        { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
-        { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page." },
+        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." },
         { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." }
       ]
     },
     {
       "id": "private_eye",
-      "name": "Private Eye",
-      "summary": "Reads the scene. Carries a revolver.",
-      "icon": "private_eye",
+      "name": "The Private Eye",
+      "summary": "Reads the scene. Lifts prints, watches people, and carries a revolver.",
+      "icon": "role_private_eye",
       "items": [
         { "type": "revolver", "id": "lodge_revolver_kit", "name": "Revolver", "onePerType": true, "takeable": true,
           "observations": "A six-shot revolver, loaded." },
         { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
-          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
-        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
-        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
-        { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." }
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." }
       ]
     }
   ],
   "writableCards": {
     "_comment": "The five raffle cards exist only once written or printed. needsTag: the member takes a dropped card to the drum.",
     "blankItem": "lodge_blank_card",
-    "noBlankLine": "No blank cards left. You can print more once a technique has worked on the raffle printer.",
+    "noBlankLine": "You can print more QR code scams once a technique has worked on the raffle printer.",
     "printHost": "raffle01",
     "giver": { "npcId": "ded_l_steward", "requires": "met" },
     "pageVersions": [
@@ -375,27 +382,27 @@
           "type": "hq_poster_postit", "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
           "name": "Raffle card: Prof. H. Quayle", "sprite": "qr_card", "takeable": true, "droppable": true,
           "needsTag": "lodge_raffle_quayle",
-          "observations": "A raffle card with a code on it, made out to Prof. H. Quayle." } },
+          "observations": "A raffle card made out to Prof. H. Quayle. Its QR code leads to your page." } },
       { "member": "ded_l_menon", "name": "R. Menon", "item": {
           "type": "hq_poster_postit", "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
           "name": "Raffle card: R. Menon", "sprite": "qr_card", "takeable": true, "droppable": true,
           "needsTag": "lodge_raffle_menon",
-          "observations": "A raffle card with a code on it, made out to R. Menon." } },
+          "observations": "A raffle card made out to R. Menon. Its QR code leads to your page." } },
       { "member": "ded_l_oduya", "name": "D. Oduya", "item": {
           "type": "hq_poster_postit", "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
           "name": "Raffle card: D. Oduya", "sprite": "qr_card", "takeable": true, "droppable": true,
           "needsTag": "lodge_raffle_oduya",
-          "observations": "A raffle card with a code on it, made out to D. Oduya." } },
+          "observations": "A raffle card made out to D. Oduya. Its QR code leads to your page." } },
       { "member": "ded_l_wrona", "name": "T. Wrona", "item": {
           "type": "hq_poster_postit", "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
           "name": "Raffle card: T. Wrona", "sprite": "qr_card", "takeable": true, "droppable": true,
           "needsTag": "lodge_raffle_wrona",
-          "observations": "A raffle card with a code on it, made out to T. Wrona." } },
+          "observations": "A raffle card made out to T. Wrona. Its QR code leads to your page." } },
       { "member": "ded_l_hargreaves", "name": "M. L. Hargreaves", "item": {
           "type": "hq_poster_postit", "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
           "name": "Raffle card: M. L. Hargreaves", "sprite": "qr_card", "takeable": true, "droppable": true,
           "needsTag": "lodge_raffle_hargreaves",
-          "observations": "A raffle card with a code on it, made out to M. L. Hargreaves." } }
+          "observations": "A raffle card made out to M. L. Hargreaves. Its QR code leads to your page." } }
     ]
   },
   "rooms": {
@@ -480,7 +487,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
+                "message": "The raffle card's a QR code scam. Leave it well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
                 "targetKnot": "tool_raffle", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
@@ -915,13 +922,14 @@
           "id": "ded_l_netmender",
           "displayName": "Net-mender",
           "npcType": "person",
-          "position": { "x": 9.0, "y": 4.8 },
+          "position": { "x": 12.5, "y": 4.3 },
           "spriteSheet": "net_mender",
           "spriteTalk": "assets/characters/net_mender_talk.png",
           "spriteVisemes": "assets/characters/net_mender_visemes.png",
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Nets don't mend themselves.", "Gulls had the bait again.", "Cold hands, rough twine."] },
           "koImmune": true,
           "eventMappings": [
             {
@@ -941,21 +949,28 @@
               "targetKnot": "narrator_entropy",
               "waitUntilIdle": true,
               "maxWaitMs": 60000
-            }
+            },
+            <%# Office life slice 1: his routine stops for the tide's Deep One, the last bell, going below and the closed case; appended last.
+                2F: the tide hold is suspend_at_post, so a hold that lands mid-walk finishes the walk home (never stops in a doorway). %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+          <%# Office life slice 2C: the same three holds on arrival as the others, appended last. %>
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
-          "behavior": {
-            "patrol": {
-              "enabled": true,
-              "speed": 55,
-              "pauseForPlayer": true,
-              "waypoints": [
-                { "x": 5.0, "y": 4.8, "dwellTime": 3000 },
-                { "x": 13.0, "y": 4.8, "dwellTime": 3000 }
-              ],
-              "waypointMode": "sequential",
-              "loop": true
-            }
-          }
+          <%# Office life slice 1: the patrol is gone; he mends at the net pile and stands a few tiles off between spells.
+              Literal JSON, the same in every deal. His other needs (quay edge, flask, crate) come with slice 2's quay objects. %>
+          "needsHome": { "x": 12.5, "y": 4.3, "room": "lodge_quay" },
+          "needs": {
+            "work": { "decayPerMin": 12, "urgentAt": 45, "initial": 45.5, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 61, "jitterPct": 0 },
+            "thirst": { "decayPerMin": 5, "urgentAt": 40, "initial": 60, "jitterPct": 0 }
+          },
+          "needsRooms": ["lodge_quay"]
         },
         <%# In-person opening (owner, 27 Dec; tmp/handover/eh1/inperson/PLAN.md). The handler, in person: narration over two pictures, then him on
             the quay. Plays once on load (skipIfGlobal); a reload during it replays it, a reload after it plays nothing (hiddenIf + setVisible).
@@ -1016,7 +1031,29 @@
           "position": "as-type:lodge_gb_tidepost",
           "sprite": "lodge_gb_tidepost1",
           "observations": "The harbour's tide post: feet painted in white bars up the weathered timber, the high-water mark in red. The weed on it is already above the second bar, and the water is still coming up the steps below the quay."
-        }
+        },
+        <%# Office life slice 1: the Net-mender's work. He mends here from the north side, with his back to the porch door. %>
+        {
+          "type": "sideboard",
+          "id": "lodge_quay_net_pile",
+          "name": "Net pile",
+          "takeable": false,
+          "position": { "x": 7.6, "y": 5.3 },
+          "sprite": "eh_lodge_net_stack",
+          "affordance": {
+            "satisfies": ["work"],
+            "restores": 40,
+            "useSeconds": 40,
+            "capacity": 1,
+            "useFrom": { "dx": 0.7, "dy": -0.9 }
+          }
+        },
+        <%# Office life slice 2C: the Net-mender's second work spot (the pots), the quay edge, his flask and the rain barrel. Two bollards share a sprite: listed in map order so each claims its own. %>
+        {"type": "sideboard", "id": "lodge_quay_pots", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
+        {"type": "sideboard", "id": "lodge_quay_bollard_steps", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
+        {"type": "sideboard", "id": "lodge_quay_bollard_end", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
+        {"type": "sideboard", "id": "lodge_quay_flask", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
+        {"type": "sideboard", "id": "lodge_quay_water_barrel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.18}}}
       ]
     },
     "lodge_porch": {
@@ -1194,6 +1231,7 @@
           "spriteVisemes": "assets/characters/gwen_pryce_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_steward.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Coats on the hooks, please.", "Who's tracked sand in again?", "I'll be mopping till midnight."] },
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_gwen_card", "rfid_protocol": "EM4100" },
           "creds": { "username": "g.pryce", "password": "Cloakroom-Ticket-12" },
@@ -1202,12 +1240,11 @@
             "y": 3.6,
             "room": "lodge_foyer"
           },
+          "needsMinHomeS": 30,
           "needs": {
-            "tea": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 50
-            }
+            "tea": { "decayPerMin": 11, "urgentAt": 40, "initial": 55, "jitterPct": 0 },
+            "work": { "decayPerMin": 7, "urgentAt": 45, "initial": 56, "jitterPct": 0 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 64, "jitterPct": 12 }
           },
           "needsRooms": [
             "lodge_foyer",
@@ -1406,7 +1443,14 @@
               "bark": "Front desk. The members list? Yes, hold on, I'll read it out.",
               "barkInRoomOnly": true,
               "fireOnlyWhenLoaded": true
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -1466,6 +1510,7 @@
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_portal_chair", "name": "Chair", "takeable": false, "position": {"x": 4.85, "y": 5.45}, "sprite": "chair-oak-rotate1", "_comment": "a seat at the members' portal PC; decor until the engine gives scenario chairs real seats"},
           {
             "type": "notes",
             "id": "lodge_tarrant_notice",
@@ -1516,6 +1561,76 @@
           }
         },
         {
+          "type": "lodge_cable1",
+          "id": "lodge_portal_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.5,
+            "y": 6.65,
+            "elevation": 30
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Members' portal PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_portal_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_portal_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_portal_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_portal_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_portal_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+        },
+        {
           "type": "pc",
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
@@ -1537,7 +1652,8 @@
               "ded_l_wrona",
               "ded_l_hargreaves"
             ]
-          }
+          },
+          "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0.0625, "dy": -1.0625 }, "shared": true, "busyBlocksFitting": true }
         },
         {
           "type": "filing_cabinet",
@@ -1746,6 +1862,7 @@
         {
           "type": "notes",
           "id": "lodge_notice_board",
+          "affordance": { "satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.3, "dy": 1.8 } },
           "name": "Notice board",
           "takeable": false,
           "position": {
@@ -1784,7 +1901,7 @@
           "sprite": "rota_board1",
           "takeable": true,
           "position": {
-            "x": 1.03,
+            "x": 3.2,
             "y": 0.85
           },
           "readable": true,
@@ -1818,7 +1935,6 @@
             "x": 2.5,
             "y": 6.45
           },
-          "observations": "A brass raffle drum for Members' Night.",
           "sprite": "lodge_raffle_drum1",
           "affordance": {
             "accepts": [
@@ -1872,17 +1988,13 @@
             "x": 6.1,
             "y": 6.52
           },
-          "observations": "The visitors' book stands by the door.",
           "sprite": "lectern1",
           "affordance": {
             "accepts": [
               "lodge_sign_in"
             ],
             "useSeconds": 6,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.4
-            }
+            "useFrom": { "dx": 0.9, "dy": 0 }
           }
         },
         {
@@ -1929,17 +2041,13 @@
             "x": 8.5,
             "y": 6.25
           },
-          "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
           "sprite": "comms_cabinet1",
           "affordance": {
             "accepts": [
               "lodge_av_kit"
             ],
             "useSeconds": 22,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.5
-            }
+            "useFrom": { "dx": 0, "dy": 1.15 }
           }
         },
         {
@@ -1991,13 +2099,28 @@
           "name": "Kettle",
           "takeable": false,
           "position": { "x": 7.75, "y": 4.15625, "elevation": 14 },
-          "observations": "A kettle for tea.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": ["tea"],
             "restores": 60,
             "useSeconds": 30,
             "useFrom": { "dx": -1.0, "dy": 1.4 }
+          }
+        },
+        <%# Office life slice 1: something to eat on the long table, the foyer's hunger source beside the hall's cake stand. Standing use. %>
+        {
+          "type": "cake",
+          "id": "lodge_foyer_plate",
+          "name": "Plate of cake",
+          "takeable": false,
+          "position": { "x": 6.45, "y": 4.3, "elevation": 14 },
+          "sprite": "cake1",
+          "affordance": {
+            "satisfies": ["hunger"],
+            "restores": 50,
+            "useSeconds": 35,
+            "capacity": 1,
+            "useFrom": { "dx": -0.25, "dy": 1.2 }
           }
         },
         {
@@ -2008,7 +2131,10 @@
           "takeable": true,
           "position": { "x": 8.9, "y": 2.5 },
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
-        }
+        },
+        <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list; their types have no slot in the foyer map, so they claim no map art. %>
+        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 9.05, "y": 4.5}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0}}}
       ]
     },
     "lodge_hall": {
@@ -2079,6 +2205,7 @@
           "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Projector cable's held on with tape.", "One more coffee. Then one more.", "The website's down again, apparently."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -2094,27 +2221,13 @@
           ],
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
+          "needsMinHomeS": 45,
           "needs": {
-            "caffeine": {
-              "decayPerMin": 25,
-              "urgentAt": 40,
-              "initial": 75
-            },
-            "print": {
-              "decayPerMin": 4,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 5,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 42.5, "jitterPct": 0 },
+            "caffeine": { "decayPerMin": 12, "urgentAt": 40, "initial": 53.6, "jitterPct": 0 },
+            "print": { "decayPerMin": 3, "urgentAt": 40, "initial": 79, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 53, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 87, "jitterPct": 12 }
           },
           "onUse": {
             "lodge_copier": {
@@ -2127,7 +2240,7 @@
             "lodge_library",
             "lodge_bar"
           ],
-          "needsKnownRooms": { "lodge_bar": ["caffeine"] },
+          "needsKnownRooms": { "lodge_bar": ["caffeine"], "lodge_library": ["print"] },
           "needsDeferMin": 1,
           "interests": {
             "lodge_av_kit": {
@@ -2160,7 +2273,16 @@
             {
               "planted": "lodge_kwame_keylogger",
               "on": "lodge_av_dock"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -2279,12 +2401,23 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "menon_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
       ],
       "objects": [
+        {"type": "eh_lodge_pew", "id": "lodge_hall_pew", "name": "Pew", "takeable": false, "position": {"x": 1.25, "y": 4.0625}, "sprite": "eh_lodge_pew", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.7, "dy": 1.24}}},
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
@@ -2329,12 +2462,11 @@
           "fingerprintDifficulty": "easy"
         },
         {
-          "type": "notes",
-          "id": "lodge_lectern", "noticeStyle": "panel",
+          "type": "lectern",
+          "id": "lodge_lectern",
           "name": "Lectern",
           "takeable": false,
           "position": "as-type:lectern",
-          "observations": "The lectern. The lecture is a recording; the slides run themselves.",
           "sprite": "lectern1"
         },
         {
@@ -2343,7 +2475,6 @@
           "name": "Side table by the lectern",
           "takeable": false,
           "position": "as-type:sideboard",
-          "observations": "A side table by the lectern.",
           "sprite": "sideboard1",
           "affordance": {
             "accepts": [
@@ -2362,7 +2493,6 @@
           "name": "Signing table",
           "takeable": false,
           "position": "as-type:lw_credenza",
-          "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
           "sprite": "lw_credenza1",
           "affordance": {
             "accepts": [
@@ -2416,7 +2546,6 @@
           "name": "Pilots' tide clock",
           "takeable": false,
           "position": "as-type:lodge_gb_longcase",
-          "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
           "sprite": "lodge_gb_longcase1",
           "affordance": {
             "accepts": [
@@ -2471,6 +2600,7 @@
               "type": "notes",
               "id": "lodge_item_17", "noticeStyle": "panel",
               "name": "Recording",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "A screen recording of the hall from the AV desk: the lecture, the clock in the corner, a lot of empty chairs."
@@ -2479,6 +2609,7 @@
               "type": "notes",
               "id": "lodge_item_52", "noticeStyle": "panel",
               "name": "Saved session",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
@@ -2495,7 +2626,7 @@
             "x": 5.69,
             "y": 4.02, "elevation": 17
           },
-          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it.",
+          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
           "sprite": "keyboard1",
           "workstation": true,
           "owner": "ded_l_menon",
@@ -2507,22 +2638,53 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
-          "consumesItem": true,
+          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back.",
           "triggerOnInteract": [
             {
-              "type": "set_global",
-              "key": "lodge_av_dock_set",
-              "value": true
-            },
-            {
-              "type": "hint",
-              "title": "Keylogger planted",
-              "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed."
+              "type": "confirm_action",
+              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ],
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_av_dock_set",
+                  "value": true,
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger planted",
+                  "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed.",
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "!globalVars.lodge_av_dock_owner_away",
+                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "globalVars.lodge_av_dock_owner_away && !globalVars.lodge_away_ded_l_menon",
+                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
+                }
+              ]
             }
-          ]
+          ],
+          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
         },
         {
           "type": "suitcase",
@@ -2543,6 +2705,38 @@
             { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." },
             {"type": "notes", "id": "lodge_menon_lid_pocket", "name": "Lid pocket", "takeable": true, "readable": true, "text": "A mesh pocket in the lid, with something tucked into it."}
           ]
+        },
+        <%# Office life slice 1: the members' supper sideboard (the "as-type:sideboard" slot, x 7.6-9.0, top y 5.24). Tea, coffee and
+            water from the urn (west side); something to eat from the stand (east end, so the two queues do not share a spot). Standing uses. Literal JSON, every deal. %>
+        {
+          "type": "hot_water_boiler",
+          "id": "lodge_hall_urn",
+          "name": "Tea urn",
+          "takeable": false,
+          "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
+          "sprite": "hot_water_boiler1",
+          "affordance": { "pose": "drink", "chatter": "coffee",
+            "satisfies": ["tea", "caffeine", "thirst"],
+            "restores": 60,
+            "useSeconds": 35,
+            "capacity": 2,
+            "useFrom": { "dx": -0.8, "dy": 0.6 }
+          }
+        },
+        {
+          "type": "cake",
+          "id": "lodge_hall_supper",
+          "name": "Cake stand",
+          "takeable": false,
+          "position": { "x": 8.3, "y": 5.1, "elevation": 20 },
+          "sprite": "cake1",
+          "affordance": {
+            "satisfies": ["hunger"],
+            "restores": 50,
+            "useSeconds": 35,
+            "capacity": 2,
+            "useFrom": { "dx": 0.9, "dy": 0.5 }
+          }
         },
         {
           "type": "suitcase",
@@ -2566,6 +2760,7 @@
               "type": "notes",
               "id": "lodge_item_06", "noticeStyle": "panel",
               "name": "Ring of keys",
+              "sprite": "key-ring",
               "takeable": true,
               "readable": true,
               "text": "A ring of keys on a tag: SPARE, R. MENON."
@@ -2590,6 +2785,7 @@
               "type": "notes",
               "id": "lodge_item_26", "noticeStyle": "panel",
               "name": "Cables",
+              "sprite": "cable_tangle1",
               "takeable": true,
               "readable": true,
               "text": "A tangle of HDMI and power leads."
@@ -2721,6 +2917,7 @@
             "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
+            "chatter": { "cooler": ["Always something wants fixing.", "Another bulb gone. Another ladder.", "Should've stayed home tonight."] },
             "koImmune": true,
             "unlockableAvatar": false,
             "hiddenIf": "globalVars.lodge_eddie_go",
@@ -2764,8 +2961,27 @@
                 "condition": "data.value === true",
                 "onceOnly": true,
                 "setVisible": false
-              }
-            ]
+              },
+            <%# Office life slice 2C: he stands still while the Deep One is in (he is not a runner: his walk-out hands over to ded_l_eddie_out), and has the late-evening holds the others have. Appended last.
+                2F: the tide hold is suspend_at_post, so a hold that lands mid-walk finishes the walk home (never stops in a doorway). %>
+              { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+              { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.lodge_eddie_go && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+              { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "_comment": "The state half of his walk-out (a walkOut row may not carry needs): his routine stops when he leaves.", "eventPattern": "global_variable_changed:lodge_eddie_go", "condition": "data.value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+            ],
+            <%# Office life slice 2C: he stays in the bar, standing: the cask and his pint (after the merge, the bar counter and dartboard join them). %>
+            "needsHome": { "x": 9.3, "y": 5.9, "room": "lodge_bar" },
+            "needsMinHomeS": 30,
+            "needs": {
+              "thirst": { "decayPerMin": 7, "urgentAt": 40, "initial": 38.5, "jitterPct": 0 },
+              "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 60, "jitterPct": 0 }
+            },
+            "needsRooms": ["lodge_bar"]
           },
         {
           "id": "ded_l_barman",
@@ -2781,6 +2997,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
           "creds": { "username": "k.mensah", "password": "<%= dc_barman_pw %>" },
           "currentKnot": "start",
+          "chatter": { "cooler": ["Last orders is when I say so.", "Mind the glasses, they're stacked.", "Two halves and a lemonade, was it?"] },
           "koImmune": true,
           "eventMappings": [
             {
@@ -2796,7 +3013,14 @@
               "onceOnly": true,
               "condition": "globalVars.tide_guest_warned && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale",
               "bark": "Mrs Tregear went out on the terrace for air an hour ago, and she's not come back in. Have you seen her?"
-            }
+            },
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Office life slice 2C: no errands after the last bell, below, or once the case is closed (as Gwen). Appended last. %>
+             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -2804,6 +3028,13 @@
             "y": 3.9,
             "room": "lodge_bar"
           },
+          <%# Office life slice 2C: he works the bar (spirits rack, crate of empties) and fetches a drink from the cask or the hall urn. %>
+          "needsMinHomeS": 30,
+          "needs": {
+            "work": { "decayPerMin": 10, "urgentAt": 45, "initial": 44.5, "jitterPct": 0 },
+            "thirst": { "decayPerMin": 5, "urgentAt": 40, "initial": 58, "jitterPct": 0 }
+          },
+          "needsRooms": ["lodge_bar", "lodge_hall"],
           "itemsHeld": [
             {
               "type": "usb",
@@ -2834,7 +3065,7 @@
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_av_kit",
-              "observations": "A pack of microphone batteries, Ravi Menon's. They go in the AV cupboard by the front door, for good. Put it down well inside his room, near him, never in a doorway."
+              "observations": "A pack of microphone batteries, Ravi Menon's. They go on the AV shelf by the front door, for good. Put it down well inside his room, near him, never in a doorway."
             },
             {
               "type": "gloves_box",
@@ -2891,6 +3122,7 @@
           "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Nobody reads first editions any more.", "Auction prices are silly this year.", "My train's at seven. If it runs."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -2913,24 +3145,16 @@
             ]
           },
           "needsHome": "lodge_oduya_briefcase",
+          "needsMinHomeS": 45,
           "needs": {
-            "fresh_air": {
-              "decayPerMin": 5,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 52
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 49.5, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 8, "urgentAt": 40, "initial": 58, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76, "jitterPct": 12 },
+            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 64, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 60.5, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_bar",
             "lodge_terrace",
@@ -2958,7 +3182,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_oduya"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -3047,7 +3280,17 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "oduya_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3064,6 +3307,8 @@
           "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Swell's building. Glad I'm ashore.", "Thirty years piloting. Never this wet.", "Matches are damp. Evening ruined."] },
+          "exchanges": [{ "with": "ded_l_oduya", "knot": "wrona_oduya_rain" }],
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -3079,18 +3324,16 @@
             }
           ],
           "needsHome": "lodge_wrona_duffel",
+          "phone": false,
+          "needsMinHomeS": 45,
           "needs": {
-            "fresh_air": {
-              "decayPerMin": 7,
-              "urgentAt": 40,
-              "initial": 50
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 44, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 6, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76.5, "jitterPct": 12 },
+            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 71.5, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 87, "jitterPct": 12 }
           },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_bar",
             "lodge_terrace",
@@ -3117,7 +3360,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_wrona"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -3231,12 +3483,99 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "wrona_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_bar_pc_chair", "name": "Chair", "takeable": false, "position": {"x": 4.03, "y": 4.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the taproom PC, customer side of the counter; decor for now"},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_1", "name": "Snug chair", "takeable": false, "position": {"x": 2.5, "y": 6.75}, "sprite": "eh_lodge_snug_chair_e"},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_2", "name": "Snug chair", "takeable": false, "position": {"x": 4.1875, "y": 6.5625}, "sprite": "eh_lodge_snug_chair_w", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.51, "dy": 0.74}}},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": -0.49, "dy": 0.7}}},
+        {"type": "eh_lodge_settle", "id": "lodge_bar_settle", "name": "Settle", "takeable": false, "position": {"x": 8.0625, "y": 7}, "sprite": "eh_lodge_settle", "private": true, "owner": ["ded_l_quayle", "ded_l_menon", "ded_l_oduya", "ded_l_wrona", "ded_l_hargreaves"], "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.94, "dy": 1.0}}},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "sprite": "eh_lodge_snug_chair_w"},
+        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
+        {
+          "type": "lodge_cable1",
+          "id": "lodge_bar_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.4,
+            "y": 3.3,
+            "elevation": 20
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Taproom PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_bar_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_bar_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_bar_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_bar_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_bar_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+        },
         {
           "type": "pc",
           "id": "lodge_bar_pc",
@@ -3244,9 +3583,7 @@
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
           "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
-          "private": true,
-          "owner": ["ded_l_oduya"],
-          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {}
         },
         {
@@ -3293,7 +3630,7 @@
           "name": "Tonight's tabs",
           "sprite": "notes1",
           "takeable": true,
-          "position": { "x": 5.4, "y": 4.1 },
+          "position": { "x": 5.6, "y": 4.3 },
           "observations": "Tonight's tabs, left by the till. R. Menon, AV desk: coffee, black, never spirits. On the house account."
         },
         {
@@ -3310,16 +3647,27 @@
           "sprite": "undercounter_fridge1"
         },
         {
-          "type": "notes",
-          "id": "lodge_bar_nibbles", "noticeStyle": "panel",
+          "type": "water_glass",
+          "id": "lodge_bar_counter",
+          "_comment": "A glass on the serving counter, not the counter itself: the counter is on the map's tables layer, which a scenario object cannot claim (a claim would draw a second counter).",
+          "name": "Water jug",
+          "healAmount": 0,
+          "takeable": false,
+          "position": { "x": 6.75, "y": 4.25, "elevation": 20 },
+          "sprite": "water_glass1",
+          "affordance": { "satisfies": ["thirst"], "restores": 60, "useSeconds": 25, "capacity": 2, "pose": "drink", "chatter": "cooler", "useFrom": { "dx": -0.3, "dy": 1.0 } }
+        },
+        {
+          "type": "coffee_cups",
+          "id": "lodge_bar_nibbles",
           "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
+          "healAmount": 0,
           "takeable": false,
           "position": {
             "x": 4.6,
             "y": 5.75, "elevation": 14
           },
-          "observations": "Nothing left in it. The fridge is the only food tonight.",
           "sprite": "coffee_cups1",
           "affordance": {
             "satisfies": [
@@ -3345,15 +3693,14 @@
             "x": 3.09375,
             "y": 1.6875
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
             ],
             "restores": 60,
-            "useSeconds": 8,
+            "useSeconds": 30,
             "useFrom": {
               "dx": 0,
               "dy": 1.5
@@ -3390,6 +3737,7 @@
               "type": "notes",
               "id": "lodge_item_56", "noticeStyle": "panel",
               "name": "Location history",
+              "sprite": "m09_county_map1",
               "takeable": true,
               "readable": true,
               "text": "Location history for Friday evening, from the tablet's map app."
@@ -3439,6 +3787,7 @@
               "type": "notes",
               "id": "lodge_item_13",
               "name": "Folder",
+              "sprite": "m09_folder1",
               "takeable": true,
               "readable": true,
               "text": "A card folder tied with ribbon, a dealer's pencil number in the corner."
@@ -3569,7 +3918,7 @@
           "takeable": true,
           "droppable": true,
           "needsTag": "lodge_av_kit",
-          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door. Ravi Menon puts stray kit away the moment he sees it, and once it's in, it stays in."
+          "observations": "The speaker's slide clicker. It belongs on the AV shelf. Ravi Menon puts stray kit away the moment he sees it, and once it's there, it stays there."
         },
         {
           "type": "clipboard",
@@ -3584,7 +3933,12 @@
           "droppable": true,
           "needsTag": "lodge_sign_in",
           "observations": "The sign-in sheet for Members' Night. It goes on the visitors'-book stand by the front door, where Siobhan Doyle keeps it, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
-        }
+        },
+        <%# Office life slice 2C: Kwame's work behind the bar (spirits rack, crate of empties: his alone), the cask anyone may use, and Eddie's pint. The crate and pint have no map piece; type sideboard has no slot in the taproom, so they stay where placed. The table-layer tankards are not claimable. %>
+        {"type": "sideboard", "id": "lodge_bar_spirits", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
+        {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.3}}},
+        {"type": "sideboard", "id": "lodge_bar_cask", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
+        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}}
       ]
     },
     "lodge_terrace": {
@@ -3867,27 +4221,44 @@
           "sprite": "lodge_loose_sheet1"
         },
         {
-          "type": "notes",
-          "id": "lodge_smokers_bench", "noticeStyle": "panel",
+          "type": "lodge_gb_bench",
+          "id": "lodge_smokers_bench",
           "name": "Smokers' bench",
           "takeable": false,
           "position": {
             "x": 4,
             "y": 5
           },
-          "observations": "The smokers' bench, facing the harbour.",
           "sprite": "lodge_gb_bench1",
-          "affordance": {
+          "affordance": { "seat": "stay", "capacity": 2, "chatter": "cooler",
             "satisfies": [
               "fresh_air"
             ],
-            "restores": 20,
-            "useSeconds": 30,
+            "restores": 50,
+            "useSeconds": 40,
             "useFrom": {
               "dx": 0,
               "dy": 1.5
             }
           }
+        },
+        {
+          "type": "lodge_deckchairs1",
+          "id": "lodge_terrace_deckchairs",
+          "name": "Deckchairs",
+          "takeable": false,
+          "position": { "x": 1.2, "y": 5.7 },
+          "sprite": "lodge_deckchairs1",
+          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": false, "chatter": "cooler", "useFrom": { "dx": 1.4, "dy": 0.5 } }
+        },
+        {
+          "type": "lodge_cafe_set1",
+          "id": "lodge_terrace_cafe_set",
+          "name": "Cafe table",
+          "takeable": false,
+          "position": { "x": 7.8, "y": 5.3 },
+          "sprite": "lodge_cafe_set1",
+          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": 1.0, "dy": 0.8 } }
         },
         {
           "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
@@ -3939,6 +4310,8 @@
           "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Half the members, twice the sandwiches.", "The minutes won't write themselves.", "This roof will see me out, just."] },
+          "exchanges": [{ "with": "ded_l_hargreaves", "knot": "quayle_hargreaves_busy" }],
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -3951,18 +4324,15 @@
             }
           ],
           "needsHome": "lodge_quayle_handbag",
+          "needsMinHomeS": 45,
           "needs": {
-            "tea": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 70
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 47, "jitterPct": 0 },
+            "tea": { "decayPerMin": 12, "urgentAt": 40, "initial": 74.5, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51.5, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 84, "jitterPct": 12 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 76.5, "jitterPct": 12 }
           },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -3990,7 +4360,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_quayle"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -4080,7 +4459,17 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "quayle_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4097,6 +4486,7 @@
           "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Everyone here is so friendly!", "I still don't know half the names.", "Is it always this lively?"] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -4111,24 +4501,16 @@
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
+          "needsMinHomeS": 45,
           "needs": {
-            "caffeine": {
-              "decayPerMin": 8,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 48
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 61.5, "jitterPct": 0 },
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 41.5, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 94.5, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 68.5, "jitterPct": 12 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 91.5, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -4154,7 +4536,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_hargreaves"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -4250,12 +4641,28 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "hargreaves_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_catalogue_chair", "name": "Chair", "takeable": false, "position": {"x": 4.7, "y": 3.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the catalogue PC; decor for now"},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_1", "name": "Bookcase", "takeable": false, "position": {"x": 2.0625, "y": 0.21875}, "sprite": "eh_layer_c_bookcase1"},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_3", "name": "Bookcase", "takeable": false, "position": {"x": 6.125, "y": 0.21875}, "sprite": "eh_layer_c_bookcase3"},
+        {"type": "lodge_wing_chair", "id": "lodge_wing_chair", "name": "Wing chair", "takeable": false, "position": {"x": 1, "y": 4.375}, "sprite": "lodge_wing_chair1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.5, "dy": -0.375}}},
+        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
         {
           "type": "suitcase",
           "id": "lectern_laptop",
@@ -4278,6 +4685,7 @@
               "type": "notes",
               "id": "lodge_item_50", "noticeStyle": "paper",
               "name": "Calendar",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "Prof. Quayle's calendar for Friday, the evening's entries running off the bottom of the screen."
@@ -4286,6 +4694,7 @@
               "type": "notes",
               "id": "lodge_item_51",
               "name": "Mail client",
+              "sprite": "mail_terminal",
               "takeable": true,
               "readable": true,
               "text": "The Athenaeum's list mail, newest first, with the sent folder under it."
@@ -4315,16 +4724,14 @@
           "observations": "A second printout in the catalogue PC's tray."
         },
         {
-          "type": "notes",
+          "type": "notes_ledger",
           "id": "lodge_loan_register",
-          "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
+          "affordance": { "satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.16, "dy": 1.78 } },
+          "_comment":"set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
           "name": "Loan register",
           "takeable": false,
-          "readable": true,
-          "addToNotes": false,
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
-          "observations": "The restricted shelf's loan register, left open on the reading table.",
-          "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
+          "sprite": "notes_ledger1"
         },
         {
           "type": "notes",
@@ -4339,6 +4746,75 @@
           "text": "ATHENAEUM PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nHarbour Ledgers, Annotated, by H. Quayle.\nA Short History of the Seamen's Chapel."
         },
         {
+          "type": "lodge_cable1",
+          "id": "lodge_catalogue_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.75,
+            "y": 2.35
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Catalogue PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_catalogue_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_catalogue_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_catalogue_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_catalogue_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_catalogue_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+        },
+        {
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
@@ -4349,9 +4825,7 @@
           },
           "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
-          "private": true,
-          "owner": ["ded_l_oduya", "ded_l_hargreaves", "ded_l_menon"],
-          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -4428,6 +4902,7 @@
               "type": "notes",
               "id": "lodge_item_24",
               "name": "Notes",
+              "sprite": "notes_notebook1",
               "takeable": true,
               "readable": true,
               "text": "A thesis notebook and two biros."
@@ -4510,18 +4985,14 @@
             "x": 1.12,
             "y": 6
           },
-          "observations": "The library copier.",
           "sprite": "photocopier1",
           "affordance": {
             "satisfies": [
               "print"
             ],
             "restores": 60,
-            "useSeconds": 8,
-            "useFrom": {
-              "dx": 0,
-              "dy": -1.5
-            }
+            "useSeconds": 30,
+            "useFrom": { "dx": 1.3, "dy": 1.4 }
           }
         },
         {
@@ -4651,26 +5122,22 @@
           "spriteVisemes": "assets/characters/siobhan_doyle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["The post won't sort itself.", "Printer's jammed. It's always jammed.", "Filing, filing, more filing."] },
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
+          "needsMinHomeS": 30,
           "needs": {
-            "tea": {
-              "decayPerMin": 10,
-              "urgentAt": 40,
-              "initial": 50
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 53.4, "jitterPct": 0 },
+            "work": { "decayPerMin": 6, "urgentAt": 45, "initial": 42.5, "jitterPct": 0 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 64.5, "jitterPct": 12 }
           },
+          <%# Slice 2D3: she keeps to her office. Each need has two or more sources in it: tea (kettle, her mug),
+              work (files, ledgers, post basket), rest (chaise, a breather at the window).
+              2D6: the foyer too, so she can carry a moved sign-in sheet back to the stand (her nearest sources stay in the office). %>
           "needsRooms": [
             "lodge_office",
-            "lodge_foyer",
-            "lodge_hall",
-            "lodge_bar"
+            "lodge_foyer"
           ],
           "interests": {
             "lodge_sign_in": {
@@ -4767,11 +5234,22 @@
             { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
             { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
             { "eventPattern": "room_entered:lodge_office", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
-            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" }
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Late-evening hold: the tide clear above may not restart her after the bell, below or the close. Fires after it (list order). %>
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ]
         }
       ],
       "objects": [
+        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air", "rest"], "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
+        {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
+        {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
           "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
@@ -4853,7 +5331,9 @@
           "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "S. Doyle",
           "fingerprintNote": "A fingerprint reader may take it for theirs.",
-          "fingerprintDifficulty": "easy"
+          "fingerprintDifficulty": "easy",
+          "private": true, "owner": ["ded_l_secretary"],
+          "affordance": { "satisfies": ["tea"], "pose": "drink", "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.0, "dy": 0.8 } }
         },
         {
           "type": "pc",
@@ -4940,7 +5420,7 @@
             "y": 2.4375,
             "elevation": 14
           },
-          "observations": "Siobhan's keyboard.",
+          "observations": "Siobhan's keyboard. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
           "sprite": "keyboard2",
           "workstation": true,
           "owner": "ded_l_secretary",
@@ -4952,22 +5432,53 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
-          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
-          "consumesItem": true,
+          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back.",
           "triggerOnInteract": [
             {
-              "type": "set_global",
-              "key": "lodge_siobhan_dock_set",
-              "value": true
-            },
-            {
-              "type": "hint",
-              "title": "Keylogger planted",
-              "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed."
+              "type": "confirm_action",
+              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ],
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_siobhan_dock_set",
+                  "value": true,
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger planted",
+                  "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed.",
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "!globalVars.lodge_siobhan_dock_owner_away",
+                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && !globalVars.lodge_away_ded_l_secretary",
+                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
+                }
+              ]
             }
-          ]
+          ],
+          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
         },
         {
           "type": "safe",
@@ -5029,15 +5540,14 @@
             "y": 4.34375,
             "elevation": 54
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
             ],
             "restores": 60,
-            "useSeconds": 8,
+            "useSeconds": 30,
             "useFrom": {
               "dx": 1.10,
               "dy": 0.3
@@ -5074,7 +5584,10 @@
           "lockedHint": "Your card isn't enrolled on this reader.",
           "accessDeniedLine": "This card isn't on the reader's list.",
           "minigameData": { "logSource": "lodge_door_log" }
-        }
+        },
+        <%# Office life slice 2C: Siobhan's work away from her desk: the ledgers on the low bookcase and the post basket, hers alone. %>
+        {"type": "eh_lodge_bookcase_low", "id": "lodge_office_ledgers","name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 1.8, "dy": 1.0}}},
+        {"type": "lodge_wicker_basket1", "id": "lodge_office_post_basket","name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.25, "dy": -0.6}}}
       ]
     },
     "lodge_cloakroom": {
@@ -5166,11 +5679,11 @@
           "locked": false,
           "observations": "Members' coats on numbered hooks.",
           "contents": [
-            { "type": "notes", "id": "lodge_coat_quayle", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_oduya", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_menon", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_wrona", "noticeStyle": "panel", "noObservations": true, "name": "Wrona's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_quayle", "sprite": "lodge_gb_coat1", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_oduya", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "sprite": "lodge_gb_coat2", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_menon", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_wrona", "sprite": "lodge_gb_coat2", "noticeStyle": "panel", "noObservations": true, "name": "Wrona's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook." },
             { "type": "key", "id": "lodge_key_quayle_bag", "name": "Quayle's small key", "opens_lock": "lodge_quayle_handbag_lock", "keyPins": [35, 50, 40, 55], "takeable": true, "observations": "A small brass key from Prof. Quayle's coat pocket, the kind that fits a handbag." },
             { "type": "key", "id": "lodge_key_menon_bag", "name": "Menon's small key", "opens_lock": "lodge_menon_bag_lock", "keyPins": [50, 35, 45, 30], "takeable": true, "observations": "A small brass key from Ravi Menon's coat pocket, the kind that fits a bag." },
             { "type": "key", "id": "lodge_key_wrona_bags", "name": "Wrona's small key", "opens_lock": "wrona_tablet_case_lock", "keyPins": [30, 55, 40, 45], "takeable": true, "observations": "A small brass key from Tomasz Wrona's coat pocket. His tablet case and his duffel share the one lock." }
@@ -5351,6 +5864,7 @@
               "type": "notes",
               "id": "lodge_item_09", "noticeStyle": "panel",
               "name": "Officer's robe",
+              "sprite": "lodge_gb_robe1",
               "takeable": true,
               "readable": true,
               "text": "A folded officer's robe of dark blue wool, the hem let down twice. No name in it."
@@ -5418,9 +5932,10 @@
       },
       "door_sign": "Sea steps",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_sea_bar",
-      "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+      <%# Owner, 30 Dec: a story lock like the undercroft's. No item ever opened it (lodge_sea_bar was a card that exists nowhere);
+          onGoBelow unlocks it when Wrona's favour is done. %>
+      "lockType": "story",
+      "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -5504,7 +6019,8 @@
         },
         "mode": "on",
         "panels": false,
-        "ambient": "#4a526e",
+        <%# Owner point 14 (29 Dec): the last fight one small step lighter, ambient +12% per channel (was #4a526e; high tide was #444e72) %>
+        "ambient": "#535c7b",
         "lights": [
           { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 150, "intensity": 0.6 },
           { "x": 1.6, "y": 4.8, "color": "#ffb066", "radius": 80, "intensity": 0.4 },
@@ -5536,7 +6052,7 @@
         "variants": [
           {
             "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true",
-            "ambient": "#444e72",
+            "ambient": "#4c5780",
             "lights": [
           { "x": 10.0, "y": 6.0, "color": "#5fe0b0", "radius": 170, "intensity": 0.85 },
           { "x": 1.6, "y": 4.8, "color": "#9ab8e0", "radius": 70, "intensity": 0.3 },
@@ -5548,7 +6064,7 @@
           },
           {
             "condition": "globalVars.eh_lodge_solved === true",
-            "ambient": "#4e5470",
+            "ambient": "#575f7e",
             "lights": [
           { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 90, "intensity": 0.3 },
           { "x": 1.6, "y": 4.8, "color": "#ffc080", "radius": 90, "intensity": 0.45 },
@@ -5560,23 +6076,24 @@
           }
         ]
       },
+      <%# Owner, 29 Dec: a card reader here sent players hunting for a card. A story lock: no card, key or tool opens it, the
+          lockedHint is the whole message, and onGoBelow (the Handler's Go below) unlocks it, from the vestry and the culvert alike. %>
       "door_sign": "Undercroft",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_rite_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockType": "story",
+      "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
       "connections": {
         "west": "lodge_vestry",
         "east": "lodge_culvert"
       },
-      <%# The undercroft's hostiles: the two doormen, three deep ones, the four Dreamer tiers (dim, waking, risen, stands; one revealed per run) and the fed variant. Every one is `initiallyHidden` and revealed by accusation.onGoBelow (the doormen when the stair is held, deep ones by tier or altar waves, one Dreamer tier by the tide). All are leashed to this room. The player arrives at about tile (1, 2.5) from the vestry stair; the doormen hold the south-west stair foot (aggro 3.5 tiles, chaseSpeed fb_crowd_speed, slower than the player) and are met first, so a player who comes in by the sea steps never wakes them. The Dreamer stands on the font, dagon_post (10, 6), and wakes only within fb_dreamer_aggro (3 tiles). EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen (A3) and the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. The dim tier's wave is the solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
+      <%# The undercroft's hostiles: the two doormen, three deep ones, the four Dreamer tiers (dim, waking, risen, stands; one revealed per run) and the fed variant. Every one is `initiallyHidden` and revealed by accusation.onGoBelow (the doormen when the stair is held, deep ones by tier or altar waves, one Dreamer tier by the tide). All are leashed to this room. The player arrives at about tile (1, 2.5) from the vestry stair; the doormen hold the south-west stair foot (aggro 3.5 tiles, chaseSpeed fb_crowd_speed, slower than the player) and are met first, so a player who comes in by the sea steps never wakes them. The Dreamer stands on the font, dagon_post (10, 6), and wakes only within fb_dreamer_aggro (3 tiles). EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Sprites: the robed_cultist sheet for the doormen and the rite figures (owner point 7) and the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. The dim tier's wave is the solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
       "npcs": [
         {
           "id": "ded_l_robed_doorman_1",
           "displayName": "Robed doorman",
           "npcType": "person",
           "position": <%= fb_sea_hold ? '{ "x": 3.2, "y": 5.6 }' : '{ "x": 4.6, "y": 4.6 }' %>,
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
@@ -5587,7 +6104,7 @@
           "displayName": "Robed doorman",
           "npcType": "person",
           "position": <%= fb_sea_hold ? '{ "x": 2.5, "y": 7.0 }' : '{ "x": 3.6, "y": 6.0 }' %>,
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
@@ -5600,7 +6117,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.8, "y": 5.9 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/harriet_quayle_talk.png",
           "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "behavior": { "pushable": false },
@@ -5613,7 +6130,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 16.3, "y": 4.5 },
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/ravi_menon_talk.png",
           "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "behavior": { "pushable": false },
@@ -5626,7 +6143,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.6, "y": 4.5 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/delphine_oduya_talk.png",
           "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "behavior": { "pushable": false },
@@ -5639,7 +6156,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.7, "y": 7.6 },
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/tomasz_wrona_talk.png",
           "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "behavior": { "pushable": false },
@@ -5652,7 +6169,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 16.4, "y": 7.4 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/mei_lin_hargreaves_talk.png",
           "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "behavior": { "pushable": false },
@@ -5667,7 +6184,7 @@
           "position": { "x": 8.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% if fb_deep >= 2 %>        {
           "id": "ded_l_deep_2",
@@ -5677,7 +6194,7 @@
           "position": { "x": 11.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% if fb_deep >= 3 %>        {
           "id": "ded_l_deep_3",
@@ -5687,7 +6204,7 @@
           "position": { "x": 14.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_3",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% end %>        {
           "id": "ded_l_manifest_dim",
@@ -6029,9 +6546,9 @@ CREDITS
         "objectiveTouch": "Tap People on the laptop."
       },
       "lookup": {
-        "text": "Choose All profiles, then open another member's page.",
-        "objective": "Click Note this to keep what you find.",
-        "objectiveTouch": "Tap Note this to keep what you find."
+        "text": "Ravi Menon's post is noted already. Choose All profiles, then open another member's page.",
+        "objective": "Click Note this on their post.",
+        "objectiveTouch": "Scroll down to their post and tap Note this."
       },
       "review": {
         "text": "Your clue is in that member's row.",
@@ -6131,7 +6648,11 @@ CREDITS
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          <%# Owner point 3 (29 Dec): the last two lines of both endings, after everything else %>
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -6177,7 +6698,10 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% end %>
     ]
@@ -6479,27 +7003,32 @@ CREDITS
       {
         "id": "ded_l_quayle",
         "name": "Prof. Harriet Quayle",
-        "role": "Athenaeum chair"
+        "role": "Athenaeum chair",
+        "usualPlace": "the library"
       },
       {
         "id": "ded_l_menon",
         "name": "Ravi Menon",
-        "role": "Webmaster and AV"
+        "role": "Webmaster and AV",
+        "usualPlace": "the lecture hall"
       },
       {
         "id": "ded_l_oduya",
         "name": "Delphine Oduya",
-        "role": "Antiquarian book dealer"
+        "role": "Antiquarian book dealer",
+        "usualPlace": "the bar"
       },
       {
         "id": "ded_l_wrona",
         "name": "Tomasz Wrona",
-        "role": "Harbour pilot"
+        "role": "Harbour pilot",
+        "usualPlace": "the bar"
       },
       {
         "id": "ded_l_hargreaves",
         "name": "Mei Lin Hargreaves",
-        "role": "New member"
+        "role": "New member",
+        "usualPlace": "the library"
       },
       {
         "id": "ded_l_steward",
@@ -6709,11 +7238,20 @@ CREDITS
     },
     "deduction": {
       "title": "Members' Night",
+      "cluePopup": true,
       "casebook": "book",
       "verdictBeat": "ink",
       "verdictNoun": {
         "guilty": "Cultist",
-        "clear": "Not a cultist"
+        "clear": "Not a cultist",
+        "outcome": {
+          "member": "A Cultist.",
+          "clear": "Not a Cultist.",
+          "nobody": "No Cultist was stopped.",
+          "gotAway": "Not every Cultist was stopped.",
+          "outsider": "You knocked out someone who isn't a Cultist.",
+          "errand": "You ran an errand for a Cultist."
+        }
       },
       "boardView": "icons",
       "gate": 1,
@@ -8173,6 +8711,54 @@ CREDITS
           ]
         }
       ]
+    },
+    "portal01": {
+      "name": "Members' portal PC",
+      "network": "members_lan",
+      "sprite": "pc1",
+      "services": [
+        {
+          "name": "portal_page", "label": "Portal page", "port": 80, "product": "Gatehouse Members", "version": "3.2",
+          "weaknesses": [
+            { "id": "still_signed_in", "class": "misconfig", "family": "leftover", "severity": "medium",
+              "unconfirmed": "The portal may still be signed in from earlier. Check: what it shows first.",
+              "summary": "The portal opens on a member's own page without asking. Nobody signed out.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
+    },
+    "taproom01": {
+      "name": "Bar PC",
+      "network": "members_lan",
+      "sprite": "pc1",
+      "services": [
+        {
+          "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
+          "weaknesses": [
+            { "id": "old_build", "class": "unpatched", "severity": "medium",
+              "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+              "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
+    },
+    "catalogue01": {
+      "name": "Library catalogue PC",
+      "network": "members_lan",
+      "sprite": "kiosk",
+      "services": [
+        {
+          "name": "catalogue_admin", "label": "Catalogue admin page", "port": 80, "product": "Shelfmark Catalogue", "version": "2.0",
+          "weaknesses": [
+            { "id": "maker_login", "class": "default_creds", "family": "default", "severity": "medium",
+              "unconfirmed": "Nobody seems to have set up its admin page. Check: which login it takes.",
+              "summary": "Its admin page still takes the login it was sold with.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
     }
   },
   "techniqueHints": "ask",
@@ -8220,56 +8806,89 @@ CREDITS
   "techniques": {
     "forum_module": {
       "name": "Forum reset module",
+      "group": "hacking",
+      "picture": "pc4",
+      "sentence": "Opens the admin side of an old Threadmill forum through its published reset fault.",
       "summary": "A published module for old forum builds.",
       "worksOn": { "class": "unpatched", "product": "Threadmill Forum" }
     },
     "default_logins": {
       "name": "Default logins",
+      "group": "hacking",
+      "picture": "m09_box_taped1",
+      "sentence": "Tries the maker's own login on equipment nobody set up properly.",
       "summary": "Equipment often keeps the login it was sold with. Change it the day it's set up.",
       "worksOn": { "class": "default_creds", "families": ["default"] }
     },
     "missing_updates": {
       "name": "Missing updates",
+      "group": "hacking",
+      "picture": "wall_clock1",
+      "sentence": "Uses a published fault on a machine that has not had its update.",
       "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
       "worksOn": { "class": "unpatched", "families": ["fixed"] }
     },
     "guessable_passwords": {
       "name": "Guessable passwords",
+      "group": "hacking",
+      "picture": "technique_icon_password",
+      "sentence": "Turns what people say about themselves into likely password guesses.",
       "summary": "People pick passwords from their own lives. Use words nobody could learn by chatting to you.",
       "worksOn": { "class": "weak_auth", "families": ["guessable"] }
     },
     "shared_accounts": {
       "name": "Shared accounts",
+      "group": "hacking",
+      "picture": "key-ring",
+      "sentence": "Signs you in as one more user on a login a whole team shares.",
       "summary": "One login for a whole team, so nobody notices one more user. Give each person their own.",
       "worksOn": { "class": "weak_auth", "families": ["shared"] }
     },
     "leftover_accounts": {
       "name": "Left-behind accounts",
+      "group": "hacking",
+      "picture": "technique_icon_pc-user-silhouette",
+      "sentence": "Lets you act as whoever left a machine signed in.",
       "summary": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen.",
       "worksOn": { "class": "misconfig", "families": ["leftover"] }
     },
     "read_in_clear": {
       "name": "Read in the clear",
+      "group": "hacking",
+      "picture": "technique_icon_visible",
+      "sentence": "Reads the sign-ins a machine sends unprotected over a network you are on.",
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
     },
     "urgency": {
       "name": "Urgency",
+      "group": "social",
+      "picture": "technique_icon_mark-exclamation",
+      "sentence": "Hands people a deadline so they skip their usual questions.",
       "summary": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold.",
       "worksOn": { "class": "talk", "families": ["urgency"] }
     },
     "cover_story": {
       "name": "Cover story",
+      "group": "social",
+      "picture": "aes_hivis_hook1",
+      "sentence": "Gives you a believable reason to be there, so staff let you get on with it.",
       "summary": "A vest and a reason get you a long way. Ask who sent them, and ring to check.",
       "worksOn": { "class": "talk", "families": ["cover_story"] }
     },
     "borrowed_authority": {
       "name": "Borrowed authority",
+      "group": "social",
+      "picture": "id_badge",
+      "sentence": "Uses a bigger name, so people do what you ask without checking.",
       "summary": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act.",
       "worksOn": { "class": "talk", "families": ["authority"] }
     },
     "fake_page": {
       "name": "Fake sign-in page",
+      "group": "social",
+      "picture": "page-builder",
+      "sentence": "Puts a copy of a real sign-in page in front of someone, so they type their login into yours.",
       "summary": "A familiar page can belong to someone else. Read the address before you sign in.",
       "worksOn": { "class": "talk", "families": ["fake_page"] }
     }
@@ -8328,9 +8947,9 @@ CREDITS
   "laptopFirstLine": {
     "global": "player_role",
     "lines": {
-      "examiner": "Some machines here are still signed in. Read them before anyone notices.",
+      "examiner": "Members leave prints on everything here, and their bags are only luggage locks.",
       "technician": "The equipment here was set up in a hurry. Your drop box fits any network socket.",
-      "con_artist": "Members scan raffle cards without thinking. Gwen hands them out, and you have blanks.",
+      "con_artist": "Members scan raffle cards without thinking. Gwen hands them out, and you carry two QR code scams.",
       "private_eye": "Some equipment here still has the maker's password. Sound official and most people will help."
     }
   },
@@ -8698,6 +9317,8 @@ CREDITS
     "tide_guest_on_terrace": false,
     "tide_guest_over": false,
     "tide_guest_carried": false,
+    "heard_quayle_hargreaves_busy": false,
+    "heard_wrona_oduya_rain": false,
     "lodge_guest_loss_told": false,
     "lodge_wronged_warned": false,
     "lodge_deep_hide_told": false,
@@ -8757,6 +9378,9 @@ CREDITS
     "lodge_vestry_tip_stale": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
+    "lodge_portal_pc_set": false,
+    "lodge_bar_pc_set": false,
+    "lodge_catalogue_pc_set": false,
     "acct_lodge_menon": false,
     "acct_lodge_quayle_mail": false,
     "acct_lodge_oduya": false,
@@ -8923,6 +9547,13 @@ CREDITS
       ]
     }
   },
+  <%# P3 step 2: below, the pill names the step the player is on. Without these rules the verdicts aim held it once only "Close the tide gate"
+      was left (pillAim passes over a missionConclusion aim whose last task would end the mission while another aim has required work). The
+      gate will not answer while Dagon stands, so he comes first. Pill only: tasks, scores, the tide and the ending are unchanged. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true", "title": "Put Dagon down" },
+    { "condition": "globalVars.lodge_gone_below === true", "aimId": "lodge_stop_the_rite" }
+  ],
   "objectives": [
     {
       "aimId": "lodge_members_night",
@@ -8949,7 +9580,7 @@ CREDITS
         {
           "taskId": "lodge_open_way",
           "scored": false,
-          "title": "Open the way down: do an errand for an honest member, or ask your handler",
+          "title": "Open the way down (no card or key opens it): ask your handler",
           "type": "manual",
           "status": "active"
         },
@@ -10724,7 +11355,7 @@ CREDITS
     { "id": "tide_caller_ring_again_t", "startOnGlobal": "tide_caller_warned", "delayMs": 30000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "<%= tide_caller_live %>", "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is still ringing." } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
-    { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
+    { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "condition": "false", "_why": "Retired: everyone starts with card_default.", "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
     { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." } } ] },
@@ -10755,5 +11386,9 @@ CREDITS
         screens and chats; a fed game never gets it (it never has Dagon down, and the condition says so). Saved as fired, and lodge_order_named
         guards a replay after a reload. A player who closes the gate first gets the words in the win credits instead (lodge_order_named !== true). %>
     {"id": "lodge_order_words_t", "startOnGlobal": "lodge_dreamer_down", "delayMs": 1500, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 1500, "waitOutCombat": true, "cancelOnGlobal": "lodge_gate_closed", "condition": "globalVars.lodge_fed !== true && globalVars.lodge_order_named !== true && globalVars.lodge_gate_closed !== true", "setGlobal": {"lodge_order_named": true}, "actions": [{"type": "hint", "title": "", "message": "Now it's quiet, you can read the worn plaque over the font: THE ESOTERIC ORDER OF SUNKEN STARS. So that's who meets under the Athenaeum."}]}
-  ]
+  ],
+  <%# Office life (slice 2D, BE0 31 Dec): at most four needs NPCs set off from their posts within 20 s (five let five go together
+      more than twice in 6 of 20 sim seeds); a fifth who would go for a need of
+      their own waits a few seconds (docs/achitechture/NPC_NEEDS_SYSTEM.md 3.5). Timing only: never depends on role or the deal. %>
+  "needsDepartLimit": { "count": 4, "windowS": 20 }
 }

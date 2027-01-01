@@ -1129,6 +1129,16 @@ export class DeductionBoard {
         // the book: the cue sits at the foot of the page that has more (left or right)
         if (sc !== b) this.moreCue.dataset.page = sc.classList.contains('ded-book-right') ? 'right' : 'left';
         else delete this.moreCue.dataset.page;
+        this._liftMoreCue();
+    }
+
+    /** The book: the cue stands on top of the footer (its fold background reaches 6px above it), clear of its words and buttons. */
+    _liftMoreCue() {
+        const cue = this.moreCue, root = this.scene.root;
+        const foot = this.body.querySelector('.ded-book-foot');
+        if (!cue.style) return;
+        const f = foot?.getBoundingClientRect?.(), r = root?.getBoundingClientRect?.();
+        cue.style.bottom = f && r && f.height > 0 ? `${Math.ceil(r.bottom - f.top) + 8}px` : '';
     }
 
     /** Watch the board's content box too (the body's own box does not change when the content does), after each render. */

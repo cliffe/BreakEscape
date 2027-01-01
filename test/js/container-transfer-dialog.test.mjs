@@ -48,6 +48,8 @@ copy('minigames/framework/base-minigame.js');
 copy('minigames/container/container-minigame.js');
 copy('minigames/container/cached-accounts-panel.js');
 copy('minigames/network-view/ops-model.js');
+copy('minigames/network-view/attack-words.js');
+copy('minigames/network-view/attack-fit.js');
 copy('systems/pc-sessions.js');
 copy('systems/mfa-client.js');
 copy('systems/helpdesk-client.js');

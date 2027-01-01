@@ -4,26 +4,22 @@
 
 TEST: the ram fight.
 
-A probe, not a mission. There are two red buttons, side by side. Use one of them in each game.
+A probe, not a mission. Set the post lamps if you want their help, then tap Start the fight (the red button). Tap the wheel, then Full ahead. He can only be rammed while he is low in the water. Three hits end it.
 
-Left, Start the fight: set the post lamps first if you want their help. Tap the wheel, then Full ahead. He can only be rammed while he is low in the water. Three hits end it.
-
-Right, Start the lost ram: just watch. He rises, the ship rams him by herself, and he stays standing. Tap during the rise to skip it.
-
-To test a reload, refresh the page part-way and choose Resume (Start over wipes the game). After an ending, start a new game to try the other button.
+To start again or to test a reload, refresh the page: Start over wipes the game, Resume carries on.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 0 |
+| Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
 
@@ -106,10 +102,8 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_demo_end{{"End of the demo"}}
 
 
-  class aim_demo_end aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -137,11 +131,9 @@ flowchart TD
   node_start(("▶"))
   node_start --> run_deck
 
-  aim_demo_end{{"End of the demo"}}
   run_deck("Run Deck")
 
 
-  class aim_demo_end aim
   class run_deck room
   class node_start start
 ```
@@ -210,9 +202,8 @@ flowchart TD
   rc_post_radio_4{"Radio post"}
   rc_post_engine_5{"Engine post"}
   rc_start_fight_6{"Start the fight"}
-  rc_start_lost_7{"Start the lost ram"}
-  rc_lamps_on_8{"Light every lamp"}
-  rc_lamps_off_9{"Put every lamp out"}
+  rc_lamps_on_7{"Light every lamp"}
+  rc_lamps_off_8{"Put every lamp out"}
 
   run_deck --> rc_ship_wheel_1
   run_deck --> rc_post_lookout_2
@@ -220,11 +211,10 @@ flowchart TD
   run_deck --> rc_post_radio_4
   run_deck --> rc_post_engine_5
   run_deck --> rc_start_fight_6
-  run_deck --> rc_start_lost_7
-  run_deck --> rc_lamps_on_8
-  run_deck --> rc_lamps_off_9
+  run_deck --> rc_lamps_on_7
+  run_deck --> rc_lamps_off_8
 
   class run_deck room
-  class rc_ship_wheel_1,rc_post_lookout_2,rc_post_sonar_3,rc_post_radio_4,rc_post_engine_5,rc_start_fight_6,rc_start_lost_7,rc_lamps_on_8,rc_lamps_off_9 item
+  class rc_ship_wheel_1,rc_post_lookout_2,rc_post_sonar_3,rc_post_radio_4,rc_post_engine_5,rc_start_fight_6,rc_lamps_on_7,rc_lamps_off_8 item
   class node_start start
 ```
