@@ -35,6 +35,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
 import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
+import { createPhoneCallCamera } from '../systems/phone-call-camera.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
@@ -2730,6 +2731,7 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
     window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
+    window.phoneCallCamera = createPhoneCallCamera(this);   // brings the person on the phone into view
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
