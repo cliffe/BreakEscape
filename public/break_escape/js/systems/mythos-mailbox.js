@@ -349,9 +349,11 @@ async function askRead(src, id) {
     }
 }
 
+/** The css length the message lane starts at while the box is up. */
+const UNDER_BOX = '--mythos-box-under';
 const BOX_TOP = 'calc(8px + env(safe-area-inset-top, 0px))';
-/** Controls at the top of the screen the box must not cover: a minigame's X, music, VM, menu, objectives pill. */
-const TOP_CONTROLS = '#minigame-close, #music-widget-btn-anchor, .vm-controls-hud-btn, #hud-menu-button, #objectives-panel';
+/** Controls at the top of the screen the box must not cover: a minigame's X, the network view's Unplug and Console, music, VM, menu, objectives pill. */
+const TOP_CONTROLS = '#minigame-close, .nv-title-unplug, .network-view-skin-switch, #music-widget-btn-anchor, .vm-controls-hud-btn, #hud-menu-button, #objectives-panel';
 
 /** 8px under the lowest control the box would overlap, never lower than 30% of the screen. Unmeasured: BOX_TOP. */
 function placeBox(doc, box) {
@@ -370,11 +372,15 @@ function placeBox(doc, box) {
         low = Math.max(low, r.bottom);
     }
     box.style.top = low ? `${Math.round(Math.min(low + 8, limit))}px` : BOX_TOP;
+    // Messages in the game's own lane go under the box (notes in osint-browser-minigame.css)
+    const bottom = box.getBoundingClientRect().bottom;
+    if (bottom > 0) doc.documentElement.style.setProperty(UNDER_BOX, `${Math.round(bottom + 8)}px`);
 }
 
 /**
  * The fixed box the strip sits in: near the top of the page, below its controls, narrow on a phone either way
- * up. box.__place() measures again; box.__gone() takes it and its listeners away.
+ * up. Its layout is in osint-browser-minigame.css: a long line scrolls by itself, the buttons never do.
+ * box.__place() measures again; box.__gone() takes it and its listeners away.
  */
 function mountBox(doc) {
     const box = doc.createElement('div');
@@ -387,8 +393,6 @@ function mountBox(doc) {
         right: 'calc(8px + env(safe-area-inset-right, 0px))',
         margin: '0 auto',
         maxWidth: '640px',
-        maxHeight: '30vh',
-        overflowY: 'auto',
         zIndex: '2000', // over minigames (1500), under toasts (2001)
         background: '#1a1a22',
         border: '2px solid #ffcc44',
@@ -406,6 +410,7 @@ function mountBox(doc) {
     box.__gone = () => {
         for (const type of events) w?.removeEventListener(type, box.__place);
         box.remove();
+        doc.documentElement.style.removeProperty(UNDER_BOX);
     };
     box.__place();
     return box;
@@ -439,7 +444,8 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         onSkip: () => { skipping = true; state.skipped = true; }
     });
     box.appendChild(strip.root);
-    const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); box.__place(); };
+    const lineEl = strip.root.querySelector('.ob-mythos-line');
+    const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); lineEl.scrollTop = 0; box.__place(); };
     const wait = async (ms) => {
         const until = Date.now() + ms;
         while (!stopped && !skipping && Date.now() < until) {

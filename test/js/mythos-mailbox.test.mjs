@@ -531,7 +531,6 @@ test('the box sits under the top controls it would cover, measures again on resi
     await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
     assert.equal(box().style.top, '63px');
     assert.equal(box().style.zIndex, '2000');
-    assert.equal(box().style.maxHeight, '30vh');
     x.getBoundingClientRect = () => ({ left: 790, right: 830, top: 15, bottom: H, width: 40, height: H - 15 });
     window.dispatchEvent(new window.Event('resize'));
     assert.equal(box().style.top, `${Math.round(H * 0.3)}px`);
@@ -541,6 +540,32 @@ test('the box sits under the top controls it would cover, measures again on resi
     window.dispatchEvent(new window.Event('resize'));
     window.dispatchEvent(new window.Event('orientationchange'));
     assert.equal(gone.style.top, '1px');
+});
+
+test('messages start under the box while it is up, and go back to their own place after', async () => {
+    setup();
+    const real = window.HTMLElement.prototype.getBoundingClientRect;
+    window.HTMLElement.prototype.getBoundingClientRect = function rect() {
+        return this.hasAttribute('data-mythos-mailbox') ? { left: 100, right: 740, top: 85, bottom: 193, width: 640, height: 108 } : real.call(this);
+    };
+    try {
+        await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+        const under = () => document.documentElement.style.getPropertyValue('--mythos-box-under');
+        assert.equal(under(), '201px');
+        box().querySelector('.mythos-mailbox-close').click();
+        assert.equal(under(), '');
+    } finally { window.HTMLElement.prototype.getBoundingClientRect = real; }
+});
+
+test('the box never clips its buttons: only the line scrolls', async () => {
+    setup();
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(box().style.maxHeight, '');
+    assert.equal(box().style.overflowY, '');
+    const css = readFileSync(new URL('../../public/break_escape/css/osint-browser-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.mythos-mailbox-box \.ob-mythos-line \{[^}]*max-height:[^}]*overflow-y: auto/);
+    assert.doesNotMatch(css, /\.mythos-mailbox-box( \.ob-mythos)? \{[^}]*overflow/);
+    assert.match(css, /\.ob-mythos-buttons button \{[^}]*min-height: 44px/);
 });
 
 test('filing that throws after the first of two notes shows and counts the one held', async () => {
