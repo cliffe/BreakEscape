@@ -28,7 +28,7 @@ VAR menon_call_noted = false // Contact-local, never reset: the call's note was 
     -> DONE
 }
 { ded_l_menon_cold:
-    Oh. It's you. Sorry, I'm not happy with you tonight. Bye.
+    Oh. It's you. Sorry, I don't like how you've been with people tonight. Bye.
     #exit_conversation
     -> DONE
 }
@@ -38,7 +38,7 @@ AV desk, Ravi. If it's the projector, I know. I'm on it.
 = menu
 + {not menon_call_said_doors} [My card won't open a door. Did you set up the readers?]
     ~ menon_call_said_doors = true
-    Guilty. Card readers and the vestry print reader, all mine.
+    That's me. Card readers and the vestry print reader, all mine.
     // The bridge's addNote does not merge duplicates: the note goes in on the first call only.
     { menon_call_noted:
         If it's the vestry, that door reads prints, not cards. The reader shows one person's entry and then locks itself.

@@ -24,12 +24,12 @@ VAR quayle_call_noted = false // Contact-local, never reset: the call's note was
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
 { pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_quayle_lost:
-    I have nothing to say to you, on the telephone or off it.
+    After that fight? I have nothing to say to you, on the telephone or off it.
     #exit_conversation
     -> DONE
 }
 { ded_l_quayle_cold:
-    I think we've said enough for one evening. Good night.
+    I don't like what I've heard of you tonight, or seen. Good night.
     #exit_conversation
     -> DONE
 }

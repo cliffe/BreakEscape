@@ -22,12 +22,12 @@ VAR wrona_call_noted = false // Contact-local, never reset: the call's note was 
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
 { pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_wrona_lost:
-    No. This line is for ships. Not for you.
+    Not after that fight. This line is for ships, not for you.
     #exit_conversation
     -> DONE
 }
 { ded_l_wrona_cold:
-    You've had enough of my time tonight. This line stays clear. Goodbye.
+    I don't like what you've been up to tonight. This line stays clear. Goodbye.
     #exit_conversation
     -> DONE
 }

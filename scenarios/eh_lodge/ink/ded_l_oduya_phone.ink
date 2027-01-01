@@ -29,7 +29,7 @@ VAR oduya_call_noted = false // Contact-local, never reset: the call's note was 
     -> DONE
 }
 { ded_l_oduya_cold:
-    Not tonight, thank you. You've rather put me off. Goodbye.
+    Not tonight, thank you. I've not liked what I've seen or heard of you this evening. Goodbye.
     #exit_conversation
     -> DONE
 }
@@ -53,13 +53,18 @@ Oduya Books, Delphine speaking.
         Find me tonight and we'll talk prices. I deal direct, no middlemen. #add_note:Delphine Oduya, on the phone\|Deals direct with collectors who ring her. Took my call without asking who I was.
     }
     -> menu
-+ {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_oduya]
-    -> menu
 + {not oduya_call_said_shop and se_intel_lodge_oduya_date} [Twenty years of Oduya Books. Congratulations.]
     ~ oduya_call_said_shop = true
-    Thank you! Twenty years, and someone rang to say so. That's made my evening.
+    {
+    - lodge_lure_collector_landed:
+        Thank you. Though after tonight I'm wary of anyone who rings out of the blue.
+    - else:
+        Thank you! Twenty years, and someone rang to say so. That's made my evening. Say hello if you see me tonight.
+    }
     -> menu
 + [Sorry, I've got the wrong shop.]
     Happens. If you ever want a damp old book, you have the number.
     #exit_conversation
     -> DONE
++ {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_oduya]
+    -> menu
