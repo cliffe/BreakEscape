@@ -16,7 +16,7 @@ const win = () => (typeof window !== 'undefined' ? window : {});
 const CAPTURES_KEY = 'se_captures';
 const TECHNIQUE_TYPE = 'technique_card';
 
-const blank = () => ({ counts: {}, arrived: {}, shown: {}, at: {}, news: {}, had: {}, seq: 0, seen: { captures: null, techniques: null } });
+const blank = () => ({ counts: {}, arrived: {}, shown: {}, at: {}, news: {}, had: {}, loggers: {}, seq: 0, seen: { captures: null, techniques: null } });
 let state = null;
 let stateKey = null;
 let listeningOn = null;
@@ -35,7 +35,7 @@ function load(w = win()) {
         const raw = w.localStorage?.getItem(key);
         const parsed = raw ? JSON.parse(raw) : null;
         if (parsed && typeof parsed === 'object') {
-            for (const k of ['counts', 'arrived', 'shown', 'at', 'news', 'had']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
+            for (const k of ['counts', 'arrived', 'shown', 'at', 'news', 'had', 'loggers']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
             if (Number.isFinite(parsed.seq)) state.seq = parsed.seq;
             if (Array.isArray(parsed.unread)) state.unread = parsed.unread;
             if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
@@ -153,6 +153,22 @@ const heldItems = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items 
 /** Whether a showWhen { hasContent } app has ever had something in it. */
 export function hadContent(appKey, w = win()) {
     return Object.prototype.hasOwnProperty.call(load(w).had, appKey);
+}
+
+/**
+ * Keyloggers this browser has seen fitted, by what each is fitted to. The server only sends back
+ * the ones that can be taken back (take-back.js), so the rest are remembered here.
+ */
+export function noteLogger(on, fitted, w = win()) {
+    if (!on) return;
+    const s = load(w);
+    if (fitted) s.loggers[on] = true;
+    else delete s.loggers[on];
+    save(w);
+}
+
+export function loggerFitted(w = win()) {
+    return Object.keys(load(w).loggers).length > 0;
 }
 
 // Contents a laptop was opened with, for a held item that does not carry its own
