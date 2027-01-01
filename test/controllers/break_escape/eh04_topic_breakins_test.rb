@@ -191,7 +191,9 @@ module BreakEscape
         Array(item['revealsFacts']).each { |f| count[f] += 1 }
         queue.concat(Array(item['contents']))
       end
-      MARK_NOTES.each_key { |s| assert_equal 1, count["r_#{s}_mark"], "r_#{s}_mark: not exactly one award path" }
+      # R1: the camp's mast logger shows one of the marks as well as its note does.
+      paths = Hash.new(1).merge('ito' => 2)
+      MARK_NOTES.each_key { |s| assert_equal paths[s], count["r_#{s}_mark"], "r_#{s}_mark: unexpected number of award paths" }
     end
 
     test 'a mark is not granted before its note is taken, and is once it is' do
