@@ -2,7 +2,7 @@
 // Phaser, no DOM). Run: node test/js/camera-look.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMERA_LOOK, lookSettings, stepFor, shouldLook, lookOffset, lookShare, lookBlockedBy, createCameraLook } from '../../public/break_escape/js/systems/camera-look.js';
+import { CAMERA_LOOK, lookSettings, stepFor, shouldLook, lookOffset, lookOffsetX, lookShare, lookBlockedBy, createCameraLook } from '../../public/break_escape/js/systems/camera-look.js';
 
 console.log = () => {};   // the runtime's one-line notes
 
@@ -12,7 +12,7 @@ test('settings: y is required; steps sorted; ms and marginPx clamped with defaul
     assert.equal(lookSettings(null), null);
     assert.equal(lookSettings({ global: 'g' }), null);
     const s = lookSettings({ y: 0.5, global: 'doom_level', steps: [80, 35, 'x', 55, 100] });
-    assert.deepEqual(s, { y: 0.5, global: 'doom_level', steps: [35, 55, 80, 100], ms: CAMERA_LOOK.ms.dflt, marginPx: CAMERA_LOOK.marginPx.dflt });
+    assert.deepEqual(s, { y: 0.5, x: null, global: 'doom_level', steps: [35, 55, 80, 100], ms: CAMERA_LOOK.ms.dflt, panMs: null, marginPx: CAMERA_LOOK.marginPx.dflt });
     assert.ok(s.ms >= 1500 && s.ms <= 2000, 'the default look is 1.5 to 2 s in all');
     assert.equal(lookSettings({ y: 1, ms: 99999, marginPx: -5 }).ms, CAMERA_LOOK.ms.max);
     assert.equal(lookSettings({ y: 1, ms: 99999, marginPx: -5 }).marginPx, 0);
@@ -62,6 +62,38 @@ test('timeline: pan, hold, pan back; reduced motion cuts; -1 once over', () => {
     assert.equal(lookShare(1800, { ms, reduced: true }), -1);
 });
 
+test('settings: optional x and panMs; panMs clamped and never more than half the look', () => {
+    const s = lookSettings({ y: 0.5, x: 9.5, ms: 2800, panMs: 450 });
+    assert.equal(s.x, 9.5);
+    assert.equal(s.ms, 2800);
+    assert.equal(s.panMs, 450);
+    assert.equal(lookSettings({ y: 1, x: 'left' }).x, null);
+    assert.equal(lookSettings({ y: 1, panMs: 5 }).panMs, CAMERA_LOOK.panMs.min);
+    assert.equal(lookSettings({ y: 1, ms: 1000, panMs: 1500 }).panMs, 500);
+});
+
+test('timeline with panMs: a longer look keeps the pan speed and holds longer', () => {
+    const o = { ms: 2800, panMs: 450 };
+    // the default 1800 ms look pans over 450 ms; so does this one
+    assert.equal(lookShare(225, o), lookShare(225, { ms: 1800 }));
+    assert.equal(lookShare(450, o), 1);
+    assert.equal(lookShare(2350, o), 1, 'holds until the last 450 ms');
+    assert.ok(lookShare(2575, o) > 0 && lookShare(2575, o) < 1);
+    assert.equal(lookShare(2800, o), -1);
+});
+
+test('offset x: centres the target column; bounds; a small move is skipped', () => {
+    // player at x 300, target at x 484: the view's centre moves right, offset 300 - 484
+    assert.equal(lookOffsetX({ playerX: 300, targetX: 484, viewW: 844 }), -184);
+    assert.equal(lookOffsetX({ playerX: 300, targetX: 304, viewW: 844 }), null, 'under minShiftPx');
+    // bounds 0..900: the view's right edge may not pass 900, so the centre stops at 900 - 422 = 478
+    assert.equal(lookOffsetX({ playerX: 300, targetX: 700, viewW: 844, bounds: { x: 0, width: 900 } }), 300 - 478);
+    // bounds narrower than the view: centred on them (x 300, where the view already is, so nothing moves)
+    assert.equal(lookOffsetX({ playerX: 300, targetX: 700, viewW: 844, bounds: { x: 0, width: 600 } }), null);
+    assert.equal(lookOffsetX({ playerX: 200, targetX: 700, viewW: 844, bounds: { x: 0, width: 600 } }), -100);
+    assert.equal(lookOffsetX({ playerX: 300, targetX: 700, viewW: 0 }), null);
+});
+
 test('every reason it waits or ends', () => {
     const none = {};
     assert.equal(lookBlockedBy(none, null), null);
@@ -99,7 +131,7 @@ function rig({ reduced = false, useBounds = false, start = 'square' } = {}) {
     const offsets = [];
     const cam = {
         followOffset: { x: 3, y: 7 },
-        worldView: { height: 390 },
+        worldView: { height: 390, width: 844 },
         _follow: player,
         useBounds, _bounds: { y: 0, height: 4000 },
         setFollowOffset(x, y) { this.followOffset = { x, y }; offsets.push(y); }
@@ -115,6 +147,7 @@ function rig({ reduced = false, useBounds = false, start = 'square' } = {}) {
         room: () => w.room,
         setting: (id) => w.settings[id],
         roomTop: (id) => (id === 'door_steps' ? 400 : 2000),
+        roomLeft: (id) => (id === 'door_steps' ? 100 : 0),
         global: (n) => (n === 'doom_level' ? w.doom : undefined),
         player: () => player,
         cam: () => cam,
@@ -275,6 +308,36 @@ test('already in view: nothing moves, and it counts as seen', () => {
     assert.equal(r.offsets.length, 0);
     assert.equal(r.look.state(), 'in view');
     assert.equal(r.look.memory().door_steps.seen, true);
+});
+
+test('x: the look also moves sideways to the column, and puts x back; without x it never moves sideways', () => {
+    const r = rig({ start: 'door_steps' });
+    r.w.settings.door_steps.x = 12;                  // x 100 + 12 * 32 = 484; player at 300
+    const xs = [];
+    const set = r.cam.setFollowOffset.bind(r.cam);
+    r.cam.setFollowOffset = (x, y) => { xs.push(x); set(x, y); };
+    r.run(900);
+    assert.equal(Math.min(...xs), 300 - 484, 'reaches the column');
+    r.run(3000);
+    assert.equal(r.look.state(), 'done');
+    restored(r);
+    const r2 = rig({ start: 'door_steps' });
+    const xs2 = [];
+    const set2 = r2.cam.setFollowOffset.bind(r2.cam);
+    r2.cam.setFollowOffset = (x, y) => { xs2.push(x); set2(x, y); };
+    r2.run(3000);
+    assert.deepEqual([...new Set(xs2)], [3], 'x stays at the saved offset');
+});
+
+test('x alone: a look with the row already in view still plays sideways', () => {
+    const r = rig({ start: 'door_steps' });
+    r.player.y = 500;                                // the row is in view
+    r.w.settings.door_steps.x = 12;
+    r.run(900);
+    assert.equal(r.look.state(), 'playing');
+    assert.equal(r.cam.followOffset.y, 7, 'y not moved');
+    r.run(3000);
+    restored(r);
 });
 
 test('camera bounds cap the look', () => {

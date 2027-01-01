@@ -2,12 +2,14 @@
  * cameraLook: a short look north in a room, so the player sees something above the view (R'lyeh's Door, eh04).
  * A room setting:
  *
- *   "cameraLook": { "y": 0.5, "global": "doom_level", "steps": [35, 55, 80, 100], "ms": 1800, "marginPx": 40 }
+ *   "cameraLook": { "y": 0.5, "x": 9, "global": "doom_level", "steps": [35, 55, 80, 100], "ms": 1800, "panMs": 450, "marginPx": 40 }
  *
- * y: the tile row (from the room's top) to bring into view, marginPx below the top edge. global and steps: the look
- * plays on the first arrival in the room (per page load), and again each time the global reaches a higher step while
- * the player is in the room; a step reached while they were elsewhere shows on their next arrival. ms (800-4000,
- * default 1800) is the whole look: pan up, hold, pan back. Under prefers-reduced-motion it cuts up, holds, cuts back.
+ * y: the tile row (from the room's top) to bring into view, marginPx below the top edge. x (optional): the tile
+ * column (from the room's left) to centre the view on as well; without it the look moves up only. global and steps:
+ * the look plays on the first arrival in the room (per page load), and again each time the global reaches a higher
+ * step while the player is in the room; a step reached while they were elsewhere shows on their next arrival. ms
+ * (800-4000, default 1800) is the whole look: pan up, hold, pan back. panMs (100-1500, optional) is each pan; without
+ * it each pan is a quarter of ms. Under prefers-reduced-motion it cuts up, holds, cuts back.
  *
  * It waits (polled every 200 ms) while anything covers the game or the player is busy: a chase, a fight, a
  * knock-out, the committed ending, a minigame or conversation, a dialog, panel or menu, the Mission Brief, or while
@@ -18,7 +20,7 @@
  * stored or synced; the player is never held. A room without the setting is never looked at.
  *
  * Installed as window.cameraLook by core/game.js. Other modules call it through window only (no static import).
- * The maths is in pure functions (lookSettings, stepFor, shouldLook, lookOffset, lookShare, lookBlockedBy).
+ * The maths is in pure functions (lookSettings, stepFor, shouldLook, lookOffset, lookOffsetX, lookShare, lookBlockedBy).
  */
 
 const TILE = 32;
@@ -28,6 +30,7 @@ export const CAMERA_LOOK = Object.freeze({
     settleMs: 500,                                   // after the last cover closes
     panShare: 0.25,                                  // each pan is this share of ms; the hold is the rest
     ms: Object.freeze({ min: 800, max: 4000, dflt: 1800 }),
+    panMs: Object.freeze({ min: 100, max: 1500, dflt: null }), // null: each pan is panShare of ms
     marginPx: Object.freeze({ min: 0, max: 200, dflt: 40 }),
     minShiftPx: 8                                    // a look that would move the view less than this is skipped
 });
@@ -42,7 +45,10 @@ export function lookSettings(raw) {
     if (!raw || typeof raw !== 'object' || !num(raw.y)) return null;
     const global = typeof raw.global === 'string' && raw.global ? raw.global : null;
     const steps = Array.isArray(raw.steps) ? raw.steps.filter(num).slice().sort((a, b) => a - b) : [];
-    return { y: raw.y, global, steps, ms: Math.round(clamp(raw.ms, CAMERA_LOOK.ms)), marginPx: Math.round(clamp(raw.marginPx, CAMERA_LOOK.marginPx)) };
+    const ms = Math.round(clamp(raw.ms, CAMERA_LOOK.ms));
+    // A pan never takes more than half the look (so the hold is never negative).
+    const panMs = num(raw.panMs) ? Math.min(Math.round(clamp(raw.panMs, CAMERA_LOOK.panMs)), Math.floor(ms / 2)) : null;
+    return { y: raw.y, x: num(raw.x) ? raw.x : null, global, steps, ms, panMs, marginPx: Math.round(clamp(raw.marginPx, CAMERA_LOOK.marginPx)) };
 }
 
 /** How many steps the value has reached (0 to steps.length). A value that is not a number has reached none. */
@@ -79,14 +85,30 @@ export function lookOffset({ playerY, targetY, viewH, marginPx, currentY = 0, bo
     return { y, reason: null };
 }
 
+/**
+ * The follow offset x (world px) that centres the view on targetX, or null when it would move the view less than
+ * minShiftPx. The view's centre x = playerX - offsetX. bounds ({ x, width }, as for lookOffset): never past them.
+ */
+export function lookOffsetX({ playerX, targetX, viewW, currentX = 0, bounds = null }) {
+    if (![playerX, targetX, viewW].every(num) || viewW <= 0) return null;
+    let x = playerX - targetX;
+    if (bounds && num(bounds.x) && num(bounds.width)) {
+        const hi = playerX - bounds.x - viewW / 2;                   // the view's left at the bounds' left
+        const lo = playerX - (bounds.x + bounds.width) + viewW / 2;  // its right at the bounds' right
+        x = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, x));
+    }
+    x = Math.round(x);
+    return Math.abs(x - currentX) < CAMERA_LOOK.minShiftPx ? null : x;
+}
+
 const smooth = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 
 /** How far through the look the view is at t ms (0 resting, 1 at the target); -1 once it is over. */
-export function lookShare(t, { ms, reduced = false }) {
+export function lookShare(t, { ms, panMs = null, reduced = false }) {
     if (!num(t) || t < 0) return 0;
     if (t >= ms) return -1;
     if (reduced) return 1;
-    const pan = ms * CAMERA_LOOK.panShare;
+    const pan = num(panMs) && panMs > 0 ? Math.min(panMs, ms / 2) : ms * CAMERA_LOOK.panShare;
     if (t < pan) return smooth(t / pan);
     if (t < ms - pan) return 1;
     return smooth((ms - t) / pan);
@@ -141,6 +163,7 @@ function defaultEnv(scene) {
         // From the loaded room (core/rooms.js copies it: the bootstrap scenario strips room fields it does not list)
         setting: (id) => win?.rooms?.[id]?.cameraLook ?? win?.gameScenario?.rooms?.[id]?.cameraLook,
         roomTop: (id) => win?.rooms?.[id]?.position?.y,
+        roomLeft: (id) => win?.rooms?.[id]?.position?.x,
         global: (name) => win?.gameState?.globalVariables?.[name],
         player: () => win?.player,
         cam: () => scene?.cameras?.main,
@@ -185,13 +208,23 @@ export function createCameraLook(scene, envOverrides = {}) {
         following: following()
     });
 
-    /** The offset the look is heading for now (the player may walk; the view may be resized), or null. */
+    /**
+     * The offset the look is heading for now (the player may walk; the view may be resized), or null. x is null
+     * (stay put sideways) without the setting's x or when the view is already centred there.
+     */
     const target = (l) => {
         const c = cam(), p = env.player(), top = env.roomTop(l.room);
         if (!c || !p || !num(top)) return null;
         const viewH = c.worldView?.height || (c.height && c.zoom ? c.height / c.zoom : c.height);
         const b = c.useBounds ? c._bounds : null;
-        return lookOffset({ playerY: p.y, targetY: top + l.cfg.y * TILE, viewH, marginPx: l.cfg.marginPx, currentY: l.saved.y, bounds: b });
+        const o = lookOffset({ playerY: p.y, targetY: top + l.cfg.y * TILE, viewH, marginPx: l.cfg.marginPx, currentY: l.saved.y, bounds: b });
+        let x = null;
+        const left = l.cfg.x === null || l.cfg.x === undefined ? null : env.roomLeft?.(l.room);
+        if (num(left)) {
+            const viewW = c.worldView?.width || (c.width && c.zoom ? c.width / c.zoom : c.width);
+            x = lookOffsetX({ playerX: p.x, targetX: left + l.cfg.x * TILE, viewW, currentX: l.saved.x, bounds: b });
+        }
+        return { ...o, x };
     };
 
     const frame = () => {
@@ -199,11 +232,12 @@ export function createCameraLook(scene, envOverrides = {}) {
         if (env.room() !== l.room) { end('left room'); return; }
         const why = blocked();
         if (why) { end(why); return; }
-        const k = lookShare(env.now() - l.startedAt, { ms: l.cfg.ms, reduced: l.reduced });
+        const k = lookShare(env.now() - l.startedAt, { ms: l.cfg.ms, panMs: l.cfg.panMs, reduced: l.reduced });
         if (k < 0) { end('done'); return; }
         const o = target(l);
-        const to = o?.y ?? l.saved.y;
-        setOffset(l.saved.x, Math.round(l.saved.y + (to - l.saved.y) * k));
+        const toY = o?.y ?? l.saved.y;
+        const toX = o?.x ?? l.saved.x;
+        setOffset(Math.round(l.saved.x + (toX - l.saved.x) * k), Math.round(l.saved.y + (toY - l.saved.y) * k));
     };
 
     const poll = () => {
@@ -225,7 +259,7 @@ export function createCameraLook(scene, envOverrides = {}) {
         if (!o) return;                              // no player or room yet: ask again
         mem.seen = true;
         mem.lastStep = Math.max(mem.lastStep, step);
-        if (o.y === null) { lastResult = o.reason; return; }
+        if (o.y === null && o.x === null) { lastResult = o.reason; return; }
         l.onPress = (e) => { if (e?.type === 'keydown' && e.repeat) return; end('pressed'); };
         live = l;
         try { env.listen(l.onPress); } catch (e) { /* no DOM */ }
