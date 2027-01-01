@@ -45,8 +45,8 @@ test('the visualiser: missionOver blocks every close and turns the control into 
     assert.match(src, /_missionOver \? 'EXIT MISSION' : '✕ CLOSE'/);
     const click = src.slice(src.indexOf("getElementById('bv-close-btn').addEventListener"), src.indexOf('// Skip / Pause'));
     assert.match(click, /if \(_missionOver\) _exitMission\(\);/);
-    // Every mission but a topic-clue case (case-outcome.js wanted()) leaves at once
-    assert.match(src, /function _exitMission\(\) \{\s+const outcome = window\.caseOutcome;\s+if \(!outcome\?\.wanted\(\)\) \{ returnToMissions\(\); return; \}/);
+    // Every mission but a topic-clue case (case-outcome.js wanted()) or one with endChoices (end-choices.js) leaves at once
+    assert.match(src, /function _exitMission\(\) \{\s+const outcome = window\.caseOutcome;[^\n]*\n(\s*\/\/[^\n]*\n)?\s+if \(!outcome \|\| \(!outcome\.wanted\(\) && !window\.endChoices\?\.wanted\?\.\(\)\)\) \{ returnToMissions\(\); return; \}/);
 });
 
 test('returnToMissions is exported and goes to the shell debrief when there is one', async () => {

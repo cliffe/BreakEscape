@@ -1,0 +1,114 @@
+{
+  "scenario_id": "test_end_choices",
+  "scenario_name": "Test: End choices",
+  "scenario_brief": "END CHOICES TEST\n\nThe screen after the credits offers 'Next mission' when the scenario's endChoices names one this player may open.\n\n1. Throw the Gate switch: the mission concludes and the credits roll.\n2. Press EXIT MISSION.\n\nEXPECTED: a 'Case closed' screen with 'Next mission: Test: Conclude Race' and 'Return to missions', and the line 'Or go on to the next mission.' is NOT shown (it only follows Play again). Next mission saves, then opens that mission. This is not a case, so there is no Play again (playAgain: false).",
+  "endGoal": "Throw the switch, then leave by the end screen.",
+  "startRoom": "race_room",
+  "globalVariables": {
+    "gate_global": false
+  },
+  "objectives": [
+    {
+      "aimId": "finish_aim",
+      "title": "Throw the switch",
+      "description": "Throw the switch to conclude.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "gate_global"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "bond_visualiser"
+      },
+      "tasks": [
+        {
+          "taskId": "final_task",
+          "title": "Finish",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "race_room": {
+      "type": "room_office",
+      "door_sign": "End Choices Test",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "gate_npc",
+          "displayName": "Gate Watcher",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_end_choices/ink/gate_npc.json",
+          "currentKnot": "stable",
+          "voice": {
+            "name": "Kore",
+            "style": "Calm office worker.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:gate_global",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "final_task"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "aes_elec_cabinet1",
+          "id": "gate_switch",
+          "name": "Gate switch",
+          "position": {
+            "x": 6,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "gate_global",
+              "value": true
+            }
+          ],
+          "observations": "A switch wired to the gate."
+        },
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: Throw the Gate switch. After the credits, EXIT MISSION shows 'Case closed' with Next mission: Test: Conclude Race.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  },
+  "endChoices": {
+    "nextMission": "test_conclude_race",
+    "playAgain": false,
+    "showLines": true
+  },
+  "creditsTheme": "cyber"
+}

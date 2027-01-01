@@ -681,3 +681,381 @@ test('the wave hit message is attack advice: it never waits behind a panel opene
     assert.equal(calls[0][1], 'warning');
     assert.equal(calls[0][4]?.neverWait, true);
 });
+
+// ---- Point 32: tell "stomp" (the boss rears and stamps in time with the ring) ----
+const stompMod = await import(join(js, 'systems/npc-area-attack.js'));
+const { stompLiftAt, stompRisePx, applyStompLift, cracksPath, collectCracksPaths, queueAreaCracks, cracksTextureKey, STOMP_SHAKE } = stompMod;
+const STOMP = normaliseAreaAttack({ ...SPEC, tell: 'stomp', cracks: 'vfx/stomp_cracks.png' });
+/** How far above its usual place the sprite is drawn (its position never moves). */
+const drawnY = (sp) => sp.y - (sp.originY - 0.5) * sp.displayHeight;
+
+function stompScene({ anims = {}, textures = [] } = {}) {
+    const sc = fakeScene();
+    sc.shakes = [];
+    sc.images = [];
+    sc.cameras = { main: { shake: (ms, i) => sc.shakes.push([ms, i]) } };
+    sc.anims = { get: (k) => anims[k] };
+    sc.textures = { exists: (k) => textures.includes(k) };
+    sc.add.image = (x, y, key) => { const o = { x, y, key, active: true, depth: 0, setDepth(d) { this.depth = d; return this; }, destroy() { this.active = false; } }; sc.images.push(o); return o; };
+    sc.tweens.addCounter = (cfg) => { const t = { cfg, counter: true, removed: false, stop() { this.removed = true; } }; sc.made_tweens.push(t); return t; };
+    return sc;
+}
+const stompSprite = () => {
+    const sp = fakeSprite();
+    Object.assign(sp, { x: 100, y: 200, originX: 0.5, originY: 0.5, displayHeight: 128, scaleY: 1, body: { offset: { x: 30, y: 90 } } });
+    sp.setOrigin = (x, y) => { sp.originX = x; sp.originY = y; return sp; };
+    sp.anims = { played: [], currentAnim: null, play(cfg) { this.played.push(cfg); this.currentAnim = { key: cfg.key }; }, stop() { this.stopped = true; this.currentAnim = null; } };
+    return sp;
+};
+
+test('stomp normalise: tell defaults to ring; stomp keeps every timing and the damage; cracks only for a safe stomp path', () => {
+    assert.equal(normaliseAreaAttack(SPEC).tell, 'ring');
+    assert.equal(normaliseAreaAttack({ ...SPEC, tell: 'roar' }).tell, 'ring');
+    const ring = normaliseAreaAttack(SPEC);
+    for (const k of ['radius', 'radiusPx', 'windUpMs', 'cooldownMs', 'damage', 'rings', 'maxWaves']) assert.equal(STOMP[k], ring[k], k);
+    assert.equal(STOMP.tell, 'stomp');
+    assert.equal(STOMP.cracks, 'vfx/stomp_cracks.png');
+    assert.equal(normaliseAreaAttack({ ...SPEC, cracks: 'vfx/a.png' }).cracks, null, 'ring: no cracks');
+    for (const bad of ['../x.png', '/abs.png', 'a b.png', 'x.jpg', 'http://e/x.png', 5]) assert.equal(cracksPath(bad), null, String(bad));
+});
+
+test('stomp stand-in curve: 28 px at normal scale; on the ground, a quick rise, a hang, a fast drop landing on the hit', () => {
+    assert.equal(stompRisePx(1), 28);
+    assert.equal(stompRisePx(undefined), 28);
+    assert.equal(stompRisePx(1.5), 42);
+    for (const windUp of [1000, 1500, 5000]) {
+        const at = (msBeforeHit) => stompLiftAt((windUp - msBeforeHit) / windUp, 28, windUp);
+        assert.equal(at(601), 0, 'still on the ground');
+        assert.ok(at(500) > 0 && at(500) < 28, 'rising');
+        assert.equal(at(379), 28, 'up within 220 ms');
+        assert.equal(at(121), 28, 'hanging');
+        assert.ok(at(60) > 14 && at(60) < 28, 'dropping, slowly at first');
+        assert.ok(at(5) < 3, 'all but down');
+        assert.equal(at(0), 0, 'down on the hit');
+    }
+});
+
+test('applyStompLift: the sprite rises, its body stays put, and it is restored relative to where it stands', () => {
+    const sp = stompSprite();
+    const lift = { applied: 0 };
+    applyStompLift(sp, lift, 8);
+    assert.equal(drawnY(sp), 192);
+    assert.equal(sp.body.offset.y, 98, 'body offset moves the other way: body.y = y + offset is unchanged');
+    sp.y += 5;                                  // pushed mid-wind-up
+    applyStompLift(sp, lift, 0);
+    assert.equal(drawnY(sp), 205);
+    assert.equal(sp.body.offset.y, 90);
+});
+
+test('stomp without the atlas frames: a code stand-in over exactly windUpMs, no violet tint; landing shakes and leaves cracks', () => {
+    globalThis.window.npcBehaviorManager = { getBehavior: () => ({ direction: 'down' }) };
+    const sc = stompScene({ textures: [cracksTextureKey('vfx/stomp_cracks.png')] });
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
+    assert.equal(sp.isTinted, false, 'no tint for a stomp');
+    const counter = sc.made_tweens.find(t => t.counter);
+    assert.equal(counter.cfg.duration, STOMP.windUpMs);
+    counter.cfg.onUpdate({ getValue: () => 0.75 });
+    assert.equal(drawnY(sp), 172, 'jumped 28 px');
+    sp.clearTint(); v.keepTint('dagon', sp);
+    assert.equal(sp.isTinted, false, 'keepTint leaves a stomp untinted');
+    v.impact('dagon', sp, { x: 100, y: 220 }, STOMP, false, 'hit');
+    assert.equal(drawnY(sp), 200, 'standing normally at the landing');
+    assert.equal(sp.body.offset.y, 90);
+    assert.deepEqual(sc.shakes, [[STOMP_SHAKE.ms, STOMP_SHAKE.intensity]]);
+    assert.equal(sc.images.length, 1);
+    assert.equal(sc.images[0].depth, 220 - STOMP.radiusPx - 2 * TILE, 'on the floor, under everybody');
+    delete globalThis.window.npcBehaviorManager;
+});
+
+test('stomp under reduced motion: two steps up, no tween, no shake; cracks missing are skipped without error', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, true);
+    assert.ok(!sc.made_tweens.some(t => t.counter));
+    const steps = sc.timers.filter(t => t.ms < STOMP.windUpMs);
+    sc.timers.forEach(t => t.fn());
+    assert.equal(drawnY(sp), 196, 'fully up after the steps: 4 px');
+    assert.ok(steps.length >= 2);
+    assert.doesNotThrow(() => v.impact('dagon', sp, { x: 100, y: 220 }, STOMP, true, 'miss'));
+    assert.equal(drawnY(sp), 200);
+    assert.deepEqual(sc.shakes, [], 'no shake under reduced motion');
+    assert.equal(sc.images.length, 0, 'no texture, no image');
+});
+
+test('stomp with the atlas frames: plays npc-<id>-stomp-<dir> for exactly windUpMs; a cancel stops it and the behaviour replays its idle', () => {
+    const behaviour = { direction: 'down-left', lastAnimationKey: 'npc-dagon-idle-down-left' };
+    globalThis.window.npcBehaviorManager = { getBehavior: () => behaviour };
+    const sc = stompScene({ anims: { 'npc-dagon-stomp-down-left': { frames: [1, 2, 3, 4, 5, 6] } } });
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
+    assert.deepEqual(sp.anims.played, [{ key: 'npc-dagon-stomp-down-left', duration: STOMP.windUpMs, repeat: 0 }]);
+    assert.equal(drawnY(sp), 200, 'no stand-in rise when the frames exist');
+    v.clear('dagon', sp);                         // KO, calm-down or a phase beat
+    assert.equal(sp.anims.stopped, true);
+    assert.equal(behaviour.lastAnimationKey, null, 'the next tick plays idle again');
+    delete globalThis.window.npcBehaviorManager;
+});
+
+test('stomp cancelled mid wind-up (KO, calm): back on his feet at once', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
+    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    assert.ok(drawnY(sp) < 200);
+    v.clear('dagon', sp);
+    assert.equal(drawnY(sp), 200);
+    assert.equal(sp.body.offset.y, 90);
+    assert.equal(sc.shakes.length, 0, 'no landing shake on a cancel');
+    // a late tween update after the clear does nothing
+    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    assert.equal(drawnY(sp), 200);
+});
+
+test('cracks loading: only named stomp images are queued (byDifficulty patches too); none named, none asked for', () => {
+    const scen = { rooms: { a: { npcs: [{ behavior: { hostile: { areaAttack: { tell: 'stomp', cracks: 'vfx/c.png' } } } },
+        { behavior: { hostile: { areaAttack: { tell: 'ring', cracks: 'vfx/r.png' } } } }] } },
+        byDifficulty: { hard: { patch: { areaAttack: { tell: 'stomp', cracks: 'vfx/c.png' } } } } };
+    assert.deepEqual(collectCracksPaths(scen), ['vfx/c.png']);
+    const loads = [];
+    queueAreaCracks({ load: { image: (k, p) => loads.push([k, p]) }, textures: { exists: () => false } }, scen);
+    assert.deepEqual(loads, [['area-cracks:vfx/c.png', 'vfx/c.png']]);
+    const none = [];
+    queueAreaCracks({ load: { image: (k, p) => none.push(k) }, textures: { exists: () => false } }, { rooms: {} });
+    assert.equal(none.length, 0);
+});
+
+test('wiring: game.js queues the cracks; playAnimation does not cut a stomp short', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.match(game, /queueAreaCracks\(this, loaded\)/);
+    const beh = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    assert.match(beh, /currentAnim\.startsWith\(/);
+});
+
+test('stomp stand-in never moves sprite.y: a teleport mid wind-up lands at the right height', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, STOMP, false);
+    sc.made_tweens.find(t => t.counter).cfg.onUpdate({ getValue: () => 0.75 });
+    assert.equal(sp.y, 200, 'position untouched while reared');
+    sp.x = 500; sp.y = 640;                      // body.reset / snap home
+    v.clear('dagon', sp);
+    assert.equal(sp.y, 640);
+    assert.equal(sp.originY, 0.5);
+    assert.equal(sp.body.offset.y, 90);
+});
+
+test('stomp stand-in does not change what he is drawn in front of or behind', async () => {
+    const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    const from = src.indexOf('    updateDepth() {');
+    const body = src.slice(from, src.indexOf('\n    }\n', from) + 6);
+    const updateDepth = new Function(`return ({ ${body} }).updateDepth`)();
+    const sp = stompSprite();
+    let depth;
+    sp.setDepth = (d) => { depth = d; };
+    updateDepth.call({ sprite: sp });
+    const before = depth;
+    applyStompLift(sp, { applied: 0 }, 8);
+    updateDepth.call({ sprite: sp });
+    assert.equal(depth, before);
+});
+
+test('a hit during a stomp wind-up does not cut off the stomp frames (both flinch paths)', () => {
+    for (const [file, call] of [['systems/player-combat.js', 'playHitAnimation(sprite, npcId)'], ['systems/npc-combat.js', 'playHitAnimation(sprite)']]) {
+        const src = readFileSync(join(js, file), 'utf8');
+        const from = src.indexOf(`  ${call} {`);
+        const body = src.slice(from, src.indexOf('\n  }\n', from) + 4);
+        const fn = new Function('window', `return ({ ${body} }).playHitAnimation`)({ player: {}, npcBehaviorManager: null });
+        const played = [];
+        const sprite = (key, isPlaying) => ({ npcId: 'dagon', lastDirection: 'down', scene: { anims: { exists: () => true } },
+            anims: { isPlaying, currentAnim: { key } }, play: (k) => played.push(k) });
+        fn.call({}, sprite('npc-dagon-stomp-down', true), 'dagon');
+        assert.deepEqual(played, [], `${file}: the stomp plays on`);
+        fn.call({}, sprite('npc-dagon-idle-down', true), 'dagon');
+        assert.deepEqual(played, ['npc-dagon-hit-down'], `${file}: otherwise the flinch as before`);
+    }
+});
+
+test('a KO mid wind-up stands him up before the death animation takes his origin', () => {
+    const src = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8');
+    assert.match(src, /npcAreaAttacks\?\.cancel\?\.\(npcId, sprite\);\s+playNPCDeathAnimation\(npcId, sprite\);/);
+});
+
+// ---- Live findings L1, L2 and review R2-m1, R2-m2, R2-m4 ----
+const { crackLines, drawCracks, applyStompSquash } = stompMod;
+const NOART = normaliseAreaAttack({ ...SPEC, tell: 'stomp' });
+function drawingScene(opts) {
+    const sc = stompScene(opts);
+    sc.graphics = [];
+    sc.add.graphics = () => {
+        const g = { rects: [], alpha: 1, active: true, depth: 0, clear() { this.rects = []; }, fillStyle() {}, fillRect(...r) { this.rects.push(r); }, setDepth(d) { this.depth = d; return this; }, destroy() { this.active = false; } };
+        sc.graphics.push(g); return g;
+    };
+    return sc;
+}
+
+test('crack lines: 6 to 8 jagged lines in whole pixels out to the ring, drawn as 2 px blocks that grow', () => {
+    for (let x = 0; x < 30; x++) {
+        const lines = crackLines({ x: 100 + x, y: 220 }, 96);
+        assert.ok(lines.length >= 6 && lines.length <= 8, String(lines.length));
+        assert.ok(lines.every(l => l.every(p => Number.isInteger(p.x) && Number.isInteger(p.y)) && l.at(-1).r === 96));
+    }
+    const g = { rects: [], clear() { this.rects = []; }, fillStyle() {}, fillRect(...r) { this.rects.push(r); } };
+    const lines = crackLines({ x: 100, y: 220 }, 96);
+    drawCracks(g, lines, 24);
+    const near = g.rects.length;
+    drawCracks(g, lines, 96);
+    assert.ok(near > 0 && g.rects.length > near * 2);
+    assert.ok(g.rects.every(([a, b, w, h]) => Number.isInteger(a) && Number.isInteger(b) && w === 2 && h === 2));
+});
+
+test('drawn cracks: grow during the warning, sit on the floor, fade over 1.5 s after the hit; a loaded picture replaces them', () => {
+    globalThis.window.roomLayerDepthsFor = () => ({ other: 50 });
+    const sc = drawingScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, NOART, false);
+    const g = sc.graphics[0];
+    assert.equal(g.depth, 50.03);
+    const grow = sc.made_tweens.filter(t => t.counter);
+    grow[0].cfg.onUpdate({ getValue: () => 0.5 });
+    assert.ok(g.rects.length > 0);
+    v.impact('dagon', sp, { x: 100, y: 220 }, NOART, false, 'miss');
+    assert.equal(g.active, true, 'still there after the hit');
+    assert.ok(sc.made_tweens.some(t => t.cfg?.targets === g && t.cfg.duration === 1500 && t.cfg.alpha === 0));
+    const pic = drawingScene({ textures: [cracksTextureKey('vfx/stomp_cracks.png')] });
+    new AreaTellView(pic, () => {}).tell('dagon', stompSprite(), { x: 100, y: 220 }, STOMP, false);
+    assert.equal(pic.graphics.length, 1, 'only the jump shadow: no drawn cracks');
+    delete globalThis.window.roomLayerDepthsFor;
+});
+
+test('no camera shake once the player has left the room', () => {
+    const sc = drawingScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = Object.assign(stompSprite(), { roomId: 'shrine' });
+    globalThis.window.currentPlayerRoom = 'hall';
+    v.impact('dagon', sp, { x: 100, y: 220 }, NOART, false, 'miss');
+    assert.deepEqual(sc.shakes, []);
+    globalThis.window.currentPlayerRoom = 'shrine';
+    v.impact('dagon', sp, { x: 100, y: 220 }, NOART, false, 'miss');
+    assert.equal(sc.shakes.length, 1);
+    delete globalThis.window.currentPlayerRoom;
+});
+
+test('landing squash keeps the feet and the body box, and is undone', () => {
+    const sp = { scaleX: 1, scaleY: 1, originX: 0.5, originY: 0.5, width: 80, height: 80, active: true, scene: {},
+        setScale(x, y) { this.scaleX = x; this.scaleY = y; }, setOrigin(x, y) { this.originX = x; this.originY = y; },
+        body: { offset: { x: 31, y: 66 }, sourceWidth: 18, sourceHeight: 10 } };
+    const box = () => [sp.scaleX * (sp.body.offset.x - sp.originX * 80), sp.scaleY * (sp.body.offset.y - sp.originY * 80), sp.scaleX * sp.body.sourceWidth, sp.scaleY * sp.body.sourceHeight];
+    const before = box();
+    const squash = applyStompSquash(sp);
+    squash.step(1);
+    assert.ok(sp.scaleY < 1 && sp.scaleX > 1);
+    box().forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-9, `body ${i}`));
+    squash.restore();
+    assert.deepEqual([sp.scaleX, sp.scaleY, sp.originY, sp.body.offset.x, sp.body.offset.y, sp.body.sourceWidth], [1, 1, 0.5, 31, 66, 18]);
+});
+
+test('the shadow stays on the floor while the sprite rears', async () => {
+    const { charFootprint } = await import(join(js, 'systems/atmosphere/shadows.js'));
+    const sp = Object.assign(stompSprite(), { isAtlas: true });
+    const floor = charFootprint(sp).cy;
+    applyStompLift(sp, { applied: 0 }, 16);
+    assert.equal(charFootprint(sp).cy, floor);
+});
+
+test('the stomp-frame guards match this NPC\'s own animation key only', () => {
+    for (const f of ['systems/npc-behavior.js', 'systems/npc-combat.js', 'systems/player-combat.js']) {
+        const src = readFileSync(join(js, f), 'utf8');
+        assert.match(src, /startsWith\(`npc-\$\{(this\.)?npcId\}-stomp-`\)/, f);
+        assert.ok(!src.includes("includes('-stomp-')"), f);
+    }
+});
+
+test('a sprite with no roomId: the cracks sit on the floor of his room, top, middle and bottom; no shake from next door', () => {
+    const { npcRoomId } = stompMod;
+    const rooms = { shrine: { position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 320 } } };
+    Object.assign(globalThis.window, { rooms, roomLayerDepthsFor: (id) => (id === 'shrine' ? { other: 64.4 } : null) });
+    const records = {
+        behaviour: { npcBehaviorManager: { getBehavior: () => ({ roomId: 'shrine', direction: 'down' }) } },
+        npc: { npcManager: { getNPC: () => ({ roomId: 'shrine' }) } },
+        floor: {}
+    };
+    for (const [from, record] of Object.entries(records)) {
+        Object.assign(globalThis.window, { npcBehaviorManager: null, npcManager: null }, record);
+        for (const y of [80, 180, 300]) {
+            const sp = Object.assign(stompSprite(), { y, npcId: 'dagon', roomId: null });
+            const centre = { x: 100, y };
+            assert.equal(npcRoomId(sp, centre), 'shrine', `${from} ${y}`);
+            const sc = drawingScene();
+            const v = new AreaTellView(sc, () => {});
+            v.tell('dagon', sp, centre, NOART, false);
+            assert.equal(sc.graphics[0].depth, 64.4 + 0.03, `${from} ${y}`);
+            globalThis.window.currentPlayerRoom = 'hall';
+            v.impact('dagon', sp, centre, NOART, false, 'miss');
+            assert.deepEqual(sc.shakes, [], `${from} ${y}: no shake in the hall`);
+        }
+    }
+    for (const k of ['rooms', 'roomLayerDepthsFor', 'npcBehaviorManager', 'npcManager', 'currentPlayerRoom']) delete globalThis.window[k];
+});
+
+test('a floor oval shrinks under him while he is up, is gone on landing; the drop shadow gives way to it', () => {
+    const sc = drawingScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    v.tell('dagon', sp, { x: 100, y: 220 }, NOART, false);
+    const oval = sc.graphics[1];
+    const jump = sc.made_tweens.filter(t => t.counter)[1].cfg;
+    const widthAt = (t) => { oval.rects.length = 0; jump.onUpdate({ getValue: () => t }); return Math.max(0, ...oval.rects.map(r => r[2])); };
+    assert.equal(widthAt(0.3), 0, 'none while he stands');
+    const low = widthAt(0.63), top = widthAt(0.8);
+    assert.ok(top > 0 && low > top, `shrinks as he rises (${low} to ${top})`);
+    assert.equal(sp._stompLiftPx, 28);
+    assert.equal(widthAt(1), 0, 'gone on landing');
+    v.impact('dagon', sp, { x: 100, y: 220 }, NOART, false, 'miss');
+    assert.equal(oval.active, false);
+    assert.equal(sp._stompLiftPx, 0);
+    const shadows = readFileSync(join(js, 'systems/atmosphere/shadows.js'), 'utf8');
+    assert.match(shadows, /onScreen\(view, cx, cy\) && !\(owner\._stompLiftPx > 0\)/);
+    assert.match(shadows, /if \(o\?\._stompLiftPx > 0\) \{ img\.setVisible\(false\); return; \}/);
+});
+
+test('cracks stop at the floor top and the side walls, keeping their shape, for a boss at the top, middle and bottom', () => {
+    const { clipCracks, floorBounds } = stompMod;
+    globalThis.window.rooms = { shrine: { position: { x: 32, y: 64 }, map: { widthInPixels: 320, heightInPixels: 320 } } };
+    const bounds = floorBounds('shrine');
+    assert.deepEqual(bounds, { top: 128, left: 64, right: 320 });
+    for (const x of [70, 190, 310]) {
+        for (const y of [134, 240, 370]) {
+            const full = crackLines({ x, y }, 96);
+            const cut = clipCracks(full, bounds);
+            cut.forEach((l, i) => l.slice(0, -1).forEach((p, k) => assert.deepEqual(p, full[i][k], 'same shape on the floor')));
+            const sc = drawingScene();
+            const v = new AreaTellView(sc, () => {});
+            v.tell('dagon', Object.assign(stompSprite(), { x, y, roomId: 'shrine' }), { x, y }, NOART, false);
+            const grow = sc.made_tweens.filter(tw => tw.counter)[0].cfg;
+            for (const at of [0.25, 0.5, 1]) {
+                grow.onUpdate({ getValue: () => at });
+                assert.ok(sc.graphics[0].rects.length > 0);
+                for (const [px, py, w] of sc.graphics[0].rects) assert.ok(py >= bounds.top && px >= bounds.left && px + w <= bounds.right, `${x},${y}: ${px},${py}`);
+            }
+        }
+    }
+    delete globalThis.window.rooms;
+});
+
+test('the oval under him lies over the cracks and the inner disc, and under the characters', () => {
+    globalThis.window.roomLayerDepthsFor = () => ({ other: 50 });
+    const sc = drawingScene();
+    const sp = Object.assign(stompSprite(), { depth: 220.5 });
+    new AreaTellView(sc, () => {}).tell('dagon', sp, { x: 100, y: 220 }, NOART, false);
+    const [cracks, oval] = sc.graphics;
+    const fill = sc.made[1];
+    assert.ok(cracks.depth < fill.depth && fill.depth < oval.depth && oval.depth < sp.depth, `${cracks.depth} ${fill.depth} ${oval.depth}`);
+    delete globalThis.window.roomLayerDepthsFor;
+});
