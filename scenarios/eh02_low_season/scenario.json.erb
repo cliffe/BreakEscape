@@ -1559,7 +1559,13 @@ end
             { "eventPattern": "global_variable_changed:v_sq_colin_fixed", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Zadok's back indoors. Colin has the slipway." } },
             <%# A favour lost in a fight, copied for the guest's own ready hint (DL51: a suspect's record reads no pq_ loss). %>
-            <%= v_ko_names.keys.map { |g| { 'eventPattern' => "global_variable_changed:pq_v_#{g}_lost", 'condition' => 'value === true', 'onceOnly' => true, 'setGlobal' => { "v_sq_#{g}_lost" => true } }.to_json }.join(",\n            ") %>
+            <%= v_ko_names.keys.map { |g| { 'eventPattern' => "global_variable_changed:pq_v_#{g}_lost", 'condition' => 'value === true', 'onceOnly' => true, 'setGlobal' => { "v_sq_#{g}_lost" => true } }.to_json }.join(",\n            ") %>,
+            <%# Harbour Life (PS1): the first guest page opened offers the Handler's feed pointer (v_handler.ink evidence). %>
+            <%# Conditions take && only, so one row per page. Appended last (check_mapping_index_drift). %>
+            <%= %w[v_samira v_colin].map { |p|
+              { 'eventPattern' => 'global_variable_changed:se_osint_state',
+                'condition' => "data.value.visited.includes('harbour_life.#{p}') && globalVars.v_hl_feed_seen !== true",
+                'onceOnly' => true, 'setGlobal' => { 'v_hl_feed_seen' => true } }.to_json }.join(",\n            ") %>
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>

@@ -49,6 +49,8 @@ VAR tc_asked = 0
 VAR hx_debrief_warned = false
 // Kits: set on the opening's first line (v_handler_here.ink); a reload after it lifts the hold on fights.
 VAR v_call_answered = false
+// Harbour Life: set by the scenario's rows the first time the player opens a guest's page (se_osint_state.visited).
+VAR v_hl_feed_seen = false
 
 === start ===
 Message me if you get stuck. I'll give you a pointer, and only if you ask.
@@ -72,7 +74,10 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 // A stitch of hub, so a reopen goes back through the hub.
 = evidence
 What are you stuck on?
-* [Who counts as a cultist again? #kind:ask] -> key_again
+// Harbour Life: once a guest's page has been opened, the feed pointer takes the key reminder's place until heard,
+// so this menu stays at six. The hub is already full at six on the promenade, so it lives here.
+* {v_hl_feed_seen} [I found a guest's page online. Any use? #kind:ask] -> feed_hint
+* {not (v_hl_feed_seen and not feed_hint)} [Who counts as a cultist again? #kind:ask] -> key_again
 + [Where do I start? #kind:ask] -> start_hint
 + {hx_door_n < 2} [How do I find out where they were last night? #kind:ask] -> door_hint
 + {hx_carry_n < 2} [How do I see what they carry? #kind:ask] -> carry_hint
@@ -89,6 +94,10 @@ All right. Lights out. This is where the evening ends.
 #exit_conversation
 ~ rite_call += 1
 -> back
+
+=== feed_hint ===
+People post more than they mean to. Note what you find about someone, and you can bring it up when you talk to them.
+-> hub
 
 // The key is spoken once, in the opening (v_handler_here.ink). Here he only says where it is written.
 === key_again ===
