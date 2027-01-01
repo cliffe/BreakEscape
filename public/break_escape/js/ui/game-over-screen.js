@@ -338,6 +338,8 @@ export class GameOverScreen {
       // Who did it, when the hit said (player-health.js); textContent only, names are scenario data
       this.message.textContent = knockoutMessage(payload?.cause);
       this.lastCause = payload?.cause || null;
+      // Toasts wait from now until Respawn (systems/notifications.js)
+      window.holdToastsForKnockout?.();
       // Add 1 second delay before showing game over screen
       setTimeout(() => {
         this.show();
@@ -476,6 +478,9 @@ export class GameOverScreen {
     } catch (err) {
       console.warn('Respawn sync failed:', err);
     }
+
+    // Keep the unread toasts across the reload (after the sync, so its messages are in too)
+    try { window.saveKnockoutToasts?.(); } catch (err) { console.warn('Respawn toasts not kept:', err); }
 
     // Re-enable player movement
     if (window.player) {

@@ -3546,6 +3546,9 @@ export async function create() {
         console.log(`⏱️ Scenario timer dispatcher initialized`);
     }
 
+    // Toasts a Respawn reload carried over (systems/notifications.js)
+    window.restoreKnockoutToasts?.();
+
     // Store game reference globally
     window.game = this;
     // Title screen is self-managing: it observes #loading and closes via its own

@@ -17,6 +17,11 @@ export { TAKE_BACK_LABEL };
 export const takeBackConfirmText = (item, object) =>
     `Take back: ${item || 'your device'}?` + (object ? `\nFitted to: ${object}` : '');
 
+/** Said when the server is slow to answer, so the wait isn't silent. */
+export const MSG_TAKING_BACK = 'Taking it back...';
+export const SLOW_MS = 700;
+export const takenBackText = (item) => `Back in your bag: ${item || 'your device'}`;
+
 const win = () => (typeof window !== 'undefined' ? window : {});
 
 /** Whether an object's takeBack setting is on. */
@@ -24,6 +29,9 @@ export function takeBackOn(data) {
     const v = data?.takeBack;
     return v === true || (!!v && typeof v === 'object' && !Array.isArray(v));
 }
+
+/** Whether a fitted item is a keylogger, by its id, name or picture. */
+const isKeylogger = (...words) => words.some((t) => typeof t === 'string' && /key[ _-]?logger/i.test(t));
 
 export class TakeBack {
     constructor() {
@@ -44,8 +52,9 @@ export class TakeBack {
     }
 
     /** After a fit on an object with takeBack (the server records it from the remove's used_on). */
-    noteFitted(objectData, itemId, itemName) {
+    noteFitted(objectData, itemId, itemName, itemData) {
         const on = objectData?.id;
+        if (isKeylogger(itemId, itemName, itemData?.sprite)) win().laptopBadges?.noteLogger?.(on || itemId, true);
         if (!takeBackOn(objectData) || typeof on !== 'string' || !itemId) return;
         this.fitted.set(on, itemId);
         this._noteName(itemId, itemName);
@@ -53,6 +62,11 @@ export class TakeBack {
 
     _noteName(itemId, name) {
         if (typeof name === 'string' && name.trim()) this.names.set(itemId, name);
+    }
+
+    /** Whether one of the takeBack fits (the server's list, after a reload) is a keylogger. */
+    keyloggerFitted() {
+        return [...this.fitted.values()].some((id) => isKeylogger(id, this.names.get(id)));
     }
 
     fittedItemFor(objectId) { return this.fitted.get(objectId) || null; }
@@ -80,6 +94,7 @@ export class TakeBack {
         const post = win().plantHiding?._post;
         if (typeof post !== 'function') return { action: 'error' };
         this._busy = true;
+        const slow = setTimeout(() => this._toast(MSG_TAKING_BACK), SLOW_MS);
         try {
             // A capture made while the device was fitted must reach the server first
             if (await win().stateSync?.settlePart?.('captures') === false) {
@@ -99,10 +114,12 @@ export class TakeBack {
                 // body.item: the server already gave it back (the first answer was lost)
                 if (body.item) return this._afterRetrieve(objectData, itemId, body.item);
                 this.fitted.delete(on);
+                win().laptopBadges?.noteLogger?.(on, false);
             }
             this._toast(body.message || MSG_TAKE_BACK_RETRY, 'info', 4000);
             return { action: 'refused', reason: body.reason || null };
         } finally {
+            clearTimeout(slow);
             this._busy = false;
         }
     }
@@ -111,10 +128,12 @@ export class TakeBack {
     _afterRetrieve(objectData, itemId, item) {
         const on = objectData.id;
         this.fitted.delete(on);
+        win().laptopBadges?.noteLogger?.(on, false);
         const held = (win().inventory?.items || []).some(i => i?.scenarioData?.id === itemId);
         if (item && typeof item === 'object' && !held) {
             try { win().showServerItem?.(item); } catch (e) { console.warn('[takeBack] tray add failed:', e); }
         }
+        this._toast(takenBackText(item?.name || this.names.get(itemId)));
         this._clearGlobal(objectData);
         win().spotChanged?.(objectData);
         win().eventDispatcher?.emit?.(`item_taken_back:${on}`, { objectId: on, itemId });
