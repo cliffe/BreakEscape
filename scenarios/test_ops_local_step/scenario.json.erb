@@ -104,7 +104,7 @@
                     "rule": "(root) NOPASSWD: /opt/deskbook/bin/dbctl *",
                     "help": ["Usage: dbctl <command>", "  reindex          rebuild the booking index", "  hook <script>    run a maintenance script"]
                   },
-                  "summary": "The rule lets this account give dbctl any instruction, as admin.",
+                  "summary": "The rule lets this account give dbctl any instruction, as admin. Fix: allow only the commands the desk needs.",
                   "needs": { "session": "user" },
                   "grants": { "session": { "account": "desk_admin", "access": "admin" } }
                 },
@@ -117,7 +117,7 @@
                     "file": "/etc/deskbook/deskbook.conf",
                     "lines": ["db_name = deskbook", "admin_user = deskadmin", "admin_password = Harbour-Admin-62"]
                   },
-                  "summary": "The administrator's password is written in a settings file staff can read.",
+                  "summary": "The administrator's password is written in a settings file staff can read. Fix: let only administrators read that file, and change the password.",
                   "grants": { "credential": "desk_admin_password" }
                 }
               ]
@@ -171,7 +171,7 @@
                     "script": "/opt/deskbook/jobs/report.sh",
                     "mode": "-rwxrwxrwx root root"
                   },
-                  "summary": "A job that runs as admin uses a script this account can change.",
+                  "summary": "A job that runs as admin uses a script this account can change. Fix: let only administrators change that script.",
                   "needs": { "session": "user" },
                   "grants": { "session": { "account": "backoffice_admin", "access": "admin" } }
                 }

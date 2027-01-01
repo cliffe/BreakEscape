@@ -143,6 +143,8 @@ test('findings: needs, Fixed, false reason and the offers', () => {
     // a met need is a sentence too, for each kind the server sends
     assert.equal(M.needLine({ label: 'A manual', met: true }), 'You have a manual.');
     assert.equal(M.needLine({ kind: 'session', label: 'FRONTDESK-PC', met: true }), 'You have a session on FRONTDESK-PC.');
+    const [own] = M.findingNeeds({ status: 'confirmed', local: true, needs: [{ kind: 'session', label: 'FRONTDESK-PC', met: true }] });
+    assert.equal(M.needLine(own), 'You are signed in on FRONTDESK-PC, which this needs.', 'on the machine itself the sign-in is not a win');
     assert.equal(M.needLine({ kind: 'session', label: 'DC-01', met: true, level: 'admin' }), 'You have an administrator session on DC-01.');
     assert.equal(M.needLine({ kind: 'item', label: 'Printer manual', met: true }), 'You have the printer manual.');
     assert.equal(M.needLine({ kind: 'itemType', label: 'VPN key', met: true }), 'You have the VPN key.');

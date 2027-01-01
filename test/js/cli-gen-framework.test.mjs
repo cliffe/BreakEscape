@@ -682,3 +682,29 @@ test('masked print: a finding whose kind is hidden prints the same whatever its 
     }
     for (const cls of CLASSES) assert.ok(!base.includes(cls), `the printout names ${cls}`);
 });
+
+test('vulns: a finding on the machine also says Panels\u2019 sentence; a hidden kind stays unnamed', () => {
+    const sentence = 'Something here looks out of place. Test it to see what.';
+    const network = { id: 'pc1.web.a', alias: 'f1', service: 'web', status: 'unconfirmed', summary: 'A network one.' };
+    const local = { id: 'pc1.this_machine.a', alias: 'f2', service: 'this_machine', local: true, status: 'unconfirmed',
+        summary: sentence, class: 'misconfig', family: { id: 'x', name: 'Loose rule' }, kindHidden: true };
+    const view = (findings) => ({ techniqueHints: 'ask', hosts: [{ id: 'pc1', kind: 'pc', host: 'PC1',
+        services: [{ name: 'web', port: 80 }], findings }] });
+    const text = (findings) => F.vulns(OM.maskKinds(view(findings))).map(l => l.map(s => s.text).join(''));
+    const alone = text([network]);
+    const both = text([network, local]);
+    const at = both.findIndex(l => l.trim() === sentence);
+    assert.ok(at > 0);
+    assert.equal(both[at].indexOf(sentence), both[at - 1].length - both[at - 1].trimStart().length);
+    assert.equal(alone.some(l => l.includes('A network one.')), false);
+    assert.doesNotMatch(both.join('\n'), /misconfig|Loose rule/i);
+});
+
+test('wrong_class says "machine" for a finding on the machine, and "service" as before for one on a service', () => {
+    const view = { hosts: [{ id: 'pc1', kind: 'pc', findings: [
+        { id: 'net', alias: 'f1', service: 'web' }, { id: 'loc', alias: 'f2', service: 'this_machine', local: true }] }] };
+    const target = (id) => OM.useTarget('card_x', id);
+    const line = (id) => OM.refusalLine({ success: false, reason: 'wrong_class' }, view, target(id), { next: false });
+    assert.match(line('loc'), /from the one on this machine\.$/);
+    assert.match(line('net'), /from the one on this service\.$/);
+});

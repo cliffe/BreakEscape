@@ -95,6 +95,7 @@ test('Who, Topic, one confirm; Back at each level; no "Yourself"; X closes', () 
     let closed = 0;
     openWin(RECORDS(), { onClose: () => closed++ });
     assert.equal($('.records-title').textContent, 'Front desk records');
+    assert.ok(bodyText().includes(R.RECORDS_INTRO_TEXT), 'the one copy is said before any choice');
     assert.deepEqual(choices(), ['Ash Reed', 'Bo Lane', 'Back']);
     press('Bo Lane');
     assert.deepEqual(choices(), ['Where was Bo Lane last night?', 'Bag of Bo Lane?', 'Back'], 'the desk offers no interests');

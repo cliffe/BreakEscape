@@ -98,6 +98,8 @@ const SPRITE_NAME = /^[A-Za-z0-9_-]{1,60}$/;
 // Each is filled from the session's look entries of that line's shapes, so one job can show on two (textContent, never markup).
 const LOOK_BUTTON_TEXT = 'Look round';
 const LOOKING_TEXT = 'Looking round...';
+const READ_BUTTON_TEXT = 'Read the file';
+const READING_TEXT = 'Reading the file...';
 const LOOK_HEADING = 'This machine';
 const said = (v) => (typeof v === 'string' ? v : '');
 const LOOK_LINES = Object.freeze([
@@ -491,7 +493,8 @@ export class PanelsRenderer {
         this.restoreFocus(focus);
         // A control that is pending is disabled and cannot take focus back; the focus is kept for the redraw that ends the move
         this._carry = (focus && !this.focusedControl() && (this.offers.some(o => o.pending === true)
-            || (focus.action === 'look-round' && lookOf(this.view, focus.id)?.busy === true))) ? focus : null;
+            || (focus.action === 'look-round' && lookOf(this.view, focus.id)?.busy === true)
+            || (focus.action === 'read-settings' && lookOf(this.view, focus.id)?.reading === true))) ? focus : null;
         if (unplugFocused) this.frame?.querySelector?.(UNPLUG_SELECTOR)?.focus?.();
         try { this.game.dispatchEvent(new window.Event('network-view-drawn')); } catch (e) { /* a draw with no window has no one listening */ }
     }
@@ -604,7 +607,11 @@ export class PanelsRenderer {
         const list = found.length ? `<ul class="network-findings">${found.map(f => this.findingHtml(row, f)).join('')}</ul>` : '';
         let block = list;
         if (look.done === true) {
-            const lines = LOOK_LINES.map(l => `<p class="network-local-line" data-look-line="${l.via}"></p>`).join('');
+            const reading = look.reading === true;
+            // A settings file not yet read: its line names the paths, and the button is under it
+            const read = look.unread?.length
+                ? `<button type="button" class="minigame-button network-row-action network-look" data-action="read-settings"${reading ? ' disabled' : ''}>${reading ? READING_TEXT : READ_BUTTON_TEXT}</button>` : '';
+            const lines = LOOK_LINES.map(l => `<p class="network-local-line" data-look-line="${l.via}"></p>${l.via === 'config' ? read : ''}`).join('');
             block = `<div class="network-local-block"><p class="network-local-head">${LOOK_HEADING}</p>${lines}${list}</div>`;
         }
         return `<div class="network-local"><button type="button" class="minigame-button network-row-action network-look" data-action="look-round"${busy ? ' disabled' : ''}>${busy ? LOOKING_TEXT : LOOK_BUTTON_TEXT}</button>${block}</div>`;
@@ -622,7 +629,8 @@ export class PanelsRenderer {
             for (const p of li.querySelectorAll('[data-look-line]')) {
                 const line = LOOK_LINES.find(l => l.via === p.dataset.lookLine);
                 const values = entries.filter(e => SHAPES[line.via].includes(e?.shape)).map(e => line.value(e)).filter(Boolean);
-                p.textContent = `${line.label}: ${values.join('; ') || line.none}`;
+                const unread = line.via === 'config' && look?.unread?.length ? look.unread.join('; ') : '';
+                p.textContent = `${line.label}: ${unread || values.join('; ') || line.none}`;
             }
             for (const box of li.querySelectorAll('.network-finding-file')) {
                 const alias = box.closest('[data-finding]')?.dataset.finding;

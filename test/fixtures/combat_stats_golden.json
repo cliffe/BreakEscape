@@ -8592,6 +8592,7 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
+    "backoffice_admin",
     "desk_admin",
     "receptionist"
    ]

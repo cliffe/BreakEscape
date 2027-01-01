@@ -562,6 +562,9 @@ const SAMPLES = {
     'options-head': () => [plain('  Name    Current Setting  Required  Description')],
     'search-head': () => [plain('   #  Name             Disclosure Date  Rank    Check  Description')],
     'sessions-head': () => [plain('   Id  Name  Type           Information                   Connection')],
+    'step-run': v => [tool('[*]', ` Running against session ${v.n} (${v.user} @ ${v.host})`)],
+    'step-admin': v => [[{ text: '[+]', cls: 'ok' }, { text: ` Session ${v.n} is now an admin session (root @ ${v.host})` }]],
+    'step-already': v => [tool('[*]', ` Session ${v.n} is already an admin session (root @ ${v.host})`)],
     'mark-info': v => [tool('[*]', ` ${v.addr}:${v.port} - Running ${v.name}`)],
     'mark-good': v => [tool('[+]', ` ${v.addr}:${v.port} - f1 is real.`)],
     'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: wrong variant.')],
@@ -1077,7 +1080,8 @@ test('css: the mark is a badge after the text that takes no room; the keyboard-u
     const short = css.slice(css.indexOf('@media (max-height: 300px) and (pointer: coarse)'));
     assert.match(short, /grid-template-rows: minmax\(76px, 1fr\) auto;/);
     assert.match(short, /\.network-term-log \{ box-sizing: border-box; \}/);
-    assert.match(short, /\.console-window \{ border-width: 2px;/);
+    const frame = readFileSync(join(repo, 'public/break_escape/css/minigames-framework.css'), 'utf8');
+    assert.match(frame, /@media \(max-height: 300px\) and \(pointer: coarse\) \{\s*\.network-view-minigame:has\(\.network-term-input:focus\) \.console-window \{ border-width: 2px;/);
 });
 
 // Lines from door_controller.golden.txt (hack2/nas-door), /var/log/doorward/events.log

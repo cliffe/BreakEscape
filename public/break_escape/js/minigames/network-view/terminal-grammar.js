@@ -97,6 +97,7 @@ const T = Object.freeze({
     CHECK_FIRST: 'Check it first: db_nmap -sV --script vuln -p <port> <host>',
     NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
     NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
+    SESSION_ELSEWHERE: 'Session <n> is on another machine. This module needs session <m>, on <host>.',
     VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this console.',
     SHOW_FORM: 'Not part of this console. Type show options.',
@@ -521,9 +522,17 @@ export function moduleOf(view, mode) {
 }
 
 /**
+ * A run on the machine itself, from a session already held there: a local module or finding, or a finding that needs a
+ * user session. Such a run takes SESSION, and reads like a local module's.
+ */
+export const isStepUp = (finding, entry) => entry?.local === true || finding?.local === true
+    || (Array.isArray(finding?.needs) && finding.needs.some(n => n && n.kind === 'session' && n.level !== 'admin'));
+
+/**
  * The options of a module as `show options` lists them: `{ name, value, required, description }`, from the
  * realism entry, with RHOSTS and RPORT from the scan, label values the player set in `mode.opts`, and
- * SESSION (for a finding that needs a session) from `mode.session`.
+ * SESSION (for a finding that needs a session, and for a step-up) from `mode.session`. A step-up lists no RHOSTS or
+ * RPORT, unless its path is shared and RHOSTS is what picks the target.
  */
 export function moduleOptions(m, mode = null) {
     const md = normMode(mode);
@@ -535,7 +544,9 @@ export function moduleOptions(m, mode = null) {
         name: o.name, required: o.required, description: o.description,
         value: Object.prototype.hasOwnProperty.call(md.opts, o.name) ? md.opts[o.name] : fillRealism(o.value, values)
     }));
-    const needsSession = Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session');
+    const stepUp = isStepUp(m.finding, m.entry);
+    if (stepUp && !m.shared) rows.splice(0, rows.length, ...rows.filter(o => o.name !== 'RHOSTS' && o.name !== 'RPORT'));
+    const needsSession = stepUp || (Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session'));
     if (needsSession) rows.push({ name: 'SESSION', value: md.session ?? '', required: 'yes', description: 'Session to run in' });
     return rows;
 }
@@ -1792,7 +1803,14 @@ function doSet(st, args, typed = 'set') {
         if (out) return out;
     } else if (name === 'SESSION') {
         const n = Number(value);
-        if (!Number.isInteger(n) || !liveSession(st.view, String(n))) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        const picked = Number.isInteger(n) ? liveSession(st.view, String(n)) : null;
+        if (!picked) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        // A step-up runs from the session on its own machine, so no other number is taken
+        const own = isStepUp(m.finding, m.entry) && !rhostsUnset(st)
+            ? numberedSessions(st.view).find(e => !e.kept && e.row.id === m.row.id) : null;
+        if (own && picked.id !== own.row.id) {
+            return message(fill(T.SESSION_ELSEWHERE, { n, m: own.number, host: hostDnsName(st.view, own.row) || hostAddress(st.view, own.row) }));
+        }
         st.mode = { ...st.mode, session: String(n) };
     } else {
         st.mode = { ...st.mode, opts: { ...st.mode.opts, [name]: value } };

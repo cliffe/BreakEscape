@@ -8,6 +8,7 @@ import { findFinding, parseUseTarget, isWrongPick, hintMode, pendingKey } from '
 import { allHeldTried } from './hail-mary.js';
 import { recordSent, recordResult, appendLine } from './terminal-format.js';
 import { VIAS } from './cli-gen/local-look.js';
+import { NO_SESSION_TEXT } from './view-texts.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -18,8 +19,7 @@ const LEARNT = new Map();
 export const lookOn = (view) => view?.localLook === true;
 export function resetLocal() { LEARNT.clear(); }
 
-/** A look, check or attack refused with 404: the server holds no session there. */
-export const NO_SESSION_TEXT = 'You are no longer signed in there.';
+export { NO_SESSION_TEXT };
 
 /** The server said there is no session at this PC: forget what was learnt there and mark it. */
 export function noteGone(pcId) {
@@ -152,7 +152,7 @@ const emit = (name, data, id) => {
 
 /**
  * Send one move on a local finding: the typed line in the log, the request with `pc`, what it changed, the result.
- * `ctx`: `{ view(), log, mode, kindShown, changed(), refetch? }`. Resolves `{ sent, answer }`.
+ * `ctx`: `{ view(), log, mode, kindShown, changed(), refetch?, won?, landed? }`. Resolves `{ sent, answer }`.
  */
 async function sendLocal(offer, echo, ctx) {
     const api = window.ApiClient || window.APIClient;
@@ -200,7 +200,11 @@ async function sendLocal(offer, echo, ctx) {
         else emit('network_technique_used', { findingId, techniqueId: offer.ids?.techniqueId, grant: answer.grant }, findingId);
         if (answer.keyringChanged) refreshKeyring();
         // The scene's own view (the map) was not told: it asks the server again
-        ctx.refetch?.();
+        if (offer.action === 'use' && answer.grant === 'session' && ctx.won) {
+            ctx.won();
+            try { await ctx.refetch?.(); } catch (e) { console.warn('[local-console] refetch failed', e); }
+            ctx.landed(findingId);
+        } else ctx.refetch?.();
     }
     return { sent: true, answer };
 }
