@@ -199,7 +199,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [Where should I look for it? #kind:ask] -> menon_where
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
 + {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool} [Did you have something for me? #kind:ask] -> menon_fav_tool
 + {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
@@ -281,8 +281,8 @@ Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
-// ---- The hub. Five choices at most: small talk (one at a time), Ask about, the relic (ask, or hand in once held),
-// the story mark, leave. Every knot returns -> hub.topics.
+// ---- The hub. Six choices at most: small talk (one at a time), Ask about, the relic (ask, or hand in once held),
+// where to look (once the favour is answered), the story mark, leave. Every knot returns -> hub.topics.
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
 === menon_ask_t ===
 Ravi Menon: Who are you thinking of?
