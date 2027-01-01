@@ -665,6 +665,13 @@ test('a written console address ending .100 to .199 is an error, on both edges',
     for (const end of [2, 99, 200, 254]) assert.deepEqual(issues(wrote(`10.20.4.${end}`)), []);
 });
 
+test('a written address is stripped of spaces before the endings are checked', { skip }, () => {
+    for (const a of [' 10.20.4.150', '10.20.4.150 ', '\t10.20.4.150\n', '\u00a010.20.4.150']) {
+        assertHas(errors(issues(wrote(a))), 'address 10.20.4.150 ends in .100 to .199');
+    }
+    assert.deepEqual(issues(wrote(' 10.20.4.99 ')), []);
+});
+
 test('the address rule holds in another network\'s range, with no range, and with no other ops field', { skip }, () => {
     assertHas(errors(issues(withCli({ range: '10.20.4.0/24', hosts: { cam01: { address: '10.99.1.120' } } }))), 'ends in .100 to .199');
     const bare = { startRoom: 'lobby', networks: { lan: { name: 'LAN', cli: { hosts: { pc1: { address: '10.0.0.120' } } } } },

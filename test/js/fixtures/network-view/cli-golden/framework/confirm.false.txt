@@ -1,2 +1,2 @@
-[bad|[-]] print01:80 (Second floor printer) - f3 is not real. The build number is cosmetic.
+[bad|[-]] 10.221.42.123:80 - f3 is not real. The build number is cosmetic.
 [note|Try another finding.]

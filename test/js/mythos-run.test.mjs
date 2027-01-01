@@ -57,7 +57,7 @@ test('reach: a machine on a held link; not there; too few tokens; spends nothing
     assert.deepEqual(await mythosReach('elsewhere'), { ok: false, reason: 'no_route' });
     assert.ok(h.calls.every(c => c[0] === 'network'), 'only reads');
     window.gameScenario = { networkView: { assistant: { tokens: 100 } } };
-    assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'no_tokens' });
+    assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'no_tokens', left: 100, need: 800 });
     assert.equal(mythosConfig().tokens, 100);
 });
 

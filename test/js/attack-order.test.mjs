@@ -142,8 +142,10 @@ test('the console numbers a finding\'s attacks in the order the map lists them',
         const h = { ...row(), findings: [f] };
         const v = { ...view(techniques), hosts: [h] };
         const { shown, more } = orderedAttacks(v, h, f, { kindShown: f.kindHidden ? null : new Set(['f1']) });
-        const numbered = modulesOf(v);
+        // The whole list: the default one keeps to `shown`, and msfconsole numbers from 0
+        const numbered = modulesOf(v, 'all');
         assert.deepEqual(numbered.map(m => m.attackId), [...shown, ...more], JSON.stringify(extra));
-        assert.deepEqual(numbered.map(m => m.number), [1, 2, 3, 4]);
+        assert.deepEqual(numbered.map(m => m.number), [0, 1, 2, 3]);
+        assert.deepEqual(modulesOf(v).map(m => m.attackId), shown, `default list, ${JSON.stringify(extra)}`);
     }
 });

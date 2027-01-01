@@ -45,7 +45,8 @@ const copyFolder = (rel) => {
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'systems/mythos-run.js']) copy(f);
+    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'systems/mythos-run.js',
+    'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js']) copy(f);
 copyFolder('minigames/network-view');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
@@ -56,6 +57,7 @@ window.HTMLCanvasElement.prototype.getContext = function () { return { fillStyle
 export const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 export const scene = await imp('minigames/network-view/network-view-minigame.js');
 export const model = await imp('minigames/network-view/ops-model.js');
+const consoleState = await imp('minigames/network-view/network-view-terminal.js');
 const { NetworkLinks } = await imp('systems/network-links.js');
 const { NetworkViewMinigame } = scene;
 
@@ -138,6 +140,8 @@ const attrKey = (btn) => {
  */
 export async function mount(body, { unplug = false, hold = false, footholdId = null, params = {}, starter = false, dropSwitch = false, tripSeq = undefined } = {}) {
     window.MinigameFramework?.endMinigame?.(false, null);
+    // Each mount is a new page: no console prompt kept from the last one
+    consoleState._resetShells();
     const h = { calls: [], opened: [], toasts: [], events: [], held: [], hold };
     const entry = (footholdId ? body.footholds.find(f => f.id === footholdId) : null) || body.footholds[0];
     const { hosts, networks, techniques, ...foothold } = entry;

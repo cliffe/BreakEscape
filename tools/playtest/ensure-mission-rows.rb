@@ -6,7 +6,7 @@
 #   BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/ensure-mission-rows.rb \
 #       [--apply] [name ...]
 #
-# With no names: demo_ops_recon demo_ops_terminal demo_ops_passwords demo_ops_second_step.
+# With no names: demo_ops_recon demo_ops_terminal demo_ops_passwords demo_ops_second_step demo_ops_explore.
 # Without --apply it only prints what it would do and writes nothing. It never deletes a row,
 # never touches a row that is not named, and rolls the whole run back (aborting) if any other
 # Mission row differs afterwards. A named folder that is missing, has no scenario.json.erb, has
@@ -18,7 +18,7 @@ require 'erb'
 require_relative 'lib/refuse_test_database'
 
 module EnsureMissionRows
-  DEFAULT_NAMES = %w[demo_ops_recon demo_ops_terminal demo_ops_passwords demo_ops_second_step].freeze
+  DEFAULT_NAMES = %w[demo_ops_recon demo_ops_terminal demo_ops_passwords demo_ops_second_step demo_ops_explore].freeze
   Result = Struct.new(:plan, :errors, :written, keyword_init: true)
 
   module_function

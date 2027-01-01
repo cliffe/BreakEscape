@@ -14,6 +14,7 @@ require 'set'
 require_relative '../lib/break_escape/network_model'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/credential_model'
+require_relative '../lib/break_escape/realism_catalog'
 require_relative 'server_owned_globals'
 
 NETWORK_OPS_ID = /\A[a-z][a-z0-9_]{0,39}\z/.freeze
@@ -351,6 +352,7 @@ def network_ops_check_findings(json_data, carriers, err, warn)
     end
     network_ops_check_unconfirmed(label, host, warn)
     network_ops_check_written_ids(label, host, warn)
+    network_ops_check_typed_ids(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
 end
@@ -367,6 +369,8 @@ def network_ops_check_addresses(json_data, networks, err, warn)
     written = cli['hosts'].is_a?(Hash) ? cli['hosts'] : {}
     written.each do |host_id, entry|
       address = entry.is_a?(Hash) ? entry['address'] : nil
+      # the console trims an address before it prints it
+      address = address.gsub(/\A[[:space:]\uFEFF]+|[[:space:]\uFEFF]+\z/, '') if address.is_a?(String)
       last = address.is_a?(String) ? address[/\A\d{1,3}(?:\.\d{1,3}){2}\.(\d{1,3})\z/, 1] : nil
       next unless last && NETWORK_OPS_MADE_UP_ENDINGS.cover?(last.to_i)
 
@@ -427,6 +431,49 @@ def network_ops_check_written_ids(label, host, warn)
   end
 end
 
+# The game makes a finding's advisory number itself, and only for missing updates (`unpatched`), so an id typed
+# among other words can contradict the one shown. validate_realism_skin.rb already errors on one in any string
+# written in an ops scenario; these warnings cover only the words it never reads, the ones from the repo's config.
+NETWORK_OPS_TYPED_ID = /cve[-_]\d{4}[-_]\d+/i.freeze
+NETWORK_OPS_TYPED_ID_ADVICE = 'holds a CVE-style id; the game makes the number itself, so take it out of the words, and ' \
+                              'list it under cli.advisories only if the vulnerability is missing updates'
+
+def network_ops_typed_id?(value)
+  value.is_a?(String) && value.valid_encoding? && value.match?(NETWORK_OPS_TYPED_ID)
+end
+
+# A finding's `cli` words come from the realism catalog entry its `realism` link names, as the server serves it.
+def network_ops_check_typed_ids(label, host, warn)
+  Array(host['services']).grep(Hash).each do |svc|
+    (Array(svc['weaknesses']) + Array(svc['decoys'])).grep(Hash).each do |entry|
+      link = entry['realism']
+      cli = link.is_a?(String) ? BreakEscape::RealismCatalog.lookup(link) : nil
+      next unless cli.is_a?(Hash)
+
+      where = "#{label} service '#{svc['name'].to_s[0, 40]}' finding '#{entry['id'].to_s[0, 40]}'"
+      cli.each do |key, value|
+        next if key == 'advisories' || key.to_s.start_with?('_')
+        next unless Array(value).any? { |line| network_ops_typed_id?(line) }
+
+        warn.call("#{where}: `cli.#{key}` #{NETWORK_OPS_TYPED_ID_ADVICE}")
+      end
+    end
+  end
+end
+
+# The words on each technique (attack) card as served: a listed id takes the attack catalog's name, summary and
+# defence. `written` is the scenario's own `techniques` map; in a scenario with services the error reads it.
+def network_ops_check_card_typed_ids(registry, written, has_services, warn)
+  registry.each do |id, entry|
+    %w[name summary sentence defence].each do |field|
+      next unless network_ops_typed_id?(entry[field])
+      next if has_services && network_ops_typed_id?(written.dig(id, field))
+
+      warn.call("technique card registry entry '#{id.to_s[0, 40]}': `#{field}` #{NETWORK_OPS_TYPED_ID_ADVICE}")
+    end
+  end
+end
+
 # S3 (OPS_CORE_PLAN.md 9.2): the technique card registry, card items, weakness grants and the
 # credentials they name. Runs only when N15 is built; while it is not, the not-built table has
 # already refused the fields. Messages say "technique card" and "technique card registry", never
@@ -444,6 +491,7 @@ def network_ops_check_techniques(json_data, err, warn)
   network_ops_check_registry(json_data, registry, services, cards, err)
   network_ops_check_card_items(registry, cards, err)
   network_ops_check_registry_use(registry, weaknesses, decoys, services, warn)
+  network_ops_check_card_typed_ids(registry, json_data['techniques'], !services.empty?, warn)
   network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
   network_ops_check_hint_fits(json_data, registry, weaknesses, decoys, warn)
 

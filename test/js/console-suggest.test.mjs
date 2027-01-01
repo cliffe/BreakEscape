@@ -21,6 +21,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const S = await load('terminal-suggest.js');
 const C = await load('view-controls.js');
@@ -50,13 +56,12 @@ test('the switch is on by default and the bar holds at most four', () => {
     for (const mode of [SHELL, MSF]) assert.ok(sug(view(), mode).length <= 4);
 });
 
-test('every chip is a line the grammar accepts now; a sending line fills, a local one runs', () => {
+test('every chip is a whole line the grammar accepts now', () => {
     const v = view();
-    for (const mode of [SHELL, MSF, G.parse('use 1', C.offers(v, {}), v, MSF).mode]) {
+    for (const mode of [SHELL, MSF, G.parse('use 0', C.offers(v, {}), v, MSF).mode]) {
         for (const item of S.suggestions(v, C.offers(v, {}), mode)) {
             const r = G.parse(item.command, C.offers(v, {}), v, mode);
             assert.notEqual(r.kind, 'message', item.command);
-            assert.equal(item.run, r.kind !== 'offer', item.command);
         }
     }
 });
@@ -77,23 +82,21 @@ test('before any finding: the scans the player can make next, from the open offe
     const list = cmds(sug(v));
     assert.ok(list.some(c => c.startsWith('db_nmap ')), list.join(' | '));
     assert.ok(!list.includes('search'));
-    for (const item of sug(v).filter(x => x.command.startsWith('db_nmap'))) assert.equal(item.run, false, 'a scan fills the prompt');
 });
 
-test('inside a picked module: options, check, run and back; check and run fill', () => {
+test('inside a picked module: options, check, run and back', () => {
     const v = view();
-    const mode = G.parse('use 1', C.offers(v, {}), v, MSF).mode;
+    const mode = G.parse('use 0', C.offers(v, {}), v, MSF).mode;
     const list = sug(v, mode);
     assert.deepEqual(cmds(list), ['show options', 'check', 'run', 'back']);
-    assert.deepEqual(list.map(x => x.run), [true, false, false, true]);
 });
 
 test('PROOF: the bar is identical for a real finding and a decoy', () => {
     const real = view({ real: true, decoy: false, summary: 'Default admin login still set.' });
     const decoy = view({ real: false, decoy: true, falsePositive: true, summary: 'Login page answers to admin.', severity: 'medium', references: ['CVE-0000-00001'] });
     for (const mode of [SHELL, MSF]) assert.deepEqual(sug(real, mode), sug(decoy, mode));
-    const inReal = G.parse('use 1', C.offers(real, {}), real, MSF).mode;
-    const inDecoy = G.parse('use 1', C.offers(decoy, {}), decoy, MSF).mode;
+    const inReal = G.parse('use 0', C.offers(real, {}), real, MSF).mode;
+    const inDecoy = G.parse('use 0', C.offers(decoy, {}), decoy, MSF).mode;
     assert.deepEqual(sug(real, inReal), sug(decoy, inDecoy));
     // and blind to the finding's class word at the msf prompt
     assert.deepEqual(sug(view({ class: 'weak_auth' })), sug(view()));
@@ -103,6 +106,12 @@ test('a pending offer is not suggested', () => {
     const v = view({}, false);
     const offers = C.offers(v, {}).map(o => ({ ...o, pending: true }));
     assert.ok(!S.suggestions(v, offers, MSF).some(x => x.command.startsWith('db_nmap')));
+});
+
+test('in a session: look around, read and search (starts only), the addresses, the desktop only when it opens, and the way out', () => {
+    assert.deepEqual(cmds(S.shellSuggestions('linux', true)), ['ls', 'cat ', 'grep -i ', 'find .', 'ip a', 'help', 'desktop', 'exit']);
+    assert.deepEqual(cmds(S.shellSuggestions('windows', false)), ['dir', 'type ', 'findstr /i ', 'tree', 'ipconfig', 'help', 'exit']);
+    assert.deepEqual(S.shellSuggestions('windows', false).filter(x => x.fill).map(x => x.command), ['type ', 'findstr /i ']);
 });
 
 test('bad input gives no chip and no throw', () => {
@@ -142,7 +151,7 @@ test('the bar sits in the flow under the prompt; the switch off draws none', () 
     assert.equal(setup({ suggest: false }).root.querySelector('.network-term-suggest'), null);
 });
 
-test('a tap on a local chip runs it; on a sending chip it fills the prompt and sends nothing', () => {
+test('one tap on a chip runs it, a scan too; no chip carries our finding ids', () => {
     const t = setup();
     const msf = t.chips().find(b => b.textContent === 'msfconsole');
     assert.ok(msf, 'msfconsole chip');
@@ -152,14 +161,15 @@ test('a tap on a local chip runs it; on a sending chip it fills the prompt and s
     assert.ok(t.chips().some(b => b.textContent === 'search'), 'the bar follows the mode');
     const t2 = setup({ view: view({}, false) });
     t2.chips().find(b => b.textContent === 'msfconsole').click();
-    const scan = t2.chips().find(b => b.dataset.run === 'fill');
+    const scan = t2.chips().find(b => b.textContent.startsWith('db_nmap'));
     assert.ok(scan, 'a scan chip');
     scan.click();
-    assert.equal(t2.input.value, scan.textContent);
-    assert.equal(t2.calls.length, 0);
+    assert.equal(t2.input.value, '');
+    assert.equal(t2.calls.length, 1, 'sent by the one tap');
+    for (const b of [...t.chips(), ...t2.chips()]) assert.doesNotMatch(b.textContent, /\bf\d+\b/);
 });
 
-test('on a touch screen a running chip does not focus the prompt; a filling chip may', () => {
+test('on a touch screen no chip focuses the prompt, so the keyboard stays down', () => {
     const saved = window.matchMedia;
     window.matchMedia = (q) => ({ matches: q === '(pointer: coarse)' });
     try {
@@ -167,8 +177,8 @@ test('on a touch screen a running chip does not focus the prompt; a filling chip
         t.input.blur();
         t.chips().find(b => b.textContent === 'msfconsole').click();
         assert.notEqual(document.activeElement, t.input);
-        t.chips().find(b => b.dataset.run === 'fill').click();
-        assert.equal(document.activeElement, t.input);
+        t.chips().find(b => b.textContent.startsWith('db_nmap')).click();
+        assert.notEqual(document.activeElement, t.input);
     } finally { window.matchMedia = saved; }
     const fine = setup();
     fine.input.blur();
@@ -205,7 +215,7 @@ test('a hostile command is drawn as text only', () => {
     const bar = new S.SuggestBar(document, () => {});
     document.body.appendChild(bar.el);
     const evil = '<img src=x onerror="window.__pwned=1">';
-    bar.update([{ command: evil, run: false }]);
+    bar.update([{ command: evil }]);
     assert.equal(bar.el.querySelectorAll('img').length, 0);
     assert.equal(bar.el.querySelector('button').textContent, evil);
     assert.equal(window.__pwned, 0);
@@ -228,4 +238,54 @@ test('pixel-art chips: 40px targets, 2px borders, square corners, the game font;
     assert.doesNotMatch(bar, /position:\s*(absolute|fixed)/);
     assert.match(bar, /flex-wrap:\s*nowrap/);
     assert.match(bar, /overflow-x:\s*auto/);
+});
+
+test('a quick second tap never runs the chip that has just replaced the one pressed; a key press or a later tap does', async () => {
+    const picks = [];
+    const bar = new S.SuggestBar(document, (item) => { picks.push(item.command); bar.update([{ command: `after ${item.command}` }]); });
+    bar.update([{ command: 'one' }]);
+    const tap = (detail) => bar.el.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail }));
+    tap(1); tap(2); tap(3);
+    assert.deepEqual(picks, ['one']);
+    tap(0);
+    assert.deepEqual(picks, ['one', 'after one'], 'a key press is never held');
+    await new Promise(r => setTimeout(r, 650));
+    tap(1);
+    assert.equal(picks.length, 3, 'a later tap works');
+    // Slower taps, each soon after the last: still one burst
+    await new Promise(r => setTimeout(r, 650));
+    tap(1);
+    for (const n of [2, 1]) { await new Promise(r => setTimeout(r, 450)); tap(n); }
+    assert.equal(picks.length, 4, 'a slow triple tap runs one command');
+    bar.destroy();
+});
+
+test('a tap just after a late answer changes the chips runs nothing; one a moment later runs', async () => {
+    const picks = [];
+    const bar = new S.SuggestBar(document, (item) => picks.push(item.command));
+    bar.update([{ command: 'one' }]);
+    const tap = () => bar.el.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+    tap();
+    await new Promise(r => setTimeout(r, 700));
+    bar.update([{ command: 'two' }]);
+    tap();
+    assert.deepEqual(picks, ['one']);
+    await new Promise(r => setTimeout(r, 650));
+    tap();
+    assert.deepEqual(picks, ['one', 'two']);
+    bar.destroy();
+});
+
+test('a burst of taps on a chip that stays runs it once; another chip straight after it runs', async () => {
+    const picks = [];
+    const bar = new S.SuggestBar(document, (item) => picks.push(item.command));
+    bar.update([{ command: 'help' }, { command: 'hosts' }]);
+    const tap = (i, detail) => bar.el.querySelectorAll('button')[i].dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail }));
+    tap(0, 1); tap(0, 2); tap(0, 3);
+    assert.deepEqual(picks, ['help']);
+    tap(1, 1);
+    assert.deepEqual(picks, ['help', 'hosts']);
+    tap(1, 0); tap(1, 0);
+    assert.equal(picks.length, 4, 'key presses are never held');
+    bar.destroy();
 });

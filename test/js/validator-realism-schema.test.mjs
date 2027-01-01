@@ -17,7 +17,7 @@ const base = () => ({
   scenario_brief: 'x',
   startRoom: 'start',
   rooms: { start: { type: 'room_office', connections: {}, objects: [] } },
-  networkView: { defaultSkin: 'cli', _note: 'n' },
+  networkView: { defaultSkin: 'cli', learnHint: 'Something here may teach you.', _note: 'n' },
   networks: {
     lan: {
       name: 'LAN',
@@ -42,6 +42,8 @@ const svc = (s) => s.hosts.files01.services[0];
 const CASES = [
   ['networkView: an unknown key', (s) => { s.networkView.skin = 'cli'; }, '#/networkView', 'skin'],
   ['networkView.defaultSkin: a bad value', (s) => { s.networkView.defaultSkin = 'terminal'; }, '#/networkView/defaultSkin', 'gui, cli'],
+  ['networkView.learnHint: not text', (s) => { s.networkView.learnHint = true; }, '#/networkView/learnHint', 'string'],
+  ['networkView.learnHint: too long', (s) => { s.networkView.learnHint = 'x'.repeat(121); }, '#/networkView/learnHint', 'maximum'],
   ['networkView.hailMary: not a boolean', (s) => { s.networkView.hailMary = 'yes'; }, '#/networkView/hailMary', 'boolean'],
   ['networks.cli: an unknown key', (s) => { s.networks.lan.cli.gateway = '10.0.0.1'; }, '#/networks/lan/cli', 'gateway'],
   ['networks.cli.range: not a CIDR', (s) => { s.networks.lan.cli.range = '10.0.0.0'; }, '#/networks/lan/cli/range', 'regex'],

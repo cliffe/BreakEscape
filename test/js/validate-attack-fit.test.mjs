@@ -112,7 +112,7 @@ test('ordinary prose, author notes and new names are left alone', { skip }, () =
         text: 'Urgency matters: default logins and shared accounts are common. Your cover story holds.',
         name: 'Pretexting',
         techniqueFamilies: { cleartext: 'Read in the clear', fixed: { name: 'Missing updates' } },
-        rooms: { hall: { objects: [{ type: 'notes', name: 'Cover story' }] } }
+        rooms: { hall: { objects: [{ type: 'notes', name: 'Cover story' }, { type: 'notes', name: 'Technique: Urgency pressure' }] } }
     }), []);
     assert.equal(run(OLD, { rooms: { hall: { objects: [{ type: 'technique_card', name: 'Cover story' }] } } }).length, 1);
 });
