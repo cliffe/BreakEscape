@@ -137,6 +137,6 @@ test('a slow server is no answer yet, not out of reach', async () => {
         assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'slow' });
         const open = { ok: true, view: { hosts: [], networks: [{ route: 'up', swept: false, hosts: [] }] } };
         window.networkLinks = fake({ list: () => [{ id: 'one' }, { id: 'two' }], view: (id) => (id === 'one' ? never() : Promise.resolve(open)) });
-        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'] });
+        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'], price: { most: 12000, left: 12000 } });
     } finally { window.networkLinks = real; }
 });

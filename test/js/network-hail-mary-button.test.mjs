@@ -53,7 +53,7 @@ test('hailMary alone gives the friendly view no button (it turns on the console 
 test('the button shows the tokens, the most it can cost and a "?" help, all as text', async () => {
     const h = await open(body(3));
     assert.equal(q(h, HAIL).textContent, 'Mythos');
-    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12000 tokens Up to 1200 tokens.');
+    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12,000 tokens. A run here costs up to 1,200.');
     const about = q(h, '[data-panel-host="web"] [data-assistant-about]');
     assert.ok(about.hidden);
     await click(h, '[data-panel-host="web"] [data-assistant-help]');
@@ -171,12 +171,13 @@ test('an unmet need refused by the server leaves that weak spot out and goes on 
     h.end();
 });
 
-test('nothing ready: pressing says none is left, sends no attack and spends nothing', async () => {
+// All known and nothing open with an attack held (its one vulnerability waits on a need): nothing
+// for the assistant to do, so no button to press (hail-runner.js whatLeft), and nothing sent or spent
+test('nothing ready: no button, no attack sent and nothing spent', async () => {
     const h = await open(body(3, { needs: [{ kind: 'fact', label: 'key', met: false }] }));
-    await click(h, HAIL);
     await tick();
+    assert.equal(q(h, HAIL), null);
     assert.equal(uses(h).length, 0);
-    assert.match(statusText(h), /^Checked .*, none left to attack\. No attack run\.$/);
     assert.equal(assistantWallet(h.view().assistant).left(), 12000);
     h.end();
 });
