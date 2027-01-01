@@ -1894,7 +1894,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
             { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } },
 <%# SH31, appended last (check_mapping_index_drift): once GO FORWARD opens the foredeck, say where it is and how to get there. %>
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.s_on_foredeck !== true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. From the bridge go south to the mess, out of its east door and across the open deck." } },
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. It's through the bridge's north door." } },
 <%# Office life, appended last (check_mapping_index_drift): all hands for the ending, by either route (the bar can bring
     pq_finale without pq_last_bell). The phone is always loaded, so this also saves the hold for people whose rooms are not. %>
             <%= ['pq_last_bell', 'pq_finale'].map { |g|
@@ -1950,7 +1950,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "type": "room_eh03a_captain_cabin_v2", "door_sign": "Captain",
       "connections": { "south": "open_deck" },
       "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
-      "lighting": {"mode": "on", "panels": false, "ambient": "#666a86", "darkAmbient": "#424864", "lights": [{"x": 2.3, "y": 3.3, "color": "#ffc078", "radius": 105, "intensity": 0.85, "switched": true}, {"x": 5.0, "y": 2.3, "color": "#ffd9a0", "radius": 90, "intensity": 0.7, "switched": true}, {"x": 3.6, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 6.4, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 8.3, "y": 6.6, "color": "#ff9a60", "radius": 85, "intensity": 0.5, "switched": true}, {"x": 4.0, "y": 8.0, "color": "#8ca4d8", "radius": 130, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.6, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 6.4, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
+      "lighting": {"mode": "on", "panels": false, "ambient": "#666a86", "darkAmbient": "#424864", "lights": [{"x": 2.3, "y": 3.3, "color": "#ffc078", "radius": 105, "intensity": 0.85, "switched": true}, {"x": 5.0, "y": 2.3, "color": "#ffd9a0", "radius": 90, "intensity": 0.7, "switched": true}, {"x": 3.6, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 6.4, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 7.49, "y": 4.35, "color": "#ff9a60", "radius": 85, "intensity": 0.5, "switched": true}, {"x": 4.0, "y": 8.0, "color": "#8ca4d8", "radius": 130, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.6, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 6.4, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 4.5, "y": 5.5 },
           "hiddenIf": "globalVars.s_cap_forward === true",
@@ -2315,7 +2315,7 @@ end
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false }
@@ -2324,7 +2324,7 @@ end
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (out of the mess's east door, across the open deck)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (through the bridge's north door)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
         { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,

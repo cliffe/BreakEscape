@@ -76,7 +76,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_start_n += 1
 { hx_start_n:
 - 1: Look up Beatrix's booking on your laptop, then see the captain. She asked for you.
-- else: Her cabin's the door on the west side of the bridge. Ask her about the computers while you're there.
+- else: Her cabin's the north door off the open deck. Ask her about the computers while you're there.
 }
 -> hub
 
@@ -137,7 +137,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 -> hub
 
 === deck_hint ===
-Through the mess, out of the east door and across the open deck to the foredeck.
+Back to the bridge and out of its north door to the foredeck.
 -> hub
 
 === foredeck_call ===
