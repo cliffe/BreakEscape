@@ -113,6 +113,8 @@ export const CANONICAL = Object.freeze({
   }),
   urgencyCalibrated: Object.freeze({
     pass: '✓ The pressure was believable',
+    // The email was read as low urgency, so there was no pressure to believe.
+    calm: Object.freeze({ pass: '✓ No pressure to hurry, so nothing to be wary of there' }),
     fail: 'That feels rushed.',
     redFlag: 'Unexpected urgency or pressure to act fast',
     // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
@@ -735,6 +737,10 @@ export function evaluateMessage(target, message, ctx) {
       factors.push(e);
     } else if (id === 'urgencyCalibrated') {
       const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode });
+      // A calm email gets its own pass row; a mission's factorStrings pass still wins.
+      if ((urgencyRead || 'low') === 'low' && !isStr(strings(target, id).pass)) {
+        e.passLine = e.line = CANONICAL.urgencyCalibrated.calm.pass;
+      }
       // The red flag must describe wording the player chose. A template may carry its own
       // `urgencyFlag`; the highest-urgency chosen template that has one speaks, so a flag that
       // quotes the pushy ask never shows against a calm ask paired with a pushy pretext.
