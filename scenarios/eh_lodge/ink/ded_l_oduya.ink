@@ -77,6 +77,7 @@ VAR lodge_fav_oduya_done = false // the alarm was silenced (scenario, at the pan
 VAR lodge_fav_oduya_tool = false // her tool was given (set on the give line)
 VAR lodge_fav_alarm_off = false // the flood alarm is silenced
 VAR oduya_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR oduya_gift_given = false // NPC-local: the briefcase key's give has run (the hub catches up after an early close)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -116,6 +117,10 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 { tide_deep_clear and ded_l_oduya_ran and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
     ~ oduya_tide_said = true
     Delphine Oduya: I haven't run since school. I'd rather not make a habit of it.
+}
+// A close on "You go to hand it over." stops the chat before the gift and the tool: catch up here, once, either role.
+{ pq_ded_l_oduya_handed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged:
+    -> oduya_catch_up ->
 }
 {
 - oduya_done():
@@ -362,7 +367,8 @@ Delphine Oduya: My briefcase? Stock and paperwork. Not for browsing, I'm afraid.
 { not lodge_fav_oduya_done:
     Delphine Oduya: Thank you. Our business is done.
 }
--> oduya_fav_tool_line ->
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+-> oduya_catch_up ->
 { lodge_fav_oduya_done:
     Delphine Oduya: The water's coming up under the floor, and nobody's listening for it.
 }
@@ -445,10 +451,11 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 }
 // The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
 { pq_ded_l_oduya_handed:
+    ~ oduya_gift_given = true
     #give_item:key:lodge_key_oduya_briefcase
 }
-// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
-{ pq_ded_l_oduya_revealed:
+// The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
+{ pq_ded_l_oduya_handed:
     -> oduya_fav_tool_line ->
 }
 {
@@ -531,6 +538,15 @@ Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
 }
 ->->
 
+// The hub's catch-up after a close on the hand-in's first line: the briefcase key, then the tool. Once each, no guilt.
+=== oduya_catch_up ===
+{ not oduya_gift_given:
+    ~ oduya_gift_given = true
+    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight. #give_item:key:lodge_key_oduya_briefcase
+}
+-> oduya_fav_tool_line ->
+->->
+
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
 === oduya_fav_tool ===
 -> oduya_fav_tool_line ->
@@ -544,7 +560,7 @@ Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
     Narrator: She goes to the panel by the vestry door and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
     Delphine Oduya: Leave that on. If it goes, we all go upstairs.
 }
-Delphine Oduya: This goes in my briefcase, locked, until the water's gone down. They'll have to manage without it.
+Delphine Oduya: This stays in my hand until the water's gone down. They'll have to manage without it.
 -> hub.topics
 
 // The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
@@ -557,13 +573,13 @@ Delphine Oduya: This goes in my briefcase, locked, until the water's gone down. 
 - "key_towns":
     Delphine Oduya: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
 - "int_diving":
-    Delphine Oduya: Father Dagon looks up through that window. Tonight he will see us.
+    Delphine Oduya: Father Dagon looks up through that window. Tonight he'll see us.
 - "int_songs":
     Delphine Oduya: It keeps every voice on the same note. Father Dagon only answers to that.
 - "int_finds":
-    Delphine Oduya: That jar filled Father Dagon's font once. It will fill it again.
+    Delphine Oduya: That jar filled Father Dagon's font once. It'll fill it again.
 - "int_bottles":
-    Delphine Oduya: While that was sealed, Father Dagon stayed under. We will open it tonight.
+    Delphine Oduya: While that was sealed, Father Dagon stayed under. We'll open it tonight.
 - "int_lighthouses":
     Delphine Oduya: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
 }
