@@ -1,0 +1,13 @@
+{
+  "key": "74670844719a6ad8bbd9cc1e895c9bdb",
+  "npc": "brooks",
+  "text": "Seven people had that login, and you picked me.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:43Z"
+}

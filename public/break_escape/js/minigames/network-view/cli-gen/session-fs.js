@@ -14,7 +14,7 @@ import { cleanText } from './clean-text.js';
 import { serviceCli } from './defaults.js';
 import { slug } from '../realism/fill.js';
 import { ipv4, hostAddressBook } from './host-address.js';
-import { machineFor } from './session-machine.js';
+import { SCREENLESS_KINDS, machineFor, kindFor, setKindOf } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
 
@@ -42,24 +42,46 @@ export function hostSeed(row) {
 const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 
 /**
- * The system a row's session lands on, from what the page shows only. First the row's own visible words (name,
+ * The system a row's session lands on, from what the page shows only. First a `machineKind` whose dressing is
+ * built for one system only (session-machine.js `systems`): that system, whatever the words or a scan say.
+ * Otherwise the row's own visible words (name,
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
- * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone; else
- * 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
+ * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone (unless
+ * the row is a NAS), or a product naming Windows or Microsoft; else 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
  * console pins the system when a session starts (`opts.system` in fsFor).
  */
 export function systemOf(row) {
+    const set = setKindOf(row);
+    if (set?.systems.length === 1) return set.systems[0];
     const words = [row?.name, row?.label, row?.type, row?.host].map(str).join(' ').replace(/_/g, ' ');
     if (LINUX_WORDS.test(words)) return 'linux';
     if (/\bwindows\b/i.test(words)) return 'windows';
     const list = (row?.scanned === true && Array.isArray(row.services) ? row.services.filter(isObj) : [])
-        .map(s => ({ port: Number(s.port), cli: serviceCli(s) }));
+        .map(s => ({ port: Number(s.port), cli: serviceCli(s), product: str(s.product) }));
     const banner = (s, re) => re.test(str(s.cli.banner));
     if (list.some(s => (s.port === 22 && /ssh/i.test(str(s.cli.service))) || banner(s, /samba/i) || banner(s, LINUX_WORDS))) return 'linux';
     if (row?.kind === 'pc') return 'windows';
     if (list.some(s => s.port === 135 || s.port === 3389 || banner(s, /windows/i))) return 'windows';
+    // The scanner's own rule for its "OS: Windows" line, so the session never contradicts the scan
+    if (list.some(s => /\b(windows|microsoft)\b/i.test(`${s.product} ${s.cli.banner ?? ''}`))) return 'windows';
+    if (kindFor(row) === 'nas') return 'linux';
     return list.some(s => s.port === 445) ? 'windows' : 'linux';
+}
+/** The products and versions a scan has shown; the console pins them when a session starts (`opts.scan` in fsFor). */
+export function scanOf(row) {
+    return (row?.scanned === true && Array.isArray(row.services) ? row.services.filter(isObj) : [])
+        .map(s => ({ port: Number(s.port), protocol: serviceCli(s).protocol, product: str(s.product), version: str(s.version) }));
+}
+
+/** The row with each service's product and version as `scan` recorded them: none for one it had not seen. */
+function asScanned(row, scan) {
+    if (!Array.isArray(scan) || !Array.isArray(row?.services)) return row;
+    return { ...row, services: row.services.map((s) => {
+        if (!isObj(s)) return s;
+        const was = scan.find(x => x.port === Number(s.port) && x.protocol === serviceCli(s).protocol);
+        return { ...s, product: was?.product ?? '', version: was?.version ?? '' };
+    }) };
 }
 /** The older name, kept for callers. */
 export const systemFor = systemOf;
@@ -171,7 +193,8 @@ function linkFacts(row, view, opts) {
  * A node may carry `deny`: 'shadow' (never shown, as before) or 'admin' (only a root or admin session reads it),
  * and `age` (seconds before `env.when` it last changed; missing means then).
  */
-export function fsFor(row, view, opts = {}) {
+export function fsFor(live, view, opts = {}) {
+    const row = asScanned(live, opts?.scan);
     // The console may pin the system when the session starts: it wins over the row
     const system = opts?.system === 'linux' || opts?.system === 'windows' ? opts.system : systemOf(row);
     const account = accountFor(row);
@@ -186,11 +209,15 @@ export function fsFor(row, view, opts = {}) {
         ...f, displayName: str(row?.session?.displayName), ...linkFacts(row, view, opts)
     }, opts, { os: OS_NAME, version: OS_VERSION, kernel: KERNEL });
     f.kind = machine.kind;
+    // Only set where true, so every other machine's fs is as it was
+    if (SCREENLESS_KINDS.includes(f.kind)) f.screenless = true;
     f.facts = machine.facts;
     if (system === 'windows') {
         f.home = Object.freeze(['Users', account]);
     } else {
-        f.home = Object.freeze(user === 'root' ? ['root'] : ['home', account]);
+        // A session signed in as one of the kind's own users has that user's uid and home
+        f.uid = machine.account?.uid ?? f.uid;
+        f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
     f.root = freezeDeep(machine.root);
@@ -199,12 +226,13 @@ export function fsFor(row, view, opts = {}) {
 
 /**
  * The desktop (stage 2a): with `opts.desktop` (session-desktop.js `{ items, folders, settled }`), `Desktop` in the
- * home folder holds the PC's desktop list. The run's tracker hangs on the fs as `desk` (not enumerable): what the
+ * home folder (`files` on a screenless machine) holds the PC's desktop list. The run's tracker hangs on the fs as `desk` (not enumerable): what the
  * tools looked into and was not fetched, and the desktop files they opened. No `opts.desktop`, no change at all.
  */
 function graftDesk(f, root, desktop) {
     if (desktop === null || typeof desktop !== 'object' || Array.isArray(desktop)) return;
-    const tracker = { ...deskTracker(), opened: new Set(), reads: new Set() };
+    // `list`: the top list as the caller has it (null until fetched), for `desktop` on a screenless machine
+    const tracker = { ...deskTracker(), opened: new Set(), reads: new Set(), list: Array.isArray(desktop.items) ? desktop.items : null, settled: desktop.settled === true };
     graftDesktop(root, f.home, f, desktop, tracker);
     Object.defineProperty(f, 'desk', { value: tracker, enumerable: false });
 }

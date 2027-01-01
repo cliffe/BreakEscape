@@ -1,0 +1,13 @@
+{
+  "key": "eef45dd7f914670f93bfd96de2ee8c6a",
+  "npc": "luis",
+  "text": "Please, if you see the clay pot off the seabed, bring it to me.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:19Z"
+}

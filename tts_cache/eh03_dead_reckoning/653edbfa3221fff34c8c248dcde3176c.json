@@ -1,0 +1,13 @@
+{
+  "key": "653edbfa3221fff34c8c248dcde3176c",
+  "npc": "dev",
+  "text": "Nothing comes to mind. Ask me again later.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:10Z"
+}

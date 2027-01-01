@@ -1,0 +1,13 @@
+{
+  "key": "47cb43e8e424247261f7182fa4f5473b",
+  "npc": "beatrix",
+  "text": "You've knocked Luis out! What for?",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:24Z"
+}

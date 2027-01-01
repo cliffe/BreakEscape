@@ -1,0 +1,13 @@
+{
+  "key": "0edd7dc6d166eef00330ac04cc24bfd4",
+  "npc": "brooks_steps",
+  "text": "We're finished with you. Go and watch it from your deck.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:26Z"
+}

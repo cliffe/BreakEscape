@@ -1,0 +1,13 @@
+{
+  "key": "b2c6110472aed39891abb6be36d865be",
+  "npc": "bell",
+  "text": "I'd be thrilled if you found me the ship in a bottle.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:33Z"
+}

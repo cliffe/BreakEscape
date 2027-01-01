@@ -1,0 +1,13 @@
+{
+  "key": "114d008fd99c6f121b0ffc4ebc461bd5",
+  "npc": "karimi",
+  "text": "Look on the open deck. That's where I last saw it.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:35:34Z"
+}

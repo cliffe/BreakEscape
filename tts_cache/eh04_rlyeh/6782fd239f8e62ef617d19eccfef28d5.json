@@ -1,0 +1,13 @@
+{
+  "key": "6782fd239f8e62ef617d19eccfef28d5",
+  "npc": "karimi",
+  "text": "There you go. That's yours.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:37:56Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "9aa58fb4b8ac5060cab6b0dd12017729",
+  "npc": "luis",
+  "text": "Thank you again for finding that, my friend. There's coffee in the mess for anyone still up.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:29Z"
+}

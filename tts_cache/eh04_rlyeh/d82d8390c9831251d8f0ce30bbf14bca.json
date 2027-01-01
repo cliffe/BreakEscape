@@ -1,0 +1,13 @@
+{
+  "key": "d82d8390c9831251d8f0ce30bbf14bca",
+  "npc": "karimi",
+  "text": "Fair. I'll leave the position out next time.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:30Z"
+}

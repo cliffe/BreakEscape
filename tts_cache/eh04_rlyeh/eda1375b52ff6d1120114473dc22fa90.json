@@ -1,0 +1,13 @@
+{
+  "key": "eda1375b52ff6d1120114473dc22fa90",
+  "npc": "captain_run",
+  "text": "Not a clean morning. We're short of hands at the posts.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:33Z"
+}

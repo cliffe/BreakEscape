@@ -370,6 +370,62 @@ test('a withdrawn clue and a post still waiting for its text are passed over fre
     close();
 });
 
+test('a post taken down (hideIf) while Mythos reads is not read and not charged, and the line says so', async () => {
+    setup();
+    const posts = window.gameScenario.social.osint.sites[1].profiles[0].posts;
+    posts.find((p) => p.id === 'p_dog').hideIf = 'dog_post_down';
+    posts.find((p) => p.id === 'p_boss').hideIf = ['dog_post_down', 'never_set'];
+    const real = OsintBrowserMinigame.prototype.selectBlock;
+    // It goes while the first post is being read: the page is not redrawn for it until the next note
+    OsintBrowserMinigame.prototype.selectBlock = function (b) { const out = real.call(this, b); g().dog_post_down = true; return out; };
+    let res;
+    try { res = await runOnPerson(runFor('ruth', 'Ruth')); } finally { OsintBrowserMinigame.prototype.selectBlock = real; }
+    assert.equal(held('ruth_10k'), true);
+    assert.equal(held('ruth_dog'), false, 'a post that is gone gives nothing');
+    assert.equal(held('ruth_boss'), true, 'a hideIf list hides only when every name holds');
+    assert.equal(res.posts, 2);
+    assert.equal(res.spent, 200);
+    assert.equal(postReadByMythos(settings, 'ruth', 'p_dog'), false);
+    close();
+});
+
+test('a post taken down during its own wait is not read or charged, page redrawn or not', async () => {
+    for (const redraw of [false, true]) {
+        setup();
+        const posts = window.gameScenario.social.osint.sites[1].profiles[0].posts;
+        posts.find((p) => p.id === 'p_10k').hideIf = 'down';
+        PEOPLE_PACE.postMs = 40;
+        const run = runOnPerson(runFor('ruth', 'Ruth'));
+        await until(() => !!strip());
+        g().down = true;
+        if (redraw) window.MinigameFramework.currentMinigame._renderMain();
+        const res = await run;
+        assert.equal(held('ruth_10k'), false, `redraw ${redraw}`);
+        assert.equal(res.posts, 2, `redraw ${redraw}`);
+        assert.equal(res.spent, 200);
+        close();
+    }
+});
+
+test('the whole profile taken down partway: nothing more is read or charged', async () => {
+    setup();
+    window.gameScenario.social.osint.sites[1].profiles[0].hideIf = 'ruth_gone_dark';
+    const real = OsintBrowserMinigame.prototype.selectBlock;
+    OsintBrowserMinigame.prototype.selectBlock = function (b) { const out = real.call(this, b); g().ruth_gone_dark = true; return out; };
+    let res;
+    try { res = await runOnPerson(runFor('ruth', 'Ruth')); } finally { OsintBrowserMinigame.prototype.selectBlock = real; }
+    assert.equal(res.posts, 1);
+    assert.equal(res.spent, 100);
+    assert.match(strip()?.textContent || res.line || '', /taken down first: nothing spent on them/);
+    close();
+    // and a run on a profile already hidden opens nothing
+    const scenes = opened.length;
+    const again = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(again.ended, 'no-feed');
+    assert.equal(again.spent, 0);
+    assert.equal(opened.length, scenes);
+});
+
 test('never in answer mode, so no wrong-answer mark; the mail half is a stub that does nothing', async () => {
     setup();
     await runOnPerson(runFor('ruth', 'Ruth'));

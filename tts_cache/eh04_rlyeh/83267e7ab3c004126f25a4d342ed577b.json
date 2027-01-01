@@ -1,0 +1,13 @@
+{
+  "key": "83267e7ab3c004126f25a4d342ed577b",
+  "npc": "ito",
+  "text": "Take the key, and leave me alone.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:19:30Z"
+}

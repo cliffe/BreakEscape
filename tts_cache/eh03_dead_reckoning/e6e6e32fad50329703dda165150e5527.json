@@ -1,0 +1,13 @@
+{
+  "key": "e6e6e32fad50329703dda165150e5527",
+  "npc": "joan",
+  "text": "Go on, then. My engine's set for the spot, and it doesn't need me any more.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:47Z"
+}

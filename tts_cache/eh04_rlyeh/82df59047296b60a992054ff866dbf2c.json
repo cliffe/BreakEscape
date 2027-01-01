@@ -1,0 +1,13 @@
+{
+  "key": "82df59047296b60a992054ff866dbf2c",
+  "npc": "solheim",
+  "text": "Those steps go up for ever.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:41:53Z"
+}

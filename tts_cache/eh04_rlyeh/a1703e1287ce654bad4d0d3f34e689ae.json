@@ -1,0 +1,13 @@
+{
+  "key": "a1703e1287ce654bad4d0d3f34e689ae",
+  "npc": "bell",
+  "text": "Nobody takes it up those steps again. I shouldn't have asked you.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:31:48Z"
+}

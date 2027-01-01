@@ -1,0 +1,13 @@
+{
+  "key": "affaec5c4ee24b62aa3386eca3c15d58",
+  "npc": "luis",
+  "text": "I saw the pail is empty, thank you. I would still love what I asked for, my friend.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:35Z"
+}
