@@ -823,9 +823,14 @@ function openRowLine(result) {
     return stock && !result.landed ? 'They opened the email' : line;
 }
 
+/** What the row says instead, once a calm mail has worked on a careful person. */
+const CALM_HELPED = 'Staying calm helped: nothing in it rushed them';
+
 /**
  * True for the stock "The pressure was believable" row on a mail that put no pressure on: a tick for
  * pressure nobody wrote reads as a mistake. An authored line stays, and so does any miss.
+ * The row is only ever 'required' for a careful person (urgency.gates), so once the mail has landed it
+ * says CALM_HELPED instead. A mail that failed shows nothing: that would tell who is careful.
  */
 function calmPressureRow(f, result) {
     return f.id === 'urgencyCalibrated' && f.pass
@@ -853,8 +858,10 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required' || calmPressureRow(f, result)) continue;
-        list.appendChild(checkRow(f.pass, f.line || ''));
+        if (f.mode !== 'required') continue;
+        const calm = calmPressureRow(f, result);
+        if (calm && !result.landed) continue;
+        list.appendChild(checkRow(f.pass, calm ? CALM_HELPED : f.line || ''));
     }
     panel.appendChild(list);
 

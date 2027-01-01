@@ -200,13 +200,17 @@ test('the open row says "the email" on a miss, so it agrees with "I don\'t open 
     assert.equal(row({ open: { opened: false }, openLine: 'Nothing made them open it.' }), 'Nothing made them open it.');
 });
 
-test('a calm mail gets no "The pressure was believable" row; pressure, a miss or an authored line still does', () => {
-    const rows = (urgency, factor = {}) => [...bridge.renderChecklist({
-        landed: true, open: { opened: true, via: 'sender' }, openLine: null, advisory: { urgency },
+test('a calm mail says staying calm helped once it lands, and nothing when it fails; other pressure rows stay', () => {
+    const rows = (urgency, factor = {}, landed = true) => [...bridge.renderChecklist({
+        landed, open: { opened: true, via: 'sender' }, openLine: null, advisory: { urgency },
         factors: [{ id: 'senderTrust', mode: 'required', pass: true, line: '✓ They know the sender' },
             { id: 'urgencyCalibrated', mode: 'required', pass: true, line: '✓ The pressure was believable', ...factor }]
     }, { id: 'pierce' }, {}).querySelectorAll('.mail-check-text')].map((e) => e.textContent);
-    assert.deepEqual(rows('low'), ['They would open it', 'They know the sender']);
+    const calm = 'Staying calm helped: nothing in it rushed them';
+    assert.deepEqual(rows('low'), ['They would open it', 'They know the sender', calm]);
+    assert.deepEqual(rows('low', {}, false), ['They opened the email', 'They know the sender']);
+    assert.ok(!rows('low', { mode: 'advisory' }).includes(calm), 'not for somebody who is not careful');
+    assert.ok(!rows('medium').includes(calm));
     assert.ok(rows('medium').includes('The pressure was believable'));
     assert.ok(rows('high').includes('The pressure was believable'));
     assert.ok(rows('low', { line: '✓ He likes a calm note' }).includes('He likes a calm note'));
