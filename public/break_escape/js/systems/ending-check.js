@@ -52,6 +52,7 @@
  * Exposed as window.endingCheck for the modules that have no imports of their own.
  */
 import { displayDashes } from '../utils/display-dashes.js';
+import { taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 
 export const ENDING_CHECK_ID = 'ending-check-overlay';
 export const HEADING = 'Before the mission ends';
@@ -137,22 +138,11 @@ export function listedTaskTitle(task) {
 }
 
 /**
- * The phrase of an optional task marked lost by its lostWhenGlobal while it is still active, else ''.
- * The same rule as utils/aim-closed-by-skip.js taskLostPhrase (kept here so this module needs no new
- * import; a test holds the two together). A lost task is left out of the warning, but its status stays
- * active, so the final summary still counts it as not done.
+ * The phrase of a lost optional task (lostWhenGlobal or lostWhenKO), else '': the panel's own rule. A
+ * lost task is left out of the warning, but its status stays active, so the final summary still counts
+ * it as not done.
  */
-export function lostTaskPhrase(task, aim = null) {
-    if (!task || task.status !== 'active') return '';
-    if (task.optional !== true && aim?.optional !== true) return '';
-    const map = task.lostWhenGlobal;
-    if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
-    const globals = win()?.gameState?.globalVariables || {};
-    for (const [name, phrase] of Object.entries(map)) {
-        if (globals[name]) return (typeof phrase === 'string' && phrase.trim()) ? phrase.trim() : 'Too late';
-    }
-    return '';
-}
+export const lostTaskPhrase = taskLostPhrase;
 
 /** The fold toggle's label: "+19 more" closed, "Show fewer" open. */
 export function moreLabel(count, expanded) {

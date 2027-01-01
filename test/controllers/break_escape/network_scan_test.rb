@@ -249,16 +249,46 @@ module BreakEscape
       assert_equal 1, ops_rows.count { |r| r['event'] == 'host_scanned' }
     end
 
-    test 'a host with no services is 422 not_needed and records nothing' do
+    test 'a host with no services is 422 not_needed, and the scan is recorded once' do
       hold_office_foothold
       ops_scan(OFFICE, network_id: 'office_lan')
-      assert_state_unchanged_after do
-        %w[lena_pc plain_cam].each do |id|
-          ops_scan(OFFICE, host_id: id)
-          assert_refused :unprocessable_entity, 'not_needed'
-        end
+      %w[lena_pc plain_cam].each do |id|
+        ops_scan(OFFICE, host_id: id)
+        assert_refused :unprocessable_entity, 'not_needed'
       end
-      assert_equal 1, ops_rows.size
+      assert_equal %w[host_scanned host_scanned], ops_rows.drop(1).pluck('event')
+      rows = ops_rows
+      assert_state_unchanged_after do
+        ops_scan(OFFICE, host_id: 'lena_pc')
+        assert_refused :unprocessable_entity, 'not_needed'
+      end
+      assert_equal rows, ops_rows
+    end
+
+    test 'a host with nothing listening is like any unscanned host until scanned, then shows as scanned on a fresh load' do
+      hold_office_foothold
+      ops_scan(OFFICE, network_id: 'office_lan')
+      row = ->(id) { view_hosts.find { |r| r['id'] == id } }
+      %w[lena_pc plain_cam].each do |id|
+        assert_empty row.call(id).keys & %w[scanned services findings], id
+      end
+      # the same row as if something were listening there
+      unscanned = row.call('lena_pc')
+      # fetched afresh each time: save! hands the record a new copy of scenario_data
+      lena = -> { @game.scenario_data['rooms'].values.flat_map { |r| Array(r['objects']) }.find { |o| o['id'] == 'lena_pc' } }
+      @game = Game.find(@game.id)
+      lena.call['services'] = [NetworkOpsScenario.service('web', 80)]
+      @game.save!
+      assert_equal unscanned, row.call('lena_pc')
+      lena.call.delete('services')
+      @game.save!
+      @game = Game.find(@game.id)
+      assert_not lena.call.key?('services'), 'nothing is listening there again'
+      ops_scan(OFFICE, host_id: 'lena_pc')
+      @game = Game.find(@game.id)
+      assert_equal true, row.call('lena_pc')['scanned']
+      assert_equal [], row.call('lena_pc')['services']
+      assert_not row.call('plain_cam').key?('scanned')
     end
 
     test 'a powered-down host answers not_responding with and without services, and writes nothing' do

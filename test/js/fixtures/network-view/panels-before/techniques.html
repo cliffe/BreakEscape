@@ -1,5 +1,5 @@
 
-            <div class="console-window console-subtitle-essential" data-console-window="">
+            <div class="console-window console-window-fill console-subtitle-essential" data-console-window="">
                 <div class="console-titlebar">
                     <div class="console-titles" title="Drop box: Lab
 On Lab network">
@@ -12,32 +12,48 @@ On Lab network">
                 <div class="network-view-header"><div class="network-view-header-body">
                     
                     
-                    <p class="network-view-hint">You can unplug the box at its port (Lab).</p></div></div><div class="minigame-game-container console-body pixel-scroll">
-            <div class="network-view network-view-jack">
+                    <p class="network-view-hint">You can unplug the box at its port (Lab).</p></div><p class="network-view-unplug-notice" aria-live="polite"></p></div><div class="minigame-game-container console-body pixel-scroll nv-game">
+            <div class="network-view nv-layout network-view-jack" data-layout="map" data-panel-open="false">
                 
-                <div class="network-block network-block-own" data-network-id="lab_net">
-                    <h5 class="network-block-title">Reachable</h5>
-                    <ul class="network-view-rows">
-                    <li class="network-row-group">Devices</li>
+                <nav class="nv-map pixel-scroll" aria-label="Network map">
+                    <section class="nv-net" data-network-id="lab_net">
+                    <h5 class="network-block-title nv-net-title">Reachable</h5><ul class="nv-nodes"><li class="nv-node nv-node-chosen" data-kind="device" data-state="weak"><button type="button" class="nv-node-btn" data-choose="web" aria-pressed="true"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span class="nv-node-text"><span class="nv-node-name">Web gateway</span></span><span class="nv-badge nv-badge-weak">Vulnerable</span></button></li><li class="nv-node" data-kind="device" data-state="weak"><button type="button" class="nv-node-btn" data-choose="web01" aria-pressed="false"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span class="nv-node-text"><span class="nv-node-name">Web gateway two</span></span><span class="nv-badge nv-badge-weak">Vulnerable</span></button></li></ul>
+                </section>
+                </nav>
+                <div class="nv-target pixel-scroll">
+                    <section class="nv-panel nv-panel-chosen" data-panel-host="web" aria-labelledby="nv-panel-title-1">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back="">Back to map</button>
+                        <h5 class="nv-panel-title" id="nv-panel-title-1" tabindex="-1"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span>Web gateway</span></h5>
+                    </div>
+                    <p class="nv-next">Next: read about the vulnerability, pick the attack that matches it, then Run.</p>
+                    <ul class="network-view-rows nv-panel-rows">
                 <li class="network-row network-row-host network-row-device network-row-scanned" data-host-id="web" data-kind="device">
                     <img class="network-row-icon" src="/break_escape/assets/objects/pnw_portable_printer1.png" alt="">
                     <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">Web gateway</span></span>
                         <span class="network-row-name"></span></span>
-                    <span class="network-row-control"></span><ul class="network-service-tiles"><li class="network-service network-service-with-findings" data-service="web"><span class="network-service-line">web · 80 · Brackley PrintPanel 2.0</span><button type="button" class="minigame-button network-row-action network-check" data-action="check">Check</button><ul class="network-findings"><li class="network-finding network-finding-confirmed" data-finding="f1" data-status="confirmed" data-selected="false"><span class="network-finding-head"><button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="false">f1</button> <span class="network-finding-class">Default login</span> <span class="network-finding-severity network-severity-high">High</span> <span class="network-finding-status">Confirmed</span></span><span class="network-finding-summary">Summary for f1.</span></li></ul></li></ul>
-                </li>
+                    <span class="network-row-control"></span><ul class="network-service-tiles"><li class="network-service network-service-with-findings" data-service="web"><span class="network-service-line">web · 80 · Brackley PrintPanel 2.0</span><button type="button" class="minigame-button network-row-action network-check nv-quiet" data-action="check">Look again</button><ul class="network-findings"><li class="network-finding network-finding-confirmed" data-finding="f1" data-status="confirmed" data-selected="false"><span class="network-finding-head"><button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="false">f1</button> <span class="network-finding-class">Factory password still set</span> <span class="network-finding-severity network-severity-high">High</span> <span class="network-finding-status">Confirmed</span></span><span class="network-finding-summary">Summary for f1.</span><div class="nv-attacks" data-attacks=""><p class="nv-attacks-head">Attacks that match</p><ul class="nv-attack-list"><li class="nv-attack" data-technique="phish" draggable="true"><button type="button" class="minigame-button network-row-action nv-attack-pick" data-action="select-technique" aria-pressed="false"><span class="nv-attack-name">Phishing note</span></button><span class="nv-attack-summary">Phishing note: a note.</span></li></ul><button type="button" class="minigame-button network-row-action nv-more" data-more="">Show 1 more</button></div></li></ul></li></ul>
+                </li></ul>
+                    <div class="nv-runbar" data-techniques=""><span class="nv-runbar-pick">Pick an attack under a vulnerability, then Run.</span><button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use" disabled="">Run</button></div>
+                </section><section class="nv-panel" data-panel-host="web01" hidden="" aria-labelledby="nv-panel-title-2">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back="">Back to map</button>
+                        <h5 class="nv-panel-title" id="nv-panel-title-2" tabindex="-1"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span>Web gateway two</span></h5>
+                    </div>
+                    <p class="nv-next">Next: read about the vulnerability, pick the attack that matches it, then Run.</p>
+                    <ul class="network-view-rows nv-panel-rows">
                 <li class="network-row network-row-host network-row-device network-row-scanned" data-host-id="web01" data-kind="device">
                     <img class="network-row-icon" src="/break_escape/assets/objects/pnw_portable_printer1.png" alt="">
                     <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">Web gateway two</span></span>
                         <span class="network-row-name"></span></span>
-                    <span class="network-row-control"></span><ul class="network-service-tiles"><li class="network-service network-service-with-findings" data-service="web"><span class="network-service-line">web · 80 · Brackley PrintPanel 2.0</span><button type="button" class="minigame-button network-row-action network-check" data-action="check">Check</button><ul class="network-findings"><li class="network-finding network-finding-confirmed" data-finding="f10" data-status="confirmed" data-selected="false"><span class="network-finding-head"><button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="false">f10</button> <span class="network-finding-class">Unpatched</span> <span class="network-finding-severity network-severity-high">High</span> <span class="network-finding-status">Confirmed</span></span><span class="network-finding-summary">Summary for f10.</span></li></ul></li></ul>
-                </li>
-                    </ul>
+                    <span class="network-row-control"></span><ul class="network-service-tiles"><li class="network-service network-service-with-findings" data-service="web"><span class="network-service-line">web · 80 · Brackley PrintPanel 2.0</span><button type="button" class="minigame-button network-row-action network-check nv-quiet" data-action="check">Look again</button><ul class="network-findings"><li class="network-finding network-finding-confirmed" data-finding="f10" data-status="confirmed" data-selected="false"><span class="network-finding-head"><button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="false">f10</button> <span class="network-finding-class">Outdated: known flaw</span> <span class="network-finding-severity network-severity-high">High</span> <span class="network-finding-status">Confirmed</span></span><span class="network-finding-summary">Summary for f10.</span><div class="nv-attacks" data-attacks=""><p class="nv-attacks-head">Attacks that match</p><ul class="nv-attack-list"><li class="nv-attack" data-technique="phish_sms" draggable="true"><button type="button" class="minigame-button network-row-action nv-attack-pick" data-action="select-technique" aria-pressed="false"><span class="nv-attack-name">Text message note</span></button><span class="nv-attack-summary">Text message note: a note.</span></li></ul><button type="button" class="minigame-button network-row-action nv-more" data-more="">Show 1 more</button></div></li></ul></li></ul>
+                </li></ul>
+                    <div class="nv-runbar"><span class="nv-runbar-pick">Pick an attack under a vulnerability, then Run.</span><button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use" disabled="">Run</button></div>
+                </section>
+                    <div class="network-view-notice"></div>
                 </div>
-                
-                <div class="network-block network-techniques" data-techniques=""><h5 class="network-block-title">Techniques</h5><ul class="network-technique-list"><li class="network-technique" data-technique="phish" data-selected="false" draggable="true"><button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="false">Phishing note</button><span class="network-technique-summary">Phishing note: a note.</span><span class="network-technique-type">Type: Phishing note</span><span class="network-technique-works">Default login</span></li><li class="network-technique" data-technique="phish_sms" data-selected="false" draggable="true"><button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="false">Text message note</button><span class="network-technique-summary">Text message note: a note.</span><span class="network-technique-type">Type: Text message note</span><span class="network-technique-works">Unpatched</span></li></ul><div class="network-technique-use"><span class="network-technique-pick">Pick a finding, then a card.</span><button type="button" class="minigame-button network-row-action network-use" data-action="use" disabled="">Use</button></div></div>
-                <div class="network-view-notice" aria-live="polite"></div>
             </div></div><div class="network-view-more" hidden="" aria-hidden="true" style="pointer-events: auto; cursor: pointer;"><span class="network-view-more-arrow"></span><span>More below</span></div>
                 <div class="minigame-message-container"></div>
                 
-            </div>
+            <div class="nv-sr-only nv-said" aria-live="polite">Next: read about the vulnerability, pick the attack that matches it, then Run.</div><div class="nv-details" data-open="false"><div class="nv-details-bar"><button type="button" class="nv-details-toggle" data-details-toggle="" aria-expanded="false" aria-controls="nv-details-log">Commands ▲</button><button type="button" class="nv-details-console" data-details-console="" hidden="">Open the full console</button><button type="button" class="nv-details-close" data-details-close="" aria-label="Close commands" hidden="">×</button></div><div class="nv-details-log" id="nv-details-log" role="region" aria-label="Commands this screen runs" hidden=""></div></div></div>
         

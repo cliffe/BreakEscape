@@ -1,1 +1,2 @@
-[bad|[-]] Something this needs is still missing.
+[bad|[-]] Exploit failed: You need the admin login first.
+[bad|Something this needs is still missing. Missing: Admin login. Get that first, then try again.]
