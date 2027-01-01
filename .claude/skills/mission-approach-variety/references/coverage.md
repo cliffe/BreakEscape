@@ -1,0 +1,97 @@
+# Feature coverage in the four Eldritch Hacker missions
+
+**Snapshot of 1 Jan 2027**, from BE0's coverage table and the open pull requests. The mission's builder updates its column here in the same pull request that changes the mission.
+
+L lodge, I Innsmouth, S ship, R R'lyeh. **full**: a player meets it in normal play and it matters. **slight**: there, easily missed. **none**: left out on purpose (reason below). **planned**: in the mission's plan, not built. **?**: not recorded yet; the mission's builder fills it in. Ids are those in `features.md`.
+
+Aim: each mission teaches two or three features properly. A column full of "full" is clutter, not success.
+
+## Access and sign-in
+
+| Id | Feature | L | I | S | R |
+|---|---|---|---|---|---|
+| A1 | Identities and credentials | full | full | full | full |
+| A2 | Access lists | full | planned | full | full |
+| A3 | Card copying | full | planned | full | full |
+| A4 | Sign-in PCs | full | full | full | full |
+| A5 | Account profiles | slight | planned | none | none |
+| A6 | Sessions | slight | full | planned | planned |
+| A7 | PC policies | slight | slight | planned | planned |
+| A8 | Workstation lock | slight | none | planned | planned |
+| A9 | Habits | slight | none | slight | planned |
+| A10 | Work resources | none | none | none | none |
+| A10b | USB policy | none | none | none | none |
+| A12 | Gated doors | full | none | none | none |
+| A13 | Disguises | none | none | none | none |
+| A14 | Declared grants | full | slight | slight | full |
+| A15 | Keyring | full | planned | none | none |
+| A16 | Capture proof | full | full | full | full |
+| A17 | Plants and hiding spots | full | full | full | full |
+| A18 | Privilege on a session | planned | none | none | planned |
+| A18b | Own way up to admin | planned | none | none | planned |
+| A19 | Cached accounts | planned | none | none | none |
+| A20 | Account-only accounts | none | none | slight | full |
+| A21 | Cracker | planned | none | none | none |
+| A22 | Multi-factor | planned | none | none | none |
+| A23 | Helpdesk | full | planned | none | none |
+| A24 | Ops log | full | none | slight | slight |
+| A25 | Second step on a lock | none | none | none | none |
+
+## Networks and devices
+
+| Id | Feature | L | I | S | R |
+|---|---|---|---|---|---|
+| N1 / D2 | Jack and drop box | full | none | planned | planned |
+| N2 | Remote sign-in | slight | full | full | full |
+| N3 | Headless hosts | none | none | full | full |
+| N4 | File shares | planned | none | slight | planned |
+| N5 | Unplugging ends sessions | slight | none | planned | planned |
+| N6 / H7 | Pivot | planned | none | planned | planned |
+| N7 | Outages | none | none | none | planned |
+| N8 / D1 | Wi-Fi and rogue access point | full | full | full | full |
+| N9 | Port security | none | none | planned | none |
+| N10 | Implants | none | slight | full | slight |
+| N11 | Patch panel | none | none | planned | none |
+| N12 | Host and resource rows | slight | slight | planned | slight |
+| N13 | Discovery | full | full | full | full |
+| N14 | Findings | full | full | full | full |
+| N15 | Technique cards | full | full | full | full |
+| N16 | Console | slight | slight | slight | slight |
+| H7 | Explore a machine | planned | none | planned | planned |
+| D3 | Keylogger and take-back | full | full | full | full |
+
+## People, phishing, Mythos, favours
+
+| Id | Feature | L | I | S | R |
+|---|---|---|---|---|---|
+| T2 | Use what you know | full | full | planned | planned |
+| O1 | OSINT browser | full | full | slight | slight |
+| A11 | Feeds | full | none | none | slight |
+| O2 | Parts that hide | planned | ? | ? | ? |
+| S1–S3 | Phishing, fitted to the person | ? | planned | ? | ? |
+| S4 | Attachment takeover | ? | ? | ? | ? |
+| M6 | Mythos at machines | full | ? | ? | ? |
+| M8 | Mythos at people | ? | ? | ? | ? |
+| M9 | Mythos hints | ? | ? | ? | ? |
+| F1–F3 | Favours, rewards, drops | full | full | full | full |
+| F4 | Token file on a PC | full | ? | ? | ? |
+| C1 | NPCs blocking | ? | ? | ? | ? |
+
+T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
+
+## Why "none" (deliberate)
+
+- **A10 work resources**: guests on holiday and a ship's crew have no shared drive or printer to lose; also the costliest to write.
+- **A10b USB policy**: nobody carries or plugs in a stick, so a refusal would have nothing to refuse.
+- **A11 feeds (I, S)**: each already has one OSINT surface; a feed would repeat the same posts.
+- **A12 gated doors (I, S, R)**: guest doors or open doors; tailgating would repeat a master key.
+- **A13 disguises**: the player is an invited guest everywhere.
+- **A15 keyring (S, R)**: technique cards and the capture log already carry earned sign-ins.
+- **A18, A19, A21 (I, S)**: the lodge teaches cracking and the collect; those machines hold nothing an admin session would add.
+- **A22 multi-factor (I, S, R)**: would need a code device with no art yet; a push would add waiting, not a choice.
+- **A24 write side (I, S, R)**: rows written with a copied card show under the card owner's name and could read as evidence against them. Open question.
+- **A25 second step**: on a box the player already has the key for, it adds a wait and no decision.
+- **N7 outages (I, S)**: tide events already cut the power there.
+- **N9, N11 (I, R)**: one patch panel in the game is enough, and the ship is where one belongs.
+- **N10 keystroke stick**: the drop box, Wi-Fi and access point already give footholds.
+- **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (L, I)**: no place for it in that setting; revisit when the mission's favours are settled.
