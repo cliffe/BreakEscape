@@ -2136,6 +2136,7 @@
           "locked": true,
           "lockType": "pin", "codeFoundIn": ["lodge_printer_jobs", "lodge_note_store_code"],
           "requires": "<%= lodge_store_pin %>",
+          "lockedHint": "Gwen looks after this store.",
           "wrongPinHint": "Gwen looks after the collection store.",
           "contents": [
             {
@@ -2570,10 +2571,10 @@
             { "type": "set_global", "key": "tide_lights_reset", "value": true, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
           ]
         },
-        <%# Favours v4 (Oduya): the flood alarm panel by the vestry stair, the lodge's way down to the cellars. Lit while
-            listening, dark while lodge_fav_alarm_off. Look only for now; Oduya's doing and the switch-back rows follow. %>
+        <%# Favours v4 (Oduya): the flood alarm panel on the hall's back wall, right of the sea window. Lit while
+            listening, dark while lodge_fav_alarm_off. %>
         {
-          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 6.6, "y": 0.75 },
+          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 5.75, "y": 0.75 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
           "observationVariants": [
