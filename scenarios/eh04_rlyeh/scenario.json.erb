@@ -1893,20 +1893,18 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
         {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
-<%# S1, Hamid's lookout: the rail's confirm sets karimi_lamp_away. He goes (hidden, not walked), a Deep One surfaces
-    and sinks in the sea off the rail while the player is alone there, and 5 s later he is back and the job is done,
-    with one line. hiddenIf and the room_entered twin bring him back after a reload or a walk away mid-watch. %>
+<%# S1, Hamid's lookout: the rail's confirm sets karimi_lamp_away. He stays on deck with his lamp, a Deep One
+    surfaces and sinks in the sea off the rail, and 5 s later the job is done, with one line. The room_entered twin
+    finishes the job after a reload or a walk away mid-watch. %>
 <%
 v_lookout_done = { 'type' => 'hint', 'title' => 'Lookout rail',
                    'message' => "Something came up out of the water, looked at the ship and went under. Hamid's lamp is burning again. Done. Tell Hamid." }
-v_lookout_back = { 'setVisible' => true, 'setGlobal' => { 'karimi_lamp_away' => false, 'karimi_doing_done' => true },
+v_lookout_back = { 'setGlobal' => { 'karimi_lamp_away' => false, 'karimi_doing_done' => true },
                    'actions' => [v_lookout_done] }
 v_lookout = lambda do |json|
   h = json.is_a?(String) ? JSON.parse(json) : json
-  h['hiddenIf'] = 'globalVars.karimi_lamp_away === true && !globalVars.karimi_doing_done'
   h['eventMappings'] = (h['eventMappings'] || []) + [
     { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
-      'setVisible' => false,
       'actions' => [{ 'type' => 'glimpse', 'room' => 'open_deck', 'texture' => 'deep_one', 'frame' => 'breathing-idle_north_frame_000',
                       'edgeY' => 11.5, 'xFromPlayer' => 1, 'xRange' => [2, 14], 'showPx' => 30, 'ripple' => true }] },
     { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
