@@ -5,7 +5,8 @@
 [head@8|PORT ][head@7|STATE ][head|SERVICE]
 [@8|80/tcp ][@7|open ]web
 [note|| ][head|web-default-creds:]
-[note||   ]Default login on web
+[note||   ]Factory password still set on web
+[note|| ][note|IDs: ]CVE-0000-89895
 [note||     ][note|Finding: ]f1
 [note||     ][note|State: ]Confirmed
 [note||     ][note|Risk: ]High

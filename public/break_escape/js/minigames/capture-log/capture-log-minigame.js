@@ -284,6 +284,19 @@ export function reopenCaptureLog(holderId) {
     return true;
 }
 
+/** The held device that lists captures, or null. */
+function capturesHolder() {
+    return items().find((it) => isHolder(it) && it?.scenarioData?.id) || null;
+}
+
+/** Open the device at one capture's row (a hint's "Open capture log" button). */
+export function showCapture(targetId) {
+    const holder = capturesHolder();
+    if (!holder) return false;
+    startCaptureLog(holder, { focusCapture: targetId });
+    return true;
+}
+
 /** Back from a screen a row opened: the device again, at that row and scroll position. */
 export function returnToCaptureLog(holderId) {
     const place = leftFrom?.holderId === holderId ? leftFrom : null;
@@ -511,6 +524,7 @@ export class CaptureLogMinigame extends MinigameScene {
         }
 
         this.showPlace({ key: focusKey, top });
+        this.markTarget(allRows(sections));
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.updateMoreCue());
 
         // A row is new until the device has been opened with it listed. Only the rows that read
@@ -530,6 +544,23 @@ export class CaptureLogMinigame extends MinigameScene {
         row?.querySelector('button')?.focus({ preventScroll: true });
         this.root.scrollTop = top || 0;
         this.updateMoreCue?.();
+    }
+
+    /**
+     * Outline the row of params.focusCapture and bring it into view, once: its row may only
+     * appear on a later redraw, and later redraws keep the player's own scroll.
+     */
+    markTarget(rows) {
+        const id = this.params?.focusCapture;
+        if (!id) return;
+        const old = `capture:${id}`;
+        const hit = rows.find((r) => r.key === old || (r.seenKeys || []).includes(old));
+        const node = hit && [...this.root.querySelectorAll('[data-key]')].find((n) => n.dataset.key === hit.key);
+        if (!node) return;
+        node.classList.add('capture-log-target');
+        if (this.targetShown === hit.key) return;
+        this.targetShown = hit.key;
+        node.scrollIntoView?.({ block: 'nearest' });
     }
 
     itemRow(row, line, onClick) {
@@ -653,13 +684,14 @@ export function dressFinding(scene, log = null) {
 }
 
 /** Open the device for a held holder (the registry's start, the reopen path). */
-export function startCaptureLog(obj) {
+export function startCaptureLog(obj, { focusCapture = null } = {}) {
     disarmReturn();
     const data = obj?.scenarioData || {};
     if (!MinigameFramework.mainGameScene && win().game) MinigameFramework.init(win().game);
     MinigameFramework.startMinigame(SCENE_TYPE, null, {
         title: data.name || 'Capture log',
-        holderId: data.id || null
+        holderId: data.id || null,
+        focusCapture
     });
 }
 
@@ -675,4 +707,4 @@ export function unseenCaptures(holder) {
 }
 
 queueMicrotask(() => registerTrayRule(captureLogTrayRule));
-if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, armed: returnArmed, unseen: unseenCaptures, rows: (holder) => allRows(sectionsFor(holder)).length };
+if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, show: showCapture, canShow: () => !!capturesHolder(), armed: returnArmed, unseen: unseenCaptures, rows: (holder) => allRows(sectionsFor(holder)).length };

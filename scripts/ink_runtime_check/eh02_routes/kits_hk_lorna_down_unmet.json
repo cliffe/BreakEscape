@@ -4,7 +4,7 @@
   {"talk":"housekeeper","picks":["borrow your master key"]},
   {"offered":["I'm in twelve"]},
   {"notOffered":["Lorna sent me","Lorna said"]},
-  {"talk":"housekeeper","picks":["I'm in twelve"]},
+  {"talk":"housekeeper","picks":["master key","I'm in twelve"]},
   {"expect":{"hk_key_lent":true}},
   {"tags":{"give_item:key:master_key":1}}
 ] }

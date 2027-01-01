@@ -1,11 +1,11 @@
 { "steps": [
   {"note":"kits: no keylogger on the lead, no mail choice"},
   {"talk":"samira","picks":[]},
-  {"notOffered":["emailed you the room list"]},
+  {"notOffered":["check your email"]},
   {"note":"keylogger planted: she checks her mail once and the capture global is set"},
   {"set":{"v_samira_mail_bugged":true}},
-  {"talk":"samira","picks":["emailed you the room list"]},
+  {"talk":"samira","picks":["check your email"]},
   {"expect":{"v_samira_mail_captured":true}},
   {"talk":"samira","picks":[]},
-  {"notOffered":["emailed you the room list"]}
+  {"notOffered":["check your email"]}
 ] }

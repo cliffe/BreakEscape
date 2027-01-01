@@ -5,7 +5,7 @@
 You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.
 
 The key: a member is in on it if any one of these three lines fits them.
-Anyone with a pale-gold pendant.
+Anyone with a pale-gold idol.
 Anyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.
 Anyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.
 

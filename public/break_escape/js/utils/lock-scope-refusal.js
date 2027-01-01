@@ -104,3 +104,17 @@ export async function unlockWithRouteRoomRetry(type, targetId, attempt, method, 
         return await post();
     }
 }
+
+// How many wrong tries a lock allows before it says it is locked.
+// A lock's own maxAttempts above 0 wins; its own 0 means no limit; with neither,
+// the mission's top-level "unlimitedTries": true means no limit, else `fallback`.
+// No limit is Infinity, so `attempts >= limit` never becomes true.
+export function missionHasUnlimitedTries() {
+    return typeof window !== 'undefined' && window.gameScenario?.unlimitedTries === true;
+}
+
+export function resolveAttemptLimit(own, fallback) {
+    if (own > 0) return own;
+    if (own === 0) return Infinity;
+    return missionHasUnlimitedTries() ? Infinity : fallback;
+}

@@ -1,1 +1,2 @@
-[bad|[-]] That weakness has been fixed.
+[bad|[-]] The target is not exploitable. That weak spot has been fixed.
+[bad|That vulnerability has been fixed. Look for another way in.]

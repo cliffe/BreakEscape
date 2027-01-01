@@ -1,13 +1,14 @@
 { "steps": [
-  {"note":"errand done, the hand-in reveals them"},
+  {"note":"relic hand-in that reveals them: thanks, tool, then the speech, once"},
   {"talk":"rhys","picks":[]},
-  {"set":{"pq_v_rhys_taken":true,"pq_v_rhys_ready":true}},
+  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true}},
   {"answer":{"pq_v_rhys_handed":true,"pq_v_rhys_revealed":true}},
-  {"talk":"rhys","picks":["got your memory card","There you go"]},
-  {"tags":{"quest:v_rhys":1}},
+  {"talk":"rhys","picks":["I found your"]},
+  {"tags":{"quest:v_rhys":1,"give_item:key:v_reward_locker_key":1}},
   {"expect":{"pq_v_rhys_handed":true,"pq_v_rhys_revealed":true}},
   {"visits":{"quest_speech":1,"found_out_lines":1}},
   {"talk":"rhys"},
+  {"notOffered":["I found your","Anything I can find"]},
   {"visits":{"quest_speech":1}},
   {"talk":"rhys","reload":"page"},
   {"visits":{"quest_speech":1}}

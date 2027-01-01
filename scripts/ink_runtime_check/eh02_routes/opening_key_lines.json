@@ -1,0 +1,8 @@
+{ "steps": [
+  {"note":"the three key lines are all spoken before the player can answer; nothing is marked seen until the end"},
+  {"talk":"handler_here","knot":"opening","picks":[]},
+  {"lines":{"Handler":6,"*":12}},
+  {"offered":["get it wrong","Understood"]},
+  {"choiceCount":2},
+  {"expect":{"v_briefing_done":false}}
+] }

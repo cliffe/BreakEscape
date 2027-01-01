@@ -282,7 +282,12 @@ module BreakEscape
       techniques_game
       ops_technique(OFFICE, fid('factory_login'), 'card_factory')
       body = refused(fid('step_admin'), 'card_factory', 'need_unmet')
-      assert_equal({ 'kind' => 'session', 'label' => 'HB-DESK-01' }, body['need'])
+      assert_equal({ 'kind' => 'session', 'label' => 'HB-DESK-01', 'level' => 'admin' }, body['need'])
+      needs = ->(id) { row_findings('sam_pc').find { |f| f['id'] == fid(id) }['needs'] }
+      ops_confirm(OFFICE, fid('step_up'))
+      ops_confirm(OFFICE, fid('step_admin'))
+      assert_equal [{ 'kind' => 'session', 'label' => 'HB-DESK-01', 'met' => false, 'level' => 'admin' }], needs.call('step_admin')
+      assert_equal [{ 'kind' => 'session', 'label' => 'HB-DESK-01', 'met' => true }], needs.call('step_up')
       body = ops_technique(OFFICE, fid('step_up'), 'card_factory')
       assert_response :success, response.body
       assert_equal 'admin', body['session']['access']
@@ -318,7 +323,7 @@ module BreakEscape
       techniques_game
       sign_in('sam_pc', 'sokafor', NetworkModelScenario::SAM_PASSWORD, foothold: OFFICE)
       body = refused(fid('step_admin'), 'card_factory', 'need_unmet')
-      assert_equal({ 'kind' => 'session', 'label' => 'HB-DESK-01' }, body['need'])
+      assert_equal({ 'kind' => 'session', 'label' => 'HB-DESK-01', 'level' => 'admin' }, body['need'])
     end
 
     test 'a locked session does not meet a session need' do
