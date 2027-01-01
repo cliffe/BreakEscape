@@ -32,7 +32,7 @@ const hideables = {
         rooms: ['reception'], spots: 'plants', exclude: ['reception_plant-large4_34'],
         device: 'planted_rogue_ap',
         deviceData: { id: 'planted_rogue_ap', type: 'rogue_ap', name: 'pocket rogue AP', wifiTwin: true },
-        overlay: { sprite: 'rogue_ap_tucked', at: { x: 40, y: 50 } }, spotAt: {}, confirm: 'Hide the pocket rogue AP in this plant?'
+        overlay: { sprite: 'rogue_ap_tucked', at: { x: 40, y: 50 } }, spotAt: {}, confirm: 'Hide the pocket rogue AP here?'
     }
 };
 
@@ -299,7 +299,7 @@ test('cancel sends nothing and keeps the kit', async () => {
     assert.equal(r.action, 'cancelled');
     assert.equal(calls.length, 0);
     assert.equal(inventory.items.length, 1);
-    assert.deepEqual(w.asked, ['Hide the pocket rogue AP in this plant?', 'Hide it', 'Leave it', { plainText: true }]);
+    assert.deepEqual(w.asked, ['Hide the pocket rogue AP here?', 'Hide it', 'Leave it', { plainText: true }]);
 });
 
 test('a refusal keeps the tray item and toasts the server message', async () => {
@@ -323,6 +323,27 @@ test('an occupied plant refuses with no request', async () => {
     assert.deepEqual(r, { action: 'refused', reason: 'occupied' });
     assert.equal(calls.length, 0);
     assert.equal(w.toasts[0][0], 'Something is already hidden in this plant.');
+});
+
+test('a spot that is not a plant is asked about as "here"; a plant keeps its words', async () => {
+    const w = world({ held: true });
+    w.ph.syncRoom('reception');
+    stubFetch(() => jsonResp(200, {}));
+    w.ph.hideables.set(KIT, { ...hideables[KIT], confirm: null });
+    const asked = [];
+    globalThis.gameConfirm = async (text) => { asked.push(text); return false; };
+    await w.ph.interact(w.p77);
+    const authored = w.p77.scenarioData;
+    const name = w.p77.name;
+    Object.assign(w.p77, { roomId: 'reception', scenarioData: { id: SPOT, type: 'notes', sprite: 'aes_breaker_panel1', hidingSpot: true } });
+    await w.ph.interact(w.p77);
+    assert.deepEqual(asked, ['Hide the pocket rogue AP in this plant?', 'Hide the pocket rogue AP here?']);
+    w.ph.hideables.set('kit_other', { ...hideables[KIT], device: null, deviceData: {} });
+    inventory.items.push({ scenarioData: { id: 'kit_other', name: 'other' } });
+    w.ph.hidden.set(KIT, { item: KIT, on: SPOT, room: 'reception' });
+    assert.deepEqual(await w.ph.interact(w.p77), { action: 'refused', reason: 'occupied' });
+    assert.equal(w.toasts.at(-1)[0], 'Something is already hidden here.');
+    Object.assign(w.p77, { roomId: undefined, scenarioData: authored, name });
 });
 
 test('success: one POST, tray item removed with no second request, onHidden once, one overlay', async () => {

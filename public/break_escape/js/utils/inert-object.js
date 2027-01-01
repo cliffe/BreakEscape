@@ -107,13 +107,14 @@ export const TYPE_HANDLED = new Set([
 ]);
 // Type families handled by a pattern in interactions.js: the notes family (notes, notes2, ...).
 export const TYPE_HANDLED_PATTERNS = [/^notes\d*$/];
+const handlesType = (type) => typeof type === 'string' && (TYPE_HANDLED.has(type) || TYPE_HANDLED_PATTERNS.some((re) => re.test(type)));
 // test/js/inert-object.test.mjs reads interactions.js (`type === '...'` cases, PICKUP_*_TYPES sets, the notes
 // regex) and the minigame registry (built-in and registerMinigameStarter types) and fails when one is missing here.
 
 // Inert by every test except the breakable block (which only the menu reads, at tap time).
 function inertIgnoringBreakable(data) {
     if (!data || typeof data !== 'object') return false;
-    if (typeof data.type === 'string' && (TYPE_HANDLED.has(data.type) || TYPE_HANDLED_PATTERNS.some((re) => re.test(data.type)))) return false;
+    if (handlesType(data.type)) return false;
     // A dispenser (dispensers.js kindOf: `dispenses`, sprite, type or officeType) has its own use with no other data.
     if (kindForData(data)) return false;
     if (data.active === false) return false;   // hidden until something reveals it
@@ -212,4 +213,4 @@ export function returnToPlay(sprite, { carried = false } = {}) {
     return !inert;
 }
 
-if (typeof window !== 'undefined') window.inertObject = { returnToPlay, restoreInteractive, dropHandCursorIfInert, isInertObject, isInertScenarioObject, breakableIsTarget };
+if (typeof window !== 'undefined') window.inertObject = { returnToPlay, restoreInteractive, dropHandCursorIfInert, isInertObject, isInertScenarioObject, breakableIsTarget, handlesType };

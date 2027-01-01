@@ -28,6 +28,7 @@ const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
  * The mission's setting with its defaults filled in, or null when the mission sets none.
  * `{ name, cry, tokens, tokensGlobal }`: tokens is the starting count; tokensGlobal the declared
  * number global that keeps the count (saved with the game), or null (kept for this page only).
+ * `topUps: true` is added when the mission says it has more tokens to find or earn.
  */
 export function assistantSettings(raw) {
     if (raw === true) raw = {};
@@ -37,7 +38,8 @@ export function assistantSettings(raw) {
         name,
         cry: cleanName(raw.cry, `${name}!`),
         tokens: count(raw.tokens) ?? ASSISTANT_DEFAULTS.tokens,
-        tokensGlobal: typeof raw.tokensGlobal === 'string' && raw.tokensGlobal ? raw.tokensGlobal : null
+        tokensGlobal: typeof raw.tokensGlobal === 'string' && raw.tokensGlobal ? raw.tokensGlobal : null,
+        ...(raw.topUps === true ? { topUps: true } : {})
     });
 }
 
@@ -95,7 +97,7 @@ export const MYTHOS_LINES = Object.freeze({
     used: '{finding} has already been used.',
     noAttack: 'You hold no attack to run on {finding}.',
     nothingFound: 'Checked {services} on {machine}: no vulnerability found. No attack run.',
-    noneLeft: 'Checked {services} on {machine}: {findings}, none left to attack. No attack run.',
+    noneLeft: 'Checked {services} on {machine}: {findings}, none open to an attack you hold. No attack run.',
     elsewhere: 'Not on this network. Trying the next one you hold.',
     stoppedLooking: 'Stopped. No attack run.',
     largest: 'Up to {tokens} tokens.',
@@ -124,14 +126,20 @@ export const MYTHOS_LINES = Object.freeze({
     leftScan: 'Compromised. It has not been scanned yet.',
     leftService: 'Compromised. A service here shows no findings.',
     leftUntested: 'Compromised. A finding here is still untested.',
-    meterMost: '{left} tokens. A run here costs up to {most}.',
+    have: 'You have {left} tokens',
+    haveMost: 'You have {left} tokens. A run here costs up to {most}.',
     ask: 'Use {name} on {machine}? Up to {most} tokens. You have {left}.',
-    askAll: 'Use {name} on {machine}? It may spend up to all {left} tokens you have.',
+    // The total is not known yet (or the balance would not cover it all): the price of each step
+    askSteps: 'Use {name} on {machine}? {steps} You have {left}.',
     // Not on the map yet: the same words whether or not it turns out to be there
-    askUnseen: "{machine} isn't on your map yet. {name} will scan the networks you can reach first, at no charge. If it finds it, it may spend up to all {left} tokens you have.",
+    askUnseen: "{machine} isn't on your map yet. {name} will scan the networks you can reach first, at no charge. If it finds it: {steps} You have {left}.",
+    steps: '{look} tokens to look it over, {first} for the first attack, then {further} for each one after. It stops as soon as one works.',
+    stepsLooked: '{first} tokens for the first attack, then {further} for each one after. It stops as soon as one works.',
     askYes: 'Use {name}',
     askNo: 'Not now',
     help: `A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
+    // Only in a mission with more tokens to be had (`topUps`). Never says where
+    topUps: 'You can find or earn more tokens as you play.',
     helpButton: 'What is {name}?'
 });
 
@@ -156,7 +164,7 @@ export const MYTHOS_VARIANTS = Object.freeze({
     used: ['{finding} is spent already. Next.'],
     noAttack: ['Nothing in your kit fits {finding}. I only work with what you hold.'],
     nothingFound: ['I looked properly: {services} on {machine}, no vulnerability found. No attack run.'],
-    noneLeft: ['Checked {services} on {machine}: {findings}, none left for me to attack. No attack run.'],
+    noneLeft: ['Checked {services} on {machine}: {findings}, none open to an attack you hold. No attack run.'],
     elsewhere: ["Wrong network. I'll try the next one you hold."],
     won: ["{machine} is mine. Session open.", 'There. Session open on {machine}. Was there ever any doubt?'],
     wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring, for wherever that account signs in.",
@@ -179,6 +187,13 @@ export function fillLine(key, vars = {}, turn = 0) {
     return t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? '' : String(vars[k])));
 }
 
+/** `text`, and that more tokens can be found, in a mission that has some to find. */
+export const withTopUps = (settings, text) => (text && settings?.topUps === true ? `${text} ${MYTHOS_LINES.topUps}` : text);
+
+/** What a run the tokens will not pay for says. */
+export const outLine = (settings, { left, need }) =>
+    withTopUps(settings, fillLine(outKey(left), { name: settings?.name, left, need }));
+
 /** A line as the console prints it: the name, a colon, the line. */
 export const consoleLine = (name, key, vars = {}, turn = 0) => `${name}: ${fillLine(key, { name, ...vars }, turn)}`;
 
@@ -192,14 +207,19 @@ export const fitsWord = (n) => `${n} of your attacks ${n === 1 ? 'fits' : 'fit'}
 export const tokensText = (n) => (count(n) ?? 0).toLocaleString('en-GB');
 
 /**
- * The one question before a run that costs tokens: `{ text, yes, no }`. `most` is the honest ceiling
- * for the run (hail-runner.js runPrice); when it reaches the balance the balance is the most it says.
- * `unseen`: the machine is not on the map yet, so the words say the free scan comes first (askUnseen).
+ * The one question before a run that costs tokens: `{ text, yes, no }`. `most` is the ceiling for the
+ * run (hail-runner.js runPrice). Below the balance it is the figure asked; when it reaches the balance
+ * (the total is not known yet, or is more than is left) the words give each step's price instead, from
+ * `costs`, the prices the run charges by. `looking`: the looking is still to be paid; without it its
+ * price is left out. `unseen`: the machine is not on the map yet, so the free scan comes first.
  */
-export function priceQuestion({ name, machine, most, left, unseen = false }) {
-    const vars = { name, machine: machine || 'that machine', most: tokensText(most), left: tokensText(left) };
+export function priceQuestion({ name, machine, most, left, looking = false, unseen = false, costs = TOKEN_COSTS }) {
+    const steps = fillLine(looking ? 'steps' : 'stepsLooked', {
+        look: tokensText(costs.look), first: tokensText(costs.firstAttack), further: tokensText(costs.furtherAttack)
+    });
+    const vars = { name, machine: machine || 'that machine', most: tokensText(most), left: tokensText(left), steps };
     return {
-        text: fillLine(unseen ? 'askUnseen' : (most >= left ? 'askAll' : 'ask'), vars),
+        text: fillLine(unseen ? 'askUnseen' : (most >= left ? 'askSteps' : 'ask'), vars),
         yes: fillLine('askYes', vars),
         no: fillLine('askNo', vars)
     };
