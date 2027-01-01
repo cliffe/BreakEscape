@@ -764,11 +764,11 @@ Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 
 // The cost and the two choices; shared by the first ask and the come-back.
 === gwen_mail_ask ===
-Gwen Pryce: I'll leave it signed in while I do the coats. Anyone walking past could read it, mind.
+Gwen Pryce: Once you're signed in, anyone walking past could read it, mind.
 Gwen Pryce: It says which doors in this place open to the sea. So don't leave it open long.
 * [I'll have a look. #kind:help]
     ~ pq_ded_l_steward_taken = true
-    Gwen Pryce: Bless you. It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
+    Gwen Pryce: Bless you. It's the PC on the counter. The sign-in's on a card in my drawer, just there. #set_global:pq_ded_l_steward_taken:true
 + [Not just now. #kind:say]
     Gwen Pryce: Whenever you like, love. It'll keep.
 - ->->
