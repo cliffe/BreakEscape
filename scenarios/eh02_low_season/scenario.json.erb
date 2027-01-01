@@ -402,10 +402,10 @@ v_rewards = {
   # housekeeper lends the master to every role (and picks open the same doors).
   'lorna' => [v_gate.call('lorna', { 'type' => 'pin-cracker', 'id' => 'v_reward_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
                                      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }),
-              v_gate.call('lorna', { 'type' => 'pizza_boxes1', 'id' => 'v_reward_supper', 'name' => 'The staff supper', 'takeable' => true,
+              v_gate.call('lorna', { 'type' => 'supper_plate1', 'id' => 'v_reward_supper','name' => 'The staff supper', 'takeable' => true,
                                      'healAmount' => 25, 'observations' => 'Supper set aside for the staff, still boxed.' })],
   'rhys' => [v_gate.call('rhys', if v_favour_mythos
-                                   { 'type' => 'notes', 'id' => 'v_reward_mythos', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                                   { 'type' => 'mythos_token1', 'id' => 'v_reward_mythos','name' => '1,400 Mythos tokens', 'takeable' => true,
                                      'observations' => 'A file of 1,400 Mythos tokens.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
                                  else
                                    { 'type' => 'key', 'id' => 'v_reward_locker_key', 'opens_lock' => 'locker_key', 'name' => 'Staff locker key',
