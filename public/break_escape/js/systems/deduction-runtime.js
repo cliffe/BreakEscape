@@ -2300,6 +2300,39 @@ export function installDeductionRuntime({
         }
     }
     /**
+     * The staff desk's one guest record (H7b R1, CONTRACT_PICK.md): POST deduction/records_pick
+     * { pc, suspect, topic }. The facts are granted as a break-in's are; a clue the player had only been told
+     * takes the server's "found there" origin. Resolves { ok: true, line, items, repeat? } or
+     * { ok: false, reason, line? } (the server's reason, 'busy' while one is out, 'request' or 'not_dealt'
+     * when the call failed); never throws. `items` is one { text, icon } per clue, for the asking window.
+     */
+    let recordsRunning = false;
+    async function recordsPick({ pc, suspect, topic, place } = {}) {
+        if (!installed) return { ok: false, reason: 'request' };
+        if (recordsRunning) return { ok: false, reason: 'busy' };
+        recordsRunning = true;
+        try {
+            const { answer, error } = await queued('records_pick', { pc, suspect, topic });
+            if (error || !isObj(answer)) return { ok: false, reason: failedReason(error) };
+            const line = typeof answer.line === 'string' ? answer.line : '';
+            if (answer.found !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request', line };
+            const facts = isObj(answer.facts) ? answer.facts : {};
+            const live = window.gameScenario?.social || social;
+            const items = [];
+            for (const [raw, entry] of Object.entries(facts)) {
+                const id = bareId(raw);
+                // a repeat names the stored cell, whoever this call asked about
+                const who = entry?.deduction?.suspect || suspect;
+                if (isObj(entry?.origin) && isObj(live.intelFacts?.[id])) live.intelFacts[id].origin = clone(entry.origin);
+                items.push(...findItems(who, { [id]: entry }));
+                grantFavourFacts(who, { [id]: entry }, { place: typeof place === 'string' ? place : '' }, 'deduction_records');
+            }
+            return { ok: true, line, items, ...(answer.repeat === true ? { repeat: true } : {}) };
+        } finally {
+            recordsRunning = false;
+        }
+    }
+    /**
      * A location log that opens one name (RULES_V63_SPEC.md section 1): POST deduction/log_pick { reader, suspect } plus
      * the route the log was reached by. The server records the one pick per log source, earns that person's cell and
      * replays a stored pick for ever. The reply's case goes through request() like every route, and the facts are
@@ -3039,6 +3072,7 @@ export function installDeductionRuntime({
         doFavour,
         ask,
         breakIn,
+        recordsPick,
         logPick,
         /** The live topic-clues view (asked keys and counts kept up to date by `ask`), or null. */
         topicClues: () => {
