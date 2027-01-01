@@ -1,0 +1,1197 @@
+{
+  "scenario_brief": "TEST: Hack people\n\nYour laptop has a browser and a mail program. Read the people's feeds, then write to them. Everyone here is invented.",
+  "endGoal": "Test only: land a mail on Priya Shah.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "globalVariables": {
+    "se_intel_shah_trusts_reid": false,
+    "se_osint_state": {},
+    "hp_shah_clicked": false,
+    "phish_shah_attempts": 0,
+    "hp_tokens": 3200,
+    "se_intel_byrne_audit_week": false,
+    "se_intel_byrne_checks_senders": false,
+    "phish_byrne_attempts": 0,
+    "hp_byrne_clicked": false,
+    "se_intel_lund_toner_order": false,
+    "phish_lund_attempts": 0,
+    "hp_lund_clicked": false,
+    "lund_influence": 0,
+    "lund_latched": "",
+    "se_intel_adeyemi_invoice_wait": false,
+    "se_intel_adeyemi_supplier": false,
+    "se_intel_delgado_new_job": false,
+    "phish_adeyemi_attempts": 0,
+    "hp_adeyemi_clicked": false,
+    "se_intel_petrov_holiday": false,
+    "phish_petrov_attempts": 0,
+    "hp_petrov_clicked": false,
+    "player_role": ""
+  },
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 3200,
+      "tokensGlobal": "hp_tokens",
+      "people": true
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "hp_people",
+      "title": "Write to the people",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "hp_land_shah",
+          "title": "Get Priya Shah to open your mail",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "laptop",
+      "id": "hp_laptop",
+      "name": "Your laptop",
+      "takeable": true,
+      "laptopDesktop": true,
+      "observations": "Your own laptop: a browser and a mail program.",
+      "contents": [
+        {
+          "id": "lap_browser",
+          "type": "notes",
+          "name": "Browser",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "osint-browser"
+          }
+        },
+        {
+          "id": "lap_mail",
+          "type": "notes",
+          "name": "Mail",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "mail"
+          },
+          "minigameData": {
+            "accountIds": [
+              "me"
+            ],
+            "defaultAccount": "me"
+          }
+        }
+      ]
+    },
+    {
+      "type": "pc",
+      "id": "hp_dropbox",
+      "name": "Network drop box",
+      "sprite": "network_dropbox",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+    },
+    {
+      "type": "technique_card",
+      "id": "hp_card_factory",
+      "name": "Technique card: factory accounts",
+      "technique_card": "factory_accounts",
+      "takeable": true,
+      "observations": "A folded note about devices and the accounts they ship with."
+    }
+  ],
+  "social": {
+    "people": [
+      {
+        "id": "shah",
+        "kind": "cast",
+        "address": "p.shah@harrowgate-marine.example",
+        "forms": {
+          "first": "Priya",
+          "full": "Priya Shah"
+        }
+      },
+      {
+        "id": "reid",
+        "kind": "cast",
+        "address": "t.reid@harrowgate-marine.example",
+        "forms": {
+          "first": "Tom",
+          "full": "Tom Reid"
+        }
+      },
+      {
+        "id": "byrne",
+        "kind": "cast",
+        "address": "c.byrne@harrowgate-marine.example",
+        "forms": {
+          "first": "Colm",
+          "formal": "Mr Byrne",
+          "full": "Colm Byrne"
+        }
+      },
+      {
+        "id": "okafor",
+        "kind": "outside",
+        "address": "d.okafor@lantern-audit.example",
+        "forms": {
+          "first": "Dana",
+          "full": "Dana Okafor"
+        }
+      },
+      {
+        "id": "lund",
+        "kind": "cast",
+        "address": "m.lund@harrowgate-marine.example",
+        "forms": {
+          "first": "Maggie",
+          "full": "Maggie Lund"
+        }
+      },
+      {
+        "id": "brightline",
+        "kind": "sender",
+        "address": "service@brightline-print.example",
+        "forms": {
+          "full": "Brightline Print Services"
+        }
+      },
+      {
+        "id": "adeyemi",
+        "kind": "cast",
+        "address": "f.adeyemi@harrowgate-marine.example",
+        "forms": {
+          "first": "Femi",
+          "full": "Femi Adeyemi"
+        }
+      },
+      {
+        "id": "northgate",
+        "kind": "sender",
+        "address": "accounts@northgate-chandlery.example",
+        "forms": {
+          "full": "Northgate Chandlery Accounts"
+        }
+      },
+      {
+        "id": "delgado",
+        "kind": "cast",
+        "address": "r.delgado@harrowgate-marine.example",
+        "forms": {
+          "first": "Rosa",
+          "full": "Rosa Delgado"
+        }
+      },
+      {
+        "id": "petrov",
+        "kind": "cast",
+        "address": "i.petrov@harrowgate-marine.example",
+        "forms": {
+          "first": "Ivo",
+          "full": "Ivo Petrov"
+        }
+      },
+      {
+        "id": "tidewater",
+        "kind": "sender",
+        "address": "noreply@tidewater-hr.example",
+        "forms": {
+          "full": "Tidewater HR"
+        }
+      }
+    ],
+    "intelFacts": {
+      "shah_trusts_reid": {
+        "text": "Priya expects Tom Reid to send the new shift rota on Monday.",
+        "subject": "shah",
+        "source": "post_shah_rota",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "reid_full",
+            "label": "Tom Reid",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "reid_address",
+            "label": "t.reid@harrowgate-marine.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "rota",
+            "label": "the new rota",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "byrne_audit_week": {
+        "text": "Colm Byrne, Finance, is busy with the year-end audit this week.",
+        "subject": "byrne",
+        "source": "post_byrne_audit",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "byrne_first",
+            "label": "Colm",
+            "kind": "generic"
+          },
+          {
+            "type": "document",
+            "value": "audit_pack",
+            "label": "the audit pack",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "byrne_checks_senders": {
+        "text": "Colm only opens audit files from Dana at the auditors, and rings her first.",
+        "subject": "byrne",
+        "source": "post_byrne_rule",
+        "provides": []
+      },
+      "lund_toner_order": {
+        "text": "Maggie Lund in Facilities is waiting on a toner order form from Brightline Print Services.",
+        "subject": "lund",
+        "source": "hp_printer_note",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "lund_first",
+            "label": "Maggie",
+            "kind": "generic"
+          },
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "brightline_full",
+            "label": "Brightline Print Services",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "brightline_address",
+            "label": "service@brightline-print.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "toner_form",
+            "label": "the toner order form",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "adeyemi_invoice_wait": {
+        "text": "Femi Adeyemi in Procurement is waiting on an overdue invoice spreadsheet.",
+        "subject": "adeyemi",
+        "source": "post_adeyemi_invoice",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "adeyemi_first",
+            "label": "Femi",
+            "kind": "generic"
+          },
+          {
+            "type": "document",
+            "value": "invoice_sheet",
+            "label": "the invoice spreadsheet",
+            "kind": "distinctive",
+            "attachmentKind": "spreadsheet"
+          }
+        ]
+      },
+      "adeyemi_supplier": {
+        "text": "The overdue invoice is from Northgate Chandlery's accounts team.",
+        "subject": "adeyemi",
+        "source": "post_delgado_chandlery",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "northgate_full",
+            "label": "Northgate Chandlery Accounts",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "northgate_address",
+            "label": "accounts@northgate-chandlery.example",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "delgado_new_job": {
+        "text": "Rosa Delgado has just moved from Procurement to the front desk.",
+        "subject": "delgado",
+        "source": "post_delgado_job",
+        "provides": []
+      },
+      "petrov_holiday": {
+        "text": "Ivo Petrov is waiting for Tidewater HR's link to book his leave.",
+        "subject": "petrov",
+        "source": "post_petrov_leave",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "petrov_first",
+            "label": "Ivo",
+            "kind": "generic"
+          },
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "tidewater_full",
+            "label": "Tidewater HR",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "tidewater_address",
+            "label": "noreply@tidewater-hr.example",
+            "kind": "distinctive"
+          },
+          {
+            "type": "document",
+            "value": "leave_link",
+            "label": "the leave booking link",
+            "kind": "distinctive"
+          }
+        ]
+      }
+    },
+    "osint": {
+      "title": "Browser",
+      "sites": [
+        {
+          "id": "social",
+          "url": "quayside.example",
+          "type": "social",
+          "name": "Quayside",
+          "profiles": [
+            {
+              "person": "shah",
+              "handle": "@priya_at_the_dock",
+              "posts": [
+                {
+                  "id": "post_shah_rota",
+                  "text": "Tom from Ops says the new shift rota lands Monday. If I'm on nights again I'm bringing a camp bed. #harrowgatelife",
+                  "fact": "shah_trusts_reid"
+                },
+                {
+                  "id": "post_shah_stapler",
+                  "text": "Whoever keeps borrowing the good stapler from the Ops desk: I know it's you, Tom. Return it and nobody gets hurt."
+                }
+              ]
+            },
+            {
+              "person": "byrne",
+              "handle": "@colm_counts",
+              "posts": [
+                {
+                  "id": "post_byrne_audit",
+                  "text": "Audit week. Third coffee, and the audit pack is finally taking shape. Send help. Or biscuits.",
+                  "fact": "byrne_audit_week"
+                },
+                {
+                  "id": "post_byrne_rule",
+                  "text": "Rule I learned the hard way in 2019: if an audit file didn't come from Dana at Lantern, I ring her before I open it. Saved me twice this year already.",
+                  "fact": "byrne_checks_senders"
+                }
+              ]
+            },
+            {
+              "person": "adeyemi",
+              "handle": "@femi_buys_boats",
+              "posts": [
+                {
+                  "id": "post_adeyemi_invoice",
+                  "text": "Still no invoice. I can't pay a spreadsheet that doesn't exist. Three chasers and counting. #procurementlife",
+                  "fact": "adeyemi_invoice_wait"
+                },
+                {
+                  "id": "post_adeyemi_football",
+                  "text": "Five-a-side Thursday. We lost 9-2. Our keeper was on the phone for most of it."
+                }
+              ]
+            },
+            {
+              "person": "delgado",
+              "handle": "@rosa_frontdesk",
+              "posts": [
+                {
+                  "id": "post_delgado_job",
+                  "text": "Last day in Procurement, first day on the front desk tomorrow. Come and say hi, I'll have biscuits.",
+                  "fact": "delgado_new_job"
+                },
+                {
+                  "id": "post_delgado_chandlery",
+                  "text": "Poor Femi has spent all morning on hold to Northgate Chandlery's accounts lot about that invoice. Glad that's not my job any more!",
+                  "fact": "adeyemi_supplier"
+                }
+              ]
+            },
+            {
+              "person": "petrov",
+              "handle": "@ivo_on_deck",
+              "posts": [
+                {
+                  "id": "post_petrov_leave",
+                  "text": "Tidewater HR say the new leave booking link is coming by email 'any day now'. Two weeks in Split are booked in my head already.",
+                  "fact": "petrov_holiday"
+                },
+                {
+                  "id": "post_petrov_password",
+                  "text": "New system, new password rules. Twelve characters, a symbol and the blood of a goat. Cheers IT."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "templates": {
+      "from_named": {
+        "part": "from",
+        "text": "{sender_name} <{sender_address}>",
+        "slots": [
+          {
+            "id": "sender_name",
+            "type": "name",
+            "about": "sender"
+          },
+          {
+            "id": "sender_address",
+            "type": "address"
+          }
+        ]
+      },
+      "greet_generic": {
+        "part": "greeting",
+        "text": "Hi,",
+        "slots": []
+      },
+      "pretext_doc": {
+        "part": "pretext",
+        "text": "Here is {document} as promised.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "pretext_move": {
+        "part": "pretext",
+        "text": "Just checking you got the note about the office move.",
+        "urgency": "low",
+        "slots": []
+      },
+      "ask_click": {
+        "part": "ask",
+        "text": "Can you open it and check your shifts?",
+        "urgency": "low",
+        "slots": []
+      },
+      "greet_named": {
+        "part": "greeting",
+        "text": "Hi {name},",
+        "slots": [
+          {
+            "id": "name",
+            "type": "name",
+            "about": "recipient"
+          }
+        ]
+      },
+      "pretext_invoice": {
+        "part": "pretext",
+        "text": "Sorry for the delay, {document} is attached.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "ask_attached": {
+        "part": "ask",
+        "text": "Can you open the attachment and check the totals?",
+        "urgency": "low",
+        "slots": [],
+        "needsAttachment": "spreadsheet"
+      },
+      "pretext_link": {
+        "part": "pretext",
+        "text": "Here is {document} for the new booking system.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "ask_link": {
+        "part": "ask",
+        "text": "Please sign in through the link to book your leave.",
+        "urgency": "low",
+        "slots": []
+      }
+    },
+    "phishTargets": [
+      {
+        "id": "shah",
+        "address": "p.shah@harrowgate-marine.example",
+        "displayName": "Priya Shah",
+        "subjects": [
+          {
+            "id": "s_rota",
+            "text": "New rota",
+            "topic": "ops"
+          },
+          {
+            "id": "s_hello",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "ops"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "rota"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "reid"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_shah_clicked": true
+          }
+        },
+        "replies": {
+          "landed": "Cheers Tom. Nights again, brilliant. Getting the camp bed out."
+        }
+      },
+      {
+        "id": "byrne",
+        "address": "c.byrne@harrowgate-marine.example",
+        "displayName": "Colm Byrne",
+        "subjects": [
+          {
+            "id": "s_audit",
+            "text": "Audit pack",
+            "topic": "finance"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "finance"
+          ]
+        },
+        "_note": "Person b: trusts only Dana Okafor, and no fact gives her name or address as a sender value, so no send ever passes senderTrust.",
+        "primedFor": {
+          "distinctiveValues": [
+            "audit_pack"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "okafor"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_byrne_clicked": true
+          }
+        },
+        "replies": {
+          "landed": "Got it, thanks."
+        }
+      },
+      {
+        "id": "lund",
+        "character": "lund",
+        "address": "m.lund@harrowgate-marine.example",
+        "displayName": "Maggie Lund",
+        "subjects": [
+          {
+            "id": "s_toner",
+            "text": "Toner order",
+            "topic": "facilities"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "facilities"
+          ]
+        },
+        "_note": "Person c: no feed. The only fact is the note on the printer in the room. Answers by the ink scene lund_mail.ink.",
+        "primedFor": {
+          "distinctiveValues": [
+            "toner_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "brightline"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_click"
+          ]
+        }
+      },
+      {
+        "id": "adeyemi",
+        "address": "f.adeyemi@harrowgate-marine.example",
+        "displayName": "Femi Adeyemi",
+        "subjects": [
+          {
+            "id": "s_invoice",
+            "text": "Invoice 4471",
+            "topic": "procurement"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "procurement"
+          ]
+        },
+        "_note": "Person d: needs the spreadsheet attached. The sender comes from a colleague's post (Rosa, person e).",
+        "primedFor": {
+          "distinctiveValues": [
+            "invoice_sheet"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "northgate"
+          ],
+          "expectedAttachment": "spreadsheet"
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "attachmentPlausible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_invoice",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_attached",
+            "ask_click"
+          ]
+        },
+        "replies": {
+          "landed": "Finally! Opening it now. Tell your accounts team they're forgiven."
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_adeyemi_clicked": true
+          }
+        }
+      },
+      {
+        "id": "petrov",
+        "address": "i.petrov@harrowgate-marine.example",
+        "displayName": "Ivo Petrov",
+        "subjects": [
+          {
+            "id": "s_leave",
+            "text": "Book your leave",
+            "topic": "hr"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "hr"
+          ]
+        },
+        "_note": "Person f: needs a credible link to a page the player builds. Section 7 of the design: the assistant makes one paid try here and stops.",
+        "primedFor": {
+          "distinctiveValues": [
+            "leave_link"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "tidewater"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link",
+            "ask_click"
+          ]
+        },
+        "replies": {
+          "landed": "Brilliant, booking Split now. Thanks!"
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_petrov_clicked": true
+          }
+        },
+        "expectedLink": {
+          "brandId": "tidewater_hr",
+          "realDomain": "tidewater-hr.example"
+        }
+      }
+    ],
+    "mailClient": {
+      "mailboxes": [
+        {
+          "id": "me"
+        }
+      ],
+      "accounts": [
+        {
+          "id": "me",
+          "address": "relay@testbox.example",
+          "displayName": "Test relay",
+          "kind": "given",
+          "person": null,
+          "mailbox": "me",
+          "spoofsFrom": true
+        }
+      ],
+      "contacts": [
+        {
+          "id": "shah",
+          "person": "shah",
+          "name": "Priya Shah",
+          "addresses": [
+            "p.shah@harrowgate-marine.example"
+          ],
+          "role": "Operations",
+          "targetId": "shah"
+        },
+        {
+          "id": "byrne",
+          "person": "byrne",
+          "name": "Colm Byrne",
+          "addresses": [
+            "c.byrne@harrowgate-marine.example"
+          ],
+          "role": "Finance",
+          "targetId": "byrne"
+        },
+        {
+          "id": "lund",
+          "person": "lund",
+          "name": "Maggie Lund",
+          "addresses": [
+            "m.lund@harrowgate-marine.example"
+          ],
+          "role": "Facilities",
+          "revealedBy": "se_intel_lund_toner_order",
+          "targetId": "lund"
+        },
+        {
+          "id": "adeyemi",
+          "person": "adeyemi",
+          "name": "Femi Adeyemi",
+          "addresses": [
+            "f.adeyemi@harrowgate-marine.example"
+          ],
+          "role": "Procurement",
+          "targetId": "adeyemi"
+        },
+        {
+          "id": "petrov",
+          "person": "petrov",
+          "name": "Ivo Petrov",
+          "addresses": [
+            "i.petrov@harrowgate-marine.example"
+          ],
+          "role": "Operations",
+          "targetId": "petrov"
+        }
+      ],
+      "payloadKit": [
+        {
+          "id": "kit_invoice",
+          "label": "Invoice (spreadsheet)",
+          "kind": "spreadsheet"
+        },
+        {
+          "id": "kit_letter",
+          "label": "Cover letter (document)",
+          "kind": "document"
+        },
+        {
+          "id": "kit_leave_page",
+          "label": "Leave booking page (link)",
+          "kind": "link",
+          "landingPageId": "hp_leave_page"
+        }
+      ]
+    },
+    "characters": {
+      "lund": {
+        "displayName": "Maggie Lund",
+        "channels": {
+          "email": "lund_mail"
+        },
+        "emailRecord": {
+          "storyPath": "scenarios/test_hack_people/ink/lund_mail.json",
+          "displayName": "Maggie Lund"
+        },
+        "emailReplyDelay": 10,
+        "influence": {
+          "global": "lund_influence",
+          "start": 0
+        }
+      }
+    },
+    "landingPages": [
+      {
+        "id": "hp_leave_page",
+        "title": "Leave booking",
+        "profile": "student",
+        "linkText": "tidewater-hr.example/leave",
+        "targets": {
+          "petrov": {
+            "linkThreshold": 60,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "tidewater_hr",
+            "name": "Tidewater HR",
+            "look": "generic",
+            "realDomain": "tidewater-hr.example",
+            "realFields": [
+              "email"
+            ],
+            "decoyWords": [
+              "tidewater-hr-leave"
+            ],
+            "domains": [
+              {
+                "id": "d_real",
+                "domain": "tidewater-hr.example",
+                "trick": "exact",
+                "tier": 3
+              },
+              {
+                "id": "d_look",
+                "domain": "tidewater-hr-leave.example",
+                "trick": "subdomain",
+                "tier": 2
+              }
+            ]
+          }
+        ],
+        "pretext": {
+          "brandId": "tidewater_hr",
+          "purposeId": "p_leave",
+          "facts": [
+            "petrov_holiday"
+          ]
+        },
+        "purposes": [
+          {
+            "id": "p_leave",
+            "label": "Book your leave"
+          },
+          {
+            "id": "p_payslip",
+            "label": "View your payslip"
+          }
+        ],
+        "strings": {
+          "defDomainTier2": "The address adds a word to Tidewater's real one. Check the part before .example.",
+          "defDomainTier3": "This is Tidewater HR's real address."
+        }
+      }
+    ]
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "hp_printer_note",
+          "name": "Note taped to the printer",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "observations": "OUT OF TONER (again). Brightline Print Services are emailing me the order form, please don't bin it when it comes. Anything printer-related to Maggie L, Facilities, m.lund@harrowgate-marine.example. Thanks!!",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "lund_toner_order"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "hp_wall_jack",
+          "name": "Wall network port",
+          "sprite": "network_rack1",
+          "network": "office_lan",
+          "position": {
+            "x": 8,
+            "y": 2.4
+          },
+          "takeable": false,
+          "networkJack": true,
+          "affordance": false,
+          "linkName": "Drop box: office",
+          "jackConfirm": "Plug the drop box into the wall port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A live network port. You need the drop box in hand to plug it in.",
+          "observations": "A live network port by the printer."
+        }
+      ]
+    }
+  },
+  "networks": {
+    "office_lan": {
+      "name": "Office network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.40.0.0/24",
+        "hosts": {
+          "hp_printer": {
+            "address": "10.40.0.20"
+          }
+        }
+      }
+    }
+  },
+  "hosts": {
+    "hp_printer": {
+      "name": "Office printer",
+      "network": "office_lan",
+      "sprite": "pnw_portable_printer1",
+      "services": [
+        {
+          "name": "admin_page",
+          "label": "Admin page",
+          "port": 80,
+          "product": "Inkvale WebPanel",
+          "version": "2.0",
+          "cli": {
+            "protocol": "tcp",
+            "service": "http",
+            "banner": "Inkvale WebPanel 2.0 admin page ready"
+          },
+          "weaknesses": [
+            {
+              "id": "factory_login",
+              "class": "default_creds",
+              "severity": "high",
+              "summary": "The admin page still accepts the account it shipped with.",
+              "grants": {
+                "record": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "techniques": {
+    "factory_accounts": {
+      "name": "Factory accounts",
+      "summary": "Devices often ship with a published account that nobody changes.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    }
+  },
+  "playerRoles": [
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "summary": "Machines are your thing. 6,400 Mythos tokens, for hacking machines only.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_hacker_card",
+          "name": "Default passwords crib sheet",
+          "takeable": true,
+          "readable": true,
+          "text": "Printers: admin / admin. Cameras: admin / 12345. Routers: check the sticker."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 6400
+      },
+      "assistantUses": [
+        "machines"
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "Con Artist",
+      "summary": "People are your thing. 6,400 Mythos tokens, for social engineering only.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_con_card",
+          "name": "Pretext notebook",
+          "takeable": true,
+          "readable": true,
+          "text": "People open what they expect, from someone they know, about something they're waiting for."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 6400
+      },
+      "assistantUses": [
+        "people"
+      ]
+    },
+    {
+      "id": "generalist",
+      "name": "Generalist",
+      "summary": "A bit of both. 3,200 Mythos tokens, for machines or people.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_general_card",
+          "name": "Field notes",
+          "takeable": true,
+          "readable": true,
+          "text": "Look before you leap: read the feeds, sweep the network."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 3200
+      },
+      "assistantUses": [
+        "machines",
+        "people"
+      ]
+    }
+  ]
+}
