@@ -210,6 +210,19 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             if (objects.length || people) { say('notDevice'); return true; }
             return false;
         },
+        /**
+         * What is under the pointer, sorted for handleTap: seats and things that cannot be clicked
+         * are left as today, and so are hostile or knocked-out people.
+         */
+        tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
+            if (!armed) return false;
+            const calm = (n) => !w.npcHostileSystem?.isNPCKO?.(n.npcId) && !w.npcHostileSystem?.isNPCHostile?.(n.npcId);
+            return handle.handleTap({
+                ...tap,
+                objects: objects.filter(o => o.interactable && !o.isSwivelChair && !isSeat(o)),
+                people: npcs.some(n => onNpc(n) && calm(n))
+            });
+        },
         /** The interact key while armed. `best` is what E would act on (interaction-reach.js). */
         interact(best, { inReach }) {
             if (!armed) return false;

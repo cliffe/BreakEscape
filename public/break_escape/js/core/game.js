@@ -2952,12 +2952,11 @@ export async function create() {
         // clickable gets a line. Floor, doors, seats, hostiles and downed people go on as today.
         if (window.mythosCast?.armed?.()) {
             const alpha = tapAlphaAt(this);
-            const objects = findObjectsAtPosition(worldX, worldY)
-                .filter(o => o.interactable && !o.isSwivelChair && !isSeatOrSwivel(o));
-            const people = findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, alpha)
-                && !window.npcHostileSystem?.isNPCKO?.(n.npcId) && !window.npcHostileSystem?.isNPCHostile?.(n.npcId));
-            if (window.mythosCast.handleTap({
-                objects, people,
+            if (window.mythosCast.tapAt({
+                objects: findObjectsAtPosition(worldX, worldY),
+                npcs: findNPCsAtPosition(worldX, worldY),
+                isSeat: isSeatOrSwivel,
+                onNpc: (n) => opaqueNear(n, worldX, worldY, alpha),
                 onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
                 inReach: (o) => isObjectInInteractionRange(o),
                 walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })

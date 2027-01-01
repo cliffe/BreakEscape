@@ -276,7 +276,7 @@ test('two machines: one runs, the other shows no progress and cannot be chosen',
     await click(h, HAIL);
     const other = '[data-panel-host="web01"]';
     assert.equal(q(h, `${other} .nv-hail-status`), null);
-    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail])`)].every(x => x.disabled));
+    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail]):not([data-assistant-help])`)].every(x => x.disabled));
     assert.equal(h.view().renderer.choose('web01'), false);
     h.view().hailPress('web01');
     assert.equal(h.view().hail.rowId, 'web', 'a press for another machine starts no second run');

@@ -251,7 +251,38 @@ test('the game hands taps, E and arrivals to Mythos', () => {
     const src = (p) => readFileSync(`${root}/${p}`, 'utf8');
     const game = src('core/game.js');
     assert.match(game, /window\.mythosCast\?\.newTap\(\)/);
-    assert.match(game, /window\.mythosCast\.handleTap\(/);
+    assert.match(game, /window\.mythosCast\.tapAt\(/);
     assert.match(game, /if \(window\.mythosCast\?\.takeArrival\?\.\(obj\)\) return;/);
     assert.match(src('systems/interactions.js'), /window\.mythosCast\?\.interact\?\.\(best/);
+});
+
+// ---- the tap as game.js hands it over ----
+
+const at = (t, { objects = [], npcs = [], ...rest } = {}) => t.cast.tapAt({
+    objects, npcs, inReach: () => true, walk: () => true, ...rest
+});
+
+test('tapAt: not armed takes nothing', () => {
+    const t = setup();
+    assert.equal(at(t, { objects: [t.pc] }), false);
+});
+
+test('tapAt: seats, swivel chairs and things that cannot be clicked go on as today', () => {
+    const t = setup();
+    t.cast.arm();
+    const chair = thing('chair', {}, { isSwivelChair: true });
+    const seat = thing('seat');
+    const scenery = thing('poster', {}, { interactable: false });
+    assert.equal(at(t, { objects: [chair, seat, scenery], isSeat: (o) => o === seat }), false);
+    assert.deepEqual(t.s.lines, []);
+});
+
+test('tapAt: a calm person under the tap is answered; hostile, downed or off the figure is not', () => {
+    const t = setup();
+    t.cast.arm();
+    t.w.npcHostileSystem = { isNPCKO: (id) => id === 'down', isNPCHostile: (id) => id === 'angry' };
+    assert.equal(at(t, { npcs: [{ npcId: 'down' }, { npcId: 'angry' }] }), false);
+    assert.equal(at(t, { npcs: [{ npcId: 'calm' }], onNpc: () => false }), false);
+    assert.equal(at(t, { npcs: [{ npcId: 'calm' }] }), true);
+    assert.equal(t.s.lines.length, 1);
 });
