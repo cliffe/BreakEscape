@@ -569,7 +569,7 @@ for (const attack of WRONG) {
         // The Run's own check (said of the finding, not of the attack), then the refusal
         const refusal = after.findIndex(l => l.startsWith('[-]'));
         assert.equal(refusal, after.length - 1, after.join('\n'));
-        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|check tests the finding itself|You have a session/.test(l)), after.join('\n'));
+        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|check tests the finding itself|You are signed in on .*, which this needs/.test(l)), after.join('\n'));
         assert.match(after[refusal], /^\[-\] This finding is real\. .*(different kind|didn't fit)/, after[refusal]);
         assert.ok(!NO_SERVICE.test(t.text()), t.text());
         assert.ok(!/no session was created/i.test(said), said);
