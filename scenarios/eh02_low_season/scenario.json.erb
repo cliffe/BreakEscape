@@ -134,7 +134,12 @@ end
 # only when the first is down. Lorna is alone in the lobby, so hers come from the lounge next door, not room-bound.
 v_ko_witnesses = { 'samira' => %w[grace colin], 'rhys' => %w[colin samira], 'grace' => %w[rhys samira],
                    'colin' => %w[samira grace], 'lorna' => %w[samira colin] }
-v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
+# The first speaker names who fell. Lorna's speakers are next door and only hear it, so hers differ.
+v_ko_lines = lambda do |x|
+  next ['What was that in the lobby? Lorna?', "Somebody help, Lorna's on the floor!"] if x == 'lorna'
+
+  ["You've knocked #{v_ko_names[x]} out! What for?", "Somebody help, they're out cold!"]
+end
 # What is still to do after saying yes. Lorna's doing is inside the hand-in, so she has none.
 v_favour_left = {
   'samira' => 'She also asked you to tell the housekeeper to skip her two o\'clock round.',
@@ -149,7 +154,7 @@ v_favour_rows = lambda do |g|
 
     condition = ["globalVars.v_sq_#{x}_asked === true", "globalVars.v_down_#{g} !== true",
                  (i.zero? ? nil : "globalVars.v_down_#{speakers.first} === true")].compact.join(' && ')
-    row = { 'eventPattern' => "npc_ko:v_#{x}", 'onceOnly' => true, 'condition' => condition, 'bark' => v_ko_lines[i] }
+    row = { 'eventPattern' => "npc_ko:v_#{x}", 'onceOnly' => true, 'condition' => condition, 'bark' => v_ko_lines.call(x)[i] }
     row['barkInRoomOnly'] = true unless x == 'lorna'
     [row]
   end
@@ -1455,9 +1460,8 @@ end
                                                                 { 'targetId' => 'lorna_wifi_copy', 'roleLabel' => 'Lorna Petrie', 'address' => 'lorna',
                                                                   'secret' => v_desk_pc }, 'Lorna', 'Her').tap { |r|
                            r['addCapture']['note'] = 'Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.'
-                           r['actions'][0]['message'] = "Lorna's phone joined your copy of GuestHouse-Free, which showed its own sign-in page. " \
-                                                        'The password she typed there is the one she uses on the office PC, and the real hotel Wi-Fi never saw it. ' \
-                                                        'It is in your capture log.'
+                           r['actions'][0]['message'] = "Lorna's phone joined your copy of GuestHouse-Free and signed in there. " \
+                                                        'She uses the same password on the office PC. It is in your capture log.'
                          }]) %>,
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
