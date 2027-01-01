@@ -124,6 +124,8 @@ export const DEFAULT_STRINGS = Object.freeze({
   formExtra: '~ Form: asks for a field the real sign-in does not use.',
   formFail: 'x Form: asks for more than a sign-in ever should.',
   padlockPass: '✓ Padlock: shown. (It would be shown on any address with a certificate, real or not.)',
+  // A page that scores the padlock at 0: the row passes and the score stays put, so it says so.
+  padlockPassNoScore: '✓ Padlock: shown. It makes no difference here: fake pages can show one too.',
   padlockFail: 'x Padlock: missing. The browser says “Not secure”.',
 
   defBrand: 'The page names a service you do not use.',
@@ -359,7 +361,8 @@ function scoreForm(pageDef, choices, p) {
 
 function scorePadlock(choices, p) {
   const on = choices.padlock === true;
-  return { id: 'padlock', result: on ? 'pass' : 'fail', variant: on ? 'pass' : 'fail', points: on ? p.padlock : 0 };
+  const variant = !on ? 'fail' : (p.padlock === 0 ? 'passNoScore' : 'pass');
+  return { id: 'padlock', result: on ? 'pass' : 'fail', variant, points: on ? p.padlock : 0 };
 }
 
 // Builder line and defender line for a scored factor.
@@ -370,7 +373,7 @@ const BUILDER_KEY = {
   'logo.pass': 'logoPass', 'logo.blurry': 'logoBlurry', 'logo.stretched': 'logoStretched', 'logo.fail': 'logoFail',
   'wording.pass': 'wordingPass', 'wording.partial': 'wordingPartial', 'wording.fail': 'wordingFail',
   'form.pass': 'formPass', 'form.missing': 'formMissing', 'form.extra': 'formExtra', 'form.fail': 'formFail',
-  'padlock.pass': 'padlockPass', 'padlock.fail': 'padlockFail'
+  'padlock.pass': 'padlockPass', 'padlock.passNoScore': 'padlockPassNoScore', 'padlock.fail': 'padlockFail'
 };
 const DEFENDER_KEY = {
   'brand.fail': 'defBrand', 'brand.unset': 'defBrand',
@@ -533,7 +536,9 @@ export function scorePage(pageDef, choices, target) {
   const factors = FACTOR_ORDER.map((id) => {
     const f = scored[id];
     credibility += f.points;
-    const bKey = BUILDER_KEY[id + '.' + f.variant];
+    let bKey = BUILDER_KEY[id + '.' + f.variant];
+    // A page that words padlockPass itself keeps its own line when the padlock scores 0.
+    if (bKey === 'padlockPassNoScore' && !pageDef?.strings?.padlockPassNoScore && pageDef?.strings?.padlockPass) bKey = 'padlockPass';
     const dKey = DEFENDER_KEY[id + '.' + f.variant];
     return {
       id, result: f.result, points: f.points,
