@@ -371,7 +371,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 === menon_fav_offer ===
 ~ menon_fav_heard = true
 { player_role == "con_artist":
-    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and have two more blank cards for that copier of yours.
+    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and I'll find you two more blank raffle cards.
 - else:
     Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and my card copier's yours. It's what I enrol the hatch cards with.
 }
@@ -404,7 +404,7 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 { lodge_fav_menon_done and not lodge_fav_menon_tool:
     ~ lodge_fav_menon_tool = true
     { player_role == "con_artist":
-        Ravi Menon: Two blank cards, as promised. Enjoy them. #give_item:blank_card:lodge_blank_menon_a #give_item:blank_card:lodge_blank_menon_b #set_global:lodge_fav_menon_tool:true
+        Ravi Menon: Two blank raffle cards, as promised. Enjoy them. #give_item:blank_card:lodge_blank_menon_a #give_item:blank_card:lodge_blank_menon_b #set_global:lodge_fav_menon_tool:true
     - else:
         Ravi Menon: The copier's yours, as promised. Enjoy it. #give_item:rfid_cloner:lodge_copier_menon #set_global:lodge_fav_menon_tool:true
     }
@@ -423,7 +423,7 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
     Ravi Menon: Hang on. What's that behind you on the steps?
     Narrator: He zooms in on the photo, goes quiet, and puts his phone away.
 }
-Ravi Menon: This goes home in my flight case. Nobody's taking it down to the water.
+Ravi Menon: This stays on me till I'm home. Nobody's taking it down to the water.
 -> hub.topics
 
 // The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
