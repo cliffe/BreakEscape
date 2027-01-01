@@ -183,12 +183,6 @@
       "optional": false
     },
     {
-      "id": "grant_bridge_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
-      "optional": false
-    },
-    {
       "id": "card_rlyeh_bosun_03",
       "label": "Engine room card<br/>(Kit Barlow)",
       "kind": "key",
@@ -580,11 +574,6 @@
       "from": "square",
       "to": "lock_hut_key_box",
       "soft": false
-    },
-    {
-      "from": "bridge",
-      "to": "grant_bridge_pc_log",
-      "soft": true
     },
     {
       "from": "mess",

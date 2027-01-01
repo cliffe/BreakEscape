@@ -343,7 +343,6 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
-    "r_bridge_pc_log_taken": false,
     "r_ap_room": "",
     "r_ap_clone_crew": false,
     "r_ap_portal_signin": false,
@@ -1199,9 +1198,11 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true },
                                         { 'type' => 'hint', 'message' => 'Bridge audio from the night: engine noise and radio static.' }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
     # Kits (KITS_PATTERN s5): the keylogger spot is the PC's keyboard lead, beside the PC and never on it. Ingrid signs in
-    # on the player's ask (r_solheim.ink, check_log), which reveals the capture. RA3a: tapping the lead again takes the
-    # keylogger back (takeBack clears r_bridge_pc_bugged, this lead's own planted global, so no where-global is needed);
-    # what it already caught stays readable.
+    # on the player's ask (r_solheim.ink, check_log, offered only while the keylogger is on), and her record's
+    # global_variable_changed:r_bridge_pc_captured row puts the sign-in in the capture log (v_keylog, with the
+    # captureProof the server checks). RA3a: tapping the lead again takes the keylogger back (takeBack clears
+    # r_bridge_pc_bugged, this lead's own planted global, so no where-global is needed); what it already caught stays
+    # in the log.
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 # Puts "Fit a keylogger" on the PC's own menu too (the PC is the thing a player taps).
                 'affordance' => { 'busyBlocksFitting' => { 'of' => 'bridge_pc' } },
@@ -1215,31 +1216,6 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
-    # CR1: what it caught is given as an item with the note in its contents (the ship's mess_pc_capture shape), never
-    # written on this object: the server sends an object's text and variants with the room, a given item's contents
-    # only once it is held.
-    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 'r_bridge_pc_captured',
-                'observations' => 'Your keylogger, by the bridge PC. It has caught a sign-in.',
-                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_log_taken === true',
-                                            'value' => 'Your keylogger, by the bridge PC. You have a copy of what it caught.' },
-                                          # RA3a: taken back before the copy was made; the catch is still here to copy.
-                                          { 'condition' => 'globalVars.r_bridge_pc_bugged !== true',
-                                            'value' => 'What your keylogger caught on the bridge PC, before you took it back.' }],
-                'triggerOnInteract' => [
-                  { 'type' => 'give_item', 'condition' => '!globalVars.r_bridge_pc_log_taken',
-                    'item' => { 'type' => 'safe', 'id' => 'bridge_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
-                                'takeable' => true, 'locked' => false, 'hasContents' => true,
-                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
-                                'onPickup' => { 'setVariable' => { 'r_bridge_pc_log_taken' => true } },
-                                'observations' => 'A copy of what your keylogger caught on the bridge PC.',
-                                'contents' => [{ 'type' => 'notes', 'id' => 'bridge_pc_catch', 'name' => 'Caught by your keylogger',
-                                                 'takeable' => false, 'readable' => true,
-                                                 'observations' => 'What your keylogger caught on the bridge PC.',
-                                                 'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }] } },
-                  { 'type' => 'hint', 'condition' => 'globalVars.r_bridge_pc_log_taken === true', 'title' => 'Keylogger',
-                    'message' => 'You already have a copy of what it caught.' }
-                ] }, 7.2, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -1461,6 +1437,20 @@ v_ap_catch = lambda do |json, device, who, label, address, note, secret = nil|
                       'message' => "#{who} has signed in to your copy. The password is in your capture log." }] }]
   JSON.generate(h)
 end
+# Kits: the keylogger catch on the bridge PC, for the record of whoever signs in there. One captureProof per keylogger a
+# player can hold. Wraps after v_routine, so the row is LAST on the record (saved onceOnly rows keep their places). No
+# secret or proof in the action: the server takes the secret from their creds and checks captureProof.
+v_keylog = lambda do |json|
+  h = JSON.parse(json)
+  h['captureProof'] = %w[r_role_logger_a r_role_logger_b ito_keylogger].map { |k| { 'planted' => k, 'on' => 'bridge_pc_bug' } }
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => 'global_variable_changed:r_bridge_pc_captured', 'condition' => 'value === true', 'onceOnly' => true, 'cooldown' => 0,
+      'addCapture' => { 'targetId' => 'bridge_pc', 'kind' => 'credential', 'address' => h['creds']['username'], 'host' => 'Bridge PC',
+                        'note' => 'Typed on the bridge PC while your keylogger was on the lead.' },
+      'actions' => [{ 'type' => 'hint', 'openCapture' => 'bridge_pc', 'title' => 'Keylogger: login caught',
+                      'message' => "Ingrid's sign-in is in your capture log." }] }]
+  JSON.generate(h)
+end
 # FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
 # words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
 # and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
@@ -1492,7 +1482,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1513,7 +1503,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
@@ -1577,7 +1567,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
               "setGlobal": { "kit_card_copied": true } },
 <%# Kits: the technician's keylogger on the bridge PC has caught a sign-in. %>
             { "eventPattern": "global_variable_changed:r_bridge_pc_captured", "condition": "globalVars.r_bridge_pc_captured === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Your keylogger on the bridge PC caught Ingrid's sign-in. It's by the PC." } },
+              "sendTimedMessage": { "delay": 500, "message": "Nice work. That login runs the bridge PC, so get on it and see what's there." } },
 <%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
             { "eventPattern": "npc_shot:karimi", "onceOnly": true,
               "sendTimedMessage": { "delay": 300, "message": "You shot Hamid. Nobody's watching the water now." } },
