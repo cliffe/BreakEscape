@@ -495,6 +495,7 @@ export const APP_LINES = {
     'rogue-ap': 'Run a copy of a Wi-Fi network',
     'page-builder': 'Build a look-alike page',
     'osint-browser': 'Look people up',
+    mail: 'Read and write emails',
     'blank-card': 'Print an access card',
     notebook: 'Your techniques'
 };
