@@ -401,3 +401,16 @@ test('a hint on a local finding sends nothing while no look has been done', asyn
     assert.equal(await h.scene.hintFits(FID), null);
     assert.deepEqual(look.calls, []);
 });
+
+test('Look round is offered and works on a claimed session, whose row carries none', async () => {
+    const h = await open({ body: serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01' }] }) });
+    window.ApiClient.login = async () => ({ success: true, npcId: 'desk', username: 'desk', displayName: 'Front Desk' });
+    assert.equal((await h.sessions.claim(PC)).ok, true);
+    assert.equal(h.sessions.get(PC).via, 'claim');
+    h.scene.redraw();
+    assert.deepEqual(Object.keys(h.handed().view.looks), [PC]);
+    const look = fakeLook(h, { findings: [FINDING] });
+    await press(h);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.deepEqual(h.row().findings, [FINDING]);
+});
