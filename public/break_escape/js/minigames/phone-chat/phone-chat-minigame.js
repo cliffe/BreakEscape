@@ -28,7 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
-import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText } from './phone-ring-view.js';
+import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } from './phone-ring-view.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
 /**
@@ -685,6 +685,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.params) this.params.panelReturn = false;
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
         this._ringerFirstLineShown = false;
+        this._messageSent = false;   // the first message of each opening shrinks the phone (someone in the building)
         this._endingVisit = null;   // each thread or connected call is one visit: a "Keep going" elsewhere does not carry
         // The phone was closed before this ran (a deferred reopen, e.g. back from notes)
         if (!this.gameState.isActive) return;
@@ -2430,16 +2431,21 @@ export class PhoneChatMinigame extends MinigameScene {
             if (!taken) return;
         }
 
+        // A cosmetic home-stub choice whose whole text is one pair of parentheses ("(Close.)",
+        // "(Ring back.)": the lesson-21 pattern) keeps the story live but is not a line the player
+        // sends, so it posts no sent bubble and plays no sent sound (M1 m4). The choice is still taken.
+        const silentChoice = /^\s*\([^()]*\)\s*$/.test((choiceText ?? '').trim());
+
+        // A text to someone in the building: refused before the ink moves, so the choice stays
+        this._endRingView?.();
+        const message = silentChoice ? null : this._judgeMessage?.(choiceIndex);
+        if (message?.refused) return;
+
         // The choice is taken: a voiced call's opening clips end with it (they would play inside the reply).
         // After the invalid-index and "kept" returns above, so a choice not taken leaves the opening playing.
         this._stopOpening();
 
         console.log(`👆 Player chose: ${choiceText}`);
-
-        // A cosmetic home-stub choice whose whole text is one pair of parentheses ("(Close.)",
-        // "(Ring back.)": the lesson-21 pattern) keeps the story live but is not a line the player
-        // sends, so it posts no sent bubble and plays no sent sound (M1 m4). The choice is still taken.
-        const silentChoice = /^\s*\([^()]*\)\s*$/.test((choiceText ?? '').trim());
 
         if (!silentChoice) {
             // Message sent: only for a choice that is taken (not one "Keep going" left untaken)
@@ -2580,6 +2586,9 @@ export class PhoneChatMinigame extends MinigameScene {
         const owed = this._writeAhead?.(npcId, conversation, { later: laterTags(), tags: accumulatedTags });
 
         // (the batch's tags already ran line by line above)
+
+        // They read it first. The lines are already saved as pending, so a close here loses nothing.
+        if (message?.read && accumulatedMessages.some(m => m.trim())) await this._watchRead(npcId, message.read);
 
         // Display accumulated NPC messages one at a time with typing indicator.
         this._setBatchBudget(accumulatedMessages, TYPING_DELAY_MS, INTER_MESSAGE_MS);
@@ -2748,15 +2757,74 @@ export class PhoneChatMinigame extends MinigameScene {
     /** They can see the player, so no call: one line in the thread, not voiced and not kept in history. */
     showSeenNotice(npcId) {
         this._seenRefused = true;
+        this._threadNotice(npcId, seenText);
+    }
+
+    /** One screen line under the thread, replacing any other. Returns true when it was drawn. */
+    _threadNotice(npcId, text) {
         const box = this.ui?.elements?.messagesContainer;
         if (!box || this.currentNPCId !== npcId) return;
         box.querySelector('.phone-seen-notice')?.remove();
         const line = document.createElement('div');
         line.className = 'phone-seen-notice';
         line.setAttribute('role', 'status');
-        line.textContent = seenText(this._shownName(this.npcManager?.getNPC?.(npcId)));
+        line.textContent = text(this._shownName(this.npcManager?.getNPC?.(npcId)));
         box.appendChild(line);
         line.scrollIntoView?.({ block: 'nearest' });
+        return true;
+    }
+
+    /**
+     * A reply tapped in a text thread with someone in the building (suspect-calls.js onMessage).
+     * null: not such a message. { refused: true }: nothing is sent. Otherwise { read }, set when
+     * the player should watch them read it.
+     */
+    _judgeMessage(choiceIndex) {
+        const npcId = this.currentNPCId;
+        if (this.params?.ringerCall || this.ui?.isCallMode || !window.suspectCalls?.linked?.(npcId)) return null;
+        if (this.conversation.choiceOnlyLeaves?.(choiceIndex)) return null;
+        const answer = window.suspectCalls.onMessage?.(npcId);
+        if (!answer) return null;
+        if (answer.result === 'seen') {
+            this._threadNotice(npcId, messageSeenText);
+            return { refused: true };
+        }
+        if (answer.result === 'noAnswer') {
+            this._threadNotice(npcId, noAnswerText);
+            return { refused: true };
+        }
+        this.ui?.elements?.messagesContainer?.querySelector?.('.phone-seen-notice')?.remove();
+        const first = !this._messageSent;
+        this._messageSent = true;
+        return { read: first && answer.handle ? answer : null };
+    }
+
+    /** Shrink the phone while they read: until Back, the read's end or READ_VIEW_MS. */
+    _watchRead(npcId, { personId }) {
+        if (!this.container || !this.gameState?.isActive || !isOnScreen(personId)) return Promise.resolve();
+        const name = this._shownName(window.npcManager?.getNPC?.(npcId));
+        const event = `npc_phone_moment_ended:${personId}`;
+        return new Promise((resolve) => {
+            let timer = null;
+            const done = () => {
+                if (timer === null) return;
+                clearTimeout(timer);
+                timer = null;
+                window.eventDispatcher?.off?.(event, ended);
+                this._viewStop = null;
+                this._endRingView();
+                resolve();
+            };
+            const ended = (data) => { if (data?.owner === `message:${npcId}`) done(); };
+            this._ringView = openRingView(this.container, {
+                name, text: `Messaging ${name}...`, button: 'Back', onHangUp: done,
+                edge: bannerEdge(screenFractionOf(personId))
+            });
+            this._viewStop = done;
+            this.roomVisible = true;
+            window.eventDispatcher?.on?.(event, ended);
+            timer = setTimeout(done, READ_VIEW_MS);
+        });
     }
 
     /**
@@ -2847,6 +2915,9 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     _endRingView() {
+        const stop = this._viewStop;   // a read still running ends with its view
+        this._viewStop = null;
+        stop?.();
         this._ringView?.end();
         this._ringView = null;
         this.roomVisible = false;

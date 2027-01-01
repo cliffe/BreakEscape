@@ -52,7 +52,7 @@ const named = (kind) => calls.filter((c) => c[0] === kind);
 test('installs window.suspectCalls with the contract functions', () => {
     const api = setup();
     assert.equal(window.suspectCalls, api);
-    assert.deepEqual(Object.keys(api).sort(), ['answersNow', 'check', 'linked', 'onConnected', 'onRinging', 'release']);
+    assert.deepEqual(Object.keys(api).sort(), ['answersNow', 'check', 'linked', 'onConnected', 'onMessage', 'onRinging', 'release']);
 });
 
 test('linked: the room NPC for an inRoom phone contact, else null', () => {

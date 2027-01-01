@@ -12,6 +12,7 @@
  *   onRinging(contactId)            starts the person's phone moment
  *   onConnected(contactId)          they have picked up
  *   release(contactId, reason)      ends the moment; safe to call twice
+ *   onMessage(contactId)            judges a text and starts the read; { result, personId, handle? }
  * check and answersNow return { result: 'ok'|'seen'|'noAnswer'|'busy', personId, why }.
  * A contact with no `inRoom` is always 'ok' with personId null.
  *
@@ -22,7 +23,9 @@ import { isInLineOfSight } from './npc-los.js';
 
 /** Sight range for a call, about a room's width, when the NPC sets no `los.range`. World px. */
 export const CALL_SIGHT_RANGE = 400;
-const CALL_SIGHT_ANGLE = 120;
+export const CALL_SIGHT_ANGLE = 120;
+/** How long a person takes to read a message. */
+export const MESSAGE_READ_MS = 3000;
 
 /** stateOf states in which the person cannot see the player. */
 const BLIND = new Set(['ko', 'gone', 'offscreen']);
@@ -30,6 +33,8 @@ const RESULT_FOR = { free: 'ok', offscreen: 'ok', ko: 'noAnswer', gone: 'noAnswe
 
 /** contactId -> the moment handle this module started. In memory only. */
 const held = new Map();
+/** contactId -> the read moment of the last message, so a call can cut it short. */
+const reading = new Map();
 
 /** Our hold on this contact's person is still live. A moment can end by itself: drop that dead entry. */
 function ours(contactId) {
@@ -56,13 +61,18 @@ function present(npc) {
  */
 export function seenBy(person, player) {
     if (!person || !player || !present(person)) return false;
-    const los = person.los || {};
-    return isInLineOfSight(person, player, {
+    return isInLineOfSight(person, player, sightSettings(person));
+}
+
+/** The cone `seenBy` tests, also what callee-sight-flash.js draws. */
+export function sightSettings(person) {
+    const los = person?.los || {};
+    return {
         ...los,
         range: los.range ?? CALL_SIGHT_RANGE,
         angle: los.angle ?? CALL_SIGHT_ANGLE,
         enabled: true
-    });
+    };
 }
 
 export function linked(contactId) {
@@ -101,6 +111,7 @@ export function check(contactId) {
     if (linked(contactId)) {
         window.stopPlayerWalk?.(); // a tap-walk under way would carry on behind the phone
         release(contactId, 'newCall'); // one left from an earlier call must not read as this one
+        endReading(contactId);         // still reading our text: they can be rung at once
     }
     return judge(contactId);
 }
@@ -144,8 +155,33 @@ export function release(contactId, reason = 'ended') {
     window.npcPhoneMoment?.end?.(handle, reason);
 }
 
+function endReading(contactId) {
+    const handle = reading.get(contactId);
+    if (!handle) return;
+    reading.delete(contactId);
+    window.npcPhoneMoment?.end?.(handle, 'newCall'); // false if it has already ended
+}
+
+/** A text, judged as a call is. 'seen' and 'noAnswer' mean nothing is sent. */
+export function onMessage(contactId) {
+    if (linked(contactId)) window.stopPlayerWalk?.();
+    const { result, personId } = judge(contactId);
+    if (!personId || result === 'seen' || result === 'noAnswer') return { result, personId };
+    if (result === 'busy') {
+        window.npcPhoneMoment?.buzz?.(personId, { sound: 'muffled_buzz' });
+        return { result, personId };
+    }
+    const handle = window.npcPhoneMoment?.start?.(personId, {
+        kind: 'read', ms: MESSAGE_READ_MS, sound: 'muffled_buzz', owner: `message:${contactId}`
+    });
+    if (!handle || handle.refused || handle.offscreen) return { result, personId };
+    reading.set(contactId, handle);
+    return { result, personId, handle };
+}
+
 export function installSuspectCalls() {
     held.clear();
-    window.suspectCalls = { linked, check, answersNow, onRinging, onConnected, release };
+    reading.clear();
+    window.suspectCalls = { linked, check, answersNow, onRinging, onConnected, release, onMessage };
     return window.suspectCalls;
 }

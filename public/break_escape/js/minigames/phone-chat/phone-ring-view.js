@@ -13,6 +13,10 @@ export const BUSY_RING_MS = 1000;
 /** How long the "can see you" sentence stays on the call screen before the call closes. */
 export const SEEN_BEAT_MS = 3000;
 export const seenText = (name) => `${name} can see you from here. Move out of sight, then call.`;
+/** The longest the phone stays shrunk while they read a message. */
+export const READ_VIEW_MS = 2500;
+export const messageSeenText = (name) => `${name} can see you from here. Move out of sight, then message.`;
+export const noAnswerText = (name) => `${name} isn't answering.`;
 export const RING_VIEW_CLASS = 'phone-suspect-ringing';
 
 /**
@@ -33,21 +37,31 @@ export function screenFractionOf(personId, win = window) {
     return (sprite.y - view.y) / view.height;
 }
 
+/** True when `personId`'s sprite is inside the camera's view: false when their room isn't loaded. */
+export function isOnScreen(personId, win = window) {
+    const npc = win.npcManager?.getNPC?.(personId);
+    const sprite = npc?._sprite || npc?.sprite;
+    const view = sprite?.scene?.cameras?.main?.worldView;
+    if (!view?.height || sprite.visible === false) return false;
+    return sprite.x >= view.x && sprite.x <= view.x + view.width
+        && sprite.y >= view.y && sprite.y <= view.y + view.height;
+}
+
 /**
  * Shrink the phone in `container` to the banner. Returns `{ pickedUp(), end() }`; end() is safe to
- * call more than once.
+ * call more than once. `text` replaces "Calling <name>..." and `button` the button's word.
  */
-export function openRingView(container, { name, edge = 'top', onHangUp }, doc = document) {
+export function openRingView(container, { name, edge = 'top', onHangUp, text, button = 'Hang up' }, doc = document) {
     const banner = doc.createElement('div');
     banner.className = `phone-ring-banner phone-ring-banner-${edge}`;
     const line = doc.createElement('div');
     line.className = 'phone-ring-banner-text';
     line.setAttribute('role', 'status');
-    line.textContent = `Calling ${name}...`;
+    line.textContent = text || `Calling ${name}...`;
     const hang = doc.createElement('button');
     hang.type = 'button';
     hang.className = 'phone-ring-banner-hangup';
-    hang.textContent = 'Hang up';
+    hang.textContent = button;
     hang.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
