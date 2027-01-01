@@ -1112,7 +1112,7 @@ module BreakEscape
         globals = frustration_globals
         NetworkModel.local_findings_of(pc_id, record).each do |found|
           entry = found[:entry]
-          next unless vias.include?(entry['foundBy']) && ops_look_shape(entry)
+          next unless ops_look_finds?(entry, vias)
           next if ops_finding_value(found[:finding_id]) || ops_fixed?(entry, globals)
 
           if entry['foundBy'] == 'config'
@@ -1171,6 +1171,13 @@ module BreakEscape
 
       allowed = LOOK_FOUND_BY[entry['family']]
       allowed&.include?(entry['foundBy']) ? entry['family'] : nil
+    end
+
+    # Whether any of these looks finds a local weakness. A root_job is found by the job list and by the
+    # rights on its script, whichever `foundBy` names: both show it, so neither may pass over it.
+    def ops_look_finds?(entry, vias)
+      shape = ops_look_shape(entry)
+      shape ? (vias & (LOOK_FOUND_BY[shape] || [entry['foundBy']])).any? : false
     end
 
     # The looks done at a PC so far, in LOOK_VIAS order.

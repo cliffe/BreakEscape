@@ -244,9 +244,9 @@ module BreakEscape
 
     # --- looks --------------------------------------------------------------------------------
 
-    { 'sudo' => ['desk_a', [SUDO]], 'cron' => ['desk_a', [CRON]], 'perms' => ['desk_a', [PERMS]],
+    { 'sudo' => ['desk_a', [SUDO]], 'cron' => ['desk_a', [CRON]], 'perms' => ['desk_a', [CRON, PERMS]],
       'config' => ['lab_pc', [CONF]] }.each do |via, (pc, expected)|
-      test "the #{via} look alone finds its own mistake; a wrong look and a clean PC answer alike" do
+      test "the #{via} look alone finds what it shows (a job by its list or its script's rights); a wrong look and a clean PC answer alike" do
         build
         olu_in('desk_b')
         olu_in(pc)
