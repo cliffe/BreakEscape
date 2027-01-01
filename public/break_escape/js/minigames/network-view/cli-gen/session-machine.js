@@ -707,6 +707,15 @@ function kindLines(isoOf, now) {
 const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
 const RECEIPT_SPAN = 3650;
 
+/** The number a till's name, else its hostname, ends in (`Front till 2`, `till-02`), as its lane; null for none from 1 to 99. */
+const laneOf = (names) => {
+    for (const v of names) {
+        const n = Number(/(?:^|\D)(\d{1,2})\s*$/.exec(str(v))?.[1]);
+        if (n >= 1) return n;
+    }
+    return null;
+};
+
 /**
  * What a dressed kind takes from the scan: the programs whose product is the kind's own (`folder`, or a longer
  * name starting with it, as `programs` names them: tallowgate, tallowgate-pos). The kind then shows that product
@@ -730,12 +739,13 @@ function ownProduct(programs, { folder, main, config, log }, madeProduct, madeVe
  * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
  * 25 December not at all.
  */
-function tillDress({ R, now, clock, programs }) {
+function tillDress({ f, name, R, now, clock, programs }) {
     const r = R('kind:till');
     const { product, version, scan } = ownProduct(programs, { folder: 'tallowgate', main: 'posd',
         config: ['etc', 'tallowgate', 'lane.conf'], log: ['var', 'log', 'tallowgate', 'posd.log'] },
     'Tallowgate POS', `4.${r.int(2, 6)}.${r.int(0, 9)}`);
-    const lane = r.int(1, 4);
+    const drawn = r.int(1, 4);
+    const lane = laneOf([name, f.host]) ?? drawn;
     const float = r.pick([100, 150, 200]);
     const interval = r.pick([300, 600, 900]);
     let code = 1000;
@@ -1751,7 +1761,7 @@ export function machineFor(row, f, opts = {}, names = {}) {
     const lport = Number.isInteger(opts?.session?.lport) && opts.session.lport > 0 && opts.session.lport < 65536 ? opts.session.lport : 4444;
     const scanned = row?.scanned === true;
     const remoteFiltered = row?.kind === 'pc' && row?.remoteSignIn === false;
-    const ctx = { f, R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
+    const ctx = { f, name: str([row?.name].flat()[0]), R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
     const m = f.system === 'windows' ? windowsMachine(ctx) : linuxMachine(ctx);
     const facts = {};
     for (const [k, v] of Object.entries(m.facts)) facts[k] = Array.isArray(v) ? freezeList(v) : v;
