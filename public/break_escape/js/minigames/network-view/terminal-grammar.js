@@ -139,8 +139,8 @@ const T = Object.freeze({
     HELP_NMAP_FORMS: 'nmap [flags] <target>: a network id or range sweeps; a host id or address scans; add --script <name> to check one service (name it with -p).',
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
     HELP_NMAP_KNOWN: '-sV (or -A) adds service versions. Flags accepted and ignored: -sS, -sT, -sC, -O, -Pn, -n, -v, -vv, -T0 to -T5. -p picks the ports a scan looks at; nmap -h says what -sU and -sn do here.',
-    HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
-    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). In this console, check tests the finding itself. It doesn\'t tell you whether this attack fits it. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
+    HELP_CHECK_SHELL: 'check <host> <service or port>: look for vulnerabilities in one service. Inside msfconsole, check finds out whether the selected module is real.',
+    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). In this console, check tests the finding itself. It doesn\'t tell you whether this attack fits it. Outside msfconsole, check <host> <service or port> looks for vulnerabilities in one service.',
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): run the selected module. An untested finding is checked first; a false one stops there.',
@@ -1292,16 +1292,21 @@ function doNmap(st, args) {
     }
     // `-p` with a network: the sweep runs as it would, and one note says it looked at no ports
     const sweepNotes = () => (portValue === null ? notes : [...notes, T.NMAP_SWEEP_PORTS]);
+    // -sV or -A on a network: a version scan of each host the sweep listed (cli-gen/range-scan.js)
+    const range = !script && !flags.has('-sn') && typed.versions;
+    const rangeScan = (net) => ({ kind: 'local', name: 'nmap.range', notes: notes.slice(),
+        args: { networkId: net.id, range: net.range ?? st.book?.ranges?.[net.id] ?? null, ports: typed.ports } });
     const r = lookup(targets[0], [...nets, ...hosts], script ? 'check' : 'scan',
         unique([...nets.filter(e => e.offered).map(said), ...hosts.filter(e => e.offered).map(said)]));
     if (r.msg) {
         // A listed block with no sweep on offer answers with its hosts
         const hit = networkTarget(targets[0], [...nets, ...hosts]);
-        if (hit?.listed) return sweepListed(hit.listed, sweepNotes());
+        if (hit?.listed) return range ? rangeScan(hit.listed) : sweepListed(hit.listed, sweepNotes());
         return r.msg;
     }
     const ent = r.ent;
     if (!ent.isHost) {
+        if (range) return rangeScan(ent.net);
         if (['-sV', '-sS', '-sT', '-A'].some(f => flags.has(f))) notes.push(T.NMAP_VERSIONS);
         return offerResult(st, ent.offer, sweepNotes());
     }
@@ -1876,7 +1881,9 @@ function runCommand(tokens, st) {
         if (flags && args.some(a => a.startsWith('-'))) {
             const ignored = args.filter(a => flags.has(a));
             const rest = args.filter(a => !flags.has(a));
-            if (ignored.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(ignored.join(' ')) }));
+            // `run -z` is not ignored: the session stays in the background (cli-gen/run-lands.js)
+            const said = ignored.filter(a => !(verb === 'run' && a === '-z'));
+            if (said.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(said.join(' ')) }));
             // run and check take NAME=value words beside the flags; any other word refuses the line
             const pairs = verb === 'run' || verb === 'check' ? rest.filter(w => PAIR.test(w))
                 : verb === 'msfconsole' ? rest.filter(w => w === '-q' || w === '--quiet') : [];

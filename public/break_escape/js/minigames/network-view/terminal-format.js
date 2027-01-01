@@ -12,6 +12,7 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
+import { markPaced, takeStopped, answered } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
@@ -25,6 +26,7 @@ import { hostAction, resourceAction, downState, displayOrder } from './view-cont
 import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
 import { generatorFor } from './cli-gen/registry.js';
 import * as scanner from './cli-gen/scanner-output.js';
+import { ownRangeLine } from './cli-gen/scanner-output.js';
 import * as framework from './cli-gen/framework-console.js';
 import { cleanText, clipField } from './cli-gen/clean-text.js';
 import { helpPage } from './cli-gen/help-pages.js';
@@ -295,7 +297,8 @@ export function withTyped(offer, typed, fn) {
     TYPED = isObj(typed) ? {
         key: sentKey(offer),
         ports: typeof typed.ports === 'string' && typed.ports !== '' ? typed.ports : null,
-        versions: typed.versions !== false
+        versions: typed.versions !== false,
+        range: typed.range === true
     } : null;
     try { return fn(); } finally { TYPED = null; }
 }
@@ -339,10 +342,10 @@ export function recordSent(log, offer, echo, view, mode = null) {
     const typed = TYPED && TYPED.key === sentKey(offer) ? TYPED : null;
     if (isObj(log)) {
         if (!SENT.has(log)) SENT.set(log, new Map());
-        SENT.get(log).set(sentKey(offer), { at: now, networkId, ports: typed?.ports ?? null, versions: typed ? typed.versions : true });
+        SENT.get(log).set(sentKey(offer), { at: now, networkId, ports: typed?.ports ?? null, versions: typed ? typed.versions : true, range: typed?.range === true });
     }
     const gen = generatorFor(offer?.action);
-    if (gen) appendLines(log, gen.started(offer, view, mode, { book, when: utcWhen(now), networkId }));
+    if (gen && !typed?.range) appendLines(log, gen.started(offer, view, mode, { book, when: utcWhen(now), networkId }));
 }
 
 function plainResult(offer, answer, view) {
@@ -408,8 +411,21 @@ export function emptyScanRepeat(log, result, word = '', view = null) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
+export function recordResult(log, offer, answer, view, options = {}) {
     if (!alive(log)) return;
+    const last = log.lines[log.lines.length - 1];
+    const inRange = isObj(log) && SENT.get(log)?.get(sentKey(offer))?.range === true;
+    writeResult(log, offer, answer, view, options);
+    answered(log, offer);
+    // One host of a range scan: its report without its own closing lines
+    if (inRange) { const from = log.lines.indexOf(last) + 1; log.lines.splice(from, Infinity, ...log.lines.slice(from).filter(ownRangeLine)); }
+    // Ctrl+C was pressed while this request was out: nothing of its answer is drawn
+    if (takeStopped(log, offer)) { log.lines.splice(log.lines.indexOf(last) + 1); return; }
+    // A scanner answer the server gave is paced on screen (cli-gen/reveal.js); a refusal or no reply shows at once
+    if (answer && answer.success !== false) markPaced(log, log.lines.slice(log.lines.indexOf(last) + 1), offer);
+}
+
+function writeResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
     const action = offer?.action;
     const gen = generatorFor(action);
     const sent = isObj(log) ? SENT.get(log)?.get(sentKey(offer)) : null;
@@ -760,6 +776,11 @@ export function lookLines(row, notice = '') {
 function repeatSeconds() {
     const now = nowMs();
     return Number.isFinite(now) ? 0.2 + (Math.abs(Math.floor(now)) % 41) / 100 : undefined;
+}
+
+/** The scanner's start line, timed now (a range scan's one). */
+export function startedNow(view) {
+    return scanner.started(null, view, null, { when: utcWhen(nowMs()) });
 }
 
 /** The start line and the report for a repeat, built as recordSent and recordResult build the first one. */
