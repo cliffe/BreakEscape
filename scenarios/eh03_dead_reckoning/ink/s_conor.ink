@@ -43,6 +43,8 @@ VAR conor_reward_told = false
 VAR conor_gift_taken = false
 // The after-gift part reached its last line.
 VAR conor_told = false
+// He has said he noticed the job was done.
+VAR conor_noticed = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the
 // radio is off sixteen on the scanner PC; fixed = he put it back on sixteen at an innocent hand-in.
@@ -112,6 +114,10 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - conor_cold():
     Conor Devlin: Yeah?
+// Set moved, keepsake still to come: said once, and on each return, so no old "go and do it" line is left last.
+- s_fav_conor_done and conor_wants_known() and conor_relic_open() and (returning or not conor_noticed):
+    ~ conor_noticed = true
+    Conor Devlin: Saw the set's off sixteen, cheers. I'd still love what I asked you for.
 - returning:
     Conor Devlin: {&All right?|How's it going?|What can I do you for?}
 }
