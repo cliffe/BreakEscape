@@ -23,4 +23,39 @@ Check the README section before using a setting; this list says what exists and 
 | Planted device (`plant`) | C | Drop box, or a USB stick someone plugs in | `rogueDevice`, `networkJack`, `grant_foothold` | Port switched off; hands the stick in |
 | Logs and cameras (`logs`) | C | Reads a record of who went where | `logSources`, readers | Wasn't in view; signed in on paper |
 
+## A keylogger's catch is a real capture
+
+File what a keylogger catches as a capture. It then shows in Catches and can be used to sign in. Never hand it over as a loose note or an object that gives one: the log stays empty, and the message "it's in your log" is untrue. Three missions made this mistake before one was played all the way through.
+
+Four settings, copied from a mission where it works (ids changed; the full reference is the keylogger part of `docs/ACCESS_AND_NETWORKS.md`):
+
+```json
+"social": { "captures": { "revealSecret": true } }
+```
+
+On the person whose sign-in is caught (they have `creds`, so the capture needs no secret of its own):
+
+```json
+"captureProof": [
+  { "planted": "role_keylogger", "on": "guest_pc_lead" },
+  { "planted": "gift_keylogger", "on": "guest_pc_lead" }
+],
+"eventMappings": [
+  { "eventPattern": "global_variable_changed:guest_pc_captured", "condition": "value === true",
+    "onceOnly": true, "cooldown": 0,
+    "addCapture": { "targetId": "guest_pc_login", "kind": "credential", "address": "the account name",
+      "host": "Guest PC", "note": "Typed on the guest PC while your keylogger was on the lead." },
+    "actions": [
+      { "type": "hint", "title": "Keylogger: login caught", "message": "The sign-in is in your capture log.",
+        "openCapture": "guest_pc_login" }
+    ] }
+]
+```
+
+- List every keylogger the mission can give out in `captureProof`. One left out catches nothing, and no error says why.
+- Put the new row last in the person's list: saved games know rows by position.
+- Give each catch its own `targetId`. A keylogger and a rogue access point catching the same person need two.
+- Every way of getting a keylogger must leave the player holding a `capture_log` item too.
+- The choice that gets the person to sign in shows only while the keylogger is fitted.
+
 Add a row when the engine gains an approach. If a "no" in the last column has no setting behind it yet, ask the orchestrator before promising it in a plan.
