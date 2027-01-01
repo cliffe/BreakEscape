@@ -340,7 +340,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["handler"], "observations": "My number's on speed dial." },
+      "npcIds": ["handler", "kit_phone", "luis_phone", "joan_phone", "captain_phone"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "ship_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } },
@@ -468,7 +468,16 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_fore_dark": 0,
     "s_fore_free": 0,
 <%# FB3: Beatrix's favour. Set when a cultist Beatrix is handed her keepsake: the boat astern closes in (Kit's lines). %>
-    "s_fav_boat_close": false
+    "s_fav_boat_close": false,
+<%# Phone calls to four of the crew (PHONE_SHIP): what the player has heard face to face that a call can use. %>
+    "s_phone_luis_beatrix": false,
+    "s_phone_luis_soup": false,
+    "s_phone_kit_stern_light": false,
+    "s_phone_kit_picks": false,
+    "s_phone_joan_years": false,
+    "s_phone_joan_dials": false,
+    "s_phone_captain_cabinet": false,
+    "s_phone_captain_sayso": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -902,7 +911,16 @@ v_case = {
       'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
       'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
-      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
+      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
+      # Greyed lines on a phone call: where to look, never the detail.
+      'needs_phone_luis_beatrix' => "Someone who eats in the mess has a view on his cooking.",
+      'needs_phone_luis_soup' => "Meet Luis in the mess first.",
+      'needs_phone_kit_light' => "Someone in the mess knows what Kit has on tonight.",
+      'needs_phone_kit_picks' => "Ask Kit about tools, face to face.",
+      'needs_phone_joan_years' => "Ask Joan about her engine, in person.",
+      'needs_phone_joan_dials' => "Meet Joan in engine control first.",
+      'needs_phone_captain_cabinet' => "Ask Kit about the cabins.",
+      'needs_phone_captain_sayso' => "Ask Kit about the key cabinet."
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -2005,6 +2023,15 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                    end
                  }).map(&:to_json).join(",\n            ") %>
           ] },
+<%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
+    room-record id of the person rung; displayName and voice match that record. %>
+<% [['kit', 'Kit Barlow', 'kit_barlow'], ['luis', 'Luis Ferreira', 'luis_ferreira'], ['joan', 'Joan Kettering', 'joan_kettering'],
+    ['captain', 'Captain Abena Owusu', 'abena_owusu']].each do |(who, shown, art)| %>
+        <%= { 'id' => "#{who}_phone", 'displayName' => shown, 'npcType' => 'phone', 'phoneId' => 'player_phone', 'inRoom' => who,
+              'storyPath' => "scenarios/eh03_dead_reckoning/ink/s_#{who}_phone.json", 'currentKnot' => 'start',
+              'avatar' => "assets/characters/#{art}_headshot.png", 'voiced' => true, 'voice' => v_voice.fetch(art),
+              'call' => { 'knot' => "call_#{who}" } }.to_json %>,
+<% end %>
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
     by itself. Not in the casebook's people, not on the phone. Same name, voice and art as the phone record. %>
