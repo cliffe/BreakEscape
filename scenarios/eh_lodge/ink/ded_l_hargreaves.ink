@@ -71,10 +71,17 @@ VAR lodge_fav_hargreaves_forfeit = false // the piece went in with no notebook: 
 VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR hargreaves_gift_given = false // NPC-local: the tote key's give has run (the hub catches up after an early close)
 VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+// Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
+VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: set by "Note this" on her Tidings post
+VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
+=== function hargreaves_rapport_due() ===
+~ return se_intel_lodge_hargreaves_date and not hargreaves_rapport_done and not hargreaves_done() and not ded_l_hargreaves_cold
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -194,10 +201,12 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 -> topics
 
 = topics
-* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
-* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
-* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
-* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
+// The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
++ {hargreaves_rapport_due()} [How's Biscuit? Three already. #kind:ask] -> hargreaves_rapport
+* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -210,6 +219,13 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
     -> hub.topics
+
+// Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.
+=== hargreaves_rapport ===
+~ hargreaves_rapport_done = true
+Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
+Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? I'm making it private tonight. #delivery: uneasy
+-> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
 === hargreaves_where ===
