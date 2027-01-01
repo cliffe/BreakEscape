@@ -1088,6 +1088,8 @@ function linuxMachine(ctx) {
             // The live login is still on: minutes null. A reverse shell is no login at all.
             logins: ctx.opened === 'signin' ? [{ user: f.user, tty: 'pts/0', from: f.from, secondsAgo: now === null ? null : now - login, minutes: null }] : [],
             session: { signin: ctx.opened === 'signin', tty: ctx.opened === 'signin' ? 'pts/0' : '?', pid: shell.pid },
+            // A dressed kind's own group numbers, as /etc/group has them (session-tools gidOf)
+            ...(dress ? { groupIds: Object.freeze(Object.fromEntries(dress.groups.map(g => [g[0], g[1]]))) } : {}),
             groups, cron: isRoot ? [] : step.cron, sudo: isRoot ? ['(ALL : ALL) ALL'] : step.sudo, uptimeSeconds, memory, load: loadFact
         },
         services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log }))

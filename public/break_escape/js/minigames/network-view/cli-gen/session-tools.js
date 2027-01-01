@@ -1378,7 +1378,9 @@ function groupList(c) {
     const own = c.fs.user;
     return [own, ...c.facts.groups.filter(g => g !== own)];
 }
-const gidOf = (c, g) => (g === c.fs.user ? (c.fs.user === 'root' ? 0 : c.fs.uid) : has(GIDS, g) ? GIDS[g] : 1100 + (c.fs.seed + g.length * 7) % 100);
+// A dressed kind's groups (facts.groupIds) come first, so id and /etc/group agree
+const gidOf = (c, g) => (has(c.fs.facts.groupIds || {}, g) ? c.fs.facts.groupIds[g]
+    : g === c.fs.user ? (c.fs.user === 'root' ? 0 : c.fs.uid) : has(GIDS, g) ? GIDS[g] : 1100 + (c.fs.seed + g.length * 7) % 100);
 
 function id(c, args) {
     const g = groupList(c);
@@ -1387,11 +1389,12 @@ function id(c, args) {
     if (bad) return usageErr('id', 'badOption', bad.slice(1, 2));
     const names = args.some(a => /^-[ugG]*n/.test(a));
     if (args.some(a => /^-[gGn]*u/.test(a))) return R([o(names ? c.fs.user : uid)]);
-    if (args.some(a => /^-[uGn]*g/.test(a))) return R([o(names ? c.fs.user : uid)]);
+    const gid = gidOf(c, c.fs.user);
+    if (args.some(a => /^-[uGn]*g/.test(a))) return R([o(names ? c.fs.user : gid)]);
     if (args.some(a => /^-[ugn]*G/.test(a))) return R([o(names ? g.join(' ') : g.map(x => gidOf(c, x)).join(' '))]);
     const who2 = args.find(a => !a.startsWith('-'));
     if (who2 && who2 !== c.fs.user) return R([e(`id: '${clip(who2)}': no such user`)], 1);
-    return R([o(`uid=${uid}(${c.fs.user}) gid=${uid}(${c.fs.user}) groups=${g.map(x => `${gidOf(c, x)}(${x})`).join(',')}`)]);
+    return R([o(`uid=${uid}(${c.fs.user}) gid=${gid}(${c.fs.user}) groups=${g.map(x => `${gidOf(c, x)}(${x})`).join(',')}`)]);
 }
 
 const ownTty = (c) => c.facts.session?.tty || txt(c.facts.logins[0]?.tty) || 'pts/0';

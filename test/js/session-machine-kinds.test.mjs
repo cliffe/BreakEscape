@@ -15,6 +15,7 @@ const NV = join(here, '../../public/break_escape/js/minigames/network-view');
 const FIX = join(here, 'fixtures/network-view/machine-kinds');
 const FS = await import(pathToFileURL(join(NV, 'cli-gen/session-fs.js')));
 const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
+const SH = await import(pathToFileURL(join(NV, 'cli-gen/session-shell.js')));
 
 const NIGHT = { env: { when: '2026-12-31 22:02 GMT' } };
 const MORNING = { env: { when: '2027-01-01 10:30 GMT' }, from: '10.20.9.9', session: { opened: 'signin' } };
@@ -272,3 +273,24 @@ test('till: receipts, the end-of-day totals and the price list agree; sales only
         }
     }
 });
+
+// ---------------------------------------------------------------------------------------------
+// Accounts and groups
+// ---------------------------------------------------------------------------------------------
+
+/** One command's output, from the home folder. */
+const sh = (row, line, opts = NIGHT) => SH.run(line, SH.enter(row, null).state, row, null, opts).lines.map(l => l.map(x => x.text).join('')).join('\n');
+const etc = (fs, name) => FS.nodeAt(fs, ['etc', name]).lines.map(l => l.split(':'));
+
+for (const kind of Object.keys(KINDS)) {
+    test(`${kind}: id, id -G and /etc/group give one number for each group`, () => {
+        for (const row of rowsOf(kind).filter(r => r.session.access !== 'admin')) {
+            const number = Object.fromEntries(etc(FS.fsFor(row, null, NIGHT), 'group').map(l => [l[0], l[2]]));
+            const named = [...sh(row, 'id').split('groups=')[1].matchAll(/(\d+)\(([^)]+)\)/g)];
+            assert.ok(named.length > 1, row.id);
+            for (const [, gid, g] of named) assert.equal(gid, number[g], `${row.id}: ${g}`);
+            assert.deepEqual(sh(row, 'id -G').split(' '), sh(row, 'id -Gn').split(' ').map(g => number[g]), row.id);
+            assert.equal(sh(row, 'id -g'), number[row.session.username], row.id);
+        }
+    });
+}
