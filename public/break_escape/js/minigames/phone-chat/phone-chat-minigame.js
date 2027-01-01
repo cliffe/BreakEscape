@@ -2779,7 +2779,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const npc = window.npcManager?.getNPC?.(npcId);
         if (!npc?.inRoom || !this.container) return;
         this._ringView = openRingView(this.container, {
-            name: window.npcManager?.contactShownName?.(npc) || npc.displayName || npcId,
+            name: this._shownName(npc),
             edge: bannerEdge(screenFractionOf(npc.inRoom)),
             onHangUp: () => this.closeConversation()
         });
