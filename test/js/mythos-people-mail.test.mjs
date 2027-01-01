@@ -580,6 +580,27 @@ test('own draft kept: Mythos sends from the same account', async () => {
     assert.equal(out.ended, 'sent');
     assert.equal(sentCount(), 1);
     assert.deepEqual(scheduler.state.drafts.guest, OWN_ELSEWHERE);
+    assert.match(out.line, /^Sent\. It worked.*Your own draft is (kept|back)\.$/, 'and the line says so');
+    close();
+});
+
+test('own draft to someone else: a successful send names whose draft is kept; with no draft it says nothing of one', async () => {
+    setup({ s: { otherContact: true } });
+    open();
+    pickTo('zed');
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    const mine = mg().composer.draft();
+    close();
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.match(out.line, /^Sent\. .*Your own draft to Zed Other is kept\.$/);
+    assert.match(stripText(), /Your own draft to Zed Other is kept\.$/);
+    assert.deepEqual(scheduler.state.drafts.guest, mine);
+    close();
+    setup({ s: { otherContact: true } });
+    const none = await cast();
+    assert.equal(none.ended, 'sent');
+    assert.doesNotMatch(none.line, /draft is (kept|back)/);
     close();
 });
 
