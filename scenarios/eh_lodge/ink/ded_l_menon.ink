@@ -4,6 +4,8 @@
 // most: he has no show-me and no trick (Kwame's tab slip opens him). Cool/Cold/Burned bands, the catch, the thaw and
 // the settle lines are unchanged.
 // Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
+// Favours v4 (CONTRACT_V4): the offer follows the request; the photo is taken at the terrace rail (scenario).
+INCLUDE lodge_favours_shared.ink
 EXTERNAL se_influence(delta, reason)
 // Relic quest: the server answers through pq_ded_l_menon_handed / _revealed / _beaten / _wronged and sets
 // pq_ded_l_menon_ready while the relic is held; the client writes pq_ded_l_menon_refused. The #quest tag sits on a
@@ -58,6 +60,13 @@ VAR ded_l_menon_heard = false // Synced scenario global (ask-about: set when ano
 VAR menon_heard_noted = false
 VAR tc_mark_ded_l_menon = false // Synced scenario global, server-owned: the player has noted his forum post about the fake renewal page (story mark)
 VAR menon_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
+// Favours v4. Synced scenario globals (declared false in the scenario), except menon_fav_heard.
+VAR player_role = "" // server-written role id (con_artist has a copier already)
+VAR lodge_fav_menon_yes = false // the player agreed to hold the piece up at the terrace rail
+VAR lodge_fav_menon_no = false // the player said no: no tool tonight, the hand-in stays
+VAR lodge_fav_menon_done = false // the photo was taken (scenario, at the rail, only before the hand-in)
+VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
+VAR menon_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -182,7 +191,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 * {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
+// The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give
++ {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool} [Did you have something for me? #kind:ask] -> menon_fav_tool
 + {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
@@ -234,11 +246,21 @@ Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry
 -> hub.topics
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+// Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
+// thanks if the photo was never taken.
 === menon_reveal ===
-// The relic hand-in has already said thank you.
-Ravi Menon: Right. That's everything we were waiting on.
-Ravi Menon: I've a list of names to call below tonight, one by one. Father Dagon wakes a little more with each.
-Ravi Menon: The AV desk is yours. I'm busy.
+{ not lodge_fav_menon_done:
+    Ravi Menon: Cheers for this. Honestly, you've been a star.
+}
+-> menon_fav_tool_line ->
+{ lodge_fav_menon_done:
+    Ravi Menon: You held it up beautifully.
+}
+-> menon_piece_line ->
+{ lodge_fav_menon_done:
+    Ravi Menon: The things on the steps come for whoever's new. Now they know your face.
+}
+Ravi Menon: Right, I'm off downstairs. Don't wait up!
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END
 
@@ -275,7 +297,7 @@ Ravi Menon: Who are you thinking of?
     -> hub.topics
 }
 -> menon_relic_want ->
--> hub.topics
+-> menon_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
 === menon_relic_want ===
@@ -340,7 +362,91 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 { pq_ded_l_menon_revealed:
     -> menon_reveal
 }
+{ pq_ded_l_menon_handed:
+    -> menon_innocent
+}
 -> hub.topics
+
+// Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
+=== menon_fav_offer ===
+~ menon_fav_heard = true
+{ player_role == "con_artist":
+    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and have two more blank cards for that copier of yours.
+- else:
+    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and my card copier's yours. It's what I enrol the hatch cards with.
+}
+Ravi Menon: One favour, though. Hold it up at the terrace rail so I can get a photo with the sea behind.
+Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
+-> menon_fav_ask
+
+// The risk line, then yes, no or later. Later comes back through the hub's "About that photo at the rail."
+=== menon_fav_ask ===
+-> fav_risk_piece(pq_ded_l_menon_wants) ->
+Narrator: If Menon's one of them, you'll have shown it to the sea for them.
+* [I'll hold it up for you. #kind:help]
+    ~ lodge_fav_menon_yes = true
+    Ravi Menon: Legend. Send me the photo when you've got it. #set_global:lodge_fav_menon_yes:true
+* [No, I'll pass on that. #kind:say]
+    ~ lodge_fav_menon_no = true
+    Ravi Menon: No worries. I'd still love to see it, if it turns up. #set_global:lodge_fav_menon_no:true
++ [Let me think about it. #kind:say]
+    Ravi Menon: Sure. I'm here all night.
+- -> hub.topics
+
+=== menon_fav_back ===
+{ not menon_fav_heard: -> menon_fav_offer }
+Ravi Menon: Still up for holding it at the rail for me? Same deal.
+-> menon_fav_ask
+
+// The tool line (A: the card copier, B: the Con Artist's two blank cards). Only if the photo was taken before the
+// hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.
+=== menon_fav_tool_line ===
+{ lodge_fav_menon_done and not lodge_fav_menon_tool:
+    ~ lodge_fav_menon_tool = true
+    { player_role == "con_artist":
+        Ravi Menon: Two blank cards, as promised. Enjoy them. #give_item:blank_card:lodge_blank_menon_a #give_item:blank_card:lodge_blank_menon_b #set_global:lodge_fav_menon_tool:true
+    - else:
+        Ravi Menon: The copier's yours, as promised. Enjoy it. #give_item:rfid_cloner:lodge_copier_menon #set_global:lodge_fav_menon_tool:true
+    }
+}
+->->
+
+// The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
+=== menon_fav_tool ===
+-> menon_fav_tool_line ->
+-> hub.topics
+
+// Innocent hand-in: the tool, then where the piece goes. If the photo was taken, he looks at it properly.
+=== menon_innocent ===
+-> menon_fav_tool_line ->
+{ lodge_fav_menon_done:
+    Ravi Menon: Hang on. What's that behind you on the steps?
+    Narrator: He zooms in on the photo, goes quiet, and puts his phone away.
+}
+Ravi Menon: This goes home in my flight case. Nobody's taking it down to the water.
+-> hub.topics
+
+// The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
+=== menon_piece_line ===
+{ pq_ded_l_menon_wants:
+- "key_bells":
+    Ravi Menon: Someone will ring that bell at the font tonight, and Father Dagon will come up.
+- "int_charts":
+    Ravi Menon: That rock on the chart is Father Dagon, asleep.
+- "key_towns":
+    Ravi Menon: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
+- "int_diving":
+    Ravi Menon: Father Dagon looks up through that window. Tonight he will see us.
+- "int_songs":
+    Ravi Menon: It keeps every voice on the same note. Father Dagon only answers to that.
+- "int_finds":
+    Ravi Menon: That jar filled Father Dagon's font once. It will fill it again.
+- "int_bottles":
+    Ravi Menon: While that was sealed, Father Dagon stayed under. We will open it tonight.
+- "int_lighthouses":
+    Ravi Menon: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
+}
+->->
 
 === menon_relic_refused ===
 {
