@@ -920,8 +920,17 @@ export const ART_SETS = {
             image('room_eh04g_basin', 'art_holding/eh04g/room_eh04g_basin.png'),
         ],
     },
+    // eh04 basin with the wet city painted into the sheet (no separate props); the eh04_basin set stays for the art gallery
+    eh04m_basin: {
+        note: 'eh04 basin with the painted wet stairs and pools; used by scenarios/eh04_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04m_basin', 'rooms/room_eh04m_basin.json'),
+            image('room_eh04m_basin', 'art_holding/eh04m/room_eh04m_basin.png'),
+        ],
+    },
     eh04_door_steps: {
-        note: 'eh04 steps to the great door (outdoor); gallery scenarios/test_art_rlyeh',
+        note:'eh04 steps to the great door (outdoor); gallery scenarios/test_art_rlyeh',
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh04g_door_steps', 'rooms/room_eh04g_door_steps.json'),

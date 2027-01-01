@@ -1491,17 +1491,36 @@ end
       "objects": <%= v_objs["open_deck"].to_json %>
     },
     "basin": {
-      "type": "room_eh04g_basin", "door_sign": "Basin", "doorStyle": "eh_gap_basin",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
+      "type": "room_eh04m_basin", "door_sign": "Basin", "doorStyle": "eh_gap_basin",
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false,
+        "atmosphere": {"waterLap": {
+          "rects": [
+            {"x": 0, "y": 2.4, "w": 0.85, "h": 7.6},
+            {"x": 5.8, "y": 8.55, "w": 4.65, "h": 1.1},
+            {"x": 12, "y": 5.8, "w": 3, "h": 3}
+          ],
+          "edges": [
+            {"x": 0, "y": 2.4, "w": 0.85, "h": 7.6, "side": "e"}
+          ],
+          "channels": [
+            {"x": 8.69, "y": 8.05, "len": 0.5, "dir": "s", "rows": 4},
+            {"x": 9.12, "y": 8.05, "len": 0.5, "dir": "s", "rows": 4}
+          ],
+          "masks": [[6.0, 8.55, 0.65, 0.2], [13.7, 5.8, 0.65, 1.1], [14.2, 6.5, 0.75, 0.8], [12, 7.8, 0.6, 1.0]]
+        }},
+        "fog": {"color": "#9ab8d8", "alpha": 0.1, "speed": 4, "rects": [[3.1, 4.2, 8, 3.8]]},
+        "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["west"], "surround": [
         { "image": "eh04_surround_basin_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
         { "image": "eh04_surround_basin_ruins", "x": -12.28125, "y": 0.90625, "parallax": 0.12 }
       ] },
       "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
       "npcs": [],
-<%# R-N1: the carved stone takes the Tiled-placed eh04h_carved prop in the basin map. %>
+<%# The carved stone is painted into the room picture: a clear marker over the foot of the stone, reached from its
+    south or east side. %>
       "objects": [
-        { "type": "eh04h_carved", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false, "locked": false,
+        { "type": "empty_spot1", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false, "locked": false,
+          "wallMounted": true, "position": { "x": 4, "y": 5 },
           "observations": "Every stair here is as high as your waist. People didn't build these.",
           "emptyText": "Every stair here is as high as your waist. People didn't build these.",
           "contents": [<%= v_relic.call('relic_amphora', 'Clay jar', 'A small clay jar off the seabed, crusted with shell.').to_json %>] },
