@@ -227,3 +227,17 @@ test('844x390, 3 cards: a long network name is shown whole', async () => {
     await page.close();
 });
 
+// The Wi-Fi picture is 11x8: four times in the 44px box, twice in the 32px one on a short screen
+for (const [w, h, size] of [[1280, 800, [44, 32]], [1920, 1080, [44, 32]], [390, 844, [44, 32]], [844, 390, [22, 16]]]) {
+    test(`${w}x${h}: the Wi-Fi card's picture fills its box at a whole-number scale`, async () => {
+        const page = await openLaptop(w, h, 2, 'Default logins', 'Guest');
+        const drawn = await page.evaluate(() => {
+            const img = document.querySelector('.laptop-card-join .laptop-card-art');
+            const s = getComputedStyle(img);
+            const inner = (a, b, c, d, e) => img[a] - parseFloat(s[b]) - parseFloat(s[c]);
+            return { fit: s.objectFit, size: [inner('clientWidth', 'paddingLeft', 'paddingRight'), inner('clientHeight', 'paddingTop', 'paddingBottom')] };
+        });
+        assert.deepEqual(drawn, { fit: 'fill', size });
+        await page.close();
+    });
+}
