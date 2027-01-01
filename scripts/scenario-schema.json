@@ -314,7 +314,7 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
-        "hailMary": { "type": "boolean", "description": "true adds a Hail Mary button to each machine in the friendly view: it tries every matching attack, one after another. Off by default." },
+        "hailMary": { "type": "boolean", "description": "true turns on the full console's own Hail Mary command, which tries every matching attack, one after another. It adds nothing to the friendly view: the button there comes from networkView.assistant. Off by default." },
         "_comment": { "type": "string" }
       }
     },

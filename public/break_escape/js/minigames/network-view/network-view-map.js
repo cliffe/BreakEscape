@@ -34,6 +34,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks } from './attack-order.js';
 import { hailMaryRuns } from './hail-mary.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart } from './mythos.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -223,6 +224,13 @@ export class MapRenderer extends PanelsRenderer {
             this.back();
             return;
         }
+        const about = t?.closest?.('[data-assistant-help]');
+        if (about && game.contains(about)) {
+            e.preventDefault?.();
+            this._assistantHelpOpen = !this._assistantHelpOpen;
+            this.fillAssistant();
+            return;
+        }
         const hail = t?.closest?.('[data-hail]');
         if (hail && game.contains(hail)) {
             e.preventDefault?.();
@@ -357,7 +365,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
     buildHailLive() {
-        if (this.hailLive || !this.scene?.hailMary) return;
+        if (this.hailLive || !this.scene?.assistant) return;
         const host = this.frame && this.frame !== this.game ? this.frame : this.game?.parentNode;
         if (!host) return;
         const live = (host.ownerDocument || document).createElement('div');
@@ -391,29 +399,58 @@ export class MapRenderer extends PanelsRenderer {
         if (had || (running && (!wasRunning || lost))) this.panelElement(this.chosen)?.querySelector?.('[data-hail]')?.focus?.();
     }
 
-    /** The Hail Mary parts of a machine's Run bar, when the mission turns it on. */
+    /**
+     * The assistant's parts of a machine's Run bar, when the mission sets one (`networkView.assistant`):
+     * its button, the tokens left, the most this machine can cost and a "?" help. The mission's
+     * words (the name) and the assistant's lines go in through textContent (fillAssistant).
+     */
     hailParts(row, offered) {
         const none = { button: '', lines: '' };
-        if (!this.scene?.hailMary) return none;
+        const a = this.scene?.assistant;
+        if (!a) return none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
-        const ready = running || (offered && hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length > 0);
-        const status = h ? this.hailStatus(h) : (offered && !ready ? MAP_TEXT.hailNone : '');
+        const runs = offered ? hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length : 0;
+        const paid = canStart(a.tokens);
+        const ready = running || (runs > 0 && paid);
+        const status = h ? this.hailStatus(h) : (offered && !runs ? MAP_TEXT.hailNone : offered && !paid ? fillLine('out', { name: a.name }) : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
-            + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '');
+            + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${runs > 0 && !running ? largestCost(runs) : ''}"></span>`
+                + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
+                + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };
-        const label = !running ? MAP_TEXT.hail : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
-        const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
+        const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
+        const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
             + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
         return { button, lines };
+    }
+
+    /** The assistant's words, put in through textContent: its name on the button, the tokens, the help. */
+    fillAssistant() {
+        const a = this.scene?.assistant;
+        if (!a || !this.game?.querySelectorAll) return;
+        const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+        this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
+        this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
+            const most = el.getAttribute('data-assistant-meter');
+            set(el, fillLine('meter', { left: a.tokens }) + (most ? ` ${fillLine('largest', { tokens: most })}` : ''));
+        });
+        const open = this._assistantHelpOpen === true;
+        this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
+            el.setAttribute('aria-expanded', open ? 'true' : 'false');
+            el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
+            el.title = fillLine('helpButton', { name: a.name });
+        });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, MYTHOS_LINES.help); el.hidden = !open; });
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
     lockForHail() {
         if (!this.hailRunning()) return;
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
-            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug')) b.disabled = true;
+            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help')) b.disabled = true;
         }
     }
 
@@ -512,6 +549,7 @@ export class MapRenderer extends PanelsRenderer {
         this.paintBolts();
         this.placeUnplug();
         this.lockForHail();
+        this.fillAssistant();
         this.applyPendingStep();
         this.updateDetails();
     }

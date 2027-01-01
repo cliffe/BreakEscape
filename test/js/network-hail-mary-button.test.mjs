@@ -2,7 +2,13 @@
 // the Run button's own requests, and every way of stopping it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount, loadFixture, settle } from './support/network-view-harness.mjs';
+import { mount, loadFixture, settle, imp } from './support/network-view-harness.mjs';
+
+// Without a tokens global the count lasts as long as the page, so each test starts with a full one.
+// A failed test leaves its view open, and the view's refetch timer would keep the file running.
+const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
+test.beforeEach(() => forgetAssistantMemory());
+test.afterEach(() => window.MinigameFramework?.endMinigame?.(false, null));
 
 const root = (h) => h.view().container;
 const q = (h, s) => root(h).querySelector(s);
@@ -29,12 +35,30 @@ function body(n = 3, { status = 'confirmed', needs = [] } = {}) {
     }
     return b;
 }
-const open = (b, params = {}, extra = {}) => mount(b, { hold: true, params: { hailMary: true, hailGapMs: 0, ...params }, ...extra });
+const open = (b, params = {}, extra = {}) => mount(b, { hold: true, params: { assistant: { tokens: 12000 }, hailGapMs: 0, ...params }, ...extra });
 
 test('off by default: no button, no live line', async () => {
     const h = await mount(body());
     assert.equal(q(h, '[data-hail]'), null);
     assert.equal(q(h, '.nv-hail-live'), null);
+    h.end();
+});
+
+test('hailMary alone gives the friendly view no button (it turns on the console command only)', async () => {
+    const h = await mount(body(), { params: { hailMary: true } });
+    assert.equal(q(h, '[data-hail]'), null);
+    h.end();
+});
+
+test('the button shows the tokens, the most it can cost and a "?" help, all as text', async () => {
+    const h = await open(body(3));
+    assert.equal(q(h, HAIL).textContent, 'Mythos');
+    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12000 tokens Up to 1760 tokens.');
+    const about = q(h, '[data-panel-host="web"] [data-assistant-about]');
+    assert.ok(about.hidden);
+    await click(h, '[data-panel-host="web"] [data-assistant-help]');
+    assert.equal(q(h, '[data-panel-host="web"] [data-assistant-about]').hidden, false);
+    assert.match(q(h, '[data-panel-host="web"] [data-assistant-about]').textContent, /^A simulated AI assistant/);
     h.end();
 });
 
@@ -64,7 +88,7 @@ test('no win: the line says how many were tried', async () => {
     assert.equal(uses(h).length, 5);
     assert.equal(statusText(h), 'Nothing got in. Tried 5 attacks.');
     assert.equal(liveText(h), 'Nothing got in. Tried 5 attacks.');
-    assert.equal(q(h, HAIL).textContent, 'Hail Mary');
+    assert.equal(q(h, HAIL).textContent, 'Mythos');
     assert.ok(!q(h, '[data-choose="web01"]').disabled);
     h.end();
 });

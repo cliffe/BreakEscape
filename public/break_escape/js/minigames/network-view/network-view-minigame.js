@@ -95,7 +95,7 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailPress, stopHail, hailClear, runHail, takeCast } from './hail-runner.js';
+import { hailPress, stopHail, hailClear, runHail, takeCast, assistantWallet } from './hail-runner.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
@@ -716,6 +716,8 @@ export class NetworkViewMinigame extends MinigameScene {
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
             ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
+            // The assistant's button in the friendly view: its name and the tokens left now
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left() }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
