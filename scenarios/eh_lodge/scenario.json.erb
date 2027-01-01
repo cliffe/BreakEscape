@@ -988,7 +988,11 @@
               {"_why": "A reload or a player knock-out part way: never a second fight.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_menon_deep_up && !globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
               {"eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.lodge_menon_deep_up", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
               {"_why": "The tide's Deep One goes live while Menon's creature is out: his goes back to the sea rather than hold the tide.", "eventPattern": "global_variable_changed:tide_sleeper_deep_live", "condition": "value === true && globalVars.lodge_menon_deep_up", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}, "actions": [{"type": "hint", "title": "", "message": "The thing on the steps slides back into the sea."}]},
-              {"_why": "Menon's cultist speech has ended (pq_ded_l_menon_seen is set on its last line): the hall lights dip and a heavy bang sounds under the floor.", "eventPattern": "global_variable_changed:pq_ded_l_menon_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [{"type": "lighting_dip"}, {"type": "play_sound", "sound": "body_fall"}]}
+              {"_why": "Menon's cultist speech has ended (pq_ded_l_menon_seen is set on its last line): the hall lights dip and a heavy bang sounds under the floor.", "eventPattern": "global_variable_changed:pq_ded_l_menon_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [{"type": "lighting_dip"}, {"type": "play_sound", "sound": "body_fall"}]},
+              {"_why": "Favours v4 (Quayle): the world answers her speech. pq_ded_l_quayle_seen is set only on its last line. A knock under the floor, harder than the three at the lectern; the lights dip. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_quayle_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "play_sound", "sound": "hit_impact"},
+                {"type": "lighting_dip"}
+              ]}
           ]
         },
         {
@@ -5088,7 +5092,20 @@
           "addToNotes": true,
           "position": { "x": 1.2, "y": 1.6 },
           "observations": "An old page laid open on the lectern, in a careful hand.",
-          "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns."
+          "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns.",
+          "_why_trigger": "Favours v4 (Quayle Q2): while her favour is open, a tap offers the read-aloud; at every other time the page opens in the reader as before. Not onRead (once per page). The two Narrator toasts are joined: two hint toasts from one tap can push each other off.",
+          "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+              "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
+              "confirmLabel": "Read it aloud", "cancelLabel": "Not now",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_quayle_done", "value": true, "condition": "!globalVars.pq_ded_l_quayle_handed" },
+                { "type": "hint", "title": "The lectern", "condition": "globalVars.lodge_fav_quayle_done", "message": "You read the old words aloud, slowly, with her recorder running. Under the floor, something knocks back. Three slow knocks." },
+                { "type": "play_sound", "sound": "lock_interact_3", "times": 3, "gapMs": 700, "condition": "globalVars.lodge_fav_quayle_done" },
+                { "type": "lighting_dip", "condition": "globalVars.lodge_fav_quayle_done" }
+              ] }
+          ]
         },
         {
           "type": "notes",
