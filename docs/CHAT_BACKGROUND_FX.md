@@ -97,7 +97,7 @@ of a 400x400 picture, with the parallax settled:
 | Layout | NPC speaking | Player speaking |
 |---|---|---|
 | desktop (1280x720 window, 5x) | x142-398, y132-236 (the caption covers below ~236) | x2-258, y132-236 |
-| upright phone (390x844, 3x) | x267-397, y72-264 | x3-133, y72-264 |
+| upright phone (390x844, 3x) | x267-397, y107-264 | x3-133, y72-264 |
 | sideways phone (844x390, 3x; caption column on the left) | x284-397, y135-265 | x172-285, y135-265 |
 
 So the foot and the top of most pictures never show, and water or candles low in the picture go unseen. Put rain
