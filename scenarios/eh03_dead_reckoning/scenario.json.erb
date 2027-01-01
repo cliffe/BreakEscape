@@ -110,6 +110,8 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "lighting": { "enabled": true, "defaultMode": "on" },
 <%# Office life: preset affordances, and what gets said at the urn. %>
   "officePresets": true,
+<%# Approaches (change 1): a Wi-Fi icon over Luis or Beatrix when they want to go online, walk there and use it. %>
+  "actionIcons": { "online": "icon:wifi" },
   "chatter": { "urn": ["Milk's on the turn again.", "Long night.", "Two sugars, Luis knows.", "Who took the big mug?", "Wind's backing west."] },
   "doorStyle": "eh_ship",
   "wallTop": { "material": "plank", "tint": "#8c9aa2" },
@@ -163,7 +165,9 @@ v_rogue_ap = { 'type' => 'rogue_ap', 'sprite' => 'rogue_ap', 'id' => 'kit_rogue_
                # Hidden only on the galley counter; a tap on the tucked box opens its console (planted_rogue_ap).
                'hideable' => { 'rooms' => ['mess'], 'spots' => ['galley_counter'], 'device' => 'planted_rogue_ap',
                                'overlay' => { 'sprite' => 'rogue_ap_tucked' },
-                               'confirm' => 'Tuck the pocket rogue AP behind the mugs on the galley counter?' } }
+                               'confirm' => 'Tuck the pocket rogue AP behind the mugs on the galley counter?',
+                               # ROGUE_WIFI_SETTINGS: a take-back keeps what was caught; s_ap_room says where it is now.
+                               'retrievable' => true, 'roomGlobal' => 's_ap_room' } }
 # Start screens: the Hacker's extra laptop technique, and the Con Artist's extra talk technique.
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
@@ -255,9 +259,11 @@ v_gifts = {
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
     "s_mess_pc_log_taken": false,
-<%# Approaches (PAGE_eh03 change 1): the rogue AP's copy of the crew Wi-Fi, its sign-in page, the timed Log lines and the two catches. %>
-<% %w[s_ap_twin_crew s_ap_portal_signin s_ap_join_beatrix s_ap_join_luis s_ap_conor_left s_ap_kit_idle s_ap_miss_dev s_ap_miss_joan
-      s_ap_due_beatrix s_ap_due_luis s_ap_redo_beatrix s_ap_redo_luis s_ap_caught_beatrix s_ap_caught_luis].each do |g| %>    "<%= g %>": false,
+<%# Approaches (PAGE_eh03 change 1): the rogue AP's room (its roomGlobal, '' when not hidden), its copy of the crew Wi-Fi,
+    its sign-in page, the other phones' Log lines and the two catches. %>
+    "s_ap_room": "",
+<% %w[s_ap_twin_crew s_ap_portal_signin s_ap_join_beatrix s_ap_join_luis s_ap_conor_left s_ap_kit_idle s_ap_miss_dev
+      s_ap_caught_beatrix s_ap_caught_luis].each do |g| %>    "<%= g %>": false,
 <% end %>    "s_down_beatrix": false,
     "s_down_luis": false,
     "s_down_dev": false,
@@ -979,7 +985,11 @@ v_objs = {
                                  "Beatrix's page, open in the browser. She never signed out.",
                                  "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
                                  "\"Late on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
-               v_password.call(v_beatrix_login))),
+               v_password.call(v_beatrix_login))
+      # Approaches (change 1, SA3): Beatrix goes online here (her online need). Private with her as owner, so Luis keeps to
+      # his tablet and each use is hers alone.
+      .merge('private' => true, 'owner' => 'beatrix',
+             'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
     # ink), the keylogger shows what she typed.
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
@@ -1050,7 +1060,11 @@ v_objs = {
                 v_mark_note.call('luis', 's_mark_note_luis', 'Orders page', 'The stores ordering page on the galley tablet.',
                                  "HARBOUR STORES: NEXT ORDER\nFlour, rice, tinned tomatoes, the good coffee.\n" \
                                  "Pay with: saved card (L. Ferreira).\nDeliver to: Patience Orme, galley.")],
-               v_galley_lock)),
+               v_galley_lock)
+      # Approaches (change 1, SA3): Luis goes online here (his online need). Private with him as owner (as v_galley_lock),
+      # so Beatrix keeps to the mess PC and each use is his alone.
+      .merge('private' => true, 'owner' => 'luis',
+             'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Break-in (Luis): his cash tin on the counter. Its code is only in one of the galley tablet's notes.
     v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
                'A small cash tin with a keypad, on the galley counter. Luis keeps the galley float in it.',
@@ -1083,16 +1097,23 @@ v_objs = {
                            'logo' => true, 'padlock' => false }
           } }
       ] },
-      # Read back from globals: the handler's timed rows and the two catches set these. Nobody's "no" closes anything.
+      # Read back from globals. Luis's and Beatrix's lines come from their own walks (v_ap_catch), Kit's from his chores at
+      # the bosun's locker, Conor's and Dev's from the handler's timed rows. Nobody's "no" closes anything.
       'apCaptureLog' => [
-        { 'global' => 's_ap_join_beatrix', 'text' => "B. Lund's phone joined the copy.", 'npcId' => 'beatrix' },
-        { 'global' => 's_ap_join_luis', 'text' => "L. Ferreira's phone joined the copy.", 'npcId' => 'luis' },
+        { 'global' => 's_ap_join_beatrix', 'text' => "B. Lund's phone joined the copy at the mess PC. No sign-in page to show her, so nothing was typed.", 'npcId' => 'beatrix' },
+        { 'global' => 's_ap_join_luis', 'text' => "L. Ferreira's phone joined the copy at the galley tablet. No sign-in page to show him, so nothing was typed.", 'npcId' => 'luis' },
         { 'global' => 's_ap_conor_left', 'text' => "C. Devlin's phone joined, saw a sign-in page, and left.", 'npcId' => 'conor' },
-        { 'global' => 's_ap_kit_idle', 'text' => "K. Barlow's phone joined the copy and sat there. Nothing typed.", 'npcId' => 'kit' },
+        { 'global' => 's_ap_kit_idle', 'text' => "K. Barlow's phone joined the copy while he sorted the bosun's locker, and sat there. Nothing typed.", 'npcId' => 'kit' },
         { 'global' => 's_ap_miss_dev', 'text' => "Dev came through. His phone wasn't with him.", 'npcId' => 'dev' },
-        { 'global' => 's_ap_miss_joan', 'text' => 'Joan came through. No phone on her.', 'npcId' => 'joan' },
         { 'global' => 's_ap_caught_beatrix', 'text' => 'B. Lund typed a user name and password into the sign-in page.', 'npcId' => 'beatrix' },
-        { 'global' => 's_ap_caught_luis', 'text' => 'L. Ferreira typed a user name and password into the sign-in page.', 'npcId' => 'luis' }
+        { 'global' => 's_ap_caught_luis', 'text' => 'L. Ferreira typed a user name and password into the sign-in page.', 'npcId' => 'luis' },
+        # When people stop moving late, say plainly that the copy can catch nobody now.
+        { 'global' => 's_down_luis', 'text' => "L. Ferreira is down. He won't be going online again tonight.", 'npcId' => 'luis' },
+        { 'global' => 's_down_beatrix', 'text' => "B. Lund is down. She won't be going online again tonight.", 'npcId' => 'beatrix' },
+        { 'global' => 's_luis_forward', 'text' => "L. Ferreira has gone forward. He won't be going online in the mess now.", 'npcId' => 'luis' },
+        { 'global' => 's_beatrix_forward', 'text' => "B. Lund has gone forward. She won't be going online in the mess now.", 'npcId' => 'beatrix' },
+        { 'global' => 's_cap_forward', 'text' => "The crew have stopped what they were doing. Nobody is going online any more, so the copy can't catch anyone now." },
+        { 'global' => 's_all_hands', 'text' => "All hands are called. Nobody is going online any more, so the copy can't catch anyone now." }
       ] }
   ],
   # Relics: a gear chest on the open deck, not locked.
@@ -1180,9 +1201,10 @@ v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'br
                                      'observations' => 'His papers, in a neat stack.', 'text' => 'Officer papers.' }],
                                   v_key_lock.call('case_key_dev', v_dev_case_pins))
 # Approaches (PAGE_eh03 change 5): Conor's document case, shut with a Bluetooth padlock, a second way to his belongings
-# cell (the bunk drawer stays the first). The captain's scanner opens it. Over 1.75 tiles from his footlocker and drawer.
+# cell (the bunk drawer stays the first). The captain's scanner opens it. Over 1.75 tiles from his footlocker and drawer,
+# and about 1.3 tiles clear of the side-wall spot near (4.06, 4.45) where another branch puts boots and a key box.
 v_conor_case_mac = 'C4:7D:4F:2A:91:0E'
-v_objs['cabin_conor'] << v_box.call('safe', 'case_conor', "Conor's document case", 'briefcase1', 3.9, 5.15,
+v_objs['cabin_conor'] << v_box.call('safe', 'case_conor', "Conor's document case", 'briefcase1', 3.05, 5.25,
                                     "Conor's document case, shut with a Bluetooth padlock: no keyhole, no dial. It opens from a phone or a scanner held close.",
                                     [{ 'type' => 'notes', 'id' => 'papers_conor', 'name' => 'Papers', 'takeable' => false,
                                        'readable' => true, 'noticeStyle' => 'paper',
@@ -1226,11 +1248,13 @@ v_levels = {
   'dev'     => { 'thirst' => [55, 0], 'rest' => [90, 12] },
   'joan'    => { 'thirst' => [46, 0], 'rest' => [90, 12], 'chores' => [70, 12] },
   'conor'   => { 'thirst' => [45, 0], 'rest' => [88, 12] },
-  'luis'    => { 'thirst' => [90, 12], 'rest' => [86, 12] },
-  'beatrix' => { 'thirst' => [52, 0], 'rest' => [92, 12] },
+  # online (Approaches change 1, SA3): Luis and Beatrix go online on their own device in the mess about every minute,
+  # in every game, so a copy put up in the mess sees one of them walk over within about a minute.
+  'luis'    => { 'thirst' => [90, 12], 'rest' => [86, 12], 'online' => [62, 12] },
+  'beatrix' => { 'thirst' => [52, 0], 'rest' => [92, 12], 'online' => [50, 12] },
   'kit'     => { 'thirst' => [87, 12], 'rest' => [94, 12], 'chores' => [48, 0] }
 }
-v_rates = { 'thirst' => [5, 40], 'rest' => [2, 40], 'chores' => [4, 40] } # decayPerMin, urgentAt
+v_rates = { 'thirst' => [5, 40], 'rest' => [2, 40], 'chores' => [4, 40], 'online' => [45, 40] } # decayPerMin, urgentAt
 
 # needsHome is the feet point, one tile below the spawn position.
 v_fields = lambda do |id, home, x, y|
@@ -1292,19 +1316,30 @@ v_routine = lambda do |npc, home|
   h.to_json
 end
 
-# Approaches (change 1): the rogue AP's catch, one row per person (one route per targetId), appended last. It fires when the
-# handler sets s_ap_due_<id>; the handler pulses that again on entering the mess or a reload if the catch was missed.
-v_ap_catch = lambda do |npc, user, host|
+# Approaches (change 1, SA3): Luis and Beatrix go online in every game, on the device they already use in the mess, and it
+# says nothing about guilt. The online need (v_levels, v_rates) walks them there in the player's sight; each use is an
+# npc_used:<device> event. Both rows need the AP tucked in the mess (s_ap_room) with the copy up. With no sign-in page yet the
+# phone joins and the Log says so; with the page up the catch fires once (onceOnly), and until then they just go online again.
+# Appended after v_routine's rows, so they come last on the person.
+v_ap_here = "globalVars.s_ap_room === 'mess' && globalVars.s_ap_twin_crew === true"
+# The caught secret comes from the person's creds (the account the lock asks for), so the capture carries none.
+v_ap_catch = lambda do |npc, device, user, host, name|
   h = JSON.parse(npc)
   id = h['id']
-  h['captureProof'] = (h['captureProof'] || []) + [{ 'planted' => 'kit_rogue_ap' }]
+  # needsRooms (ROGUE_WIFI_SETTINGS): the mess, plus the corridor and own cabin for their bunk.
+  h['needsRooms'] = ['mess', 'crew_corridor', "cabin_#{id}"]
   h['eventMappings'] += [
-    { 'eventPattern' => "global_variable_changed:s_ap_due_#{id}",
-      'condition' => "value === true && globalVars.s_ap_twin_crew === true && globalVars.s_ap_portal_signin === true && globalVars.s_ap_caught_#{id} !== true",
-      'onceOnly' => true,
+    { 'eventPattern' => "npc_used:#{device}", 'condition' => "#{v_ap_here} && globalVars.s_ap_portal_signin !== true",
+      'setGlobal' => { "s_ap_join_#{id}" => true } },
+    { 'eventPattern' => "npc_used:#{device}", 'condition' => "#{v_ap_here} && globalVars.s_ap_portal_signin === true",
+      'onceOnly' => true, 'cooldown' => 0,
       'addCapture' => { 'targetId' => "#{id}_wifi_copy", 'roleLabel' => 'Patience Orme, mess', 'kind' => 'credential', 'address' => user,
-                        'host' => 'Orme Crew, your copy in the mess', 'note' => "Typed into your copy's crew Wi-Fi sign-in page (proof: planted). Try it on #{host}." },
-      'setGlobal' => { "s_ap_caught_#{id}" => true } }
+                        'host' => 'Orme Crew, your copy in the mess', 'note' => "Typed into your copy's crew Wi-Fi sign-in page. Try it on #{host}.",
+                        'proof' => { 'planted' => 'kit_rogue_ap', 'inRoom' => 'mess',
+                                     'whileGlobals' => { 's_ap_twin_crew' => true, 's_ap_portal_signin' => true } } },
+      'setGlobal' => { "s_ap_caught_#{id}" => true },
+      'actions' => [{ 'type' => 'hint', 'openCapture' => "#{id}_wifi_copy", 'title' => 'Rogue AP: login caught',
+                      'message' => "#{name} has signed in to your copy. What was typed is in your capture log." }] }
   ]
   h.to_json
 end
@@ -1461,23 +1496,19 @@ end
                   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
                     'setGlobal' => { 's_all_hands' => true }.merge(%w[dev joan conor luis beatrix kit].map { |s| ["needs_hold_#{s}", true] }.to_h) }.to_json
                 }.join(",\n            ") %>,
-<%# Approaches (change 1), appended last (check_mapping_index_drift): the rogue AP's wait, one Log line at a time once the copy
-    runs with its sign-in page. The phone is always loaded, so the lines come wherever the player is. Each row has a game_loaded
-    twin that starts its wait again after a reload (no onceOnly there). s_ap_due_* let the catches on Luis and Beatrix land. %>
-            <%= v_ap_on = 'globalVars.s_ap_twin_crew === true && globalVars.s_ap_portal_signin === true'
-                [['s_ap_join_beatrix', 8000], ['s_ap_join_luis', 18000], ['s_ap_conor_left', 28000], ['s_ap_kit_idle', 32000],
-                 ['s_ap_miss_dev', 35000], ['s_ap_miss_joan', 38000], ['s_ap_due_beatrix', 41000], ['s_ap_due_luis', 45000]].flat_map { |g, ms|
+<%# Approaches (change 1), appended last (check_mapping_index_drift): the other phones' Log lines. Kit's comes when he is seen
+    at the bosun's locker (his chores) with the AP in the mess and the copy up. Conor's and Dev's stay timed from the copy and
+    its sign-in page going up (both pass through the mess for a drink), each with a game_loaded twin that starts its wait
+    again after a reload (no onceOnly there). The catches on Luis and Beatrix are on them (v_ap_catch). The phone is always
+    loaded, so the lines come wherever the player is. %>
+            <%= v_ap_on = "#{v_ap_here} && globalVars.s_ap_portal_signin === true"
+                ([{ 'eventPattern' => 'npc_used:bosun_locker', 'condition' => "#{v_ap_here} && globalVars.s_ap_kit_idle !== true",
+                    'setGlobal' => { 's_ap_kit_idle' => true } }] +
+                [['s_ap_conor_left', 28000], ['s_ap_miss_dev', 35000]].flat_map { |g, ms|
                   cond = "#{v_ap_on} && globalVars.#{g} !== true"
                   [{ 'eventPattern' => 'global_variable_changed:s_ap_twin_crew', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'global_variable_changed:s_ap_portal_signin', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'game_loaded', 'condition' => cond, 'delayMs' => ms, 'setGlobal' => { g => true } }]
-                }.+(%w[beatrix luis].flat_map { |s|
-                  missed = "globalVars.s_ap_due_#{s} === true && globalVars.s_ap_caught_#{s} !== true"
-                  # A catch missed while the mess was not loaded: pulse s_ap_due_<s> off and on once the mess is in play.
-                  [{ 'eventPattern' => 'room_entered:mess', 'condition' => missed, 'setGlobal' => { "s_ap_due_#{s}" => false, "s_ap_redo_#{s}" => true } },
-                   { 'eventPattern' => 'game_loaded', 'condition' => missed, 'delayMs' => 3000, 'setGlobal' => { "s_ap_due_#{s}" => false, "s_ap_redo_#{s}" => true } },
-                   { 'eventPattern' => "global_variable_changed:s_ap_redo_#{s}", 'condition' => 'value === true', 'delayMs' => 1500,
-                     'setGlobal' => { "s_ap_redo_#{s}" => false, "s_ap_due_#{s}" => true } }]
                 }).map(&:to_json).join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
@@ -1553,7 +1584,9 @@ end
       "chatBackground": [ { "x": [0.34, 0.70], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess.png" },
                           { "x": [0, 0.34], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_left.png" },
                           { "x": [0.70, 1], "image": "assets/backgrounds/rooms/eh03_room_eh03e_mess_right.png" } ],
-      "lighting":{"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}],
+      "lighting":{"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c",
+        "emitters": {"planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}},
+        "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}],
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
           {"condition": "globalVars.s_sea_fog === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
@@ -1562,12 +1595,15 @@ end
       "npcs": [
 <%# Slice 5 (CS10D): Luis signs in to the galley tablet on the galley account and has the sign-in stuck on it (writesDown):
     the server sends that note only at the tablet's keyboard. %>
-        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+<%# Approaches (change 1, SA3): Luis starts down by the cot side, not beside the tablet, so his walk to it is seen. %>
+        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 5.0, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
-                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n| v_ap_catch.call(n, 'galley', 'his galley tablet') } %>,
-<%# Approaches (change 1): Beatrix's mess PC sign-in is her account, so the rogue AP's catch of it is served once the AP is hidden. %>
+                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n|
+              v_ap_catch.call(n, 'galley_tablet', 'galley', 'his galley tablet', 'Luis') } %>,
+<%# Approaches (change 1): Beatrix's mess PC sign-in is her account; she goes online on the mess PC itself. %>
         <%= v_routine.call(v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
-              n.merge('creds' => (n['creds'] || {}).merge('username' => 'blund', 'password' => v_beatrix_login)) }), 'mess').then { |n| v_ap_catch.call(n, 'blund', 'the mess PC') } %>,
+              n.merge('creds' => (n['creds'] || {}).merge('username' => 'blund', 'password' => v_beatrix_login)) }), 'mess').then { |n|
+              v_ap_catch.call(n, 'mess_pc', 'blund', 'the mess PC', 'Beatrix') } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
