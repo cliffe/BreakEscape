@@ -540,7 +540,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read it right, they're in on it. One card only does that if it's the idol.
+    - 1: If you've read it right, they're in on it. Only the idol does that on its own.
     - 2: Check for a lifeboat medal on their row. It cancels line two, but not line three.
     - else: If you've read it right, they're in on it.
     }
