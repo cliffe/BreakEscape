@@ -739,3 +739,18 @@ test('a network just reached scrolls into view once; never while the player move
     }
     h.end();
 });
+
+test('next step with a settings file and looking round', () => {
+    const FILE_NEXT = 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
+    const session = { username: 'desk', via: 'password' };
+    const file = { id: 'pc.file', local: true, status: 'confirmed', lines: ['password = tulip'], workedGrant: 'credential' };
+    const row = (over = {}) => ({ id: 'pc', kind: 'pc', host: 'PC', session, ...over });
+    const next = (r, view = {}) => nextStep(view, r, null);
+    assert.equal(next(row({ findings: [file] })), FILE_NEXT);
+    assert.equal(next(row({ findings: [file], session: { ...session, access: 'admin' } })), NEXT_OPEN);
+    assert.equal(next(row({ findings: [file], session: { ...session, via: 'technique' } })), NEXT_OPEN);
+    const looks = (look) => ({ looks: { pc: look } });
+    assert.equal(next(row(), looks({ done: false })), 'Next: press Look round to check this machine, or Open to use it.');
+    assert.equal(next(row(), looks({ done: true, unread: ['/etc/a.conf'] })), 'Next: read the settings file, or press Open to use this machine.');
+    for (const view of [{}, looks({ done: true, unread: [] })]) assert.equal(next(row(), view), 'Next: open the session to look around.');
+});

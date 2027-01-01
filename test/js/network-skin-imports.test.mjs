@@ -71,7 +71,7 @@ test('the Panels renderer emits no game event', () => {
 });
 
 // Sent to the scene, which handles it itself: no CONTROLS entry, as there is no verb or console command
-const SCENE_ACTIONS = ['look-round'];
+const SCENE_ACTIONS = ['look-round', 'read-settings'];
 
 test('every data-action the Panels renderer draws is a control or a local pick, and none is both', async () => {
     const { CONTROLS, LOCAL_ACTIONS } = await load('view-controls.js');

@@ -47,6 +47,9 @@ export const REFUSAL_TEXT = Object.freeze({
 
 export const UNKNOWN_REFUSAL_TEXT = 'That did not work.';
 
+/** wrong_class where the finding aimed at is on the machine itself. */
+const WRONG_CLASS_LOCAL_TEXT = 'This attack is for a different kind of vulnerability from the one on this machine.';
+
 /** The words for a refusal code, or the neutral line for a code not in the table. */
 export function refusalText(reason) {
     return typeof reason === 'string' && Object.prototype.hasOwnProperty.call(REFUSAL_TEXT, reason)
@@ -695,7 +698,9 @@ function refusalReason(body, view, target, { findingShown = false } = {}) {
     if (kinds) return kinds;
     const named = body ? namedRefusal(body.reason, view, target) : '';
     if (named) return named;
-    const base = refusalText(body ? body.reason : 'no_answer');
+    // A finding on the machine itself is on no service
+    const aimed = body?.reason === 'wrong_class' ? findFinding(view, parseUseTarget(target)?.finding ?? target)?.finding : null;
+    const base = aimed?.local === true ? WRONG_CLASS_LOCAL_TEXT : refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     if (label && body.need.kind === 'session') return unmetSentence(body.need);
     return label ? `${base} Missing: ${label}` : base;

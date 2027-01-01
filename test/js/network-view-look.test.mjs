@@ -102,7 +102,7 @@ test('before a look the renderer is handed the same thing for a PC with a mistak
     assert.equal(await seen({ look: LOOK }), clean);
     assert.equal(await seen({ look: LOOK, looked: ['sudo', 'cron'] }), await seen({ looked: ['sudo', 'cron'] }));
     const h = await open({ look: LOOK });
-    assert.deepEqual(h.handed().view.looks, { [PC]: { done: false, busy: false, entries: [] } });
+    assert.deepEqual(h.handed().view.looks, { [PC]: { done: false, busy: false, entries: [], unread: [] } });
 });
 
 test('only a live PC session has a looks key: a clean one does; signed out, locked, claimed and down do not', async () => {
@@ -120,12 +120,12 @@ test('a look sends all four, is busy while out, ignores a second press, then sho
     const look = fakeLook(h, { findings: [FINDING], hold: true });
     const first = press(h);
     await settle();
-    assert.deepEqual(h.handed().view.looks[PC], { done: false, busy: true, entries: [] });
+    assert.deepEqual(h.handed().view.looks[PC], { done: false, busy: true, entries: [], unread: [] });
     assert.deepEqual(await press(h), { sent: false });
     look.release();
     await first;
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK });
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
     assert.deepEqual(h.row().findings, [FINDING]);
     assert.deepEqual(h.sessions.localOf(PC).looked, ALL);
     assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), [FID]);
@@ -145,7 +145,7 @@ test('a look-round button inside the row reaches the request through the Panels 
     button.click();
     await settle(12);
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [] });
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [], unread: [] });
 });
 
 test('keyringChanged refreshes the keyring once', async () => {
@@ -180,7 +180,7 @@ test('after a reload the looks and finds come back from the saved session data',
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL });
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK });
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
     assert.deepEqual(h.row().findings, [FINDING]);
 });
 
@@ -465,4 +465,67 @@ test('a 404 from confirm or use on a local finding: signed out there, said, and 
         assert.ok(loads > 0, at);
         assert.deepEqual(h.finds(), [], at);
     }
+});
+
+const FILE = '/etc/desk/desk.conf';
+const PATHS = { linux: { settings: [FILE] }, windows: { settings: [] } };
+const SETTINGS = { via: 'config', shape: 'settings', file: FILE };
+const pathsBody = (over = {}) => serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01', system: 'linux',
+    session: { ...SESSION }, lookPaths: PATHS, ...over }] });
+
+/** A look route that keeps what has been looked at, as the server does. */
+function countingLook(h, { findings = [] } = {}) {
+    const out = { calls: [], looked: new Set(), release: null, hold: false };
+    window.ApiClient.networkLook = async (pc, via) => {
+        out.calls.push(via);
+        if (out.hold) await new Promise(r => { out.release = r; });
+        via.forEach(v => out.looked.add(v));
+        const found = out.looked.has('config') ? findings : [];
+        if (found.length) h.body.footholds[0].hosts[0].localFindings = clone(found);
+        return { success: true, looked: [...out.looked], findings: clone(found) };
+    };
+    return out;
+}
+const act = (h, action) => h.scene.dispatch({ action, target: PC });
+
+test('with a planted settings path, Look round leaves the file; Read the file posts config alone', async () => {
+    const found = { ...FINDING, status: 'confirmed', lines: ['password = tulip'] };
+    const h = await open({ body: pathsBody(), look: [...LOOK, SETTINGS] });
+    const look = countingLook(h, { findings: [found] });
+    assert.deepEqual(await act(h, 'read-settings'), { sent: false });
+    await act(h, 'look-round');
+    assert.deepEqual(look.calls, [['sudo', 'cron', 'perms']]);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [FILE] });
+    assert.deepEqual(h.row().findings ?? [], []);
+    look.hold = true;
+    const out = act(h, 'read-settings');
+    await settle();
+    assert.equal(h.handed().view.looks[PC].reading, true);
+    assert.equal(h.handed().view.looks[PC].busy, false);
+    assert.deepEqual(await act(h, 'read-settings'), { sent: false });
+    look.release();
+    await out;
+    assert.deepEqual(look.calls[1], ['config']);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
+    assert.deepEqual(h.row().findings, [found]);
+});
+
+test('an unread settings file draws the same on a PC with a mistake and a clean one', async () => {
+    const seen = async (look) => {
+        const h = await open({ body: pathsBody(), look, looked: ['sudo', 'cron', 'perms'] });
+        h.scene.redraw();
+        return [h.scene.renderer.game.innerHTML.replace(/nv-panel-title-\d+/g, 'nv-panel-title'),
+            JSON.stringify(h.handed().view.looks)];
+    };
+    const clean = await seen(null);
+    assert.deepEqual(await seen([SETTINGS]), clean);
+    assert.match(clean[0], /read-settings/);
+});
+
+test('with no planted settings path for the system, Look round still posts all four', async () => {
+    const h = await open({ body: pathsBody({ system: 'windows' }) });
+    const look = countingLook(h);
+    await act(h, 'look-round');
+    assert.deepEqual(look.calls, [ALL]);
+    assert.deepEqual(h.handed().view.looks[PC].unread, []);
 });
