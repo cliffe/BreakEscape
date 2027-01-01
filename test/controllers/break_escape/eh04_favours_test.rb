@@ -204,6 +204,14 @@ module BreakEscape
       end
     end
 
+    test 'a lost favour gives no ready-to-hand-in hint' do
+      PEOPLE.each do |s|
+        timer = @data['timers'].find { |t| t['id'] == "fb4_ready_#{s}" }
+        assert timer, "#{s}: ready timer"
+        assert_includes timer['condition'], "globalVars.pq_#{s}_lost !== true", s
+      end
+    end
+
     test 'the favours add nothing to the possible score' do
       without = @data.deep_dup
       without['objectives'].reject! { |a| a['aimId'] == 'r_favours' }

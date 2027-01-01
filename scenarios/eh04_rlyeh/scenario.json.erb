@@ -2198,7 +2198,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
      first = "That's what #{v_first[s]} asked for. Take it back to #{pron}."
      pending = "globalVars.#{s}_doing_yes === true && globalVars.#{s}_doing_done !== true"
      { 'id' => "fb4_ready_#{s}", 'startOnGlobal' => "pq_#{s}_ready", 'delayMs' => 1000, 'waitUntilIdle' => true,
-       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.pq_#{s}_handed !== true",
+       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.pq_#{s}_handed !== true && globalVars.pq_#{s}_lost !== true",
        'actions' => [{ 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_done === true" },
                      { 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_yes !== true && globalVars.#{s}_doing_done !== true" },
                      { 'type' => 'hint', 'title' => 'Keepsake', 'message' => "#{first} #{todo}", 'condition' => pending }] }
