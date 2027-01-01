@@ -254,11 +254,11 @@
   },
   "startItemsInInventory": [
     {
-      "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
+      "type": "technique_card", "id": "card_forum", "name": "Field note: password-reset bypass", "technique_card": "forum_module", "takeable": true,
       "observations": "A folded note about an admin-reset vulnerability in old forum builds."
     },
-    { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
-    { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." },
+    { "type": "technique_card", "id": "card_default", "name": "Technique: Default account sign-in", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+    { "type": "technique_card", "id": "card_authority", "name": "Technique: Authority impersonation", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." },
     {
       "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
       "takeable": true, "laptopDesktop": true,
@@ -355,8 +355,8 @@
           "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start." },
-        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
-        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
           "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant, then tap the plant to set it up. It needs a room where people sit with their phones: the bar or the library.",
           "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
@@ -376,8 +376,8 @@
           "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page." },
         { "type": "blank_card", "id": "lodge_blank_card", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
           "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page." },
-        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." },
-        { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." }
+        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency pressure", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." },
+        { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Pretexting", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." }
       ]
     },
     {
@@ -482,7 +482,7 @@
           "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
           "phoneId": "player_phone",
           "itemsHeld": [
-            { "type": "technique_card", "id": "card_fake_page", "name": "Technique: Fake sign-in page", "technique_card": "fake_page", "sprite": "page-builder", "takeable": true, "observations": "A familiar page can belong to someone else. Read the address before you sign in." }
+            { "type": "technique_card", "id": "card_fake_page", "name": "Technique: Phishing page", "technique_card": "fake_page", "sprite": "page-builder", "takeable": true, "observations": "A familiar page can belong to someone else. Read the address before you sign in." }
           ],
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
@@ -1359,7 +1359,7 @@
           ],
           "unlockable": ["lodge_cloakroom"],
           "itemsHeld": [
-            { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." },
+            { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Pretexting", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." },
             {
               "type": "keycard",
               "id": "lodge_spare_card_gwen",
@@ -1650,7 +1650,7 @@
             }
           },
         {
-          "type": "pc", "id": "lodge_guest_ap", "name": "Guest Wi-Fi router", "sprite": "network_rack1", "position": { "x": 7.4, "y": 1.9 },
+          "type": "pc", "id": "lodge_guest_ap", "name": "Guest Wi-Fi router", "sprite": "network_rack1", "position": { "x": 6.94, "y": 1.8 },
           "takeable": false, "wifiAp": true, "network": "guest_wifi",
           "observations": "The router that gives guests the lodge's Wi-Fi."
         },
@@ -2547,6 +2547,7 @@
              {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              {"_comment": "Pocket access point hidden in the hall: it catches nobody, so say what the player would notice. Two triggers: copied here, or moved here with the copy up. Appended last.", "eventPattern": "global_variable_changed:ap_clone_guest", "condition": "data.value === true && globalVars.ap_room === 'lodge_hall' && !globalVars.ap_hall_told && !globalVars.pq_last_bell", "fireOnlyWhenLoaded": true, "onceOnly": true, "cooldown": 0, "setGlobal": {"ap_hall_told": true}, "actions": [{"type": "hint", "title": "Access point", "message": "People only pass through the hall. In the bar and the library they sit down with their phones."}]},
              {"_comment": "Retired: the hideable's onHidden says this on every hide in the hall. Keeps mapping index.", "eventPattern": "ap_hall_moved_retired:ded_l_menon","condition": "data.value === 'lodge_hall' && globalVars.ap_clone_guest === true && !globalVars.ap_hall_told && !globalVars.pq_last_bell", "fireOnlyWhenLoaded": true, "onceOnly": true, "cooldown": 0, "setGlobal": {"ap_hall_told": true}, "actions": [{"type": "hint", "title": "Access point", "message": "People only pass through the hall. In the bar and the library they sit down with their phones."}]}
+             ,{"_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === \"ded_l_menon\" && data.isHostile === false && !globalVars.pq_ded_l_menon_handed", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_fav_menon_off": true}}
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2584,31 +2585,31 @@
         {
           "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 5.75, "y": 0.75 },
           "takeable": false, "interactable": true, "active": true,
-          "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+          "observations": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "The flood alarm panel. The amber lights are dark. It won't sound." }
+            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "The flood alarm panel. The blue lights are dark. It won't sound." }
           ],
           "spriteVariants": [
             { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "alarm_panel2_off" }
           ],
           "_comment": "Favours v4 O2-O3: the off row comes first, so a click that silences it is never read as a click on a silenced panel. Switching it back on is open to the player whenever it is off, in every deal. Nothing here moves the tide or blocks a route.",
           "triggerOnInteract": [
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_alarm_off", "text": "The flood alarm panel. The amber lights are dark. It won't sound.",
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_alarm_off", "text": "The flood alarm panel. The blue lights are dark. It won't sound.",
               "confirmLabel": "Switch it on", "cancelLabel": "Leave it",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_fav_alarm_off", "value": false },
                 { "type": "play_sound", "sound": "item_interact_1" },
-                { "type": "hint", "title": "Flood alarm", "message": "The amber lights come back on. The alarm is listening again." }
+                { "type": "hint", "title": "Flood alarm", "message": "The blue lights come back on. The alarm is listening again." }
               ] },
-            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed" },
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_alarm_off",
-              "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small blue lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off || !globalVars.lodge_fav_alarm_off && globalVars.ded_l_oduya_down" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_oduya_off && !globalVars.ded_l_oduya_down && !globalVars.lodge_fav_alarm_off",
+              "text": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
               "confirmLabel": "Silence alarm", "cancelLabel": "Leave it",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_fav_oduya_done", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
                 { "type": "set_global", "key": "lodge_fav_alarm_off", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
                 { "type": "play_sound", "sound": "item_interact_1" },
-                { "type": "hint", "title": "Flood alarm", "message": "You press the silence switch. The row of amber lights goes dark." }
+                { "type": "hint", "title": "Flood alarm", "message": "You press the silence switch. The row of blue lights goes dark." }
               ] }
           ]
         },
@@ -3237,7 +3238,7 @@
               "giveRequires": { "serverGlobal": "pq_ded_l_barman_handed" },
               "observations": "Plug it into a network socket and it lets your laptop in." },
             { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
-            { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act." },
+            { "type": "technique_card", "id": "card_authority", "name": "Technique: Authority impersonation", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act." },
             {
               "type": "clipboard",
               "id": "lodge_lv_quayle_3",
@@ -3491,6 +3492,7 @@
              { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              <%= ap_catch.call('ded_l_oduya', 'oduya', 'lodge_bar', 'lodge_bar_settle', 'Antiquarian book dealer', 'd.oduya', 'Delphine Oduya') %>,
              <%= ap_catch.call('ded_l_oduya', 'oduya', 'lodge_library', 'lodge_wing_chair', 'Antiquarian book dealer', 'd.oduya', 'Delphine Oduya') %>
+             ,{"_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === \"ded_l_oduya\" && data.isHostile === false && !globalVars.pq_ded_l_oduya_handed", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_fav_oduya_off": true}}
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3701,6 +3703,7 @@
              {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
+             ,{"_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === \"ded_l_wrona\" && data.isHostile === false && !globalVars.pq_ded_l_wrona_handed", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_fav_wrona_off": true}}
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -3799,7 +3802,7 @@
               "weaknesses": [
                 { "id": "old_build", "class": "unpatched", "severity": "medium",
                   "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-                  "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+                  "summary": "The stock page runs a build years old, with a known vulnerability nobody patched.",
                   "grants": { "record": true } }
               ]
             }
@@ -4516,8 +4519,8 @@
                 { "type": "play_sound", "sound": "lock_interact_2" },
                 { "type": "hint", "title": "Sea steps door", "message": "The bar drops into its brackets. The sea door is shut." }
               ] },
-            { "type": "hint", "title": "Storm bar", "message": "The sea steps door, barred shut.", "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed" },
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_door_open",
+            { "type": "hint", "title": "Storm bar", "message": "The sea steps door, barred shut.", "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_off || !globalVars.lodge_fav_door_open && globalVars.ded_l_wrona_down" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_wrona_off && !globalVars.ded_l_wrona_down && !globalVars.lodge_fav_door_open",
               "text": "The sea steps door, barred shut. The storm bar is stiff with rust.",
               "confirmLabel": "Free the bar", "cancelLabel": "Leave it",
               "onConfirm": [
@@ -4531,17 +4534,18 @@
         <%# Favours v4 (Menon, M1): the rail above the water. The photo needs the piece held (pq_ded_l_menon_ready) and a quiet
             terrace (no tide creature, guest or finale). It raises ded_l_menon_deep (handler rows, M3). Plain wall_rail2 sprite. %>
         <% menon_free = "!globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale"
-           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready"
+           # A knock-out never sets _off (only a fight that ends in a calm does), so each job place checks ded_l_<s>_down too.
+           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready"
            menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
         {
-          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 8.6, "y": 7.6 },
+          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 6.5, "y": 7.6 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The rail above the water, wet with spray. The sea steps run down at the far end.",
           "triggerOnInteract": [
             { "type": "hint", "title": "Terrace rail", "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
-              "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed" },
+              "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed || globalVars.lodge_fav_menon_off || globalVars.ded_l_menon_down" },
             { "type": "hint", "title": "Terrace rail", "message": "Menon wants the piece in the photo. Bring it here first.",
-              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.pq_ded_l_menon_ready" },
+              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && !globalVars.pq_ded_l_menon_ready" },
             { "type": "hint", "title": "Terrace rail", "message": "Not now. Wait till the terrace is quiet.", "condition": <%= menon_busy.to_json %> },
             { "type": "confirm_action", "condition": <%= "#{menon_ready} && #{menon_free}".to_json %>,
               "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
@@ -4896,6 +4900,7 @@
              {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              <%= ap_catch.call('ded_l_quayle', 'quayle', 'lodge_library', 'lodge_wing_chair', 'Athenaeum chair', 'h.quayle', 'Prof. Quayle') %>,
              <%= ap_catch.call('ded_l_quayle', 'quayle', 'lodge_bar', 'lodge_bar_settle', 'Athenaeum chair', 'h.quayle', 'Prof. Quayle') %>
+             ,{"_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === \"ded_l_quayle\" && data.isHostile === false && !globalVars.pq_ded_l_quayle_handed", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_fav_quayle_off": true}}
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -5089,6 +5094,7 @@
              {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              <%= ap_catch.call('ded_l_hargreaves', 'hargreaves', 'lodge_library', 'lodge_wing_chair', 'New member', 'm.hargreaves', 'Mei Lin Hargreaves') %>,
              <%= ap_catch.call('ded_l_hargreaves', 'hargreaves', 'lodge_bar', 'lodge_bar_settle', 'New member', 'm.hargreaves', 'Mei Lin Hargreaves') %>
+             ,{"_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === \"ded_l_hargreaves\" && data.isHostile === false && !globalVars.pq_ded_l_hargreaves_handed", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_fav_hargreaves_off": true}}
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -5193,9 +5199,9 @@
           "observations": "An old page laid open on the lectern, in a careful hand.",
           "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns.",
           "_why_trigger": "Favours v4 (Quayle Q2): while her favour is open, a tap offers the read-aloud; at every other time the page opens in the reader as before. Not onRead (once per page). The two Narrator toasts are joined: two hint toasts from one tap can push each other off.",
-          "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+          "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
           "triggerOnInteract": [
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
               "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
               "confirmLabel": "Read it aloud", "cancelLabel": "Not now",
               "onConfirm": [
@@ -6294,6 +6300,7 @@
       "lockType": "biometric",
       "requires": ["lodge_print_a", "lodge_print_b", "lodge_print_c"],
       "biometricMatchThreshold": 0.7,
+      "lockedHint": "You can lift prints around the lodge with a print kit.",
       "connections": {
         "south": "lodge_hall",
         "east": "lodge_undercroft"
@@ -9277,7 +9284,7 @@ CREDITS
       ],
       "answer": "protected",
       "lookAgain": "Put the two lines in Catches side by side and see what differs between them.",
-      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection." }
+      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Sniff sign-ins", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection." }
     },
     {
       "id": "lodge_shared_login",
@@ -9290,7 +9297,7 @@ CREDITS
       ],
       "answer": "shared",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
-      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared-account sign-in", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
     },
     {
       "id": "lodge_maint_job",
@@ -9308,7 +9315,7 @@ CREDITS
   ],
   "techniques": {
     "forum_module": {
-      "name": "Forum reset module",
+      "name": "Password-reset bypass",
       "group": "hacking",
       "picture": "pc4",
       "sentence": "Opens the admin side of an old Threadmill forum through its published reset vulnerability.",
@@ -9316,7 +9323,7 @@ CREDITS
       "worksOn": { "class": "unpatched", "product": "Threadmill Forum" }
     },
     "default_logins": {
-      "name": "Default logins",
+      "name": "Default account sign-in",
       "group": "hacking",
       "picture": "m09_box_taped1",
       "sentence": "Tries the maker's own login on equipment nobody set up properly.",
@@ -9324,11 +9331,11 @@ CREDITS
       "worksOn": { "class": "default_creds", "families": ["default"] }
     },
     "missing_updates": {
-      "name": "Missing updates",
+      "name": "Remote exploit",
       "group": "hacking",
       "picture": "wall_clock1",
-      "sentence": "Uses a published fault on a machine that has not had its update.",
-      "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
+      "sentence": "Uses a published vulnerability on a machine that has not had its update.",
+      "summary": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out.",
       "worksOn": { "class": "unpatched", "families": ["fixed"] }
     },
     "guessable_passwords": {
@@ -9340,7 +9347,7 @@ CREDITS
       "worksOn": { "class": "weak_auth", "families": ["guessable"] }
     },
     "shared_accounts": {
-      "name": "Shared accounts",
+      "name": "Shared-account sign-in",
       "group": "hacking",
       "picture": "key-ring",
       "sentence": "Signs you in as one more user on a login a whole team shares.",
@@ -9348,7 +9355,7 @@ CREDITS
       "worksOn": { "class": "weak_auth", "families": ["shared"] }
     },
     "leftover_accounts": {
-      "name": "Left-behind accounts",
+      "name": "Old-account sign-in",
       "group": "hacking",
       "picture": "technique_icon_pc-user-silhouette",
       "sentence": "Lets you act as whoever left a machine signed in.",
@@ -9356,7 +9363,7 @@ CREDITS
       "worksOn": { "class": "misconfig", "families": ["leftover"] }
     },
     "read_in_clear": {
-      "name": "Read in the clear",
+      "name": "Sniff sign-ins",
       "group": "hacking",
       "picture": "technique_icon_visible",
       "sentence": "Reads the sign-ins a machine sends unprotected over a network you are on.",
@@ -9372,7 +9379,7 @@ CREDITS
       "worksOn": { "class": "misconfig", "families": ["maint_job"] }
     },
     "urgency": {
-      "name": "Urgency",
+      "name": "Urgency pressure",
       "group": "social",
       "picture": "technique_icon_mark-exclamation",
       "sentence": "Hands people a deadline so they skip their usual questions.",
@@ -9380,7 +9387,7 @@ CREDITS
       "worksOn": { "class": "talk", "families": ["urgency"] }
     },
     "cover_story": {
-      "name": "Cover story",
+      "name": "Pretexting",
       "group": "social",
       "picture": "aes_hivis_hook1",
       "sentence": "Gives you a believable reason to be there, so staff let you get on with it.",
@@ -9388,7 +9395,7 @@ CREDITS
       "worksOn": { "class": "talk", "families": ["cover_story"] }
     },
     "borrowed_authority": {
-      "name": "Borrowed authority",
+      "name": "Authority impersonation",
       "group": "social",
       "picture": "id_badge",
       "sentence": "Uses a bigger name, so people do what you ask without checking.",
@@ -9396,7 +9403,7 @@ CREDITS
       "worksOn": { "class": "talk", "families": ["authority"] }
     },
     "fake_page": {
-      "name": "Fake sign-in page",
+      "name": "Phishing page",
       "group": "social",
       "picture": "page-builder",
       "sentence": "Puts a copy of a real sign-in page in front of someone, so they type their login into yours.",
@@ -9557,6 +9564,11 @@ CREDITS
     "pq_ded_l_oduya_ready": false,
     "pq_ded_l_wrona_ready": false,
     "pq_ded_l_hargreaves_ready": false,
+    "lodge_fav_quayle_off": false,
+    "lodge_fav_menon_off": false,
+    "lodge_fav_oduya_off": false,
+    "lodge_fav_wrona_off": false,
+    "lodge_fav_hargreaves_off": false,
     "ap_room": "",
     "ap_clone_guest": false,
     "ap_explained": false,
@@ -10170,7 +10182,7 @@ CREDITS
         {
           "taskId": "lodge_open_way",
           "scored": false,
-          "title": "Open the way down (no card or key opens it): ask your handler",
+          "title": "Find the way below the lodge. Ask your handler about it.",
           "type": "manual",
           "status": "active"
         },
@@ -10273,46 +10285,46 @@ CREDITS
       "unlockCondition": { "globalVariable": "lodge_fav_menon_asked" },
       "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } },
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } },
         { "taskId": "lodge_fav_menon_job", "title": "Hold it up for his photo: terrace rail", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail", "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail", "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail", "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail", "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail", "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail", "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail", "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "His gift, when you hand it over","skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } } ] },
     { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's favour", "description": "Prof. Quayle wants something back. If you do her job as well, you get the raffle cards she promised when you hand the piece over.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_quayle_asked" },
       "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed" } },
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } },
         { "taskId": "lodge_fav_quayle_job", "title": "Read the old words aloud: library lectern", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "Raffle cards, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } } ] },
     { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's favour", "description": "Tomasz Wrona wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 8, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_wrona_asked" },
       "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed" } },
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } },
         { "taskId": "lodge_fav_wrona_job", "title": "Free the storm bar: sea steps door", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What he promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } } ] },
     { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's favour", "description": "Mei Lin Hargreaves wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 9, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_asked" },
       "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed" } },
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } },
         { "taskId": "lodge_fav_hargreaves_job", "title": "Ask Kwame to fetch her field notebook: bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } } ] },
     { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's favour", "description": "Delphine Oduya wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 10, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_oduya_asked" },
       "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed" } },
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } },
         { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: Great Hall", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } } ] },
     { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_steward_taken" },
       "tasks": [ { "taskId": "lodge_fav_gwen_task", "title": "Check the mail Gwen Pryce was sent", "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "A useful tool" } ] },
+        "reward": "A print kit or a first-aid tin, at the hand-in" } ] },
     { "aimId": "lodge_fav_kwame_aim", "title": "Kwame's till", "description": "Get Kwame back into the till's admin screen.", "status": "locked", "order": 12, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_barman_taken" },
       "tasks": [ { "taskId": "lodge_fav_kwame_task", "title": "Get Kwame back into the till's admin screen", "type": "manual", "status": "active", "optional": true, "scored": false,
@@ -12013,13 +12025,13 @@ CREDITS
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
     { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "condition": "false", "_why": "Retired: everyone starts with card_default.", "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default account sign-in", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
     { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency pressure", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." } } ] },
     { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
     { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
     {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
