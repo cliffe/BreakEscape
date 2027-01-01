@@ -1067,7 +1067,8 @@ test('css: the mark is a badge after the text that takes no room; the keyboard-u
     const short = css.slice(css.indexOf('@media (max-height: 300px) and (pointer: coarse)'));
     assert.match(short, /grid-template-rows: minmax\(76px, 1fr\) auto;/);
     assert.match(short, /\.network-term-log \{ box-sizing: border-box; \}/);
-    assert.match(short, /\.console-window \{ border-width: 2px;/);
+    const frame = readFileSync(join(repo, 'public/break_escape/css/minigames-framework.css'), 'utf8');
+    assert.match(frame, /@media \(max-height: 300px\) and \(pointer: coarse\) \{\s*\.network-view-minigame:has\(\.network-term-input:focus\) \.console-window \{ border-width: 2px;/);
 });
 
 // Lines from door_controller.golden.txt (hack2/nas-door), /var/log/doorward/events.log
