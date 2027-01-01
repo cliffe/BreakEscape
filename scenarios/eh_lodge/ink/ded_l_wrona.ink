@@ -79,6 +79,7 @@ VAR lodge_fav_wrona_done = false // the bar was freed (scenario, at the door, on
 VAR lodge_fav_wrona_tool = false // his tool was given (set on the give line)
 VAR lodge_fav_door_open = false // the sea steps door stands open
 VAR wrona_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR wrona_gift_given = false // NPC-local: the harbour lamp's give has run (the hub catches up after an early close)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -118,6 +119,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 { tide_deep_clear and ded_l_wrona_ran and not wrona_tide_said and not wrona_done() and not ded_l_wrona_burned:
     ~ wrona_tide_said = true
     Tomasz Wrona: Thirty years on the water and I have never run from anything. Tonight I ran.
+}
+// A close on "You go to hand it over." stops the chat before the gift and the tool: catch up here, once, either role.
+{ pq_ded_l_wrona_handed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged:
+    -> wrona_catch_up ->
 }
 {
 - wrona_done():
@@ -364,7 +369,8 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 { not lodge_fav_wrona_done:
     Tomasz Wrona: So. You brought it.
 }
--> wrona_fav_tool_line ->
+// The gift and the tool if a close cut the hand-in short (the replay comes here); each once only.
+-> wrona_catch_up ->
 -> wrona_piece_line ->
 { lodge_fav_wrona_done:
     Tomasz Wrona: He comes in on the water, and you have opened the door.
@@ -450,10 +456,11 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 }
 // The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
 { pq_ded_l_wrona_handed:
+    ~ wrona_gift_given = true
     #give_item:lamp:lodge_harbour_lamp
 }
-// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
-{ pq_ded_l_wrona_revealed:
+// The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
+{ pq_ded_l_wrona_handed:
     -> wrona_fav_tool_line ->
 }
 {
@@ -516,7 +523,7 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
     ~ lodge_fav_wrona_no = true
     Tomasz Wrona: As you like. If you find the piece, I still want it. #set_global:lodge_fav_wrona_no:true
 + [Let me think about it. #kind:say]
-    Tomasz Wrona: Think, then. I am here till the bar shuts.
+    Tomasz Wrona: Think, then. I am not going anywhere.
 - -> hub.topics
 
 === wrona_fav_back ===
@@ -537,6 +544,16 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
 }
 ->->
 
+// The hub's catch-up after a close on the hand-in's first line: the lamp and the door line, then the tool. Once each, no guilt.
+=== wrona_catch_up ===
+{ not wrona_gift_given:
+    ~ wrona_gift_given = true
+    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me. #give_item:lamp:lodge_harbour_lamp
+    Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+}
+-> wrona_fav_tool_line ->
+->->
+
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
 === wrona_fav_tool ===
 -> wrona_fav_tool_line ->
@@ -546,11 +563,11 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
 === wrona_innocent ===
 -> wrona_fav_tool_line ->
 { lodge_fav_wrona_done and lodge_fav_door_open:
-    Tomasz Wrona: That door. I will not leave it open, not with the water like this.
+    Tomasz Wrona: Unlocked, yes. Standing open, no. Not with the water like this.
     ~ lodge_fav_door_open = false
     Narrator: He's gone a minute. When he comes back, the sea door is barred. #set_global:lodge_fav_door_open:false
 }
-Tomasz Wrona: This goes in my duffel. Anyone who wants it tonight can ask me.
+Tomasz Wrona: This goes in my duffel, and my duffel stays with me till morning.
 -> hub.topics
 
 // The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
