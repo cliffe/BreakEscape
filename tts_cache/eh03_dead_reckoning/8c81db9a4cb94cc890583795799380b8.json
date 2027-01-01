@@ -1,0 +1,13 @@
+{
+  "key": "8c81db9a4cb94cc890583795799380b8",
+  "npc": "dev",
+  "text": "I've always wanted the ship in a bottle that's aboard somewhere.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:36:58Z"
+}

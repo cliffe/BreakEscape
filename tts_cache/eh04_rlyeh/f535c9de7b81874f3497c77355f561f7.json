@@ -1,0 +1,13 @@
+{
+  "key": "f535c9de7b81874f3497c77355f561f7",
+  "npc": "kit",
+  "text": "Whole city, and not one gull.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:28Z"
+}

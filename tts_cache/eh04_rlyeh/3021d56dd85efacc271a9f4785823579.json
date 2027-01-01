@@ -1,0 +1,13 @@
+{
+  "key": "3021d56dd85efacc271a9f4785823579",
+  "npc": "bell",
+  "text": "Try the engine room. That's where I last saw it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:06Z"
+}

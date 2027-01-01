@@ -1,0 +1,13 @@
+{
+  "key": "f308acbf266407027897edb1760cb563",
+  "npc": "ito_steps",
+  "text": "We're finished with you. Go and watch it from your deck.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:40Z"
+}

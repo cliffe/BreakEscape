@@ -1,0 +1,13 @@
+{
+  "key": "5725ba00af282cf5ce49c31e064d3ad3",
+  "npc": "brooks",
+  "text": "You left my fuse alone. Doesn't matter. This goes on the controller either way.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:18Z"
+}

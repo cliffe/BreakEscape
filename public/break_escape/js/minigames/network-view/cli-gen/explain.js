@@ -31,7 +31,7 @@ const WEIGHTS = Object.freeze({
     3: ['state-likely', 'state-vulnerable', 'state-not', 'state-fixed', 'fail-bad-config', 'fail-unreachable', 'fail-not-vulnerable',
         'fail-no-access', 'fail-no-target', 'fail-disconnected', 'fail-unknown', 'session-link', 'check-vulnerable', 'check-not',
         'host-down', 'denied', 'win-denied'],
-    2: ['port-filtered', 'port-open', 'head-version', 'head-plain', 'vuln-head'],
+    2: ['port-filtered', 'port-open', 'head-version', 'head-plain', 'vuln-head', 'john-salted', 'john-nt', 'john-nomatch'],
     0: ['mac', 'service-info', 'risk', 'ids', 'mark-info', 'mark-good', 'mark-bad', 'prompt-user', 'prompt-root', 'background']
 });
 const weightOf = (id) => Number(Object.keys(WEIGHTS).find(w => WEIGHTS[w].includes(id)) ?? 1);
@@ -151,6 +151,15 @@ export const RULES = Object.freeze([
     rule('sessions-head', /^Id\s+Name\s+Type\s+Information\s+Connection$/,
         'Sessions: each row is a session you hold, where sessions -i and its Id opens it and Type says which system it runs on.',
         ['Id', 'Type', 'Information', 'Connection', 'shell linux', 'shell windows']),
+    // ---- john (cracker-console.js): its "Loaded" lines, and our note for a list that matched nothing
+    rule('john-salted', /^Loaded 1 password hash \(sha512crypt, /,
+        'Salt is random text mixed in before hashing, so the same password gives a different hash for each account and ready-made tables of hashes are no use.'),
+    rule('john-nt', /^Loaded 1 password hash \(NT \[/,
+        'These hashes have no salt: the same password always gives the same hash, and a computer can try guesses very quickly.'),
+    rule('john-nomatch', /^No match$/,
+        "A long, unusual password isn't on any list, and trying every combination takes far too long. That is what makes one hard to crack.",
+        [], 'mark'),
+
     rule('mark-info', /^\[\*\] /,
         '[*]: a status line, saying what the tool is doing or saw, not whether it worked; look for [+] or [-] for that.',
         ['[*] <host>:<port> - Checking whether <alias> is real', '[*] <host>:<port> - Running <module>', '[*] Reading the credentials store...',

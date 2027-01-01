@@ -1,0 +1,13 @@
+{
+  "key": "6e2f65a104c8cfb43bf33f06c0921ce6",
+  "npc": "bell",
+  "text": "Do look out for the little lighthouse model for me, won't you?",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:37Z"
+}

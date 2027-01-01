@@ -1,0 +1,13 @@
+{
+  "key": "8f30d8c5e5dbd4061f0d38f168abc240",
+  "npc": "conor",
+  "text": "Ah, I fumbled that. Go on, try me again.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:53Z"
+}

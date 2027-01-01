@@ -1,0 +1,13 @@
+{
+  "key": "4b7b32473ff5cb4d2a479cc6c77a34d3",
+  "npc": "brooks",
+  "text": "Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:48Z"
+}

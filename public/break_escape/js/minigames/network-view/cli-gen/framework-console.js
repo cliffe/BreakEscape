@@ -111,6 +111,7 @@ const CREDS_LOADING_TEXT = '[*] Reading the credentials store...';
 // Our own note under creds: captured hashes are held as hashes, not passwords, until cracked (a count only, never a hash)
 const HASHES_ONE_TEXT = 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.';
 const HASHES_MANY_TEXT = 'You hold <n> captured password hashes that are not cracked yet. Your capture log opens the cracker.';
+const HASHES_WAY_TEXT = 'Crack a captured hash at the $ prompt: ls ~/loot, then john.';
 // Our own notes under `hosts -R` / `services -R` when RHOSTS is left as it was
 const RHOSTS_NONE_TEXT = 'Nothing matched, so RHOSTS is unchanged.';
 const RHOSTS_MANY_TEXT = 'A module here takes one target, so RHOSTS is unchanged. Matched: <list>';
@@ -136,7 +137,7 @@ export const TEMPLATES = Object.freeze([
     SEARCH_TITLE, SEARCH_HINT_TEXT, ...Object.values(RANK_WORDS), OPTIONS_TITLE_TEXT, OPTIONS_HINT_TEXT, INFO_HINT_TEXT, LICENSE_TEXT, ...Object.values(INFO_HEADS),
     JOBS_TITLE, NO_JOBS_TEXT, ...VERSION_LINES, MORE_ONE_TEXT, MORE_MANY_TEXT, NO_SESSIONS_TEXT, SESSIONS_TITLE, ...Object.values(SESSION_TYPES), SESSION_INFO_TEXT, SESSION_KEPT_NOTE, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
-    HOSTS_EMPTY_TEXT, HOSTS_LINK_DOWN_TEXT, HOST_ACCOUNT_TEXT, NO_SCREEN_TEXT, 'This link is not responding: <host> is off.', RHOSTS_NONE_TEXT, RHOSTS_MANY_TEXT, RHOSTS_DOWN_TEXT, RHOSTS_LEFT_TEXT, RHOSTS_KEPT_ONLY_TEXT, SERVICES_EMPTY_TEXT, EARLIER_SCAN_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT, HASHES_ONE_TEXT, HASHES_MANY_TEXT,
+    HOSTS_EMPTY_TEXT, HOSTS_LINK_DOWN_TEXT, HOST_ACCOUNT_TEXT, NO_SCREEN_TEXT, 'This link is not responding: <host> is off.', RHOSTS_NONE_TEXT, RHOSTS_MANY_TEXT, RHOSTS_DOWN_TEXT, RHOSTS_LEFT_TEXT, RHOSTS_KEPT_ONLY_TEXT, SERVICES_EMPTY_TEXT, EARLIER_SCAN_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT, HASHES_ONE_TEXT, HASHES_MANY_TEXT, HASHES_WAY_TEXT,
     WEAKNESS_TEXT, MASKED_SECRET, '<class> on <service>', '<host>:<port>', '<host>:<port> (<name>)', DEFENCE_LABEL, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
@@ -656,7 +657,7 @@ export function credsLoading() { return [note(CREDS_LOADING_TEXT)]; }
  */
 export function creds(rows, hashes = 0) {
     const n = Number.isInteger(hashes) && hashes > 0 ? hashes : 0;
-    const tail = n ? [note(n === 1 ? HASHES_ONE_TEXT : HASHES_MANY_TEXT.replace('<n>', () => String(n)))] : [];
+    const tail = n ? [note(n === 1 ? HASHES_ONE_TEXT : HASHES_MANY_TEXT.replace('<n>', () => String(n))), note(HASHES_WAY_TEXT)] : [];
     if (rows === null || rows === undefined) return [lineOf(span('[-]', 'bad'), span(` ${CREDS_FAILED_TEXT}`)), ...tail];
     const list = (Array.isArray(rows) ? rows : []).filter(isObj).map(r => [
         str(r.owner) || '-', MASKED_SECRET, ORIGINS[r.source] || 'found', str(r.where).slice(0, WHERE_MAX)

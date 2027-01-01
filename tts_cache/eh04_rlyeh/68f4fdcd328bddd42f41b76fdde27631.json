@@ -1,0 +1,13 @@
+{
+  "key": "68f4fdcd328bddd42f41b76fdde27631",
+  "npc": "kit",
+  "text": "Back again? That pump still won't fix itself.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:30Z"
+}

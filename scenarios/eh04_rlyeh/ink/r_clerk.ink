@@ -6,8 +6,16 @@
 VAR clerk_con_won = false
 VAR clerk_code_given = false
 VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens with a return line
+// FB4 favour (Jun's doing): while the player has agreed to send the Skerry away, the Skerry is on the channel
+// when the radio is picked up. Same in every deal.
+VAR ito_doing_yes = false
+VAR ito_doing_done = false
 
 === start ===
+{ ito_doing_yes and not ito_doing_done:
+    ~ back = 0
+    -> skerry
+}
 { back == 0:
     { clerk_code_given:
         Radio clerk: You again. You've had your code.
@@ -76,4 +84,20 @@ Radio clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 ~ clerk_code_given = true
 #give_item:notes:hut_box_code_note
 Radio clerk: Locked yourselves out, have you. Here's the code. Don't make me read it twice.
+-> hub
+
+// FB4: the Skerry's call. Backing out keeps the favour open; the Skerry calls again next time.
+=== skerry ===
+Radio clerk: Radio room. Someone's on your channel.
+Narrator: The Skerry cuts in on the channel. "Orme, this is Skerry. We can be alongside within the hour. Do you want us?"
++ [Skerry, Orme. Stand off. We're fine. #kind:help] -> skerry_off
++ [(Say nothing yet.) #kind:say]
+    Narrator: The Skerry waits, then clears the channel. They'll call again.
+    -> hub
+
+=== skerry_off ===
+#set_global:ito_doing_done:true
+~ ito_doing_done = true
+Narrator: "Understood, Orme. Standing off. Skerry out."
+Narrator: Through the bridge window, the Skerry's lights turn and draw away. Done. Tell Jun.
 -> hub
