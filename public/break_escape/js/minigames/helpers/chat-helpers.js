@@ -260,6 +260,14 @@ export function guardChoiceTaps(scene, box, buttonSelector, replaced = null) {
     return guard;
 }
 
+// npcId -> the running #quest tag's own promise (its pq_<s>_refused write included). A reopened chat whose
+// hand-in request has gone waits on it before it reads the next line (person-chat-minigame startConversation).
+const questTagsPending = new Map();
+/** The running #quest tag's promise for this NPC (resolves to doQuest's result), or null when none is running. */
+export function questTagPending(npcId) {
+    return (npcId && questTagsPending.get(npcId)) || null;
+}
+
 /**
  * Process game action tags from Ink story
  * Tags format: # unlock_door:ceo, # give_item:keycard|CEO Keycard, etc.
@@ -1079,13 +1087,27 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         // The ink reads pq_<s>_refused; an empty value would play the success line for a hand-in that never ran
                         if (questNpcId && window.gameState?.globalVariables) window.gameState.globalVariables[`pq_${questNpcId}_refused`] = 'ignored';
                     } else {
-                        const r = await window.deductionRuntime.doQuest(questNpcId);
-                        // The ink reads the outcome from pq_<s>_refused ("" = it landed; else the server's refusal
-                        // code, or "request" offline). The server's own pq_<s>_handed / _revealed arrive through
-                        // applyServerWrites (declared globals). pushDeductionGlobalsToStory carries all of them
-                        // into the story before the next line is read.
-                        const g = window.gameState?.globalVariables;
-                        if (g) g[`pq_${questNpcId}_refused`] = r?.ok ? '' : String(r?.error || 'request');
+                        // options.closedSignal: the chat's close. Closed before the yes, the run answers 'closed' and
+                        // nothing is written, so no refusal line plays that the player did not choose (the chat goes
+                        // back to the rest before the hand-in). The handler's own promise, the write included, is
+                        // kept per suspect so a reopened chat can wait for the real outcome (questTagPending).
+                        const handled = (async () => {
+                            const r = await window.deductionRuntime.doQuest(questNpcId, { signal: options.closedSignal || null });
+                            // The ink reads the outcome from pq_<s>_refused ("" = it landed; else the server's refusal
+                            // code, or "request" offline). The server's own pq_<s>_handed / _revealed arrive through
+                            // applyServerWrites (declared globals). pushDeductionGlobalsToStory carries all of them
+                            // into the story before the next line is read.
+                            const g = window.gameState?.globalVariables;
+                            if (g && r?.error !== 'closed') g[`pq_${questNpcId}_refused`] = r?.ok ? '' : String(r?.error || 'request');
+                            return r;
+                        })();
+                        questTagsPending.set(questNpcId, handled);
+                        let r;
+                        try {
+                            r = await handled;
+                        } finally {
+                            if (questTagsPending.get(questNpcId) === handled) questTagsPending.delete(questNpcId);
+                        }
                         result.success = !!r?.ok;
                         result.message = r?.ok ? `📜 Quest handed in for ${questNpcId}` : `📜 Quest not handed in (${r?.error || 'refused'})`;
                     }

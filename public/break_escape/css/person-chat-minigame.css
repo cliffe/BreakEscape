@@ -1198,3 +1198,17 @@
     border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
 .person-chat-talk-right .ask-noted-icon { width: 48px; height: 48px; image-rendering: pixelated; filter: saturate(0.35); }
 .person-chat-talk-right .ask-noted-text { min-width: 0; font-size: 16px; line-height: 20px; color: #d8d3c4; overflow-wrap: break-word; }
+
+/* A hand-in's answer still out (person-chat-minigame _waitNote): a small plain note under the line */
+.person-chat-wait-note {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border: 2px solid #888;
+    border-radius: 0;
+    background: #222;
+    color: #ddd;
+    font-family: 'VT323', 'Press Start 2P', monospace;
+    font-size: 20px;
+    line-height: 1.2;
+}

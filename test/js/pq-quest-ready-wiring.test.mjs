@@ -23,6 +23,11 @@ test('person chat syncs it before the story loads', () => {
     assert.ok(src.indexOf('syncQuestReady') > 0 && src.indexOf('syncQuestReady') < src.indexOf('this.conversation.loadStory(storySource)'));
 });
 
+test('person chat skips it once their hand-in is sent: it would queue behind that answer with the chat blank', () => {
+    const src = read('public/break_escape/js/minigames/person-chat/person-chat-minigame.js');
+    assert.match(src, /handInSent = window\.deductionRuntime\?\.questHandInSent\?\.\(this\.npcId\) === true;\s+if \(typeof syncQuestReady === 'function' && !handInSent\)/);
+});
+
 test('eh_lodge: every quest (Siobhan has none) has a pq_<id>_ready global and its ink reads it on the hand-in choice', () => {
     const erb = read('scenarios/eh_lodge/scenario.json.erb');
     const check = (n, pattern) => {
