@@ -5534,7 +5534,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "butterfly"
+              "password": "cricket"
             },
             "captureProof": [
               {
@@ -6350,7 +6350,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "butterfly",
+            "requires": "cricket",
             "contents": [
               {
                 "type": "notes",
@@ -6615,7 +6615,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: butterfly"
+                "text": "AV laptop: cricket"
               },
               {
                 "type": "notes",
@@ -7110,7 +7110,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "baseball3"
+              "password": "thunder0"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9131,7 +9131,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "baseball3",
+            "requires": "thunder0",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -13848,7 +13848,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -19721,8 +19721,8 @@
           "lastMistakeEnds": "ends the evening",
           "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
           "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
-          "needs_call_oduya": "Find out what her shop is celebrating first.",
-          "needs_call_hargreaves": "Find out more about her life at home first.",
+          "needs_call_oduya": "See her shop's news for yourself first.",
+          "needs_call_hargreaves": "See her news from home for yourself first.",
           "logPickFound": "Where <name> was: <found>.",
           "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
           "keyHeading": "The key",
@@ -28292,7 +28292,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "baseball3",
+        "password": "thunder0",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28400,7 +28400,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "baseball3",
+        "password": "thunder0",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28509,7 +28509,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "baseball3",
+        "password": "thunder0",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -31135,10 +31135,10 @@
                 "clueAlreadyHeld": "Nothing here you don't already have.",
                 "lastMistakeEnds": "ends the evening",
                 "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
-                "needs_call_oduya": "Find out what her shop is celebrating first.",
+                "needs_call_oduya": "See her shop's news for yourself first.",
                 "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
                 "truthGuiltyCount": "The evidence says: <noun>. When you named them, no line of the key was whole on your board yet. At best, the counts could have settled it.",
-                "needs_call_hargreaves": "Find out more about her life at home first."
+                "needs_call_hargreaves": "See her news from home for yourself first."
               },
               "verdictBeat": "ink",
               "boardView": "icons",
@@ -51637,7 +51637,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -57165,10 +57165,10 @@
                 "clueAlreadyHeld": "Nothing here you don't already have.",
                 "lastMistakeEnds": "ends the evening",
                 "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
-                "needs_call_oduya": "Find out what her shop is celebrating first.",
+                "needs_call_oduya": "See her shop's news for yourself first.",
                 "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
                 "truthGuiltyCount": "The evidence says: <noun>. When you named them, no line of the key was whole on your board yet. At best, the counts could have settled it.",
-                "needs_call_hargreaves": "Find out more about her life at home first."
+                "needs_call_hargreaves": "See her news from home for yourself first."
               },
               "verdictBeat": "ink",
               "boardView": "icons",
