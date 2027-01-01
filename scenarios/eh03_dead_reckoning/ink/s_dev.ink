@@ -155,7 +155,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
     ~ s_fav_dev_refused = false
     -> dev_yes
 // After the nudge: giving the keepsake without the course counts as a no (no gift).
-+ {dev_nudged and pq_dev_ready and s_fav_dev_agreed and not s_fav_dev_done and not s_fav_dev_refused and dev_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {dev_nudged and pq_dev_ready and s_fav_dev_agreed and not s_fav_dev_done and not s_fav_dev_refused and dev_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_dev_refused:true
     ~ s_fav_dev_refused = true
     -> hand_over
@@ -381,7 +381,11 @@ Dev Raman: Get away from me.
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.1).
 === caught_speech ===
-Dev Raman: Too late. I've laid her course to the spot, and she's holding it.
+{ s_fav_dev_done:
+    Dev Raman: Too late. You set her course to the spot yourself, and she's holding it.
+- else:
+    Dev Raman: Too late. We're near enough to the spot already.
+}
 Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in here.
 ->->
 

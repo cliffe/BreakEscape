@@ -1,12 +1,11 @@
-[head|Starting Nmap against lab_net]
-[head|Nmap scan report for ][head|desk_pc][head| (10.20.30.4)]
-[ok|Host is up.]
-[note|  Name: ]Desk PC
-[note|  Hostname: ]LAB-01
-[head|Nmap scan report for ][head|print01][head| (10.20.30.5)]
-[ok|Host is up.]
-[note|  Name: ]Second floor printer
-[head|Nmap scan report for ][head|print02]
-[ok|Host is up.]
-[note|  Name: ]Store room printer
-Nmap done: 3 hosts up
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|lab-01.lab.lan][head| (10.20.30.4)]
+[ok|Host is up (][ok|0.00016s][ok| latency).]
+MAC Address: 02:5B:52:9F:AF:89 (Unknown)
+[head|Nmap scan report for ][head|second-floor-printer.lab.lan][head| (10.20.30.5)]
+[ok|Host is up (][ok|0.000095s][ok| latency).]
+MAC Address: 02:00:51:6B:0E:C6 (Unknown)
+[head|Nmap scan report for ][head|store-room-printer.lab.lan][head| (10.20.30.106)]
+[ok|Host is up (][ok|0.00098s][ok| latency).]
+MAC Address: 02:B9:55:6B:11:33 (Unknown)
+Nmap done: 256 IP addresses (3 hosts up) scanned

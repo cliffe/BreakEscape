@@ -1,1 +1,2 @@
-[note|No modules match.]
+[bad|[-] No results from search]
+[note|Type search on its own to list them all.]

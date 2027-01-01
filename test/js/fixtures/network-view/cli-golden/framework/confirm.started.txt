@@ -1,1 +1,1 @@
-[note|[*]] print01:80 (Second floor printer) - Checking whether f1 is real
+[note|[*]] 10.221.42.123:80 - Checking whether f1 is real

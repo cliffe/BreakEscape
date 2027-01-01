@@ -155,7 +155,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     ~ s_fav_joan_refused = false
     -> joan_yes
 // After the nudge: giving the keepsake with the governor still on counts as a no (no gift).
-+ {joan_nudged and pq_joan_ready and s_fav_joan_agreed and not s_fav_joan_done and not s_fav_joan_refused and joan_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {joan_nudged and pq_joan_ready and s_fav_joan_agreed and not s_fav_joan_done and not s_fav_joan_refused and joan_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_joan_refused:true
     ~ s_fav_joan_refused = true
     -> hand_over

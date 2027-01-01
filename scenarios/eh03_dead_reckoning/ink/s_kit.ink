@@ -52,7 +52,8 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 }
 // Beatrix's post: a boat astern while the post is up. Each line once.
 {
-- s_fav_boat_close and not s_fav_beatrix_fixed and not kit_boat_close_said:
+// SL1: only a post that really went up brings the boat.
+- s_fav_boat_close and s_fav_beatrix_done and not s_fav_beatrix_fixed and not kit_boat_close_said:
     ~ kit_boat_close_said = true
     ~ kit_boat_said = true
     Kit: That boat's near enough to hear now. Still no lights.

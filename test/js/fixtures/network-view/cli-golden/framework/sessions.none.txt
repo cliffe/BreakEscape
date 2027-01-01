@@ -1,1 +1,6 @@
-[note|No sessions held.]
+
+[head|Active sessions]
+[head|===============]
+
+[note|No active sessions.]
+

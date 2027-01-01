@@ -159,7 +159,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
     ~ s_fav_conor_refused = false
     -> conor_yes
 // After the nudge: giving the keepsake with the radio still on sixteen counts as a no (no gift).
-+ {conor_nudged and pq_conor_ready and s_fav_conor_agreed and not s_fav_conor_done and not s_fav_conor_refused and conor_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {conor_nudged and pq_conor_ready and s_fav_conor_agreed and not s_fav_conor_done and not s_fav_conor_refused and conor_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_conor_refused:true
     ~ s_fav_conor_refused = true
     -> hand_over

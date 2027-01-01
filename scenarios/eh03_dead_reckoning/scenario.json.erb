@@ -116,9 +116,30 @@ v_fav_world = {
                 { 'type' => 'set_global', 'key' => 's_fav_boat_close', 'value' => true },
                 { 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat astern. It's closing." }]
 }
+# SL1: a cultist's world answer when the job was never done (s_fav_<s>_done false). It claims nothing the job would have
+# caused, and shows the no held. Appended last (v_fav_plain_rows) so no earlier handler row moves.
+v_fav_plain = {
+  'dev' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
+            { 'type' => 'hint', 'title' => 'Bridge', 'message' => "The lights dip. The autopilot holds the captain's course." }],
+  'joan' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
+             { 'type' => 'hint', 'title' => 'Engine room', 'message' => 'The lights dip. The engine keeps its steady beat.' }],
+  'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
+              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'The lights flicker. The radio stays on sixteen.' }],
+  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'The stern light is still burning. Nothing looks in at the window.' }],
+  'beatrix' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
+                { 'type' => 'hint', 'title' => 'Kit', 'message' => 'Lights dipped. No boat out there, though.' }]
+}
+v_fav_plain_rows = lambda do
+  v_fav_plain.map do |s, acts|
+    { 'eventPattern' => "global_variable_changed:pq_#{s}_revealed", 'condition' => "value === true && globalVars.s_fav_#{s}_done !== true",
+      'onceOnly' => true, 'delayMs' => 800, 'actions' => acts }
+  end
+end
+# SL1: the pickup card names the person the way the mission does elsewhere.
+v_fav_obj = { 'dev' => 'him', 'joan' => 'her', 'conor' => 'him', 'luis' => 'him', 'beatrix' => 'her' }
 v_fav_group = lambda do |keys|
   hints = v_fav_hint.slice(*keys).flat_map do |s, (name, still)|
-    base = "That's what #{name} asked for. Take it back to them."
+    base = "That's what #{name} asked for. Take it to #{v_fav_obj.fetch(s)}."
     g = "globalVars.s_fav_#{s}_"
     pre = "value === true && globalVars.pq_#{s}_handed !== true && "
     [["#{g}agreed !== true && #{g}done !== true", base], ["#{g}done === true", base],
@@ -128,8 +149,9 @@ v_fav_group = lambda do |keys|
         'actions' => [{ 'type' => 'hint', 'title' => name, 'message' => msg }] }
     end
   end
+  # SL1: only when the job was done; v_fav_plain_rows answers a cultist whose job never was.
   hints + v_fav_world.slice(*keys).map do |s, acts|
-    { 'eventPattern' => "global_variable_changed:pq_#{s}_revealed", 'condition' => 'value === true', 'onceOnly' => true,
+    { 'eventPattern' => "global_variable_changed:pq_#{s}_revealed", 'condition' => "value === true && globalVars.s_fav_#{s}_done === true", 'onceOnly' => true,
       'delayMs' => 800, 'actions' => acts }
   end
 end
@@ -144,7 +166,8 @@ v_fav_rows = lambda do
     [{ 'eventPattern' => 'global_variable_changed:s_fav_beatrix_done', 'condition' => 'value === true', 'onceOnly' => true,
        'delayMs' => 20000, 'actions' => [{ 'type' => 'hint', 'title' => 'Kit', 'message' => 'Boat astern, no lights, keeping our speed.' }] },
      { 'eventPattern' => 'global_variable_changed:s_fav_beatrix_fixed', 'condition' => 'value === true', 'onceOnly' => true,
-       'delayMs' => 2000, 'actions' => [{ 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat's dropped back. I've lost it." }] }]
+       'delayMs' => 2000, 'actions' => [{ 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat's dropped back. I've lost it." }] }] +
+    v_fav_plain_rows.call
 end
 # held: the thank-you tools (v_gifts), room records only.
 v_crew = lambda do |s, name, sprite, x, y, held = nil|

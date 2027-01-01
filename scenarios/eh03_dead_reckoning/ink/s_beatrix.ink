@@ -173,7 +173,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     ~ s_fav_beatrix_refused = false
     -> beatrix_yes
 // After the nudge: giving the keepsake with the photo not posted counts as a no (no reward).
-+ {beatrix_nudged and pq_beatrix_ready and s_fav_beatrix_agreed and not s_fav_beatrix_done and not s_fav_beatrix_refused and beatrix_relic_open()} [I've changed my mind. Just take it. #kind:show]
++ {beatrix_nudged and pq_beatrix_ready and s_fav_beatrix_agreed and not s_fav_beatrix_done and not s_fav_beatrix_refused and beatrix_relic_open()} [I've changed my mind. Just take it. I'll go without the reward. #kind:show]
     #set_global:s_fav_beatrix_refused:true
     ~ s_fav_beatrix_refused = true
     -> hand_over
@@ -210,7 +210,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: You posted my little map, dear! Now everyone who matters knows where we'll be at high water.
     Beatrix Lund: Their boats are already out, dear. Isn't it exciting?
 - else:
-    Beatrix Lund: You didn't post my map, dear. Never mind. They know where to find us.
+    Beatrix Lund: You didn't post my map, dear. Never mind. It comes up tonight all the same.
     Beatrix Lund: Isn't it exciting, dear?
 }
 ~ beatrix_found_seen = true
@@ -287,7 +287,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 === beatrix_yes ===
 #set_global:s_fav_beatrix_agreed:true
 ~ s_fav_beatrix_agreed = true
-Beatrix Lund: Thank you, dear. It's on the table here. It's the button under the photo. #unlock_task:s_favour_beatrix
+Beatrix Lund: Thank you, dear. My tablet's on the mess table. It's the button under the photo. #unlock_task:s_favour_beatrix
 -> hub.topics
 
 === beatrix_no ===
@@ -413,7 +413,11 @@ Beatrix Lund: I only wanted a quiet crossing. I hope you're pleased with yoursel
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.5).
 === caught_speech ===
-Beatrix Lund: It doesn't matter now, dear. They already know exactly where we are.
+{ s_fav_beatrix_done:
+    Beatrix Lund: It doesn't matter now, dear. They already know exactly where we are.
+- else:
+    Beatrix Lund: It doesn't matter now, dear. It's already stirring down there.
+}
 Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 ->->
 

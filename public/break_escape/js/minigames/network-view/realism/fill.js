@@ -1,7 +1,7 @@
 /**
  * Fills `{host}`, `{port}`, `{product}`, `{product_slug}`, `{version}`, `{advisory}`, `{user}`,
  * `{session}`, `{reason}`, `{need}`, `{iface}` and `{proto}` (from `proto`, else the service `kind`) in a line. A missing or unusable value becomes the
- * plain word below, so no line ever shows a bare placeholder. Never throws.
+ * plain word below, so no line ever shows a bare placeholder (a missing `{advisory}` is dropped instead). Never throws.
  */
 export const FALLBACKS = Object.freeze({
     host: 'target',
@@ -9,7 +9,7 @@ export const FALLBACKS = Object.freeze({
     product: 'unknown service',
     product_slug: 'service',
     version: '(unknown version)',
-    advisory: 'no advisory id',
+    advisory: '',
     user: 'unknown user',
     session: '1',
     reason: '',
@@ -36,7 +36,11 @@ export function slug(product) {
 
 export function fill(template, values) {
     const v = values && typeof values === 'object' ? values : {};
-    return text(template).replace(/\{([a-z_]+)\}/g, (whole, key) => {
+    // With no id (cli-gen/defaults.js hasAdvisory), `{advisory}` goes with its brackets, "CVE" and leading separator
+    const line = text(v.advisory) ? text(template) : text(template)
+        .replace(/\s*[(\[]\s*(?:CVE[-_: ]?\s*)?\{advisory\}\s*[)\]]/gi, '')
+        .replace(/(?:[\s,:;\/_-]*\bCVE(?![A-Za-z]))?[\s,:;\/_-]*\{advisory\}/gi, '');
+    return line.replace(/\{([a-z_]+)\}/g, (whole, key) => {
         if (!Object.prototype.hasOwnProperty.call(FALLBACKS, key)) return '';
         const found = key === 'product_slug' ? slug(v.product)
             : key === 'proto' ? slug(v.proto) || (Object.prototype.hasOwnProperty.call(KIND_PROTOS, v.kind) ? KIND_PROTOS[v.kind] : '')
