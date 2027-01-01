@@ -23,7 +23,8 @@
  *                      so the first repeated miss shows the softest rung hints[0]).
  *   preSendGate(target, message, ctx, held) -> { ok, reason, line }   (N11 runtime)
  *       held = { facts: [factId...], options: { <slotId>: <number of held options> } }
- *   dataOnlyReply(target, result) -> { text, landed, firstFail, setGlobal }  (N7)
+ *   dataOnlyReply(target, result, { priorFailures }?) -> { text, landed, firstFail, setGlobal, habit? }  (N7)
+ *   missReaction / missReplyText / onMissOf: replies.onMiss, a person's habit on an opened miss (SE-A)
  *   deriveSenderAuth(target, message, ctx) -> { read, claimedDomain, accountDomain }  (N8)
  *   computeTells(...) is internal; tells are on every EvalResult (N9).
  *   Constants: FACTOR_ORDER, CANONICAL, PRE_SEND_GATE_LINE, ATTACHMENT_STATES.
@@ -113,8 +114,21 @@ export const CANONICAL = Object.freeze({
     pass: '✓ The link looked right',
     fail: "That link doesn't look right to me.",
     redFlag: "Link destination doesn't match the real site (look-alike domain)",
-    missing: Object.freeze({ fail: "There's no page behind that link." })
+    missing: Object.freeze({ fail: "There's no page behind that link." }),
+    // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
+    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' }),
+    // SE-B: a page in the target's near band (nearThreshold): they opened it, got as far as the
+    // password box, then something put them off. Says they were close, not what to fix.
+    weakPage: Object.freeze({ fail: 'The page nearly had me, but something about it put me off before I typed my password.' })
   })
+});
+
+/**
+ * Default miss replies, used when the target authors none for the cause. Only the
+ * wrong-person miss has one; the other causes fall back to replies.missed and the factor line.
+ */
+export const DEFAULT_MISS_REPLIES = Object.freeze({
+  missWrongPerson: "This page was made for somebody else. It asks me to sign in to something I don't use."
 });
 
 const DMARC_CLAUSE = Object.freeze({
@@ -498,28 +512,126 @@ function selectFactorHint(target, fail, header) {
   return isStr(h) ? h : null;
 }
 
-/** Why a link failed ('' when it did not): noPage, wrongService or wrongAddress (P6-2). */
+/** Whether the attached page was built for somebody else (set by the mail bridge's linkInfoFor). */
+function isWrongPersonLink(message) {
+  const info = message && message.linkInfo;
+  return !!(info && typeof info === 'object' && info.wrongPerson === true);
+}
+
+/**
+ * SE-B: the target's nearThreshold, or null when it has none or the runtime ignores it (a
+ * `character` target writes its reply in ink; a `serverJudge` target is judged by the server).
+ */
+function nearThresholdOf(target) {
+  if (!target || isStr(target.character) || target.serverJudge === true) return null;
+  const n = target.nearThreshold;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/**
+ * SE-B: whether a failed link is a page in the target's near band: its score is at or above
+ * nearThreshold and under the page's linkThreshold (meetsThreshold false). Only a page that
+ * passed its gates counts: a page that failed the careful-reader or brand gate was given away
+ * by its address or service whatever it scored, so wrongAddress stays the truthful cause.
+ */
+function isNearPage(target, message) {
+  const near = nearThresholdOf(target);
+  if (near === null) return false;
+  const info = message && message.linkInfo;
+  if (!info || typeof info !== 'object' || info.meetsThreshold === true || info.gatesPassed !== true) return false;
+  return typeof info.credibility === 'number' && info.credibility >= near;
+}
+
+/**
+ * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService, weakPage (SE-B,
+ * only with nearThreshold) or wrongAddress (P6-2), in that order of precedence.
+ */
 function linkCauseOf(target, message, linkState) {
   if (linkState === 'none') return 'noPage';
   if (linkState !== 'fail') return '';
+  if (isWrongPersonLink(message)) return 'wrongPerson';
   const brand = target && target.expectedLink && target.expectedLink.brandId;
   const used = message.linkInfo && message.linkInfo.brand;
   if (isStr(brand) && isStr(used) && used !== brand) return 'wrongService';
+  if (isNearPage(target, message)) return 'weakPage';
   return 'wrongAddress';
 }
 
 /**
  * P6-2 / P5-8 / P7-1: the target's reply for the cause of a link miss (replies.missNoPage,
- * missWrongService, missWrongAddress), or null. Shared by dataOnlyReply and the mail bridge's
- * live reply, so both read the same rule ahead of the one generic replies.missed.
+ * missWrongPerson, missWrongService, missWeakPage, missWrongAddress), or null. Shared by dataOnlyReply and
+ * the mail bridge's live reply, so both read the same rule ahead of the one generic
+ * replies.missed. missWrongPerson falls back to DEFAULT_MISS_REPLIES when not authored.
  */
 export function causeMissReply(target, result) {
-  if (!target || !target.replies || !result || result.landed || result.firstFail !== 'linkCredible') return null;
-  const v = target.replies[MISS_KEY[result.linkCause]];
-  return isStr(v) ? v : null;
+  if (!target || !result || result.landed || result.firstFail !== 'linkCredible') return null;
+  const key = MISS_KEY[result.linkCause];
+  const v = target.replies && key ? target.replies[key] : null;
+  if (isStr(v)) return v;
+  return key && isStr(DEFAULT_MISS_REPLIES[key]) ? DEFAULT_MISS_REPLIES[key] : null;
 }
 
-const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
+const MISS_KEY = Object.freeze({
+  noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService',
+  weakPage: 'missWeakPage', wrongAddress: 'missWrongAddress'
+});
+
+/**
+ * SE-A: what a person does with an odd email they opened (replies.onMiss.habit). Fixed per
+ * person in the data; never varies by deal or guilt. "ignore" sends nothing back.
+ */
+export const MISS_HABITS = Object.freeze(['ignore', 'ask', 'ring', 'question', 'report']);
+
+/**
+ * The target's replies.onMiss, or null when it has none, is malformed, or the target is not a
+ * data-only client-judged target (a `character` writes its reply in ink; a `serverJudge` target
+ * is judged by the server): the runtime ignores onMiss there, as the validator reports.
+ */
+export function onMissOf(target) {
+  if (!target || isStr(target.character) || target.serverJudge === true) return null;
+  const om = target.replies && target.replies.onMiss;
+  if (!om || typeof om !== 'object' || Array.isArray(om) || !MISS_HABITS.includes(om.habit)) return null;
+  return om;
+}
+
+/**
+ * SE-A: the person's reaction to an opened email that did not land, or null (a landing, an
+ * unopened email, or no onMiss). `priorFailures` is the count of earlier failed sends to this
+ * target; an array line is indexed by it, holding at the last entry, so a second miss does not
+ * repeat the first line. Returns { habit, line, setGlobal }: line is null for "ignore" (no text
+ * whatever else is authored); setGlobal is the one miss global to set true on delivery, or null.
+ */
+export function missReaction(target, result, priorFailures = 0) {
+  if (!result || result.landed || !(result.open && result.open.opened !== false)) return null;
+  const om = onMissOf(target);
+  if (!om) return null;
+  let line = null;
+  if (om.habit !== 'ignore') {
+    const lines = Array.isArray(om.line) ? om.line.filter(isStr) : (isStr(om.line) ? [om.line] : []);
+    const n = Number.isInteger(priorFailures) && priorFailures > 0 ? priorFailures : 0;
+    line = lines.length ? lines[Math.min(n, lines.length - 1)] : null;
+  }
+  return { habit: om.habit, line, setGlobal: isStr(om.setGlobal) ? om.setGlobal : null };
+}
+
+/**
+ * SE-A: the one rule for a missed send's reply text, shared by dataOnlyReply and the mail
+ * bridge's dataOnlyText so the two never disagree. Order: the sent pretext's byChoice missed
+ * reply (passed in; only the bridge has one), the link-cause reply (causeMissReply), the
+ * person's onMiss line, replies.missed. Returns '' when the person ignores odd mail (nothing is
+ * sent back whatever else is authored), or null when none of these applies, for the caller's
+ * own fallback (the factor line or the open line).
+ */
+export function missReplyText(target, result, { byChoiceMissed = null, priorFailures = 0 } = {}) {
+  const reaction = missReaction(target, result, priorFailures);
+  if (reaction && reaction.habit === 'ignore') return '';
+  if (isStr(byChoiceMissed)) return byChoiceMissed;
+  const byCause = causeMissReply(target, result);
+  if (byCause) return byCause;
+  if (reaction && isStr(reaction.line)) return reaction.line;
+  const missed = target && target.replies && target.replies.missed;
+  return isStr(missed) ? missed : null;
+}
 
 /**
  * evaluateMessage(target, message, ctx) -> EvalResult (00 section 3).
@@ -552,7 +664,10 @@ export function evaluateMessage(target, message, ctx) {
   let attachmentState = 'none';
   let linkState = 'none';
   for (const id of FACTOR_ORDER) {
-    const mode = modeFor(target, id, message, ctx);
+    // A page built for somebody else is always a miss, as the server judges it, so the link
+    // check is required for that send even on a target that does not otherwise ask for it.
+    const mode = id === 'linkCredible' && isStr(message.link) && isWrongPersonLink(message)
+      ? 'required' : modeFor(target, id, message, ctx);
     if (!mode) continue;
     if (id === 'senderTrust') {
       factors.push(entry(target, id, { pass: sender.pass, state: sender.state, mode, detail: sender.detail }));
@@ -596,7 +711,22 @@ export function evaluateMessage(target, message, ctx) {
       // judgeLink returns 'missing' when no link/page is attached; the factor entry keeps that
       // state (the missing/wrong hint reads it), but email_link reports it as 'none'.
       linkState = state === 'pass' ? 'pass' : state === 'fail' ? 'fail' : 'none';
-      factors.push(entry(target, id, { pass: state === 'pass', state, mode }));
+      const e = entry(target, id, { pass: state === 'pass', state, mode });
+      // A page built for somebody else keeps the 'fail' state (hints read it as a wrong page)
+      // but says plainly why, and drops the look-alike-domain red flag, which would not be true.
+      if (state === 'fail' && isWrongPersonLink(message)) {
+        const own = strings(target, id).wrongPerson;
+        const ownFail = own && typeof own === 'object' ? own.fail : null;
+        e.reply = pick(ownFail, CANONICAL.linkCredible.wrongPerson.fail);
+        e.line = e.reply;
+        e.redFlag = own && typeof own === 'object' && isStr(own.redFlag) ? own.redFlag : null;
+      } else if (state === 'fail' && linkCauseOf(target, message, 'fail') === 'weakPage') {
+        // SE-B: a near-miss page keeps the 'fail' state and its red flag (the address is still
+        // a look-alike) but the checklist says they were close, without naming what to fix.
+        e.reply = CANONICAL.linkCredible.weakPage.fail;
+        e.line = e.reply;
+      }
+      factors.push(e);
     }
   }
 
@@ -665,8 +795,9 @@ export function evaluateMessage(target, message, ctx) {
     templateFlags,
     firstFail: failedRequired.length ? failedRequired[0].id : '',
     // P6-2 / P5-8: why the link failed, for a reply that names the cause: noPage (nothing
-    // attached), wrongService (a page for a different brand than the target uses) or
-    // wrongAddress (the right service on an address that is not the target's own).
+    // attached), wrongPerson (a page built for somebody else), wrongService (a page for a different brand than the target uses) or
+    // weakPage (SE-B: a page scored in the target's near band, nearThreshold) or wrongAddress
+    // (the right service on an address that is not the target's own).
     linkCause: linkCauseOf(target, message, linkState),
     failCount: failedRequired.length,
     attachment: attachmentState,
@@ -718,26 +849,30 @@ export function preSendGate(target, message, ctx, held) {
  * setGlobal is the target's outcome.setGlobal, to apply on delivery, only on a landing.
  * A target with a character returns text null: its ink writes the reply.
  */
-export function dataOnlyReply(target, result) {
+export function dataOnlyReply(target, result, { priorFailures = 0 } = {}) {
   if (target && isStr(target.character)) {
     return { text: null, landed: !!result.landed, firstFail: result.firstFail, setGlobal: null };
   }
   let text;
+  const reaction = missReaction(target, result, priorFailures);
   if (result.landed) {
     text = pick(target && target.replies && target.replies.landed, 'Thanks, received.');
-  } else if (causeMissReply(target, result)) {
-    text = causeMissReply(target, result);
-  } else if (target && target.replies && isStr(target.replies.missed)) {
-    text = target.replies.missed; // an in-voice decline, in place of the factor's line (P3 N4)
   } else {
-    const first = result.factors.find((f) => f.mode === 'required' && !f.pass);
-    text = first ? first.reply : result.openLine;
+    // byChoice, cause, onMiss line, replies.missed (an in-voice decline, P3 N4), in one rule.
+    text = missReplyText(target, result, { priorFailures });
+    if (text === null) {
+      const first = result.factors.find((f) => f.mode === 'required' && !f.pass);
+      text = first ? first.reply : result.openLine;
+    }
   }
   const og = target && target.outcome && target.outcome.setGlobal;
-  return {
+  const out = {
     text,
     landed: !!result.landed,
     firstFail: result.firstFail,
-    setGlobal: result.landed && og ? { ...og } : null
+    // A landing sets the landed outcome only; an opened miss sets the person's miss global only.
+    setGlobal: result.landed && og ? { ...og } : (reaction && reaction.setGlobal ? { [reaction.setGlobal]: true } : null)
   };
+  if (reaction) out.habit = reaction.habit;
+  return out;
 }

@@ -1,0 +1,13 @@
+{
+  "key": "9aa42f4834f35035e912020676a02851",
+  "npc": "v_rhys",
+  "text": "There's a ship in a bottle around here somewhere, I think, and I'd quite like it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:22Z"
+}

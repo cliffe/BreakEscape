@@ -1,7 +1,6 @@
 /**
  * The compromise bolt: a 7 by 11 pixel lightning bolt, yellow with a dark outline, drawn from a
- * bitmap in code (no image file). One shape for every place that shows a compromised host: the
- * world sprites' mark (systems/compromise-marks.js), the network view's host rows and the
+ * bitmap in code (no image file). One shape for the network view's host rows and the
  * desktop's remote-view line (ops core plan 5.4). This module imports nothing.
  *
  *   BOLT_WIDTH, BOLT_HEIGHT        7 and 11 (native pixels)

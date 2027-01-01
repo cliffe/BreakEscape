@@ -1393,3 +1393,23 @@ test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere
         assert.equal(change, null, 'the watch goes with the console');
     } finally { window.matchMedia = real; }
 });
+
+test('a card only for people is left out of the quick commands on a machine, unless the fits list names it there', () => {
+    const v = viewOf('techniques');
+    v.techniques = { ...v.techniques, borrowed_authority: { name: 'Authority impersonation', summary: '', itemId: 'card_authority' } };
+    const t = setup(v);
+    const listed = () => [...t.root.querySelectorAll('[data-action="select-technique"]')].map(b => b.closest('[data-technique]').dataset.technique);
+    assert.ok(t.offers().some(o => o.action === 'use' && o.ids?.techniqueId === 'borrowed_authority'), 'the scene still offers it');
+    assert.ok(!listed().includes('borrowed_authority'), 'not in the list');
+    assert.ok(listed().includes('phish'), 'the machine cards stay');
+    // The server's own fits list names it on one finding: listed, with that place only
+    const rows = [...(v.hosts || []), ...(v.networks || []).flatMap(n => n.hosts || [])];
+    const f = rows.flatMap(r => r.findings || []).find(x => t.offers().some(o => o.action === 'use' && o.ids?.findingId === x.id && o.ids?.techniqueId === 'borrowed_authority'));
+    f.fits = ['borrowed_authority'];
+    t.draw();
+    assert.ok(listed().includes('borrowed_authority'));
+    t.root.querySelector('[data-technique="borrowed_authority"] [data-action="select-technique"]').click();
+    const uses = t.buttons().filter(b => b.dataset.action === 'use');
+    assert.equal(uses.length, 1, 'only the finding the fits list names');
+    assert.equal(uses[0].closest('[data-finding]').dataset.finding, f.alias);
+});

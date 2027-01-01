@@ -45,19 +45,23 @@ export function hailMaryRuns(view, row, { workedBy = null, kindShown = null } = 
 export const gained = (answer) => !!answer && answer.success !== false
     && (answer.grant === 'session' || answer.grant === 'credential' || answer.grant === 'record');
 
+/** Refusals about one finding only: the run leaves it out and tries the others. */
+export const LEAVE_OUT = new Set(['need_unmet', 'no_grant']);
+
 /**
  * Why to stop after a run, or null to go on. `out` is what the Run resolved with (`{ sent, answer,
  * turnedAway? }`), `stopped` whether the player stopped it, `last` whether no run is left.
  *   'won'     a session, sign-in or record was gained
  *   'stopped' the player stopped it
  *   'failed'  nothing went out, or no reply came
- *   'refused' a refusal that is not "wrong attack" or an unmet need (the scene leaves that finding out)
+ *   'refused' any other refusal. A wrong attack, an unmet need or a finding with nothing to use goes on
+ *             (the scene leaves the last two findings out)
  *   'end'     the list ran out
  */
 export function stopReason(out, { stopped = false, last = false } = {}) {
     if (gained(out?.answer)) return 'won';
     if (stopped) return 'stopped';
     if (!out?.sent || out.turnedAway || !out.answer) return 'failed';
-    if (out.answer.success === false && !isWrongPick(out.answer) && out.answer.reason !== 'need_unmet') return 'refused';
+    if (out.answer.success === false && !isWrongPick(out.answer) && !LEAVE_OUT.has(out.answer.reason)) return 'refused';
     return last ? 'end' : null;
 }

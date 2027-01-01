@@ -76,7 +76,7 @@ test('F1: a sign-in once taken is not bought again, and the server\'s "already" 
 test('F2: a sign-in is called a sign-in, not a session', async () => {
     const h = await cast(body(3).b);
     await step(h, TAKE);
-    const line = said(h).at(-2);
+    const line = said(h).at(-1);
     assert.match(line, /^I have a saved sign-in from Web gateway\..*keyring/);
     assert.doesNotMatch(said(h).join(' '), /Session open/);
     h.end();
@@ -106,7 +106,7 @@ test('F5: with an assistant a machine is named by hostname or name, never the mi
 test('the console title bar shows the tokens left while a run goes, and not after', async () => {
     const h = await cast(body(3).b);
     const meter = () => h.view().container.querySelector('[data-console-meter]');
-    assert.equal(meter()?.textContent, `${left(settingsOf(h))} tokens`);
+    assert.equal(meter()?.textContent, `${left(settingsOf(h)).toLocaleString('en-GB')} tokens`);
     await step(h, TAKE);
     assert.equal(meter(), null);
     h.end();

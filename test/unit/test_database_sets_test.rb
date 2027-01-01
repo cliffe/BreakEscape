@@ -200,6 +200,10 @@ class TestDatabaseSetsTest < ActiveSupport::TestCase
     assert_nil TestDatabaseSets.tests_lock_path("/tmp/be-test-db-sets", {})
   end
 
+  test "the wait for tests.lock is short, as its holder may be waiting for the set this run holds" do
+    assert_operator TestDatabaseSets::TESTS_LOCK_WAIT, :<=, 30
+  end
+
   test "a tests.lock held elsewhere is waited for, then done without" do
     path = File.join(@dir, "tests.lock")
     script = 'f = File.open(ARGV[0], "a"); f.flock(File::LOCK_EX); puts "held"; $stdout.flush; sleep 60'

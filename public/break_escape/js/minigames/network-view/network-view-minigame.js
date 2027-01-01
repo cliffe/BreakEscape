@@ -80,6 +80,7 @@
  * It never passes returnTo or suspended to the framework.
  */
 
+import { rememberedWins } from './compromised-host.js';
 import { MinigameScene } from '../framework/base-minigame.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
@@ -152,15 +153,6 @@ export const POINTER_HOLD_MAX_MS = 3000;
 export const REFETCH_IDLE_MS = 15000;
 // Which trip each foothold's log belongs to, so a log left by an earlier trip never opens a new one
 const LOG_TRIPS = new Map();
-
-// What worked on which finding, kept while the game page is open: the server says so only for some games
-const WINS = new WeakMap();
-function rememberedWins() {
-    const game = window.gameState;
-    if (!game || typeof game !== 'object') return new Map();
-    if (!WINS.has(game)) WINS.set(game, new Map());
-    return WINS.get(game);
-}
 
 /**
  * Whether the view is one the switch and the Terminal are for: a block carries `ops: true` or `swept: true`, or the
@@ -299,6 +291,13 @@ export class NetworkViewMinigame extends MinigameScene {
         this._logChecked = false;
         this.onSent = (offer, echo, mode) => this.logSent(offer, echo, mode);
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
+    }
+
+    /** Esc with the assistant's help open closes the help alone (base-minigame's Esc hook). */
+    handleEscapeKey(e) {
+        if (this.renderer?.closeAssistantHelp?.({ focus: true }) !== true) return false;
+        e?.preventDefault?.();
+        return true;
     }
 
     // The network map (DESIGN.md s3)
@@ -508,6 +507,7 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         this.view = keepKinds(answer.view, this.kinds, this.risks);
         this.settleWins();
+        window.compromiseMarks?.refresh?.();
         this.status = 'ready';
         // Fetched after the sync's time limit (review R2 m3): say so, and fetch once more when
         // that sync lands, if this view is still open by then
@@ -1168,6 +1168,10 @@ export class NetworkViewMinigame extends MinigameScene {
             // renderer keeps the scroll across the draw and places the focus in showResult
             this.render();
             this.resultToRenderer(offer, answer);
+            // A Run whose check found the finding false says so as the map's box does (Panels have no box)
+            if (action === 'confirm' && this.running === target && answer.finding?.status === 'false' && this.renderer.layout !== 'map') {
+                this.showNotice(refusalLine({ success: false, reason: 'false_positive' }, this.view, target), hostId, key);
+            }
             // A check that held nothing says so; the view records no "checked" mark of its own
             // Not under another machine chosen while the check was out: its service tile still says it
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length
@@ -1268,6 +1272,7 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(grant === 'session' ? { hostId, fresh: true } : {})
         });
         this.printerNoted = this.notePrinter(finding);
+        window.compromiseMarks?.refresh?.();
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */
