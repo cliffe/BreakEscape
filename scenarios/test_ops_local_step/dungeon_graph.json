@@ -1,0 +1,219 @@
+{
+  "scenario": "test_ops_local_step",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "lock_fd_desk_01",
+      "label": "Front desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_fd_desk_02",
+      "label": "Spare desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_receptionist",
+      "label": "Ravina Patel sign-in<br/>(rpatel)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "front_office",
+      "label": "Front office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_desk_admin",
+      "label": "Desk administrator sign-in<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_office_port",
+      "label": "Office wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Office network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_fd_desk_01_this_machine_conf_password",
+      "label": "Front desk PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "label": "Front desk PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cred_desk_admin_password",
+      "label": "Desk administrator password<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_local_misconfig",
+      "label": "Field note: local setup mistakes",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@fd_desk_01",
+      "label": "Front desk PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_office",
+      "to": "lock_fd_desk_01",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "lock_fd_desk_02",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_receptionist",
+      "soft": false
+    },
+    {
+      "from": "signin_receptionist",
+      "to": "lock_fd_desk_01",
+      "soft": false
+    },
+    {
+      "from": "signin_receptionist",
+      "to": "lock_fd_desk_02",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_desk_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_desk_admin",
+      "to": "lock_fd_desk_01",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "jack_office_port",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_fd_desk_01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_fd_desk_02",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_fd_desk_01_this_machine_conf_password",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
+      "from": "cred_desk_admin_password",
+      "to": "lock_fd_desk_01",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_local_misconfig",
+      "to": "tech_local_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_fd_desk_01_this_machine_conf_password",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "soft": false
+    },
+    {
+      "from": "weak_fd_desk_01_this_machine_conf_password",
+      "to": "cred_desk_admin_password",
+      "soft": false
+    },
+    {
+      "from": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "to": "lock_fd_desk_01",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_desk_admin",
+      "to": "admin@fd_desk_01",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "to": "admin@fd_desk_01",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_fd_desk_01",
+      "to": "weak_fd_desk_01_this_machine_dbctl_rule",
+      "soft": false
+    }
+  ]
+}
