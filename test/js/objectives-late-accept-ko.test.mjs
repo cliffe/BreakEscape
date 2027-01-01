@@ -126,3 +126,23 @@ test('declined by skipping the job: a late unlockTask cannot reopen it (recorded
     assert.ok(lost(html, 'fav_gardener_piece'));
     assert.match(aimHtml(html, 'fav_gardener'), /aim-icon">–</);
 });
+
+// A favour called off by a global (set before the knockout, so the global's phrase is the one shown)
+for (const [phrase, shown, closed] of [['No longer needed', 'No longer needed', true], ['', 'Too late', false]]) {
+    test(`called off by a global (phrase '${phrase}'), then knocked out: rows read ${shown}, aim ${closed ? 'closed' : 'not closed'}`, async (t) => {
+        const { h, panel, knockOut } = setup();
+        t.after(h.stop);
+        h.m.unlockTask('fav_gardener_job');
+        const ids = ['fav_gardener_piece', 'fav_gardener_job'];
+        for (const id of ids) h.m.getTask(id).lostWhenGlobal = { fav_gardener_off: phrase };
+        h.win.gameState.globalVariables = { ...h.win.gameState.globalVariables, fav_gardener_off: true };
+        knockOut('gardener');
+        const html = panel.content.innerHTML;
+        for (const id of ids) {
+            assert.match(row(html, id), /task-lost/);
+            assert.ok(row(html, id).includes(shown), `${id} reads ${shown}: ${row(html, id)}`);
+        }
+        const icon = closed ? /aim-icon">–</ : /aim-icon">◆</;
+        assert.match(aimHtml(html, 'fav_gardener'), icon);
+    });
+}
