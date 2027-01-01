@@ -174,6 +174,17 @@ export function feedFactOf(block) {
     return block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) || null : block.fact;
 }
 
+/** Mythos's hearsay note about a cell is filed under this prefix and the cell's id. */
+export const MYTHOS_FACT_PREFIX = 'mythos_';
+
+/** The case-board cell a block carries (its fact, less the intel prefix, when `social.deduction.skeleton` has it), or null. */
+export function cellOfBlock(block, social) {
+    const skeleton = social?.deduction?.skeleton;
+    if (!skeleton || typeof skeleton !== 'object' || !isStr(block?.fact) || !block.fact) return null;
+    const cell = block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) : block.fact;
+    return Object.prototype.hasOwnProperty.call(skeleton, cell) ? cell : null;
+}
+
 /** Has the player already got credit for this fact (a tap, or an earlier shown read)? */
 export function feedFactRead(globals, factId) {
     const g = globals || {};

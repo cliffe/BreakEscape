@@ -96,6 +96,18 @@ test('held facts come only from the true se_intel_* globals', () => {
     assert.deepEqual(heldFactIds(fx.intelFacts, {}), []);
 });
 
+test('hearsay is never a held fact for the composer, whoever wrote it', () => {
+    const provides = [{ type: 'sender_name', value: 'Mallory', about: 'mallory' }];
+    const facts = {
+        told: { text: 'Someone said so.', hearsay: { source: 'ink' }, provides },
+        mythos_x: { text: 'Mythos read a feed.', hearsay: { source: 'mythos' }, provides },
+        seen: { text: 'Seen first hand.' }
+    };
+    const globals = { se_intel_told: true, se_intel_mythos_x: true, se_intel_seen: true };
+    assert.deepEqual(heldFactIds(facts, globals), ['seen']);
+    assert.deepEqual(heldProvides(['told', 'mythos_x'], facts), []);
+});
+
 test('a blank offers only the values held facts provide, with the type and about filter', () => {
     const fx = fixture();
     const nameSlot = { id: 'name', type: 'name', about: 'recipient' };
