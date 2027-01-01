@@ -185,11 +185,11 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "You can learn more attacks in the camp." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint": "You can learn more attacks in the camp." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
-    the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
-    login note or the incident card and opens nothing earlier than they do. %>
+    the player's ask as soon as the keylogger is on. It opens what the captain's login note opens, and the captain
+    gives that for the asking, so the capture needs nothing from the captain first. %>
 <%
 v_pick = { 'type' => 'lockpick', 'name' => 'Lockpick set', 'sprite' => 'lockpick_set', 'takeable' => true,
            'observations' => 'Your own pick set. It opens small key locks.',
@@ -1089,9 +1089,10 @@ v_items = {
 v_mark_note = lambda do |id, name, text, obs, fact|
   v_item.call(id, name, 'notes1', text, obs).merge('revealsFacts' => [fact])
 end
-# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it.
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The same last line on all
+# eight, so none of them says whose it is.
 v_relic = lambda do |id, name, obs|
-  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => obs }
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => "#{obs} Somebody aboard may want this." }
 end
 # RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
 # Every position is a guess from the map's furniture boxes: needs a render check.
@@ -1215,7 +1216,7 @@ v_objs = {
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
+                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in.' }] }, 5.8, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,

@@ -37,7 +37,6 @@ VAR solheim_gift_taken = false
 // The hand-in speech reached its last line.
 VAR solheim_told = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
-VAR cap_rules_told = false
 VAR r_bridge_pc_bugged = false
 VAR r_bridge_pc_captured = false
 // Start screens: the Con Artist's borrowed-authority ask for the watch login (con_login).
@@ -126,9 +125,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
 // The job and the login ask wait while the log check shows, so the menu stays at six.
-* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not pq_solheim_lost)} [What happened on the Skerry? #kind:ask] -> job
-* {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
-* {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
+* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and not pq_solheim_lost)} [What happened on the Skerry? #kind:ask] -> job
+* {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
+* {r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -154,8 +153,9 @@ Ingrid Solheim: I always check which Wi-Fi I'm on before I type a password.
 === check_log ===
 #set_global:r_bridge_pc_captured:true
 ~ r_bridge_pc_captured = true
-Ingrid Solheim: Ten seconds. Watch the heading for me.
-Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
+// She may be off the bridge on her rounds, so the words are true wherever she's asked.
+Ingrid Solheim: Fine. Ten seconds at the bridge PC.
+Ingrid Solheim: Done. I signed in and read it. Nothing in that log I didn't know.
 -> hub.topics
 
 // Start screens: the Con Artist borrows the captain's authority. FB4: the login is no longer her thank-you, so this
