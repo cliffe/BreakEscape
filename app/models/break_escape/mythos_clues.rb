@@ -101,11 +101,6 @@ module BreakEscape
       end
     end
 
-    # Whether Mythos has read this cell's post and the player has not earned the cell since (GET /osint_texts folds it).
-    def mythos_clue_folded?(cell)
-      cell.is_a?(String) && mythos_clue_picks.key?(cell) && !deduction_earned_cells.include?(cell)
-    end
-
     private
 
     def mythos_param?(value)
@@ -158,25 +153,44 @@ module BreakEscape
       launchers.any? { |id| mythos_launcher_shows?(id, found[:site]) }
     end
 
+    # Every launcher the people run could open a feed at: osint workstations, and osint-browser apps on laptop desktops
+    # under the id the page opens them by (laptop_app_<app id>).
     def mythos_osint_launcher_ids
       ids = []
       BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
         BreakEscape::DeductionRoutes.each_room_object(room) { |obj| ids << obj['id'] if obj['type'] == 'osint-workstation' }
       end
-      ids.grep(String)
+      topic_post_laptop_apps(nil).each { |_laptop, app| ids << "#{TopicPostServe::LAPTOP_APP_PREFIX}#{app['id']}" }
+      ids.grep(String).uniq
     end
 
-    # A reached osint workstation that lists the site (no siteIds: every site). A laptop app launcher is refused here;
-    # the people run opens at a workstation.
+    # A launcher that shows the site now: a reached osint workstation, or an osint-browser app on a laptop the player
+    # holds (the same checks GET /osint_texts makes). No siteIds: every site.
     def mythos_launcher_shows?(launcher, site_id)
-      obj = BreakEscape::DeductionRoutes.find_object(scenario_data, launcher)
-      return false unless obj.is_a?(Hash) && obj['type'] == 'osint-workstation'
-
-      room = BreakEscape::DeductionRoutes.object_room(scenario_data, launcher)
-      return false unless room_earned?(room) && route_item_reachable?(launcher) && !route_container_closed?(obj)
+      obj = mythos_launcher_object(launcher)
+      return false unless obj
 
       ids = obj.dig('minigameData', 'siteIds')
       !(ids.is_a?(Array) && ids.any?) || ids.include?(site_id)
+    end
+
+    def mythos_launcher_object(launcher)
+      prefix = TopicPostServe::LAPTOP_APP_PREFIX
+      if launcher.start_with?(prefix)
+        app_id = launcher.delete_prefix(prefix)
+        return nil if app_id.empty?
+
+        found = topic_post_laptop_apps(app_id).find do |laptop, app|
+          topic_post_laptop_held?(laptop) && path_unlocked?([laptop, app]) && topic_post_app_shown?(app)
+        end
+        return found&.last
+      end
+
+      obj = BreakEscape::DeductionRoutes.find_object(scenario_data, launcher)
+      return nil unless obj.is_a?(Hash) && obj['type'] == 'osint-workstation'
+
+      room = BreakEscape::DeductionRoutes.object_room(scenario_data, launcher)
+      room_earned?(room) && route_item_reachable?(launcher) && !route_container_closed?(obj) ? obj : nil
     end
 
     # { suspect:, clue:, slot: } for a cell, or nil.

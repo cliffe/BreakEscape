@@ -96,7 +96,7 @@ module BreakEscape
     end
 
     # [laptop, app] for every laptop desktop in the scenario (start items, rooms, NPC hands, at any depth) holding an
-    # osint-browser app with this id.
+    # osint-browser app with this id (nil: every osint-browser app).
     def topic_post_laptop_apps(app_id)
       out = []
       visit = lambda do |obj|
@@ -107,7 +107,7 @@ module BreakEscape
 
         if obj['laptopDesktop'] == true
           contents.each do |app|
-            next unless app.is_a?(Hash) && app['id'] == app_id && app.dig('laptopApp', 'kind') == 'osint-browser'
+            next unless app.is_a?(Hash) && (app_id.nil? || app['id'] == app_id) && app.dig('laptopApp', 'kind') == 'osint-browser'
 
             out << [obj, app]
           end
