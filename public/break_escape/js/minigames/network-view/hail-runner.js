@@ -671,7 +671,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         const tried = h.tried;
         const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord'
             : stepping && h.last?.answer?.session?.access === 'admin' ? 'wonAdmin' : 'won';
-        const line = { won, end: hadBefore ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
+        const line = { won, end: hadBefore || stepping ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
         // The ending and what the run cost, in one line; a line that already says what is left stands alone
         const cost = spent ? { key: why === 'won' ? 'spentWon' : 'spent', vars: { spent: tokensText(spent), left: tokensText(wallet.left()) } } : null;
         const alone = line === 'short' || line === 'out';

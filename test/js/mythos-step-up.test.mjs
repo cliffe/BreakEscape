@@ -215,6 +215,8 @@ test('every attack misses: it never says the machine is not compromised', async 
     assert.equal(h.runs.length, 2);
     assert.ok(!said(h).join(' ').includes('Not compromised'), said(h).join('\n'));
     assert.match(said(h).at(-1), /Nothing/);
+    assert.ok(said(h).some(t => /Nothing more got in/.test(t)), 'the log says the same as the panel');
+    assert.ok(!said(h).some(t => /Nothing got in/.test(t)), 'it already has a way in');
 });
 
 test('a false find: tested, said, no attack', async () => {
