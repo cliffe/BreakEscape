@@ -596,7 +596,7 @@ export class PanelsRenderer {
         const gain = opens ? signedInText(row.name || row.host || row.id, sessionWho(row.session), CONTROLS.open.label)
             : session && !held ? ''
             : worked?.gain || (worked?.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : worked?.grant === 'record' ? RECORD_GAINED_TEXT : '');
-        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain && !this.gainSaidElsewhere(f) ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml(worked.access && (held || !session) ? { access: worked.access } : opens ? row.session : null)}</p>`;
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain && !this.gainSaidElsewhere(f) ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml(opens && !this.gainSaidElsewhere(f) ? null : worked.access && (held || !session) ? { access: worked.access } : opens ? row.session : null)}</p>`;
         const picked = this.selectedFinding === f.id;
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';

@@ -511,6 +511,16 @@ test('a finding that gave a session names the machine and the Open button that u
     assert.equal(line(), 'Factory defaults page worked.');
 });
 
+test('the signed-in sentence carries no admin chip: the chip is on the machine row', async () => {
+    const worked = mkFinding({ workedWith: 'factory_defaults', workedGrant: 'session' });
+    const session = { npcId: 'sam', displayName: 'Desk PC administrator', via: 'technique', finding: F1.id, access: 'admin' };
+    setup(ENTRY({}, { kind: 'pc', name: 'Desk PC', findings: [worked], session }));
+    await open();
+    assert.ok(q('[data-finding="f1"] .network-finding-worked').textContent.includes('signed in to Desk PC as Desk PC administrator'));
+    assert.equal(q('.network-finding-worked .network-access-tag'), null);
+    assert.equal(q('[data-host-id="print01"] .network-row-control .network-access-tag').textContent, 'admin');
+});
+
 test('a credential grant asks the keyring to refetch once and hands nothing over; a repeat that changed nothing does not', async () => {
     setup(ENTRY());
     await open();
@@ -1505,7 +1515,7 @@ test('two wins on one machine: only the attack that opened the session held now 
     const found = [wonF(F1, 'factory_defaults'), wonF(F2, 'old_firmware')];
     setup(ENTRY({}, sessionPc(heldBy(F2, { displayName: 'Kim', access: 'admin' }), found)));
     await open();
-    assert.equal(workedLine('f2'), `${SIGNED_B} admin`);
+    assert.equal(workedLine('f2'), SIGNED_B);
     assert.equal(workedLine('f1'), 'Factory defaults page worked.');
 });
 
