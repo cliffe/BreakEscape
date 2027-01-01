@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {"note": "opening closed early: the phone Handler repeats the two key lines once, and not after the opening is done"},
+  {"talk": "handler_here", "knot": "opening", "cutAfter": 2},
+  {"expect": {"r_call_answered": true, "r_briefing_done": false}},
+  {"talk": "handler", "knot": "start"},
+  {"offered": ["What am I looking for"]},
+  {"notOffered": ["Remind me how this works"]},
+  {"choiceCount": 4},
+  {"talk": "handler", "knot": "start", "picks": ["What am I looking for"]},
+  {"says": ["Here's how you know a cultist. Anyone with a pale-gold pendant.", "Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.", "Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Find them before the muster."]},
+  {"expect": {"hx_key_told": true}},
+  {"offered": ["Remind me how this works"]},
+  {"notOffered": ["What am I looking for"]},
+  {"set": {"hx_key_told": false, "r_briefing_done": true}},
+  {"talk": "handler", "knot": "start", "reload": "wipe"},
+  {"notOffered": ["What am I looking for"]}
+ ]
+}

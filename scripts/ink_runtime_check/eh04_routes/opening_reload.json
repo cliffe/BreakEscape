@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"note": "reload part-way through the opening: it plays again from the start and only the last step sets the global"},
+  {"talk": "handler_here", "knot": "opening", "cutAfter": 4},
+  {"expect": {"r_briefing_done": false, "r_call_answered": true}},
+  {"note": "closed on the last spoken line, before the closing tags: still not done"},
+  {"talk": "handler_here", "knot": "opening", "reload": "page", "cutAfter": 18},
+  {"says": ["The signs are in your casebook."]},
+  {"expect": {"r_briefing_done": false}},
+  {"talk": "handler_here", "knot": "opening", "reload": "page"},
+  {"says": ["SAFETYNET had you aboard the Orme", "The signs are in your casebook."]},
+  {"expect": {"r_briefing_done": true}}
+ ]
+}

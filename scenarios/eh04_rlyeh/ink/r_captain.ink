@@ -7,41 +7,49 @@ VAR cap_asked_engine = false
 VAR cap_key_given = false
 VAR cap_pin_given = false
 VAR cap_login_given = false
-VAR cap_left = false
+VAR cap_met = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 
 === start ===
-{ cap_left: -> hub }
-{ cap_rules_told:
-    Captain Abena Owusu: Put them down, or vouch for them. Then the muster.
+{ not cap_met:
+    ~ cap_met = true
+    Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
+    Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
     -> hub
 }
-{ start > 1:
-    Captain Abena Owusu: Yes?
-    -> hub
+{ back == 0 and cap_rules_told:
+    Captain Abena Owusu: Knock out the ones you're sure of. Help the rest if you like. Then the muster.
 }
-Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
-Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
 -> hub
 
+// Every topic used: only the goodbye is left, so she says what to do instead of asking.
+=== function cap_spent() ===
+~ return cap_rules_told and cap_asked_night and cap_key_given and cap_asked_engine and cap_pin_given and cap_login_given
+
 === hub ===
-{ cap_left:
-    ~ cap_left = false
-    Captain Abena Owusu: Yes? Go ahead.
+{
+- back == 2 and cap_spent():
+    ~ back = 0
+    Captain Abena Owusu: Knock out the ones you're sure of, help the rest if you like, then call the muster from the bridge.
+- back == 2:
+    ~ back = 0
+    Captain Abena Owusu: {&Yes, what is it?|Keep it short. The leg's bad.|Sit if you like. What do you need?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
 = topics
-+ {not cap_rules_told} [What do you need me to do?] -> rules
-+ {not cap_asked_night} [What happened last night?] -> night
-+ {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key?] -> key
-+ {not cap_asked_engine} [What's wrong with the engine?] -> engine
-+ {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe?] -> pin
-+ {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC?] -> login
-+ [That's all for now.]
-    ~ cap_left = true
-    #exit_conversation
-    Captain Abena Owusu: I'll be here.
-    -> hub.topics
+* {not cap_rules_told} [What do you need me to do? #kind:ask] -> rules
+* {not cap_asked_night} [What happened last night? #kind:ask] -> night
+* {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key? #kind:ask] -> key
+* {not cap_asked_engine} [What's wrong with the engine? #kind:ask] -> engine
+* {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe? #kind:ask] -> pin
+* {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC? #kind:ask] -> login
++ [That's all for now. #kind:leave]
+    ~ back = 2
+    Captain Abena Owusu: I'll be here. #exit_conversation
+    -> hub
 
 === rules ===
 #set_global:cap_rules_told:true
@@ -54,7 +62,7 @@ Captain Abena Owusu: When you've done what you can, call the muster from the bri
 === night ===
 #set_global:cap_asked_night:true
 ~ cap_asked_night = true
-Captain Abena Owusu: The sea floor came up under us in the dark. I went down the bridge ladder when she hit.
+Captain Abena Owusu: The sea floor came up under us in the dark. I fell down the bridge ladder when she hit.
 Captain Abena Owusu: I put my master card in the lifejacket locker, ready to abandon ship. It opens the engine room.
 -> hub
 

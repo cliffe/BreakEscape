@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "Kits: the card copy is no loan, so it is offered before the captain has spoken and before asking about tools"
+  },
+  {
+   "set": {
+    "r_has_copier": true
+   }
+  },
+  {
+   "talk": "kit",
+   "knot": "start"
+  },
+  {
+   "offered": [
+    "engine room card"
+   ]
+  },
+  {
+   "talk": "kit",
+   "knot": "start",
+   "picks": [
+    "engine room card"
+   ]
+  },
+  {
+   "expect": {
+    "kit_card_copied": false,
+    "kit_pick_lent": false
+   }
+  },
+  {
+   "note": "the opening marks itself answered, which lifts the hold on fights when it closes"
+  },
+  {
+   "expect": {
+    "r_call_answered": false
+   }
+  },
+  {
+   "talk": "handler_here",
+   "knot": "opening"
+  },
+  {
+   "expect": {
+    "r_call_answered": true
+   }
+  }
+ ]
+}

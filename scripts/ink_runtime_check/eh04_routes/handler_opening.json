@@ -1,15 +1,15 @@
 {
  "steps": [
-  { "note": "opening call: three lines, one choice, four lines, then the call closes" },
-  { "talk": "handler", "knot": "opening_call" },
-  { "lines": { "*": 3, "Handler": 3 } },
-  { "choiceCount": 1 },
-  { "offered": ["How do I stop him?"] },
-  { "talk": "handler", "knot": "opening_call", "picks": ["How do I stop him?"] },
-  { "lines": { "*": 7, "Handler": 7 } },
-  { "choiceCount": 0 },
-  { "note": "the text thread afterwards" },
-  { "talk": "handler", "knot": "start" },
-  { "offered": ["Where do I start?", "(Close.)"] }
+  {"note": "the opening on the bridge: no choices, the closing tags set r_briefing_done and close the chat (the close mapping opens the casebook)"},
+  {"expect": {"r_call_answered": false, "r_briefing_done": false}},
+  {"talk": "handler_here", "knot": "opening"},
+  {"choiceCount": 0},
+  {"says": ["This is R'lyeh.", "Anyone with a pale-gold pendant.", "A lifeboat medal rules that out.", "a wave tattoo. Find them before the muster.", "The signs are in your casebook."]},
+  {"expect": {"r_call_answered": true, "r_briefing_done": true}},
+  {"tags": {"set_global:r_briefing_done:true": 1, "exit_conversation": 1}},
+  {"note": "the text thread afterwards: no key offer once the opening is done"},
+  {"talk": "handler", "knot": "start"},
+  {"offered": ["Where do I start?", "Remind me how this works.", "(Close.)"]},
+  {"notOffered": ["What am I looking for"]}
  ]
 }
