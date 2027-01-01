@@ -9,7 +9,7 @@
  {"said":["[choice] How's Biscuit? Three already."],"notSaid":["[choice] What are you studying?"]},
  {"note":"(c) used: uneasy, costs nothing, the small talk comes back"},
  {"talk":"hargreaves","knot":"hub","picks":["Biscuit"]},
- {"said":["How do you know my cat's name?","I'm making it private tonight","[choice] What are you studying?"]},
+ {"said":["How do you know my cat's name?","I should make it private","[choice] What are you studying?"]},
  {"expect":{"ded_l_hargreaves_influence":0}},
  {"note":"(d) reopened after a reload: not offered again, the other choices still there"},
  {"talk":"hargreaves","knot":"start","reload":true,"picks":[]},
