@@ -1,0 +1,13 @@
+{
+  "key": "e0b01799269992ea54a3f47f1370cdc6",
+  "npc": "v_rhys",
+  "text": "Lift the bar on that door and wedge it open for me, then bring it to me. Two minutes, tops.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:55:02Z"
+}

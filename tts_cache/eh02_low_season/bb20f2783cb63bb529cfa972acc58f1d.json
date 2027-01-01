@@ -1,0 +1,13 @@
+{
+  "key": "bb20f2783cb63bb529cfa972acc58f1d",
+  "npc": "v_colin",
+  "text": "Tonight I was to lead the Homecoming, down the slipway to Father Dagon.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:05:23Z"
+}

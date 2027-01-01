@@ -1,0 +1,14 @@
+{
+  "key": "806ef4ad37f8736fb177dbd68f577ad9",
+  "npc": "v_colin",
+  "text": "You've read the club page! Forty minutes to land her, and the lads still say I bought it at the market.",
+  "delivery": "pleased",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:54:22Z"
+}

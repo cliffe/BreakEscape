@@ -1,0 +1,13 @@
+{
+  "key": "acaaa2b00bb4636ca7f0a81d80d5856d",
+  "npc": "v_lorna",
+  "text": "Good. It stays locked in the back, where nobody can get at it.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:24Z"
+}

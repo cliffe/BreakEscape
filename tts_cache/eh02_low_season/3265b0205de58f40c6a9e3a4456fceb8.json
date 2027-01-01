@@ -1,0 +1,13 @@
+{
+  "key": "3265b0205de58f40c6a9e3a4456fceb8",
+  "npc": "v_grace",
+  "text": "All right.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:05Z"
+}
