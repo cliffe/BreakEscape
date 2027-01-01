@@ -276,10 +276,11 @@ module BreakEscape
     NUMBER_WORD = /zero|nought|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|teen|ty|hundred|thousand/i
 
     # Layout, lighting and ask-about numbers: the player never reads them, and digits in them match by chance
+    # (useFrom.dx/dy is how far from an object a character stands to use it, a layout number like position.x/y)
     ENGINE_NUMBER_KEYS = %w[attackCooldown delay delayMs dwellTime ms holdMs revealGraceMs settleMs cooldownMs
                             recoveryMs minFightMs idleForMs windUpMs].freeze
     ENGINE_NUMBER = /\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
-    NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_|\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
+    NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.affordance\.useFrom\.d[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_|\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
 
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values

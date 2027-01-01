@@ -8,7 +8,7 @@
   },
   {
    "notOffered": [
-    "Go below",
+    "The log's signed",
     "Where do I go now"
    ]
   },
@@ -22,13 +22,13 @@
   },
   {
    "offered": [
-    "Go below"
+    "The log's signed"
    ]
   },
   {
    "talk": "handler",
    "picks": [
-    "Go below"
+    "The log's signed"
    ]
   },
   {
@@ -51,7 +51,7 @@
   },
   {
    "notOffered": [
-    "Go below",
+    "The log's signed",
     "How does the night end",
     "Run the debrief"
    ]

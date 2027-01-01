@@ -13,6 +13,7 @@
  *   doom_threshold { id, at, label, toast, held }                 a mark was passed (once per id)
  *   doom_threshold:<id>  (same data)                              emitted right after it, so a trigger can match one mark
  *   doom_shown     { level }                                      showWhen turned true (never fires with no showWhen)
+ *   doom_visibility { hidden }                                    hideWhen changed (never fires with no hideWhen)
  * Answers reach the runtime only through StateSync#applyServerWrites (its one doom line), so
  * `serverGlobals` and the clientTs ordering always run first.
  */
@@ -131,6 +132,11 @@ export function installDoomBar({
     // ---- showWhen and held toasts (section 1.3, n11) -----------------------------------------------
     const showWhen = typeof cfg.showWhen === 'string' && cfg.showWhen ? cfg.showWhen : null;
     let shown = !showWhen || !!readG(showWhen);
+    // hideWhen only hides the view: read live, never latched or saved, and `shown` (held toasts) ignores it
+    const hideWhen = typeof cfg.hideWhen === 'string' && cfg.hideWhen ? cfg.hideWhen : null;
+    const hiddenNow = () => !!hideWhen && !!readG(hideWhen);
+    const visible = () => shown && !hiddenNow();
+    let wasHidden = hiddenNow();
     const heldRises = [];    // { amount, reason }
     const heldMarks = [];    // { id, at, label, toast }
     const ebbedMarks = [];   // passed, but the level was already back under the mark when its toast was due
@@ -193,6 +199,12 @@ export function installDoomBar({
         // The silent-after-close rule (as for a live crossing): a mark held past the case closing never toasts.
         if (readG('deduction_closed') !== true) for (const m of marks) showMark(m);
         emit('doom_shown', { level: view.level });
+    }
+
+    function refreshHidden() {
+        if (!installed || hiddenNow() === wasHidden) return;
+        wasHidden = !wasHidden;
+        emit('doom_visibility', { hidden: wasHidden });
     }
 
     const listeners = [];
@@ -317,6 +329,7 @@ export function installDoomBar({
             emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }
         refreshShown();
+        refreshHidden();
         if (effects.length) Promise.resolve(runEffects(effects)).catch(() => {});
     }
 
@@ -485,15 +498,17 @@ export function installDoomBar({
 
     // ---- wiring (after the gate) -------------------------------------------------------------------
     if (showWhen) on(`global_variable_changed:${showWhen}`, () => refreshShown());
+    if (hideWhen) on(`global_variable_changed:${hideWhen}`, () => refreshHidden());
     on('game_loaded', () => {
         if (!installed) return;
         refreshShown();
+        refreshHidden();
         replayLost();
         Promise.resolve(runEffects(saved && saved.effects)).catch(() => {});
         if (drift) tickNow();
     });
     const onOnline = () => { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } pump(); };
-    const onSyncOk = () => refreshShown();
+    const onSyncOk = () => { refreshShown(); refreshHidden(); };
     if (typeof window.addEventListener === 'function') {
         window.addEventListener('online', onOnline);
         window.addEventListener(SYNC_OK_EVENT, onSyncOk);
@@ -515,8 +530,9 @@ export function installDoomBar({
             return () => { if (answerHooks.get(source) === fn) answerHooks.delete(source); };
         },
         tickNow,
-        getView: () => ({ ...clone(view), shown }),
-        isShown: () => shown,
+        getView: () => ({ ...clone(view), shown: visible() }),
+        isShown: visible,
+        isHidden: hiddenNow,
         pausedBy,
         queueLength: () => queue.length,
         config: cfg,

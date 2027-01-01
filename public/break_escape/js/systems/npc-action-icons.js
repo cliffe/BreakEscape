@@ -266,13 +266,17 @@ export function pickIcon(job, actionIcons = {}, target = null) {
     return pickIconEntry(job, actionIcons, target)?.value ?? null;
 }
 
+// The bubbles are light cards: an icon drawn pale for dark panels has a dark twin, same pixels
+const ON_LIGHT = { wifi: 'wifi-dark' };
+
 /**
  * Pure: how to draw an icon value. { kind: 'sprite', key, path, glyph } for "icon:<name>" and
  * { sprite }, else { kind: 'text', glyph }. `glyph` is the text stand-in.
  */
 export function resolveIcon(value, standIn = '•') {
     if (typeof value === 'string' && value.startsWith('icon:') && value.length > 5) {
-        const name = value.slice(5);
+        const asked = value.slice(5);
+        const name = ON_LIGHT[asked] || asked;
         return { kind: 'sprite', key: `icon:${name}`, path: `icons/${name}.png`, glyph: standIn };
     }
     if (value && typeof value === 'object' && typeof value.sprite === 'string' && value.sprite) {

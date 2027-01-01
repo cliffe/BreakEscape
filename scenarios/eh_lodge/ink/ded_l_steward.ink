@@ -160,7 +160,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 { lights_now != gwen_lights_said and not ded_l_steward_burned:
     {
     - lights_now == 1:
-        Gwen Pryce: The main fuse is on its way out, love, and I can't leave the desk.
+        Gwen Pryce: The main fuse is on its way out, love, and I've the door to mind.
     - lights_now == 2:
         Gwen Pryce: That's the fuse gone. The town will send someone, but it could be a while.
     - lights_now == 3 and gwen_lights_said > 0:
@@ -317,7 +317,7 @@ Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it
     Gwen Pryce: Depends what it is, love. It's still just me on the coats and the door.
 - else:
     ~ gwen_favours_seen = true
-    Gwen Pryce: Siobhan's working in the office, so the coats and the door are down to me.
+    Gwen Pryce: Siobhan's busy with the office work, so the coats and the door are down to me.
 }
 * {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)}[(Urgency) Coats are piling up on the porch and it's starting to rain. #kind:trick] -> gwen_urgency
 * {tech_authority_held and not gwen_authority_used} [(Borrowed authority) Siobhan asked me to fetch the spare office card. #kind:trick] -> gwen_authority
@@ -589,7 +589,7 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     #give_item:checklist:lodge_lv_quayle_2
     Gwen Pryce: The evening's running order, hers.
     { not (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten):
-        Gwen Pryce: She's in the library, love. She'll be glad of it.
+        Gwen Pryce: She's usually in the library, love. She'll be glad of it.
     }
 - not gwen_lp2_quayle:
     ~ gwen_lp2_quayle = true
@@ -607,7 +607,7 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     #give_item:cable:lodge_lv_menon_2
     Gwen Pryce: A spare adaptor, Ravi's.
     { not (pq_ded_l_menon_wronged or pq_ded_l_menon_beaten):
-        Gwen Pryce: Run it back to him in the hall, would you? He'll want it.
+        Gwen Pryce: Run it back to him, would you? He's usually in the hall.
     }
 - not gwen_lp2_menon:
     ~ gwen_lp2_menon = true
@@ -625,7 +625,7 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     #give_item:checklist:lodge_lv_oduya_2
     Gwen Pryce: A label off the display case, Delphine's.
     { not (pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten):
-        Gwen Pryce: She's in the bar, love. Take it over.
+        Gwen Pryce: She's usually in the bar, love. Take it over.
     }
 - not gwen_lp2_oduya:
     ~ gwen_lp2_oduya = true
@@ -643,7 +643,7 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     #give_item:clipboard:lodge_lv_wrona_2
     Gwen Pryce: The harbour notice, Tomasz's.
     { not (pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten):
-        Gwen Pryce: He's in the bar, love. He'll be wanting it.
+        Gwen Pryce: He's usually in the bar, love. He'll be wanting it.
     }
 - not gwen_lp2_wrona:
     ~ gwen_lp2_wrona = true

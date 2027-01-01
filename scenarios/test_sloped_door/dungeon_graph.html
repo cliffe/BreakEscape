@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
-      <tr><th>Rooms</th><td class="val">6</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">7 / 5</td></tr>
+      <tr><th>Rooms</th><td class="val">7</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">8 / 6</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -177,16 +177,18 @@
   room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
+  room_g("Room G (north of B)")
   room_d("Room D")
 
   door_room_e --> room_e
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
 
   class door_room_e lock
-  class room_e,room_a,room_f,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_g,room_d room
   class node_start start`,
       story:      `flowchart TD
 
@@ -235,6 +237,7 @@
   room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
+  room_g("Room G (north of B)")
   room_d("Room D")
   aim_test{{"Pass the sloped doors"}}
 
@@ -242,11 +245,12 @@
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d -.-> aim_test
 
   class door_room_e lock
-  class room_e,room_a,room_f,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_g,room_d room
   class aim_test aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -272,6 +276,7 @@
   room_a("Room A")
   room_f("Room F (flat door)")
   room_b("Room B")
+  room_g("Room G (north of B)")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
@@ -279,10 +284,11 @@
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d --> room_e
 
-  class room_a,room_f,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_g,room_c,room_d room
   class room_e lock
   class node_start start`,
       contents:   `flowchart TD
@@ -308,6 +314,7 @@
   room_a("Room A")
   room_f("Room F (flat door)")
   room_b("Room B")
+  room_g("Room G (north of B)")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
@@ -318,13 +325,14 @@
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d --> room_e
   room_a --> rc_npc_guard_1
   room_a --> rc_npc_west_guard_2
   room_d --> rc_obj3_3
 
-  class room_a,room_f,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_g,room_c,room_d room
   class room_e lock
   class rc_npc_guard_1,rc_npc_west_guard_2 npc
   class rc_obj3_3 item

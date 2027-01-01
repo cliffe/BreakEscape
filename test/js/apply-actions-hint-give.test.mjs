@@ -294,3 +294,21 @@ test('hint: an immediate warning is whole too, and keeps its place in the queue'
     await quietly(() => applyActions([{ type: 'hint', message: 'Careful.', tone: 'warning', immediate: true }]));
     assert.deepEqual(alerts[0][4], { immediate: true, hint: true, whole: true });
 });
+
+test('hint openCapture: a button that shows that capture, only while a log is held', async () => {
+    const toasts = [];
+    const shown = [];
+    window.gameAlert = (...a) => toasts.push(a[4]);
+    window.captureLog = { canShow: () => true, show: (id) => shown.push(id) };
+    const hint = { type: 'hint', message: 'Caught.', openCapture: 'mira_pc_password' };
+    await quietly(() => applyActions([hint]));
+    assert.equal(toasts[0].action.label, 'Open capture log');
+    toasts[0].action.onPress();
+    assert.deepEqual(shown, ['mira_pc_password']);
+    window.captureLog.canShow = () => false;
+    await quietly(() => applyActions([hint]));
+    await quietly(() => applyActions([{ type: 'hint', message: 'Plain.' }]));
+    assert.equal(toasts[1].action, undefined);
+    assert.equal(toasts[2].action, undefined);
+    delete window.captureLog;
+});

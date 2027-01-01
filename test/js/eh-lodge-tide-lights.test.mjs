@@ -200,7 +200,11 @@ test('Gwen: the lights barks and the frightened line are appended after the tide
     const tail = maps.slice(start, start + 4);
     const lastRun = maps.reduce((at, m, i) => (/^global_variable_changed:tide_deep_/.test(m.eventPattern) ? i : at), -1);
     assert.ok(start > lastRun, 'after the tide runs');
-    assert.deepEqual(maps.slice(start + 4).map((m) => m.eventPattern), ['global_variable_changed:tide_caller_cost']);
+    // The caller's cost bark comes straight after; later slices (office-life holds) append after that, so pin the
+    // order and positions of the old rows, not the end of the list.
+    assert.deepEqual(maps.slice(start + 4, start + 5).map((m) => m.eventPattern), ['global_variable_changed:tide_caller_cost']);
+    assert.ok(!maps.slice(start + 5).some((m) => /^global_variable_changed:tide_(lights|deep)_|^npc_left_post:/.test(m.eventPattern)),
+        'no lights bark, tide run or frightened line is appended after the block');
     assert.deepEqual(tail.map((m) => m.eventPattern), [
         'global_variable_changed:tide_lights_dip2', 'global_variable_changed:tide_lights_saved',
         'global_variable_changed:tide_lights_reset', 'npc_left_post:ded_l_steward']);
