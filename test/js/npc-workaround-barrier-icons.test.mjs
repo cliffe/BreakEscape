@@ -32,6 +32,9 @@ test('a job: a workaround visit or a borrowed use shows workaround; a check visi
     assert.equal(pickIconEntry({ kind: 'visit', workaround: true }, {}).key, 'workaround');
     assert.equal(pickIconEntry({ kind: 'use', need: 'work', workaround: true }, {}, { id: 'hot_desk', type: 'pc', satisfies: 'work' }).key, 'workaround');
     assert.equal(pickIconEntry({ kind: 'visit', workaround: false }, {}).key, 'work');
+    // A mend visit shows the toolbox, which a scenario's actionIcons.mend replaces
+    assert.deepEqual(pickIconEntry({ kind: 'visit', visitKind: 'mend' }, {}), { key: 'mend', value: 'icon:npc-upkeep' });
+    assert.equal(pickIconEntry({ kind: 'visit', visitKind: 'mend' }, { mend: 'Fx' }).value, 'Fx');
     assert.equal(pickIconEntry({ kind: 'use', need: 'work', workaround: true, phase: 'queued' }, {}).key, 'queue');
     assert.deepEqual(pickIconEntry({ kind: 'visit', workaround: true }, { workaround: 'W' }), { key: 'workaround', value: 'W' }, 'a scenario entry wins');
     // An ordinary use is untouched

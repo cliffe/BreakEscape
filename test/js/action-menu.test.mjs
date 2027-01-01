@@ -31,7 +31,7 @@ function resetWindow(extra = {}) {
     };
 }
 
-const { objectActions, maybeShowObjectActionMenu } = await import(pathToFileURL(mod).href);
+const { objectActions, maybeShowObjectActionMenu, spoiledRefusal, spoiledUseRefusal } = await import(pathToFileURL(mod).href);
 
 const worldKeycard = () => ({ objectId: 'clerk_card_item', scenarioData: { type: 'keycard', takeable: true, card_id: 'clerk_card', name: 'Clerk card' } });
 const cloner = { scenarioData: { type: 'rfid_cloner' } };
@@ -231,4 +231,172 @@ test('a carried item never offers its default (Take) action; the same item in th
     assert.deepEqual(labels({ objectId: 'study_laptop', scenarioData: { ...data(), takeable: true } }), ['Wi-Fi', 'Take']);
     // takeable: false alone is not carried: a fixed thing's default action stays
     assert.deepEqual(labels({ objectId: 'study_desk', scenarioData: data() }), ['Wi-Fi', 'Take']);
+});
+
+// Break and mend (NPC_NEEDS_SYSTEM 5.13): the spoil entry, the player's mend entry, a greyed entry
+// with a plain reason when the needed item is not carried. A stub needs system stands in for
+// window.npcNeedsSystem (spoilInfo, setSpoiled), as the live one answers.
+function breakSys(breakable, { spoiled = false } = {}) {
+    const sys = {
+        spoiled, writes: [],
+        spoilInfo: (id) => id === 'office_coffee'
+            ? { breakable, spoiled: sys.spoiled, playerMends: [].concat(breakable.mend?.by || []).includes('player') } : null,
+        setSpoiled: (id, v, by) => { sys.writes.push([id, v, by]); sys.spoiled = v; return true; }
+    };
+    return sys;
+}
+const machine = () => ({ objectId: 'office_coffee', scenarioData: { id: 'office_coffee', name: 'Coffee machine', type: 'coffee_machine' } });
+const SALT = { spoil: { label: 'Tip salt into the coffee', result: 'You tip the salt in.', needsItem: 'salt_cellar' },
+    mend: { by: ['dan', 'player'], label: 'Rinse the jar out', result: 'You rinse it clean.' } };
+
+test('break: the spoil entry with the item carried writes the global as the player and shows the result', () => {
+    const sys = breakSys(SALT);
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: sys, inventory: { items: [{ scenarioData: { type: 'salt_cellar' } }] }, gameAlert: (m) => alerts.push(m) });
+    const acts = objectActions(machine());
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Tip salt into the coffee'], 'the normal interaction stays beside it');
+    assert.equal(acts[1].disabled, undefined);
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', true, 'player']]);
+    assert.deepEqual(alerts, ['You tip the salt in.']);
+    acts[0].onSelect();
+    assert.equal(globalThis.window._handled?.objectId, 'office_coffee');
+    assert.equal(maybeShowObjectActionMenu(machine()), true, 'the menu shows');
+});
+
+test('break: without the item the entry is greyed with a plain reason, from the scenario or the item name', () => {
+    const sys = breakSys(SALT);
+    resetWindow({ npcNeedsSystem: sys, gameScenario: { rooms: { kitchen: { objects: [{ id: 'salt_cellar', type: 'salt_cellar', name: 'salt cellar' }] } } } });
+    let acts = objectActions(machine());
+    assert.equal(acts[1].disabled, true);
+    assert.equal(acts[1].detail, 'You need the salt cellar.');
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, []);
+    const own = breakSys({ ...SALT, spoil: { ...SALT.spoil, missingText: 'Salt would do it.' } });
+    resetWindow({ npcNeedsSystem: own });
+    acts = objectActions(machine());
+    assert.equal(acts[1].detail, 'Salt would do it.');
+});
+
+test('mend: offered to the player only when mend.by includes "player"; none while it works', () => {
+    const sys = breakSys(SALT, { spoiled: true });
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => alerts.push(m) });
+    const acts = objectActions(machine());
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Rinse the jar out']);
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', false, 'player']]);
+    assert.deepEqual(alerts, ['You rinse it clean.']);
+    const danOnly = breakSys({ ...SALT, mend: { by: 'dan', label: 'Rinse' } }, { spoiled: true });
+    resetWindow({ npcNeedsSystem: danOnly });
+    assert.deepEqual(objectActions(machine()), [], 'no entry: the normal tap runs');
+});
+
+test('break: no needs system, no block, or no label: nothing changes', () => {
+    resetWindow();
+    assert.deepEqual(objectActions(machine()), []);
+    resetWindow({ npcNeedsSystem: { spoilInfo: () => null, setSpoiled: () => false } });
+    assert.deepEqual(objectActions(machine()), []);
+    resetWindow({ npcNeedsSystem: breakSys({ mend: { by: 'never' } }) });
+    assert.deepEqual(objectActions(machine()), []);
+});
+
+test('break: one authored action of the object\'s own: the normal interaction is still offered', () => {
+    resetWindow({ npcNeedsSystem: breakSys(SALT) });
+    const m = machine();
+    m.scenarioData.actions = [{ label: 'Read the sticker', do: [] }];
+    const acts = objectActions(m);
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Read the sticker', 'Tip salt into the coffee']);
+    acts[0].onSelect();
+    assert.equal(globalThis.window._handled, m);
+});
+
+test('busyBlocksFitting: a menu entry that removes the item is refused while the PC is in use', () => {
+    let busy = 'Occupied.';
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: { refuseFitting: () => busy }, gameAlert: (t) => alerts.push(t) });
+    const sprite = { objectId: 'pc1', scenarioData: { id: 'pc1', type: 'pc', actions: [
+        { label: 'Fit it', do: [{ type: 'confirm_action', text: 'Fit?', onConfirm: [{ type: 'remove_item', itemId: 'kit' }] }] },
+        { label: 'Look', do: [{ type: 'set_global', key: 'seen', value: true }] }] } };
+    const [fit, look] = objectActions(sprite);
+    fit.onSelect();
+    assert.equal(globalThis.window._applied, undefined);
+    assert.deepEqual(alerts, ['Occupied.']);
+    look.onSelect();
+    assert.ok(globalThis.window._applied, 'an entry that fits nothing is not checked');
+    busy = null;
+    fit.onSelect();
+    assert.equal(globalThis.window._applied.opts.fitting.objectId, 'pc1');
+});
+
+test('break: a spoiled object refuses use with its triedLine and look text, by menu entry too', () => {
+    const said = [];
+    const sys = breakSys({ ...SALT, triedLine: 'Ugh, salty.' }, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => said.push(m) });
+    const m = machine();
+    m.scenarioData.observations = 'A coffee machine.';
+    m.scenarioData.actions = [{ label: 'Brew', do: [{ type: 'x' }] }];
+    objectActions(m).find(a => a.label === 'Brew').onSelect();
+    assert.equal(globalThis.window._applied, undefined);
+    assert.deepEqual(said, ['Ugh, salty.\nA coffee machine.']);
+    sys.spoiled = false;
+    assert.equal(spoiledRefusal(m), false, 'works once mended');
+});
+
+test('break: the refusal has a default line', () => {
+    const said = [];
+    resetWindow({ npcNeedsSystem: breakSys(SALT, { spoiled: true }), gameAlert: (m) => said.push(m) });
+    assert.equal(spoiledRefusal(machine()), true);
+    assert.deepEqual(said, ["Something's wrong with it."]);
+});
+
+test('break: usesItem takes the needsItem out of the bag, for spoil and mend; absent, it stays', () => {
+    const salt = { scenarioData: { id: 'salt_cellar' } };
+    const b = { spoil: { ...SALT.spoil, usesItem: true }, mend: { by: 'player', label: 'Rinse', needsItem: 'salt_cellar', usesItem: true } };
+    for (const [spoiled, label] of [[false, SALT.spoil.label], [true, 'Rinse']]) {
+        resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(b, { spoiled }) });
+        objectActions(machine()).find(a => a.label === label).onSelect();
+        assert.deepEqual(globalThis.window._applied.list, [{ type: 'remove_item', item: 'salt_cellar', byId: true }]);
+    }
+    resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(SALT) });
+    objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
+    assert.equal(globalThis.window._applied, undefined);
+});
+
+test('break: usesItem never removes an item matched only by its type, such as a key or one with no id', () => {
+    for (const data of [{ type: 'salt_cellar' }, { type: 'salt_cellar', id: 'quest_salt' }, { type: 'key', name: 'salt_cellar', id: 'k1' }]) {
+        resetWindow({ inventory: { items: [{ scenarioData: data }] }, npcNeedsSystem: breakSys({ spoil: { ...SALT.spoil, usesItem: true } }) });
+        objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
+        assert.equal(globalThis.window._applied, undefined, JSON.stringify(data));
+    }
+});
+
+test('spoiled refuses only the use: fitting, lock, contents, taking and reading carry on; a plain tap does not', () => {
+    const said = [];
+    const sys = breakSys(SALT, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => said.push(m) });
+    assert.equal(spoiledUseRefusal(machine()), true, 'a plain use is refused');
+    for (const [what, data] of Object.entries({
+        fitting: { requiresItem: 'kit' }, lock: { locked: true }, 'sign-in': { lockType: 'password' },
+        contents: { contents: [] }, container: { type: 'suitcase' }, taking: { takeable: true },
+        reading: { readable: true }, note: { text: 'x' }, jack: { networkJack: true }
+    })) {
+        said.length = 0;
+        const m = machine();
+        Object.assign(m.scenarioData, data);
+        assert.equal(spoiledUseRefusal(m), false, what);
+        assert.deepEqual(said, [], what);
+    }
+});
+
+test('spoiled: a menu entry that fits something runs, and mending runs', () => {
+    const sys = breakSys(SALT, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys });
+    const m = machine();
+    m.scenarioData.actions = [{ label: 'Fit', do: [{ type: 'remove_item', item: 'kit' }] }];
+    const acts = objectActions(m);
+    acts.find(a => a.label === 'Fit').onSelect();
+    assert.equal(globalThis.window._applied.list[0].type, 'remove_item');
+    acts.find(a => a.label === 'Rinse the jar out').onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', false, 'player']]);
 });

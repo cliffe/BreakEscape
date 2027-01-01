@@ -47,6 +47,8 @@ const CUE_H_PX = 20;             // the cue's height (16px line, 2px borders) wh
 // after it (WCAG 2.5.3): "Fine (F), fine brush". Long mode shows and reads the same words. {k} is a key letter,
 // hidden on touch (.dusting-touch .dusting-keyhint). Parts are fixed strings and numbers only.
 const keyHint = t => `<span class="dusting-keyhint">${t}</span>`;
+// Tough (EH start screens) hides the optional Hint button: window.beHintLayers is false
+const hintsOffered = () => globalThis.window?.beHintLayers !== false;
 const lblHtml = parts => parts.map(q => (typeof q === 'string' ? q
     : q.x !== undefined ? `<span class="dusting-lx">${q.x}</span>`
     : q.k !== undefined ? keyHint(q.k)
@@ -886,7 +888,8 @@ export class DustingMinigame extends MinigameScene {
     /** The Find step's extra line: what to look for (by difficulty), the keys the "what to do" line does not name, and when the hint arrives. */
     _findKeyLine() {
         const look = this.diff.findFloor === 0 ? 'Look for a small patch of curved ridges in the beam.' : 'Look for a dotted patch.';
-        return `${look}${keyHint(` Shift: bigger steps. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`)}`;
+        const hint = hintsOffered() ? ` H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).` : '';
+        return `${look}${keyHint(` Shift: bigger steps.${hint}`)}`;
     }
 
     _htmlFind() {
@@ -897,8 +900,8 @@ export class DustingMinigame extends MinigameScene {
             <p class="dusting-keys">${this._findKeyLine()}</p>
             <p class="dusting-feedback" data-dyn="feedback"></p>
             <p class="dusting-nudge" data-dyn="nudge"></p>
-            <div class="dusting-buttons">
-                <button class="dusting-btn dusting-hint${this.nudged ? ' dusting-nudged' : ''}" data-action="hint" ${this.hintReady ? '' : 'hidden'}>Hint</button>
+            <div class="dusting-buttons">${hintsOffered() ? `
+                <button class="dusting-btn dusting-hint${this.nudged ? ' dusting-nudged' : ''}" data-action="hint" ${this.hintReady ? '' : 'hidden'}>Hint</button>` : ''}
             </div>`;
     }
 
@@ -1702,7 +1705,7 @@ export class DustingMinigame extends MinigameScene {
             else if (lower === 't') this._action('puff');
             else if (lower === 'c') this._changePowder();
         } else if (this.step === 'lift' && lower === 'p') this._peel();
-        else if (this.step === 'find' && lower === 'h' && this.hintReady) this._action('hint');
+        else if (this.step === 'find' && lower === 'h' && this.hintReady && hintsOffered()) this._action('hint');
     }
 
     _pickBrush(t) {
@@ -1754,7 +1757,7 @@ export class DustingMinigame extends MinigameScene {
 
     /** Shows the Hint button if it was still hidden, outlines it, and says so in words ("Stuck? Try Hint"). A UI label, not spoken text. */
     _showNudge() {
-        if (this.nudged || this.step !== 'find') return;
+        if (this.nudged || this.step !== 'find' || !hintsOffered()) return;   // no "Try Hint" without a button
         this.nudged = true;
         this.hintReady = true;
         this._renderPanel();
@@ -2440,7 +2443,7 @@ export class DustingMinigame extends MinigameScene {
             minCoverage: this.diff.minCoverage,
             canLift: this.metrics.coverage >= this.diff.minCoverage,
             found: this.found,
-            hintVisible: this.hintReady,
+            hintVisible: this.hintReady && hintsOffered(),
             nearPrint: !!this.nearPrint,
             zoomIndex: this.patternOk && this.candidates.length ? this._zoomIndex() : null,
             zoomTags: this._zoomTags || { lift: [], card: [] },

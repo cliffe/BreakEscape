@@ -20,9 +20,11 @@ put('music/music-controller.js', 'export default { getState() { return {}; } };\
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return !!globalThis.__noAttacks; }\n');
 put('ui/display-settings.js',
-    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], ROOM_LIGHTING_MODES = [], DEFAULTS = {};\n' +
+    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], ROOM_LIGHTING_MODES = [], SHADOW_STYLES = [], DEFAULTS = {};\n' +
+    'export function hasGameSettings() { return false; }\nexport function resetGameSettings() {}\n' +
     'export function textAdvanceMode() { return "auto"; }\n' +
     'export function roomLightingMode() { return "full"; }\n' +
+    'export function shadowStyleMode() { return "gradient"; }\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
 copy('ui/game-menu.js');
 copy('ui/technique-hints-setting.js');

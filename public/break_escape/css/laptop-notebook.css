@@ -92,8 +92,8 @@
     .nb-kids > li::before { width: 10px; }
 }
 @media (max-height: 500px) {
-    /* A landscape phone: the tree first, and one short line under each branch */
-    .nb-branch-sub { margin-top: 2px; white-space: nowrap; }
+    /* A landscape phone: the tree first; a branch line wraps rather than running over the next column */
+    .nb-branch-sub { margin-top: 2px; }
     .nb-sub-more { display: none; }
     .nb-tree-note { margin-bottom: 6px; padding: 2px 6px; }
     .nb-tabs { margin-bottom: 6px; }

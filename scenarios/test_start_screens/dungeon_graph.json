@@ -1,0 +1,36 @@
+{
+  "scenario": "test_start_screens",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_demo_pc",
+      "label": "Office PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_demo_safe",
+      "label": "Safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_demo_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_demo_safe",
+      "soft": false
+    }
+  ]
+}

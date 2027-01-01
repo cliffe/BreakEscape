@@ -180,7 +180,15 @@ const STATIC_SEATS = {
     // sofas and benches: several places, each taken by one person (two fit at this scale)
     leather_sofa1: { facing: 'south', places: [[19, 25], [43, 25]] },
     uni_sofa2: { facing: 'south', places: [[21, 25], [42, 25]] },
-    hce_bench1: { facing: 'south', places: [[19, 10], [41, 10]] }
+    hce_bench1: { facing: 'south', places: [[19, 10], [41, 10]] },
+    // the lodge: snug chairs are side-on (back post on the far side from the way they face)
+    eh_lodge_snug_chair_e: { facing: 'east', seat: [8, 15] },
+    eh_lodge_snug_chair_w: { facing: 'west', seat: [9, 15] },
+    eh_lodge_pew: { facing: 'south', places: [[12, 13], [33, 13]] },
+    lodge_wing_chair1: { facing: 'south', seat: [14, 23] },
+    eh_lodge_settle: { facing: 'south', places: [[18, 16], [42, 16]] },
+    lodge_chaise1: { facing: 'south', seat: [31, 30] },
+    lodge_deckchairs1: { facing: 'south', seat: [15, 17] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed

@@ -1,0 +1,36 @@
+{
+  "scenario": "test_plain_pc_keylogger",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_rowan_pc",
+      "label": "Rowan's PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_rowan_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "kitchen",
+      "soft": false
+    }
+  ]
+}

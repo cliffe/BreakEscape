@@ -59,7 +59,13 @@ export const ROOM_LIGHTING_MODES = [
     { value: 'steady', label: 'Steady (no flicker)' },
     { value: 'off', label: 'Off' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false };
+// shadowStyle: how drop shadows are painted (systems/atmosphere/shadows.js): 'gradient' fades smoothly, 'checkered'
+// is the older dithered look, kept for comparison. It reaches the engine as window.beShadowStyle and applies at once.
+export const SHADOW_STYLES = [
+    { value: 'gradient', label: 'Gradient' },
+    { value: 'checkered', label: 'Checkered' },
+];
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient' };
 
 /** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
 export function textAdvanceMode(value = settings.textAdvance) {
@@ -69,6 +75,11 @@ export function textAdvanceMode(value = settings.textAdvance) {
 /** The room lighting mode for a stored value: anything but a known mode is 'full'. */
 export function roomLightingMode(value = settings.roomLighting) {
     return ROOM_LIGHTING_MODES.some(m => m.value === value) ? value : DEFAULTS.roomLighting;
+}
+
+/** The shadow finish for a stored value: anything but a known one is 'gradient'. */
+export function shadowStyleMode(value = settings.shadowStyle) {
+    return SHADOW_STYLES.some(m => m.value === value) ? value : DEFAULTS.shadowStyle;
 }
 
 function read() {
@@ -96,14 +107,74 @@ function adoptOldLightingKey(current) {
 }
 
 let settings = adoptOldLightingKey(read());
-if (typeof window !== 'undefined') {
-    window.beStoryMode = settings.storyMode === true;
-    window.bePasswordHints = settings.passwordHints === true;
-    window.beRoomLighting = roomLightingMode();
+
+// EH start screens: a game with a difficulty (breakEscapeConfig.difficulty, from the server) starts
+// from it for these three switches and keeps the player's Menu changes for THIS game only, under
+// be_game_settings:<gameId>. The browser-wide settings above are never written for them, so other
+// missions are unchanged. hintLayers: the optional hints
+// (window.beHintLayers): "Stuck?" disclosures, the dusting and warranty Hint buttons, mail "Hint:" lines.
+export const DIFFICULTY_SETTINGS = {
+    easy: { storyMode: true, passwordHints: true, hintLayers: true },
+    normal: { storyMode: false, passwordHints: true, hintLayers: true },
+    tough: { storyMode: false, passwordHints: false, hintLayers: false },
+};
+const GAME_KEYS = ['storyMode', 'passwordHints', 'hintLayers'];
+
+/** This game's difficulty word, or null (every game without start screens). */
+export function gameDifficulty(w = (typeof window !== 'undefined' ? window : undefined)) {
+    const d = w?.breakEscapeConfig?.difficulty;
+    return typeof d === 'string' && Object.prototype.hasOwnProperty.call(DIFFICULTY_SETTINGS, d) ? d : null;
 }
 
+function gameStoreKey(w) {
+    const id = w?.breakEscapeConfig?.gameId;
+    return `be_game_settings:${id == null ? 'local' : id}`;
+}
+
+/** The per-game switches: the difficulty's defaults and this game's own Menu changes; null without a difficulty. */
+export function readGameSettings(w = (typeof window !== 'undefined' ? window : undefined)) {
+    const d = gameDifficulty(w);
+    if (!d) return null;
+    const out = { ...DIFFICULTY_SETTINGS[d] };
+    try {
+        const saved = JSON.parse(w.localStorage.getItem(gameStoreKey(w)) || '{}');
+        // Changes made under another difficulty (it can change until play starts) no longer apply
+        if (saved?.difficulty === d) for (const k of GAME_KEYS) if (typeof saved[k] === 'boolean') out[k] = saved[k];
+    } catch (e) { /* blocked or broken storage: the difficulty alone */ }
+    return out;
+}
+
+let gameSettings = typeof window !== 'undefined' ? readGameSettings(window) : null;
+
+function effective() {
+    return gameSettings ? { ...settings, ...gameSettings } : { ...settings };
+}
+
+function publish() {
+    const s = effective();
+    window.beStoryMode = s.storyMode === true;
+    window.bePasswordHints = s.passwordHints === true;
+    window.beHintLayers = gameSettings ? gameSettings.hintLayers !== false : true;
+    window.beRoomLighting = roomLightingMode();
+    window.beShadowStyle = shadowStyleMode();
+}
+
+if (typeof window !== 'undefined') publish();
+
 export function getDisplaySettings() {
-    return { ...settings };
+    return effective();
+}
+
+/** Back to the difficulty's own switches for this game (the Menu's Reset). */
+export function resetGameSettings() {
+    if (!gameSettings) return;
+    try { localStorage.removeItem(gameStoreKey(window)); } catch (e) { /* nothing stored */ }
+    gameSettings = readGameSettings(window);
+}
+
+/** True when this game has a difficulty, so the Menu shows its per-game hint switch. */
+export function hasGameSettings() {
+    return !!gameSettings;
 }
 
 export function missionTheme() {
@@ -130,15 +201,34 @@ export function applyTheme() {
 }
 
 export function updateDisplaySettings(changes) {
-    settings = { ...settings, ...changes };
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    } catch (e) {
-        // Private windows and blocked storage: the change still applies this session
+    let browserWide = changes;
+    if (gameSettings) {
+        // This game's switches stay with this game; the rest are the browser's as before
+        browserWide = { ...changes };
+        const mine = {};
+        for (const k of GAME_KEYS) {
+            if (k in browserWide) { mine[k] = browserWide[k] === true; delete browserWide[k]; }
+        }
+        if (Object.keys(mine).length) {
+            gameSettings = { ...gameSettings, ...mine };
+            try {
+                const key = gameStoreKey(window);
+                const difficulty = gameDifficulty(window);
+                let saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
+                if (saved.difficulty !== difficulty) saved = {};
+                localStorage.setItem(key, JSON.stringify({ ...saved, ...mine, difficulty }));
+            } catch (e) { /* the change still applies this session */ }
+        }
     }
-    window.beStoryMode = settings.storyMode === true;
-    window.bePasswordHints = settings.passwordHints === true;
-    window.beRoomLighting = roomLightingMode();
+    if (Object.keys(browserWide).length) {
+        settings = { ...settings, ...browserWide };
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch (e) {
+            // Private windows and blocked storage: the change still applies this session
+        }
+    }
+    publish();
     applyTheme();
     window.dispatchEvent(new CustomEvent('be:display-settings-changed', { detail: getDisplaySettings() }));
 }

@@ -1,0 +1,385 @@
+{
+  "scenario_brief": "TEST: Start screens\n\nA demo of the three screens asked before a new game: You, Difficulty, then the role. One room: a locked PC, a safe with a PIN, a board with one hidden hint, and a weak guard who fights if you pick a fight with him.",
+  "endGoal": "Demo only: try each difficulty and role.",
+  "startRoom": "office",
+  "startScreens": true,
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "globalVariables": {
+    "player_role": "",
+    "se_board_state": "",
+    "gus_replied": false,
+    "found_safe_number": false
+  },
+  "techniques": {
+    "default_login": {
+      "name": "Default logins",
+      "group": "hacking",
+      "worksOn": {
+        "class": "default_creds"
+      },
+      "sentence": "Try the password a device had when it left the factory."
+    },
+    "pretext_call": {
+      "name": "Pretext call",
+      "group": "social",
+      "worksOn": {
+        "class": "talk"
+      },
+      "sentence": "Ring someone with a believable reason for asking."
+    },
+    "old_service": {
+      "name": "Old service",
+      "picture": "laptop1",
+      "group": "hacking",
+      "worksOn": {
+        "class": "unpatched"
+      },
+      "sentence": "Get in through software that nobody has updated."
+    },
+    "open_share": {
+      "name": "Open share",
+      "picture": "m09_folder1",
+      "group": "hacking",
+      "worksOn": {
+        "class": "misconfig"
+      },
+      "sentence": "Read files that a machine was set up to give to anyone."
+    },
+    "qr_scam": {
+      "name": "QR code scam",
+      "group": "social",
+      "worksOn": {
+        "class": "talk"
+      },
+      "sentence": "The target scans the code and lands on your page."
+    },
+    "tailgate": {
+      "name": "Tailgating",
+      "picture": "id_badge",
+      "group": "social",
+      "worksOn": {
+        "class": "talk"
+      },
+      "sentence": "Follow someone through a door before it shuts."
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "technique_card",
+      "id": "card_default",
+      "technique_card": "default_login",
+      "name": "Default logins",
+      "takeable": true,
+      "observations": "Default logins: a starting technique."
+    },
+    {
+      "type": "technique_card",
+      "id": "card_pretext",
+      "technique_card": "pretext_call",
+      "name": "Pretext call",
+      "takeable": true,
+      "observations": "Pretext call: a starting technique."
+    }
+  ],
+  "playerRoles": [
+    {
+      "id": "technician",
+      "name": "The Hacker",
+      "summary": "Laptop: extra hacking tools.",
+      "icon": "role_hacker",
+      "items": [
+        {
+          "type": "technique_card",
+          "id": "card_old",
+          "technique_card": "old_service",
+          "name": "Old service",
+          "takeable": true,
+          "observations": "Old service: a starting technique."
+        },
+        {
+          "type": "technique_card",
+          "id": "card_share",
+          "technique_card": "open_share",
+          "name": "Open share",
+          "takeable": true,
+          "observations": "Open share: a starting technique."
+        },
+        {
+          "type": "pin-cracker",
+          "id": "role_pin_cracker",
+          "name": "PIN cracker",
+          "takeable": true,
+          "observations": "Helps with a PIN pad."
+        }
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "The Con Artist",
+      "summary": "People: more ways to con.",
+      "icon": "role_con_artist",
+      "items": [
+        {
+          "type": "technique_card",
+          "id": "card_qr",
+          "technique_card": "qr_scam",
+          "name": "QR code scam",
+          "takeable": true,
+          "observations": "QR code scam: a starting technique."
+        },
+        {
+          "type": "technique_card",
+          "id": "card_tailgate",
+          "technique_card": "tailgate",
+          "name": "Tailgating",
+          "takeable": true,
+          "observations": "Tailgating: a starting technique."
+        }
+      ]
+    },
+    {
+      "id": "forensics",
+      "name": "The Forensic Examiner",
+      "summary": "Evidence: reads what people leave behind.",
+      "icon": "role_forensic",
+      "items": [
+        {
+          "type": "fingerprint_kit",
+          "id": "role_kit_forensic",
+          "name": "Fingerprint kit",
+          "takeable": true,
+          "observations": "Lifts prints."
+        }
+      ]
+    },
+    {
+      "id": "private_eye",
+      "name": "The Private Eye",
+      "summary": "Watches, asks and works it out.",
+      "icon": "role_private_eye",
+      "items": [
+        {
+          "type": "fingerprint_kit",
+          "id": "role_kit_eye",
+          "name": "Fingerprint kit",
+          "takeable": true,
+          "observations": "Lifts prints."
+        },
+        {
+          "type": "notes",
+          "id": "role_casebook",
+          "name": "Notebook",
+          "takeable": true,
+          "readable": true,
+          "text": "Watch. Ask. Write it down.",
+          "observations": "A worn notebook."
+        }
+      ]
+    }
+  ],
+  "social": {
+    "people": [
+      {
+        "id": "gus",
+        "name": "Gus Hale",
+        "role": "Night guard"
+      }
+    ],
+    "templates": {
+      "t_from": {
+        "part": "from",
+        "text": "The office"
+      },
+      "t_hi": {
+        "part": "greeting",
+        "text": "Hello Gus,"
+      },
+      "t_why": {
+        "part": "pretext",
+        "text": "The rota has changed."
+      },
+      "t_why2": {
+        "part": "pretext",
+        "text": "A parcel is waiting."
+      },
+      "t_ask": {
+        "part": "ask",
+        "text": "Please reply when you can."
+      }
+    },
+    "phishTargets": [
+      {
+        "id": "gus",
+        "name": "Gus Hale",
+        "role": "Night guard",
+        "address": "gus@harbour.example",
+        "subjects": [
+          {
+            "id": "s_rota",
+            "text": "Rota",
+            "topic": "rota"
+          },
+          {
+            "id": "s_parcel",
+            "text": "Parcel",
+            "topic": "post"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "rota"
+          ]
+        },
+        "templateSets": {
+          "from": [
+            "t_from"
+          ],
+          "greeting": [
+            "t_hi"
+          ],
+          "pretext": [
+            "t_why",
+            "t_why2"
+          ],
+          "ask": [
+            "t_ask"
+          ]
+        },
+        "outcome": {
+          "setGlobal": {
+            "gus_replied": true
+          }
+        }
+      }
+    ],
+    "intelBoard": {
+      "title": "Case file",
+      "people": [
+        "gus"
+      ],
+      "readinessSlots": {
+        "gus": [
+          {
+            "label": "Safe number",
+            "gapString": "You do not have the safe number.",
+            "goalString": "The desk note has it.",
+            "doneString": "You have the safe number.",
+            "needsGlobal": [
+              "found_safe_number"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "demo_pc",
+          "name": "Office PC",
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "harbour7",
+          "passwordHint": "The boat's name and a number.",
+          "observations": "A locked PC.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "pc_note",
+              "name": "Saved file",
+              "takeable": true,
+              "readable": true,
+              "text": "Rota: Gus on nights all week.",
+              "observations": "A saved file."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "demo_safe",
+          "name": "Safe",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "2580",
+          "observations": "A small safe with a keypad.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "safe_note",
+              "name": "Slip",
+              "takeable": true,
+              "readable": true,
+              "text": "You opened the safe.",
+              "observations": "A paper slip."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "desk_note",
+          "name": "Desk note",
+          "takeable": true,
+          "readable": true,
+          "text": "Safe: 2580. PC: harbour7.",
+          "observations": "A note on the desk.",
+          "onPickup": {
+            "setVariable": {
+              "found_safe_number": true
+            }
+          }
+        },
+        {
+          "type": "case-file",
+          "id": "demo_board",
+          "name": "Case file",
+          "takeable": false,
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "observations": "A board of what you know."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "gus",
+          "displayName": "Gus Hale",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "spriteSheet": "male_security_guard",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "storyPath": "scenarios/test_start_screens/ink/gus.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Night guard, sixties, northern English. Slow and tired.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {
+              "maxHP": 30,
+              "attackDamage": 8,
+              "chaseSpeed": 70,
+              "attackCooldown": 2000
+            }
+          }
+        }
+      ]
+    }
+  }
+}

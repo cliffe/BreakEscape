@@ -868,7 +868,8 @@ export function applyActions(actions, options = {}) {
                     stopped = true;
                     break;
                 }
-                const matches = heldMatches(wanted);
+                // byId (a spoil or mend using up its needsItem): never a type or name match
+                const matches = heldMatches(wanted).filter(it => !action.byId || wanted.includes(it.scenarioData?.id));
                 // Pick the match the object's policy accepts (as the plant does), else the first.
                 const admin = objectData ? window.pcSessions?.plantAdmin?.(objectData) === true : false;
                 const picked = objectData && window.pcPolicy?.plantRefusal
@@ -1131,9 +1132,12 @@ export function applyActions(actions, options = {}) {
                 const confirmArgs = [text, label(action.confirmLabel, 'Confirm'), label(action.cancelLabel, 'Cancel')];
                 if (action.closeX === true) confirmArgs.push({ closeX: true });
                 window.gameConfirm(...confirmArgs).then(confirmed => {
-                    if (confirmed && Array.isArray(onConfirm)) {
-                        applyActions(onConfirm, options);
-                    }
+                    if (!confirmed || !Array.isArray(onConfirm)) return;
+                    // affordance.busyBlocksFitting: somebody may have sat down while the dialog was open
+                    const fit = options.fitting || (objectData ? { objectId, data: objectData } : null);
+                    const busy = fit && window.npcNeedsSystem?.refuseFitting?.(fit.objectId, fit.data);
+                    if (busy) { window.gameAlert?.(busy, 'info', '', 5000, { whole: true }); return; }
+                    applyActions(onConfirm, options);
                 });
                 break;
             }

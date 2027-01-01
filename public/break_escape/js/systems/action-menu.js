@@ -14,6 +14,13 @@
  *     player carries an RFID cloner — "Copy it with the card copier" (the cloner's own
  *     name, as the inventory shows it; clone in place,
  *     the card stays) or "Take it" (the normal pickup).
+ *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
+ *     block offers its `spoil` entry while it works and, if `mend.by` includes "player", its
+ *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
+ *     from the scenario; an entry whose `needsItem` is not carried is shown greyed with the reason,
+ *     and `usesItem` takes it out of the bag. While spoiled, using the object gives only its
+ *     `triedLine` and look text (spoiledRefusal); fitting, locks, contents, taking, reading and
+ *     mending work as before.
  *   - Experimental, author-declared: an object's `actions: [{ label, detail?, do: [actions] }]`
  *     array. Each entry's `do` is a normal applyActions list. Documented as
  *     experimental in NPC_NEEDS_SYSTEM.md §3.3b.
@@ -69,6 +76,25 @@ function isCarried(sprite) {
     return !!(typeof window !== 'undefined' && window.inventory?.items?.includes(sprite));
 }
 
+/** True when an action list takes an item from the player, a confirm's onConfirm included. */
+function removesItem(list) {
+    return Array.isArray(list) && list.some(a => a?.type === 'remove_item' || removesItem(a?.onConfirm));
+}
+
+/** An author's menu entry. One that fits something obeys affordance.busyBlocksFitting, now and on confirm. */
+function runMenuList(sprite, data, list) {
+    try {
+        const options = { source: 'action_menu' };
+        if (removesItem(list)) {
+            const fitting = { objectId: data.id || sprite.objectId, data };
+            const busy = window.npcNeedsSystem?.refuseFitting?.(fitting.objectId, data);
+            if (busy) { window.gameAlert?.(busy, 'info', '', 5000, { whole: true }); return; }
+            options.fitting = fitting;
+        }
+        window.applyActions?.(list, options);
+    } catch (e) { console.error('[ActionMenu] action failed:', e); }
+}
+
 /**
  * Build the list of actions this object offers right now. Returns
  * [{ label, detail?, onSelect }]. An empty or single-entry list means "no menu":
@@ -78,6 +104,7 @@ export function objectActions(sprite) {
     const data = (sprite && sprite.scenarioData) || null;
     if (!data) return [];
     const actions = [];
+    let hasNormal = false;   // some entry runs the object's normal interaction
 
     // Experimental author-declared actions.
     if (Array.isArray(data.actions)) {
@@ -85,13 +112,14 @@ export function objectActions(sprite) {
             if (!a || !a.label) continue;
             // The default action is the take, and a carried item is already taken
             if (a.default === true && isCarried(sprite)) continue;
+            if (a.default === true) hasNormal = true;
             const list = Array.isArray(a.do) ? a.do : (Array.isArray(a.actions) ? a.actions : []);
             actions.push({
                 label: a.label,
                 detail: a.detail,
                 // ca20 E2: `default: true` runs the object's normal interaction (the take)
                 onSelect: a.default === true ? () => runDefaultInteraction(sprite)
-                    : () => { try { window.applyActions?.(list, { source: 'action_menu' }); } catch (e) { console.error('[ActionMenu] action failed:', e); } }
+                    : () => { if (!removesItem(list) && spoiledRefusal(sprite)) return; runMenuList(sprite, data, list); }
             });
         }
     }
@@ -113,6 +141,7 @@ export function objectActions(sprite) {
                 }
             }
         });
+        hasNormal = true;
         actions.push({
             label: 'Take it',
             detail: 'Pick the card up and carry it. The owner will notice it gone.',
@@ -127,6 +156,7 @@ export function objectActions(sprite) {
     const dispenserKind = (typeof window !== 'undefined' && window.dispensers?.readableKind?.(sprite)) || null;
     if (dispenserKind) {
         const labels = window.dispensers.ACTION_LABELS || {};
+        hasNormal = true;
         actions.push({
             label: window.dispensers.READ_LABEL || 'Read it',
             onSelect: () => runDefaultInteraction(sprite)
@@ -138,7 +168,120 @@ export function objectActions(sprite) {
         });
     }
 
+    // Break and mend: the spoil or mend entry, plus the object's normal interaction beside it
+    const breakEntry = breakableAction(sprite, data);
+    if (breakEntry) {
+        if (!hasNormal) {
+            const b = breakEntry.breakable;
+            actions.unshift({ label: (typeof b.useLabel === 'string' && b.useLabel) || data.name || 'Use it', onSelect: () => runDefaultInteraction(sprite) });
+        }
+        actions.push(breakEntry.entry);
+    }
+
     return actions;
+}
+
+/** A label or line from the scenario, or null when it is missing or blank. */
+function text(v) { return typeof v === 'string' && v.trim() ? v : null; }
+
+/** True when the player carries an item whose id or type is `want`. */
+function playerCarries(want) {
+    const items = (typeof window !== 'undefined' && window.inventory && window.inventory.items) || [];
+    return items.some(it => it && it.scenarioData && (it.scenarioData.id === want || it.scenarioData.type === want));
+}
+
+/** The scenario's name for an item id or type (rooms' objects and their contents), else the id in words. */
+function itemName(want) {
+    const seen = new Set();
+    const find = (list, depth) => {
+        if (!Array.isArray(list) || depth > 4) return null;
+        for (const o of list) {
+            if (!o || typeof o !== 'object' || seen.has(o)) continue;
+            seen.add(o);
+            if ((o.id === want || o.type === want) && text(o.name)) return o.name;
+            const inner = find(o.contents, depth + 1) || find(o.itemsHeld, depth + 1);
+            if (inner) return inner;
+        }
+        return null;
+    };
+    const rooms = (typeof window !== 'undefined' && window.gameScenario?.rooms) || {};
+    for (const r of Object.values(rooms)) {
+        const n = find(r?.objects, 0) || find(r?.npcs, 0);
+        if (n) return n;
+    }
+    return String(want).replace(/_/g, ' ');
+}
+
+/**
+ * The spoil entry (object working) or the player's mend entry (spoiled, mend.by includes
+ * "player"), as { breakable, entry }, or null. Needs the needs system (window.npcNeedsSystem),
+ * which owns the <id>_spoiled global; an entry without a label is not offered. A fixed object
+ * (takeable: false) is offered like any other; only one the player carries is not.
+ */
+function breakableAction(sprite, data) {
+    const sys = typeof window !== 'undefined' ? window.npcNeedsSystem : null;
+    if (!sys || typeof sys.spoilInfo !== 'function' || isCarried(sprite)) return null;
+    const id = data.id || sprite.objectId;
+    const info = sys.spoilInfo(id);
+    if (!info) return null;
+    const b = info.breakable;
+    const part = info.spoiled ? (info.playerMends ? b.mend : null) : b.spoil;
+    const label = text(part?.label);
+    if (!part || !label) return null;
+    const want = text(part.needsItem);
+    const entry = { label, detail: text(part.detail) || undefined };
+    if (want && !playerCarries(want)) {
+        entry.disabled = true;
+        entry.detail = text(part.missingText) || `You need the ${itemName(want)}.`;
+        entry.onSelect = () => {};
+        return { breakable: b, entry };
+    }
+    entry.onSelect = () => {
+        // Checked again: the bag or the object may have changed while the menu was open
+        const now = sys.spoilInfo(id);
+        if (!now || now.spoiled !== info.spoiled || (want && !playerCarries(want))) return;
+        if (!sys.setSpoiled(id, !info.spoiled, 'player')) return;
+        // The bag's own item-use path: tray and server together, so a reload agrees
+        // By id only: a type match never takes an item out of the bag
+        const byId = want && (window.inventory?.items || []).some(it => it?.scenarioData?.id === want);
+        if (byId && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want, byId: true }], { source: 'action_menu' });
+        const result = text(part.result);
+        if (result) window.gameAlert?.(result, 'info', '', 4000);
+    };
+    return { breakable: b, entry };
+}
+
+/**
+ * True when a tap on the object does something other than use it: fit something, open its lock or
+ * contents, take it or read it. A spoiled object keeps all of those (and mending).
+ */
+function tapDoesMore(sprite) {
+    const d = sprite.scenarioData || {};
+    if (d.requiresItem || d.locked === true || d.lockType || d.takeable === true) return true;
+    if (d.contents || d.hasContents || ['suitcase', 'briefcase', 'bag1', 'bin1'].includes(d.type)) return true;
+    if (d.readable === true || d.text || d.clueText || d.hasFingerprint) return true;
+    if (d.networkJack || d.wifiAp || d.wifiTwin || d.panelPorts) return true;
+    return !!window.plantHiding?.claims?.(sprite);
+}
+
+/** The tap's own refusal: only when using the object is all it would do. */
+export function spoiledUseRefusal(sprite) {
+    return !tapDoesMore(sprite) && spoiledRefusal(sprite);
+}
+
+/**
+ * A spoiled object gives the player nothing from its use: its triedLine (else a plain line), with the
+ * object's look text under it. True when the use is refused.
+ */
+export function spoiledRefusal(sprite) {
+    const sys = typeof window !== 'undefined' ? window.npcNeedsSystem : null;
+    if (!sys || typeof sys.spoilInfo !== 'function' || !sprite || isCarried(sprite)) return false;
+    const data = sprite.scenarioData || {};
+    const info = sys.spoilInfo(data.id || sprite.objectId);
+    if (!info?.spoiled) return false;
+    const line = text(info.breakable.triedLine) || "Something's wrong with it.";
+    window.gameAlert?.([line, text(data.observations)].filter(Boolean).join('\n'), 'info', '', 4000, { plainText: true, whole: true });
+    return true;
 }
 
 /** Run the object's normal interaction, bypassing the action menu so it can't recurse. */
@@ -175,5 +318,7 @@ export function maybeShowObjectActionMenu(sprite) {
 
 if (typeof window !== 'undefined') {
     window.objectActions = objectActions;
+    window.spoiledRefusal = spoiledRefusal;
+    window.spoiledUseRefusal = spoiledUseRefusal;
     window.maybeShowObjectActionMenu = maybeShowObjectActionMenu;
 }

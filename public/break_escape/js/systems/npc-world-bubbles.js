@@ -410,9 +410,17 @@ export function snapToScreen(v, scroll = 0, zoom = 1) {
     return s + Math.round((v - s) * z) / z;
 }
 
-/** Pure: the texture key and path of a picture-chat icon. */
+/**
+ * Pure: the texture key and path of a picture-chat icon. A bare name is a built-in need picture
+ * (icons/npc-<name>.png); "icon:<name>" (icons/<name>.png) and "sprite:<name>" (objects/<name>.png)
+ * come from a scenario's actionIcons for its own needs (npc-needs.js needPicture), with the same
+ * texture keys npc-action-icons.js resolveIcon uses, so a picture already loaded as an icon is reused.
+ */
 export function pictureTexture(name) {
-    return { key: `icon:npc-${name}`, path: `icons/npc-${name}.png` };
+    const s = String(name);
+    if (s.startsWith('icon:') && s.length > 5) return { key: s, path: `icons/${s.slice(5)}.png` };
+    if (s.startsWith('sprite:') && s.length > 7) return { key: s.slice(7), path: `objects/${s.slice(7)}.png` };
+    return { key: `icon:npc-${s}`, path: `icons/npc-${s}.png` };
 }
 
 export const PICTURE_PX = 16;
