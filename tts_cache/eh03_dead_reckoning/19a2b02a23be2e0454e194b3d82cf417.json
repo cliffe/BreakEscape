@@ -1,0 +1,13 @@
+{
+  "key": "19a2b02a23be2e0454e194b3d82cf417",
+  "npc": "conor",
+  "text": "Ah, is that it?",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:12Z"
+}

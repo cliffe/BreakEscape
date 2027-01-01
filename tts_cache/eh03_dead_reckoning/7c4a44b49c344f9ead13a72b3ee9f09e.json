@@ -1,0 +1,13 @@
+{
+  "key": "7c4a44b49c344f9ead13a72b3ee9f09e",
+  "npc": "beatrix",
+  "text": "I'll be standing at the bow.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:46Z"
+}

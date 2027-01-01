@@ -1,0 +1,13 @@
+{
+  "key": "559ac8fe85a5756d049e2c32a8aac3d3",
+  "npc": "dev",
+  "text": "Thanks again for finding that for me. I'll have our true position by first light.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:40:01Z"
+}

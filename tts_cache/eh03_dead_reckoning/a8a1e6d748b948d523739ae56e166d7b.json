@@ -1,0 +1,13 @@
+{
+  "key": "a8a1e6d748b948d523739ae56e166d7b",
+  "npc": "luis",
+  "text": "Nothing comes to mind. Ask me again later.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:39Z"
+}

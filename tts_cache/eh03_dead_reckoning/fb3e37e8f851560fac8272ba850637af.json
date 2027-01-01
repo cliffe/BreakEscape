@@ -1,0 +1,13 @@
+{
+  "key": "fb3e37e8f851560fac8272ba850637af",
+  "npc": "conor",
+  "text": "The captain sent you? Fair enough, mate. Here.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:05Z"
+}

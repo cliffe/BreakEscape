@@ -1,0 +1,13 @@
+{
+  "key": "c37caa3ae0107edc736220900fad41d8",
+  "npc": "dev",
+  "text": "Nothing to say. Leave me be.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:36:15Z"
+}

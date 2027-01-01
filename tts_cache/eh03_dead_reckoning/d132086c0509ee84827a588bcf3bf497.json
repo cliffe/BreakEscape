@@ -1,0 +1,13 @@
+{
+  "key": "d132086c0509ee84827a588bcf3bf497",
+  "npc": "captain",
+  "text": "What was that? Dev, are you all right?",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:59Z"
+}
