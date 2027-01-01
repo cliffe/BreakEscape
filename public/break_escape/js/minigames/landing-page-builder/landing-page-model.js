@@ -155,8 +155,8 @@ export const DEFAULT_STRINGS = Object.freeze({
   attachAnywayLabel: 'Attach anyway',
   // After Attach: on the laptop when Mail cannot be opened, and in the email itself.
   attachedOpenMail: 'Page attached. Open Mail to send it.',
-  attachedInEmail: 'Page attached: {name}. Finish your email, then press Send.',
-  attachedOtherPerson: 'Your page is made for {firstName}. This email is to someone else, so it is not attached.',
+  attachedInEmail: 'Page attached: {name}. Fill in any blanks, then press Send.',
+  attachedOtherPerson: 'Your page is made for {firstName}. This email is to someone else, so it is not attached. To use it, write to {firstName}.',
   attachedNoContact: 'Your page is made for {firstName}, who is not in your contacts yet, so it is not attached.',
   attachedPlainOnly: '{firstName} only gets plain emails, so the page is not attached.',
   // The laptop's Mail cannot send (read-only or not on the desktop).

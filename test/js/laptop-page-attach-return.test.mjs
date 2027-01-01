@@ -30,7 +30,7 @@ const { ContainerMinigame } = await imp('minigames/container/container-minigame.
 const { unreadMail } = await imp('minigames/container/laptop-home.js');
 const model = await imp('minigames/landing-page-builder/landing-page-model.js');
 
-const ATTACHED = 'Page attached: sign-in page. Finish your email, then press Send.';
+const ATTACHED = 'Page attached: sign-in page. Fill in any blanks, then press Send.';
 const target = (id) => ({
     id, address: `${id}@freight.example`,
     subjects: [{ id: 's1', text: 'Pay' }, { id: 's2', text: 'Hello' }],
@@ -117,7 +117,7 @@ test('from the desktop with a half-written email to someone else: it is left alo
     const c = scene.composer;
     assert.deepEqual([c.contactId, c.link, c.freeText], ['ben', null, 'See you Friday']);
     assert.equal(mailState.drafts.guest.contactId, 'ben');
-    assert.equal(line(host), 'Your page is made for Ava. This email is to someone else, so it is not attached.');
+    assert.equal(line(host), 'Your page is made for Ava. This email is to someone else, so it is not attached. To use it, write to Ava.');
 });
 
 test('a person not yet in contacts: the line names them and says so', () => {
