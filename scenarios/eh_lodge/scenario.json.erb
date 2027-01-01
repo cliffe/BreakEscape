@@ -3844,6 +3844,8 @@
           "routeFacts": ["lodge_oduya_trade"],
           "routeKeepsText": true,
           "sprite": "phone2",
+          "lockedHint": "The lock screen is a photo of a birthday cake in a bookshop window.",
+          "wrongPinHint": "Her bookmark on the shelf says when the shop opened.",
           "locked": true,
           "lockType": "pin",
           "requires": "<%= dc_oduya_pin %>",
@@ -3868,6 +3870,11 @@
             },
             {"type": "notes", "id": "lodge_oduya_draft", "noticeStyle": "panel", "name": "Draft post", "sprite": "eh_lodge_phone_chat", "takeable": true, "readable": true, "onRead": { "setVariable": { "acct_lodge_oduya": true } }, "text": "A draft post for Tidings, written tonight and never sent."}
           ]
+        },
+        {
+          "type": "notes", "id": "lodge_oduya_bookmark", "name": "Bookmark", "position": { "x": 2.75, "y": 6.53, "elevation": 14 }, "takeable": true, "readable": true,
+          "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since <%= dc_oduya_day %> June.'",
+          "observations": "A bookmark on the shelf beside Oduya's phone."
         },
         {
           "type": "suitcase",
@@ -5019,6 +5026,8 @@
           },
           "observations": "A phone on charge on her desk.",
           "sprite": "phone3",
+          "lockedHint": "The lock screen is a photo of a ginger cat in a paper party hat.",
+          "wrongPinHint": "The cat photo on her desk has something written on the back.",
           "locked": true,
           "lockType": "pin",
           "requires": "<%= dc_hargreaves_pin %>",
@@ -5051,6 +5060,11 @@
               "text": "Committee message: tonight's late item is on the members' page. Check it before the lecture ends."
             }
           ]
+        },
+        {
+          "type": "notes", "id": "lodge_hargreaves_cat_photo", "name": "Cat photo", "sprite": "eh_photo_print", "position": { "x": 6.4, "y": 6.44 }, "takeable": true, "readable": true,
+          "text": "A snapshot of a ginger cat in a paper party hat. On the back, in biro: 'Biscuit, born <%= dc_hargreaves_day %> March.'",
+          "observations": "A photo propped against Hargreaves's phone on her desk."
         },
         {
           "type": "photocopier",
