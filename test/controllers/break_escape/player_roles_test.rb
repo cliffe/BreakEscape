@@ -104,7 +104,7 @@ module BreakEscape
       assert_not response.parsed_body.key?('playerRoles'), 'nothing before a pick'
       pick(game)
       get scenario_game_url(game)
-      assert_equal [{ 'id' => 'technician', 'assistantUses' => ['machines'], 'startGlobals' => { 'mythos_tokens' => 6400 } }],
+      assert_equal [{ 'id' => 'technician', 'assistantUses' => ['people'], 'startGlobals' => { 'mythos_tokens' => 6400 } }],
                    response.parsed_body['playerRoles']
       assert_equal 'technician', response.parsed_body.dig('globalVariables', 'player_role') ||
                                  game.reload.player_state.dig('globalVariables', 'player_role')
