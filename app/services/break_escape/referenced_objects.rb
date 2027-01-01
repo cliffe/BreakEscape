@@ -1,4 +1,5 @@
 require 'set'
+require_relative '../../../lib/break_escape/object_reference_tokens' unless defined?(BreakEscape::ObjectReferenceTokens)
 
 module BreakEscape
   # Which room objects (contents included) are named somewhere else in the full scenario.
@@ -12,7 +13,9 @@ module BreakEscape
   # A name counts when it appears as a token in any string or hash key anywhere else in the
   # scenario (event mappings, conditions, give_item pairs, locks, contents, NPC data), or in the
   # text of an NPC's ink story (compiled JSON, the .ink source and every file it INCLUDEs). The
-  # value of an "id" key is the object's own id and is not a reference to itself.
+  # value of an "id" key is the object's own id and is not a reference to itself. Data about how
+  # characters use things (affordances, needs, homes, routines, chatter, lighting, NPC events) is
+  # not read: an object named only there gives the player nothing to do (ObjectReferenceTokens).
   module ReferencedObjects
     TOKEN = /[A-Za-z0-9_-]+/.freeze
     CACHE_LIMIT = 16
@@ -58,24 +61,10 @@ module BreakEscape
       (data['rooms'].is_a?(Hash) ? data['rooms'].values : []).each { |r| collect.call(r['objects']) if r.is_a?(Hash) }
       return Set.new if object_ids.empty?
 
-      tokens = Set.new
-      walk = lambda do |v|
-        case v
-        when String then v.scan(TOKEN) { |t| tokens << t }
-        when Array then v.each { |x| walk.call(x) }
-        when Hash
-          v.each do |k, x|
-            next if k == 'id' # the object's own id
-
-            walk.call(k) # a reference can be held as a key
-            walk.call(x)
-          end
-        end
-      end
-      walk.call(data)
+      tokens = ObjectReferenceTokens.player_tokens(data)
       stories.each do |path|
         text = story_text(path)
-        walk.call(text) if text
+        ObjectReferenceTokens.text_tokens(text, tokens) if text
       end
       object_ids & tokens
     end

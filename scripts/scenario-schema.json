@@ -292,6 +292,16 @@
         }
       }
     },
+    "endChoices": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Choices on the screen after the credits (ui/end-choices.js, Game::EndChoices): 'Play again' (a new deal of the case, by the existing reset/new_session routes) and 'Next mission: <title>'. The server answers GET /end_choices only once the run has concluded, and names the next mission only when this player may open it. Without this key the end screen is unchanged.",
+      "properties": {
+        "nextMission": { "type": "string", "minLength": 1, "description": "The mission offered next, by its name (the scenario folder). Never sent to the browser; hidden when the player may not open it." },
+        "playAgain": { "type": "boolean", "description": "Default true: offer Play again when the case can be dealt again (role sets or topicClues). false turns it off." },
+        "showLines": { "type": "boolean", "description": "Default false: show the lines \"Play again and you'll get a new mystery to solve.\" and \"Or go on to the next mission.\" above the buttons." }
+      }
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber", "eldritch"],
@@ -3061,7 +3071,23 @@
         "verdictNoun": {
           "type": "object",
           "required": ["guilty", "clear"],
-          "properties": {"guilty": {"type": "string", "minLength": 1}, "clear": {"type": "string", "minLength": 1}},
+          "properties": {
+            "guilty": {"type": "string", "minLength": 1},
+            "clear": {"type": "string", "minLength": 1},
+            "outcome": {
+              "type": "object",
+              "description": "Optional own words for the end-of-case list: member and clear replace a row's opening (\"In the <guilty>.\" / \"Not in the <guilty>.\"), nobody the \"Nobody in the <guilty> was stopped.\" line, gotAway, outsider and errand the Stop-every-cultist aim's three reasons. Unset or blank: today's text.",
+              "properties": {
+                "member": {"type": "string", "minLength": 1, "maxLength": 60},
+                "clear": {"type": "string", "minLength": 1, "maxLength": 60},
+                "nobody": {"type": "string", "minLength": 1, "maxLength": 60},
+                "gotAway": {"type": "string", "minLength": 1, "maxLength": 60},
+                "outsider": {"type": "string", "minLength": 1, "maxLength": 60},
+                "errand": {"type": "string", "minLength": 1, "maxLength": 60}
+              },
+              "additionalProperties": false
+            }
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
@@ -7629,6 +7655,9 @@
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
+                    "roomTether": {"type": "string", "enum": ["stay", "follow"], "description": "Opt-in. \"stay\": the NPC never leaves its home room (even without leash); while the player is outside that room their punches on it do nothing (blocked feedback) and their out-of-combat regen is held while the fight is live (it chased in the last 20 s, or a follower is chasing). Once it has fought, it takes the fight up again from chaseRange when they step back in. Its room is the one it turned hostile in. \"follow\": once it has chased, it follows the player through doors whatever its leash, chaseRange or aggroDistance, until the player is knocked out, its followsBoss is knocked out or its own fight ends (calmAfterLeashMs does not end it); with no path it waits by the door towards the player. Absent: today's behaviour (npc-chase-leash.js)."},
+                    "followsBoss": {"type": "string", "minLength": 1, "description": "With roomTether \"follow\": the id of the NPC this one fights beside. When that NPC is knocked out this one turns calm and goes back to its post. It also counts as that boss's follower for the held regen."},
+                    "fightTip": {"type": "string", "minLength": 1, "maxLength": 160, "description": "A short tip on how to win this fight, shown on screen once per game when the NPC's chase first starts. With \"Hints when stuck\" on (Easy and Normal by default) it shows on the first meeting; with it off (Tough by default) only after the player has lost to this fight (remembered per tab across the Respawn reload; Restart forgets). Scenario text, not voiced."},
                     "bystander": {"type": "boolean", "description": "true keeps the NPC an untrained bystander (no poise, guard or fight difficulty scaling, never picked by a punch while calm), as if it had no hostile block. For an NPC that only needs a chase leash: { \"leash\": true, \"bystander\": true }."},
                     "calmAfterLeashMs": {"type": "number", "exclusiveMinimum": 0, "description": "Opt-in, needs leash: true. Once the player has stayed outside the leash (out of the room, or past chaseRange) this many ms, the hostile NPC turns calm, walks back to its post and emits npc_calmed:<id> (a mapping can bark on it). Off when absent. Leave it off story and boss NPCs (npc-chase-leash.js stepLeashCalm)."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
@@ -7700,7 +7729,9 @@
                         "maxWaves": {"type": "integer", "minimum": 0, "maximum": 50, "description": "0 (default): no limit; 1: one wave only."},
                         "blockedBy": {"type": "string", "description": "A global variable: while true it blocks one ring that would hit, then is set false."},
                         "hitMessage": {"type": "string", "description": "Optional short toast shown once, the first time this NPC's wave hurts the player (e.g. \"Get out of the ring!\"). The landing flash is red on a hit."},
-                        "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."}
+                        "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."},
+                        "tell": {"type": "string", "enum": ["ring", "stomp"], "description": "How the NPC itself telegraphs the wave. \"ring\" (default): a violet tint. \"stomp\": it rears and stamps down in time with the ring, using its atlas animation stomp_<direction> stretched to windUpMs if it has one, else a short rise and drop made in code with a small shake on landing (no shake under reduced motion). The ring, damage and timings are the same either way."},
+                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."}
                       },
                       "additionalProperties": false
                     }

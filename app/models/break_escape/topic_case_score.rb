@@ -143,6 +143,11 @@ module BreakEscape
       nobody_stopped: 'Nobody in the %<noun>s was stopped.',
       lost_cap: 'A lost ending pays for three right calls at most.'
     }.freeze
+    # Each OUTCOME_REASONS line opens with one of these; verdictNoun.outcome's `member` and `clear` replace the opening.
+    OUTCOME_OPENINGS = {
+      member: 'In the %<noun>s.',
+      clear: 'Not in the %<noun>s.'
+    }.freeze
 
     # The end-of-case list: one row per suspect in suspect order, { id, inOrder, mark, reason }, where mark is "right"
     # (the verdict task ticked), "unpaid" (a right call the finish did not pay), "missed" (a wrong call on a member) or
@@ -161,9 +166,8 @@ module BreakEscape
         right = topic_score_right_call?(s)
         task = verdicts[s]
         paid = task.is_a?(String) && player_state.dig('objectivesState', 'tasks', task, 'status') == 'completed'
-        reason = OUTCOME_REASONS.fetch(topic_outcome_reason_key(s, member))
-        reason = "#{reason} #{OUTCOME_UNPAID.fetch(any_beaten ? :lost_cap : :nobody_stopped)}" if right && !paid
-        reason = format(reason, noun: noun)
+        reason = topic_outcome_reason(topic_outcome_reason_key(s, member), member, noun)
+        reason = "#{reason} #{any_beaten ? OUTCOME_UNPAID[:lost_cap] : topic_outcome_nobody_line(noun)}" if right && !paid
         mark = if paid then 'right' elsif right then 'unpaid' else member ? 'missed' : 'wrong' end
         row = { 'id' => s, 'inOrder' => member, 'mark' => mark, 'reason' => reason }
         row['points'] = topic_outcome_points(1, 0) if paid && topic_outcome_points?
@@ -194,9 +198,9 @@ module BreakEscape
         row = { 'id' => aim['aimId'].to_s, 'title' => aim['title'].to_s, 'mark' => done ? 'right' : 'missed' }
         row['points'] = topic_outcome_points(0, 1) if done && topic_outcome_points?
         key = topic_outcome_all_reason_key if !done && task_id == cfg['allCultists']
-        row['reason'] = format(OUTCOME_ALL_REASONS.fetch(key), noun: topic_outcome_noun) if key
+        row['reason'] = topic_outcome_all_reason(key) if key
         # The ending aim says why only when nobody was stopped: a mission's other endings explain themselves
-        row['reason'] ||= format(OUTCOME_UNPAID[:nobody_stopped], noun: topic_outcome_noun) if !done && task_id == cfg['ending'] && !topic_any_member_stopped?
+        row['reason'] ||= topic_outcome_nobody_line(topic_outcome_noun) if !done && task_id == cfg['ending'] && !topic_any_member_stopped?
         row
       end
     end
@@ -219,6 +223,35 @@ module BreakEscape
     def topic_outcome_noun
       noun = deduction_config&.dig('verdictNoun', 'guilty')
       noun.is_a?(String) && !noun.strip.empty? ? noun.strip : OUTCOME_NOUN
+    end
+
+    # verdictNoun.outcome's text by name: a non-empty string, stripped, else nil (today's wording). Authored text is
+    # joined in as it is and never used as a format string, so a % in it can't break the list.
+    def topic_outcome_text(name)
+      verdict_noun = deduction_config&.dig('verdictNoun')
+      words = verdict_noun.is_a?(Hash) ? verdict_noun['outcome'] : nil
+      text = words.is_a?(Hash) ? words[name] : nil
+      text.is_a?(String) && !text.strip.empty? ? text.strip : nil
+    end
+
+    # One suspect's reason: the opening (authored `member` / `clear`, or today's) and the key's own ending.
+    def topic_outcome_reason(key, member, noun)
+      side = member ? :member : :clear
+      template = OUTCOME_OPENINGS.fetch(side)
+      ending = OUTCOME_REASONS.fetch(key).delete_prefix("#{template} ")
+      opening = topic_outcome_text(side.to_s) || format(template, noun: noun)
+      "#{opening} #{ending}"
+    end
+
+    def topic_outcome_nobody_line(noun)
+      topic_outcome_text('nobody') || format(OUTCOME_UNPAID[:nobody_stopped], noun: noun)
+    end
+
+    # verdictNoun.outcome's name for each OUTCOME_ALL_REASONS line.
+    OUTCOME_ALL_TEXTS = { got_away: 'gotAway', knocked_out: 'outsider', errand: 'errand' }.freeze
+
+    def topic_outcome_all_reason(key)
+      topic_outcome_text(OUTCOME_ALL_TEXTS.fetch(key)) || format(OUTCOME_ALL_REASONS.fetch(key), noun: topic_outcome_noun)
     end
 
     # nil when nothing about the player's calls stops the aim (a lost ending alone).

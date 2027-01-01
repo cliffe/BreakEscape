@@ -34,6 +34,23 @@ class ValidateHostilePhasesTest < ActiveSupport::TestCase
     assert_empty issues_for(boss)
   end
 
+  test 'roomTether takes stay or follow; anything else is HP10' do
+    %w[stay follow].each { |t| assert_empty issues_for('maxHP' => 30, 'roomTether' => t), t }
+    assert_issue({ 'maxHP' => 30, 'roomTether' => 'roam' }, /roomTether.*HP10/)
+    assert_issue({ 'maxHP' => 30, 'roomTether' => true }, /roomTether.*HP10/)
+  end
+
+  test 'roomTether stay with chaseAcrossRooms warns' do
+    assert_issue({ 'maxHP' => 30, 'roomTether' => 'stay', 'chaseAcrossRooms' => true }, /WARNING.*stay wins.*HP10/)
+  end
+
+  test 'fightTip is a non-empty string of at most 160 characters' do
+    assert_empty issues_for('maxHP' => 30, 'fightTip' => 'Block his swipe, then hit back.')
+    assert_issue({ 'maxHP' => 30, 'fightTip' => '  ' }, /fightTip.*HP10/)
+    assert_issue({ 'maxHP' => 30, 'fightTip' => 'x' * 161 }, /fightTip.*HP10/)
+    assert_issue({ 'maxHP' => 30, 'fightTip' => 3 }, /fightTip.*HP10/)
+  end
+
   test 'revealGraceMs accepts a whole number from 0 to 5000' do
     [0, 1200, 5000].each { |ms| assert_empty issues_for('maxHP' => 30, 'revealGraceMs' => ms), ms.to_s }
   end
@@ -131,11 +148,22 @@ class ValidateHostilePhasesTest < ActiveSupport::TestCase
     assert_match(/WARNING.*koImmune/, immune.first)
   end
 
+  test 'followsBoss names another NPC in the scenario, and wants roomTether follow' do
+    check = lambda do |hostile|
+      npcs = [{ 'id' => 'boss' }, { 'id' => 'add', 'behavior' => { 'hostile' => hostile } }]
+      ValidateHostilePhases.check('rooms' => { 'a' => { 'npcs' => npcs } })
+    end
+    assert_empty check.call('followsBoss' => 'boss', 'roomTether' => 'follow')
+    assert_match(/ERROR.*followsBoss.*HP11/, check.call('followsBoss' => 'nobody', 'roomTether' => 'follow').join)
+    assert_match(/ERROR.*followsBoss/, check.call('followsBoss' => 'add', 'roomTether' => 'follow').join)
+    assert_match(/WARNING.*does nothing without roomTether/, check.call('followsBoss' => 'boss').join)
+  end
+
   test 'the validator runs the checks and the schema declares the keys' do
     schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
     props = schema.dig('definitions', 'npc', 'properties', 'behavior', 'properties', 'hostile', 'oneOf', 1, 'properties')
     assert props, 'hostile schema block found'
-    %w[phases byDifficulty bossBar keepDamageOnRespawn keepHostileOnRespawn keptDamageLine].each { |k| assert props.key?(k), k }
+    %w[roomTether followsBoss fightTip phases byDifficulty bossBar keepDamageOnRespawn keepHostileOnRespawn keptDamageLine].each { |k| assert props.key?(k), k }
     base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'scenario.json.erb')
