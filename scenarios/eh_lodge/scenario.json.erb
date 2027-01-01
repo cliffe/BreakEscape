@@ -1118,6 +1118,24 @@
             }
           ]
         }
+        <%# Ringing people in the building. Set phone_calls to false to take all six contacts out.
+            A guest stops answering only once the player has SEEN them exposed or beaten them
+            (_seen, _beaten). Never use _revealed here: the server writes it before the player knows. %>
+        <% phone_calls = true %>
+        <% if phone_calls %>
+        ,{ "id": "ded_l_menon_phone", "displayName": "Ravi Menon", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_menon", "storyPath": "scenarios/eh_lodge/ink/ded_l_menon_phone.json", "currentKnot": "start", "avatar": "assets/characters/ravi_menon_headshot.png",
+          "call": { "knot": "menon_call", "when": "!globalVars.pq_ded_l_menon_seen && !globalVars.pq_ded_l_menon_beaten" } }
+        ,{ "id": "ded_l_quayle_phone", "displayName": "Harriet Quayle", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_quayle", "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle_phone.json", "currentKnot": "start", "avatar": "assets/characters/harriet_quayle_headshot.png",
+          "call": { "knot": "quayle_call", "when": "!globalVars.pq_ded_l_quayle_seen && !globalVars.pq_ded_l_quayle_beaten" } }
+        ,{ "id": "ded_l_oduya_phone", "displayName": "Delphine Oduya", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_oduya", "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya_phone.json", "currentKnot": "start", "avatar": "assets/characters/delphine_oduya_headshot.png",
+          "call": { "knot": "oduya_call", "when": "!globalVars.pq_ded_l_oduya_seen && !globalVars.pq_ded_l_oduya_beaten" } }
+        ,{ "id": "ded_l_hargreaves_phone", "displayName": "Dr Mei Lin Hargreaves", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_hargreaves", "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves_phone.json", "currentKnot": "start", "avatar": "assets/characters/mei_lin_hargreaves_headshot.png",
+          "call": { "knot": "hargreaves_call", "when": "!globalVars.pq_ded_l_hargreaves_seen && !globalVars.pq_ded_l_hargreaves_beaten" } }
+        ,{ "id": "ded_l_wrona_phone", "displayName": "Tomasz Wrona", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_wrona", "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona_phone.json", "currentKnot": "start", "avatar": "assets/characters/tomasz_wrona_headshot.png",
+          "call": { "knot": "wrona_call", "when": "!globalVars.pq_ded_l_wrona_seen && !globalVars.pq_ded_l_wrona_beaten" } }
+        ,{ "id": "ded_l_barman_phone", "displayName": "Kwame (bar)", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_barman", "storyPath": "scenarios/eh_lodge/ink/ded_l_barman_phone.json", "currentKnot": "start", "avatar": "assets/characters/kwame_mensah_headshot.png",
+          "call": { "knot": "barman_call" } }
+        <% end %>
       ],
       "objects": [
         {
@@ -7475,7 +7493,7 @@ CREDITS
               "person": "ded_l_wrona",
               "name": "Tomasz Wrona",
               "handle": "@tw_pilot",
-              "bio": "Harbour pilot. I don't carry a phone, so leave word at the harbour office.",
+              "bio": "Harbour pilot. No mobile of my own. The harbour rings me on the pilot's phone.",
               "blocks": [
                 {
                   "id": "lodge_portal_wrona",
@@ -8511,6 +8529,7 @@ CREDITS
         "lastMistakeEnds": "ends the evening",
         "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
         "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
+        "needs_call_tidings": "Look at what people post on Tidings.",
         "logPickFound": "Where <name> was: <found>.",
         "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
         "keyHeading": "The key",
