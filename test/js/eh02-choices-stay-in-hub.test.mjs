@@ -18,12 +18,21 @@ const countChoices = (node) => {
     return own + Object.values(node).reduce((n, child) => n + countChoices(child), 0);
 };
 
+// The favour questions are asked in a tunnel or knot that returns to hub. Reopening in the middle of one goes on with
+// that question, and hub's own lines come on the way back.
+const ask = ['favour_ask', 'not_done'];
+const FAVOUR_KNOTS = {
+    colin: ask, grace: ask, rhys: ask, samira: ask,
+    lorna: ['water_list', 'favour_ask', 'on_phone', 'phone_reply'],
+    zadok: ['z_go_home'],
+};
+
 for (const who of ['colin', 'grace', 'lorna', 'rhys', 'samira', 'zadok', 'housekeeper']) {
     test(`${who}: only hub (and a first meeting in start) holds choices`, () => {
         const story = JSON.parse(readFileSync(join(root, `scenarios/eh02_low_season/ink/v_${who}.json`), 'utf8').replace(/^\uFEFF/, ''));
         const knots = story.root[story.root.length - 1];
         const owners = Object.keys(knots).filter((name) => countChoices(knots[name]) > 0);
         assert.ok(owners.includes('hub'), 'hub holds choices');
-        assert.deepEqual(owners.filter((name) => name !== 'hub' && name !== 'start'), []);
+        assert.deepEqual(owners.filter((name) => !['hub', 'start', ...(FAVOUR_KNOTS[who] ?? [])].includes(name)), []);
     });
 }

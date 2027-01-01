@@ -1,0 +1,13 @@
+{
+  "key": "6d04146f0db45ad245cefdb0c3464bcf",
+  "npc": "v_zadok",
+  "text": "When that wasn't enough, the families who'd signed gave up their own children. They were raised on water from the reef and sent down to it once they were grown.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:44Z"
+}

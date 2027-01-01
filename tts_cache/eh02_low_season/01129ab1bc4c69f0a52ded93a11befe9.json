@@ -1,0 +1,14 @@
+{
+  "key": "01129ab1bc4c69f0a52ded93a11befe9",
+  "npc": "v_rhys",
+  "text": "You wouldn't do the door. No bother, I'll lift that bar myself at two.",
+  "delivery": "cheerful",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:09Z"
+}

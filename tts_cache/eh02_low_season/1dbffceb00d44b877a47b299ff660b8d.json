@@ -1,0 +1,13 @@
+{
+  "key": "1dbffceb00d44b877a47b299ff660b8d",
+  "npc": "v_housekeeper",
+  "text": "Bless you. Have this, it came in a box of old office cables. The label says keylogger. It clips onto a keyboard lead, apparently.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:08:18Z"
+}

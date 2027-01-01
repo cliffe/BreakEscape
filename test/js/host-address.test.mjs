@@ -428,14 +428,19 @@ test('no id reaches a printed name; the old id still resolves', () => {
 test('a huge saved record is only partly read', () => {
     const row = pc('a');
     const v = viewOf([net('lab', '10.20.0.0/24', [row])]);
-    const many = (f) => Object.fromEntries(Array.from({ length: 300000 }, (_, i) => f(i)));
+    const many = (f) => Object.fromEntries(Array.from({ length: 20000 }, (_, i) => f(i)));
     const record = JSON.parse(JSON.stringify({ addresses: many(i => [key('gone', `z${i}`), '10.21.0.100']), names: {} }));
-    const t = performance.now();
-    addressOf(row, v, record);
-    addressOf(row, v, record);
-    const ms = performance.now() - t;
-    console.log(`# huge record: ${ms.toFixed(0)} ms`);
-    assert.ok(ms < 200, `${ms} ms`);
+    // Count the work done on the saved entries, not the time it takes (a busy machine changes only the time).
+    let looked = 0, read = 0;
+    const counted = { ...record, addresses: new Proxy(record.addresses, {
+        getOwnPropertyDescriptor(o, k) { looked++; return Reflect.getOwnPropertyDescriptor(o, k); },
+        get(o, k) { read++; return Reflect.get(o, k); }
+    }) };
+    addressOf(row, v, counted);
+    addressOf(row, v, counted);
+    const limit = 2 * 1024; // RECORD_MAX entries a call
+    assert.ok(read > 0 && read <= limit, `${read} saved addresses read`);
+    assert.ok(looked <= 3 * limit, `${looked} saved keys looked at`); // for-in and the own() check each look once
 });
 
 test('two hosts with the same name: one keeps it, the other takes a steady suffix', () => {

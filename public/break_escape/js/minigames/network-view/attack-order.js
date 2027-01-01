@@ -91,7 +91,7 @@ export function kindMatched(view, row, finding, kindShown = null) {
 }
 
 /** The finding's class, only where its row draws it and a listed candidate is of it; else null. */
-function kindListed(view, row, finding, kindShown) {
+export function kindListed(view, row, finding, kindShown) {
     if (!finding?.class || !findingClassWord(view, finding, kindShown)) return null;
     return attacksFor(view, row, finding).some(id => !onPeople(view, id) && ofKind(view, id, finding.class))
         ? finding.class : null;
