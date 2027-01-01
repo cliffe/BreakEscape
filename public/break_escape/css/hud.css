@@ -242,6 +242,11 @@ html .game-display-dialog {
   }
 }
 
+/* Armed: the pointer changes over the game (mythos-cast.js sets it per device as well) */
+body.mythos-armed canvas {
+  cursor: crosshair;
+}
+
 /* Guard strain: four pips in a 2px-bordered strip on top of the block button, shown while strain is above 0 */
 #hud-strain {
   position: absolute;

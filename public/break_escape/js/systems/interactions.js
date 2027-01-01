@@ -2852,6 +2852,9 @@ export function tryInteractWithNearest() {
     // interaction-reach.js pickInteractable, which the E label (ui/info-label.js) calls too, so it names what E acts on.
     const best = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
 
+    // Mythos armed: E casts at a device in reach (systems/mythos-cast.js)
+    if (window.mythosCast?.interact?.(best, { inReach: (o) => isObjectInInteractionRange(o) })) return;
+
     if (!best) {
         if (window.seating?.currentSeat?.()) { window.seating.standUp(); return; } // nothing else in reach: E stands up
         // A knocked-out person in talk reach: her koLine if she has one, else "Out cold." (combat-input.js)

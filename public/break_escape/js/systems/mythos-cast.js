@@ -1,21 +1,165 @@
 /**
- * Mythos, cast in the room (tmp/handover/release-0401 ASSISTANT_DESIGN.md): the armed mode.
- * The run, the tokens and the setting are systems/mythos-run.js, handed in here as `api`
- * ({ mythosConfig, mythosReach, mythosOpen }). Nothing here touches a network.
+ * Mythos, cast in the room (tmp/handover/release-0401 ASSISTANT_DESIGN.md): the armed mode, the
+ * outlines on what it can be cast at, and the cast itself. The run, the tokens and the setting are
+ * systems/mythos-run.js, handed in as `api` ({ mythosConfig, mythosReach, mythosOpen }). Nothing
+ * here touches a network.
  */
+import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';
 
 export const ARMED_CLASS = 'mythos-armed';
+export const GLOW_COLOUR = 0xb26bff;
+const OUTLINE_MS = 300;
+/** Further than this from where the cast started is walking off. */
+export const MOVED_PX = 8;
 
-export function installMythosCast({ api, w = window, doc = document, onChange = () => {} }) {
+/** Every fixed line this module puts on screen. {name} is the setting's name; the cry is the setting's. */
+export const MYTHOS_ROOM_LINES = Object.freeze({
+    noRoute: "{name} can't reach it. Get onto its network first.",
+    noTokens: 'Out of {name} tokens. You can still attack it yourself.',
+    notDevice: 'Nothing there for {name} to talk to.'
+});
+export const line = (key, name) => MYTHOS_ROOM_LINES[key].split('{name}').join(name);
+
+const isGone = (o) => !o || o.active === false || o.visible === false || o.alpha === 0;
+
+/** A sign-in PC or anything with a `networkHost`, and only while it is shown and clickable. Pure. */
+export function isCastable(obj) {
+    if (isGone(obj) || obj.interactable !== true || obj._isNPC) return false;
+    const d = obj.scenarioData;
+    if (!d) return false;
+    return (typeof d.networkHost === 'string' && d.networkHost !== '') || (d.lockType === 'login' && !!d.id);
+}
+export const hostIdOf = (obj) => obj.scenarioData.networkHost || obj.scenarioData.id;
+
+export function installMythosCast({ api, scene = null, w = window, doc = document, onChange = () => {}, fx = {} }) {
     let armed = false;
+    let pending = null;    // the device being walked to
+    let casting = null;    // the cast now showing
+    let outlineTimer = null;
+    const outlines = new Map();   // object -> its glow (null without WebGL)
+    const cry = fx.showCry || showCry;
+    const signal = fx.playSignal || playSignal;
+    const later = fx.later || ((fn, ms) => w.setTimeout(fn, ms));
+
+    const say = (key) => {
+        const name = api.mythosConfig()?.name;
+        if (name) w.gameAlert?.(line(key, name), 'info', name, 4000);
+    };
+
+    // ---- the outlines and the pointer ----
+
+    const allObjects = () => Object.values(w.rooms || {}).flatMap(r => Object.values(r?.objects || {}));
+
+    function unoutline(obj) {
+        const glow = outlines.get(obj);
+        if (glow) { try { obj.postFX.remove(glow); } catch (e) { /* the object has gone */ } }
+        outlines.delete(obj);
+    }
+
+    /** Rooms load and things change while armed: asked again each tick. */
+    function syncOutlines() {
+        const want = armed ? new Set(allObjects().filter(isCastable)) : new Set();
+        for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
+        for (const obj of want) {
+            if (outlines.has(obj)) continue;
+            let glow = null;
+            try { glow = obj.postFX?.addGlow?.(GLOW_COLOUR, 3, 0, false, 0.1, 8) || null; } catch (e) { /* canvas renderer */ }
+            outlines.set(obj, glow);
+        }
+    }
+
+    function setCursor(value) {
+        const canvas = scene?.game?.canvas;
+        if (canvas && canvas.style.cursor !== value) canvas.style.cursor = value;
+    }
+
+    function onMove(pointer) {
+        if (!armed) return;
+        const cam = scene.cameras.main;
+        const at = cam.getWorldPoint(pointer.x, pointer.y);
+        const over = [...outlines.keys()].some(o => {
+            const b = o.getBounds?.();
+            return b && at.x >= b.left && at.x <= b.right && at.y >= b.top && at.y <= b.bottom;
+        });
+        setCursor(over ? 'pointer' : 'crosshair');
+    }
 
     function changed() {
         doc.body.classList.toggle(ARMED_CLASS, armed);
+        syncOutlines();
+        setCursor(armed ? 'crosshair' : '');
+        if (armed && outlineTimer === null) outlineTimer = w.setInterval(syncOutlines, OUTLINE_MS);
+        if (!armed && outlineTimer !== null) { w.clearInterval(outlineTimer); outlineTimer = null; }
         onChange(armed);
+    }
+
+    // ---- the cast ----
+
+    const ko = () => w.playerHealth?.isKO?.() === true;
+    const inChase = () => w.playerInCombat?.() === true || w.roomHasActiveHostile?.() === true;
+    const inPanel = () => !!w.MinigameFramework?.currentMinigame;
+    const interrupted = () => ko() || inChase() || inPanel();
+
+    function dropPending(stopWalk) {
+        if (!pending) return;
+        pending = null;
+        if (stopWalk) w.__clearPendingTapUse?.();
+    }
+
+    /** True when the player's own session on it should open it: an ordinary click. */
+    const held = (obj) => w.pcSessions?.has?.(obj.scenarioData.id) === true
+        || w.pcSessions?.has?.(hostIdOf(obj)) === true;
+
+    async function cast(obj) {
+        if (casting) return;
+        const cfg = api.mythosConfig();
+        const player = w.player;
+        if (!cfg || !player || interrupted() || isGone(obj)) return;
+        const from = { x: player.x, y: player.y };
+        const mine = casting = { cancelled: false };
+        const off = () => mine.cancelled || interrupted()
+            || Math.hypot(w.player.x - from.x, w.player.y - from.y) > MOVED_PX;
+        let takeDown = null;
+        try {
+            const hostId = hostIdOf(obj);
+            const reaching = Promise.resolve().then(() => api.mythosReach(hostId))
+                .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; });
+            takeDown = cry(scene, player, cfg.cry);
+            const down = takeDown;
+            let up = true;
+            takeDown = () => { if (up) { up = false; down(); } };
+            later(takeDown, BUBBLE_MS);
+            w.soundManager?.play?.(SOUND);
+            const reach = await reaching;
+            if (off()) return;
+            const still = w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+            const to = { x: obj.x, y: obj.y };
+            const c = obj.getCenter?.();
+            if (c) { to.x = c.x; to.y = c.y; }
+            const ran = await signal(scene, from, to, { fail: !reach?.ok, still, abort: off });
+            if (!ran || off()) return;
+            takeDown();
+            armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
+            changed();
+            if (!reach?.ok) { say(reach?.reason === 'no_tokens' ? 'noTokens' : 'noRoute'); return; }
+            try { await api.mythosOpen({ hostId, footholdId: reach.footholdId }); }
+            catch (e) { console.warn('[mythos] open failed', e); }
+        } finally {
+            if (casting === mine) casting = null;
+            if (mine.cancelled || off()) takeDown?.();
+        }
+    }
+
+    /** Cast now if in reach, else walk there as a tap on it would (the arrival casts). */
+    function aim(obj, { walk, inReach }) {
+        if (inReach(obj)) { cast(obj); return; }
+        pending = obj;
+        if (walk(obj) === false) pending = null;
     }
 
     const handle = {
         armed: () => armed,
+        casting: () => !!casting,
         arm() {
             if (armed || !api.mythosConfig()) return;
             armed = true;
@@ -25,22 +169,75 @@ export function installMythosCast({ api, w = window, doc = document, onChange = 
         disarm() {
             if (!armed) return;
             armed = false;
+            if (casting) casting.cancelled = true;   // another mode or a gun: nothing is spent
+            dropPending(true);
             changed();
         },
         toggle() { if (armed) handle.disarm(); else handle.arm(); },
+        /** A new tap: a walk to cast is over (game.js, beside the other pending taps). */
+        newTap() { dropPending(false); },
+        /**
+         * The tap while armed (game.js). True when Mythos took it; false and the tap goes on as today:
+         * floor, doors, or a PC the player already has a session on.
+         * @param {object} tap - { objects (clickable ones under the tap, topmost first), onPixels(o),
+         *   people (a calm person is under the tap), walk(o), inReach(o) }
+         */
+        handleTap({ objects = [], onPixels = () => true, people = false, walk, inReach }) {
+            if (!armed) return false;
+            const solid = objects.find(onPixels);
+            // What is drawn under the finger wins; a miss on its see-through part falls to a device's box
+            const obj = (solid && isCastable(solid)) ? solid : (solid ? null : objects.find(isCastable));
+            if (obj) {
+                if (held(obj)) { handle.disarm(); return false; }
+                aim(obj, { walk, inReach });
+                return true;
+            }
+            if (casting) return true;
+            if (objects.length || people) { say('notDevice'); return true; }
+            return false;
+        },
+        /** The interact key while armed. `best` is what E would act on (interaction-reach.js). */
+        interact(best, { inReach }) {
+            if (!armed) return false;
+            if (casting) return true;
+            const p = w.player;
+            const near = allObjects().filter(o => isCastable(o) && inReach(o))
+                .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+            const obj = near.includes(best?.target) ? best.target : near[0];
+            if (obj) {
+                if (held(obj)) { handle.disarm(); return false; }
+                cast(obj);
+                return true;
+            }
+            if (!best || best.kind === 'door') return false;
+            say('notDevice');
+            return true;
+        },
+        /** The walk ended in reach (game.js useFarTapArrival). True when the arrival was a cast's. */
+        takeArrival(obj) {
+            if (!pending || pending !== obj) return false;
+            pending = null;
+            if (armed) cast(obj);
+            return true;
+        },
         destroy() {
+            if (casting) casting.cancelled = true;
             handle.disarm();
             doc.removeEventListener('keydown', onKey, true);
+            scene?.input?.off?.('pointermove', onMove);
         }
     };
 
     function onKey(e) {
-        if (e.key !== 'Escape' || !armed || w.MinigameFramework?.currentMinigame) return;
+        if (e.key !== 'Escape' || (!armed && !casting) || inPanel()) return;
         e.preventDefault();
         e.stopPropagation();
+        if (casting) casting.cancelled = true;
         handle.disarm();
     }
+
     doc.addEventListener('keydown', onKey, true);
+    scene?.input?.on?.('pointermove', onMove);
 
     w.mythosCast = handle;
     return handle;
