@@ -1707,7 +1707,9 @@
       "radius": 2,
       "windUpMs": 2000,
       "damage": 10,
-      "cooldownMs": 6000
+      "cooldownMs": 6000,
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "byDifficulty": {
       "story": {
@@ -1753,7 +1755,9 @@
       "radius": 2,
       "windUpMs": 2000,
       "damage": 12,
-      "cooldownMs": 9000
+      "cooldownMs": 9000,
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
@@ -1810,7 +1814,9 @@
       "radius": 2,
       "windUpMs": 2000,
       "damage": 12,
-      "cooldownMs": 7000
+      "cooldownMs": 7000,
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
@@ -1876,7 +1882,9 @@
       "windUpMs": 2000,
       "damage": 15,
       "cooldownMs": 6000,
-      "rings": 1
+      "rings": 1,
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
