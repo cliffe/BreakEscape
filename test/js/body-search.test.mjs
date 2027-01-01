@@ -74,9 +74,10 @@ function makeWorld({ bodies = { ded_a: 'hall', ded_b: 'hall' }, playerRoom = 'ha
     return { made, rooms, npcs, ko, playerRoom, scene };
 }
 
-function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {}, goBelow = null, strings = null } = {}) {
+function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {}, goBelow = null, strings = null, searchTipMs = 20 } = {}) {
     const posts = [];
     const toasts = [];
+    const options = new Map(); // toast text -> how it was raised
     for (const s of koAtLoad) world.ko.add(s);
     const scenario = {
         social: {
@@ -93,7 +94,7 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
         currentPlayerRoom: world.playerRoom,
         addEventListener() {}, removeEventListener() {},
         applyActions: async () => {},
-        gameAlert: (text) => toasts.push(text),
+        gameAlert: (text, type, title, ms, opts) => { toasts.push(text); options.set(text, { type, title, ms, opts }); },
         questLeaveHoldSize: () => 0,
         npcHostileSystem: { isNPCKO: (id) => world.ko.has(id), isNPCHostile: (id) => !!world.hostile?.has(id), setNPCHostile: (id, on) => { if (!on) world.hostile?.delete(id); } },
         npcManager: { getNPC: (id) => world.npcs[id] || null },
@@ -115,8 +116,8 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
             return next;
         }
     };
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5 });
-    return { rt, posts, toasts, world, dispatcher };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, searchTipMs });
+    return { rt, posts, toasts, world, dispatcher, options };
 }
 const refusal = (reason) => Object.assign(new Error(reason), { status: 422, body: { reason } });
 const load = async (t) => { t.dispatcher.emit('game_loaded', {}); await polls(10); };
@@ -643,4 +644,78 @@ test('on: just after a reload a body still owed its search is pending, before an
     await polls();
     assert.equal(t.rt.bodyPending('ded_a'), false);
     t.rt.uninstall();
+});
+
+// ---- the one "search before you move on" line ------------------------------------------------------------------------
+const tips = (t) => t.toasts.filter((x) => /before you move on|first, then go/.test(x));
+
+test('on: the first knockout says to search, once only, after the fight\'s own messages', async () => {
+    const t = setup({ searchTipMs: 60 });
+    await load(t);
+    t.world.ko.add('ded_a');
+    t.dispatcher.emit('npc_ko', { npcId: 'ded_a' });
+    assert.deepEqual(tips(t), [], 'not in the same turn as the knockout');
+    await until(() => tips(t).length, 'the tip');
+    assert.deepEqual(tips(t), ['Search Ada before you move on.']);
+    await knockOut(t, 'ded_b');
+    await polls(20);
+    assert.equal(tips(t).length, 1);
+});
+
+test('on: the line, its look and its delay are the same whoever was knocked out', async () => {
+    const seen = [];
+    for (const [s, facts] of [['ded_a', { f1: 'x' }], ['ded_b', {}]]) { // one with clues, one with none
+        const t = setup({ answers: { [s]: [{ ok: true, settled: true, facts }] } });
+        await load(t);
+        await knockOut(t, s);
+        await until(() => tips(t).length, 'the tip');
+        const [line] = tips(t);
+        const { opts, ...how } = t.options.get(line);
+        seen.push({ line: line.replace(/Ada|Bram/, '<name>'), how, keys: Object.keys(opts || {}), posts: t.posts.length });
+    }
+    assert.deepEqual(seen[0], seen[1]);
+    assert.equal(seen[0].line, 'Search <name> before you move on.');
+    assert.equal(seen[0].posts, 0);
+});
+
+test('on: no line if the search has begun, and a held one drops once it has', async () => {
+    const early = setup({ searchTipMs: 60 });
+    await load(early);
+    await knockOut(early, 'ded_a');
+    window.bodySearch.tap(spotOf(early, 'ded_a'));
+    await polls(30);
+    assert.deepEqual(tips(early), []);
+
+    const late = setup();
+    await load(late);
+    await knockOut(late, 'ded_a');
+    await until(() => tips(late).length, 'the tip');
+    const { opts } = late.options.get(tips(late)[0]);
+    assert.equal(opts.staleIf(), false);
+    window.bodySearch.tap(spotOf(late, 'ded_a'));
+    assert.equal(opts.staleIf(), true, 'searching');
+    await until(() => !spotOf(late, 'ded_a'), 'the search');
+    assert.equal(opts.staleIf(), true, 'searched');
+});
+
+test('no line without searchBody, nor for a spot a reload brings back', async () => {
+    const off = setup({ searchBody: false });
+    await load(off);
+    await knockOut(off, 'ded_a');
+    await polls(20);
+    assert.deepEqual(tips(off), []);
+
+    const reload = setup({ koAtLoad: ['ded_a'], fighting: ['ded_a'] });
+    await load(reload);
+    await polls(20);
+    assert.ok(spotOf(reload, 'ded_a'));
+    assert.deepEqual(tips(reload), []);
+});
+
+test('on: a mission\'s own searchTip is used', async () => {
+    const t = setup({ strings: { searchTip: '<name> first, then go.' } });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await until(() => tips(t).length, 'the tip');
+    assert.deepEqual(tips(t), ['Ada first, then go.']);
 });

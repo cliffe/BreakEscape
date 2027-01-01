@@ -391,13 +391,16 @@ module BreakEscape
       return deduction_no_case unless deduction_quests_case?
 
       view = doom_rite_view
-      return { status: :ok, body: { ok: true, level: nil, causes: [], drift: 0, finale: deduction_finale? } } unless view
+      unless view
+        body = { ok: true, level: nil, causes: [], drift: 0, finale: deduction_finale? }
+        return { status: :ok, body: body.merge(deduction_last_mistake) }
+      end
 
       body = { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
                finale: deduction_finale? }
       body[:start] = view['start'] if view['start']
       body[:fed] = true if deduction_fed_by_known_acts?
-      { status: :ok, body: body }
+      { status: :ok, body: body.merge(deduction_last_mistake) }
     end
 
     # The night is already lost by what the player has been told: innocents wronged and cultists helped onto the altar
@@ -405,11 +408,24 @@ module BreakEscape
     # tell the player how many are hidden.
     def deduction_fed_by_known_acts?
       fed_at = deduction_accusation_config['fedAt']
-      return false unless fed_at.is_a?(Integer)
+      fed_at.is_a?(Integer) && deduction_known_mistakes.values.sum >= fed_at
+    end
 
+    # The mistakes the player has been told of: innocents wronged, and cultists helped onto the altar.
+    def deduction_known_mistakes
       handed = deduction_quests_handed
-      altar = deduction_suspects.count { |s| handed.include?(s) && deduction_quest_revealed_global?(s) }
-      altar + deduction_accusations.count { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' } >= fed_at
+      { 'wrong' => deduction_accusations.count { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' },
+        'helped' => deduction_suspects.count { |s| handed.include?(s) && deduction_quest_revealed_global?(s) } }
+    end
+
+    # `{ lastMistake: counts }` when the known count stands one below `accusation.fedAt`, else {}. Read from the
+    # player's own acts alone, so it says the same whether or not a cultist is still standing.
+    def deduction_last_mistake
+      fed_at = deduction_accusation_config['fedAt']
+      return {} unless fed_at.is_a?(Integer)
+
+      known = deduction_known_mistakes
+      known.values.sum == fed_at - 1 ? { lastMistake: known } : {}
     end
 
     # POST deduction/go_below. Stamps the finale once a trigger is true; one-way, and it freezes the case.
