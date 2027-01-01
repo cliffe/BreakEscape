@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: rogue Wi-Fi in two rooms",
+  "description": "Hide the pocket rogue AP in a plant, copy the guest Wi-Fi name, catch the login of whoever goes online in that room, then take the device back and hide it in the other room. A keylogger, fitted to a keyboard lead in either room and taken back, is a second way in. All values are made up.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 8,
+  "test_type": "captured_passwords",
+  "test_objective": "Prove that a password is caught only for the character in the room the device sits in while the copy is up, that the caught password stays after the device is taken back, that the device works again in the second room, and that a character who never goes online is never caught."
+}

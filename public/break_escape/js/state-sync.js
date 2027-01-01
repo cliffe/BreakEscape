@@ -1075,6 +1075,20 @@ export class StateSync {
     return ok;
   }
 
+  /**
+   * Send a part's pending entries and wait for the server to answer them, for an action that
+   * would change how the server judges them (a take-back after a capture). True once none are
+   * pending; false when a run fails, or they are still pending after `attempts` runs.
+   */
+  async settlePart(name, { attempts = 3 } = {}) {
+    const pending = () => (this._parts.get(name)?.pendingCount?.() || 0) > 0;
+    for (let i = 0; i < attempts && pending(); i++) {
+      const { error } = await this._syncRun();
+      if (error) break;
+    }
+    return !pending();
+  }
+
   /** The shared run behind sync(), resolving to that run's { ok, error }. */
   _syncRun() {
     if (this._running) {

@@ -345,14 +345,14 @@
       "optional": false
     },
     {
-      "id": "device_lodge_travel_router",
-      "label": "Travel router<br/>(rogue device)",
+      "id": "device_kit_dropbox",
+      "label": "Drop box (The Hacker only)<br/>(rogue device)",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "device_kit_dropbox",
-      "label": "Drop box (The Hacker only)<br/>(rogue device)",
+      "id": "device_lodge_kwame_dropbox",
+      "label": "Drop box<br/>(rogue device)",
       "kind": "key",
       "optional": false
     },
@@ -1072,13 +1072,13 @@
       "soft": false
     },
     {
-      "from": "lodge_cloakroom",
-      "to": "device_lodge_travel_router",
+      "from": "lodge_quay",
+      "to": "device_kit_dropbox",
       "soft": false
     },
     {
-      "from": "lodge_quay",
-      "to": "device_kit_dropbox",
+      "from": "lodge_bar",
+      "to": "device_lodge_kwame_dropbox",
       "soft": false
     },
     {
@@ -1087,12 +1087,12 @@
       "soft": false
     },
     {
-      "from": "device_lodge_travel_router",
+      "from": "device_kit_dropbox",
       "to": "jack_lodge_hall_jack",
       "soft": false
     },
     {
-      "from": "device_kit_dropbox",
+      "from": "device_lodge_kwame_dropbox",
       "to": "jack_lodge_hall_jack",
       "soft": false
     },

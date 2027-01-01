@@ -817,6 +817,12 @@ export function applyActions(actions, options = {}) {
                     // That cost is read whole: a phone cuts a warning or error at three lines, which lost
                     // "about five days longer" (sis01 at 390x844)
                     const cost = hintTone !== 'info' ? { whole: true } : {};
+                    // openCapture: a button that opens the capture log at that entry. No button
+                    // while no log is held (the message's words still say where to look).
+                    const captureId = action.openCapture;
+                    if (captureId && window.captureLog?.canShow?.()) {
+                        cost.action = { label: 'Open capture log', onPress: () => window.captureLog.show(captureId) };
+                    }
                     // title "": a flavour line with no heading. Missing title: the default.
                     const hintTitle = action.title === '' ? '' : (action.title || 'Intelligence Received');
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
