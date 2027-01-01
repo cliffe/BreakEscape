@@ -44,6 +44,10 @@ VAR colin_lost_seen = false
 VAR colin_reward_got = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR colin_reward_told = false
+// The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
+// rest back.
+VAR colin_thanked = false
+VAR colin_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -89,6 +93,13 @@ VAR pq_v_lorna_wronged = false
 }
 ~ return "keepsake"
 
+// A hand-in speech still to finish. A save from before the told mark counts as told if its speech had run.
+=== function speech_owed() ===
+{pq_v_colin_handed and (v_sq_colin_fixed or colin_cleared_seen or colin_found_seen):
+    ~ colin_told = true
+}
+~ return pq_v_colin_handed and not colin_told
+
 === start ===
 { colin_met or colin_done(): -> hub }
 ~ colin_met = true
@@ -99,6 +110,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 === hub ===
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
+{ speech_owed() and not pq_v_colin_beaten and not pq_v_colin_wronged: -> handed_over }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
 { pq_v_colin_handed and not colin_done() and favour_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
 // A player owed nothing (the favour not done) gets his parting line too.
@@ -256,28 +268,13 @@ If Colin's one of them, I've sent the only man watching the slipway home through
     -> hub.topics
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and his gift are the same whatever his role (picks, or his flask for a role with picks); then any
+// His gift and then the thanks, the same whatever his role (picks, or his flask for a role with picks); then any
 // reveal, or his innocent words (and, with Zadok sent home, his fetching him back). "kept" means he wasn't handed it.
 === give ===
 Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 {
 - pq_v_colin_handed:
-    -> quest_thanks ->
-    { pq_v_colin_revealed:
-        -> quest_speech ->
-        Narrator: Colin has what he came for. It's too late to stop him now.
-    - else:
-        Colin Thwaite: This goes locked in the van.
-        { favour_done():
-            ~ v_sq_colin_fixed = true
-            // After the squall or the last bell he isn't put back in the kitchen.
-            { zadok_gone():
-                Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's in the back room, drying off.
-            - else:
-                Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's back by the kitchen window, drying off.
-            }
-        }
-    }
+    -> handed_over
 - pq_v_colin_refused == "kept":
     Colin Thwaite: Suit yourself.
 - else:
@@ -297,10 +294,39 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
 - else: Colin Thwaite: Ta.
 }
-{favour_done():
+->->
+
+// After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
+=== handed_over ===
+~ back = 0
+{favour_done() and not colin_reward_got:
     -> colin_gift ->
 }
-->->
+{not colin_thanked:
+    ~ colin_thanked = true
+    -> quest_thanks ->
+}
+{ pq_v_colin_revealed:
+    -> quest_speech ->
+    ~ colin_told = true
+    Narrator: Colin has what he came for. It's too late to stop him now.
+- else:
+    { not favour_done():
+        ~ colin_told = true
+    }
+    Colin Thwaite: This goes locked in the van.
+    { favour_done():
+        ~ v_sq_colin_fixed = true
+        ~ colin_told = true
+        // After the squall or the last bell he isn't put back in the kitchen.
+        { zadok_gone():
+            Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's in the back room, drying off.
+        - else:
+            Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's back by the kitchen window, drying off.
+        }
+    }
+}
+-> hub.topics
 
 // The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
 // line and its tags are delivered, and a chat closed on the line does not give it twice.
