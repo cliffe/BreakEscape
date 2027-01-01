@@ -1,7 +1,7 @@
 // Beatrix Lund: the one passenger, in the mess. Older, kind, calls people "dear".
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_beatrix_wants, set by #quest_ask:beatrix). Favour (FB3): she also asks the player to
-// post her photo with the little map on the mess PC (its post button sets s_fav_beatrix_done). Only then does she pay:
+// post her photo with the little map from her own tablet in the mess (its post button sets s_fav_beatrix_done). Only then does she pay:
 // the small pick set, or a boxed pizza for the examiner, who starts with picks.
 
 // Topic clues: story mark, written by the server
@@ -42,12 +42,12 @@ VAR beatrix_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR beatrix_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
 VAR beatrix_reward_told = false
 VAR beatrix_gift_taken = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the post
-// went up on the mess PC; fixed = at an innocent hand-in she takes the post down.
+// went up from her tablet; fixed = at an innocent hand-in she takes the post down.
 VAR s_fav_beatrix_agreed = false
 VAR s_fav_beatrix_refused = false
 VAR s_fav_beatrix_done = false
@@ -121,14 +121,14 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 }
 -> topics
 
-// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the mess PC request,
+// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the photo-post answers,
 // the job, goodbye.
 // Hand-in: one tap. The engine's popup is the only warning; #quest:beatrix sits on the spoken look line.
 // The thanks and the tool are the same whatever her role; then the reveal, or her own small confession.
 = topics
 + {not beatrix_done()} [Ask about... #kind:ask #ask_about] -> hub
-// SB5: the thanks was cut off before the gift; it stays on offer until taken.
-+ {beatrix_reward_told and s_fav_beatrix_done and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
+// SB5: the chat closed before the gift; it stays on offer until given (handed in, photo posted, gift not given).
++ {pq_beatrix_handed and s_fav_beatrix_done and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
     -> beatrix_gift ->
     -> topics
 + {beatrix_relic_open() and pq_beatrix_wants == ""} [Anything I can find for you? #kind:help]
@@ -159,134 +159,14 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     #set_global:s_fav_beatrix_refused:true
     ~ s_fav_beatrix_refused = true
     -> hand_over
-+ {pq_beatrix_ready && pq_beatrix_wants == "key_bells" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: Oh, the chapel bell, that's very kind.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "key_towns" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: How kind of you to find the village map.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_diving" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: Oh, the diving helmet, that's very kind.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_finds" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: How kind of you to find the seabed pot.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_songs" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old concertina. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: Oh, the concertina, that's very kind.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: How kind of you to find the ship in a bottle.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: Oh, the lighthouse lamp, that's very kind.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
-+ {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
-    Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {
-    - pq_beatrix_handed:
-        ~ beatrix_reward_told = true
-        Beatrix Lund: How kind of you to find the old chart.
-        -> beatrix_gift ->
-        {pq_beatrix_revealed:
-            -> reveal ->
-        }
-    - pq_beatrix_refused == "kept":
-        Beatrix Lund: Keep it, then.
-    - else:
-        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
-    }
-    -> topics
++ {pq_beatrix_ready && pq_beatrix_wants == "key_bells" && beatrix_relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "key_towns" && beatrix_relic_open()} [Here's the map of the drowned villages. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_diving" && beatrix_relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_finds" && beatrix_relic_open()} [Here's the clay pot off the seabed. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_songs" && beatrix_relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && beatrix_relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && beatrix_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show] -> hand_in
++ {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && beatrix_relic_open()} [Here's the old chart of the approaches. #kind:show] -> hand_in
 * {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
@@ -352,7 +232,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
 === doing_ask ===
 Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
-Beatrix Lund: Would you post my photo with the little map on the mess PC? Do both, and my lock picks are yours.
+Beatrix Lund: My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.
 Beatrix Lund: You can have my lock picks for it, dear. If you've some already, have my pizza from the galley. It'll put you right if you're hurt.
 -> doing_choice
 
@@ -365,7 +245,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 === beatrix_yes ===
 #set_global:s_fav_beatrix_agreed:true
 ~ s_fav_beatrix_agreed = true
-Beatrix Lund: Thank you, dear. It's the button under the photo.
+Beatrix Lund: Thank you, dear. It's on the table here. It's the button under the photo.
 -> hub.topics
 
 === beatrix_no ===
@@ -430,13 +310,14 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home.
 -> hub.topics
 
+// The "gift given" mark is set after the give tag's line, never before.
 === beatrix_gift ===
-~ beatrix_gift_taken = true
 {s_role_examiner:
     Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix
 - else:
     Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick
 }
+~ beatrix_gift_taken = true
 ->->
 
 === after_beaten ===
