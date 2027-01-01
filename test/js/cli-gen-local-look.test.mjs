@@ -111,6 +111,38 @@ for (const system of SYSTEMS) {
     });
 }
 
+for (const system of SYSTEMS) {
+    test(`${system}: help and Tab offer the looking commands, and records only when the desktop has them`, () => {
+        const win = system === 'windows';
+        const opts = (looked, records) => {
+            const o = { ...optsFor(system, 'clean', [...LL.VIAS]), ...(records ? { desktop: { items: [], folders: new Map(), records: true } } : {}) };
+            if (!looked) delete o.looked;
+            return o;
+        };
+        const help = (o) => SH.run('help', {}, rowFor(system), null, o).lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
+        const tab = (line, o) => SH.complete(line, {}, rowFor(system), null, o);
+        const lines = win ? ['icacls PATH', 'sc qc NAME'] : ['find PATH -perm -u=s', 'find PATH -writable'];
+        for (const l of lines) {
+            assert.ok(help(opts(true)).includes(l), l);
+            assert.ok(!help(opts(false)).includes(l), l);
+        }
+        assert.match(help(opts(true, true)), /records\s+open the staff records/);
+        assert.doesNotMatch(help(opts(true)), /records/);
+        assert.equal(tab('reco', opts(true, true)).completed, 'records ');
+        assert.equal(tab('reco', opts(true)).completed, 'reco');
+        if (win) {
+            assert.equal(tab('icac', opts(true)).completed, 'icacls ');
+            assert.equal(tab('icac', opts(false)).completed, 'icac');
+            assert.equal(tab('sc ', opts(true)).completed, 'sc qc ');
+        } else {
+            for (const [typed, done] of [['find / -wr', 'find / -writable '], ['find / -per', 'find / -perm ']]) {
+                assert.equal(tab(typed, opts(true)).completed, done);
+                assert.equal(tab(typed, opts(false)).completed, typed);
+            }
+        }
+    });
+}
+
 test('the names are the PC\'s own, from the made-up list', () => {
     const of = (id) => JSON.stringify(LL.harmlessFor('linux', FS.hostSeed({ id })));
     assert.equal(of('fd-desk-01'), of('fd-desk-01'));
