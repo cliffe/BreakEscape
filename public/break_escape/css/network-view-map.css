@@ -210,7 +210,7 @@
 .nv-badge-new { color: #9ee6ff; }
 .nv-badge-scanned { color: #b8c4cc; }
 .nv-badge-weak { color: #ffe0a0; }
-.nv-badge-in { color: #8fe08f; }
+.nv-badge-in { color: #ffd0d0; border-color: #ff5a5a; background: #3a1418; }
 .nv-badge-signin { color: #d6c2ff; }
 .nv-badge-off { color: #868d93; }
 
@@ -274,6 +274,63 @@
 
 .nv-node-down .nv-pic {
     opacity: 0.5;
+}
+
+/* --------------------------------------------- a compromised machine */
+
+/* Red picture (its own shading kept) with bolts round it: 36x28 art over the 24x24 picture */
+.nv-owned {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.nv-owned > .nv-pic {
+    display: block;
+    filter: brightness(0.8) sepia(1) hue-rotate(-50deg) saturate(6) contrast(1.15);
+}
+
+.nv-bolts {
+    position: absolute;
+    left: -6px;
+    top: -2px;
+    width: 36px;
+    height: 28px;
+    background: url("../assets/icons/compromise-bolts.png") no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.nv-zap > .nv-bolts {
+    animation: nv-zap 500ms step-end both;
+}
+
+/* Off, on, off, on, off, then still */
+@keyframes nv-zap {
+    0%, 30%, 60% { opacity: 0; }
+    15%, 45%, 75%, 100% { opacity: 1; }
+}
+
+.nv-node[data-state="in"] .nv-node-btn {
+    border-color: #ff5a5a;
+}
+
+/* Chosen as well: the chosen blue sits inside the red */
+.nv-node-chosen[data-state="in"] .nv-node-btn {
+    box-shadow: inset 0 0 0 2px #9ee6ff;
+}
+
+.nv-target .nv-panel-owned .network-row-host::before,
+.nv-target .nv-panel-owned .network-row-resource::before {
+    display: none;
+}
+
+.nv-target .nv-panel-owned .network-row-bolt {
+    align-self: center;
+    margin: 0 6px 0 4px;
+    line-height: normal;
 }
 
 /* ------------------------------------------------------- the target panel */
@@ -913,7 +970,8 @@
     }
 
     /* The picture at twice its drawn size (a whole-number scale of CSS blocks, no art resized) */
-    .nv-node-btn > .nv-pic {
+    .nv-node-btn > .nv-pic,
+    .nv-node-btn > .nv-owned {
         zoom: 2;
     }
 
@@ -1080,6 +1138,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .nv-zap > .nv-bolts {
+        animation: none;
+    }
+
     .nv-target,
     .nv-layout[data-panel-open="true"] .nv-target {
         transition: none;

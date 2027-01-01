@@ -62,8 +62,8 @@ test('no win: the line says how many were tried', async () => {
     await click(h, HAIL);
     for (let i = 0; i < 5; i++) await step(h, WRONG);
     assert.equal(uses(h).length, 5);
-    assert.equal(statusText(h), 'Nothing got in. Tried 5 attacks.');
-    assert.equal(liveText(h), 'Nothing got in. Tried 5 attacks.');
+    assert.equal(statusText(h), 'Not compromised. Tried 5 attacks.');
+    assert.equal(liveText(h), 'Not compromised. Tried 5 attacks.');
     assert.equal(q(h, HAIL).textContent, 'Hail Mary');
     assert.ok(!q(h, '[data-choose="web01"]').disabled);
     h.end();
@@ -138,7 +138,7 @@ test('an unmet need refused by the server leaves that weak spot out and goes on 
     await click(h, HAIL);
     await step(h, { success: false, reason: 'need_unmet', need: { label: 'the key' } });
     assert.equal(uses(h).length, 1);
-    assert.equal(statusText(h), 'Nothing got in. Tried 1 attack.');
+    assert.equal(statusText(h), 'Not compromised. Tried 1 attack.');
     h.end();
 });
 

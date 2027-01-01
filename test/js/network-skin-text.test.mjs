@@ -39,7 +39,9 @@ const collapse = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const PANELS_ONLY_TEXT = Object.freeze([
     'Computers', 'Devices', 'File shares', 'Printers and devices', 'Phones', 'Other devices', 'Scanning', 'Needs',
     // A finding a technique has just worked on; the Terminal says so in its own result line
-    'WORKED'
+    'WORKED',
+    // The name of a compromised machine's picture; the Terminal says the win in its own result line
+    'Compromised'
 ]);
 
 // ---------------------------------------------------------------------------------------------

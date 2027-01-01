@@ -481,3 +481,18 @@ test('what a Run got is said once, in the result box, not on the weak spot too',
     assert.ok(root(h).querySelector('[data-finding="f1"] .network-finding-worked'), 'the weak spot keeps what worked');
     h.end();
 });
+
+test('a compromised machine: bolts round its picture, flickering once when it happens and not when first seen', async () => {
+    const { MapRenderer } = await imp('minigames/network-view/network-view-map.js');
+    const row = (id, won) => ({ id, kind: 'pc', host: id, services: [], findings: [], ...(won ? { session: { via: 'technique' } } : {}) });
+    const r = new MapRenderer({});
+    const block = (...rows) => [{ block: null, own: true, rows, down: false }];
+    r.view = {};
+    r.noteOwned(block(row('old', true), row('new', false)));
+    r.noteOwned(block(row('old', true), row('new', true)));
+    assert.match(r.nodeHtml(row('new', true), block()[0]), /class="nv-owned nv-zap"[^]*class="nv-bolts"[^]*Compromised/);
+    assert.doesNotMatch(r.nodeHtml(row('old', true), block()[0]), /nv-zap/);
+    assert.match(r.nodeHtml(row('old', true), block()[0]), /nv-owned[^]*nv-bolts/);
+    assert.doesNotMatch(r.nodeHtml(row('safe', false), block()[0]), /nv-owned/);
+    assert.match(CSS, /prefers-reduced-motion: reduce\) \{\s*\.nv-zap > \.nv-bolts \{\s*animation: none;/);
+});

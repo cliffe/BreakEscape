@@ -537,7 +537,8 @@ test('a blocked host row with an openHere technique session shows Open, the admi
     assert.equal(row.querySelector('.network-access-tag').textContent, 'admin');
     assert.ok(row.querySelector('.network-row-bolt'));
     await settle();
-    assert.ok(row.querySelector('.network-row-bolt canvas'), 'the bolt canvas is drawn beside the icon');
+    assert.ok(row.querySelector('.network-row-bolt .nv-bolts'), 'the bolts are drawn round the picture');
+    assert.equal(row.querySelector('.network-row-bolt').getAttribute('aria-label'), 'Compromised');
     const st = view().getTestState().rows[0];
     assert.equal(st.action, 'open');
     assert.equal(st.access, 'admin');
@@ -551,7 +552,7 @@ test('a blocked host row with an openHere technique session shows Open, the admi
     assert.equal(q('[data-host-id="desk_pc"] [data-action]'), null, 'an absent openHere is off');
 });
 
-test('the access tag is drawn only from access admin; the bolt only for a technique session', async () => {
+test('the access tag is drawn only from access admin; the bolts on every machine the player has a session on', async () => {
     const pcs = [
         { ...PC, id: 'a_pc', host: 'A-01', session: { via: 'technique', displayName: 'A', access: 'admin' } },
         { ...PC, id: 'b_pc', host: 'B-01', session: { via: 'technique', displayName: 'B' } },
@@ -564,7 +565,7 @@ test('the access tag is drawn only from access admin; the bolt only for a techni
     const tag = (id) => !!q(`[data-host-id="${id}"] .network-access-tag`);
     const bolt = (id) => !!q(`[data-host-id="${id}"] .network-row-bolt`);
     assert.deepEqual(['a_pc', 'b_pc', 'c_pc', 'd_pc', 'e_pc'].map(tag), [true, false, true, false, false]);
-    assert.deepEqual(['a_pc', 'b_pc', 'c_pc', 'd_pc', 'e_pc'].map(bolt), [true, true, false, false, true]);
+    assert.deepEqual(['a_pc', 'b_pc', 'c_pc', 'd_pc', 'e_pc'].map(bolt), [true, true, true, true, true]);
 });
 
 test('Fixed still comes from fixed alone and a finding of any status has its select control', async () => {

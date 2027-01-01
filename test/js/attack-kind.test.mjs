@@ -93,13 +93,13 @@ test('the heading says which list it is', async () => {
     h.end();
 });
 
-test('after a win the next step says you are in, and a saved sign-in is not yet "Got in"', () => {
+test('after a win the next step says you are in, and a saved sign-in is not yet "Compromised"', () => {
     const row = { id: 'h', kind: 'pc', host: 'PC1', services: [], findings: [{ id: 'f1', status: 'confirmed' }], session: { via: 'technique' } };
     assert.equal(nextStep({}, row, null), 'Next: you are in. Press Open to look around.');
     const saved = { ...row, session: null };
     const by = new Map([['f1', { name: 'A', grant: 'credential' }]]);
     assert.equal(BADGES[badgeOf(saved, null, by, {})], 'Sign-in found');
-    assert.equal(BADGES[badgeOf(row, null, by, {})], 'Got in');
+    assert.equal(BADGES[badgeOf(row, null, by, {})], 'Compromised');
 });
 
 test('a win is still there when the screen is closed and opened again', async () => {

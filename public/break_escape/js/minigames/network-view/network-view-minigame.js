@@ -1356,7 +1356,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this.hail !== h) return;
         const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
         // "Stopped." is the player's own Stop; any other ending says what happened
-        const ending = why === 'end' ? 'Nothing got in.'
+        const ending = why === 'end' ? 'Not compromised.'
             : why === 'stopped' ? 'Stopped.'
             : why === 'refused' ? refusalText(last?.answer?.reason)
             : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : 'The attack could not be sent.')

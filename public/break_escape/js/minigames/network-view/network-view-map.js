@@ -89,10 +89,13 @@ export const BADGES = Object.freeze({
     new: 'New',
     scanned: 'Scanned',
     weak: 'Vulnerable',
-    in: 'Got in',
+    in: 'Compromised',
     signin: 'Sign-in found',
     off: 'Off'
 });
+
+/** How long the bolts flicker when a machine is first compromised (the CSS animation's length). */
+export const ZAP_MS = 500;
 
 /** The badge key of a row, from what the view says about it. */
 export function badgeOf(row, block, workedBy = null, view = null) {
@@ -192,6 +195,9 @@ export class MapRenderer extends PanelsRenderer {
         this.details = null;
         this.logPanel = null;
         this.logPanelKey = null;
+        // Row id -> whether it was compromised at the last draw, and when each one became so
+        this.owned = new Map();
+        this.zappedAt = new Map();
     }
 
     mount(root, ctx) {
@@ -570,6 +576,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!inList) this.showHeader(headerHtml);
         const blocks = mapBlocks(v);
         this._panelSeq = 0;
+        this.noteOwned(blocks);
         const panels = blocks.filter(m => !m.down).flatMap(m => displayOrder(m.rows).map(r => this.panelHtml(r, m.block)));
         const empty = !panels.length ? `<section class="nv-panel nv-panel-empty"><p class="nv-next">${escapeHtml(MAP_TEXT.chooseHint)}</p></section>` : '';
         // Each column scrolls itself and is drawn afresh: keep where the player had scrolled to
@@ -737,6 +744,39 @@ export class MapRenderer extends PanelsRenderer {
         return 'share';
     }
 
+    /**
+     * Note each machine newly compromised since the last draw. One already compromised when first seen
+     * (the screen opened again) is not noted, so its bolts do not flicker.
+     */
+    noteOwned(blocks) {
+        for (const m of blocks) {
+            if (m.down) continue;
+            for (const row of m.rows) {
+                const badge = badgeOf(row, m.block, this.scene?.workedBy, this.view);
+                if (badge === 'off') continue;
+                if (badge === 'in' && this.owned.get(row.id) === false) this.zappedAt.set(row.id, Date.now());
+                this.owned.set(row.id, badge === 'in');
+            }
+        }
+    }
+
+    /**
+     * A compromised machine's picture, tinted red, with the bolts round it. A redraw inside the flicker
+     * carries it on from where it was (a negative delay), not from the start.
+     */
+    ownedPictureHtml(row, attrs, extra = '') {
+        const since = Date.now() - (this.zappedAt.get(row.id) ?? -Infinity);
+        const zap = since < ZAP_MS;
+        return `<span class="nv-owned${extra}${zap ? ' nv-zap' : ''}" ${attrs}>`
+            + `<span class="nv-pic nv-pic-${this.pictureOf(row)}"></span>`
+            + `<span class="nv-bolts"${zap ? ` style="animation-delay:-${since}ms"` : ''}></span></span>`;
+    }
+
+    /** The header picture carries the bolts here, so the list layout's bolt canvas is not drawn. */
+    boltHtml() {
+        return '';
+    }
+
     nodeHtml(row, m) {
         const chosen = row.id === this.chosen;
         const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
@@ -745,7 +785,9 @@ export class MapRenderer extends PanelsRenderer {
         const ds = downState(row, { inDownBlock: m.down });
         const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${BADGES[badge]}</span>` : '';
         const busy = this.isPending('scan', row.id);
-        const inner = `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`
+        const picture = badge === 'in' ? this.ownedPictureHtml(row, 'aria-hidden="true"')
+            : `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`;
+        const inner = picture
             + `<span class="nv-node-text"><span class="nv-node-name">${escapeHtml(name)}</span>`
             + `${sub ? `<span class="nv-node-sub">${escapeHtml(sub)}</span>` : ''}`
             + `${busy ? `<span class="nv-node-sub">${escapeHtml(this.controlText('scan', row.id).text)}</span>` : ''}</span>${badgeHtml}`;
@@ -771,15 +813,22 @@ export class MapRenderer extends PanelsRenderer {
             workedBy: this.scene?.workedBy
         });
         const runbar = this.runbarHtml(row);
+        const owned = badgeOf(row, block, this.scene?.workedBy, this.view) === 'in';
+        let rowMarkup = this.rowHtml(row, { block });
+        if (owned) {
+            // First in the machine's header line, where its small picture is (CSS hides the plain one)
+            const picture = this.ownedPictureHtml(row, `role="img" aria-label="${BADGES.in}" title="${BADGES.in}"`, ' network-row-bolt');
+            rowMarkup = rowMarkup.replace(/<li class="network-row [^>]*>/, (li) => li + picture);
+        }
         // Named by its title (text), never by an attribute holding mission text
         const titleId = `nv-panel-title-${this._panelSeq = (this._panelSeq || 0) + 1}`;
-        return `<section class="nv-panel${chosen ? ' nv-panel-chosen' : ''}" data-panel-host="${escapeHtml(row.id)}"${chosen ? '' : ' hidden'} aria-labelledby="${titleId}">
+        return `<section class="nv-panel${chosen ? ' nv-panel-chosen' : ''}${owned ? ' nv-panel-owned' : ''}" data-panel-host="${escapeHtml(row.id)}"${chosen ? '' : ' hidden'} aria-labelledby="${titleId}">
                     <div class="nv-panel-head">
                         <button type="button" class="minigame-button nv-back" data-back>${MAP_TEXT.back}</button>
                         <h5 class="nv-panel-title" id="${titleId}" tabindex="-1"><span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span>${escapeHtml(name)}</span></h5>
                     </div>
                     <p class="nv-next">${escapeHtml(next)}</p>
-                    <ul class="network-view-rows nv-panel-rows">${this.rowHtml(row, { block })}</ul>
+                    <ul class="network-view-rows nv-panel-rows">${rowMarkup}</ul>
                     ${runbar}
                 </section>`;
     }
