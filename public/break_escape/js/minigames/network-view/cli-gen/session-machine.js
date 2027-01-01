@@ -708,15 +708,33 @@ const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
 const RECEIPT_SPAN = 3650;
 
 /**
+ * What a dressed kind takes from the scan: the programs whose product is the kind's own (`folder`, or a longer
+ * name starting with it, as `programs` names them: tallowgate, tallowgate-pos). The kind then shows that product
+ * text and version in place of its made-up ones, and linuxMachine gives those programs nothing generic: their
+ * ports belong to the kind's own `main` process. With no match, or no version in the scan, the made-up one stands;
+ * the caller draws it first either way.
+ */
+function ownProduct(programs, { folder, main, config, log }, madeProduct, madeVersion) {
+    const mine = programs.filter(p => !p.ssh && !p.builtin && `${slugOf(p.product)}-`.startsWith(`${folder}-`));
+    const shown = mine.find(p => p.version) || mine[0];
+    return {
+        product: shown ? shown.product.replace(/[:,\\]/g, ' ').trim() : madeProduct,
+        version: shown?.version || madeVersion,
+        scan: { programs: mine, main, config, log }
+    };
+}
+
+/**
  * A shop till running Tallowgate POS: the lane program, the program that drives its printer, scanner and customer
  * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
  * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
  * 25 December not at all.
  */
-function tillDress({ R, now, clock }) {
+function tillDress({ R, now, clock, programs }) {
     const r = R('kind:till');
-    const product = 'Tallowgate POS';
-    const version = `4.${r.int(2, 6)}.${r.int(0, 9)}`;
+    const { product, version, scan } = ownProduct(programs, { folder: 'tallowgate', main: 'posd',
+        config: ['etc', 'tallowgate', 'lane.conf'], log: ['var', 'log', 'tallowgate', 'posd.log'] },
+    'Tallowgate POS', `4.${r.int(2, 6)}.${r.int(0, 9)}`);
     const lane = r.int(1, 4);
     const float = r.pick([100, 150, 200]);
     const interval = r.pick([300, 600, 900]);
@@ -756,6 +774,7 @@ function tillDress({ R, now, clock }) {
     const prog = '/opt/tallowgate/bin';
     const cron = [['10 8 * * *', 'pos', `${prog}/posctl prices`], ['50 17 * * *', 'pos', `${prog}/posctl end-of-day`]];
     return {
+        scan,
         users: [['pos', 105, 105, product, '/var/lib/tallowgate', '/usr/sbin/nologin']],
         groups: [['dialout', 20, ['pos']], ['pos', 105, []]],
         member: ['pos'],
@@ -834,10 +853,11 @@ function tillDress({ R, now, clock }) {
  * check while one runs. The disks' power-on hours count up from the install, 24 a day. No cron job: the volume
  * manager keeps its own times.
  */
-function nasDress({ R, now, clock, f }) {
+function nasDress({ R, now, clock, f, programs }) {
     const r = R('kind:nas');
-    const product = 'Cobblestack';
-    const version = `2.${r.int(1, 8)}.${r.int(0, 12)}`;
+    const { product, version, scan } = ownProduct(programs, { folder: 'cobblestack', main: 'volmgrd',
+        config: ['etc', 'cobblestack', 'volumes.conf'], log: ['var', 'log', 'cobblestack', 'volmgrd.log'] },
+    'Cobblestack', `2.${r.int(1, 8)}.${r.int(0, 12)}`);
     const blocks = r.pick([976630464, 1953381376, 3906886464]);
     const size = Math.floor(blocks * 0.9843);
     const mount = mountOf('/dev/md0', 'ext4', size, Math.floor(size * (r.int(18, 66) / 100)), '/srv/share');
@@ -855,6 +875,7 @@ function nasDress({ R, now, clock, f }) {
         return { start, speed, end: start + Math.ceil(blocks / speed) };
     };
     return {
+        scan,
         users: [['nasd', 104, 104, product, '/var/lib/cobblestack', '/usr/sbin/nologin']],
         groups: [['disk', 6, ['nasd']], ['users', 100, []], ['nasd', 104, []]],
         member: ['users'],
@@ -945,10 +966,11 @@ function namedHolidays(y) {
  * or exit button all day. The card list is readable by the service account only: no card numbers, names, codes or
  * room names anywhere, and the panel id is a letter. No cron job, no sudo rule: the panel keeps its own times.
  */
-function doorDress({ R, now, clock }) {
+function doorDress({ R, now, clock, programs }) {
     const r = R('kind:door');
-    const product = 'Doorward';
-    const version = `3.${r.int(0, 9)}.${r.int(0, 12)}`;
+    const { product, version, scan } = ownProduct(programs, { folder: 'doorward', main: 'doorwardd',
+        config: ['etc', 'doorward', 'doorward.conf'], log: ['var', 'log', 'doorward', 'doorwardd.log'] },
+    'Doorward', `3.${r.int(0, 9)}.${r.int(0, 12)}`);
     const panel = `panel-${r.pick(['a', 'b', 'c'])}`;
     const doors = r.int(2, 4);
     const cards = r.int(18, 90);
@@ -959,6 +981,7 @@ function doorDress({ R, now, clock }) {
     const officeDay = (abs) => weekday(abs) >= 1 && weekday(abs) <= 5 && !isBankHoliday(abs);
     const start = clock.boot + 5;
     return {
+        scan,
         users: [['doorward', 108, 108, product, '/var/lib/doorward', '/usr/sbin/nologin']],
         groups: [['dialout', 20, ['doorward']], ['gpio', 109, ['doorward']], ['doorward', 108, []]],
         member: [],
@@ -1073,6 +1096,9 @@ function linuxMachine(ctx) {
     const { boot, bootDay, upDays, uptimeSeconds, login, onDay, ago } = clock;
     // A kind with its own dressing (till, NAS, door controller): null for every other kind, which then reads as before
     const dress = KIND_DRESS[kind.id] ? KIND_DRESS[kind.id](ctx) : null;
+    // Scanned programs that are the kind's own product (ownProduct): the dressing is all they get
+    const absorbed = new Set(dress?.scan.programs || []);
+    const generic = programs.filter(p => !absorbed.has(p));
     // An account with the name of one of the kind's service users or groups is that user or group: its numbers and home
     const asUser = dress?.users.find(u => u[0] === account);
     const asGroup = dress?.groups.find(g => g[0] === account);
@@ -1083,7 +1109,7 @@ function linuxMachine(ctx) {
         .filter(g => g !== account);
 
     // Users and groups
-    const extraUsers = extraAccounts(programs, R);
+    const extraUsers = extraAccounts(generic, R);
     const kindUsers = (dress?.users || []).filter(u => u[0] !== account);
     const passwd = [...SYSTEM_USERS, ...kindUsers, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
     const kindGroups = (kind.groups || []).filter(g => SYSTEM_GROUPS.some(s => s[0] === g));
@@ -1198,10 +1224,16 @@ function linuxMachine(ctx) {
     proc('messagebus', '/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only', 1, boot + 4);
     proc('root', '/sbin/agetty -o -p -- \\u --noclear - linux', 1, boot + 6, { tty: 'tty1' });
     for (const [user, command] of [...(kind.procs || []), ...(dress?.procs || [])]) proc(user, command, 1, boot + 5, {}, R(`pid:${command}`).int(400, 2800));
-    for (const p of programs) {
+    for (const p of generic) {
         const main = proc(p.user === 'www-data' ? 'root' : p.user, p.command, 1, boot + 6, {}, R(`pid:${p.key}`).int(400, 2800));
         p.pid = main.pid;
         if (p.user === 'www-data') for (let i = 0; i < Math.min(p.workers, 3); i++) proc('www-data', p.command, main.pid, boot + 6, {}, main.pid + 1 + i);
+    }
+    // A port of the kind's own product is its main process's, under the name `ps` shows
+    for (const p of absorbed) {
+        const { main, config, log } = dress.scan;
+        const own = procs.find(x => x.command.split(' ')[0].endsWith(`/bin/${main}`));
+        Object.assign(p, { pid: own.pid, daemon: main, config, log });
     }
     // The session: a reverse shell (no tty, not a login) or an ssh login (sshd's two processes, then a login shell
     // on pts/0). The ps line for the command typed is the tool's own, so none is made here.
@@ -1251,7 +1283,7 @@ function linuxMachine(ctx) {
     throughSockets(sockets, f, shell, 'bash', t => clients.get(t));
 
     // /etc per program, logs
-    for (const p of programs) {
+    for (const p of generic) {
         if (p.ssh) {
             b.put(p.config, fileNode('sshd_config', T.sshd.filter((t, i) => i > 0 || p.product).map(t => fill(t, { product: p.title, port: p.ports[0].port }))));
             continue;
@@ -1319,7 +1351,7 @@ function linuxMachine(ctx) {
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(2) }));
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(12) }));
     for (const u of dress?.units || []) s(boot + 5, 'systemd', 1, fill(T.msg.started, { unit: u }));
-    for (const p of programs) s(boot + 6, 'systemd', 1, fill(T.msg.started, { unit: p.ssh ? unit(9) : unit(10, { product: p.title }) }));
+    for (const p of generic) s(boot + 6, 'systemd', 1, fill(T.msg.started, { unit: p.ssh ? unit(9) : unit(10, { product: p.title }) }));
     s(boot + 6, 'systemd', 1, fill(T.msg.reached, { unit: unit(11) }));
     const syncAt = boot + rk.int(20, 50);
     if (now !== null) s(syncAt, 'systemd-timesyncd', timesync.pid, fill(T.msg.timesync, { date: `${isoStamp(boot + 40)} GMT` }));
@@ -1370,7 +1402,7 @@ function linuxMachine(ctx) {
         ['ca-certificates', `2025${p2(rv.int(1, 12))}${p2(rv.int(1, 28))}`], ['man-db', `2.11.${rv.int(0, 2)}-${rv.int(1, 3)}`]];
     const upd = pkgs[rv.int(0, 2)];
     pkgs.push(...(dress?.packages || []));
-    for (const p of programs) if (p.product) pkgs.push([p.daemon, p.version || '1.0']);
+    for (const p of generic) if (p.product) pkgs.push([p.daemon, p.version || '1.0']);
     const installedAt = installTime(R, clock);
     const dpkg = [fill(T.dpkg, { stamp: isoOf(installedAt), msg: T.dpkgMsg[0] })];
     pkgs.forEach(([pkg, version], i) => {

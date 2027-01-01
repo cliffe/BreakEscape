@@ -896,3 +896,58 @@ test('door_controller: only admin on the set pc can read /var/lib/doorward', () 
     assert.match(sh(admin, 'ls /var/lib/doorward'), /cards\.db/);
     assert.equal(sh(admin, 'file /var/lib/doorward/cards.db'), '/var/lib/doorward/cards.db: data');
 });
+
+// The scan and the files agree: a scanned program that is the kind's own product gives its version, and nothing twice
+const OWN = {
+    till: { folder: 'tallowgate', main: 'posd', products: ['Tallowgate POS', 'Tallowgate'], port: 8443, made: /^4\./ },
+    nas: { folder: 'cobblestack', main: 'volmgrd', products: ['Cobblestack', 'Cobblestack NAS'], port: 445, made: /^2\./ },
+    door_controller: { folder: 'doorward', main: 'doorwardd', products: ['Doorward'], port: 8080, made: /^3\./ }
+};
+const ownRow = (kind, product, version, over = {}) => ({ id: `${kind}_v`, kind: 'pc', name: 'Box', host: 'box-1', machineKind: kind, scanned: true,
+    services: [{ name: 'ssh', port: 22 }, { name: 'panel', port: OWN[kind].port, product, ...(version ? { version } : {}) }],
+    session: { username: 'sam', via: 'technique' }, ...over });
+const textAt = (fs, p) => FS.nodeAt(fs, p.split('/')).lines.join('\n');
+const versionFile = (fs, kind) => textAt(fs, `opt/${OWN[kind].folder}/VERSION`);
+const dpkgOf = (fs, kind) => [...textAt(fs, 'var/log/dpkg.log').matchAll(new RegExp(`(?:installed|configure) (${OWN[kind].folder}\\S*):amd64 (\\S+)`, 'g'))].map(m => `${m[1]} ${m[2]}`);
+
+for (const [kind, o] of Object.entries(OWN)) {
+    test(`${kind}: the scanned version is the one in VERSION, the packages and the files; one set of processes; the port is ${o.main}'s`, () => {
+        for (const product of o.products) {
+            const fs = FS.fsFor(ownRow(kind, product, '9.4'), null, NIGHT);
+            assert.equal(versionFile(fs, kind), `${product} 9.4`);
+            assert.deepEqual([...new Set(dpkgOf(fs, kind))], [`${o.folder} 9.4`], product);
+            assert.equal(dpkgOf(fs, kind).length, 2);
+            const all = files(fs.root).map(f => f.node.lines.join('\n')).join('\n');
+            assert.doesNotMatch(all, new RegExp(`${product} [2-4]\\.\\d`), product);
+            const commands = fs.facts.processes.map(p => p.command);
+            assert.ok(!commands.some(c => c.startsWith('/usr/sbin/') && c.includes(o.folder)), commands.join('\n'));
+            const mains = fs.facts.processes.filter(p => p.command.includes(`/bin/${o.main}`));
+            assert.equal(mains.length, 1);
+            assert.equal(new Set(commands).size, commands.length);
+            const sock = fs.facts.sockets.filter(s => s.port === o.port && s.state === 'LISTEN');
+            assert.deepEqual(sock.map(s => [s.program, s.pid]), [[o.main, mains[0].pid]]);
+            for (const e of ['etc', 'var/log', 'var/lib']) {
+                const names = FS.nodeAt(fs, e.split('/')).children.map(c => c.name).filter(n => n.startsWith(o.folder));
+                assert.ok(names.every(n => n === o.folder), `${e}: ${names}`);
+            }
+            const users = textAt(fs, 'etc/passwd').split('\n').filter(l => l.startsWith('_') && !l.startsWith('_apt:'));
+            assert.deepEqual(users, []);
+        }
+    });
+
+    test(`${kind}: unscanned, or scanned with no version, keeps the made-up version`, () => {
+        const plain = versionFile(FS.fsFor(ownRow(kind, o.products[0], '9.4', { scanned: false }), null, NIGHT), kind);
+        assert.match(plain.split(' ').pop(), o.made);
+        const noVersion = versionFile(FS.fsFor(ownRow(kind, o.products[0]), null, NIGHT), kind);
+        assert.equal(noVersion.split(' ').pop(), plain.split(' ').pop());
+    });
+
+    test(`${kind}: a scan showing a different product changes nothing of the kind's`, () => {
+        const plain = FS.fsFor(ownRow(kind, o.products[0], '9.4', { scanned: false }), null, NIGHT);
+        const other = FS.fsFor(ownRow(kind, 'Marsh Share', '9.4'), null, NIGHT);
+        assert.equal(versionFile(other, kind), versionFile(plain, kind));
+        assert.deepEqual(dpkgOf(other, kind), dpkgOf(plain, kind));
+        assert.ok(other.facts.processes.some(p => p.command.startsWith('/usr/sbin/marsh-share')));
+        assert.equal(other.facts.sockets.find(s => s.port === o.port).program, 'marsh-share');
+    });
+}
