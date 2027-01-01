@@ -28,9 +28,12 @@ VAR samira_found_done = false
 VAR samira_lost_seen =false
 // Her gift after the hand-in: set before the gift line, so a cut chat never gives it twice.
 VAR samira_reward_got = false
-// A mark per item, so a chat cut between the two gift lines never gives the box twice.
+// An older save cut between the two gift lines: the box is had, the log is still owed.
 VAR samira_box_got = false
-VAR samira_log_got = false
+// The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
+// rest back.
+VAR samira_thanked = false
+VAR samira_told = false
 // The last bell has rung: the housekeeper's two o'clock round is past stopping.
 VAR pq_last_bell = false // Synced scenario global
 // Her favour (scenario globals, so a reload keeps them): asked, yes or no, done (the housekeeper's round struck off),
@@ -85,8 +88,16 @@ VAR pq_v_lorna_wronged = false
 === function favour_done() ===
 ~ return v_sq_samira_done or (v_sq_samira_yes and round_gone())
 
+// A hand-in speech still to finish. A save from before the told mark counts as told if its speech had run.
+=== function speech_owed() ===
+{pq_v_samira_handed and (v_sq_samira_fixed or samira_speech_done or samira_found_done):
+    ~ samira_told = true
+}
+~ return pq_v_samira_handed and not samira_told
+
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> hub}
 {not samira_met: -> first_meeting}
@@ -114,6 +125,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
+{speech_owed(): -> handed_over}
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
@@ -261,27 +273,40 @@ If Samira's one of them, her coach party follow her down to the water at two, an
 // One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
 // reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
 // server answers. That line shows before the popup, so it reads right whether she is handed it or not.
-// Only a real hand-in (pq_v_samira_handed) brings the thanks and her gift, the same whatever her role, then any
+// Only a real hand-in (pq_v_samira_handed) brings her gift and then the thanks, the same whatever her role, then any
 // reveal, or her innocent words (and, if the round was struck off, her putting it back).
 // Kept at the popup: pq_v_samira_refused is "kept", and the choice comes back while she still wants it held.
 === quest_give ===
 Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 {
 - pq_v_samira_handed:
-    -> quest_thanks ->
-    {favour_done():
-        -> samira_gift ->
-    }
-    {pq_v_samira_revealed: -> quest_revealed}
-    Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
-    {v_sq_samira_done:
-        ~ v_sq_samira_fixed = true
-        Samira Haddad: And I've told the housekeeper to do her round after all. I'd sleep better if she did.
-    }
+    -> handed_over
 - pq_v_samira_refused == "kept":
     Samira Haddad: All right, but don't you go losing it.
 - else:
     -> quest_refused
+}
+-> hub
+
+// After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
+=== handed_over ===
+~ back = 0
+{favour_done() and not samira_reward_got:
+    -> samira_gift ->
+}
+{not samira_thanked:
+    ~ samira_thanked = true
+    -> quest_thanks ->
+}
+{pq_v_samira_revealed: -> quest_revealed}
+{not v_sq_samira_done:
+    ~ samira_told = true
+}
+Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
+{v_sq_samira_done:
+    ~ v_sq_samira_fixed = true
+    ~ samira_told = true
+    Samira Haddad: And I've told the housekeeper to do her round after all. I'd sleep better if she did.
 }
 -> hub
 
@@ -309,30 +334,30 @@ Samira Haddad: After that? Keep it, love. I want nothing from you now.
 }
 ->->
 
-// Each gift mark sits directly before its line: ink runs both in one step, so the mark is set only when the line
+// The gift mark sits directly before the gift line: ink runs both in one step, so the mark is set only when the line
 // and its tags are delivered, and a chat closed on the line does not give it twice.
-// The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
+// The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and, if none was given yet, a capture
+// log to read its catches; both come on the first line.
 === samira_gift ===
-{v_role_technician:
+{
+- v_role_technician:
     ~ samira_reward_got = true
     Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake #unlock_task:v_favour_samira #complete_task:v_favour_samira
-- else:
-    {not samira_box_got:
-        ~ samira_box_got = true
-        // With a log already given, the box is the whole gift.
-        {v_log_given:
-            ~ samira_reward_got = true
-        }
-        Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #unlock_task:v_favour_samira #complete_task:v_favour_samira
-    }
-    {not v_log_given and not samira_log_got:
+- samira_box_got:
+    ~ samira_reward_got = true
+    {not v_log_given:
         ~ v_log_given = true
-        ~ samira_log_got = true
-        ~ samira_reward_got = true
         Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
     }
+- v_log_given:
+    ~ samira_reward_got = true
+    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #unlock_task:v_favour_samira #complete_task:v_favour_samira
+- else:
+    ~ v_log_given = true
+    ~ samira_reward_got = true
+    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #give_item:capture_log:v_reward_capture_log #unlock_task:v_favour_samira #complete_task:v_favour_samira
+    Narrator: It comes with a capture log, for reading what the box catches.
 }
-~ samira_reward_got = true
 ->->
 
 // Where the thing she asked for was last seen (the relics never move).
@@ -346,10 +371,8 @@ Samira Haddad: After that? Keep it, love. I want nothing from you now.
 ->->
 
 === quest_revealed ===
-{not samira_speech_done:
-    ~ samira_speech_done = true
-    -> quest_speech ->
-}
+-> quest_speech ->
+~ samira_told = true
 -> found_out_lines
 
 === found_out ===
