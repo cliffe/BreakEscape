@@ -564,7 +564,10 @@ const SAMPLES = {
     denied: v => [plain(`bash: ${v.path}: Permission denied`), plain(`bash: cd: ${v.path}: Permission denied`)],
     'no-such': v => [plain(`bash: ${v.path}: No such file or directory`), plain(`bash: cd: ${v.path}: No such file or directory`)],
     'win-denied': () => [plain('Access is denied.')],
-    'door-card': v => [plain(`2026-12-30 08:07:42 ${v.host}: door ${v.n} opened by card at reader ${v.n}`)]
+    'door-card': v => [plain(`2026-12-30 08:07:42 ${v.host}: door ${v.n} opened by card at reader ${v.n}`)],
+    'john-salted': () => [plain('Loaded 1 password hash (sha512crypt, crypt(3) $6$ [SHA512 256/256 AVX2 4x])')],
+    'john-nt': () => [plain('Loaded 1 password hash (NT [MD4 256/256 AVX2 8x3])')],
+    'john-nomatch': () => [[{ text: 'No match', cls: 'note' }]]
 };
 // Parts that must never turn up in a sentence ("root" and fixed words are not variable)
 const PARTS = ['host', 'addr', 'other', 'name', 'n', 'm', 'port', 'user', 'cve', 'cmd', 'path', 'mac', 'lat'];
@@ -598,6 +601,20 @@ test('a typed line is matched on its prompt only', () => {
     }
     // A printed line is not read as a prompt
     assert.equal(explain(plain('mabel@hut:~$')), null);
+});
+
+test('john: the Loaded lines and the no-match note as the console prints them', async () => {
+    const C = await imp('minigames/network-view/cli-gen/cracker-console.js');
+    const row = (id, salted, username) => ({ id, kind: 'hash', token: 'AAAA', salted, status: 'ready', account: { username } });
+    const s = C.createState({ rows: [row('h1', false, 'a'), row('h2', true, 'b')] });
+    const said = (lines) => lines.map(ruleOf).filter(Boolean);
+    const fast = C.command(s, ['john', 'a.hash']);
+    assert.deepEqual(said(fast.lines), ['john-nt']);
+    assert.deepEqual(said(C.command(s, ['john', 'b.hash']).lines), ['john-salted']);
+    const end = C.answer(fast.state, 'h1', fast.post.seq, { success: true, status: 'nomatch' });
+    assert.deepEqual(said(end.lines), ['john-nomatch']);
+    assert.equal(explain(plain('No match')), null, 'only as a note');
+    for (const id of ['john-salted', 'john-nt', 'john-nomatch']) assert.equal(RULES.find(r => r.id === id).weight, 2, id);
 });
 
 test('lines with no fixed wording get nothing', () => {
