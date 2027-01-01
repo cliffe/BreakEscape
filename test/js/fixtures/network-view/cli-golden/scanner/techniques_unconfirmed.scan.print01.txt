@@ -1,8 +1,10 @@
-[head|Starting Nmap against print01]
-[head|Nmap scan report for ][head|print01]
-[ok|Host is up.]
-[head@8|PORT ][head@7|STATE ][head@9|SERVICE ][head|VERSION]
-[@8|80/tcp ][@7|open ][@9|web ]Brackley PrintPanel 2.0
-[note||_id: ]web
-[note|Service detection performed.]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|second-floor-printer.lab.lan][head| (10.221.42.123)]
+[ok|Host is up (][ok|0.000095s][ok| latency).]
+Not shown: 999 <closed ports, reason>
+[head@7|PORT ][head@6|STATE ][head@8|SERVICE ][head|VERSION]
+[@7|80/tcp ][@6|open ][@8|http ]Brackley PrintPanel 2.0
+MAC Address: 02:00:51:6B:0E:C6 (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned

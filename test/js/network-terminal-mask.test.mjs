@@ -87,9 +87,8 @@ test('with attacks held, the console says the same whatever a finding\'s kind is
         const all = new Set(G.modulesOf(w).map(m => m.findingId));
         const before = consoleText(M.maskKinds(w, new Set()));
         assert.equal(consoleText(M.maskKinds(other, new Set())), before, `${name}: the kind changes what is drawn`);
-        // Only the advisory id may differ: a mission's written id is never shown in ask mode, so an id on screen does not change
-        const bare = (text) => text.replace(/CVE-0000-\d+|unpatched/g, 'ID');
-        assert.equal(bare(consoleText(M.maskKinds(w, all))), bare(before), name);
+        // Neither of `other`'s kinds is a software flaw, so showing them adds no number or date (cli-gen-advisory covers those that do)
+        assert.equal(consoleText(M.maskKinds(other, all)), before, name);
         assert.ok(!before.includes('admin_page/default_creds_x'), `${name}: a mission's own module is not shown`);
         compared += 1;
     }
@@ -166,6 +165,6 @@ test('the title names the type and the risk line the severity, never the two tog
         const f = seen.hosts[0].findings[0];
         assert.equal(D.findingCli(f, seen.hosts[0].services[0]).title, title);
         const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1', technique: 'default_logins' })).split('\n');
-        assert.ok(lines.includes('Risk: High'), lines.join(' / '));
+        assert.ok(lines.some(l => /^\s*Risk:\s+High$/.test(l)), lines.join(' / '));
     }
 });

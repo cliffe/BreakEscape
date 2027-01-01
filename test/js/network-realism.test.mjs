@@ -83,15 +83,21 @@ test('names are not copied from the catalog', () => {
 });
 
 test('no real vendor, public address or CVE number', () => {
-    const src = readdirSync(dir).map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
-    assert.doesNotMatch(src, /CVE-(?!0000-)\d/i); // year 0000 is the made-up one
+    // The one address allowed is the help page the real tool names in its own RHOSTS description
+    const src = readdirSync(dir).map(f => readFileSync(join(dir, f), 'utf8')).join('\n')
+        .replace(/The target host\(s\), see https:\/\/docs\.metasploit\.com\/docs\/[\w\/.-]+/g, '');
+    assert.doesNotMatch(src, /CVE-(?!0000-|\d{4}-9\d{5}\b)\d/i); // the placeholder year 0000, or the shown form with its leading 9
     assert.doesNotMatch(src, /metasploit|microsoft|cisco|apache|nginx|oracle|vmware|fortinet|juniper|d-link|netgear|hikvision|wordpress|phpbb|vbulletin|discourse|samba|openssh|canon|epson|brother|lexmark|ubiquiti|zyxel|synology|qnap|citrix|atlassian/i);
     for (const [ip] of src.matchAll(/\b\d{1,3}(\.\d{1,3}){3}\b/g)) assert.match(ip, /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/);
     assert.doesNotMatch(src, /https?:\/\//);
 });
 
-test('a written output line never shows a year-0000 date; the advisory id stays', async () => {
+test('a written output line shows placeholder ids and dates for the start day, never year 0000', async () => {
     const { findingCli } = await import('../../public/break_escape/js/minigames/network-view/cli-gen/defaults.js');
     const output = ['CVE-0000-31416', 'Disclosed: 0000-08-21', 'Risk: high  Disclosed: 0000-08-21', 'Disclosed: 2023-05-14'];
-    assert.deepEqual(findingCli({ id: 'f', cli: { output } }, {}).output, ['CVE-0000-31416', 'Risk: high', 'Disclosed: 2023-05-14']);
+    const cli = findingCli({ id: 'f', class: 'unpatched', cli: { output } }, {}, { day: '2027-03-01', numbers: {} });
+    const [id] = cli.advisories;
+    assert.match(id, /^CVE-2027-9\d{5}$/);
+    assert.deepEqual(cli.output,
+        [id, `Disclosed: ${cli.disclosure}`, `Risk: high  Disclosed: ${cli.disclosure}`, 'Disclosed: 2023-05-14']);
 });

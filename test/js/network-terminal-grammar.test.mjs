@@ -26,7 +26,8 @@ function viewOf(name) {
 const offersFor = (view, jack = null) => C.offers(view, { unplugJack: jack });
 const p = (line, view, offers, mode = SHELL) => G.parse(line, offers ?? offersFor(view), view, mode);
 const sameOffer = (r, offer) => { assert.equal(r.kind, 'offer', JSON.stringify(r)); assert.deepEqual(r.offer, offer); };
-const msg = (r) => { assert.equal(r.kind, 'message', JSON.stringify(r)); return r.lines.join('\n'); };
+// What a refusal says: the tool's lines, or our note where it is a sentence of our own
+const msg = (r) => { assert.equal(r.kind, 'message', JSON.stringify(r)); return (r.lines.length ? r.lines : r.notes || []).join('\n'); };
 
 // A hand-built view: one block, two hosts of one service each, one finding each
 function build(rows, extra = {}) {
@@ -43,18 +44,18 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './terminal-addresses.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
 test('GRAMMAR_TEXT is a frozen list holding every quoted answer', () => {
     assert.ok(Object.isFrozen(G.GRAMMAR_TEXT));
-    for (const t of ['One action at a time.', 'One target at a time in this simulation.', 'Pipes and redirects are not part of this simulation.',
-        'Still waiting for the last answer.', 'Reading targets from a file is not part of this simulation.',
+    for (const t of ['One action at a time.', 'One target at a time in this console.', "Pipes and redirects aren't part of this console.",
+        'Still waiting for the last answer.', "Reading targets from a file isn't part of this console.",
         '-sn only finds hosts. Use nmap -sV <host> to list its services.', 'Versions are listed per host: nmap -sV <host>.',
-        'The version scan lists every service here; -p is ignored.', 'Name a port with -p:', 'Select a module first: use <module>',
-        'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.', 'No such option in this simulation. Type show options.', 'Not part of this simulation. Type show options.',
-        'Ignored in this simulation: <flag>', '<port> is a <protocol> port here.', 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.']) {
+        'Name a port with -p:', 'Select a module first: use <module>',
+        'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.', 'No such option in this console. Type show options.', 'Not part of this console. Type show options.',
+        'Ignored by this console: <flag>', '<port> is a <protocol> port here.', 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.']) {
         assert.ok(G.GRAMMAR_TEXT.includes(t), t);
     }
 });
@@ -89,28 +90,32 @@ test('commandFor: the table of the brief', () => {
     const view = viewOf('swept_hosts');
     const offers = offersFor(view);
     const by = (a, id) => offers.find(o => o.action === a && (o.ids.hostId === id));
-    assert.equal(G.commandFor(by('scan', 'print02'), view), 'nmap -sV print02');
-    assert.equal(G.commandFor(by('check', 'print01'), view), 'nmap -sV --script vuln -p 80 print01');
-    assert.equal(G.commandFor(by('sign-in', 'desk_pc'), view), 'signin desk_pc');
+    const at = (id) => G.hostAddress(view, id);
+    assert.match(at('print02'), /^10\.\d+\.\d+\.1\d\d$/);
+    assert.equal(G.commandFor(by('scan', 'print02'), view), `nmap -sV ${at('print02')}`);
+    assert.equal(G.commandFor(by('check', 'print01'), view), `nmap -sV --script vuln -p 80 ${at('print01')}`);
+    assert.equal(G.commandFor(by('sign-in', 'desk_pc'), view), `signin ${at('desk_pc')}`);
     const disc = viewOf('discovery_unswept');
-    assert.equal(G.commandFor(offersFor(disc)[0], disc), 'nmap -sn lab_net');
+    assert.match(G.commandFor(offersFor(disc)[0], disc), /^nmap -sn 10\.\d+\.\d+\.0\/24$/);
     disc.networks[0].range = '10.0.0.0/24';
     assert.equal(G.commandFor(offersFor(disc)[0], disc), 'nmap -sn 10.0.0.0/24');
     const sh = viewOf('shares');
     const so = offersFor(sh);
     assert.equal(G.commandFor(so.find(o => o.action === 'open'), sh), 'open open_share');
-    assert.equal(G.commandFor(so.find(o => o.action === 'observe'), sh), 'look queue');
+    assert.match(G.commandFor(so.find(o => o.action === 'observe'), sh), /^look \d+\.\d+\.\d+\.\d+$/);
     const pb = viewOf('planted_box');
     assert.equal(G.commandFor(offersFor(pb, 'jack_a')[0], pb), 'unplug');
     const tq = viewOf('techniques');
     const to = offersFor(tq);
     const use = to.find(o => o.action === 'use' && o.ids.techniqueId === 'phish');
     const m = G.modulesOf(tq).find(x => x.findingId === use.ids.findingId && x.attackId === 'phish');
-    assert.equal(G.commandFor(use, tq), `msf > use ${m.shared ? m.number : m.module}; run`);
+    // A path, never a number; a path another target shares carries set RHOSTS
+    assert.match(G.commandFor(use, tq), new RegExp(`^msf > use ${m.module.replace(/[/.]/g, '\\$&')}(; set RHOSTS \\S+)?; run$`));
     const tu = viewOf('techniques_unconfirmed');
-    assert.match(G.commandFor(offersFor(tu).find(o => o.action === 'confirm'), tu), /^msf > use \S+; check$/);
+    // A path (with RHOSTS where it is shared), or the game verb where two findings share the path on one port
+    assert.match(G.commandFor(offersFor(tu).find(o => o.action === 'confirm'), tu), /^(msf > use \S+(; set R(HOSTS|PORT) \S+)*; check|confirm f\d+)$/);
     const udp = build([hostRow('dns1', { services: [svc('dns', 53, { cli: { protocol: 'udp' } })] })]);
-    assert.equal(G.commandFor(offersFor(udp).find(o => o.action === 'check'), udp), 'nmap -sV --script vuln -sU -p 53 dns1');
+    assert.equal(G.commandFor(offersFor(udp).find(o => o.action === 'check'), udp), `nmap -sV --script vuln -sU -p 53 ${G.hostAddress(udp, 'dns1')}`);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -188,12 +193,15 @@ test('the server\'s alias resolves even when findings arrive out of alias order,
 
 test('unknown verb: the nearest verb; unlisted target: what the verb works on, whether or not the id exists', () => {
     const view = viewOf('swept_hosts');
-    assert.equal(msg(p('scna print02', view)), 'Unknown command. Did you mean scan?');
+    assert.equal(msg(p('scna print02', view)), 'bash: scna: command not found');
     assert.equal(msg(p('xyzzy', view)), msg(p('xyzzy', view)));
     const a = msg(p('scan nothere', view));
-    assert.equal(a, 'scan works on: desk_pc, print02');
-    assert.notEqual(a, msg(p('scan print01', view)), 'a listed row with no offer answers its own status');
-    assert.equal(msg(p('look nothere', view)), 'Nothing to look here.');
+    assert.equal(a, `scan works on: ${G.hostAddress(view, 'desk_pc')}, ${G.hostAddress(view, 'print02')}`);
+    // a scanned row scanned again prints its scan from the view
+    const again = p('scan print01', view);
+    assert.equal(again.kind, 'local');
+    assert.equal(again.name, 'scan.listed');
+    assert.equal(msg(p('look nothere', view)), 'look has nothing to work on here.');
 });
 
 test('a listed target with no offer answers the row\'s status text', () => {
@@ -207,7 +215,8 @@ test('a listed target with no offer answers the row\'s status text', () => {
     assert.equal(msg(p('signin off01', view, offers)), 'Remote sign-in off');
     assert.equal(msg(p('scan dead01', view, offers)), 'Powered down');
     assert.equal(msg(p('check dead01', view, offers)), 'Powered down');
-    assert.equal(msg(p('nmap -sV dead01', view, offers)), 'Powered down');
+    // nmap's own host-down report, drawn without asking
+    assert.deepEqual(p('nmap -sV dead01', view, offers), { kind: 'local', name: 'nmap.error', args: { kind: 'down' } });
     // a block with no route
     const down = build([hostRow('far01', { scanned: false })]);
     down.networks.push({ id: 'far_net', name: 'Far', route: 'down', via: null, hosts: [hostRow('far02', { scanned: false })] });
@@ -217,13 +226,20 @@ test('a listed target with no offer answers the row\'s status text', () => {
     const sh = viewOf('shares');
     assert.match(msg(p('open locked_share', sh)), /Needs an account with access/);
     assert.match(msg(p('look locked_share', sh)), /Needs an account with access/);
+    // the name `show` prints reads too, whatever its case
+    assert.match(msg(p('look Locked-Share', sh)), /Needs an account with access/);
+    assert.match(msg(p('open Locked-Share', sh)), /Needs an account with access/);
+    assert.equal(p('open Open-Share', sh).kind, 'offer');
+    assert.equal(msg(p('look Open-Share', sh)), 'Use open open_share for that.');
     // a settled finding
     const f = viewOf('findings_states');
     const listed = [...f.hosts, ...f.networks.flatMap(n => n.hosts)].flatMap(h => h.findings ?? []);
     const confirmed = listed.find(x => x.status === 'confirmed');
-    assert.equal(msg(p(`confirm ${confirmed.alias}`, f)), 'There is nothing more to find out here.');
+    // a confirmed finding checked again prints its answer again from the view (terminal-format.js check.again), nothing sent
+    assert.deepEqual(p(`confirm ${confirmed.alias}`, f), { kind: 'local', name: 'check.again', args: { findingId: confirmed.id } });
+    // a false one too (FIX_L2 G): its first answer again, nothing sent
     const falsy = listed.find(x => x.status === 'false');
-    assert.equal(msg(p(`confirm ${falsy.alias}`, f)), 'That finding turned out to be false.');
+    assert.deepEqual(p(`confirm ${falsy.alias}`, f), { kind: 'local', name: 'check.again', args: { findingId: falsy.id } });
 });
 
 test('a pending offer answers that it is waiting', () => {
@@ -235,10 +251,26 @@ test('a pending offer answers that it is waiting', () => {
 
 test('operand counts', () => {
     const view = viewOf('swept_hosts');
-    for (const line of ['scan a b', 'signin a b', 'open a b', 'look a b', 'unplug x', 'sweep a b', 'confirm a b', 'check a b c', 'exit now', 'clear x', 'panels x', 'nmap a b']) {
-        assert.equal(msg(p(line, view)), 'One target at a time in this simulation.', line);
+    // Two different listed targets: one target at a time
+    const [host, other] = view.hosts.filter(r => r.id).map(r => r.id);
+    for (const line of [`scan ${host} ${other}`, `nmap ${host} ${other}`, `sweep ${host} ${other}`, `check ${host} b ${other}`]) {
+        assert.equal(msg(p(line, view)), 'One target at a time in this console.', line);
     }
-    assert.equal(msg(p('use a on b c', view)), 'One target at a time in this simulation.');
+    // Any other leftover word is named, in the note class, and nothing is sent
+    for (const line of ['scan a b', 'signin a b', 'open a b', 'look a b', 'unplug x', 'sweep a b', 'confirm a b', 'check a b c', 'exit now', 'clear x', 'panels x', 'nmap a b', 'use a on b c']) {
+        const r = p(line, view);
+        assert.equal(r.kind, 'message', line);
+        assert.deepEqual(r.lines, [], line);
+        assert.match(r.notes[0], /^Nothing was sent\. Not read here: \S/, line);
+        assert.doesNotMatch(r.notes.join(' '), /One target/, line);
+    }
+    const msfSel = { prompt: 'msf', module: null, technique: null };
+    // With no module loaded, run is not a command yet, whatever follows it
+    const bare = p('run now', view, undefined, msfSel);
+    assert.equal(bare.kind, 'message');
+    assert.equal(bare.offer, undefined);
+    assert.equal(bare.lines[0], '[-] Unknown command: run. Run the help command for more details.');
+    assert.match(p('hosts extra', view, undefined, msfSel).notes[0], /Not read here: extra$/);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -257,7 +289,7 @@ test('sweep: the one block, a named block, and a block with no sweep on offer', 
     sameOffer(p('nmap -sn 10.20.0.0/24', ranged), ro[0]);
     sameOffer(p('sweep 10.20.0.0/24', ranged), ro[0]);
     // addresses and ranges match whole only
-    assert.equal(msg(p('sweep 10.20.0', ranged)), 'sweep works on: lab_net');
+    assert.equal(msg(p('sweep 10.20.0', ranged)), 'sweep works on: 10.20.0.0/24');
 
     const swept = viewOf('swept_hosts');
     for (const line of ['sweep lab_net', 'sweep', 'nmap -sn lab_net', 'nmap lab_net']) {
@@ -273,7 +305,7 @@ test('sweep with several blocks on offer asks which', () => {
     const view = viewOf('discovery_unswept');
     view.networks.push({ id: 'other_net', name: 'Other', route: 'up', via: null, hosts: [], swept: false });
     const offers = offersFor(view);
-    assert.equal(msg(p('sweep', view, offers)), 'Name a network: lab_net, other_net');
+    assert.match(msg(p('sweep', view, offers)), /^Name a network: 10\.\d+\.\d+\.0\/24, 10\.\d+\.\d+\.0\/24$/);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -287,14 +319,22 @@ test('scanner form: notes, value flags, known flags, and the answers', () => {
     const r = G.parse('nmap -sS -T4 -Pn -n -v -vv -sC -A -O -oN out.txt --top-ports 20 --min-rate 5 --max-retries 2 -e eth0 print02', offers, view, SHELL);
     sameOffer(r, scan);
     assert.deepEqual(r.notes, []);
-    const ignored = G.parse('nmap --badflag -z print02', offers, view, SHELL);
+    const ignored = G.parse('nmap --reason -d print02', offers, view, SHELL);
     sameOffer(ignored, scan);
-    assert.deepEqual(ignored.notes, ['Ignored in this simulation: --badflag', 'Ignored in this simulation: -z']);
-    assert.equal(msg(p('nmap -iL targets.txt', view)), 'Reading targets from a file is not part of this simulation.');
+    assert.deepEqual(ignored.notes, ['Ignored by this console: --reason', 'Ignored by this console: -d']);
+    assert.equal(msg(p('nmap -iL targets.txt', view)), "Reading targets from a file isn't part of this console.");
     assert.equal(msg(p('nmap -sn print02', view)), '-sn only finds hosts. Use nmap -sV <host> to list its services.');
     const withP = G.parse('nmap -sV -p 80 print02', offers, view, SHELL);
     sameOffer(withP, scan);
-    assert.deepEqual(withP.notes, ['The version scan lists every service here; -p is ignored.']);
+    assert.deepEqual(withP.notes, []);
+    // the typed port list goes with the offer, for the scanner's port table; no -p: null
+    assert.deepEqual(withP.typed, { ports: '80', versions: true });
+    assert.deepEqual(G.parse('nmap -p1-1024 print02', offers, view, SHELL).typed, { ports: '1-1024', versions: false });
+    assert.equal(G.parse('nmap -A print02', offers, view, SHELL).typed.versions, true);
+    assert.equal(G.parse('nmap print02', offers, view, SHELL).typed.ports, null);
+    assert.equal(G.parse('nmap -sU -p 161 print02', offers, view, SHELL).typed.ports, 'U:161');
+    // the game verb is not a typed scanner line
+    assert.equal(G.parse('scan print02', offers, view, SHELL).typed, undefined);
     // a value flag's value is never the target
     sameOffer(p('nmap -oN print02 print02', view), scan);
     // network targets
@@ -303,6 +343,27 @@ test('scanner form: notes, value flags, known flags, and the answers', () => {
     sameOffer(sw, offersFor(disc)[0]);
     assert.deepEqual(sw.notes, ['Versions are listed per host: nmap -sV <host>.']);
     assert.deepEqual(G.parse('nmap -sn lab_net', offersFor(disc), disc, SHELL).notes, []);
+    // -p on a network: still the sweep, with one note that it scans no ports
+    const ported = G.parse('nmap -p 80 lab_net', offersFor(disc), disc, SHELL);
+    sameOffer(ported, offersFor(disc)[0]);
+    assert.deepEqual(ported.notes, ['A sweep does not scan ports, so -p was ignored. For ports, name one machine: nmap -p <ports> <host>.']);
+});
+
+test('scanner form: a line nmap refuses is drawn here, one answer per kind, and nothing is sent', () => {
+    const view = build([hostRow('srv1', { scanned: false, services: undefined }), hostRow('dead01', { responding: false, scanned: false })]);
+    const offers = offersFor(view);
+    const bad = (line, args) => {
+        const r = p(line, view, offers);
+        assert.equal(r.offer, undefined, line);
+        assert.deepEqual([r.kind, r.name, r.args], ['local', 'nmap.error', args], line);
+    };
+    bad('nmap --badflag srv1', { kind: 'flag', flag: '--badflag' });
+    bad('nmap -z srv1', { kind: 'flag', flag: '-z' });
+    bad('nmap -p', { kind: 'missing', flag: '-p' });
+    bad('nmap -sV', { kind: 'noTarget' });
+    bad('nmap frobbox', { kind: 'name', name: 'frobbox', machines: ['srv1.lab.lan', 'dead01.lab.lan'] });
+    bad('nmap -p abc srv1', { kind: 'ports', value: 'abc' });
+    bad('nmap dead01', { kind: 'down' });
 });
 
 test('scanner form: the check names its service by port', () => {
@@ -335,7 +396,7 @@ test('an address names its host, exactly only', () => {
     const scan = offers.find(o => o.action === 'scan');
     sameOffer(p('nmap -sV 10.1.2.3', view, offers), scan);
     sameOffer(p('scan 10.1.2.3', view, offers), scan);
-    assert.match(msg(p('scan 10.1.2', view, offers)), /^scan works on: srv1$/);
+    assert.match(msg(p('scan 10.1.2', view, offers)), /^scan works on: 10\.1\.2\.3$/);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -352,14 +413,15 @@ test('hand-built fixtures: two services on one port, one address on two hosts, a
     }
     const addr = build([hostRow('h1', { address: '10.9.9.9', scanned: false, services: undefined }), hostRow('h2', { address: '10.9.9.9', scanned: false, services: undefined })]);
     const ao = offersFor(addr);
-    assert.equal(msg(p('scan 10.9.9.9', addr, ao)), 'More than one matches: scan h1, scan h2');
-    assert.equal(msg(p('nmap 10.9.9.9', addr, ao)), 'More than one matches: scan h1, scan h2');
+    const both = `More than one matches: scan ${G.hostDnsName(addr, 'h1')}, scan ${G.hostDnsName(addr, 'h2')}`;
+    assert.equal(msg(p('scan 10.9.9.9', addr, ao)), both);
+    assert.equal(msg(p('nmap 10.9.9.9', addr, ao)), both);
     const clash = build([hostRow('lab_net', { scanned: false, services: undefined })], { block: { swept: false } });
     const co = offersFor(clash);
     assert.equal(co.filter(o => o.action === 'sweep' || o.action === 'scan').length, 2);
     const r = p('nmap lab_net', clash, co);
     assert.equal(r.kind, 'message');
-    assert.equal(r.lines[0], 'More than one matches: sweep lab_net, scan lab_net');
+    assert.equal(r.lines[0].replace(/10\.\d+\.\d+\.0\/24/, 'RANGE'), `More than one matches: sweep RANGE, scan ${G.hostDnsName(clash, 'lab_net')}`);
     // each game verb still works alone
     sameOffer(p('sweep lab_net', clash, co), co.find(o => o.action === 'sweep'));
     sameOffer(p('scan lab_net', clash, co), co.find(o => o.action === 'scan'));
@@ -379,14 +441,14 @@ test('line rules: ; splits, one request per line, a failing command stops the re
     sameOffer(r, offers.find(o => o.action === 'scan' && o.ids.hostId === 'print02'));
     assert.equal(r.before[0].name, 'help');
     // a failing command stops the rest
-    assert.equal(msg(p('look nothere; scan print02', view, offers)), 'Nothing to look here.');
+    assert.equal(msg(p('look nothere; scan print02', view, offers)), 'look has nothing to work on here.');
     // locals only
     const l = p('help; show', view, offers);
     assert.equal(l.kind, 'local');
     assert.equal(l.name, 'show');
     assert.equal(l.before[0].name, 'help');
     for (const line of ['scan a | cat', 'show > out', 'show >> out', 'show < in', 'help |']) {
-        assert.equal(msg(p(line, view, offers)), 'Pipes and redirects are not part of this simulation.', line);
+        assert.equal(msg(p(line, view, offers)), "Pipes and redirects aren't part of this console.", line);
     }
     assert.deepEqual(p('', view, offers), { kind: 'message', lines: [] });
     assert.deepEqual(p('   ;  ; ', view, offers), { kind: 'message', lines: [] });
@@ -403,7 +465,7 @@ test('the local verbs and their names', () => {
     assert.deepEqual(p('panels', view, offers), { kind: 'local', name: 'panels', args: {} });
     for (const w of ['exit', 'quit']) assert.deepEqual(p(w, view, offers), { kind: 'local', name: 'exit', args: {} });
     assert.deepEqual(p('msfconsole', view, offers), { kind: 'local', name: 'msfconsole', args: {}, mode: { ...MSF, session: null, opts: {} } });
-    assert.equal(msg(p('help bogus', view, offers)).startsWith('Unknown command'), true);
+    assert.equal(msg(p('help bogus', view, offers)).startsWith('bash: bogus: command not found'), true);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -414,30 +476,41 @@ test('framework: use, set, unset, back, exit, sessions, search, info, show optio
     const view = viewOf('techniques');
     const offers = offersFor(view);
     const mods = G.modulesOf(view);
-    assert.deepEqual(mods.map(m => m.number), [1, 2, 3, 4]);
+    assert.deepEqual(mods.map(m => m.number), [0, 1], 'numbered from 0, as msfconsole search numbers them');
     const m1 = mods[0];
-    assert.match(msg(p(`use ${m1.module}`, view, offers, MSF)), /Use its number/);
     const u = p(`use ${m1.number}`, view, offers, MSF);
+    // A path several targets share loads the first listed, as the real tool loads one module; set RHOSTS moves it
+    assert.deepEqual(p(`use ${m1.module}`, view, offers, MSF).args, u.args);
     assert.equal(u.name, 'msf.use');
     assert.deepEqual(u.args, { findingId: m1.findingId, alias: m1.alias, attackId: m1.attackId, module: m1.module, number: m1.number });
     assert.deepEqual([u.mode.prompt, u.mode.module, u.mode.technique], ['msf', m1.findingId, m1.attackId]);
-    // by search number; an alias with two modules asks for the number
-    assert.match(msg(p(`use ${m1.alias}`, view, offers, MSF)), /number/i);
-    assert.deepEqual(p('use 1', view, offers, MSF).args, u.args);
-    assert.equal(msg(p('use nothing', view, offers, MSF)), 'No such module. Try search.');
-    assert.equal(msg(p(`use ${m1.findingId}`, view, offers, MSF)), 'No such module. Try search.');
+    // by search number; an alias with one module listed loads it, and with two asks for the number
+    assert.deepEqual(p(`use ${m1.alias}`, view, offers, MSF).args, u.args);
+    const every = p('search all', view, offers, MSF).mode;
+    assert.match(msg(p(`use ${m1.alias}`, view, offers, every)), /number/i);
+    assert.deepEqual(p('use 0', view, offers, MSF).args, u.args);
+    assert.equal(p('use 1', view, offers, MSF).args.number, 1);
+    assert.equal(msg(p('use nothing', view, offers, MSF)), '[-] Failed to load module: nothing');
+    // a search that matched nothing: use <n> says that number is not listed, in a note after the tool's line
+    const none = p('search zzzz', view, offers, MSF).mode;
+    const bad = p('use 0', view, offers, none);
+    assert.deepEqual(bad.lines, ['[-] Failed to load module: 0']);
+    assert.deepEqual(bad.after, ['The last search listed no module 0. Type search to list the modules.']);
+    assert.match(msg(p(`use ${m1.findingId}`, view, offers, MSF)), /^\[-\] Failed to load module: /);
     assert.equal(msg(p('use', view, offers, MSF)), 'Select a module first: use <module>');
 
     const sel = u.mode;
     assert.match(msg(p('set TECHNIQUE phish', view, offers, sel)), /module is the attack/i);
     assert.match(msg(p('set RHOSTS 192.0.2.4', view, offers, sel)), /^No host 192\.0\.2\.4 is listed\./);
-    assert.equal(msg(p('set LHOST x', view, offers, sel)), 'No such option in this simulation. Type show options.');
+    assert.equal(p('set LHOST x', view, offers, sel).args.warning, '[!] Unknown datastore option: LHOST.');
     assert.equal(msg(p('show payloads', view, offers, sel)), 'Payloads are chosen for you here. In a module, type run.');
-    assert.equal(msg(p('show', view, offers, sel)), 'Not part of this simulation. Type show options.');
+    assert.equal(msg(p('show', view, offers, sel)), 'Not part of this console. Type show options.');
     assert.equal(p('show options', view, offers, sel).name, 'msf.options');
     assert.equal(p('info', view, offers, sel).name, 'msf.info');
     assert.deepEqual(p('sessions', view, offers, sel), { kind: 'local', name: 'msf.sessions', args: {} });
-    assert.deepEqual(p('search web', view, offers, sel), { kind: 'local', name: 'msf.search', args: { word: 'web' } });
+    // search keeps the module and records the rows it printed, which `use <n>` now reads
+    const printed = G.modulesOf(view, 'web').map(m => [m.findingId, m.attackId]);
+    assert.deepEqual(p('search web', view, offers, sel), { kind: 'local', name: 'msf.search', args: { word: 'web' }, mode: { ...sel, listing: printed } });
     assert.deepEqual(p('search', view, offers, sel).args, { word: '' });
     assert.equal(p('back', view, offers, sel).mode.module, null);
     for (const w of ['exit', 'quit']) assert.deepEqual(p(w, view, offers, sel), { kind: 'local', name: 'exit', args: {}, mode: { ...SHELL, session: null, opts: {} } });
@@ -446,13 +519,16 @@ test('framework: use, set, unset, back, exit, sessions, search, info, show optio
 test('framework: no module, no technique, and the game verbs still work', () => {
     const view = viewOf('techniques');
     const offers = offersFor(view);
-    for (const w of ['check', 'run', 'exploit', 'info', 'show options']) {
-        assert.equal(msg(p(w, view, offers, MSF)), 'Select a module first: use <module>', w);
+    for (const w of ['check', 'run', 'exploit']) {
+        assert.equal(msg(p(w, view, offers, MSF)), `[-] Unknown command: ${w}. Run the help command for more details.`, w);
     }
+    assert.equal(msg(p('info', view, offers, MSF)), 'Select a module first: use <module>');
+    assert.deepEqual(p('show options', view, offers, MSF), { kind: 'local', name: 'msf.options', args: {} });
     const m1 = G.modulesOf(view)[0];
     // with no attack held there are no modules, so nothing is selected
     const none = viewOf('plain');
-    assert.equal(msg(G.parse('run', [], { ...none, hosts: view.hosts, networks: view.networks, techniques: {} }, { prompt: 'msf', module: m1.findingId, technique: m1.attackId })), 'You have no attacks yet.');
+    const bare = G.parse('run', [], { ...none, hosts: view.hosts, networks: view.networks, techniques: {} }, { prompt: 'msf', module: m1.findingId, technique: m1.attackId });
+    assert.deepEqual(bare.after, ['You have no attacks yet.']);
     // the game verbs work in framework mode; help names both meanings of check
     const check = offers.find(o => o.action === 'check' && o.ids.hostId === 'web');
     sameOffer(p('nmap --script vuln -p 80 web', view, offers, MSF), check);
@@ -472,7 +548,14 @@ test('mode words: a leading $ reads in shell mode, msf > in framework mode again
     sameOffer(p('$ use phish on ' + m1.alias, view, offers, MSF), use);
     // a prefixed line never changes the terminal's mode
     assert.equal('mode' in p(`msf > use ${m1.number}`, view, offers, SHELL), false);
-    assert.equal(msg(p(`msf (nothing) > check`, view, offers)), 'No such module. Try search.');
+    assert.equal(msg(p(`msf (nothing) > check`, view, offers)), '[-] Failed to load module: nothing');
+    // a pasted prompt in the real form (type outside the brackets) selects its module, as the older form does
+    const first = m1.module.indexOf('/');
+    const real = `msf ${m1.module.slice(0, first)}(${m1.module.slice(first + 1)}) >`;
+    sameOffer(p(`${real} run`, view, offers, SHELL), p(`msf (${m1.module}) > run`, view, offers, SHELL).offer);
+    sameOffer(p(`${real} run`, view, offers, SHELL), use);
+    sameOffer(p(`msf6 > use ${m1.number}; run`, view, offers, SHELL), use);
+    assert.equal(msg(p(`msf exploit(nothing) > check`, view, offers)), '[-] Failed to load module: exploit/nothing');
     // an unprefixed line in framework mode keeps its changes
     const r = p(`use ${m1.number}; run`, view, offers, MSF);
     sameOffer(r, use);
@@ -491,10 +574,16 @@ test('complete: verbs, targets and the longest common prefix', () => {
     assert.deepEqual(c('si').matches, ['signin']);
     assert.deepEqual(c('s').matches.sort(), ['scan', 'show', 'signin', 'sweep']);
     assert.equal(c('s').completed, 's');
-    assert.deepEqual(c('scan pri').matches, ['print02']);
-    assert.equal(c('scan pri').completed, 'scan print02 ');
-    assert.deepEqual(c('check print').matches, ['print01']);
-    assert.deepEqual(c('check print01 w').matches, ['web']);
+    // A letter completes DNS names, a digit or nothing the addresses; a row id is never offered
+    const dns2 = G.hostDnsName(view, 'print02');
+    const dns1 = G.hostDnsName(view, 'print01');
+    assert.deepEqual(c(`scan ${dns2.slice(0, 3)}`).matches, [dns2]);
+    assert.equal(c(`scan ${dns2.slice(0, 3)}`).completed, `scan ${dns2} `);
+    assert.deepEqual(c(`check ${dns1.slice(0, 3)}`).matches, [dns1]);
+    assert.deepEqual(c('scan ').matches.sort(), [G.hostAddress(view, 'print02'), G.hostAddress(view, 'desk_pc')].sort());
+    assert.deepEqual(c('scan pri').matches, []);
+    assert.deepEqual(c(`check ${G.hostAddress(view, 'print01')} w`).matches, ['web']);
+    assert.deepEqual(c(`check ${dns1} w`).matches, ['web']);
     assert.deepEqual(c('scan nothing'), { completed: 'scan nothing', matches: [] });
     assert.deepEqual(c('help sw').matches, ['sweep']);
     assert.deepEqual(c('nmap -s').matches.slice(0, 3), ['-sC', '-sS', '-sT']);
@@ -542,8 +631,8 @@ test('hostile input returns no offer and never throws; a typed line never yields
     // the typed word is never echoed unsafely: a flag is cut and made printable
     const sw = viewOf('swept_hosts');
     const r = G.parse('nmap -\u202e' + 'z'.repeat(50) + ' print02', offersFor(sw), sw, SHELL);
-    assert.equal(r.kind, 'offer');
-    for (const n of r.notes) assert.match(n, /^Ignored in this simulation: [ -~]{1,80}$/);
+    assert.equal(r.name, 'nmap.error');
+    assert.match(r.args.flag, /^[ -~]{1,80}$/);
 });
 
 test('parse is pure: a second call gives an equal answer and the inputs are not changed', () => {
@@ -591,8 +680,17 @@ test('a short form of a move that ends the trip is refused at both prompts; whol
             const r = p(line, view, offers, mode);
             // In the msf prompt `un` also fits unset and `ex` also fits exploit: several verbs answer Could be as before.
             if (mode === MSF && (line === 'ex' || line === 'un')) { assert.match(msg(r), /^Could be: /); continue; }
-            assert.equal(msg(r), `Unknown command. Did you mean ${verb}?`, `${mode.prompt} ${line}`);
-            assert.match(msg(p(`${line}; look`, view, offers, mode)), /Did you mean/);
+            if (mode === SHELL) {
+                assert.equal(msg(r), `bash: ${line}: command not found`, line);
+                assert.deepEqual(r.after, [`Did you mean ${verb}? Type help for the commands here.`], line);
+            } else if (verb === 'exit') {
+                assert.equal(msg(r), `[-] Unknown command: ${line}. Did you mean exit? Run the help command for more details.`, line);
+            } else {
+                // A game verb is never suggested on the tool's own line
+                assert.equal(msg(r), `[-] Unknown command: ${line}. Run the help command for more details.`, line);
+            }
+            const chained = p(`${line}; look`, view, offers, mode);
+            assert.match([...chained.lines, ...(chained.after || [])].join('\n'), /Did you mean/);
         }
         for (const line of ['unplug', 'UNPLUG', '  unplug  ']) sameOffer(p(line, view, offers, mode), unplug);
         for (const line of ['exit', 'quit', 'EXIT', '  quit  ']) exitLocal(p(line, view, offers, mode));
@@ -609,7 +707,9 @@ test('use accepts the card name as well as its id, and a wrong word names the us
     assert.ok(card && card.name, 'fixture card has a name');
     sameOffer(p(`use ${card.name.toLowerCase()} on ${alias}`, view), use);
     sameOffer(p(`use ${card.name} ${alias}`, view), use);
-    assert.equal(msg(p(`use ${card.name} on ${alias} extra`, view)), 'One target at a time in this simulation.');
+    const stray = p(`use ${card.name} on ${alias} extra`, view);
+    sameOffer(stray, use);
+    assert.deepEqual(stray.notes, ['Ignored by this console: extra']);
     const wrong = msg(p(`use nonsense card on ${alias}`, view));
     assert.match(wrong, /Type one of these words: .*phish/);
 });
@@ -625,7 +725,8 @@ test('plain use lists the usable words, and signin says the window is opening', 
     if (so) {
         const sr = p(`signin ${so.ids.hostId}`, view, offers);
         assert.equal(sr.kind, 'offer');
-        assert.deepEqual(sr.notes, [`Opening the sign-in screen for ${so.ids.hostId}...`]);
+        assert.deepEqual(sr.notes, [`Opening the sign-in screen for ${G.hostAddress(view, so.ids.hostId)}...`]);
+        assert.deepEqual(p(`signin ${G.hostAddress(view, so.ids.hostId)}`, view, offers).offer, sr.offer);
     }
 });
 
@@ -635,9 +736,14 @@ test('common options are ignored or work, and a wrong command says one thing to 
     for (const line of ['hosts -v', 'services -v', 'vulns -v -d']) {
         const r = run(line);
         assert.equal(r.kind, 'local', line);
-        assert.match(r.notes[0], /^Ignored in this simulation: -/, line);
+        assert.match(r.notes[0], /^Ignored by this console: -/, line);
     }
-    assert.deepEqual(run('msfconsole -q', SHELL).notes, ['Ignored in this simulation: -q']);
+    for (const line of ['msfconsole -q', 'msfconsole --quiet']) {
+        const q = run(line, SHELL);
+        assert.equal(q.notes, undefined, line);
+        assert.deepEqual(q.args, { quiet: true }, line);
+    }
+    assert.deepEqual(run('msfconsole', SHELL).args, {});
     assert.equal(run('search type:exploit zzz').args.word, 'zzz');
     assert.equal(run('search name:zzz').args.word, 'zzz');
     assert.equal(run('show exploits').name, 'msf.search');
@@ -651,7 +757,7 @@ test('common options are ignored or work, and a wrong command says one thing to 
         assert.match(msg(run(line, SHELL)), /works inside the framework console\. Type msfconsole first\.$/, line);
     }
     assert.match(msg(run('ping 192.0.2.1', SHELL)), /nmap -sn/);
-    assert.equal(msg(run('frobnicate', SHELL)), 'Unknown command: frobnicate.\nType help to list the commands.');
+    assert.equal(msg(run('frobnicate', SHELL)), 'bash: frobnicate: command not found');
     assert.match(msg(run('show options', SHELL)), /inside msfconsole/);
 });
 
@@ -659,25 +765,333 @@ test('an option that takes no value is ignored; any other word refuses the line,
     const view = viewOf('swept_hosts');
     const msf = { prompt: 'msf' };
     const run = (line, mode = msf) => p(line, view, undefined, mode);
-    for (const line of ['exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13', 'run -x', 'run 10.20.0.13 -j', 'check -j web', 'hosts -c address',
-        'services -p 80', 'hosts -v; run -j RHOSTS=10.20.0.13']) {
+    for (const line of ['exploit -j 10.20.0.13', 'run -z 10.20.0.13', 'run -x', 'run 10.20.0.13 -j', 'check -j web', 'hosts -x',
+        'services -x', 'hosts -v; run -j 10.20.0.13']) {
         const r = run(line);
         assert.equal(r.kind, 'message', line);
         assert.equal(r.offer, undefined, line);
-        assert.match(r.lines[0], /^Nothing was sent\. Not read here: /, line);
+        assert.ok(r.notes.some(n => /^Nothing was sent\. Not read here: /.test(n)), line);
     }
-    const long = run('exploit -j RHOSTS=10.20.0.13 LHOST=10.20.0.250');
-    assert.match(long.lines[0], /RHOSTS=10\.20\.0\.13 LHOST=10\.20\.0\.250$/);
-    assert.deepEqual(long.notes, ['Ignored in this simulation: -j']);
-    // notes ride on an error answer too
+    const long = run('exploit -j RHOSTS=10.20.0.13 10.20.0.250');
+    assert.equal(long.notes[0], 'Ignored by this console: -j');
+    assert.match(long.notes[1], /Not read here: 10\.20\.0\.250$/);
+    // a refused command gets its error alone; a note from an earlier command on the line stays
     const bare = run('run -j');
     assert.equal(bare.kind, 'message');
-    assert.deepEqual(bare.notes, ['Ignored in this simulation: -j']);
-    assert.ok(run('hosts -v; sweep nowhere').notes.includes('Ignored in this simulation: -v'));
+    assert.deepEqual(bare.notes || [], []);
+    assert.ok(run('hosts -v; sweep nowhere').notes.includes('Ignored by this console: -v'));
     // at the shell prompt the operands stay: no option is dropped, and nothing is said to be ignored
-    for (const line of ['check -p 8080 10.20.0.12', 'exit -y']) {
-        const r = run(line, SHELL);
-        assert.equal(r.kind, 'message', line);
-        assert.ok(!(r.notes || []).length && !/Not read here/.test(r.lines.join(' ')), line);
+    const r = run('check -p 8080 10.20.0.12', SHELL);
+    assert.equal(r.kind, 'message');
+    assert.ok(!(r.notes || []).some(n => /^Ignored/.test(n)), JSON.stringify(r));
+    assert.doesNotMatch(msg(r), /One target/, JSON.stringify(r));
+    // a word exit does not take is named, not said to be ignored
+    assert.deepEqual(run('exit -y', SHELL).notes, ['Nothing was sent. Not read here: -y', 'Type exit on its own.']);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Modules never sort by fit
+// ---------------------------------------------------------------------------------------------
+
+test('modules: the default list holds the matching attacks, the same with or without fits outside them and in every hint mode; every held one is usable by path', async () => {
+    const F = await import(pathToFileURL(join(dir, 'cli-gen/framework-console.js')));
+    // One attack a web service usually takes, one it never would (another product)
+    const techniques = {
+        a_fits: { name: 'Fits', worksOn: { class: 'default_creds' } },
+        b_never: { name: 'Never', worksOn: { class: 'unpatched', product: 'OtherProd', versions: ['9'] } }
+    };
+    const rows = [
+        hostRow('w1', { services: [svc('web', 80)], findings: [finding('w1', 'web', 'f1')] }),
+        hostRow('w2', { services: [svc('web', 8080)], findings: [finding('w2', 'web', 'f2')] })
+    ];
+    const base = build(rows, { techniques });
+    const variant = (fits, hints) => {
+        const v = structuredClone(base);
+        for (const r of v.networks[0].hosts) for (const f of r.findings) if (fits) f.fits = [fits];
+        v.hosts = v.networks[0].hosts;
+        if (hints) v.techniqueHints = hints;
+        return v;
+    };
+    const shape = (v, listing = '') => G.modulesOf(v, listing).map(m => [m.number, m.alias, m.attackId, m.module, m.title, m.rank]);
+    const plain = variant(null, null);
+    const want = shape(plain);
+    assert.deepEqual(want.map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'a_fits'], [1, 'f2', 'a_fits']]);
+    assert.deepEqual(shape(plain, 'all'), want, 'search all: every matching attack');
+    const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
+    const searchText = text(F.search(plain, ''));
+    const tab = G.complete('use ', offersFor(plain), plain, MSF).matches;
+    for (const fits of [null, 'a_fits']) {
+        for (const hints of [null, 'ask', 'show']) {
+            const v = variant(fits, hints);
+            const label = `fits ${fits} hints ${hints}`;
+            assert.deepEqual(shape(v), want, label);
+            assert.equal(text(F.search(v, '')), searchText, label);
+            assert.deepEqual(G.complete('use ', offersFor(v), v, MSF).matches, tab, label);
+            for (const m of G.modulesOf(v)) {
+                const mode = p(`use ${m.number}`, v, offersFor(v), MSF).mode;
+                const twin = G.modulesOf(plain)[m.number];
+                const twinMode = p(`use ${twin.number}`, plain, offersFor(plain), MSF).mode;
+                assert.equal(text(F.info(v, mode)), text(F.info(plain, twinMode)), `info ${label} #${m.number}`);
+                assert.equal(text(F.showOptions(v, mode)), text(F.showOptions(plain, twinMode)), `options ${label} #${m.number}`);
+            }
+        }
     }
+    // A fit the hint setting sends is listed even where it is no usual match; it is of the kind on show, so the other waits in search all
+    assert.deepEqual(shape(variant('b_never', 'show')).map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never'], [1, 'f2', 'b_never']]);
+    assert.deepEqual(shape(variant('b_never', 'show'), 'all').map(r => [r[0], r[1], r[2]]), [[0, 'f1', 'b_never'], [1, 'f1', 'a_fits'], [2, 'f2', 'b_never'], [3, 'f2', 'a_fits']]);
+    // Tab completes every held module's path, listed or not
+    assert.deepEqual(tab, [...new Set(G.allModules(plain).map(m => m.module))].sort());
+    assert.match(searchText, /\(f1\)[\s\S]*\(f2\)/);
+    assert.doesNotMatch(searchText, /more module/, 'nothing cut: no note');
+    assert.deepEqual(G.complete('use 1', offersFor(plain), plain, MSF).matches, ['1']);
+    // Not listed, still reachable: by path, and by number once a search with a word lists it (matching ones first)
+    const never = G.allModules(plain).find(m => m.attackId === 'b_never' && m.alias === 'f1');
+    assert.equal(never.matching, false);
+    const picked = p(`use ${never.module}`, plain, offersFor(plain), MSF);
+    assert.deepEqual([picked.mode.module, picked.mode.technique], [never.findingId, 'b_never']);
+    const s = p('search web', plain, offersFor(plain), MSF);
+    assert.equal(s.name, 'msf.search');
+    assert.deepEqual(s.mode.listing, G.modulesOf(plain, 'web').map(m => [m.findingId, m.attackId]));
+    const listed = G.modulesOf(plain, 'web');
+    assert.deepEqual(listed.map(m => m.number), listed.map((_, i) => i), 'numbered from 0 with no gaps');
+    assert.deepEqual(listed.map(m => m.matching), [true, true, false, false], 'matching ones first');
+    const n = listed.find(m => m.attackId === 'b_never' && m.alias === 'f1').number;
+    const byNumber = p(`use ${n}`, plain, offersFor(plain), s.mode);
+    assert.deepEqual([byNumber.mode.module, byNumber.mode.technique, byNumber.mode.listing], [never.findingId, 'b_never', s.mode.listing]);
+    // The same number before the search reads the default list
+    assert.match(msg(p(`use ${n}`, plain, offersFor(plain), MSF)), /Failed to load module/);
+    assert.deepEqual(G.complete('use ', offersFor(plain), plain, s.mode).matches, tab);
+    assert.deepEqual(G.complete('use 3', offersFor(plain), plain, s.mode).matches, ['3']);
+    // search with no word goes back to the default list
+    assert.deepEqual(p('search', plain, offersFor(plain), s.mode).mode.listing, G.modulesOf(plain).map(m => [m.findingId, m.attackId]));
+});
+
+test('search: the default list shows the first few per finding and says how many more match', async () => {
+    const F = await import(pathToFileURL(join(dir, 'cli-gen/framework-console.js')));
+    const techniques = {};
+    for (const k of ['k1', 'k2', 'k3', 'k4', 'k5']) techniques[k] = { name: k, worksOn: { class: 'default_creds' } };
+    const v = build([hostRow('w1', { services: [svc('web', 80)], findings: [finding('w1', 'web', 'f1')] })], { techniques });
+    const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
+    const def = F.search(v, '');
+    assert.equal(G.modulesOf(v).length, 3);
+    assert.equal(G.modulesOf(v, 'all').length, 5);
+    const last = def[def.length - 1];
+    assert.equal(last[0].cls, 'note', 'our own note, not the tool\'s wording');
+    assert.match(text([last]), /^2 more modules match\. Type search <word> or search all to list them\.$/);
+    assert.doesNotMatch(text(F.search(v, 'all')), /more module/);
+    assert.equal(G.modulesCut(v), 2);
+});
+
+test('search: `use <n>` and Tab read the rows that were printed, whatever changes afterwards', () => {
+    const techniques = {};
+    for (const k of ['k1', 'k2', 'k3', 'k4', 'k5']) techniques[k] = { name: k, worksOn: { class: 'default_creds' } };
+    const row = (id, alias, findings = true) => hostRow(id, { findings: findings ? [finding(id, 'web', alias)] : [] });
+    const make = (rows, extra) => ({ ...build(rows, { techniques }), ...extra });
+    const run = (line, v, mode = MSF) => p(line, v, offersFor(v), mode);
+    const picked = (v, mode, n) => { const r = run(`use ${n}`, v, mode); return r.kind === 'message' ? msg(r) : [r.args.findingId, r.args.attackId]; };
+
+    // A finding appears on an earlier host after the search
+    const before = make([row('w1', 'f1', false), row('w2', 'f2')]);
+    const after = make([row('w1', 'f1'), row('w2', 'f2')]);
+    const s = run('search all', before).mode;
+    const f2 = G.allModules(before)[0].findingId;
+    assert.deepEqual(picked(after, s, 0), [f2, 'k1']);
+    assert.deepEqual(picked(after, s, 4), [f2, 'k5']);
+    assert.deepEqual(G.complete('use ', offersFor(after), after, s).matches.length > 0, true);
+    assert.equal(G.complete('use 5', offersFor(after), after, s).matches.length, 0, 'no number past the printed table');
+
+    // A host goes down: its rows are gone, and the others keep their numbers
+    const far = (route) => {
+        const v = build([row('w2', 'f2')], { techniques });
+        v.networks.unshift({ id: 'far_net', name: 'Far', route, via: null, hosts: [row('w1', 'f1')], swept: true, ops: true });
+        return v;
+    };
+    const both = run('search all', far('up')).mode;
+    assert.match(picked(far('down'), both, 0), /^\[-\] Failed to load module: /);
+    assert.deepEqual(picked(far('down'), both, 5), [f2, 'k1']);
+    assert.deepEqual(G.complete('use 0', offersFor(far('down')), far('down'), both).matches, []);
+
+    // A hint arrives after the search and would reorder the default list
+    const plain = make([row('w1', 'f1')]);
+    const hinted = make([hostRow('w1', { findings: [finding('w1', 'web', 'f1', { fits: ['k5'] })] })]);
+    const d = run('search', plain).mode;
+    assert.deepEqual(picked(hinted, d, 2), [G.allModules(plain)[0].findingId, 'k3']);
+
+    // A new search replaces the list, even one that finds nothing
+    const word = run('search f2', after, s).mode;
+    assert.deepEqual(picked(after, word, 0), [f2, 'k1']);
+    assert.match(picked(after, run('search nothing', after, word).mode, 0), /^\[-\] Failed to load module: /);
+    // one line: the number is read from the table that line prints
+    assert.deepEqual(run('search f1; use 0', after, s).mode.module, G.allModules(after)[0].findingId);
+});
+
+test('use <alias> and Tab reach a finding or module the last table left out', () => {
+    const techniques = { a_fits: { name: 'Fits', worksOn: { class: 'default_creds' } }, b_never: { name: 'Never', worksOn: { class: 'unpatched', product: 'OtherProd', versions: ['9'] } } };
+    const v = build([
+        hostRow('w1', { services: [svc('web', 80)], findings: [finding('w1', 'web', 'f1')] }),
+        hostRow('w2', { services: [svc('web', 80, { product: 'Second' })], findings: [finding('w2', 'web', 'f2')] })
+    ], { techniques });
+    const run = (line, mode = MSF) => p(line, v, offersFor(v), mode);
+    const narrowed = run(`search ${G.hostAddress(v, 'w2')}`).mode;
+    assert.deepEqual(G.modulesOf(v, G.hostAddress(v, 'w2')).map(m => m.alias).filter(a => a !== 'f2'), []);
+    const r = run('use f1', narrowed);
+    assert.deepEqual([r.name, r.args.alias, r.args.attackId], ['msf.use', 'f1', 'a_fits']);
+    // Tab: paths from every held module, numbers from the last table only
+    const paths = G.complete('use ', offersFor(v), v, narrowed).matches;
+    assert.deepEqual(paths, [...new Set(G.allModules(v).map(m => m.module))].sort());
+    assert.ok(G.modulesOf(v).length < G.allModules(v).length);
+    assert.equal(G.complete('use 3', offersFor(v), v, MSF).matches.length, 0);
+});
+
+test('search: the more findings have matches, the fewer the default list shows of each', async () => {
+    const F = await import(pathToFileURL(join(dir, 'cli-gen/framework-console.js')));
+    const techniques = {};
+    for (const k of ['k1', 'k2', 'k3', 'k4', 'k5']) techniques[k] = { name: k, worksOn: { class: 'default_creds' } };
+    const make = (count, extra = {}) => build(Array.from({ length: count }, (_, i) =>
+        hostRow(`w${i}`, { findings: [finding(`w${i}`, 'web', `f${i + 1}`, i === 0 ? extra : {})] })), { techniques });
+    for (const [count, each] of [[1, 3], [4, 3], [5, 2], [8, 2], [9, 1], [12, 1]]) {
+        const v = make(count);
+        assert.equal(G.modulesOf(v).length, count * each, `${count} findings`);
+        assert.equal(G.modulesCut(v), count * (5 - each), `${count} findings: left out`);
+        assert.equal(G.modulesOf(v, 'all').length, count * 5);
+        assert.equal(G.modulesOf(v, 'f1').filter(m => m.alias === 'f1').length, 5);
+        const def = F.search(v, '');
+        assert.equal(def[def.length - 1].map(s => s.text).join(''), `${count * (5 - each)} more modules match. Type search <word> or search all to list them.`);
+    }
+    // A served fit is shown even where only one of each is
+    const fitted = G.modulesOf(make(9, { fits: ['k4'] })).filter(m => m.alias === 'f1').map(m => m.attackId);
+    assert.deepEqual(fitted, ['k4']);
+});
+
+test('set RHOSTS to a host with several modules of the path moves the module as the real tool would, never asking for a number', () => {
+    const mod = { cli: { module: 'exploit/training/shared_flaw' } };
+    const rows = [
+        hostRow('web1', { findings: [finding('web1', 'web', 'a1', mod)] }),
+        hostRow('web2', { services: [svc('web', 80), svc('alt', 443)], findings: [finding('web2', 'web', 'b1', mod), finding('web2', 'web', 'b2', mod), finding('web2', 'alt', 'b3', mod)] }),
+        hostRow('web3', { services: [svc('alt', 443)], findings: [finding('web3', 'alt', 'c1', mod)] })
+    ];
+    const view = build(rows, { techniques: { tk: { id: 'tk', name: 'Tk', held: true } } });
+    const offers = offersFor(view);
+    const all = G.modulesOf(view, 'all');
+    const start = all.find(m => m.row.id === 'web1');
+    assert.ok(start, all.map(m => m.findingId).join());
+    const sel = { prompt: 'msf', module: start.findingId, technique: start.attackId, session: null, opts: {} };
+    // The same port is there (80): the first listed of the two on it
+    const to2 = p('set RHOSTS web2', view, offers, sel);
+    assert.equal(to2.kind, 'local', JSON.stringify(to2));
+    const first80 = all.find(m => m.row.id === 'web2' && m.service.port === 80);
+    assert.equal(to2.mode.module, first80.findingId);
+    // No port 80 there: the first listed
+    const to3 = p('set RHOSTS web3', view, offers, sel);
+    assert.equal(to3.kind, 'local', JSON.stringify(to3));
+    assert.equal(to3.mode.module, 'web3.alt.c1x');
+    // RPORT on a host with two findings on that port: the one loaded stays if it is there, else the first listed
+    const onB2 = { ...sel, module: 'web2.web.b2x' };
+    assert.equal(p('set RPORT 80', view, offers, onB2).mode.module, 'web2.web.b2x');
+    assert.equal(p('set RPORT 443', view, offers, onB2).mode.module, 'web2.alt.b3x');
+    for (const line of ['set RHOSTS web2', 'set RHOSTS web3', 'set RPORT 80']) {
+        const r = p(line, view, offers, sel);
+        assert.ok(r.kind !== 'message' || !/Use its number/.test(r.lines.join('\n')), line);
+    }
+});
+
+test('a password with ; or quotes is masked to its end, and its tail never runs', () => {
+    const cases = {
+        'signin 10.0.0.5 admin pa;ss': 'signin 10.0.0.5 ******** ********',
+        'set PASSWORD ab;cd': 'set PASSWORD ********',
+        'set PASSWORD=ab;cd': 'set PASSWORD=********',
+        "set PASSWORD 'a;b'": 'set PASSWORD ********',
+        "set PASSWORD 'a;b'; sweep": 'set PASSWORD ********; sweep',
+        'setg SMBPass x;y': 'setg SMBPass ********',
+        'run PASSWORD=a;b RHOSTS=x': 'run PASSWORD=********',
+        'signin 10.0.0.5 admin 10.0.0.9': 'signin 10.0.0.5 ******** ********',
+        'creds add user:admin password:hun;ter2': 'creds add user:admin password:********',
+        'creds add user:admin pass:x': 'creds add user:admin pass:********',
+        'sweep; set token abc': 'sweep; set token ********',
+        'signin 10.0.0.5; sweep': 'signin 10.0.0.5; sweep'
+    };
+    for (const [line, want] of Object.entries(cases)) assert.equal(G.maskLine(line), want, line);
+    const view = viewOf('swept_hosts');
+    const addr = G.hostAddress(view, view.hosts.find(r => r.kind === 'pc').id);
+    const r = p(`set PASSWORD ab;db_nmap ${addr}`, view, undefined, MSF);
+    assert.notEqual(r.kind, 'offer', JSON.stringify(r));
+    assert.ok(!JSON.stringify(r).includes('db_nmap'), JSON.stringify(r));
+});
+
+test('nothing completes inside a typed password; a quoted ; in one does not start a command', () => {
+    const view = viewOf('swept_hosts');
+    const offers = offersFor(view);
+    assert.deepEqual(G.complete('set PASSWORD ab;sc', offers, view, MSF).matches, []);
+    assert.deepEqual(G.complete('signin 10.0.0.5 admin x;sw', offers, view, SHELL).matches, []);
+    const after = G.complete("set PASSWORD 'a;b'; sho", offers, view, MSF);
+    assert.ok(after.matches.includes('show'), JSON.stringify(after));
+});
+
+test('check again on a confirmed finding prints the first answer from the view, in the same words, and sends nothing', async () => {
+    const FMT = await import(pathToFileURL(join(dir, 'terminal-format.js')));
+    const FW = await import(pathToFileURL(join(dir, 'cli-gen/framework-console.js')));
+    const f = viewOf('findings_states');
+    const listed = [...f.hosts, ...f.networks.flatMap(n => n.hosts)].flatMap(h => h.findings ?? []);
+    const confirmed = listed.find(x => x.status === 'confirmed');
+    const r = p(`confirm ${confirmed.alias}`, f);
+    assert.equal(r.kind, 'local');
+    const text = (ls) => ls.map(l => l.map(s => s.text).join(''));
+    const again = text(FMT.localLines(r, f, SHELL));
+    const first = text(FW.result({ action: 'confirm', ids: { findingId: confirmed.id } }, { success: true, finding: confirmed }, f, SHELL));
+    assert.deepEqual(again, first);
+    assert.ok(again[0].includes(`${confirmed.alias} is real.`), again[0]);
+    assert.ok(!again.some(l => /nothing more to find out/.test(l)));
+});
+
+test('check again on a finding found false prints the first answer from the view, in the same words, and sends nothing', async () => {
+    const FMT = await import(pathToFileURL(join(dir, 'terminal-format.js')));
+    const FW = await import(pathToFileURL(join(dir, 'cli-gen/framework-console.js')));
+    const f = viewOf('findings_states');
+    const listed = [...f.hosts, ...f.networks.flatMap(n => n.hosts)].flatMap(h => h.findings ?? []);
+    const falsy = listed.find(x => x.status === 'false');
+    const text = (ls) => ls.map(l => l.map(s => s.text).join(''));
+    const first = (mode) => text(FW.result({ action: 'confirm', ids: { findingId: falsy.id } }, { success: true, finding: falsy }, f, mode));
+    // confirm at the shell
+    const r = p(`confirm ${falsy.alias}`, f);
+    assert.equal(r.kind, 'local', JSON.stringify(r));
+    const again = text(FMT.localLines(r, f, SHELL));
+    assert.deepEqual(again, first(SHELL));
+    assert.ok(again[0].includes(`${falsy.alias} is not real.`), again[0]);
+    assert.ok(!again.some(l => /turned out to be false/.test(l)), again.join('\n'));
+    // (no module is listed for a false finding, so msf's check never reaches one: confirm is the way back to it)
+});
+
+test('nmap at an address nothing listed has: nmap finds no host up, the same for an invented address and a hidden one', () => {
+    const v = viewOf('swept_hosts');
+    const MSF = { prompt: 'msf', module: null, technique: null };
+    const nohost = (pn) => ({ kind: 'local', name: 'nmap.error', args: { kind: 'nohost', pn } });
+    assert.deepEqual(p('nmap 203.0.113.77', v), nohost(false));
+    assert.deepEqual(p('nmap -sV 203.0.113.77', v), nohost(false));
+    assert.deepEqual(p('nmap -Pn 203.0.113.77', v), nohost(true));
+    assert.deepEqual(p('db_nmap 203.0.113.77', v, undefined, MSF), nohost(false));
+    const r = p('nmap 203.0.113.77', v, undefined, MSF);
+    assert.deepEqual(r.before?.[0]?.name, 'nmap.exec');
+    // an address no listed machine has, even when it starts a listed one's, is not completed
+    const listed = G.complete('nmap ', offersFor(v), v, SHELL).matches;
+    assert.ok(listed.length >= 2, JSON.stringify(listed));
+    const a = listed[0];
+    const shorter = a.slice(0, -1);
+    assert.ok(!listed.includes(shorter));
+    assert.deepEqual(p(`nmap ${shorter}`, v), nohost(false));
+    assert.notDeepEqual(p(`nmap ${a}`, v), nohost(false));
+});
+
+test('bare nmap prints the nmap help, nothing sent', () => {
+    const r = p('nmap', viewOf('swept_hosts'));
+    assert.notEqual(r.kind, 'offer');
+    assert.equal(r.kind, 'local');
+    assert.equal(r.name, 'help');
+});
+
+test('signin with nothing to sign in to says so in words, not by the command name', () => {
+    const v = viewOf('discovery_unswept');
+    const r = p('signin', v);
+    if (r.kind === 'message' && /nothing|Nothing/.test(msg(r))) assert.equal(msg(r), 'Nothing to sign in to here.');
+    assert.equal(msg(p('signin nothere', { ...v, hosts: [], networks: [] })), 'Nothing to sign in to here.');
+    assert.equal(msg(p('look nothere', viewOf('swept_hosts'))), 'look has nothing to work on here.');
 });

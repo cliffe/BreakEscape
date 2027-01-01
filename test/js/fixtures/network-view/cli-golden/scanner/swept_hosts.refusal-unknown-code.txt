@@ -1,2 +1,2 @@
-[head|Starting Nmap against lab_net]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
 [bad|That did not work.]

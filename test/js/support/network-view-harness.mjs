@@ -56,6 +56,7 @@ window.HTMLCanvasElement.prototype.getContext = function () { return { fillStyle
 export const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 export const scene = await imp('minigames/network-view/network-view-minigame.js');
 export const model = await imp('minigames/network-view/ops-model.js');
+const consoleState = await imp('minigames/network-view/network-view-terminal.js');
 const { NetworkLinks } = await imp('systems/network-links.js');
 const { NetworkViewMinigame } = scene;
 
@@ -138,6 +139,8 @@ const attrKey = (btn) => {
  */
 export async function mount(body, { unplug = false, hold = false, footholdId = null, params = {}, starter = false, dropSwitch = false, tripSeq = undefined } = {}) {
     window.MinigameFramework?.endMinigame?.(false, null);
+    // Each mount is a new page: no console prompt kept from the last one
+    consoleState._resetShells();
     const h = { calls: [], opened: [], toasts: [], events: [], held: [], hold };
     const entry = (footholdId ? body.footholds.find(f => f.id === footholdId) : null) || body.footholds[0];
     const { hosts, networks, techniques, ...foothold } = entry;

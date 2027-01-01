@@ -35,7 +35,8 @@ export function createLineView(box, { decorate = null } = {}) {
         for (const s of line) {
             const part = doc.createElement('span');
             part.className = ['network-term-span', s.w !== undefined ? 'network-term-cell' : '', s.cls || ''].filter(Boolean).join(' ');
-            if (Number.isInteger(s.w)) part.style.minWidth = `${s.w}ch`;
+            // The column's width as a variable: the css sets min-width from it, and caps it at the line on a narrow log
+            if (Number.isInteger(s.w)) part.style.setProperty('--cell-w', `${s.w}ch`);
             if (!decorate?.(part, s, line)) part.textContent = s.text;
             el.appendChild(part);
         }

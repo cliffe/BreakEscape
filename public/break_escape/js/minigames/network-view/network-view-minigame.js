@@ -99,14 +99,21 @@ import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistant
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
+import { startDay } from './terminal-addresses.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
 
 /** The wait between two Hail Mary runs (ms). */
 export const HAIL_GAP_MS = 400;
+
+/** How many captured password hashes the player holds and has not cracked: a count only, for the console's `creds`. */
+export function countHeldHashes() {
+    const held = window.keyring?.latest;
+    return (Array.isArray(held) ? held : []).filter(e => e && e.kind === 'hash' && e.status !== 'cracked').length;
+}
 
 /**
  * `creds` in the Terminal: the request a computer sign-in screen's Captured passwords list makes (GET
@@ -288,7 +295,7 @@ export class NetworkViewMinigame extends MinigameScene {
         this.skinCapable = SKINS.includes(params?.skin);
         this.skin = this.skinCapable ? params.skin : 'gui';
         this._logChecked = false;
-        this.onSent = (offer, echo) => this.logSent(offer, echo);
+        this.onSent = (offer, echo, mode) => this.logSent(offer, echo, mode);
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
@@ -304,7 +311,7 @@ export class NetworkViewMinigame extends MinigameScene {
     rendererCtx({ defer = false } = {}) {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
-            perform: (offer, echo) => this.dispatch(offer, echo),
+            perform: (offer, echo, mode) => this.dispatch(offer, echo, { mode }),
             // "Nothing was found" is about one machine: it goes when another is chosen
             noticeFor: (hostId) => {
                 if (this.notice === NO_FINDINGS_TEXT && this.noticeRowId !== hostId) { this.notice = null; this.noticeRowId = null; this.noticeKey = null; }
@@ -349,6 +356,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this.container?.classList) this.container.classList.add('network-view-minigame');
         this.buildFrame();
         this.gameContainer.innerHTML = '<div class="network-view"><div class="network-view-loading">Connecting...</div></div>';
+        // The day this game's advisory ids are dated from: saved whichever view opens first
+        this._safely('startDay', () => startDay());
         this.renderer.mount(this.gameContainer, this.rendererCtx());
         // Unplug is there from the start: it does not wait for the link to answer
         this.showHeader();
@@ -791,10 +800,11 @@ export class NetworkViewMinigame extends MinigameScene {
         return logFor(key, { create });
     }
 
-    logSent(offer, echo) {
+    logSent(offer, echo, sendMode = null) {
         const log = this.opsLog(true);
-        // The options as they were when this was sent: the answer is written with these, not later ones
-        const mode = this.renderer?.mode;
+        // The options as they were when this was sent: the answer is written with these, not later ones.
+        // sendMode: options typed on the run line itself, for this request only
+        const mode = sendMode ?? this.renderer?.mode;
         (this.sentModes ??= new Map()).set(pendingKey(offer?.action, offer?.target), mode ? { ...mode, opts: { ...(mode.opts || {}) } } : mode);
         if (log) recordSent(log, offer, echo, this.terminalView(), mode);
     }
@@ -832,7 +842,7 @@ export class NetworkViewMinigame extends MinigameScene {
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
             recordEarlier(this.opsLog(true), this.terminalView());
-            this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords });
+            this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords, heldHashes: countHeldHashes });
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
             this.renderer = this.newPanels();
@@ -902,6 +912,8 @@ export class NetworkViewMinigame extends MinigameScene {
         const linkDown = downState(v);
         this.setConsoleTitle(`${title}${linkDown.tag ? ` ${linkDown.tag}` : ''}`, viewSubtitle(v) || '');
         this.syncSkin();
+        // What hosts and services have shown stays listed after a cut or unplug, in either skin (listing only)
+        rememberListed(this.terminalView());
         this.renderer.render(this.view, this.currentOffers(), this.sceneState());
     }
 
@@ -967,7 +979,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `null` when the request threw or gave no reply. It writes no DOM: the renderer draws the
      * pending state (`redraw`) and the result (`showResult`).
      */
-    async perform(offer, { echo, hail = false } = {}) {
+    async perform(offer, { echo, hail = false, mode = null } = {}) {
         const action = offer?.action;
         const target = offer?.target;
         const key = pendingKey(action, target);
@@ -982,7 +994,7 @@ export class NetworkViewMinigame extends MinigameScene {
         let answer = null;
         try {
             this._opsEpoch++;
-            this._runHook('onSent', offer, echo);
+            this._runHook('onSent', offer, echo, mode);
             this._safely('redraw', () => this.redraw());
             try {
                 answer = (await this._request(action, target)) ?? null;
@@ -1279,7 +1291,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `perform` for sweep, scan, check, confirm and use; `unplugBox` for unplug; `act` for a row's
      * sign-in, open and look, which are not guarded. Resolves like `perform` for the guarded ones.
      */
-    dispatch(offer, echo, { halted = null } = {}) {
+    dispatch(offer, echo, { halted = null, mode = null } = {}) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
         // A Hail Mary's own moves carry `halted`; nothing else is started while one runs
@@ -1294,7 +1306,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
             const send = (o, i) => (i > 0 && halted?.()
                 ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted }));
+                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode }));
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1304,7 +1316,7 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         if (OPS_ACTIONS.includes(action)) {
             this.noteActivity();
-            return this.perform(offer, { echo, hail: !!halted });
+            return this.perform(offer, { echo, hail: !!halted, mode });
         }
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;

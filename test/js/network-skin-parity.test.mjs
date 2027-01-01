@@ -472,7 +472,9 @@ test('5 each refusal code reads the same in both skins, with one request', async
                 await h.release(answer);
                 assert.equal(h.calls.length, 1, `${skin} ${name} ${code}: no second request`);
                 seen[skin] = skin === 'gui' ? root(h).textContent : text(h).join('\n');
-                assert.ok(seen[skin].includes(sentence), `${skin} ${name} ${code} shows "${sentence}"`);
+                // A host scan answered not_needed: the console prints nmap's report for a machine with every port closed
+                const shown = skin === 'cli' && name === 'scan' && code === 'not_needed' ? 'are in ignored states.' : sentence;
+                assert.ok(seen[skin].includes(shown), `${skin} ${name} ${code} shows "${shown}"`);
                 h.end();
             }
         }
@@ -657,14 +659,28 @@ for (const [action, key] of Object.entries(MOVES)) {
                 // An offer under another key still sends
                 const other = offersOf(h).find(o => o.action !== 'use' && o.action !== 'unplug' && o.action !== action && !o.pending && ['scan', 'check', 'confirm', 'sweep'].includes(o.action));
                 assert.ok(other, 'another offer');
+                // In the Terminal a typed line waits while that Terminal's own request is out (one command at a
+                // time): it is echoed now and sends once the answer is printed, one request per answer
+                const ownOut = skin1 === 'cli' && skin2 === 'cli';
                 await press(h, other, skin2 === 'gui' ? 'button' : 'typed');
                 await settle(2);
-                assert.equal(h.calls.length, 2, `${label}: a different key sends`);
+                assert.equal(h.calls.length, ownOut ? 1 : 2, `${label}: a different key ${ownOut ? 'waits its turn' : 'sends'}`);
                 shown.gui = 0; shown.cli = 0;
                 const landed = mountedSkin(h);
                 await h.release(answer);
-                assert.equal(h.calls.length, 2, `${label}: the answers send nothing`);
-                assert.equal(shown[landed], 2, `${label}: each answer reaches the mounted skin once`);
+                // The same line typed again behind its own request runs then too, as a terminal runs a line typed ahead
+                const typedAhead = ownOut && path2 === 'typed';
+                const total = 2 + (typedAhead ? 1 : 0);
+                let rounds = 0;
+                while (h.calls.length < total && rounds < 4) {
+                    const before = h.calls.length;
+                    await h.release(answer);
+                    assert.ok(h.calls.length - before <= 1, `${label}: one request per answer`);
+                    rounds += 1;
+                }
+                await h.release(answer);
+                assert.equal(h.calls.length, total, `${label}: the answers send nothing${typedAhead ? ' but the line typed ahead' : ''}`);
+                assert.equal(shown[landed], total, `${label}: each answer reaches the mounted skin once`);
                 assert.equal(shown[landed === 'gui' ? 'cli' : 'gui'], 0, `${label}: the other skin hears nothing`);
                 h.end();
             }
@@ -682,7 +698,7 @@ const ENDINGS = Object.freeze({
     table: {
         answer: () => ({ success: true, host: { id: 'print02', kind: 'device', name: 'Print Two', sprite: 'pnw_portable_printer1', scanned: true,
             services: [{ name: 'web', label: 'web', port: 80, product: 'Brackley PrintPanel', version: '2.0' }] } }),
-        has: () => 'web'
+        has: () => '80/tcp open http'
     }
 });
 
@@ -701,7 +717,10 @@ for (const order of ORDERS) {
             await press(h, offer, order.start === 'gui' ? 'button' : 'quick');
             await settle(2);
             const started = text(h);
-            const echo = '$ nmap -sV print02';
+            // The console names a machine by its address, never its row id
+            const address = GRAMMAR.hostAddress(richBody().footholds[0], 'print02');
+            assert.match(address, /^\d+\.\d+\.\d+\.\d+$/);
+            const echo = `$ nmap -sV ${address}`;
             assert.equal(started.filter(l => l === echo).length, 1, 'the command is written once');
             assert.ok(started.length > before.length, 'the move wrote its start');
             const newLines = started.slice(before.length).filter(l => l !== '');

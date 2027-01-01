@@ -1,5 +1,7 @@
-[note|[*]] print01:80 (Second floor printer) - Factory login not changed
-[ok|[+]] print01:80 (Second floor printer) - Signed in with the factory login
-[ok|[+]] print01:80 (Second floor printer) - Command shell session 1 opened
-[ok|[+]] You now hold a session on Second floor printer as Sam.
-[note|Type open print01 to look around.]
+[note|[*]] 10.221.42.123:80 - Factory login not changed
+[ok|[+]] 10.221.42.123:80 - Signed in with the factory login
+[note|[*]] Command shell session 1 opened (10.221.42.115:4444 -> 10.221.42.123:80)
+[note|[*]] Scanned 1 of 1 hosts (100% complete)
+[note|[*]] Auxiliary module execution completed
+[note|You now hold a session on Second floor printer as Sam.]
+[note|Type open 10.221.42.123 to use it.]
