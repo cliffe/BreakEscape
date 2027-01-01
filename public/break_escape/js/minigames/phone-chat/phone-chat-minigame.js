@@ -324,6 +324,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 const npcId = contactItem.dataset.npcId;
                 if (this.openJudgedContact(npcId)) return;
                 this.openConversation(npcId);
+                // "Call to talk" can come up where the row was: a double tap must not ring
+                window.MinigameFramework?.viewSwapped?.(this);
             }
         });
 
@@ -4072,6 +4074,7 @@ export class PhoneChatMinigame extends MinigameScene {
         
         // Show contact list
         this.ui.showContactList(this.phoneId);
+        window.MinigameFramework?.viewSwapped?.(this);   // nor does a double tap on Back open a row
         // A bark held because its contact's thread was open can show now (npc-barks.js)
         window.barkSystem?.drainDeferredBarks?.();
     }
