@@ -348,6 +348,7 @@ Ravi Menon: Who are you thinking of?
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: Last I heard, Siobhan had it in her desk, in the office.
 }
+<> {fav_lock_clause(pq_ded_l_menon_wants)}
 -> hub.topics
 
 // The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
@@ -425,7 +426,7 @@ Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 === menon_fav_choices ===
 * [I'll hold it up for you. #kind:help]
     ~ lodge_fav_menon_yes = true
-    Ravi Menon: Legend. Send me the photo when you've got it. #set_global:lodge_fav_menon_yes:true
+    Ravi Menon: Legend. Send me the photo when you've got it. #set_global:lodge_fav_menon_w_{pq_ded_l_menon_wants}:true #set_global:lodge_fav_menon_yes:true
 * [No, I'll pass on that. #kind:say]
     ~ lodge_fav_menon_no = true
     Ravi Menon: No worries. I'd still love to see it, if it turns up. #set_global:lodge_fav_menon_no:true

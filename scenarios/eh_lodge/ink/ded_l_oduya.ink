@@ -235,6 +235,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 - pq_ded_l_oduya_wants == "int_lighthouses":
     Delphine Oduya: Last I heard, Siobhan had it in her desk, in the office.
 }
+<> {fav_lock_clause(pq_ded_l_oduya_wants)}
 -> hub.topics
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
@@ -532,7 +533,7 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 === oduya_fav_choices ===
 * [I'll silence it for you. #kind:help]
     ~ lodge_fav_oduya_yes = true
-    Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_yes:true
+    Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_w_{pq_ded_l_oduya_wants}:true #set_global:lodge_fav_oduya_yes:true
 * [No, the alarm stays on. #kind:say]
     ~ lodge_fav_oduya_no = true
     Delphine Oduya: Fair enough. I'll talk over it. Bring me the piece all the same. #set_global:lodge_fav_oduya_no:true

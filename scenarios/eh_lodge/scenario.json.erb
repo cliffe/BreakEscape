@@ -1855,7 +1855,7 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead, then press CONFIRM.",
+                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead.",
                 "flagCue": true,
                 "flaggedNote": "Flagged. Someone opened it before the notice went out.",
                 "wrongNotes": {"named": "It doesn't show a click made before the notice went out.", "unnamed": "It doesn't show a click made before the notice went out."},
@@ -2120,7 +2120,7 @@
             "x": 7.5,
             "y": 6.25
           },
-          "observations": "A tall steel locker where the lodge keeps its collection between displays.",
+          "observations": "A tall steel locker where the lodge keeps its collection between displays. It has a number lock.",
           "sprite": "eh_locker_closed",
           "locked": true,
           "lockType": "pin", "codeFoundIn": ["lodge_printer_jobs", "lodge_note_store_code"],
@@ -2675,7 +2675,7 @@
               "observations": "A hand bell of green bronze, with dried weed caught in the crown. A label on the handle reads: rung at the font at high water, to call Father Dagon up."
             }
           ],
-          "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor.",
+          "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor. It is locked with a key.",
           "sprite": "display_case3",
           "affordance": {
             "accepts": [
@@ -6230,7 +6230,7 @@
           "name": "Robing chest",
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
-          "observations": "A chest of officers' robes.",
+          "observations": "A chest of officers' robes, with a number lock.",
           "emptyText": "Only empty hangers now. The one robe here is already in your notes.",
           "sprite": "lodge_robing_chest1",
           "locked": true,
@@ -9360,8 +9360,22 @@ CREDITS
     "lodge_keylogger_held": { "id": ["lodge_keylogger_a", "lodge_keylogger_b", "lodge_kwame_keylogger"] },
     "lodge_blank_held": { "id": "lodge_blank_card" }
   },
+<%# Favour task rows name the piece and the place. A guest's ink sets lodge_fav_<guest>_w_<clue id> on the
+    yes, and the task's titleWhenGlobal picks the row from it. Before that the plain title shows. %>
+<% fav_rows = {
+     "key_bells" => "Find the Saltings bell: Great Hall display case",
+     "key_towns" => "Find the map of Old Ravensey: collection store, foyer",
+     "int_diving" => "Find the helmet faceplate: collection store, foyer",
+     "int_charts" => "Find the 1801 chart: Gwen's desk, foyer",
+     "int_songs" => "Find the concertina: robing chest, vestry",
+     "int_finds" => "Find the clay jar handle: robing chest, vestry",
+     "int_bottles" => "Find the ship in the bottle: unclaimed box, cloakroom",
+     "int_lighthouses" => "Find the lighthouse album: Siobhan's desk, office"
+   }
+   fav_titles = ->(guest) { fav_rows.to_h { |clue, row| ["lodge_fav_#{guest}_w_#{clue}", row] }.to_json } %>
   "globalVariables": {
-    "eh_lodge_t_default_logins": false, "eh_lodge_t_missing_updates": false, "eh_lodge_t_guessable_passwords": false,
+<% %w[menon quayle wrona hargreaves oduya].each do |guest| %>    <%= fav_rows.keys.map { |clue| %Q("lodge_fav_#{guest}_w_#{clue}": false) }.join(', ') %>,
+<% end %>    "eh_lodge_t_default_logins": false, "eh_lodge_t_missing_updates": false, "eh_lodge_t_guessable_passwords": false,
     "eh_lodge_t_shared_accounts": false, "eh_lodge_t_leftover_accounts": false, "eh_lodge_t_read_in_clear": false,
     "eh_lodge_t_urgency": false, "eh_lodge_t_cover_story": false, "eh_lodge_t_borrowed_authority": false, "eh_lodge_t_fake_page": false,
     "eh_lodge_k_default_logins": 0, "eh_lodge_k_missing_updates": 0, "eh_lodge_k_guessable_passwords": 0,
@@ -10103,22 +10117,22 @@ CREDITS
         if they are knocked out, leave (revealed), or are fought and beaten. Gwen and Kwame cannot be knocked out. %>
     { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's keepsake", "description": "Ravi Menon wants something back.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_menon_yes" },
-      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon wants something back", "titleWhenGlobal": <%= fav_titles.call('menon') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
         "reward": "A useful tool", "lostWhenKO": "ded_l_menon",
         "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's keepsake", "description": "Prof. Quayle wants something back.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_quayle_yes" },
-      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle wants something back", "titleWhenGlobal": <%= fav_titles.call('quayle') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
         "reward": "Raffle cards", "lostWhenKO": "ded_l_quayle",
         "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's keepsake", "description": "Tomasz Wrona wants something back.", "status": "locked", "order": 8, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_wrona_yes" },
-      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona wants something back", "titleWhenGlobal": <%= fav_titles.call('wrona') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
         "reward": "A useful tool", "lostWhenKO": "ded_l_wrona",
         "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's keepsake", "description": "Mei Lin Hargreaves wants something back.", "status": "locked", "order": 9, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_yes" },
-      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves wants something back", "titleWhenGlobal": <%= fav_titles.call('hargreaves') %>, "type": "manual", "status": "active", "optional": true, "scored": false,
         "reward": "A useful tool", "lostWhenKO": "ded_l_hargreaves",
         "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's keepsake", "description": "Delphine Oduya wants something back.", "status": "locked", "order": 10, "optional": true, "scored": false,

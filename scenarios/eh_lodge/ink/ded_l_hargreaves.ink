@@ -215,6 +215,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
     Mei Lin Hargreaves: Last I heard, Siobhan had it in her desk, in the office.
 }
+<> {fav_lock_clause(pq_ded_l_hargreaves_wants)}
 -> hub.topics
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
@@ -417,7 +418,7 @@ Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea f
 === hargreaves_fav_choices ===
 * [I'll ask Kwame for you. #kind:help]
     ~ lodge_fav_hargreaves_yes = true
-    Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true
+    Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_w_{pq_ded_l_hargreaves_wants}:true #set_global:lodge_fav_hargreaves_yes:true
 * [No, leave Kwame out of it. #kind:say]
     ~ lodge_fav_hargreaves_no = true
     Mei Lin Hargreaves: No, you're right, forget the notebook. I do still want the piece, though! #set_global:lodge_fav_hargreaves_no:true
