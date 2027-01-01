@@ -67,6 +67,7 @@ VAR lodge_fav_menon_no = false // the player said no: no tool tonight, the hand-
 VAR lodge_fav_menon_done = false // the photo was taken (scenario, at the rail, only before the hand-in)
 VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
 VAR menon_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR menon_gift_given = false // NPC-local: the flight case key's give has run (the hub catches up after an early close)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -96,6 +97,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 { tide_deep_clear and ded_l_menon_ran and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
     ~ menon_tide_said = true
     Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
+}
+// A close on "You go to hand it over." stops the chat before the gift and the tool: catch up here, once, either role.
+{ pq_ded_l_menon_handed and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged:
+    -> menon_catch_up ->
 }
 {
 - menon_done():
@@ -252,7 +257,8 @@ Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry
 { not lodge_fav_menon_done:
     Ravi Menon: Cheers for this. Honestly, you've been a star.
 }
--> menon_fav_tool_line ->
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+-> menon_catch_up ->
 { lodge_fav_menon_done:
     Ravi Menon: You held it up beautifully.
 }
@@ -337,10 +343,11 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 }
 // The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
 { pq_ded_l_menon_handed:
+    ~ menon_gift_given = true
     #give_item:key:lodge_key_menon_case
 }
-// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
-{ pq_ded_l_menon_revealed:
+// The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
+{ pq_ded_l_menon_handed:
     -> menon_fav_tool_line ->
 }
 {
@@ -380,6 +387,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 ~ menon_fav_heard = true
 { player_role == "con_artist":
     Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and I'll find you two more blank raffle cards.
+    Ravi Menon: Blank ones. Your card copier can write to them.
 - else:
     Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and my card copier's yours. It's what I enrol the hatch cards with.
 }
@@ -422,6 +430,15 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 }
 ->->
 
+// The hub's catch-up after a close on the hand-in's first line: the case key, then the tool. Once each, no guilt.
+=== menon_catch_up ===
+{ not menon_gift_given:
+    ~ menon_gift_given = true
+    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there. #give_item:key:lodge_key_menon_case
+}
+-> menon_fav_tool_line ->
+->->
+
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
 === menon_fav_tool ===
 -> menon_fav_tool_line ->
@@ -447,13 +464,13 @@ Ravi Menon: This stays on me till I'm home. Nobody's taking it down to the water
 - "key_towns":
     Ravi Menon: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
 - "int_diving":
-    Ravi Menon: Father Dagon looks up through that window. Tonight he will see us.
+    Ravi Menon: Father Dagon looks up through that window. Tonight he'll see us.
 - "int_songs":
     Ravi Menon: It keeps every voice on the same note. Father Dagon only answers to that.
 - "int_finds":
-    Ravi Menon: That jar filled Father Dagon's font once. It will fill it again.
+    Ravi Menon: That jar filled Father Dagon's font once. It'll fill it again.
 - "int_bottles":
-    Ravi Menon: While that was sealed, Father Dagon stayed under. We will open it tonight.
+    Ravi Menon: While that was sealed, Father Dagon stayed under. We'll open it tonight.
 - "int_lighthouses":
     Ravi Menon: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
 }
