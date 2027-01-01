@@ -390,3 +390,83 @@ test('a failed cron look fails the line, the job unprinted, and the next one sen
         }
     }
 });
+
+test('a Console look reaches pcSessions, which the map reads', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    window.pcSessions = new PcSessions();
+    window.pcSessions.load({ [t.pc]: { npcId: 'receptionist', username: 'sam', via: 'password', look: [LOOKS.sudo] } }, [t.pc]);
+    try {
+        await t.shell();
+        assert.equal(window.pcSessions.localOf(t.pc).looked, undefined);
+        await t.run('sudo -l');
+        assert.deepEqual(window.pcSessions.localOf(t.pc).looked, ['sudo']);
+    } finally { delete window.pcSessions; }
+});
+
+/** Find the mistake, then come back to the framework prompt with the local module ready to use. */
+const moduleOnFind = async (t) => {
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    await t.enter('use exploit/multi/local/setup_mistake_admin');
+    await t.enter('set SESSION 1');
+};
+
+test('the map is asked again after a Console find, confirm and use', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    let refetched = 0;
+    t.r.ctx.refetch = () => { refetched++; };
+    await t.shell();
+    await t.run('crontab -l');
+    assert.equal(refetched, 0, 'a look that found nothing');
+    await t.run('sudo -l');
+    assert.equal(refetched, 1, 'find');
+    await t.enter('exit');
+    await t.enter('use exploit/multi/local/setup_mistake_admin');
+    await t.enter('set SESSION 1');
+    await t.enter('check');
+    assert.equal(refetched, 2, 'confirm');
+    await t.enter('run');
+    assert.equal(refetched, 3, 'use');
+});
+
+test('a 404 from confirm or use in the Console: said, the session marked gone, the map asked again', async () => {
+    for (const [at, command] of [['networkConfirm', 'check'], ['networkTechnique', 'run']]) {
+        const t = setup({ mistake: LOOKS.sudo });
+        const gone = [];
+        window.pcSessions = { markGone: (id) => gone.push(id), isGone: (id) => gone.includes(id), get: () => null };
+        window.ApiClient[at] = async () => { throw Object.assign(new Error('no'), { status: 404 }); };
+        try {
+            await moduleOnFind(t);
+            let refetched = 0;
+            t.r.ctx.refetch = () => { refetched++; };
+            if (command === 'run') await t.enter('check');
+            const before = refetched;
+            const out = await t.run(command);
+            assert.match(out, /You are no longer signed in there\./, at);
+            assert.deepEqual(gone, [t.pc], at);
+            assert.equal(refetched, before + 1, at);
+        } finally { delete window.pcSessions; }
+    }
+});
+
+test('the Console drops the local finds and offers of a locked or signed-out PC', async () => {
+    const LOCKED = { username: 'sam', locked: true };
+    for (const [session, mirror] of [[LOCKED, null], [{ username: 'sam' }, { isGone: () => true, get: () => null }]]) {
+        LC.resetLocal();
+        window.pcSessions = mirror ?? undefined;
+        try {
+            const row = { id: 'pc1', kind: 'pc', session, findings: [finding('pc1')] };
+            const view = { localLook: true, hosts: [row], networks: [] };
+            const live = { ...view, hosts: [{ ...row, session: { username: 'sam' } }] };
+            if (mirror === null) assert.equal(LC.addLocalOffers(LC.withLocal(live), []).length > 0, true);
+            LC.learn('pc1', { findings: [finding('pc1')] });
+            const out = LC.withLocal(view);
+            assert.deepEqual(out.hosts[0].findings, []);
+            assert.deepEqual(LC.addLocalOffers(out, []), []);
+            // Not kept from before either: a later live row starts with nothing learnt
+            delete window.pcSessions;
+            assert.deepEqual(LC.withLocal({ ...view, hosts: [{ ...live.hosts[0], findings: [] }] }).hosts[0].findings, []);
+        } finally { delete window.pcSessions; }
+    }
+});
