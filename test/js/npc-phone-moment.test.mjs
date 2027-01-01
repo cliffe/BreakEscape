@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { session, secs, quiet } from './fixtures/needs-hold-session.mjs';
+import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { NPCNeedsSystem } from '../../public/break_escape/js/systems/npc-needs.js';
 
 const {
     NpcPhoneMoment, installNpcPhoneMoment, muffledCutoff, CALL_HOLD_CAP_MS, CALL_NO_PANEL_MS, HANG_UP_LINGER_MS, BUZZ_BUBBLE_MS
@@ -230,6 +232,30 @@ test('the muffled buzz: filter values, slowed, own channel, effects volume and m
     assert.equal(made.src, null);
 });
 
+test('talking with a colleague: no call or read starts, a buzz does, and a running moment is not ended', () => {
+    const w = world();
+    let partner = 'ben';
+    window.npcNeedsSystem._chatPartner = () => partner;
+    assert.deepEqual(w.pm.stateOf('ana'), { state: 'busy', why: 'talking' });
+    assert.deepEqual(w.pm.start('ana', { owner: 'c' }), { refused: 'talking' });
+    assert.deepEqual(w.pm.start('ana', { kind: 'read', ms: 5000, owner: 'm' }), { refused: 'talking' });
+    assert.equal(w.holds.length, 0);
+    assert.deepEqual(w.pm.buzz('ana'), { ok: true });
+    w.f.ko = true;
+    assert.equal(w.pm.stateOf('ana').why, 'ko', 'the stronger states come first');
+    w.f.ko = false;
+
+    partner = null;
+    const call = w.pm.start('ana', { owner: 'c' });
+    assert.equal(call.npcId, 'ana');
+    partner = 'ben';   // the pair record lasts until the needs system's next tick
+    w.pm.update(16);
+    assert.equal(w.pm.owns(call), true);
+    assert.deepEqual(w.pm.stateOf('ana'), { state: 'busy', why: 'moment' });
+    w.pm.end(call);
+    assert.equal(w.pm.stateOf('ana').state, 'free', 'the hang-up tail can still be rung through');
+});
+
 // ── the real needs system ───────────────────────────────────────────────────
 
 const snapshot = (sys, id) => { const s = sys.states.get(id); return { mode: s.mode, job: s.job && { ...s.job } }; };
@@ -317,4 +343,40 @@ test('needs: someone with no moment ticks exactly as before', () => {
     a.step(secs(60));
     assert.equal(JSON.stringify([a.st('ana'), a.w.calls.moves.map(m => ({ ...m, moveId: 0 }))]), plain);
     assert.equal(run(true), plain);
+});
+
+test('needs: a pair at a cooler is talking for the whole conversation, pauses included, and free after', () => {
+    const thirst = () => ({ thirst: { decayPerMin: 1, urgentAt: 50, initial: 20, jitterPct: 0 } });
+    const person = x => ({ pos: { x, y: 300 }, rec: { needsHome: { room: 'office', x: x / 32, y: 10 }, needs: thirst() } });
+    const cfg = {
+        npcs: { ana: person(100), ben: person(164) },
+        objects: [{ id: 'cooler', x: 300, y: 100, affordance: { satisfies: 'thirst', restores: 70, useSeconds: 15, capacity: 2, chatter: 'cooler' } }]
+    };
+    for (const id of ['ana', 'ben']) cfg.npcs[id].rec.id = id;
+    const o = makeWorld(cfg);
+    o.world.chatterConfig = () => ({ cooler: ['Busy day?'] });
+    const sys = new NPCNeedsSystem(o.world, { seed: 1, manualClock: true });
+    o.attach(sys);
+    sys.registerAll();
+    const w = world();
+    window.npcNeedsSystem = sys;
+    assert.equal(w.pm.stateOf('ana').state, 'free');
+    const until = (fn, what) => {
+        for (let i = 0; i < 400; i++) { if (fn()) return; quiet(() => sys.step(250)); }
+        assert.fail(what);
+    };
+    until(() => sys.getState('ana').chatPartner === 'ben', 'they never paired');
+    let spoke = 0, paused = 0;
+    until(() => {
+        if (sys.getState('ana').chatPartner !== 'ben') return true;
+        assert.deepEqual(w.pm.stateOf('ana'), { state: 'busy', why: 'talking' });
+        if (sys.getState('ana').talking || sys.getState('ben').talking) spoke++; else paused++;
+        return false;
+    }, 'the conversation never ended');
+    assert.ok(spoke > 0 && paused > 0, `${spoke} ticks with a line, ${paused} without`);
+    assert.equal(w.pm.stateOf('ana').state, 'free');
+    // A lone remark has no partner
+    sys.states.get('ana').saying = { line: 'Out of paper again.', topic: 'grumble', objectId: 'cooler', until: sys.clockMs + 3000 };
+    assert.ok(sys.getState('ana').talking);
+    assert.equal(w.pm.stateOf('ana').state, 'free');
 });
