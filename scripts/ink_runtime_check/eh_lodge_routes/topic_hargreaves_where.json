@@ -3,7 +3,7 @@
  {"note":"hargreaves: after the yes the hub says where the wanted piece is; the choice goes once it is held"},
  {"set":{"pq_ded_l_hargreaves_wants":"int_lighthouses","lodge_fav_hargreaves_yes":true}},
  {"talk":"hargreaves","knot":"hub","picks":["Where should I look for it"]},
- {"said":["Siobhan had it in her desk"]},
+ {"said":["Siobhan had it in the office"]},
  {"set":{"pq_ded_l_hargreaves_ready":true}},
  {"talk":"hargreaves","knot":"hub","picks":[]},
  {"notSaid":["[choice] Where should I look for it"]},
