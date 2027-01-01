@@ -1,0 +1,19 @@
+{"globals":{"lodge_topic_mode":true,"pq_ded_l_steward_taken":true,"pq_ded_l_steward_ready":true},
+ "steps":[
+ {"note":"gwen, closed twice before the reward: not marked, the next talk gives it, once"},
+ {"answer":{"quest":{"pq_ded_l_steward_handed":true}}},
+ {"talk":"steward","knot":"hub","picks":["hatch card"],"closeOn":"cloakroom door working again"},
+ {"notSaid":["first-aid tin, as promised"]},
+ {"expect":{"lodge_fav_gwen_tool":false}},
+ {"talk":"steward","knot":"hub","reload":true,"picks":[]},
+ {"said":["first-aid tin, as promised"]},
+ {"talk":"steward","knot":"hub","reload":true,"picks":[]},
+ {"notSaid":["first-aid tin, as promised"]},
+ {"note":"gwen, closed on the reward line: marked, not given again"},
+ {"set":{"pq_ded_l_steward_handed":false,"lodge_fav_gwen_tool":false}},
+ {"talk":"steward","knot":"hub","reload":"wipe","picks":["hatch card"],"closeOn":"first-aid tin, as promised"},
+ {"said":["first-aid tin, as promised"]},
+ {"expect":{"lodge_fav_gwen_tool":true}},
+ {"talk":"steward","knot":"hub","reload":true,"picks":[]},
+ {"notSaid":["first-aid tin, as promised"]}
+]}

@@ -17,11 +17,16 @@ const src = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_wrona.ink'), '
 const RELICS = [...src.split('=== wrona_relic_want ===')[1].split('\n===')[0].matchAll(/pq_ded_l_wrona_wants == "([a-z_]+)":/g)].map((m) => m[1]);
 
 // The hand-in as the game plays it: the server's answer (handed, and revealed for a cultist) lands after the #quest line
-function handIn(relic, cultist) {
+// Favours v4: the promise about the door is made only once the player has freed the sea door bar (his favour).
+function handIn(relic, cultist, freed = true) {
     const s = new Story(json);
     s.allowExternalFunctionFallbacks = true;
     s.variablesState.pq_ded_l_wrona_wants = relic;
     s.variablesState.pq_ded_l_wrona_ready = true;
+    if (freed) {
+        s.variablesState.lodge_fav_wrona_yes = true;
+        s.variablesState.lodge_fav_wrona_done = true;
+    }
     s.ChoosePathString('wrona_relic_give');
     const talk = [];
     const step = () => { const text = s.Continue().trim(); talk.push({ text, tags: [...s.currentTags] }); };
@@ -48,5 +53,12 @@ for (const relic of RELICS) {
         assert.deepEqual(cultist[i], innocent[i], 'same words and tags');
         assert.deepEqual(cultist.slice(0, i), innocent.slice(0, i), 'nothing before it differs');
         assert.ok(cultist.length > innocent.length, 'the two runs really are different roles: the reveal follows');
+    });
+
+    test(`${relic}: with the bar never freed, neither role makes the promise`, () => {
+        for (const cultist of [false, true]) {
+            const talk = handIn(relic, cultist, false);
+            assert.equal(talk.findIndex((l) => /unlocked behind me/i.test(l.text)), -1, `no promise (cultist ${cultist})`);
+        }
     });
 }
