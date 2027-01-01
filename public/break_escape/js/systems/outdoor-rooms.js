@@ -35,6 +35,12 @@
  * Rects are { x, y, w, h } in world pixels (top-left origin). A room rect is the map rect:
  * { x: position.x, y: position.y, w: widthTiles * 32, h: heightTiles * 32 }.
  *
+ * Load-ahead (scenario `outdoorLoadAhead: true`, off otherwise): the player's room loads its open
+ * joins as always, and each of those neighbours then loads its own open joins, one step beyond the
+ * direct neighbours and no further. At most LOAD_AHEAD_CAP ahead loads are in progress at once; the
+ * rest wait. The ahead room is built and drawn like any neighbour, not visited, and its people's
+ * timed messages and conversations wait until it is next to the player.
+ *
  * No imports, so node tests load this file on its own.
  */
 
@@ -334,4 +340,21 @@ export const JOIN_FAILED_MESSAGE = 'The way ahead is blocked. Something went wro
 /** The toast for a player bumping a join guard whose neighbour is in `state`. */
 export function joinBumpMessage(state) {
     return state === 'failed' ? JOIN_FAILED_MESSAGE : JOIN_LOADING_MESSAGE;
+}
+
+/** With load-ahead on, the most ahead loads in progress at once. */
+export const LOAD_AHEAD_CAP = 3;
+
+/** Load-ahead is on only for a literal `outdoorLoadAhead: true` in the scenario. */
+export function loadAheadOn(scenario) {
+    return scenario?.outdoorLoadAhead === true;
+}
+
+/** Open joins from room `from` to room `to`: 0, 1 or 2, else Infinity. `joinsOf(id)` gives [{ to }]. */
+export function openJoinSteps(joinsOf, from, to) {
+    if (!from || !to) return Infinity;
+    if (from === to) return 0;
+    const near = joinsOf(from).map(j => j.to);
+    if (near.includes(to)) return 1;
+    return near.some(id => joinsOf(id).some(j => j.to === to)) ? 2 : Infinity;
 }
