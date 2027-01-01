@@ -99,6 +99,12 @@ VAR lodge_gun_told = false // Synced scenario global: the gun warning has been g
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
+// Synced scenario globals, set on a reveal chat's last line: the player has been shown that the favour helped a cultist
+VAR pq_ded_l_quayle_seen = false
+VAR pq_ded_l_menon_seen = false
+VAR pq_ded_l_oduya_seen = false
+VAR pq_ded_l_wrona_seen = false
+VAR pq_ded_l_hargreaves_seen = false
 
 === function will_show(shown, refused, cold, beaten) ===
 // Worth sending the player to: not shown yet, and nothing has closed the request for the evening
@@ -117,6 +123,42 @@ VAR call_is_callback = false
 
 === function below_offered ===
 ~ return any_public() or way_open()
+
+// The last-mistake warning (the rite screen's lastMistake, and the scenario's lodge_judged_<s> rows): the mistakes
+// the player knows of are members wrongly accused and cultists helped whose reveal chat has ended. Said at exactly
+// three (accusation.fedAt is 4), with no reveal chat still to end (the server already counts it), while anyone is
+// still unjudged; a handed-in innocent is not judged.
+=== function a_mistake(wronged, handed, revealed, seen) ===
+~ return wronged or (handed and revealed and seen)
+
+=== function judged(beaten, wronged, handed, revealed) ===
+~ return beaten or wronged or (handed and revealed)
+
+// all_reveals true counts a reveal whose chat has not ended, as the server does
+=== function mistakes(all_reveals) ===
+~ temp n = 0
+{ a_mistake(pq_ded_l_quayle_wronged, pq_ded_l_quayle_handed, pq_ded_l_quayle_revealed, pq_ded_l_quayle_seen or all_reveals):
+    ~ n = n + 1
+}
+{ a_mistake(pq_ded_l_menon_wronged, pq_ded_l_menon_handed, pq_ded_l_menon_revealed, pq_ded_l_menon_seen or all_reveals):
+    ~ n = n + 1
+}
+{ a_mistake(pq_ded_l_oduya_wronged, pq_ded_l_oduya_handed, pq_ded_l_oduya_revealed, pq_ded_l_oduya_seen or all_reveals):
+    ~ n = n + 1
+}
+{ a_mistake(pq_ded_l_wrona_wronged, pq_ded_l_wrona_handed, pq_ded_l_wrona_revealed, pq_ded_l_wrona_seen or all_reveals):
+    ~ n = n + 1
+}
+{ a_mistake(pq_ded_l_hargreaves_wronged, pq_ded_l_hargreaves_handed, pq_ded_l_hargreaves_revealed, pq_ded_l_hargreaves_seen or all_reveals):
+    ~ n = n + 1
+}
+~ return n
+
+=== function all_judged() ===
+~ return judged(pq_ded_l_quayle_beaten, pq_ded_l_quayle_wronged, pq_ded_l_quayle_handed, pq_ded_l_quayle_revealed) and judged(pq_ded_l_menon_beaten, pq_ded_l_menon_wronged, pq_ded_l_menon_handed, pq_ded_l_menon_revealed) and judged(pq_ded_l_oduya_beaten, pq_ded_l_oduya_wronged, pq_ded_l_oduya_handed, pq_ded_l_oduya_revealed) and judged(pq_ded_l_wrona_beaten, pq_ded_l_wrona_wronged, pq_ded_l_wrona_handed, pq_ded_l_wrona_revealed) and judged(pq_ded_l_hargreaves_beaten, pq_ded_l_hargreaves_wronged, pq_ded_l_hargreaves_handed, pq_ded_l_hargreaves_revealed)
+
+=== function last_mistake_due() ===
+~ return mistakes(false) == 3 and mistakes(true) == 3 and not all_judged()
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
@@ -410,7 +452,11 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 -> hub
 
 === go_below ===
-// Asked every time, in the same words, so it never says whether anyone is still hidden.
+// Asked every time, in the same words, so it never says whether anyone is still hidden. The last-mistake line first,
+// in the same words as the text, read from the player's own acts only (see last_mistake_due).
+{ last_mistake_due() and not pq_finale:
+    That's three mistakes tonight. One more and they'll finish the rite.
+}
 Any cultist you haven't unmasked will be waiting down there. Go now?
 + [Yes. I'm going down. #kind:say]
     { way_open():
