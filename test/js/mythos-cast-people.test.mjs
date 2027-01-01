@@ -346,17 +346,11 @@ test('a sitting person: a tap on their frame off the drawn pixels, over their se
     assert.deepEqual(u.s.personReached, []);
 });
 
-test('an animated person keeps their glow: a glow dropped from the sprite is put back on the next tick', () => {
+test('one glow per person, however many ticks pass (Phaser keeps no list of post effects on a sprite)', () => {
     const t = setup({ uses: ['people'] });
-    const list = [];
-    t.ruth.postFX = { list, addGlow: () => { const g = { id: 'ruth' }; list.push(g); return g; }, remove: (g) => list.splice(list.indexOf(g), 1) };
+    let added = 0;
+    t.ruth.postFX = { list: [], addGlow: () => ({ id: ++added }), remove: () => {} };
     t.cast.arm();
-    assert.equal(list.length, 1);
-    list.length = 0;           // a pose or seat rebuilt the sprite's effects
-    t.s.tick();
-    assert.equal(list.length, 1);
-    t.s.tick();
-    assert.equal(list.length, 1);
-    t.cast.disarm();
-    assert.equal(list.length, 0);
+    for (let i = 0; i < 5; i++) t.s.tick();
+    assert.equal(added, 1);
 });

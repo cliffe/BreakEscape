@@ -273,8 +273,6 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             const mark = outlines.get(obj);
             if (!mark) outline(obj, locks.has(obj));
             else if (mark.brackets) drawBrackets(obj, mark);
-            // A glow the sprite no longer carries (its effects were rebuilt while it sat, posed or talked) is put back
-            else if (mark.glow && Array.isArray(obj.postFX?.list) && !obj.postFX.list.includes(mark.glow)) { outlines.delete(obj); outline(obj, false); }
         }
     }
 
