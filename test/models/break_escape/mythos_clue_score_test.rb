@@ -31,24 +31,7 @@ module BreakEscape
     teardown { MythosClues.rng = nil }
 
     def scenario(people:)
-      relic = TopicCluesTest.new('relic').relic_data
-      ded = relic['social']['deduction']
-      tc = ded['topicClues']
-      tc['cultists'] = { 'min' => 2, 'max' => 2 }
-      opening = tc['opening']['cell']
-      ded['quests'] = SUSPECTS.to_h do |s|
-        [s, { 'title' => "Errand for #{s}", 'want' => "#{s} wants a thing.", 'unlockFact' => opening,
-              'steps' => [{ 'kind' => 'cell', 'id' => opening }] * 2, 'reward' => [], 'onReveal' => [] }]
-      end
-      ded['accusation'] = { 'minFightMs' => 0, 'grades' => [{ 'id' => 'clean', 'max' => 0 }, { 'id' => 'rough', 'max' => 9 }] }
-      tc['earlyCatch'] = { 'doomSource' => 'caught' }
-      sc = ::DeductionCaseScenario.scenario.merge('social' => relic['social'], 'logSources' => relic['logSources'])
-      sc['doom'] = { 'label' => 'The Tide', 'max' => 100, 'start' => 50, 'style' => 'tide',
-                     'sources' => { 'caught' => { 'amount' => -10, 'reason' => 'Stopped early', 'repeat' => 3 } },
-                     'thresholds' => [] }
-      sc['globalVariables'] = { 'doom_level' => 50 }
-      sc['networkView'] = { 'assistant' => { 'people' => true } } if people
-      sc
+      MythosClueScenario.topic_case(TopicCluesTest.new('relic').relic_data, people: people)
     end
 
     def create_game(people: true, seed: 9)

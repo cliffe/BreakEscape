@@ -5,7 +5,7 @@ module BreakEscape
   # POST /games/:id/mythos/clue { person, post, launcher? }. When the Mythos people run reads a post that carries an
   # unearned case-board cell, the server hands back a hearsay item about that cell instead of the cell. The first
   # Mythos clue of a game is right; each later one is right with chance RIGHT_CHANCE. A wrong one names another clue
-  # of the same slot that the suspect does not hold. Only in a mission with networkView.assistant.people true and a
+  # of the same slot that the suspect does not hold (in a topic case, one the post itself could show). Only in a mission with networkView.assistant.people true and a
   # deduction case; the controller answers 404 elsewhere.
   #
   # The item is an intel fact with a `hearsay` block and no `deduction` block, so it is never a cell: no count,
@@ -25,6 +25,7 @@ module BreakEscape
     MAX_PICKS = 500
     REFUSED = { granted: false, facts: {} }.freeze
     FRAME = "Mythos read %<name>s's feed: %<label>s"
+    FRAME_ABOUT = "Mythos read %<name>s's feed, about %<about>s: %<label>s"
     REVEAL = "Mythos got %<name>s's %<slot>s wrong."
 
     class << self
@@ -56,7 +57,7 @@ module BreakEscape
       return { status: :ok, body: mythos_granted(cell, pick) } if pick.is_a?(Hash)
       return { status: :ok, body: REFUSED.deep_dup } unless mythos_clue_open?(found, launcher)
 
-      pick = mythos_pick!(cell, person)
+      pick = mythos_pick!(cell, person, found[:post])
       return { status: :ok, body: REFUSED.deep_dup } unless pick
 
       save!
@@ -97,7 +98,7 @@ module BreakEscape
         next unless target
 
         slot = hearsay_slot_label(scenario_data, target[:slot]) || target[:slot]
-        out["#{ID_PREFIX}#{cell}"] = format(REVEAL, name: mythos_person_name(pick['person']), slot: slot.to_s.downcase)
+        out["#{ID_PREFIX}#{cell}"] = format(REVEAL, name: mythos_person_name(target[:suspect]), slot: slot.to_s.downcase)
       end
     end
 
@@ -118,7 +119,7 @@ module BreakEscape
     end
 
     # The post `post` on `person`'s profile on any osint site, when it carries a case cell:
-    # { cell:, site:, show_ifs: }, else nil. Read from the stored scenario, never the client.
+    # { cell:, post:, site:, site_type:, show_ifs: }, else nil. Read from the stored scenario, never the client.
     def mythos_clue_post(person, post)
       cells = deduction_cell_ids
       Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
@@ -133,7 +134,7 @@ module BreakEscape
           cell = block['fact'].is_a?(String) ? block['fact'].delete_prefix(EarnedFacts::FEED_FACT_PREFIX) : nil
           return nil unless cell && cells.include?(cell)
 
-          return { cell: cell, site: site['id'], site_type: site['type'],
+          return { cell: cell, post: post, site: site['id'], site_type: site['type'],
                    show_ifs: [pr['showIf'], block['showIf']].grep(String).reject(&:empty?) }
         end
       end
@@ -208,9 +209,10 @@ module BreakEscape
     end
 
     # Picks once and stores it. The first pick of the game is right; later ones are right with RIGHT_CHANCE. A wrong
-    # pick names a clue of the same slot the suspect holds in no cell and the player has not already seen used up;
-    # with none, the pick is right. Returns the stored pick, or nil (cap reached, no target).
-    def mythos_pick!(cell, person)
+    # pick names a clue from mythos_wrong_clues; with none, the pick is right. Both outcomes do the same work: the pool
+    # is always built and both draws always made, then one is chosen. Returns the stored pick, or nil (cap reached, no
+    # target).
+    def mythos_pick!(cell, person, post = nil)
       target = mythos_cell_target(cell)
       return nil unless target
 
@@ -219,16 +221,11 @@ module BreakEscape
       return nil if picks.length >= MAX_PICKS
 
       count = rec['count'].is_a?(Integer) ? rec['count'] : 0
-      right = count.zero? || MythosClues.rng.rand < RIGHT_CHANCE
-      clue = target[:clue]
-      unless right
-        others = mythos_wrong_clues(target)
-        if others.empty?
-          right = true
-        else
-          clue = others[MythosClues.rng.rand(others.length)]
-        end
-      end
+      roll = MythosClues.rng.rand
+      others = mythos_wrong_clues(target, post)
+      index = MythosClues.rng.rand([others.length, 1].max)
+      right = count.zero? || roll < RIGHT_CHANCE || others.empty?
+      clue = right ? target[:clue] : others[index]
       pick = { 'right' => right, 'clue' => clue, 'person' => person }
       picks[cell] = pick
       player_state[STATE_KEY] = rec.merge('count' => count + 1, 'picks' => picks)
@@ -236,19 +233,32 @@ module BreakEscape
     end
 
     # The slot's clues the suspect does not hold, less any whose every copy the player already holds elsewhere (a
-    # wrong name the board would strike before any real check). Sorted, so one draw gives one answer.
-    def mythos_wrong_clues(target)
+    # wrong name the board would strike before any real check). In a topic case, also only clues the post's block could
+    # show (its postTexts entry) and never a hidden one, the same rules the dealer keeps for post cells; a block with no
+    # entry gives none. Sorted, so one draw gives one answer.
+    def mythos_wrong_clues(target, post = nil)
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       cells = deduction_cell_ids.filter_map { |id| facts.dig(id, 'deduction')&.merge('id' => id) }
       held_here = cells.select { |d| d['suspect'] == target[:suspect] }.map { |d| d['clue'] }
       earned = deduction_earned_cells
       seen = cells.select { |d| earned.include?(d['id']) }.map { |d| d['clue'] }.tally
-      mythos_clues_config.select do |id, c|
+      pool = mythos_clues_config.select do |id, c|
         next false unless c.is_a?(Hash) && c['slot'] == target[:slot] && !held_here.include?(id)
 
         copies = c['count'].is_a?(Integer) ? c['count'] : nil
         copies.nil? || seen.fetch(id, 0) < copies
       end.keys.sort
+      mythos_topic_post_clues(post, pool)
+    end
+
+    # `pool` as it is outside a topic case; in one, only the clues `post` could show, less hidden ones.
+    def mythos_topic_post_clues(post, pool)
+      tc = BreakEscape::TopicClues.config(scenario_data)
+      return pool unless tc
+
+      shown = BreakEscape::TopicPostTexts.clue_ids(scenario_data, post)
+      hidden = BreakEscape::TopicClues.hidden_clues(tc)
+      pool.select { |id| shown.include?(id) && !hidden.include?(id) }
     end
 
     def mythos_granted(cell, pick)
@@ -265,7 +275,7 @@ module BreakEscape
 
       label = mythos_clues_config.dig(pick['clue'], 'label')
       label = pick['clue'] unless label.is_a?(String) && !label.empty?
-      line = format(FRAME, name: mythos_person_name(pick['person']), label: label)
+      line = mythos_clue_line(pick['person'], target[:suspect], label)
       {
         'label' => line,
         'text' => "#{line}.",
@@ -273,6 +283,15 @@ module BreakEscape
         'source' => SOURCE,
         'hearsay' => { 'suspect' => target[:suspect], 'clue' => pick['clue'], 'slot' => target[:slot], 'source' => SOURCE }
       }
+    end
+
+    # The frame names whose feed Mythos read and, when that is not the cell's suspect, who the clue is about. It depends
+    # on the cell and the stored person only, never on whether the pick is right.
+    def mythos_clue_line(person, suspect, label)
+      name = mythos_person_name(person)
+      return format(FRAME, name: name, label: label) if person == suspect
+
+      format(FRAME_ABOUT, name: name, about: mythos_person_name(suspect), label: label)
     end
 
     # The person's name as the casebook shows it: social.people forms.full or name, else the id.
