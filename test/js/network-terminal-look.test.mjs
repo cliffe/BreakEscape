@@ -31,7 +31,7 @@ const { offers: offersOf } = await load('view-controls.js');
 const { commandFor } = await load('terminal-grammar.js');
 const FMT = await load('terminal-format.js');
 const LC = await load('local-console.js');
-const { LOOK_NOTE, LOOK_FINE } = await load('cli-gen/local-look.js');
+const { LOOK_NOTE, LOOK_FINE, LOOK_HALF } = await load('cli-gen/local-look.js');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const HOSTILE = '<img src=x onerror=alert(1)>\u202e\u001b[31m';
@@ -69,7 +69,8 @@ function setup({ mistake = null, localLook = true, fail = false, windows = false
         networkLook: async (id, via) => {
             t.posts.push([id, [...via]]);
             if (fail) { fail = false; throw new Error('offline'); }
-            const hit = mistake && via.includes(mistake.via);
+            // As network_ops.rb: a job is found by its line or by its script's rights
+            const hit = mistake && (mistake.shape === 'root_job' ? ['cron', 'perms'] : [mistake.via]).some(v => via.includes(v));
             return { success: true, looked: via, findings: hit ? [finding(id, lines ? { status: 'used', lines } : {})] : [] };
         },
         networkConfirm: async (foothold, body) => { t.sent.push(['confirm', foothold, body]); return { success: true, finding: finding(pc, { status: 'confirmed', kindHidden: false, class: 'misconfig' }) }; },
@@ -109,6 +110,8 @@ const COMMANDS = {
     perms: ['ls -l /opt/rota/sync.sh', 'ls -l /opt/rota', 'find /opt -writable', 'find /opt -perm -o+w'],
     config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'grep -r a /etc/rota', 'less /etc/rota/db.conf']
 };
+/** The other half of a job, shown first: its script's rights, or its own line. */
+const FIRST = { cron: 'ls -l /opt/rota/sync.sh', perms: 'cat /etc/cron.d/rota' };
 /** The mistake's own line, one of which must be in what the player was shown. */
 const EVIDENCE = {
     sudo: /NOPASSWD: \/usr\/local\/bin\/dbctl/,
@@ -122,14 +125,22 @@ for (const [via, commands] of Object.entries(COMMANDS)) {
         test(`${via}: "${command}" posts once and notes it, with the mistake's own line printed`, async () => {
             const t = setup({ mistake: LOOKS[via], lines: via === 'config' ? FOUND : undefined });
             await t.shell();
+            if (FIRST[via]) {
+                const half = await t.run(FIRST[via]);
+                assert.ok(!noted(half), half);
+                assert.ok(half.includes(LOOK_HALF[via === 'cron' ? 'rights' : 'job']), half);
+                assert.deepEqual(t.posts, []);
+                // What `clear` wiped was still shown
+                await t.run('clear');
+            }
             const first = await t.run(command);
-            const mine = t.posts.filter(p => p[1].includes(via));
+            const mine = t.posts.filter(p => FIRST[via] ? /cron|perms/.test(p[1]) : p[1].includes(via));
             assert.equal(mine.length, 1, first);
             assert.equal(mine[0][0], t.pc);
             assert.ok(noted(first), first);
             assert.match(first.slice(first.indexOf('\n', 1)), EVIDENCE[via]);
             const again = await t.run(command);
-            assert.equal(t.posts.filter(p => p[1].includes(via)).length, 1, 'sent once');
+            assert.equal(t.posts.length, 1, 'sent once');
             assert.ok(!noted(again));
         });
     }
@@ -252,6 +263,12 @@ test('hostile text in every look field stays text', async () => {
 test('Windows: icacls on the service file is the perms look, schtasks the cron look; sc qc only says where the program is', async () => {
     const s = setup({ mistake: WINDOWS_PERMS, windows: true });
     await s.shell();
+    const half = await s.run('icacls "C:\\Program Files\\Backup\\agent.exe"');
+    assert.ok(!noted(half) && half.includes(LOOK_HALF.rights), half);
+    assert.deepEqual(s.posts, []);
+    LC.resetLocal();
+    await s.run('exit');
+    await s.enter('sessions -i 1');
     const entry = await s.run('sc qc BackupAgent');
     assert.match(entry, /BINARY_PATH_NAME\s+: C:\\Program Files\\Backup\\agent\.exe/);
     assert.ok(!noted(entry), entry);
@@ -263,8 +280,10 @@ test('Windows: icacls on the service file is the perms look, schtasks the cron l
     const t = setup({ mistake: { ...LOOKS.cron, file: '', job: 'Rota sync', script: 'C:\\ProgramData\\rota\\sync.cmd' }, windows: true });
     await t.shell();
     const out = await t.run('schtasks');
-    assert.match(out, /Rota sync/);
-    assert.ok(noted(out), out);
+    assert.match(out, /C:\\ProgramData\\rota\\sync\.cmd/, 'the task names its script');
+    assert.ok(!noted(out) && out.includes(LOOK_HALF.job), out);
+    const script = await t.run('icacls C:\\ProgramData\\rota\\sync.cmd');
+    assert.ok(noted(script), script);
 });
 
 // The real pc-sessions.js, filled from a login answer: get() leaves `look` out, so the Console must read localOf()
@@ -391,6 +410,7 @@ test('a failed config or cron look fails the line, the mistake unprinted, and th
         [LOOKS.cron, 'grep -r root /etc/cron.d']]) {
         const t = setup({ mistake, fail: true, lines: mistake === LOOKS.config ? FOUND : undefined });
         await t.shell();
+        if (mistake === LOOKS.cron) await t.run(FIRST.cron);
         const first = (await t.run(`${line}; echo ran`)).split('\n').slice(1).join('\n');
         assert.match(first, /so that line did not run/, line);
         assert.doesNotMatch(first, /\* \* \*|password|^ran$/m, line);
@@ -404,9 +424,9 @@ test('a failed config or cron look fails the line, the mistake unprinted, and th
 test('a clean PC waits for no answer: a failed one changes nothing on the screen', async () => {
     const t = setup({ fail: true });
     await t.shell();
-    const out = await t.run('grep -r root /etc/cron.d; echo ran');
+    const out = await t.run('find / -writable; cat /etc/cron.d/*; echo ran');
     assert.match(out, /^ran$/m);
-    assert.deepEqual(fineIn(out), ['cron']);
+    assert.deepEqual(fineIn(out), ['cron', 'perms']);
 });
 
 test('a Console look reaches pcSessions, which the map reads', async () => {
@@ -601,7 +621,7 @@ const fineIn = (out) => out.split('\n').map(l => KINDS.find(k => l.includes(LOOK
 test('a clean PC: each kind is said once, after the output, and not again after reopening the shell', async () => {
     const t = setup({});
     await t.shell();
-    for (const [command, kind] of [['sudo -l', 'sudo'], ['cat /etc/cron.d/*', 'cron'], ['find / -writable', 'perms']]) {
+    for (const [command, kind] of [['sudo -l', 'sudo'], ['find / -writable', 'perms'], ['cat /etc/cron.d/*', 'cron']]) {
         const out = await t.run(command);
         assert.deepEqual(fineIn(out), [kind], out);
         assert.ok(out.trimEnd().endsWith(kind === 'perms' ? LOOK_FINE.permsNone : LOOK_FINE[kind]), out);
@@ -615,9 +635,24 @@ test('a clean PC: each kind is said once, after the output, and not again after 
     for (const k of KINDS) assert.equal(fineIn(t.text()).filter(x => x === k).length, 1, k);
 });
 
+test('a clean PC: the job line alone asks about its script, and the script's rights answer it', async () => {
+    const t = setup({});
+    await t.shell();
+    const half = await t.run('cat /etc/cron.d/*');
+    assert.ok(half.includes(LOOK_HALF.job), half);
+    assert.deepEqual(fineIn(half), []);
+    const script = half.match(/root (\/opt\S+)/)[1];
+    assert.deepEqual(fineIn(await t.run(`ls -l ${script}`)), ['perms']);
+    // The script's own line has answered it: nothing is asked or said again
+    const again = await t.run('cat /etc/cron.d/*');
+    assert.deepEqual(fineIn(again), [], again);
+    assert.ok(!again.includes(LOOK_HALF.job), again);
+});
+
 test('one command that makes two looks says both', async () => {
     const t = setup({});
     await t.shell();
+    await t.run('find / -writable');
     const out = await t.run('cat /etc/cron.d/* /etc/*/*.conf');
     assert.deepEqual(fineIn(out), ['cron', 'config'], out);
     assert.ok(!noted(out));
@@ -633,6 +668,7 @@ test('a folder listing or a search that shows no rights says nothing of them', a
 test('both notes from one command: the fine line first, then the find', async () => {
     const t = setup({ mistake: LOOKS.config, lines: FOUND });
     await t.shell();
+    await t.run('find / -writable');
     const out = await t.run('grep -r a /etc');
     assert.deepEqual(fineIn(out), ['cron'], out);
     assert.ok(noted(out) && out.indexOf(LOOK_FINE.cron) < out.indexOf(LOOK_NOTE), out);
@@ -658,8 +694,17 @@ test('Windows: no admin rules line; the timed jobs line after schtasks', async (
     t.view.hosts[0].system = 'windows';
     await t.shell();
     assert.deepEqual(fineIn(await t.run('sudo -l')), []);
-    assert.deepEqual(fineIn(await t.run('schtasks')), ['cron']);
+    const jobs = await t.run('schtasks');
+    assert.deepEqual(fineIn(jobs), []);
+    assert.ok(jobs.includes(LOOK_HALF.job), jobs);
     assert.ok(!t.text().includes(LOOK_FINE.sudo));
+    // The same PC with the script's rights shown first
+    const u = setup({ windows: true, session: { looked: [] } });
+    u.view.hosts[0].system = 'windows';
+    await u.shell();
+    for (const script of jobs.match(/C:\\\S+\.(cmd|bat|ps1|exe)/g)) await u.run(`icacls ${script}`);
+    const fine = await u.run('schtasks');
+    assert.deepEqual(fineIn(fine), ['cron'], fine);
 });
 
 test('no module name printed for a PC with only a local finding has a brace', async () => {
