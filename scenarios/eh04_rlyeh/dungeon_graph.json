@@ -346,7 +346,7 @@
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in",
       "kind": "item",
       "optional": false
     },
@@ -358,7 +358,7 @@
     },
     {
       "id": "cred_src_card_shared_accounts",
-      "label": "Technique: Shared accounts",
+      "label": "Technique: Shared-account sign-in",
       "kind": "item",
       "optional": false
     },
@@ -370,13 +370,13 @@
     },
     {
       "id": "cred_src_card_missing_updates_found",
-      "label": "Technique: Missing updates",
+      "label": "Technique: Remote exploit",
       "kind": "item",
       "optional": false
     },
     {
       "id": "cred_src_card_missing_updates",
-      "label": "Technique: Missing updates (The Hacker only)",
+      "label": "Technique: Remote exploit (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -400,7 +400,7 @@
     },
     {
       "id": "cred_src_card_borrowed_authority",
-      "label": "Technique: Borrowed authority (The Con Artist only)",
+      "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
     }
