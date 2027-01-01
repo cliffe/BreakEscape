@@ -88,7 +88,7 @@ test('ignore: no text whatever else is authored, a silent job that still carries
     assert.equal(jobs[0].missGlobal, 'sr_dana_missed');
     assert.equal(out.replyScheduled, false);
     assert.equal(out.missHabit, 'ignore');
-    assert.match(ignoreNoteOf(t), /^No reply from Dana Whitlock, and none is coming: Dana ignores odd emails/);
+    assert.match(ignoreNoteOf(t), /^No reply from Dana Whitlock, and none is coming\. Some people never answer an odd email/);
 });
 
 test('array lines: indexed by earlier failures, holding at the last', () => {

@@ -809,8 +809,7 @@ function checkRow(pass, line) {
 /** SE-A: the checklist line for an "ignore" person's miss: no reply, and that this is their habit. */
 export function ignoreNoteOf(target) {
     const full = isStr(target && target.displayName) ? target.displayName : 'This person';
-    const first = full.split(/\s+/)[0] || full;
-    return `No reply from ${full}, and none is coming: ${first} ignores odd emails rather than answering them.`;
+    return `No reply from ${full}, and none is coming. Some people never answer an odd email, and this is one of them.`;
 }
 
 /**
