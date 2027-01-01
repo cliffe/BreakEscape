@@ -235,6 +235,11 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 // Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.
 === hargreaves_rapport ===
 ~ hargreaves_rapport_done = true
+// Already private: a call from an unknown number asked after the cat first (ded_l_hargreaves_phone.ink).
+{ lodge_hargreaves_going_private:
+    Mei Lin Hargreaves: Biscuit's fine. A stranger rang me about the cat earlier, so I've made my page private. #delivery: uneasy
+    -> hub.topics
+}
 ~ lodge_hargreaves_going_private = true
 Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
 Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy

@@ -1,10 +1,15 @@
 // Eldritch Hacker lodge. Prof. Harriet Quayle on the phone (SE-K calls, 1 Jan 2027). inRoom ded_l_quayle.
 // She RESISTS: the chair does no business by telephone and checks anything that asks things of her (her portal
-// bio says as much). Fixed by character, the same in every deal. Gives nothing; every end is friendly.
+// bio says as much). Fixed by character, the same in every deal. Gives a neutral note only; every end is friendly.
 // No researched line: she has no noted public fact (gap, see DRAFT.md). Reads no deal fact.
+// Every choice sticky; a topic hides for the rest of that call only.
 VAR ded_l_quayle_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_quayle_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_quayle_wronged = false // Synced scenario global: fought (read only together with _beaten)
+VAR quayle_call_said_office = false // Local to this call: reset on every dial
+VAR quayle_call_said_speaker = false // Local to this call: reset on every dial
+VAR quayle_call_said_library = false // Local to this call: reset on every dial
+VAR quayle_call_noted = false // Contact-local, never reset: the call's note was added once
 
 === start ===
 + [(No messages.)]
@@ -12,6 +17,9 @@ VAR pq_ded_l_quayle_wronged = false // Synced scenario global: fought (read only
 
 === quayle_call ===
 // lint: call-knot
+~ quayle_call_said_office = false
+~ quayle_call_said_speaker = false
+~ quayle_call_said_library = false
 { pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged:
     I have nothing to say to you, on the telephone or off it.
     #exit_conversation
@@ -26,16 +34,25 @@ Harriet Quayle speaking.
 -> menu
 
 = menu
-+ [It's the lodge office. We need to check a few of your details.]
-    Then you'll have them on file already. Anything else can wait until I'm in front of you.
++ {not quayle_call_said_office} [It's the lodge office. We need to check a few of your details.]
+    ~ quayle_call_said_office = true
+    // The bridge's addNote does not merge duplicates: the note goes in on the first call only.
+    { quayle_call_noted:
+        Then you'll have them on file already. Anything else can wait until I'm in front of you.
+    - else:
+        ~ quayle_call_noted = true
+        Then you'll have them on file already. Anything else can wait until I'm in front of you. #add_note:Harriet Quayle, on the phone\|Won't confirm anything over the phone. Wants to see who she's talking to.
+    }
     -> menu
-+ [The speaker's asking for you. Could you come down?]
-    Then he can come up. He knows where the library is, and the stairs are kinder to him.
++ {not quayle_call_said_speaker} [The speaker's asking for you. Could you come down?]
+    ~ quayle_call_said_speaker = true
+    Then he can come to me. I've done those stairs once tonight.
     -> menu
-+ [I'm the new guest. Could I come and see the library?]
++ {not quayle_call_said_library} [I'm the new guest. Could I come and see the library?]
+    ~ quayle_call_said_library = true
     You may. I don't give tours down a telephone, but I do give them.
     -> menu
 + [Sorry to bother you.]
-    No bother at all. I'm not going anywhere. My knees have seen to that.
+    No bother at all. Good night.
     #exit_conversation
     -> DONE

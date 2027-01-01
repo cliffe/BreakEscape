@@ -2,11 +2,15 @@
 // She YIELDS: a dealer whose best sales come by phone answers any collector. Fixed by character, the same in
 // every deal. Pays only what her room chat already gives (oduya_talk_trade: she deals direct with collectors).
 // After the collector lure landed (the player's own act) she is careful, as in the room. Reads no deal fact.
+// Every choice sticky; a topic hides for the rest of that call only.
 VAR se_intel_lodge_oduya_date = false // Synced scenario global: her Tidings post was noted
 VAR lodge_lure_collector_landed = false // Synced scenario global: a fake buyer wrote to her tonight
 VAR ded_l_oduya_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_oduya_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_oduya_wronged = false // Synced scenario global: fought (read only together with _beaten)
+VAR oduya_call_said_chart = false // Local to this call: reset on every dial
+VAR oduya_call_said_shop = false // Local to this call: reset on every dial
+VAR oduya_call_noted = false // Contact-local, never reset: the call's note was added once
 
 === start ===
 + [(No messages.)]
@@ -14,6 +18,8 @@ VAR pq_ded_l_oduya_wronged = false // Synced scenario global: fought (read only 
 
 === oduya_call ===
 // lint: call-knot
+~ oduya_call_said_chart = false
+~ oduya_call_said_shop = false
 { pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged:
     You've a nerve. Don't ring me again.
     #exit_conversation
@@ -28,19 +34,27 @@ Oduya Books, Delphine speaking.
 -> menu
 
 = menu
-+ [I'm a collector. I'm after an old sea chart.]
-    { lodge_lure_collector_landed:
-        You're the second collector tonight, and the first wasn't one. Come and say hello in person, then we'll talk.
-    - else:
++ {not oduya_call_said_chart} [I'm a collector. I'm after an old sea chart.]
+    ~ oduya_call_said_chart = true
+    {
+    - lodge_lure_collector_landed:
+        Another one? A buyer wrote to me tonight, and I still don't know who gave out my address.
+        Come and say hello in person, then we'll talk.
+    - oduya_call_noted:
         Then you've rung the right woman. Half my trade starts with a call like this.
         Find me tonight and we'll talk prices. I deal direct, no middlemen.
-        #add_note:Delphine Oduya, on the phone\|Deals direct with collectors who ring her. Took my call without asking who I was.
+    - else:
+        // The bridge's addNote does not merge duplicates: the note goes in on the first call only.
+        ~ oduya_call_noted = true
+        Then you've rung the right woman. Half my trade starts with a call like this.
+        Find me tonight and we'll talk prices. I deal direct, no middlemen. #add_note:Delphine Oduya, on the phone\|Deals direct with collectors who ring her. Took my call without asking who I was.
     }
     -> menu
-+ {not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_tidings]
++ {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_tidings]
     -> menu
-+ {se_intel_lodge_oduya_date} [Twenty years of Oduya Books. Congratulations.]
-    Well! Someone reads Tidings after all. Twenty years, and the phone still rings. That's the real present.
++ {not oduya_call_said_shop and se_intel_lodge_oduya_date} [Twenty years of Oduya Books. Congratulations.]
+    ~ oduya_call_said_shop = true
+    Thank you! Twenty years, and the phone still rings. That's the real present.
     -> menu
 + [Sorry, wrong number.]
     Happens. If you ever want a damp old book, you have the number.
