@@ -106,6 +106,8 @@ import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
+import { cleanLookPaths } from './cli-gen/local-look.js';
+import { systemFor } from './cli-gen/session-fs.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
@@ -114,6 +116,11 @@ export { NO_SESSION_TEXT };
 
 /** The four looks, in the server's order (POST /network/look `via`). */
 export const LOOKS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
+
+/** The planted settings files' paths for a row's system: when there are any, the player reads the file to find out. */
+export const settingsPaths = (row) => cleanLookPaths(row?.lookPaths, systemFor(row)).settings;
+/** What "Look round" asks for on this row: all four looks, less `config` where the settings file is read apart. */
+const roundVias = (row) => (settingsPaths(row).length ? LOOKS.filter(v => v !== 'config') : [...LOOKS]);
 
 /**
  * A PC row the player can look round: a session held here, opened or claimed (the server allows a claim, though
@@ -287,6 +294,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.castTarget = typeof params?.castTarget === 'string' && params.castTarget ? params.castTarget : null;
         // Looking round a signed-in machine: the PCs with a look out, and the looks answered here
         this.looking = new Set();
+        // Those of `looking` whose request is the reading of the settings file
+        this.reading = new Set();
         this.looked = new Map();
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
         this._hadOps = false;
@@ -849,7 +858,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 return row.findings?.some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
             }
             if (!linkUp || !canLookRound(row)) return row;
-            looks[row.id] = this.lookState(row.id);
+            looks[row.id] = this.lookState(row.id, row);
             if (!Array.isArray(row.localFindings)) return row;
             return { ...row, findings: [...(row.findings || []).filter(f => !f?.local), ...row.localFindings] };
         });
@@ -858,14 +867,19 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     /**
-     * `{ done, busy, entries }` for one PC. `entries` (what the machine reads) stays empty until all four
-     * looks are done, so before that a PC with a mistake is the same as one without.
+     * `{ done, busy, entries, unread }` for one PC, and `reading` while the settings file is being read. `done`: every
+     * look "Look round" posts is done. `entries` (what the machine reads) stays empty until then, so before that a PC
+     * with a mistake is the same as one without. `unread`: the settings files still to be read; while there are any,
+     * `entries` holds no settings entry, so the two still draw the same.
      */
-    lookState(pcId) {
+    lookState(pcId, row = this.allRows().find(r => r.id === pcId)) {
         const held = window.pcSessions?.localOf?.(pcId) || {};
         const looked = new Set([...(held.looked || []), ...(this.looked.get(pcId) || [])]);
-        const done = LOOKS.every(v => looked.has(v));
-        return { done, busy: this.looking.has(pcId), entries: done ? (held.look || []) : [] };
+        const done = roundVias(row).every(v => looked.has(v));
+        const unread = done && !looked.has('config') ? settingsPaths(row) : [];
+        const entries = done ? (held.look || []).filter(e => !unread.length || e?.shape !== 'settings') : [];
+        const reading = this.reading.has(pcId);
+        return { done, busy: this.looking.has(pcId) && !reading, entries, unread, ...(reading ? { reading } : {}) };
     }
 
     /** Local findings are on no service tile, so their Confirm (which Run presses first) is added here. */
@@ -899,27 +913,45 @@ export class NetworkViewMinigame extends MinigameScene {
         return hit?.finding.local ? hit : null;
     }
 
-    /** "Look round": all four looks at one PC. Nothing while one is out there. Resolves `{ sent }`. */
+    /**
+     * "Look round": the looks at one PC, all four, or without `config` where the mission plants a settings file
+     * (the player reads that: `readSettings`). Nothing while a request is out there. Resolves `{ sent }`.
+     */
     async lookRound(pcId) {
         const row = this.lookRows().find(r => r.id === pcId);
         if (!row || this.looking.has(pcId)) return { sent: false };
-        if (this.lookState(pcId).done) { this.redraw(); return { sent: false }; }
+        if (this.lookState(pcId, row).done) { this.redraw(); return { sent: false }; }
+        return this.sendLook(pcId, 'look-round', roundVias(row));
+    }
+
+    /** "Read the file": the `config` look alone, once the round is done. Resolves `{ sent }`. */
+    async readSettings(pcId) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        if (!row || this.looking.has(pcId)) return { sent: false };
+        if (!this.lookState(pcId, row).unread.length) { this.redraw(); return { sent: false }; }
+        return this.sendLook(pcId, 'read-settings', ['config']);
+    }
+
+    /** One look request for a row control (`action`): busy, the answer, its refusals, the keyring and the focus. */
+    async sendLook(pcId, action, vias) {
         if (!this.gameState?.isActive || this.status !== 'ready' || typeof this._api()?.networkLook !== 'function') return { sent: false };
         this.noteActivity();
-        const key = pendingKey('look-round', pcId);
+        const key = pendingKey(action, pcId);
         if (this.noticeKey === key) { this.showNotice(null); this.noticeKey = null; }
         const focused = this.focusedControl();
         let answer = null;
         let status = null;
         this.looking.add(pcId);
+        if (action === 'read-settings') this.reading.add(pcId);
         try {
             this._opsEpoch++;
             this._safely('redraw', () => this.redraw());
-            answer = await this._api().networkLook(pcId, [...LOOKS]);
+            answer = await this._api().networkLook(pcId, vias);
         } catch (err) {
             status = err?.status ?? null;
         } finally {
             this.looking.delete(pcId);
+            this.reading.delete(pcId);
         }
         const ok = !!answer && answer.success !== false && Array.isArray(answer.looked);
         if (ok) {
@@ -937,7 +969,7 @@ export class NetworkViewMinigame extends MinigameScene {
         this._safely('redraw', () => this.redraw());
         if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
         // The button was disabled while out, so the keyboard's place has to be given back
-        if (focused?.action === 'look-round' && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
+        if (focused?.action === action && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
         if (ok || status === 404) await this.refetchAfterOps();
         return { sent: true, answer };
     }
@@ -1550,6 +1582,7 @@ export class NetworkViewMinigame extends MinigameScene {
             return this.perform(offer, { echo, hail: !!halted, mode });
         }
         if (action === 'look-round') return this.lookRound(offer.target);
+        if (action === 'read-settings') return this.readSettings(offer.target);
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;
         // Not guarded, so the scene writes these moves into the log itself

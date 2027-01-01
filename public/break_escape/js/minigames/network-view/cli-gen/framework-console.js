@@ -12,7 +12,7 @@
  * attack's last "running" line prints only once it has worked.
  */
 import {
-    findFinding, rowServices, severityWord, falseReason, findingNeeds, needLine,
+    findFinding, findingSummary, rowServices, severityWord, falseReason, findingNeeds, needLine,
     isFixed, FIXED_TEXT, statusWord, sessionWho, useResultText, refusalLine, refusalText,
     rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
 } from '../ops-model.js';
@@ -409,7 +409,8 @@ function listing(key, head, rows, under = []) {
     // blank, title, rule, blank, head, dashes | rows | blank
     const top = lines.slice(0, 6);
     const body = lines.slice(6, -1);
-    return [...top, ...body.flatMap((l, i) => (under[i] ? [l, under[i]] : [l])), ...lines.slice(-1)];
+    // `under[i]`: the lines that go under row i
+    return [...top, ...body.flatMap((l, i) => [l, ...(under[i] || [])]), ...lines.slice(-1)];
 }
 
 const empty = (key, text) => msfTable(LIST_TITLES[key], [], [], { empty: text });
@@ -630,13 +631,18 @@ export function vulns(view) {
             const port = service.port ?? '';
             const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${f.local === true ? LOCAL_WHERE : str(clipField(service.label) || service.name)}`;
             const ref = findingCli(f, service, advisory).advisories[0];
-            rows.push({ cells: [addressed(view, r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
+            // A finding on the machine itself is on no service: Panels' sentence says what it is
+            const said = f.local === true ? str(findingSummary(f)) : '';
+            rows.push({ cells: [addressed(view, r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref, said });
         }
     }
     if (!rows.length) return empty('vulns', VULNS_EMPTY_TEXT);
     // Under each row, in our note class: what it is and its reference id, in line with the row's cells. The id's span
     // is also ID_CLASS, so a narrow log moves it down whole rather than break it at a hyphen
-    const under = rows.map(x => [span(`     ${x.what}`, 'note'), ...(x.ref ? [span(`  ${str(x.ref)}`, `note ${ID_CLASS}`)] : [])]);
+    const under = rows.map(x => [
+        [span(`     ${x.what}`, 'note'), ...(x.ref ? [span(`  ${str(x.ref)}`, `note ${ID_CLASS}`)] : [])],
+        ...(x.said ? [[span(`     ${x.said}`, 'note')]] : [])
+    ]);
     return listing('vulns', VULNS_HEAD, rows.map(x => x.cells), under);
 }
 

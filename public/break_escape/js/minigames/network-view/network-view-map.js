@@ -207,7 +207,14 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (row.kind === 'pc' && hostAction(row) === 'sign-in' && badgeOf(row, block, workedBy, view) === 'signin') {
         return 'Next: you have a sign-in to use here, so press Sign in.';
     }
-    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) {
+        // A settings file that has been read gave a sign-in, not access: the session held is still the ordinary one
+        const ordinary = !isTechniqueSession(row.session) && row.session?.access !== 'admin';
+        if (ordinary && findings.some(f => f.local === true && Array.isArray(f.lines) && workedOn(view, f, workedBy))) {
+            return 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
+        }
+        return 'Next: you are in. Press Open to look around.';
+    }
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
     // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
     if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
@@ -215,7 +222,13 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
     if (unlooked) return `Next: look for vulnerabilities on ${unlooked.label || unlooked.name}.`;
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open') {
+        // `looks` holds the rows that draw "Look round" (only a mission with looking round has it)
+        const look = view?.looks?.[row.id];
+        if (look?.unread?.length) return 'Next: read the settings file, or press Open to use this machine.';
+        if (look && !look.done) return 'Next: press Look round to check this machine, or Open to use it.';
+        return 'Next: open the session to look around.';
+    }
     if (nothingListening(row)) return MAP_TEXT.nothingListening;
     if (row.kind === 'pc' && hostAction(row) === 'sign-in') return 'Next: sign in, if you have an account for it.';
     return 'Nothing more to do here. Choose another machine.';
