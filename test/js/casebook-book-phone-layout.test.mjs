@@ -184,8 +184,8 @@ for (const [w, h] of SIZES) {
     });
 }
 
-for (const [w, h] of [[667, 375], [844, 390]]) {
-    test(`book at ${w}x${h}: five suspect rows show, the footer ends the scroll and the tabs are whole`, { skip }, async () => {
+for (const [w, h, rows] of [[667, 375, 4], [844, 390, 5]]) {
+    test(`book at ${w}x${h}: suspect rows show, Make the call is pinned clear of the chevron and the tabs are whole`, { skip }, async () => {
         const { errors, extra } = await walk(w, h, { only: () => {
             const ledger = document.querySelector('.ded-book-ledger');
             for (let i = ledger.children.length; i < 8; i += 1) ledger.appendChild(ledger.firstElementChild.cloneNode(true));
@@ -193,12 +193,18 @@ for (const [w, h] of [[667, 375], [844, 390]]) {
             const rows = [...document.querySelectorAll('.ded-book-row')].map((e) => e.getBoundingClientRect());
             const cover = document.querySelector('.ded-book-cover').getBoundingClientRect();
             const tabs = [...document.querySelectorAll('.ded-book-tab')].map((e) => e.getBoundingClientRect());
-            return { full: rows.filter((r) => r.top >= page.top && r.bottom <= page.bottom).length, inPage: !!document.querySelector('.ded-book-page > .ded-book-foot'),
+            const call = document.querySelector('.ded-book-callbar > .ded-make-call').getBoundingClientRect();
+            const cue = document.querySelector('.ded-more-cue');
+            cue.hidden = false;
+            const c = cue.getBoundingClientRect();
+            const clear = (r) => c.left >= r.right || c.right <= r.left || c.top >= r.bottom || c.bottom <= r.top;
+            return { call: call.height >= 40 && call.top >= page.bottom && call.bottom <= innerHeight, cue: c.bottom <= innerHeight && clear(call) && clear(page), full: rows.filter((r) => r.top >= page.top && r.bottom <= page.bottom).length, 
                 tabs: tabs.every((r) => r.height >= 44 && r.top >= cover.top && r.bottom <= cover.bottom && r.right <= innerWidth) };
         } });
         assert.deepEqual(errors, [], 'no page errors');
-        assert.ok(extra.full >= 5, `rows in full: ${extra.full}`);
-        assert.equal(extra.inPage, true, 'footer inside the page');
+        assert.ok(extra.full >= rows, `rows in full: ${extra.full}`);
+        assert.equal(extra.call, true, 'Make the call on screen, 40px or more, under the page');
+        assert.equal(extra.cue, true, 'chevron clear of the button and the page');
         assert.equal(extra.tabs, true, 'tabs whole and 44px or more');
     });
 }

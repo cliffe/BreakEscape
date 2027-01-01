@@ -30,7 +30,7 @@ const BIG_FACE = { scaled: true };
 /** The fold: a phone, or a short landscape screen, gets one page. */
 export const BOOK_NARROW_QUERY = '(max-width: 1000px), (max-height: 560px)';
 const narrowNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BOOK_NARROW_QUERY).matches;
-/** A phone held sideways: the footer's words end the page's scroll, so the list gets the height. */
+/** A phone held sideways: the footer's words end the page's scroll, so the list gets the height; "Make the call" is pinned under the book. */
 const shortNow = () => narrowNow() && !!window.matchMedia?.(SHORT_BOARD_QUERY).matches;
 
 /** The small type icon of a topic: location, interest or belongings, read from the topic's id; null when none fits. */
@@ -779,6 +779,9 @@ export function renderBookBoard(root, model, handlers, st) {
     root._still = true;
     // the "New." kept on a pinned card lasts only while that card is open
     if (st.newOpen && st.clueTip !== st.newOpen) st.newOpen = null;
+    // the list keeps its place while a person's page is on show (a phone) and over every redraw
+    const wasList = root.querySelector('.ded-book-left');
+    if (wasList) bookState(st).listTop = wasList.scrollTop;
     root.textContent = '';
     const ib = model.iconBoard;
     const S = handlers.S;
@@ -867,9 +870,14 @@ export function renderBookBoard(root, model, handlers, st) {
     const deb = narrow ? debriefBtn(model, handlers) : null;
     if (deb) { const pg = phonePage === 'all' ? left : right; pg.insertBefore(h('div', { class: 'ded-book-act' }, deb), pg.firstChild); }
     const foot = footEl(model, handlers, narrow);
-    if (foot && shortNow()) { foot.classList.add('is-inpage'); (phonePage === 'all' ? left : right).appendChild(foot); }
-    else if (foot) wrap.appendChild(foot);
+    if (foot && shortNow()) {
+        // the button itself moves out of the footer, so the length of the list never hides it; any words stay in the page
+        const call = foot.querySelector('.ded-make-call');
+        if (call) wrap.appendChild(h('div', { class: 'ded-book-callbar' }, call));
+        if (foot.childNodes.length) { foot.classList.add('is-inpage'); (phonePage === 'all' ? left : right).appendChild(foot); }
+    } else if (foot) wrap.appendChild(foot);
     root.appendChild(wrap);
+    if (root.contains(left) && bs.listTop) left.scrollTop = bs.listTop;
     if (keepTip) keepTip.remove();
 
     // a pinned clue: draw its words again beside it, give it focus back after a keyboard pin, and close it on a tap elsewhere
