@@ -1,0 +1,613 @@
+kind nas, system linux, user jo, groups jo users
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+drwxr-xr-x root:root /etc/cobblestack
+-rw-r--r-- root:root /etc/cobblestack/shares.conf
+-rw-r--r-- root:root /etc/cobblestack/volumes.conf
+-rw-r--r-- root:root /etc/crontab
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+drwxr-xr-x root:root /etc/mdadm
+-rw-r--r-- root:root /etc/mdadm/mdadm.conf
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+-rw-r--r-- root:root /etc/smartd.conf
+drwxr-xr-x root:root /etc/smbd
+-rw-r--r-- root:root /etc/smbd/smbd.conf
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/cobblestack
+-rw-r--r-- root:root /opt/cobblestack/VERSION
+drwxr-xr-x root:root /opt/cobblestack/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:users /srv/share
+drwxr-sr-x root:users /srv/share/archive
+drwxrwsr-x root:users /srv/share/office
+-rw-r--r-- root:users /srv/share/office/README.txt
+drwxrwsr-x root:users /srv/share/photos
+-rw-r--r-- root:users /srv/share/photos/README.txt
+drwxrwsr-x root:users /srv/share/scans
+-rw-r--r-- root:users /srv/share/scans/README.txt
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwxr-x--- nasd:nasd /var/lib/cobblestack
+drwx------ _smbd:_smbd (admin) /var/lib/smbd
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+drwxr-xr-x root:adm /var/log/cobblestack
+-rw-r--r-- nasd:adm /var/log/cobblestack/diskwatch.log
+-rw-r--r-- root:adm /var/log/cobblestack/volmgrd.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+drwxr-x--- _smbd:adm (admin) /var/log/smbd
+-rw-r----- _smbd:adm (admin) /var/log/smbd/smbd.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+
+--- /etc/cobblestack/shares.conf
+# Cobblestack: shared folders on volume1, one section each
+
+[office]
+path = /srv/share/office
+comment = Office documents
+read only = no
+valid users = @users
+
+[scans]
+path = /srv/share/scans
+comment = From the office scanner
+read only = no
+valid users = @users
+
+[archive]
+path = /srv/share/archive
+comment = Older years, kept read only
+read only = yes
+valid users = @users
+
+[photos]
+path = /srv/share/photos
+comment = Photos from events
+read only = no
+valid users = @users
+
+
+--- /etc/cobblestack/volumes.conf
+# Cobblestack 2.8.4: volumes and disks
+
+[volume1]
+device = /dev/md0
+level = raid1
+disks = /dev/sdb1 /dev/sdc1
+mount = /srv/share
+scrub = first Monday of the month, 09:30
+
+[diskwatch]
+interval = 300
+temperature_alert = 55
+
+[logging]
+dir = /var/log/cobblestack
+level = info
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+/dev/md0  /srv/share  ext4  defaults  0  2
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:nasd
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:jo
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+nasd:x:104:
+_smbd:x:654:
+jo:x:1003:
+
+--- /etc/mdadm/mdadm.conf
+# mdadm.conf: the arrays to put together at boot
+HOMEHOST <system>
+MAILADDR root
+DEVICE /dev/sdb1 /dev/sdc1
+ARRAY /dev/md0 metadata=1.2 name=NAS-00:0
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+nasd:x:104:104:Cobblestack:/var/lib/cobblestack:/usr/sbin/nologin
+_smbd:x:654:654::/var/lib/smbd:/usr/sbin/nologin
+jo:x:1003:1003:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /etc/smartd.conf
+# smartd: which disks to watch and when to test them
+DEVICESCAN -a -o on -S on -s (S/../.././12|L/../../6/13) -m root
+
+--- /opt/cobblestack/VERSION
+Cobblestack 2.8.4
+
+--- /opt/cobblestack/bin/diskwatch
+ELF
+
+--- /opt/cobblestack/bin/volmgrd
+ELF
+
+--- /proc/mdstat
+Personalities : [raid1] 
+md0 : active raid1 sdc1[1] sdb1[0]
+      1953381376 blocks super 1.2 [2/2] [UU]
+      bitmap: 0/15 pages [0KB], 65536KB chunk
+
+unused devices: <none>
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+/dev/md0 /srv/share ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /srv/share/office/README.txt
+Shared documents. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /srv/share/photos/README.txt
+Shared photos. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /srv/share/scans/README.txt
+Shared scans. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /var/log/cobblestack/diskwatch.log
+2026-12-25 08:10:29 diskwatch: sdb: 40 C, health PASSED, 15842 power-on hours
+2026-12-25 08:10:29 diskwatch: sdc: 36 C, health PASSED, 15692 power-on hours
+2026-12-25 08:10:30 diskwatch: daily report written
+2026-12-26 08:35:54 diskwatch: sdb: 40 C, health PASSED, 15866 power-on hours
+2026-12-26 08:35:54 diskwatch: sdc: 38 C, health PASSED, 15716 power-on hours
+2026-12-26 08:35:55 diskwatch: daily report written
+2026-12-27 08:12:39 diskwatch: sdb: 39 C, health PASSED, 15890 power-on hours
+2026-12-27 08:12:39 diskwatch: sdc: 36 C, health PASSED, 15740 power-on hours
+2026-12-27 08:12:40 diskwatch: daily report written
+2026-12-28 08:49:27 diskwatch: sdb: 37 C, health PASSED, 15914 power-on hours
+2026-12-28 08:49:27 diskwatch: sdc: 38 C, health PASSED, 15764 power-on hours
+2026-12-28 08:49:28 diskwatch: daily report written
+2026-12-29 08:34:53 diskwatch: sdb: 37 C, health PASSED, 15938 power-on hours
+2026-12-29 08:34:53 diskwatch: sdc: 36 C, health PASSED, 15788 power-on hours
+2026-12-29 08:34:54 diskwatch: daily report written
+2026-12-30 08:26:22 diskwatch: sdb: 40 C, health PASSED, 15962 power-on hours
+2026-12-30 08:26:22 diskwatch: sdc: 38 C, health PASSED, 15812 power-on hours
+2026-12-30 08:26:23 diskwatch: daily report written
+2026-12-31 08:48:03 diskwatch: sdb: 38 C, health PASSED, 15986 power-on hours
+2026-12-31 08:48:03 diskwatch: sdc: 38 C, health PASSED, 15836 power-on hours
+2026-12-31 08:48:04 diskwatch: daily report written
+
+--- /var/log/cobblestack/volmgrd.log
+2026-12-05 09:04:05 volmgrd: Cobblestack 2.8.4 starting
+2026-12-05 09:04:06 volmgrd: volume1 assembled: raid1, 2 of 2 disks in sync
+2026-12-05 09:04:07 volmgrd: volume1 mounted at /srv/share
+2026-12-05 09:04:07 volmgrd: share list loaded: 4 shares
+2026-12-05 09:04:07 volmgrd: space check: volume1 36% used
+2026-12-06 09:04:34 volmgrd: space check: volume1 36% used
+2026-12-07 09:01:55 volmgrd: space check: volume1 36% used
+2026-12-07 09:30:06 volmgrd: scrub of md0 started
+2026-12-07 12:47:56 volmgrd: scrub of md0 finished: no mismatches found
+2026-12-08 09:03:03 volmgrd: space check: volume1 36% used
+2026-12-09 09:06:08 volmgrd: space check: volume1 36% used
+2026-12-10 09:00:33 volmgrd: space check: volume1 36% used
+2026-12-11 09:07:05 volmgrd: space check: volume1 36% used
+2026-12-12 09:02:40 volmgrd: space check: volume1 36% used
+2026-12-13 09:01:25 volmgrd: space check: volume1 36% used
+2026-12-14 09:02:37 volmgrd: space check: volume1 36% used
+2026-12-15 09:05:02 volmgrd: space check: volume1 36% used
+2026-12-16 09:09:26 volmgrd: space check: volume1 36% used
+2026-12-17 09:04:01 volmgrd: space check: volume1 36% used
+2026-12-18 09:03:10 volmgrd: space check: volume1 36% used
+2026-12-19 09:02:05 volmgrd: space check: volume1 36% used
+2026-12-20 09:01:15 volmgrd: space check: volume1 36% used
+2026-12-21 09:03:55 volmgrd: space check: volume1 36% used
+2026-12-22 09:05:57 volmgrd: space check: volume1 36% used
+2026-12-23 09:03:52 volmgrd: space check: volume1 36% used
+2026-12-24 09:03:15 volmgrd: space check: volume1 36% used
+2026-12-25 09:06:06 volmgrd: space check: volume1 36% used
+2026-12-26 09:00:39 volmgrd: space check: volume1 36% used
+2026-12-27 09:01:39 volmgrd: space check: volume1 36% used
+2026-12-28 09:04:32 volmgrd: space check: volume1 36% used
+2026-12-29 09:02:28 volmgrd: space check: volume1 36% used
+2026-12-30 09:03:09 volmgrd: space check: volume1 36% used
+2026-12-31 09:08:53 volmgrd: space check: volume1 36% used
+
+--- ps
+1 0 root Dec05 /sbin/init
+2 0 root Dec05 [kthreadd]
+3 2 root Dec05 [rcu_gp]
+4 2 root Dec05 [kworker/0:1-events]
+213 1 root Dec05 /lib/systemd/systemd-journald
+231 1 systemd-timesync Dec05 /lib/systemd/systemd-timesyncd
+262 1 root Dec05 /usr/sbin/cron -f
+274 1 root Dec05 /usr/sbin/rsyslogd -n -iNONE
+310 1 root Dec05 /lib/systemd/systemd-logind
+343 1 messagebus Dec05 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+367 1 root Dec05 /sbin/agetty -o -p -- \u --noclear - linux
+767 1 root Dec05 /sbin/mdadm --monitor --scan
+1181 1 root Dec05 /usr/sbin/sshd -D
+1542 1 root Dec05 /usr/sbin/smartd -n
+1575 1 root Dec05 /opt/cobblestack/bin/volmgrd --config /etc/cobblestack/volumes.conf
+1712 1 nasd Dec05 /opt/cobblestack/bin/diskwatch --config /etc/cobblestack/volumes.conf
+2769 1 _smbd Dec05 /usr/sbin/smbd --config /etc/smbd/smbd.conf
+4303 1 jo 21:47 bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/1181
+tcp 0.0.0.0:445 LISTEN smbd/2769
+
+--- mounts
+/dev/sda1 / 18%
+/dev/md0 /srv/share 36%
+tmpfs /run 1%
+tmpfs /dev/shm 0%
+
+=====
+
+kind nas, system linux, user jo, groups jo users
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+drwxr-xr-x root:root /etc/cobblestack
+-rw-r--r-- root:root /etc/cobblestack/shares.conf
+-rw-r--r-- root:root /etc/cobblestack/volumes.conf
+-rw-r--r-- root:root /etc/crontab
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+drwxr-xr-x root:root /etc/mdadm
+-rw-r--r-- root:root /etc/mdadm/mdadm.conf
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+-rw-r--r-- root:root /etc/smartd.conf
+drwxr-xr-x root:root /etc/smbd
+-rw-r--r-- root:root /etc/smbd/smbd.conf
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/cobblestack
+-rw-r--r-- root:root /opt/cobblestack/VERSION
+drwxr-xr-x root:root /opt/cobblestack/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:users /srv/share
+drwxr-sr-x root:users /srv/share/archive
+drwxrwsr-x root:users /srv/share/office
+-rw-r--r-- root:users /srv/share/office/README.txt
+drwxrwsr-x root:users /srv/share/photos
+-rw-r--r-- root:users /srv/share/photos/README.txt
+drwxrwsr-x root:users /srv/share/scans
+-rw-r--r-- root:users /srv/share/scans/README.txt
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwxr-x--- nasd:nasd /var/lib/cobblestack
+drwx------ _smbd:_smbd (admin) /var/lib/smbd
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+drwxr-xr-x root:adm /var/log/cobblestack
+-rw-r--r-- nasd:adm /var/log/cobblestack/diskwatch.log
+-rw-r--r-- root:adm /var/log/cobblestack/volmgrd.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+drwxr-x--- _smbd:adm (admin) /var/log/smbd
+-rw-r----- _smbd:adm (admin) /var/log/smbd/smbd.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+
+--- /etc/cobblestack/shares.conf
+# Cobblestack: shared folders on volume1, one section each
+
+[office]
+path = /srv/share/office
+comment = Office documents
+read only = no
+valid users = @users
+
+[scans]
+path = /srv/share/scans
+comment = From the office scanner
+read only = no
+valid users = @users
+
+[archive]
+path = /srv/share/archive
+comment = Older years, kept read only
+read only = yes
+valid users = @users
+
+[photos]
+path = /srv/share/photos
+comment = Photos from events
+read only = no
+valid users = @users
+
+
+--- /etc/cobblestack/volumes.conf
+# Cobblestack 2.8.4: volumes and disks
+
+[volume1]
+device = /dev/md0
+level = raid1
+disks = /dev/sdb1 /dev/sdc1
+mount = /srv/share
+scrub = first Monday of the month, 09:30
+
+[diskwatch]
+interval = 300
+temperature_alert = 55
+
+[logging]
+dir = /var/log/cobblestack
+level = info
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+/dev/md0  /srv/share  ext4  defaults  0  2
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:nasd
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:jo
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+nasd:x:104:
+_smbd:x:654:
+jo:x:1003:
+
+--- /etc/mdadm/mdadm.conf
+# mdadm.conf: the arrays to put together at boot
+HOMEHOST <system>
+MAILADDR root
+DEVICE /dev/sdb1 /dev/sdc1
+ARRAY /dev/md0 metadata=1.2 name=NAS-00:0
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+nasd:x:104:104:Cobblestack:/var/lib/cobblestack:/usr/sbin/nologin
+_smbd:x:654:654::/var/lib/smbd:/usr/sbin/nologin
+jo:x:1003:1003:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /etc/smartd.conf
+# smartd: which disks to watch and when to test them
+DEVICESCAN -a -o on -S on -s (S/../.././12|L/../../6/13) -m root
+
+--- /opt/cobblestack/VERSION
+Cobblestack 2.8.4
+
+--- /opt/cobblestack/bin/diskwatch
+ELF
+
+--- /opt/cobblestack/bin/volmgrd
+ELF
+
+--- /proc/mdstat
+Personalities : [raid1] 
+md0 : active raid1 sdc1[1] sdb1[0]
+      1953381376 blocks super 1.2 [2/2] [UU]
+      bitmap: 0/15 pages [0KB], 65536KB chunk
+
+unused devices: <none>
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+/dev/md0 /srv/share ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /srv/share/office/README.txt
+Shared documents. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /srv/share/photos/README.txt
+Shared photos. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /srv/share/scans/README.txt
+Shared scans. Save a copy to your own folder before editing.
+Older versions are kept in the archive folder.
+
+--- /var/log/cobblestack/diskwatch.log
+2026-12-26 08:35:54 diskwatch: sdb: 40 C, health PASSED, 15866 power-on hours
+2026-12-26 08:35:54 diskwatch: sdc: 38 C, health PASSED, 15716 power-on hours
+2026-12-26 08:35:55 diskwatch: daily report written
+2026-12-27 08:12:39 diskwatch: sdb: 39 C, health PASSED, 15890 power-on hours
+2026-12-27 08:12:39 diskwatch: sdc: 36 C, health PASSED, 15740 power-on hours
+2026-12-27 08:12:40 diskwatch: daily report written
+2026-12-28 08:49:27 diskwatch: sdb: 37 C, health PASSED, 15914 power-on hours
+2026-12-28 08:49:27 diskwatch: sdc: 38 C, health PASSED, 15764 power-on hours
+2026-12-28 08:49:28 diskwatch: daily report written
+2026-12-29 08:34:53 diskwatch: sdb: 37 C, health PASSED, 15938 power-on hours
+2026-12-29 08:34:53 diskwatch: sdc: 36 C, health PASSED, 15788 power-on hours
+2026-12-29 08:34:54 diskwatch: daily report written
+2026-12-30 08:26:22 diskwatch: sdb: 40 C, health PASSED, 15962 power-on hours
+2026-12-30 08:26:22 diskwatch: sdc: 38 C, health PASSED, 15812 power-on hours
+2026-12-30 08:26:23 diskwatch: daily report written
+2026-12-31 08:48:03 diskwatch: sdb: 38 C, health PASSED, 15986 power-on hours
+2026-12-31 08:48:03 diskwatch: sdc: 38 C, health PASSED, 15836 power-on hours
+2026-12-31 08:48:04 diskwatch: daily report written
+2027-01-01 08:45:48 diskwatch: sdb: 39 C, health PASSED, 16010 power-on hours
+2027-01-01 08:45:48 diskwatch: sdc: 33 C, health PASSED, 15860 power-on hours
+2027-01-01 08:45:49 diskwatch: daily report written
+
+--- /var/log/cobblestack/volmgrd.log
+2026-12-05 09:04:05 volmgrd: Cobblestack 2.8.4 starting
+2026-12-05 09:04:06 volmgrd: volume1 assembled: raid1, 2 of 2 disks in sync
+2026-12-05 09:04:07 volmgrd: volume1 mounted at /srv/share
+2026-12-05 09:04:07 volmgrd: share list loaded: 4 shares
+2026-12-05 09:04:07 volmgrd: space check: volume1 36% used
+2026-12-06 09:04:34 volmgrd: space check: volume1 36% used
+2026-12-07 09:01:55 volmgrd: space check: volume1 36% used
+2026-12-07 09:30:06 volmgrd: scrub of md0 started
+2026-12-07 12:47:56 volmgrd: scrub of md0 finished: no mismatches found
+2026-12-08 09:03:03 volmgrd: space check: volume1 36% used
+2026-12-09 09:06:08 volmgrd: space check: volume1 36% used
+2026-12-10 09:00:33 volmgrd: space check: volume1 36% used
+2026-12-11 09:07:05 volmgrd: space check: volume1 36% used
+2026-12-12 09:02:40 volmgrd: space check: volume1 36% used
+2026-12-13 09:01:25 volmgrd: space check: volume1 36% used
+2026-12-14 09:02:37 volmgrd: space check: volume1 36% used
+2026-12-15 09:05:02 volmgrd: space check: volume1 36% used
+2026-12-16 09:09:26 volmgrd: space check: volume1 36% used
+2026-12-17 09:04:01 volmgrd: space check: volume1 36% used
+2026-12-18 09:03:10 volmgrd: space check: volume1 36% used
+2026-12-19 09:02:05 volmgrd: space check: volume1 36% used
+2026-12-20 09:01:15 volmgrd: space check: volume1 36% used
+2026-12-21 09:03:55 volmgrd: space check: volume1 36% used
+2026-12-22 09:05:57 volmgrd: space check: volume1 36% used
+2026-12-23 09:03:52 volmgrd: space check: volume1 36% used
+2026-12-24 09:03:15 volmgrd: space check: volume1 36% used
+2026-12-25 09:09:34 volmgrd: space check: volume1 36% used
+2026-12-26 09:00:39 volmgrd: space check: volume1 36% used
+2026-12-27 09:01:39 volmgrd: space check: volume1 36% used
+2026-12-28 09:04:32 volmgrd: space check: volume1 36% used
+2026-12-29 09:02:28 volmgrd: space check: volume1 36% used
+2026-12-30 09:03:09 volmgrd: space check: volume1 36% used
+2026-12-31 09:08:53 volmgrd: space check: volume1 36% used
+2027-01-01 09:06:40 volmgrd: space check: volume1 36% used
+
+--- ps
+1 0 root Dec05 /sbin/init
+2 0 root Dec05 [kthreadd]
+3 2 root Dec05 [rcu_gp]
+4 2 root Dec05 [kworker/0:1-events]
+213 1 root Dec05 /lib/systemd/systemd-journald
+231 1 systemd-timesync Dec05 /lib/systemd/systemd-timesyncd
+262 1 root Dec05 /usr/sbin/cron -f
+274 1 root Dec05 /usr/sbin/rsyslogd -n -iNONE
+310 1 root Dec05 /lib/systemd/systemd-logind
+343 1 messagebus Dec05 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+367 1 root Dec05 /sbin/agetty -o -p -- \u --noclear - linux
+767 1 root Dec05 /sbin/mdadm --monitor --scan
+1181 1 root Dec05 /usr/sbin/sshd -D
+1542 1 root Dec05 /usr/sbin/smartd -n
+1575 1 root Dec05 /opt/cobblestack/bin/volmgrd --config /etc/cobblestack/volumes.conf
+1712 1 nasd Dec05 /opt/cobblestack/bin/diskwatch --config /etc/cobblestack/volumes.conf
+2769 1 _smbd Dec05 /usr/sbin/smbd --config /etc/smbd/smbd.conf
+4303 1181 root 10:15 sshd: jo [priv]
+4304 4303 jo 10:15 sshd: jo@pts/0
+4305 4304 jo 10:15 -bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/1181
+tcp 0.0.0.0:445 LISTEN smbd/2769
+tcp 10.30.0.20:22 ESTABLISHED sshd/4304
+
+--- mounts
+/dev/sda1 / 18%
+/dev/md0 /srv/share 36%
+tmpfs /run 1%
+tmpfs /dev/shm 0%

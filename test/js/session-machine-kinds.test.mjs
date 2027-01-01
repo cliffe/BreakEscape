@@ -18,7 +18,9 @@ const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
 
 const NIGHT = { env: { when: '2026-12-31 22:02 GMT' } };
 const MORNING = { env: { when: '2027-01-01 10:30 GMT' }, from: '10.20.9.9', session: { opened: 'signin' } };
-const VARIANTS = { night: NIGHT, morning: MORNING, noclock: {} };
+// 1 January is a bank holiday; then a Sunday, the May bank holiday (a first Monday), before opening, a first Monday
+const VARIANTS = { night: NIGHT, morning: MORNING, noclock: {}, sunday: { env: { when: '2027-01-03 11:00' } },
+    holiday: { env: { when: '2027-05-03 10:00' } }, early: { env: { when: '2027-01-05 08:10' } }, firstmonday: { env: { when: '2027-02-01 10:15' } } };
 
 // ---------------------------------------------------------------------------------------------
 // The eight older kinds: unchanged (the same rows and variants make-existing-hashes.mjs used)
@@ -66,6 +68,12 @@ const KINDS = {
         programs: [['/opt/harbourpos/bin/posd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/posd.log'],
             ['/opt/harbourpos/bin/periphd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/periphd.log']],
         own: /^(etc\/harbourpos|etc\/cron\.d|var\/log\/harbourpos|var\/lib\/harbourpos|var\/spool\/harbourpos|opt\/harbourpos)\//
+    },
+    nas: {
+        names: ['Office NAS', 'NAS-2', 'Network storage', 'Storage box'], services: [{ name: 'ssh', port: 22 }, { name: 'smb', port: 445 }],
+        programs: [['/opt/cobblestack/bin/volmgrd', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/volmgrd.log'],
+            ['/opt/cobblestack/bin/diskwatch', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/diskwatch.log']],
+        own: /^(etc\/cobblestack\/|etc\/mdadm\/|etc\/smartd\.conf$|var\/log\/cobblestack\/|var\/lib\/cobblestack\/|opt\/cobblestack\/|srv\/share\/)/
     }
 };
 
@@ -236,6 +244,12 @@ test('kinds picked from words: new kinds are found, older ones keep their rows',
     assert.equal(pick('Front door camera'), 'camera');
     assert.equal(pick('Office file share'), 'file_server');
     assert.equal(pick('Staff tills pos-2'), 'till');
+    assert.equal(pick('Office NAS'), 'nas');
+    assert.equal(pick('nas01'), 'nas');
+    assert.equal(pick('Backup storage box'), 'nas');
+    assert.equal(pick('Storage'), 'file_server');
+    assert.equal(pick('Nasreen laptop'), 'office_pc');
+    assert.equal(pick('Dynasty records'), 'database');
 });
 
 test('a product a new kind\'s words match keeps the settings its ports give it', () => {
@@ -271,4 +285,60 @@ test('till: receipts, the end-of-day totals and the price list agree; sales only
             if (end) assert.match(end, new RegExp(`end of day: ${sales.length} sales`));
         }
     }
+});
+
+// Clocks every dressed kind is checked against: a Sunday, a bank holiday (and the first Monday of May), before the
+// office opens, 1 January (a bank holiday), the first Monday of February in the middle of the morning, and none
+const CLOCKS = { sunday: '2027-01-03 11:00', holiday: '2027-05-03 10:00', early: '2027-01-05 08:10', newyear: '2027-01-01 10:30',
+    scrub: '2027-02-01 10:15', noclock: null };
+const clockCases = (kind, fn) => {
+    for (const row of rowsOf(kind)) for (const [v, when] of Object.entries(CLOCKS)) fn(FS.fsFor(row, null, when ? { env: { when } } : {}), row, v, when);
+};
+
+test('nas: df, the space checks, mdstat, the scrub and the disk hours agree, whatever the clock', () => {
+    clockCases('nas', (fs, row, v, when) => {
+        const at = `${row.id} ${v}`;
+        const lines = (p) => FS.nodeAt(fs, p.split('/')).lines;
+        const vol = fs.facts.mounts.find(m => m.target === '/srv/share');
+        assert.equal(vol.source, '/dev/md0', at);
+        assert.ok(lines('etc/fstab').includes('/dev/md0  /srv/share  ext4  defaults  0  2'), at);
+        const volmgr = lines('var/log/cobblestack/volmgrd.log');
+        for (const l of volmgr.filter(x => /space check/.test(x))) assert.match(l, new RegExp(`volume1 ${vol.percent}% used$`), at);
+        // Scrubs: the first Monday of a month only, starting at 09:30, each finished before the next line of the day's work
+        for (const l of volmgr.filter(x => /scrub of md0 started/.test(x))) {
+            const [, date, hh, mm] = /^(\d{4}-\d\d-\d\d) (\d\d):(\d\d)/.exec(l);
+            const d = new Date(`${date}T12:00:00Z`);
+            assert.ok(d.getUTCDay() === 1 && d.getUTCDate() <= 7 && hh === '09' && mm === '30', `${at}: ${l}`);
+        }
+        const mdstat = lines('proc/mdstat');
+        const blocks = Number(/(\d+) blocks/.exec(mdstat[2])[1]);
+        assert.match(mdstat.find(l => /bitmap/.test(l)), new RegExp(`/${Math.ceil(blocks / 65536 / 2048)} pages`), at);
+        const started = volmgr.filter(x => /scrub of md0 started/.test(x)).length;
+        const finished = volmgr.filter(x => /scrub of md0 finished/.test(x)).length;
+        const checking = mdstat.some(l => /check =/.test(l));
+        assert.equal(checking, started > finished, `${at}: mdstat ${checking}, scrubs ${started}/${finished}`);
+        if (v === 'scrub') assert.ok(started >= 1, `${at}: no scrub on the first Monday`);
+        if (checking) assert.ok(mdstat.findIndex(l => /check =/.test(l)) < mdstat.findIndex(l => /bitmap/.test(l)), at);
+        // Each disk's power-on hours go up 24 a day, give or take the hour the report fell in
+        const watch = lines('var/log/cobblestack/diskwatch.log');
+        for (const disk of ['sdb', 'sdc']) {
+            const seen = watch.filter(l => l.includes(`${disk}: `)).map(l => ({ t: when ? Date.parse(`${l.slice(0, 10)}T${l.slice(11, 19)}Z`) / 1000 : null, h: Number(/(\d+) power-on hours/.exec(l)[1]) }));
+            for (let i = 1; i < seen.length; i++) {
+                if (!when) { assert.ok(seen[i].h > seen[i - 1].h, at); continue; }
+                const hoursApart = (seen[i].t - seen[i - 1].t) / 3600;
+                assert.ok(Math.abs(seen[i].h - seen[i - 1].h - hoursApart) <= 1, `${at} ${disk}: ${seen[i - 1].h} then ${seen[i].h}`);
+            }
+        }
+        // Each share has its folder; each but the archive its README; a scanned file service's share_root is the volume
+        const shares = lines('etc/cobblestack/shares.conf').filter(l => /^\[/.test(l)).map(l => l.slice(1, -1));
+        assert.ok(shares.includes('office') && shares.includes('archive'), at);
+        assert.ok(volmgr.every(l => !/share list loaded/.test(l) || l.endsWith(`: ${shares.length} shares`)), at);
+        for (const s of shares) {
+            assert.ok(FS.nodeAt(fs, ['srv', 'share', s])?.dir, `${at}: ${s}`);
+            assert.equal(!!FS.nodeAt(fs, ['srv', 'share', s, 'README.txt']), s !== 'archive', `${at}: ${s} README`);
+        }
+        if (v === 'noclock') for (const l of [...volmgr, ...watch]) assert.doesNotMatch(l, /^\d{4}-/, at);
+        assert.equal(fs.facts.processes.find(p => /diskwatch/.test(p.command)).user, 'nasd', at);
+        assert.ok(!FS.nodeAt(fs, ['etc', 'cron.d']), `${at}: the NAS has no cron.d`);
+    });
 });

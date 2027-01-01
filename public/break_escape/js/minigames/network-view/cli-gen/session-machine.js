@@ -176,6 +176,27 @@ const T = Object.freeze({
         periphd: ['receipt printer ready on /dev/ttyS0', 'barcode scanner ready on /dev/ttyACM0', 'customer display ready on /dev/ttyS1',
             'receipt paper low: change the roll', 'receipt paper roll changed'],
         units: ['<product> lane', '<product> devices', 'Display manager']
+    },
+    // A network storage box: a two-disk mirror, its shares and the disk health watcher. The volume is mounted where
+    // a scanned file service's share_root already points (T.confKind), so the two agree.
+    nas: {
+        volumes: ['# <product> <version>: volumes and disks', '', '[volume1]', 'device = /dev/md0', 'level = raid1', 'disks = /dev/sdb1 /dev/sdc1',
+            'mount = /srv/share', 'scrub = first Monday of the month, 09:30', '', '[diskwatch]', 'interval = 300', 'temperature_alert = 55', '',
+            '[logging]', 'dir = /var/log/cobblestack', 'level = info'],
+        sharesHead: ['# <product>: shared folders on volume1, one section each', ''],
+        share: ['[<name>]', 'path = /srv/share/<name>', 'comment = <comment>', 'read only = <ro>', 'valid users = @users', ''],
+        shares: [['office', 'Office documents', 'documents'], ['scans', 'From the office scanner', 'scans'],
+            ['archive', 'Older years, kept read only', 'archive'], ['photos', 'Photos from events', 'photos']],
+        mdadm: ['# mdadm.conf: the arrays to put together at boot', 'HOMEHOST <system>', 'MAILADDR root', 'DEVICE /dev/sdb1 /dev/sdc1',
+            'ARRAY /dev/md0 metadata=1.2 name=<host>:0'],
+        smartd: ['# smartd: which disks to watch and when to test them', 'DEVICESCAN -a -o on -S on -s (S/../.././12|L/../../6/13) -m root'],
+        mdstat: ['Personalities : [raid1] ', 'md0 : active raid1 sdc1[1] sdb1[0]', '      <blocks> blocks super 1.2 [2/2] [UU]',
+            '      bitmap: <pages>/<total> pages [<kb>KB], 65536KB chunk', '', 'unused devices: <none>'],
+        mdCheck: '      [<bar>]  check = <pct>% (<done>/<blocks>) finish=<min>min speed=<speed>K/sec',
+        volmgr: ['<product> <version> starting', 'volume1 assembled: raid1, 2 of 2 disks in sync', 'volume1 mounted at /srv/share',
+            'share list loaded: <n> shares', 'space check: volume1 <n>% used', 'scrub of md0 started', 'scrub of md0 finished: no mismatches found'],
+        diskwatch: ['<disk>: <t> C, health PASSED, <h> power-on hours', 'daily report written'],
+        units: ['<product> volumes', '<product> disk watch', 'MD array monitor', 'Self Monitoring and Reporting Technology (SMART) Daemon']
     }
 });
 
@@ -310,6 +331,12 @@ export const KINDS = Object.freeze([
         id: 'web_server', words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
         home: ['Documents'], groups: [], settings: ['document_root'],
         files: [{ path: ['var', 'www', 'html'], dir: true }]
+    },
+    // A network storage box (before file_server, whose words take "nas" and "storage")
+    {
+        id: 'nas', machineOnly: true, ports: [],
+        words: /\b(nas|network storage|storage box)\b|\bnas-?\d/i,
+        home: ['Documents']
     },
     {
         id: 'file_server', words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
@@ -687,8 +714,103 @@ function tillDress({ R, now, clock }) {
     };
 }
 
+/**
+ * A network storage box running Cobblestack: two disks mirrored as md0 and mounted at /srv/share, the shared
+ * folders on it, the volume manager, the disk health watcher, mdadm's monitor and smartd. The volume manager's
+ * space check matches df; it scrubs md0 only on the first Monday of the month at 09:30, and /proc/mdstat shows the
+ * check while one runs. The disks' power-on hours count up from the install, 24 a day. No cron job: the volume
+ * manager keeps its own times.
+ */
+function nasDress({ R, now, clock, f }) {
+    const r = R('kind:nas');
+    const product = 'Cobblestack';
+    const version = `2.${r.int(1, 8)}.${r.int(0, 12)}`;
+    const blocks = r.pick([976630464, 1953381376, 3906886464]);
+    const size = Math.floor(blocks * 0.9843);
+    const mount = mountOf('/dev/md0', 'ext4', size, Math.floor(size * (r.int(18, 66) / 100)), '/srv/share');
+    const shares = T.nas.shares.filter(([name]) => name === 'office' || name === 'archive' || r.chance(0.7));
+    const prog = '/opt/cobblestack/bin';
+    const conf = '/etc/cobblestack/volumes.conf';
+    const installedAt = installTime(R, clock);
+    const disks = ['sdb', 'sdc'].map(d => ({ d, before: r.int(20, 300), temp: r.int(31, 38) }));
+    const hours = (disk, t) => disk.before + Math.max(0, Math.floor((t - installedAt) / 3600));
+    // A scrub: only on the first Monday of a month, from 09:30, as long as the disks take at that day's speed
+    const scrubOf = (abs) => {
+        if (weekday(abs) !== 1 || civil(abs).d > 7) return null;
+        const speed = R(`nas:scrub:${abs}`).int(150000, 200000);
+        const start = abs * 86400 + 9 * 3600 + 1800 + R(`nas:scrub:${abs}`).int(0, 20);
+        return { start, speed, end: start + Math.ceil(blocks / speed) };
+    };
+    return {
+        users: [['nasd', 104, 104, product, '/var/lib/cobblestack', '/usr/sbin/nologin']],
+        groups: [['disk', 6, ['nasd']], ['users', 100, []], ['nasd', 104, []]],
+        member: ['users'],
+        procs: [['root', `${prog}/volmgrd --config ${conf}`], ['nasd', `${prog}/diskwatch --config ${conf}`],
+            ['root', '/sbin/mdadm --monitor --scan'], ['root', '/usr/sbin/smartd -n']],
+        devices: [['sdb', 'brw-rw----', 'disk'], ['sdb1', 'brw-rw----', 'disk'], ['sdc', 'brw-rw----', 'disk'], ['sdc1', 'brw-rw----', 'disk'],
+            ['md0', 'brw-rw----', 'disk']],
+        disk: { mount },
+        packages: [['cobblestack', version], ['mdadm', `4.2-${r.int(4, 6)}`], ['smartmontools', `7.${r.int(3, 4)}-1`]],
+        units: T.nas.units.map(u => fill(u, { product })),
+        commands: [],
+        put(b, { isoOf, mountOf: mounted }) {
+            const fillT = (t, v) => fill(t, { product, version, ...v });
+            b.put(['etc', 'cobblestack', 'volumes.conf'], fileNode('volumes.conf', T.nas.volumes.map(t => fillT(t))));
+            b.put(['etc', 'cobblestack', 'shares.conf'], fileNode('shares.conf', [...T.nas.sharesHead.map(t => fillT(t)),
+                ...shares.flatMap(([name, comment]) => T.nas.share.map(t => fill(t, { name, comment, ro: name === 'archive' ? 'yes' : 'no' })))]));
+            b.put(['etc', 'mdadm', 'mdadm.conf'], fileNode('mdadm.conf', T.nas.mdadm.map(t => fill(t, { host: f.host }))));
+            b.put(['etc', 'smartd.conf'], fileNode('smartd.conf', T.nas.smartd));
+            b.put(['opt', 'cobblestack'], dirNode('cobblestack'));
+            b.put(['opt', 'cobblestack', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            b.put(['var', 'lib', 'cobblestack'], dirNode('cobblestack', 'nasd', 'nasd', 'drwxr-x---'));
+            // The shares: each open to the users group; the archive read only, with no README of its own
+            b.put(['srv', 'share'], dirNode('share', 'root', 'users', 'drwxr-xr-x'));
+            for (const [name, , topic] of shares) {
+                b.put(['srv', 'share', name], dirNode(name, 'root', 'users', name === 'archive' ? 'drwxr-sr-x' : 'drwxrwsr-x'));
+                if (name !== 'archive') b.put(['srv', 'share', name, 'README.txt'], fileNode('README.txt', T.readme.map(t => fill(t, { topic })), 'root', 'users'));
+            }
+            // /proc/mdstat: in sync, the bitmap's pages from the array's size; a check shown, above the bitmap, while a scrub runs
+            const scrub = now === null ? null : scrubOf(clock.nowDay);
+            const running = scrub && now >= scrub.start && now < scrub.end ? scrub : null;
+            const total = Math.ceil(blocks / 65536 / 2048);
+            const used = running ? r.int(1, 3) : 0;
+            const mdstat = T.nas.mdstat.map(t => fill(t, { blocks, pages: used, total, kb: used * 4 }));
+            if (running) {
+                const done = Math.min(blocks - 1, Math.floor((now - running.start) * running.speed));
+                const pct = Math.floor((done / blocks) * 1000) / 10;
+                const k = Math.min(19, Math.floor(pct / 5));
+                mdstat.splice(3, 0, fill(T.nas.mdCheck, { bar: `${'='.repeat(k)}>${'.'.repeat(19 - k)}`, pct: pct.toFixed(1).padStart(4),
+                    done, blocks, min: ((blocks - done) / running.speed / 60).toFixed(1), speed: running.speed }));
+            }
+            b.put(['proc', 'mdstat'], fileNode('mdstat', mdstat, 'root', 'root', '-r--r--r--', { bytes: 0 }));
+            // Logs: the start at boot; then each day's disk report, space check and, on a first Monday, the scrub
+            const percent = (mounted('/srv/share') || mount).percent;
+            const volmgr = kindLines(isoOf, now);
+            const watch = kindLines(isoOf, now);
+            const boot = clock.boot + 5;
+            for (const [i, v] of [[0, {}], [1, {}], [2, {}], [3, { n: shares.length }], [4, { n: percent }]]) volmgr.add(boot + Math.min(i, 2), 'volmgrd', fillT(T.nas.volmgr[i], v));
+            // The volume manager's log runs from the boot; the disk watcher's is rotated each week, so it holds seven days
+            for (const day of logDays(clock, 28, 'nas:log')) {
+                const report = day.abs * 86400 + 8 * 3600 + day.r.int(300, 3000);
+                if (day.abs > clock.nowDay - 7) {
+                    for (const disk of disks) {
+                        watch.add(report, 'diskwatch', fill(T.nas.diskwatch[0], { disk: disk.d, t: disk.temp + day.r.int(-2, 3), h: hours(disk, report) }));
+                    }
+                    watch.add(report + 1, 'diskwatch', T.nas.diskwatch[1]);
+                }
+                volmgr.add(day.abs * 86400 + 9 * 3600 + day.r.int(0, 600), 'volmgrd', fillT(T.nas.volmgr[4], { n: percent }));
+                const s = scrubOf(day.abs);
+                if (s) { volmgr.add(s.start, 'volmgrd', T.nas.volmgr[5]); volmgr.add(s.end, 'volmgrd', T.nas.volmgr[6]); }
+            }
+            b.put(['var', 'log', 'cobblestack'], dirNode('cobblestack', 'root', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'cobblestack', 'volmgrd.log'], fileNode('volmgrd.log', volmgr.lines(), 'root', 'adm'));
+            b.put(['var', 'log', 'cobblestack', 'diskwatch.log'], fileNode('diskwatch.log', watch.lines(), 'nasd', 'adm'));
+        }
+    };
+}
+
 /** Each dressed kind's dressing, by kind id. Every other kind has none and reads exactly as it did. */
-const KIND_DRESS = Object.freeze({ till: tillDress });
+const KIND_DRESS = Object.freeze({ till: tillDress, nas: nasDress });
 
 /**
  * STEP-UP FINDINGS: the one place a later piece adds a line to `crontab -l` (facts.cron, the session account's own
