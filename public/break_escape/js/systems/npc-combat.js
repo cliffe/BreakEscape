@@ -507,7 +507,9 @@ export class NPCCombat {
     // Caught dropping: the punch that answers a counter-jab's "!" (any kind, notePunchThrown) landing before the counter
     // does, or a cross just as a guard drops with no counter owed, breaks the guard (full damage, then the stagger and double)
     const rec = this.attacks.get(npcId);
-    const answered = rec?.kind === 'counter' && rec.answerPressedAt !== undefined && opts.pressedAt === rec.answerPressedAt;
+    // After a press just before the "!", the answer counts only if it is one of at most two presses in the wind-up (mashing)
+    const answered = rec?.kind === 'counter' && rec.answerPressedAt !== undefined && opts.pressedAt === rec.answerPressedAt &&
+      !(rec.spoiled && (window.playerCombat?.pressCountSince?.(rec.startedAt) ?? 0) > 2);
     const justDropped = kind === 'cross' && !rec && !this.counterDueAt.has(npcId) &&
       now - (this.guardDroppedAt.get(npcId) ?? -Infinity) <= COMBAT_CONFIG.npcGuard.caughtAfterDropMs;
     if ((answered || justDropped) && this.guardRowFor(npcId)) {
@@ -1326,6 +1328,7 @@ export class NPCCombat {
       attackDamage: state?.attackDamage, attackRange: state?.attackRange };
     if (answer) {
       // Only a punch thrown for a press made after the "!" can break the guard, and only the first such punch
+      // (spoiled: a press just before the "!", so see notePunchThrown and guardIntake)
       rec.spoiled = answer.spoiled;
       rec.expectedSwingMs = answer.swingMs;
       rec.answerPressedAt = undefined;
@@ -1351,8 +1354,8 @@ export class NPCCombat {
 
   /**
    * A counter-jab's wind-up: the row's counterWindupMs, stretched so that a punch pressed counterAnswerMs after the "!"
-   * (or as soon as the player's last punch lets one be thrown) lands before the counter does. A press in the last
-   * counterSpoilMs before the "!" was mashing: no stretch, and this wind-up cannot be broken.
+   * (or as soon as the player's last punch lets one be thrown) lands before the counter does. spoiled: there was a press
+   * in the last counterSpoilMs before the "!", which may be mashing (a stricter answer, the same wind-up).
    * Returns { windupMs, swingMs, spoiled }.
    */
   counterWindupFor(npcId, npcSprite) {
@@ -1365,17 +1368,21 @@ export class NPCCombat {
     const pc = window.playerCombat;
     const now = this.sceneNow();
     const spoiled = pc?.pressedBetween?.(now - cfg.counterSpoilMs, now) === true;
-    if (spoiled || !row) return { windupMs: base, swingMs, spoiled };
+    if (!row) return { windupMs: base, swingMs, spoiled };
     const pressBy = Math.max(row.counterAnswerMs, pc?.recoveryLeftMs?.() ?? 0);
     const hitMs = pc?.hitDelayMs?.() ?? COMBAT_CONFIG.player.punchAnimationDuration;
     return { windupMs: Math.max(base, Math.round(pressBy + hitMs + cfg.counterAnswerMarginMs - swingMs)), swingMs, spoiled };
   }
 
-  /** The player has thrown a punch for the press made at `pressedAt` (scene time): the first one after a "!" is its answer. */
+  /**
+   * The player has thrown a punch for the press made at `pressedAt` (scene time): the first one after a "!" is its answer.
+   * With a press just before the "!", the answer must be pressed at least counterSpoilMs after it.
+   */
   notePunchThrown(pressedAt) {
     if (pressedAt === undefined) return;
     for (const rec of this.attacks.values()) {
-      if (rec.kind === 'counter' && !rec.spoiled && rec.answerPressedAt === undefined && pressedAt >= rec.startedAt) rec.answerPressedAt = pressedAt;
+      const from = rec.startedAt + (rec.spoiled ? COMBAT_CONFIG.npc.counterSpoilMs : 0);
+      if (rec.kind === 'counter' && rec.answerPressedAt === undefined && pressedAt >= from) rec.answerPressedAt = pressedAt;
     }
   }
 

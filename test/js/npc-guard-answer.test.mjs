@@ -70,18 +70,23 @@ const rec = () => combat.attackRecord(N);
 const counter = () => (rec()?.kind === 'counter' ? rec() : null);
 const breaks = () => combat.eventsFor(N).guardBreaks;
 
+/** Two jabs with the NPC held from swinging (a counter ignores rest), so the cover-up goes up. */
+function coverUp(opts) {
+  setup(opts);
+  combat.restUntil.set(N, 5000);
+  for (let i = 0; i < 2; i++) { press(); run(i ? 300 : 450); }
+}
+
 /** Cover up, punch into it once, stop: returns with the counter's "!" just up. `early` presses that long before it. */
 function toCounter({ early = null, ...opts } = {}) {
-  setup(opts);
-  for (let i = 0; i < 2; i++) { press(); run(450); }
+  coverUp(opts);
   assert.equal(combat.reactiveGuardActive(N), true, 'covered up');
   press();
   let dueAt = null;
   if (early !== null) { // measure when the "!" comes without the press, then replay
     toCounter(opts);
     dueAt = counter().startedAt - early;
-    setup(opts);
-    for (let i = 0; i < 2; i++) { press(); run(450); }
+    coverUp(opts);
     press();
     while (clock < dueAt) step();
     press();
@@ -126,14 +131,28 @@ test('Light throws no counter, so there is no "!" to answer', () => {
   }
 });
 
-test('a press in the last 150 ms before the "!" spoils that wind-up', () => {
+test('after a press just before the "!", a second press 150 ms or more after it still breaks the guard', () => {
+  for (const rate of [20, 60, 144]) {
+    for (const difficulty of DIALS) {
+      for (const early of [20, 80, 140]) {
+        for (const after of difficulty === 'standard' ? [150, 250, 400] : [150, 250]) {
+          assert.equal(answer(after, { difficulty, rate, early }), true, `${difficulty} early ${early} after ${after} at ${rate} fps`);
+          assert.equal(lost, 0);
+        }
+      }
+    }
+  }
+});
+
+test('the press before the "!" is no answer on its own, nor one pressed under 150 ms after it, nor a burst', () => {
   for (const difficulty of DIALS) {
     toCounter({ difficulty, early: 80 });
     assert.equal(counter().spoiled, true, difficulty);
-    assert.equal(counter().windupMs, G[difficulty].counterWindupMs, 'and it is not stretched');
-    run(200);
-    press();
     run(1500);
+    assert.equal(breaks(), 0, difficulty);
+    assert.equal(answer(50, { difficulty, early: 80 }), false, difficulty);
+    toCounter({ difficulty, early: 80 });
+    run(40); press(); run(120); press(); run(120); press(); run(1500); // three presses in the wind-up
     assert.equal(breaks(), 0, difficulty);
   }
 });
@@ -182,7 +201,7 @@ test('a guard dropped with no counter leaves the fighter open for a while: no sw
       const events = [];
       window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
       const jab = () => pc.applyDamage({ id: N, sprite: foe }, 10, 'jab');
-      for (let i = 0; i < 3; i++) jab();
+      for (let i = 0; i < G[difficulty === 'story' ? 'light' : difficulty].afterHits; i++) jab();
       while (combat.reactiveGuardUntil.has(N)) step();
       const droppedAt = clock;
       assert.equal(events.find(([n]) => n === 'npc_guard_dropped')[1].openMs, ms);

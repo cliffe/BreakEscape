@@ -117,7 +117,7 @@ export const COMBAT_CONFIG = {
     reactiveGuardDamageScale: 0.25,       // share of a punch that gets through a reactive guard
     counterWindupMs: 400,                 // the counter-jab's wind-up
     // Answering a counter's "!" (npc-combat.js counterWindupFor): a press after it breaks the guard if its punch lands first
-    counterSpoilMs: 150,                  // a press this soon before the "!" was no reaction: that wind-up cannot be broken
+    counterSpoilMs: 150,                  // after a press this soon before the "!", only one pressed this long after it counts, and at most two presses
     counterAnswerMarginMs: 100,           // allowance for frame steps on top of the press time and the punch's hit delay
     counterDamageScale: 2.0,              // times the NPC's attackDamage
     counterWindowMs: 500,                 // a counter-jab not started within this long of the guard dropping is forgotten

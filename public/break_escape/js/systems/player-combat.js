@@ -832,6 +832,11 @@ export class PlayerCombat {
     return this.pressLog.some((e) => e.t >= from && e.t < to);
   }
 
+  /** How many times attack has been pressed since `from` (scene time). */
+  pressCountSince(from) {
+    return this.pressLog.filter((e) => e.t >= from).length;
+  }
+
   /**
    * Map player directions to atlas compass directions
    */

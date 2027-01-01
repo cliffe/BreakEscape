@@ -230,7 +230,7 @@ test('a raised guard holds the ordinary swing back, so it ends in the counter-ja
   assert.equal(combat.attackRecord('n').kind, 'counter');
 });
 
-test('after the guard drops the NPC counter-jabs: 500 ms wind-up, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
+test('after the guard drops the NPC counter-jabs: a wind-up long enough to answer, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
   setup();
   state.attackDamage = 10;
   hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
@@ -240,10 +240,11 @@ test('after the guard drops the NPC counter-jabs: 500 ms wind-up, jab animation,
   const rec = combat.attackRecord('n');
   assert.equal(rec.kind, 'counter');
   assert.equal(rec.phase, 'windup');
-  scene.tick(499);
+  assert.ok(rec.windupMs >= COMBAT_CONFIG.npcGuard.standard.counterWindupMs);
+  scene.tick(rec.windupMs - 1);
   assert.equal(combat.attackRecord('n').phase, 'windup');
   scene.tick(2);
-  assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts after 500 ms');
+  assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts when the wind-up ends');
   assert.ok(sprite.played.includes('npc-n-jab-down'), 'the jab animation');
   sprite.complete('npc-n-jab-down');
   assert.deepEqual(dmg, [Math.round(10 * COMBAT_CONFIG.npcGuard.standard.counterDamageScale)], 'the row\'s counterDamageScale x 10');
@@ -272,7 +273,7 @@ test('the absorbed hit is not pushed, and the counter-jab then lands (player in 
   assert.equal(pushCount(), 1, 'only the first hit pushed');
   scene.tick(800);
   assert.equal(combat.attemptAttack('n', sprite), true);
-  scene.tick(500);
+  scene.tick(combat.attackRecord('n').windupMs);
   sprite.complete('npc-n-jab-down');
   assert.equal(combat.outcomesFor('n').landed, 1);
   assert.equal(combat.outcomesFor('n').missedRange, 0);
@@ -284,7 +285,7 @@ test('a blocked counter-jab lets 20% of its damage through', () => {
   scene.tick(800);
   combat.attemptAttack('n', sprite);
   window.playerCombat = { isBlocking: true, showBlockedHit() {} };
-  scene.tick(500);
+  scene.tick(combat.attackRecord('n').windupMs);
   sprite.complete('npc-n-jab-down');
   assert.deepEqual(dmg, [Math.max(1, Math.round(Math.round(10 * COMBAT_CONFIG.npcGuard.standard.counterDamageScale) * COMBAT_CONFIG.block.damageScale))]);
   assert.equal(combat.outcomesFor('n').blocked, 1);
@@ -439,7 +440,7 @@ test('hostile.guardReactivity and guardBreakAt are read from the behaviour confi
   assert.equal(none.guardReactivity, undefined);
 });
 
-test('a counter-jab is armoured once it starts: jabs and poise do not cancel its 400 ms wind-up, they still deal damage', () => {
+test('a counter-jab is armoured once it starts: jabs and poise do not cancel its wind-up, they still deal damage', () => {
   setup({ hostile: { poise: 1 } });
   combat.performAttack('n', sprite, state, { kind: 'counter' });
   assert.equal(combat.attackRecord('n').kind, 'counter');
@@ -454,7 +455,7 @@ test('a counter-jab is armoured once it starts: jabs and poise do not cancel its
   assert.equal(combat.outcomesFor('n').cancelledByHit, 0);
   assert.equal(combat.outcomesFor('n').cancelledByPoise, 0);
   assert.equal(pushCount(), 0, 'no push');
-  scene.tick(400);
+  scene.tick(combat.attackRecord('n').windupMs - 100);
   assert.ok(['swing', 'landed'].includes(combat.attackRecord('n')?.phase) || combat.attackRecord('n') === null, 'it went on to swing');
   assert.ok(combat.outcomesFor('n').cancelledByHit === 0);
 });

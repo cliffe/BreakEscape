@@ -505,7 +505,7 @@ test('real engine: the grey shield goes the moment the guard drops, also while t
   scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs - 16);
   assert.ok(mark());
   scene.tick(32); // nothing calls attemptAttack
-  assert.equal(mark(), undefined, 'time');
+  assert.notEqual(mark()?.kind, 'guard', 'time'); // the open mark takes its place
   w = realFight();
   w.punch();
   w.moving = true;
