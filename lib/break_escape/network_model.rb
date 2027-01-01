@@ -20,6 +20,26 @@ module BreakEscape
   module NetworkModel
     module_function
 
+    # What a sign-in PC or a `hosts` entry may say it is (`machineKind`): every kind id the
+    # console can dress a session as (cli-gen/session-machine.js KINDS) except `unknown`. One a
+    # line; scripts/scenario-schema.json holds the same list twice, and a JS test compares them.
+    MACHINE_KINDS = %w[
+      printer
+      camera
+      router
+      database
+      till
+      web_server
+      file_server
+      office_pc
+    ].freeze
+
+    # The object's `machineKind` when it is one of MACHINE_KINDS, else nil.
+    def machine_kind(object)
+      kind = object.is_a?(Hash) ? object['machineKind'] : nil
+      kind if kind.is_a?(String) && MACHINE_KINDS.include?(kind)
+    end
+
     # { networkId => { 'name' => ... } }, only the entries that are hashes.
     def networks(data)
       nets = data.is_a?(Hash) ? data['networks'] : nil
