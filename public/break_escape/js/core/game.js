@@ -534,6 +534,8 @@ export function preload() {
     window.queueDoorStyleLoads?.(this);
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
+    // The map's lightning sheet, drawn over a compromised machine in the room (compromise-marks.js)
+    this.load.spritesheet('compromise_bolts', 'icons/compromise-bolts.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
         frameWidth: 32,
         frameHeight: 32

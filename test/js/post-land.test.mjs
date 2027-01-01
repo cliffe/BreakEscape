@@ -347,6 +347,23 @@ test('does not delete an unlanded branch', () => {
   assert.ok(branches(t.repo).includes('wip'));
 });
 
+test('a worktree set up today with nothing committed yet is left alone once main has moved on; an old one is cleaned', () => {
+  const t = build({ merged: [] });
+  const fresh = join(t.repo, '.claude', 'worktrees', 'fresh');
+  const old = join(t.repo, '.claude', 'worktrees', 'old');
+  git(t.repo, 'worktree', 'add', '-q', '-b', 'fresh', fresh, 'main');
+  const day = `${Math.floor(Date.now() / 1000) - 2 * 86400} +0000`;
+  sh('git', ['-C', t.repo, 'worktree', 'add', '-q', '-b', 'old', old, 'main'], { env: { ...t.env, GIT_COMMITTER_DATE: day } });
+  for (const b of ['fresh', 'old']) {
+    const r = run(t, ['--apply', '--only', b]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  }
+  assert.ok(existsSync(fresh));
+  assert.ok(branches(t.repo).includes('fresh'));
+  assert.equal(existsSync(old), false);
+  assert.equal(branches(t.repo).includes('old'), false);
+});
+
 test('--only leaves other landed branches alone', () => {
   const t = build({ merged: ['feat', 'other'] });
   git(t.repo, 'branch', 'other', 'feat');
