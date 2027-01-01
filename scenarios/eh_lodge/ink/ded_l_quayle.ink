@@ -117,6 +117,10 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     ~ quayle_tide_said = true
     Prof. Harriet Quayle: Well. Somebody had better count heads. Is everyone in one piece?
 }
+// A close on "You go to hand it over." stops the chat before the tool: catch up here, once, either role.
+{ pq_ded_l_quayle_handed and not pq_ded_l_quayle_beaten and not pq_ded_l_quayle_wronged:
+    -> quayle_fav_tool_line ->
+}
 {
 - quayle_done():
     {
@@ -434,8 +438,8 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 { pq_ded_l_quayle_refused != "":
     -> quayle_relic_refused
 }
-// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
-{ pq_ded_l_quayle_revealed:
+// The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
+{ pq_ded_l_quayle_handed:
     -> quayle_fav_tool_line ->
 }
 {
@@ -473,10 +477,10 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 { player_role == "con_artist":
     Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my whole unsold strip. More cards than you've got.
 - else:
-    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my raffle cards. Nobody's buying them tonight.
+    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my raffle cards. Blank cards, really, the kind a card copier writes to. Nobody's buying them tonight.
 }
-Prof. Harriet Quayle: And one thing more. Read the old words on the library lectern aloud, so I can record them.
-Prof. Harriet Quayle: My voice won't carry these days. Take my recorder up there, and bring it back to me.
+Prof. Harriet Quayle: And one thing more. Read the old words on the library lectern aloud, so I can record them for the archive.
+Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
 -> quayle_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
@@ -509,7 +513,7 @@ Prof. Harriet Quayle: Changed your mind, dear? Just the old words, read aloud at
     { player_role == "con_artist":
         Prof. Harriet Quayle: The whole strip, dear. Every last card. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #give_item:blank_card:lodge_blank_quayle_c #give_item:blank_card:lodge_blank_quayle_d #set_global:lodge_fav_quayle_tool:true
     - else:
-        Prof. Harriet Quayle: Your cards, dear. Every last one. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #set_global:lodge_fav_quayle_tool:true
+        Prof. Harriet Quayle: Your cards, dear. Two of them, anyway. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #set_global:lodge_fav_quayle_tool:true
     }
 }
 ->->
@@ -539,13 +543,13 @@ Prof. Harriet Quayle: This stays in my handbag until the tide turns. Nobody in t
 - "key_towns":
     Prof. Harriet Quayle: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
 - "int_diving":
-    Prof. Harriet Quayle: Father Dagon looks up through that window. Tonight he will see us.
+    Prof. Harriet Quayle: Father Dagon looks up through that window. Tonight he'll see us.
 - "int_songs":
     Prof. Harriet Quayle: It keeps every voice on the same note. Father Dagon only answers to that.
 - "int_finds":
-    Prof. Harriet Quayle: That jar filled Father Dagon's font once. It will fill it again.
+    Prof. Harriet Quayle: That jar filled Father Dagon's font once. It'll fill it again.
 - "int_bottles":
-    Prof. Harriet Quayle: While that was sealed, Father Dagon stayed under. We will open it tonight.
+    Prof. Harriet Quayle: While that was sealed, Father Dagon stayed under. We'll open it tonight.
 - "int_lighthouses":
     Prof. Harriet Quayle: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
 }
