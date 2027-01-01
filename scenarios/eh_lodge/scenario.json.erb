@@ -1450,9 +1450,9 @@
               "needsTag": "lodge_signing",
               "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
             },
-            <%# Favours v4 G1: Gwen's gift for the hatch-card mail. The access point goes to every role but The Hacker (who starts with one); own id, no onePerType so it still lands if the cloakroom box's copy is held. NOT hideable yet: the console device planted_rogue_ap is bound to lodge_rogue_ap (hiddenWith), and the catches' proofs name that id; see SQ/HANDOVER_A.md. No koDrop: Gwen is koImmune. %>
-            { "type": "rogue_ap", "id": "lodge_ap_gwen", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false,
-              "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
+            <%# Favours v4 G1: Gwen's gift for the hatch-card mail, by role. The Hacker and The Con Artist get the print kit; The Forensic Examiner and The Private Eye (who carry one) get a first-aid tin. No access point: giving The Hacker's lodge_rogue_ap id fails the giveRequires check (the cloakroom's takeable copy and the start kit share it), and a second device would not work with planted_rogue_ap. No koDrop: Gwen is koImmune. %>
+            { "type": "first_aid_tin", "id": "lodge_firstaid_gwen", "name": "First-aid tin", "sprite": "first_aid_kit1", "takeable": true,
+              "observations": "A small tin of plasters, bandage and antiseptic. Patches you up after a knock.",
               "giveRequires": { "serverGlobal": "pq_ded_l_steward_handed" } },
             { "type": "fingerprint_kit", "id": "lodge_prints_gwen", "name": "Fingerprint kit", "takeable": true,
               "observations": "Powder, brush and lifting tape. Lifts a print from glass or china.",

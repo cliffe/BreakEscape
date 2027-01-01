@@ -733,10 +733,10 @@ Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 // Favours v4 (SQ/WORDS_V4.md 7): Gwen's hatch-card mail. Tunnel from start, after her ask: the reward by role, then the cost
 // and a yes or a "not just now". Saying not now leaves the come-back in her menu until the yes; nothing is lost.
 === gwen_mail_offer ===
-{ player_role == "technician":
-    Gwen Pryce: There's an access point in the unclaimed box, and a print kit with it. You'll want the kit, I expect.
+{ player_role == "technician" or player_role == "con_artist":
+    Gwen Pryce: You can have the print kit out of the unclaimed box. Nobody's claimed it in a year.
 - else:
-    Gwen Pryce: You can have the pocket access point out of the unclaimed box. Nobody's claimed it in a year.
+    Gwen Pryce: You can have the first-aid tin out of the unclaimed box. Nobody's claimed it in a year.
 }
 -> gwen_mail_ask ->
 ->->
@@ -761,13 +761,13 @@ Gwen Pryce: It says which doors in this place open to the sea. So don't leave it
 -> hub.topics
 
 // The reward, once: the give tag and lodge_fav_gwen_tool sit on the one line. Straight after her thanks, or at the top of
-// her menu on the next visit if a chat closed before it. The Hacker already holds an access point, so gets the print kit.
+// her menu on the next visit if a chat closed before it. The Examiner and the Private Eye carry a print kit, so get the tin.
 === gwen_mail_reward ===
 ~ lodge_fav_gwen_tool = true
-{ player_role == "technician":
+{ player_role == "technician" or player_role == "con_artist":
     Gwen Pryce: And here's the print kit, as promised. #give_item:fingerprint_kit:lodge_prints_gwen #set_global:lodge_fav_gwen_tool:true
 - else:
-    Gwen Pryce: And here's the access point, as promised. #give_item:rogue_ap:lodge_ap_gwen #set_global:lodge_fav_gwen_tool:true
+    Gwen Pryce: And here's the first-aid tin, as promised. #give_item:first_aid_tin:lodge_firstaid_gwen #set_global:lodge_fav_gwen_tool:true
 }
 ->->
 
