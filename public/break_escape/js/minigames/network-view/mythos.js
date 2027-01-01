@@ -135,6 +135,7 @@ export const MYTHOS_LINES = Object.freeze({
     scan: "Scanning {machine}. It won't keep secrets from me.",
     notFound: 'Not found on any network you can reach. Nothing spent.',
     already: 'Already in on {machine}. Nothing spent.',
+    alreadyNoAttack: "Already in on {machine} as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
