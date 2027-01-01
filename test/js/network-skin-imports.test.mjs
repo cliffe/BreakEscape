@@ -118,7 +118,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
     'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js', './local-look.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './local-look.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './session-desktop.js', './local-look.js'],
     'cli-gen/local-look.js': [],
     'cli-gen/pivot.js': ['./host-address.js'],
     'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
@@ -129,7 +129,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/help-pages.js': ['./msf-table.js'],
     'cli-gen/run-lands.js': [],
     'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-order.js', './attack-words.js',
-        './realism/index.js', './terminal-addresses.js'],
+        './realism/index.js', './terminal-addresses.js', './cli-gen/session-tools.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js',
         './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js', './cli-gen/reveal.js'],
@@ -141,7 +141,7 @@ const TERMINAL_ALLOWED = Object.freeze({
         './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js',
         // Looking round: the local findings' moves, and the note a look prints
         './local-console.js', './cli-gen/local-look.js'],
-    'terminal-log-lines.js': [],
+    'terminal-log-lines.js': ['./cli-gen/explain.js', './explain-hint.js'],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });
 

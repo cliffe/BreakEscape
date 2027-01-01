@@ -820,3 +820,27 @@ test('the change note names a command the prompt has: show at the shell, hosts a
     assert.equal(inside, 'The network has changed. It can be listed again from the framework prompt.');
     assert.ok(!/\b(show|hosts)\b/.test(inside), 'no command the session shell lacks');
 });
+
+test('H1: nmap -h is cut to a screenful with how to read the rest, and | less shows all of it', () => {
+    const shell = { prompt: 'shell' };
+    const shown = (line, mode = shell) => {
+        const r = GR.parse(line, [], states, mode);
+        return text(FMT.localLines({ name: r.name, args: r.args }, states, mode, {}));
+    };
+    for (const mode of [shell, { prompt: 'msf' }]) {
+        for (const line of ['nmap -h', 'nmap --help', 'help nmap']) {
+            const cut = shown(line, mode);
+            assert.equal(cut.length, 22, line);
+            assert.ok(cut.some(l => l.includes('--script <name>')), line);
+            assert.equal(cut.at(-1), '(more: nmap -h | less)', line);
+        }
+        for (const line of ['nmap -h | less', 'nmap --help|less']) {
+            const all = shown(line, mode);
+            assert.ok(all.includes('EXAMPLES:') && !all.some(l => l.startsWith('(more:')), line);
+        }
+    }
+    // no other pipe opens
+    for (const line of ['nmap -h | grep sV', 'show | less', 'nmap 10.0.0.1 | less']) {
+        assert.equal(GR.parse(line, [], states, shell).kind, 'message', line);
+    }
+});

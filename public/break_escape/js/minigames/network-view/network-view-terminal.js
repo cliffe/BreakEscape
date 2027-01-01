@@ -117,6 +117,8 @@ const PIVOT_NOTED = new Set();
 const DESK_NOTED = new Set();
 // After `help` in an administrator session: the same line on every one, so it never tells which machine holds any
 export const SHELL_ADMIN_HELP_TEXT = 'This is an administrator session: the machine\'s desktop (type desktop) also has the saved accounts screen.';
+// The same on a NAS or door controller, where `desktop` in the shell opens nothing when no files are kept
+export const SHELL_ADMIN_SCREENLESS_TEXT = 'This is an administrator session: for its saved accounts screen, type background, then desktop <n>.';
 export const SHELL_KEPT_TEXT = 'Session <n> is not responding (its link is down), so you are back at the msf prompt. sessions -i <n> returns to the same place once it answers.';
 // An answer a shell line asked for did not come (desktop list or look: no answer, an error, a wrong body): one plain line of ours
 export const DESK_FAILED_TEXT = 'The answer did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
@@ -834,7 +836,7 @@ export class TerminalRenderer {
         // A use sent from the msf prompt without -z lands in the session it opens
         const mode = rest[0] ?? this.mode;
         let finding = null;
-        if (offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
+        if (!local && offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
             const id = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding;
             const rowId = findFinding(this.view, id)?.row.id;
             if (rowId) {
@@ -2019,10 +2021,13 @@ export class TerminalRenderer {
     _deskNoteOnce(lines) {
         if (!Array.isArray(lines)) return lines;
         const key = this._logKey ?? '';
-        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
+        // Notes only: `help` on a screenless machine prints the files line as output, every time
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && l[0]?.cls === 'note' && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
         if (!lines.some(isNote)) return lines;
-        const seen = DESK_NOTED.has(key);
-        DESK_NOTED.add(key);
+        // The files note is counted apart, so one about a desktop seen elsewhere does not hide it
+        const mark = lines.some(l => isNote(l) && l[0].text === shell.SHELL_FILES_NOTE) ? `${key}|files` : key;
+        const seen = DESK_NOTED.has(mark);
+        DESK_NOTED.add(mark);
         let kept = seen;
         return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
     }
@@ -2078,16 +2083,19 @@ export class TerminalRenderer {
             this._putLines([[span(SHELL_EXIT_TEXT.replace(/<n>/g, () => String(sh.n)), 'note')]]);
         }
         if (!secret && !out.action && /^\s*help\s*$/.test(text) && isObj(sh.row.session) && sh.row.session.access === 'admin') {
-            this._putLines([[span(SHELL_ADMIN_HELP_TEXT, 'note')]]);
+            let screenless = false;
+            try { screenless = shell.isScreenless(sh.row, this.view, this._shellOpts(sh)); } catch (e) { screenless = false; }
+            this._putLines([[span(screenless ? SHELL_ADMIN_SCREENLESS_TEXT.replace('<n>', () => String(sh.n)) : SHELL_ADMIN_HELP_TEXT, 'note')]]);
         }
         if (out.action === 'background') this._leaveShell(sh.n);
         else if (exit) this._leaveShell(sh.n, { drop: true });
         else if (out.action === 'desktop') this._openDesktop(sh.n);
     }
 
-    /** The server offers the records desk to an admin session at a PC only: others need not ask. */
+    /** The server offers the records desk to an admin session at a PC only: others, and a machine with no screen, need not ask. */
     _mayHaveRecords(sh) {
-        return sh.row?.kind === 'pc' && isObj(sh.row.session) && sh.row.session.access === 'admin';
+        if (sh.row?.kind !== 'pc' || !isObj(sh.row.session) || sh.row.session.access !== 'admin') return false;
+        try { return !shell.isScreenless(sh.row, this.view, this._shellOpts(sh)); } catch (e) { return true; }
     }
 
     /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */

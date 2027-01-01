@@ -321,6 +321,9 @@ const HOME_ALL = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Pub
  * folders an account's home may hold, `procs` extra system processes `[user, command]`, `groups` extra groups
  * the account is in, `disk` an extra mount, `settings` keys of T.confKind lines for a service's config, `files` extra paths.
  */
+/** Kinds with no screen: no desktop folders in a home, and the mission's files are in `~/files`. */
+export const SCREENLESS_KINDS = Object.freeze(['nas', 'door_controller']);
+
 /** Retail Windows builds: 10 22H2, 11 22H2 and 11 23H2. */
 const WIN_BUILDS = Object.freeze([19045, 22621, 22631]);
 
@@ -371,7 +374,7 @@ export const KINDS = Object.freeze([
     {
         id: 'nas', systems: ['linux'], machineOnly: true, lead: true, ports: [],
         words: /\b(nas|network storage|storage box)\b|\bnas-?\d/i,
-        home: ['Documents']
+        home: []
     },
     {
         id: 'file_server', systems: ['linux'], words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
@@ -1595,7 +1598,7 @@ function windowsMachine(ctx) {
 
     const userHome = ['Users', acct];
     b.put(userHome, dirNode(acct));
-    const base = ['Desktop', 'Documents', 'Downloads'];
+    const base = SCREENLESS_KINDS.includes(kind.id) ? [] : ['Desktop', 'Documents', 'Downloads'];
     const more = kind.id === 'office_pc' ? ['Music', 'Pictures', 'Videos', 'Favorites'].filter(function keep() { return this.chance(0.6); }, R('home:dirs')) : [];
     for (const d of [...base, ...more]) b.put([...userHome, d], dirNode(d));
     b.put([...userHome, 'AppData', 'Local', 'Temp'], dirNode('Temp'));

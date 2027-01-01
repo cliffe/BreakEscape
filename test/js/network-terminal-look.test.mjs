@@ -521,7 +521,7 @@ for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
     test(`two cards (${order.join(', ')}): the wrong module is refused, then the right one works`, async () => {
         const t = await twoCards(order);
         const id = `${t.pc}.this_machine.rule`;
-        await t.enter('exit'); // to the shell: a service module does not load for a finding with no service
+        await t.enter('exit -y'); // to the shell: a service module does not load for a finding with no service
         const said = await t.run('use default_logins f9');
         assert.deepEqual(t.sent.at(-1), ['technique', id, 'card_default_logins'], t.text());
         assert.match(said, /\[-\] This finding is real\./, said);
@@ -536,10 +536,17 @@ for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
     });
 }
 
+test('vulns says "on this machine" for a local finding, never its internal service name', async () => {
+    const t = await twoCards([RIGHT, 'default_logins']);
+    const said = await t.run('vulns');
+    assert.match(said, / on this machine\b/, said);
+    assert.ok(!said.includes('this_machine'), said);
+});
+
 test('two findings on one PC and two cards: every card on every finding is offered and sent', async () => {
     const t = await twoCards([RIGHT, 'default_logins'], 2);
     const [a, b] = ['rule', 'settings'].map(i => `${t.pc}.this_machine.${i}`);
-    await t.enter('exit');
+    await t.enter('exit -y');
     for (const [line, sent] of [
         ['use default_logins f9', [a, 'card_default_logins']], ['use default_logins f10', [b, 'card_default_logins']],
         [`use ${RIGHT} f10`, [b, `card_${RIGHT}`]], [`use ${RIGHT} f9`, [a, `card_${RIGHT}`]]
@@ -553,7 +560,7 @@ test('two findings on one PC and two cards: every card on every finding is offer
 for (const attack of WRONG) {
     test(`a wrong ${attack} on a local finding prints the typed line and the refusal, nothing of its own`, async () => {
         const t = await twoCards([RIGHT, attack]);
-        await t.enter('exit');
+        await t.enter('exit -y');
         const said = await t.run(`use ${attack} f9`);
         assert.deepEqual(t.sent.at(-1), ['technique', `${t.pc}.this_machine.rule`, `card_${attack}`], said);
         const lines = [...t.root.querySelectorAll('.network-term-line-out')].map(e => e.textContent);

@@ -185,7 +185,79 @@
     .network-term.network-term-open:has(.network-term-input:focus) .network-term-log { display: block; }
 }
 
+/* A phone sideways with its keyboard up can leave 200px to 220px: the frame, title bar, prompt and keys would
+   take all of it. The prompt, keys and Stop share one row, the frame thins to 2px, and the status strip (Unplug)
+   waits for the keyboard to close. Opened from the laptop, the laptop's bar has the X, so the title bar waits too.
+   The log keeps three lines. */
+@media (max-height: 300px) and (pointer: coarse) {
+    html .minigame-container.minigame-console.network-view-minigame:has(.network-term-input:focus) { padding-bottom: 0; }
+    html .minigame-container.minigame-console.network-view-minigame:not(.laptop-app-framed):has(.network-term-input:focus) { padding-top: 0; }
+    .network-view-minigame:has(.network-term-input:focus) .console-window { border-width: 2px; border-image: none; border-color: #2d3a44; }
+    .network-view-minigame:has(.network-term-input:focus) .console-titlebar { padding-top: 0; padding-bottom: 0; }
+    .network-view-minigame.laptop-app-framed:has(.network-term-input:focus) .console-titlebar { display: none; }
+    .network-view-minigame:has(.network-term-input:focus) .network-view-header { display: none; }
+
+    .network-term:has(.network-term-input:focus) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-rows: minmax(76px, 1fr) auto;
+        gap: 2px 4px;
+        padding: 2px 4px;
+    }
+    .network-term:has(.network-term-input:focus) > .network-term-body { grid-area: 1 / 1 / 2 / -1; }
+    .network-term:has(.network-term-input:focus) > .network-term-form { grid-area: 2 / 1; align-self: end; min-width: 0; }
+    .network-term:has(.network-term-input:focus) > .network-term-keys { grid-area: 2 / 2; align-self: end; gap: 4px; }
+    .network-term:has(.network-term-input:focus) > .network-term-stop { grid-area: 2 / 3; align-self: end; width: auto; }
+    .network-term:has(.network-term-input:focus) .network-term-keys .network-term-key { flex: 0 0 auto; }
+    /* 76px is the log's outer height here: three 20px lines inside its padding and border */
+    .network-term:has(.network-term-input:focus) .network-term-log { box-sizing: border-box; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .network-term *,
     .network-term *::before { animation: none; transition: none; scroll-behavior: auto; }
 }
+
+/* Explain this line (terminal-log-lines.js): a line with a note takes a tap; one shows "?", older ones on hover
+   or when picked. The mark is css content (alt text empty), so it is never copied or read out. It is placed with no
+   top or left, so it sits right after the line's last character and takes no part in the layout: its 4px and 12px
+   are the row's 2ch of padding, and it is as tall as the 20px line. */
+.network-term-log .network-term-explainable { cursor: pointer; position: relative; padding-right: 2ch; }
+/* A table row never wraps: as wide as its cells, so the mark's room is after them, not over them */
+.network-term-log .network-term-explainable.network-term-row { min-width: max-content; }
+/* Nothing follows the last cell, so it drops its column width and the mark comes right after its text */
+.network-term-log .network-term-explainable.network-term-row > .network-term-cell:last-child { min-width: 0; }
+.network-term-log .network-term-explainable:is(.network-term-explain-last, :hover, :focus, .network-term-explain-open)::after {
+    content: "?";
+    content: "?" / "";
+    color: #ffe680;
+    position: absolute;
+    box-sizing: border-box;
+    width: 12px;
+    height: 20px;
+    margin-left: 4px;
+    border: 2px solid #ffe680;
+    border-radius: 0;
+    line-height: 16px;
+    text-align: center;
+}
+.network-term-log .network-term-explainable:focus { outline: 2px solid #ffe680; outline-offset: -2px; }
+.network-term-log:focus-visible { outline: 2px solid #ffe680; outline-offset: -2px; }
+.network-term-log .network-term-explain,
+.network-term-log .network-term-explain-hint {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    margin: 2px 0 4px;
+    padding: 2px 6px;
+    border: 2px solid #2d3a44;
+    border-radius: 0;
+    background: #121a20;
+    color: #b8c4cc;
+    font-family: 'VT323', monospace;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    user-select: none;
+}
+.network-term-log .network-term-explain::before { content: "? "; content: "? " / ""; color: #ffe680; }

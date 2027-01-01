@@ -18,7 +18,7 @@ import {
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
 import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed, isStepUp } from '../terminal-grammar.js';
-import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
+import { LOCAL_WHERE, sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
@@ -635,7 +635,7 @@ export function vulns(view) {
         for (const f of rowFindings(r)) {
             const service = list.find(s => s && s.name === f.service) || { name: f.service };
             const port = service.port ?? '';
-            const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${str(clipField(service.label) || service.name)}`;
+            const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${f.local === true ? LOCAL_WHERE : str(clipField(service.label) || service.name)}`;
             const ref = findingCli(f, service, advisory).advisories[0];
             rows.push({ cells: [addressed(view, r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
         }

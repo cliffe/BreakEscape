@@ -4024,7 +4024,9 @@ def lock_ignored_reasons(node)
   end
   # handleObjectInteraction, before every typed branch: hasTriggerOnInteract is Array.isArray, so
   # any array (even an empty one) fires and returns, locked or not.
-  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array)
+  # interactions.js runs the password lock first only where the object asks for it (lockedPasswordTrigger)
+  lock_first = node['lockFirst'] == true && node['lockType'] == 'password'
+  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array) && !lock_first
   reasons
 end
 
@@ -4809,7 +4811,7 @@ GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-
 
 # A glimpse action's values (check_action_keys): the room is declared, the water line and x clamp are numbers,
 # the timings and looks are in the engine's ranges, and the texture is a character sheet the scenario loads.
-def glimpse_issues(a, ap, sev, rooms, npc_nodes)
+def glimpse_issues(a, ap, sev, rooms, npc_nodes, globals = nil)
   out = []
   out << "#{sev}: '#{ap}' (glimpse) 'room' names '#{a['room']}', which the scenario does not declare." if a.key?('room') && !rooms.key?(a['room'])
   out << "#{sev}: '#{ap}' (glimpse) 'edgeY' must be a number of tiles." if a.key?('edgeY') && !a['edgeY'].is_a?(Numeric)
@@ -4839,9 +4841,35 @@ def glimpse_issues(a, ap, sev, rooms, npc_nodes)
       out << "#{sev}: '#{ap}' (glimpse) 'sound' '#{a['sound']}' is not a preloaded sound (systems/sound-manager.js)."
     end
   end
+  out.concat(glimpse_pair_issues(a, ap, sev, globals))
   sheets = npc_nodes.values.map { |n| n['spriteSheet'] }.compact
   if a['texture'].is_a?(String) && !sheets.include?(a['texture'])
     out << "⚠️ WARNING: '#{ap}' (glimpse) texture '#{a['texture']}' is no NPC's spriteSheet here, so the game may not load it; nothing plays then."
+  end
+  out
+end
+
+# seenGlobal / missedGlobal (systems/glimpse.js settleGlimpseOutcome): both or neither, two different names, each a
+# declared global. The same name for both is an error (it would read as seen and missed at once).
+def glimpse_pair_issues(a, ap, sev, globals)
+  out = []
+  s = a['seenGlobal']
+  m = a['missedGlobal']
+  return out if s.nil? && m.nil?
+
+  %w[seenGlobal missedGlobal].each do |k|
+    out << "#{sev}: '#{ap}' (glimpse) '#{k}' must be a global's name." if a.key?(k) && !(a[k].is_a?(String) && !a[k].empty?)
+  end
+  if s.nil? || m.nil?
+    out << "#{sev}: '#{ap}' (glimpse) has #{s.nil? ? 'missedGlobal' : 'seenGlobal'} without #{s.nil? ? 'seenGlobal' : 'missedGlobal'}; " \
+           'give both (one is set true when it ends) or neither.'
+  elsif s == m
+    out << "❌ ERROR: '#{ap}' (glimpse) seenGlobal and missedGlobal are both '#{s}'; they must be two different globals."
+  end
+  if globals.is_a?(Hash)
+    [s, m].compact.uniq.select { |g| g.is_a?(String) && !g.empty? && !globals.key?(g) }.each do |g|
+      out << "⚠️ WARNING: '#{ap}' (glimpse) sets '#{g}', which is not a declared global."
+    end
   end
   out
 end
@@ -4940,7 +4968,7 @@ def check_action_keys(json_data)
         end
       end
       if type == 'glimpse'
-        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes))
+        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes, globals))
       end
       if type == 'play_sound'
         if a.key?('sound')
@@ -7746,6 +7774,48 @@ end
 # keys PlayerPreference.current_sprite maps to them); no NPC may wear one (lints_extra X22)
 PLAYER_STARTER_SPRITES = %w[female_hacker_hood_v2 male_hacker_hood_v2 female_hacker_hood male_hacker_hood].freeze
 
+# cameraLook's side, arrival and glimpse (systems/camera-look.js). side is 'north' (the default) or 'south'; arrival:
+# false needs a global (it plays only when that global reaches a step); the glimpse is checked as a glimpse action in
+# this room (its room, if given, must be this room), seenGlobal and missedGlobal included.
+def camera_look_extra_issues(rid, look, json_data)
+  out = []
+  at = "rooms/#{rid}/cameraLook"
+  if look.key?('side') && !%w[north south].include?(look['side'])
+    out << "❌ ERROR: '#{at}' side '#{look['side']}' is not 'north' or 'south'."
+  end
+  if look.key?('arrival') && ![true, false].include?(look['arrival'])
+    out << "❌ ERROR: '#{at}' arrival must be true or false."
+  elsif look['arrival'] == false && !(look['global'].is_a?(String) && !look['global'].empty?)
+    out << "❌ ERROR: '#{at}' has arrival: false but no global, so it never plays."
+  elsif look['arrival'] == false && Array(look['steps']).none?(Numeric)
+    out << "⚠️ WARNING: '#{at}' has arrival: false and a global but no steps, so it never plays and sets neither seenGlobal nor missedGlobal."
+  end
+  return out unless look.key?('glimpse')
+
+  g = look['glimpse']
+  unless g.is_a?(Hash)
+    out << "❌ ERROR: '#{at}' glimpse must be an object (the glimpse action's keys)."
+    return out
+  end
+  if look['arrival'] != false
+    out << "⚠️ WARNING: '#{at}' has a glimpse with no arrival: false, so it replays on each page load."
+  end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  npc_nodes = {}
+  rooms.each_value do |r|
+    Array(r.is_a?(Hash) ? r['npcs'] : nil).each { |n| npc_nodes[n['id']] = n if n.is_a?(Hash) && n['id'].is_a?(String) }
+  end
+  spec = ACTION_KEY_TABLE['glimpse']
+  allowed = spec['required'] + spec['optional']
+  extra = g.keys.reject { |k| allowed.include?(k) || k.start_with?('_') }
+  out << "❌ ERROR: '#{at}/glimpse' has unknown key(s): #{extra.join(', ')}. Keys read: #{allowed.join(', ')}." unless extra.empty?
+  %w[texture edgeY].each { |k| out << "❌ ERROR: '#{at}/glimpse' is missing required key '#{k}'." unless g.key?(k) }
+  out << "❌ ERROR: '#{at}/glimpse' room '#{g['room']}' is not this room; a look's glimpse plays in its own room." if g.key?('room') && g['room'] != rid
+  out.concat(glimpse_issues(g.merge('room' => rid), "#{at}/glimpse", '❌ ERROR', rooms, npc_nodes, globals))
+  out
+end
+
 def check_recurring_bugs(json_data, repo_root)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -7980,6 +8050,7 @@ def check_recurring_bugs(json_data, repo_root)
     if gv && !(steps.is_a?(Array) && !steps.empty? && steps.all?(Numeric))
       issues << "⚠️ WARNING: 'rooms/#{rid}' cameraLook steps should be a list of numbers (values of '#{gv}'), such as [35, 55, 80, 100]."
     end
+    issues.concat(camera_look_extra_issues(rid, look, json_data))
   end
 
   # NPC chatBackground: the NPC's own person-chat background (beats the room's), e.g. a bedside view.

@@ -1433,3 +1433,30 @@ test('a card only for people is left out of the quick commands on a machine, unl
     assert.equal(uses.length, 1, 'only the finding the fits list names');
     assert.equal(uses[0].closest('[data-finding]').dataset.finding, f.alias);
 });
+
+test('H1: exit -y with a session open prints on screen that the sessions are kept', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('exit -y');
+    assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
+});
+
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const mark = () => t.root.querySelector('.network-term-mark').textContent;
+    const home = mark();
+    for (const typed of ['cd /etc', 'exit', 'desktop', 'clear', 'background', 'msfconsole', 'hostname', 'yes please; ls']) {
+        t.enter('background');
+        t.calls.length = 0;
+        const before = lineTexts(t);
+        t.enter(typed);
+        assert.equal(inShell(t), 1, typed);
+        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        const after = lineTexts(t).slice(before.length).map(l => l.trimEnd());
+        assert.ok(after.includes('Background session 1? [y/N]'), typed);
+        assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
+        assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+    }
+});

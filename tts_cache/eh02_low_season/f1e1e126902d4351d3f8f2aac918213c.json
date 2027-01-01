@@ -1,0 +1,13 @@
+{
+  "key": "f1e1e126902d4351d3f8f2aac918213c",
+  "npc": "v_samira",
+  "text": "At two I carry this to every door, and my party get up and follow it down to the water.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:19Z"
+}

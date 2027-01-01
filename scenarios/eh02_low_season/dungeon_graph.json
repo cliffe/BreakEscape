@@ -99,6 +99,12 @@
       "optional": false
     },
     {
+      "id": "pick_set_the_con_artist_only",
+      "label": "Pick set (The Con Artist only)",
+      "kind": "key",
+      "optional": true
+    },
+    {
       "id": "lock_samira_bag",
       "label": "Samira's bag<br/>Key lock",
       "kind": "lock",
@@ -165,21 +171,15 @@
       "optional": false
     },
     {
-      "id": "grant_samira_mail_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
+      "id": "signin_v_samira",
+      "label": "Samira Haddad sign-in<br/>(samira)",
+      "kind": "key",
       "optional": false
     },
     {
       "id": "lounge",
       "label": "Guest Lounge",
       "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "signin_v_samira",
-      "label": "Samira Haddad sign-in<br/>(samira)",
-      "kind": "key",
       "optional": false
     },
     {
@@ -410,6 +410,26 @@
     },
     {
       "from": "lobby",
+      "to": "pick_set_the_con_artist_only",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "lock_tackle_box",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "lock_kitchen_hatch",
+      "soft": true
+    },
+    {
+      "from": "pick_set_the_con_artist_only",
+      "to": "door_staff_room",
+      "soft": true
+    },
+    {
+      "from": "lobby",
       "to": "lock_samira_bag",
       "soft": false
     },
@@ -472,11 +492,6 @@
       "from": "laundry",
       "to": "lock_lorna_locker",
       "soft": false
-    },
-    {
-      "from": "lounge",
-      "to": "grant_samira_mail_log",
-      "soft": true
     },
     {
       "from": "lounge",

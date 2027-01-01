@@ -201,8 +201,20 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_bar_pc",
+      "label": "Taproom PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_till",
       "label": "Bar till<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_till_screen",
+      "label": "Till screen<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
@@ -222,6 +234,18 @@
       "id": "lock_lodge_oduya_phone",
       "label": "Oduya's phone<br/>PIN lock",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "npc_tomasz_wrona",
+      "label": "Tomasz Wrona",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_picks",
+      "label": "Lock picks",
+      "kind": "key",
       "optional": false
     },
     {
@@ -309,6 +333,24 @@
       "optional": false
     },
     {
+      "id": "signin_lodge_saltgate_maint",
+      "label": "Saltgate maintenance sign-in<br/>(saltgate.maint)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_lodge_doorctl_admin",
+      "label": "Controller admin sign-in<br/>(latch.admin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ded_l_barman",
+      "label": "Kwame Mensah sign-in<br/>(k.mensah)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_ded_l_oduya",
       "label": "Delphine Oduya sign-in<br/>(d.oduya)",
       "kind": "key",
@@ -369,6 +411,18 @@
       "optional": false
     },
     {
+      "id": "jack_lodge_bar_jack",
+      "label": "Bar wall network point<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_members_lan",
+      "label": "Members' network<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "net_guest_wifi",
       "label": "Lodge guest Wi-Fi<br/>Network",
       "kind": "room",
@@ -399,12 +453,6 @@
       "optional": false
     },
     {
-      "id": "net_members_lan",
-      "label": "Members' network<br/>Network",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "host_catalogue01",
       "label": "Library catalogue PC<br/>(device)",
       "kind": "container",
@@ -413,12 +461,6 @@
     {
       "id": "host_portal01",
       "label": "Members' portal PC<br/>(device)",
-      "kind": "container",
-      "optional": false
-    },
-    {
-      "id": "host_taproom01",
-      "label": "Bar PC<br/>(device)",
       "kind": "container",
       "optional": false
     },
@@ -435,20 +477,26 @@
       "optional": false
     },
     {
+      "id": "weak_lodge_bar_pc_stock_page_old_build",
+      "label": "Taproom PC<br/>Stock page :80<br/>unpatched / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "weak_portal01_portal_page_still_signed_in",
       "label": "Members' portal PC<br/>Portal page :80<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_taproom01_stock_page_old_build",
-      "label": "Bar PC<br/>Stock page :80<br/>unpatched / medium",
+      "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
-      "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
+      "id": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "label": "Door controller PC<br/>Maintenance jobs :18090<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
@@ -474,6 +522,12 @@
       "id": "clue_lodge_wifi_card",
       "label": "Wi-Fi card",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "pivot_lodge_bar_pc",
+      "label": "+",
+      "kind": "gate",
       "optional": false
     },
     {
@@ -586,7 +640,7 @@
     },
     {
       "id": "tech_forum_module",
-      "label": "Forum reset module",
+      "label": "Password-reset bypass: Threadmill Forum",
       "kind": "key",
       "optional": false
     },
@@ -598,7 +652,7 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -610,7 +664,7 @@
     },
     {
       "id": "tech_missing_updates",
-      "label": "Missing updates",
+      "label": "Remote exploit",
       "kind": "key",
       "optional": false
     },
@@ -634,13 +688,13 @@
     },
     {
       "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "label": "Shared-account sign-in",
       "kind": "key",
       "optional": false
     },
     {
       "id": "tech_leftover_accounts",
-      "label": "Left-behind accounts",
+      "label": "Old-account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -652,13 +706,19 @@
     },
     {
       "id": "tech_read_in_clear",
-      "label": "Read in the clear",
+      "label": "Sniff sign-ins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_editable_admin_jobs",
+      "label": "Jobs anyone can change",
       "kind": "key",
       "optional": false
     },
     {
       "id": "tech_urgency",
-      "label": "Urgency",
+      "label": "Urgency pressure",
       "kind": "key",
       "optional": false
     },
@@ -670,7 +730,7 @@
     },
     {
       "id": "tech_cover_story",
-      "label": "Cover story",
+      "label": "Pretexting",
       "kind": "key",
       "optional": false
     },
@@ -682,7 +742,7 @@
     },
     {
       "id": "tech_borrowed_authority",
-      "label": "Borrowed authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
@@ -694,7 +754,7 @@
     },
     {
       "id": "tech_fake_page",
-      "label": "Fake sign-in page",
+      "label": "Phishing page",
       "kind": "key",
       "optional": false
     },
@@ -702,6 +762,12 @@
       "id": "cred_src_card_fake_page",
       "label": "Technique: Fake sign-in page",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@lodge_doorctl_pc",
+      "label": "Door controller PC<br/>Administrator session",
+      "kind": "key",
       "optional": false
     },
     {
@@ -869,7 +935,17 @@
     },
     {
       "from": "lodge_bar",
+      "to": "lock_lodge_bar_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
       "to": "lock_lodge_till",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_lodge_till_screen",
       "soft": false
     },
     {
@@ -900,6 +976,71 @@
     {
       "from": "lodge_bar",
       "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "npc_tomasz_wrona",
+      "soft": false
+    },
+    {
+      "from": "npc_tomasz_wrona",
+      "to": "lock_picks",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "door_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_menon_flightcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lectern_laptop",
       "soft": false
     },
     {
@@ -1018,6 +1159,36 @@
     },
     {
       "from": "lodge_bar",
+      "to": "signin_lodge_saltgate_maint",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_saltgate_maint",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "signin_lodge_doorctl_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_doorctl_admin",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "signin_ded_l_barman",
+      "soft": false
+    },
+    {
+      "from": "signin_ded_l_barman",
+      "to": "lock_lodge_bar_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
       "to": "signin_ded_l_oduya",
       "soft": false
     },
@@ -1102,6 +1273,26 @@
       "soft": false
     },
     {
+      "from": "lodge_bar",
+      "to": "jack_lodge_bar_jack",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_lodge_bar_jack",
+      "soft": false
+    },
+    {
+      "from": "device_lodge_kwame_dropbox",
+      "to": "jack_lodge_bar_jack",
+      "soft": false
+    },
+    {
+      "from": "jack_lodge_bar_jack",
+      "to": "net_members_lan",
+      "soft": false
+    },
+    {
       "from": "net_guest_wifi",
       "to": "host_raffle01",
       "soft": false,
@@ -1136,7 +1327,7 @@
     },
     {
       "from": "net_members_lan",
-      "to": "host_taproom01",
+      "to": "lock_lodge_bar_pc",
       "soft": false,
       "label": "exposes"
     },
@@ -1152,13 +1343,14 @@
       "soft": false
     },
     {
-      "from": "host_portal01",
-      "to": "weak_portal01_portal_page_still_signed_in",
-      "soft": false
+      "from": "net_members_lan",
+      "to": "weak_lodge_bar_pc_stock_page_old_build",
+      "soft": false,
+      "label": "stock_page"
     },
     {
-      "from": "host_taproom01",
-      "to": "weak_taproom01_stock_page_old_build",
+      "from": "host_portal01",
+      "to": "weak_portal01_portal_page_still_signed_in",
       "soft": false
     },
     {
@@ -1178,6 +1370,12 @@
       "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "soft": false,
       "label": "door_admin"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false,
+      "label": "maint_jobs"
     },
     {
       "from": "net_office_lan",
@@ -1223,6 +1421,28 @@
       "from": "wifikey_guest_wifi",
       "to": "wifiap_lodge_guest_ap",
       "soft": false
+    },
+    {
+      "from": "net_members_lan",
+      "to": "pivot_lodge_bar_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_lodge_bar_pc",
+      "to": "pivot_lodge_bar_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_lodge_bar_pc",
+      "to": "net_guest_wifi",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "pivot_lodge_bar_pc",
+      "to": "net_office_lan",
+      "soft": false,
+      "label": "pivot"
     },
     {
       "from": "net_office_lan",
@@ -1406,7 +1626,7 @@
     },
     {
       "from": "tech_missing_updates",
-      "to": "weak_taproom01_stock_page_old_build",
+      "to": "weak_lodge_bar_pc_stock_page_old_build",
       "soft": false
     },
     {
@@ -1445,6 +1665,11 @@
       "soft": false
     },
     {
+      "from": "tech_editable_admin_jobs",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_urgency",
       "to": "tech_urgency",
       "soft": false
@@ -1471,10 +1696,22 @@
       "label": "grants session"
     },
     {
+      "from": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
       "from": "weak_lodge_forum_pc_forum_web_old_build",
       "to": "lock_lodge_forum_pc",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "to": "admin@lodge_doorctl_pc",
+      "soft": false,
+      "label": "administrator"
     },
     {
       "from": "lodge_quay",
@@ -1486,6 +1723,11 @@
       "to": "lock_lodge_portal_pc",
       "soft": false,
       "label": "password reset"
+    },
+    {
+      "from": "lock_lodge_doorctl_pc",
+      "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
+      "soft": false
     }
   ]
 }

@@ -35,6 +35,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-suggest.js',
     'minigames/network-view/terminal-log-lines.js',
     'minigames/network-view/terminal-addresses.js',
+    'minigames/network-view/explain-hint.js',
     'minigames/network-view/terminal-clock.js',
     'minigames/network-view/local-console.js',
     'minigames/network-view/cli-gen/local-look.js',
@@ -42,6 +43,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/range-scan.js',
     'minigames/network-view/cli-gen/run-lands.js',
     'minigames/network-view/cli-gen/clean-text.js',
+    'minigames/network-view/cli-gen/explain.js',
     'minigames/network-view/terminal-log-panel.js',
     'minigames/network-view/cli-gen/defaults.js',
     'minigames/network-view/cli-gen/host-address.js',
@@ -74,7 +76,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/session-shell.js',
     'minigames/network-view/cli-gen/framework-console.js',
     'minigames/network-view/cli-gen/registry.js',
-    'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js']) copy(f);
+    'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js', 'minigames/network-view/compromised-host.js']) copy(f);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
