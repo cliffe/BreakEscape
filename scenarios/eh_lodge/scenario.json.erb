@@ -190,7 +190,7 @@
 %>
 {
   "noticeStyle": "aged",
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint":"Something in the building may teach you." },
+  "networkView": { "assistant": { "name": "Mythos", "name": "Mythos", "tokens": 3200, "tokensGlobal": "mythos_tokens", "people": true, "topUps": true }, "learnHint":"Something in the building may teach you." },
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
@@ -283,7 +283,11 @@
           "laptopApp": { "kind": "cracker", "showWhen": { "hasContent": true } } },
         { "type": "page-builder", "id": "lodge_app_pages", "name": "Page maker", "takeable": false,
           "observations": "Makes the page your QR code scam sends people to.",
-          "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } }
+          "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } },
+        { "type": "notes", "id": "lodge_lap_mail", "name": "Mail", "takeable": true,
+          "observations": "Your own mail account.",
+          "laptopApp": { "kind": "mail" },
+          "minigameData": { "accountIds": ["lodge_player"], "defaultAccount": "lodge_player" } }
       ]
     },
     {
@@ -347,7 +351,8 @@
       "name": "The Hacker",
       "summary": "Laptop: extra hacking tools.",
       "icon": "role_hacker",
-      "startGlobals": { "mythos_tokens": 6000 },
+      "startGlobals": { "mythos_tokens": 6400 },
+      "assistantUses": ["machines"],
       "items": [
         { "type": "usb", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
@@ -369,6 +374,8 @@
       "name": "The Con Artist",
       "summary": "People: more ways to con.",
       "icon": "role_con_artist",
+      "startGlobals": { "mythos_tokens": 6400 },
+      "assistantUses": ["people"],
       "items": [
         { "type": "rfid_cloner", "id": "card_copier", "name": "Card copier", "onePerType": true, "takeable": true, "saved_cards": [],
           "observations": "Reads a staff badge held close for a few seconds." },
@@ -12332,7 +12339,12 @@ CREDITS
 <% end %>    {"id": "t_lodge_fav_gwen_paid", "on": "global_variable_changed:lodge_fav_gwen_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_steward_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
     {"id": "t_lodge_fav_kwame_paid", "on": "global_variable_changed:pq_ded_l_barman_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]},
     {"id": "t_lodge_fav_gwen_paid_taken", "_why": "FIX7 item 4: the tool came before the quest was taken (or in the same batch): tick it when _taken lands.", "on": "global_variable_changed:pq_ded_l_steward_taken", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_gwen_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
-    {"id": "t_lodge_fav_kwame_paid_taken", "on": "global_variable_changed:pq_ded_l_barman_taken", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]}
+    {"id": "t_lodge_fav_kwame_paid_taken", "on": "global_variable_changed:pq_ded_l_barman_taken", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_tool === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]},
+    <%# EH1: a landed Gwen mail opens that guest to Ask about (the talk fact only). Quayle checks with the office, so Quayle has no row. %>
+    {"id": "t_lodge_mythos_menon_opener", "on": "global_variable_changed:lodge_mythos_menon_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_menon"}]},
+    {"id": "t_lodge_mythos_oduya_opener", "on": "global_variable_changed:lodge_mythos_oduya_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_oduya"}]},
+    {"id": "t_lodge_mythos_wrona_opener", "on": "global_variable_changed:lodge_mythos_wrona_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_wrona"}]},
+    {"id": "t_lodge_mythos_hargreaves_opener", "on": "global_variable_changed:lodge_mythos_hargreaves_landed", "where": {"value": true}, "once": true, "actions": [{"type": "grant_fact", "fact": "lodge_ask_ded_l_hargreaves"}]}
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
