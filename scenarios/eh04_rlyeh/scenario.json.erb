@@ -604,7 +604,8 @@ v_tc = {
   }
 }
 # RA1: ordinary things lying about (topicClues.objectTexts), so every cell has a found route besides the door log, the
-# stills and the break-in (eh04_proof_routes_test). Location 0 and interests 1 lie in sight at each person's spot;
+# stills and the break-in (eh04_proof_routes_test). Interests 1 lies in sight at each person's spot, as does Marcus's
+# location 0; the other four location notes sit in a container (v_ot_container);
 # belongings 1 is a photo inside their padlocked kit bag in the brig, the only cell that can hold the hidden clue.
 # Each person's things have their own wording, so no two objects read alike. The objects are placed in v_objs.
 v_ot_topic = lambda do |id|
@@ -630,11 +631,19 @@ v_ot_rows = {
   'kit_photo_ito' => ['ito', 'belongings', 'Photo', 'Under the spare shirts, a photo of him with {x}.'],
   'kit_photo_karimi' => ['karimi', 'belongings', 'Photo', 'Wrapped in oilskin, a photo of him with {x}.']
 }
+# RA1 (approach change 2): four location notes lie inside a container, not in sight. Their place names the container.
+# inSight stays as it was, so every seed deals the same; the server still withholds the text while the box is shut.
+v_ot_container = {
+  'ot_loc_solheim' => 'Chart-table locker',
+  'ot_loc_ito' => 'Radio spares drawer',
+  'ot_loc_brooks' => 'Engine room workbench',
+  'ot_loc_karimi' => 'Engine room workbench'
+}
 v_tc['objectTexts'] = v_ot_rows.to_h do |id, (s, topic, name, frame)|
   in_bag = topic == 'belongings'
   texts = v_tc_text.select { |c, _| v_ot_topic.call(c) == topic }.to_h { |c, row| [c, frame.sub('{x}', row[3])] }
   [id, { 'cell' => "tc_#{s}_#{topic}_#{topic == 'location' ? 0 : 1}", 'field' => 'text',
-         'place' => in_bag ? "#{v_first[s]}'s kit bag" : name, 'inSight' => !in_bag, 'texts' => texts }]
+         'place' => in_bag ? "#{v_first[s]}'s kit bag" : v_ot_container.fetch(id, name), 'inSight' => !in_bag, 'texts' => texts }]
 end
 
 # The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
@@ -953,6 +962,13 @@ v_ot_obj = lambda do |id, x, y, elevation = nil|
   v_at.call(v_paper.call(id, name, own, "#{name}, left out.").merge('sprite' => 'notes1'), x, y)
       .tap { |h| h['position']['elevation'] = elevation if elevation }
 end
+# RA1 (approach change 2): the same note as an item inside a container (v_ot_container), with no position.
+v_ot_item = lambda do |id|
+  name = v_ot_rows.fetch(id)[2]
+  where = v_ot_container.fetch(id).downcase
+  v_paper.call(id, name, 'Notes from this morning.', "#{name}, left #{where.include?('workbench') ? 'on' : 'in'} the #{where}.")
+         .merge('sprite' => 'notes1')
+end
 v_kit_photo = lambda do |s|
   v_paper.call("kit_photo_#{s}", 'Photo', 'A photo.', "A photo, kept in #{v_first[s]}'s kit bag.")
 end
@@ -1006,7 +1022,8 @@ v_objs = {
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login).merge('codeFoundIn' => %w[bridge_login_note incident_card solheim_watch_login])).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
-               [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.')],
+               [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.'),
+                v_ot_item.call('ot_loc_solheim')],
                v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note bell_locker_note])),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
@@ -1024,7 +1041,8 @@ v_objs = {
                [v_items['solheim_recorder'], v_items['ito_handset'],
                 # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
                 v_logger.merge('id' => 'r_found_logger', 'onePerType' => true,
-                               'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.')],
+                               'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.'),
+                v_ot_item.call('ot_loc_ito')],
                v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
                [{ 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
@@ -1086,11 +1104,9 @@ v_objs = {
     v_box.call('pc', 'ito_tablet', "Jun's radio tablet", 'tablet', 2.15, 1.15,
                "Jun's radio tablet, on charge in its wall bracket. It has no keyboard. It's on the ship's Wi-Fi.", [],
                v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true),
-    # RA1: Ingrid's notes on the console ledge between the feed viewer and the PC, her book at the chart table's east
-    # end; Jun's sheet and notepad on the deck by his spot. Needs a render check.
-    v_ot_obj.call('ot_loc_solheim', 4.6, 2.2, 8),
+    # RA1: Ingrid's book at the chart table's east end; Jun's notepad on the deck by his spot. Needs a render check.
+    # Approach change 2: Ingrid's watch notes are in the chart-table locker, Jun's log sheet in the spares drawer.
     v_ot_obj.call('ot_int_solheim', 4.1, 5.85, 16),
-    v_ot_obj.call('ot_loc_ito', 9.0, 3.1),
     v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
@@ -1143,9 +1159,8 @@ v_objs = {
     v_box.call('safe', 'brooks_satchel', "Aaliyah's tool satchel", 'eh_satchel_closed', 12.05, 6.1,
                "Aaliyah's tool satchel, left by the bench. A small padlock holds the flap.", [],
                v_key_lock.call('brooks_satchel_key', v_satchel_pins)),
-    # RA1: Aaliyah's things on the right-hand table near her end of it, Marcus's on the left-hand table near his spot.
-    # Needs a render check.
-    v_ot_obj.call('ot_loc_brooks', 12.4, 5.0, 16),
+    # RA1: Aaliyah's magazine on the right-hand table, Marcus's things on the left-hand table near his spot.
+    # Needs a render check. Approach change 2: Aaliyah's job card is on the engine room workbench.
     v_ot_obj.call('ot_int_brooks', 10.2, 5.0, 16),
     v_ot_obj.call('ot_loc_bell', 4.3, 5.0, 16),
     v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16)
@@ -1157,7 +1172,8 @@ v_objs = {
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1'),
-                v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.')])
+                v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.'),
+                v_ot_item.call('ot_loc_brooks'), v_ot_item.call('ot_loc_karimi')])
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
@@ -1184,8 +1200,8 @@ v_objs = {
     v_box.call('safe', 'karimi_sea_chest', "Hamid's sea chest", 'eh_sea_chest_closed', 3.0, 5.3,
                "Hamid's sea chest. A small padlock on the hasp.", [],
                v_key_lock.call('karimi_sea_chest_key', v_sea_chest_pins)),
-    # RA1: Hamid's tally and pocket book on the deck either side of his post. Needs a render check.
-    v_ot_obj.call('ot_loc_karimi', 2.2, 3.8),
+    # RA1: Hamid's pocket book on the deck by his post. Needs a render check. Approach change 2: his lookout tally is
+    # on the engine room workbench.
     v_ot_obj.call('ot_int_karimi', 5.3, 5.2)
   ],
   'square' => [
