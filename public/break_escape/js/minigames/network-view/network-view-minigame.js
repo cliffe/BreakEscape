@@ -1666,7 +1666,7 @@ export class NetworkViewMinigame extends MinigameScene {
         import('../../systems/mythos-mailbox.js').then((m) => {
             if (this._reported) return;
             this.mailbox = m;
-            this._onMailRead = () => this.redraw();
+            this._onMailRead = () => { this.clearMailLine(); this.redraw(); };
             // Through the scene's own list, so closing it removes the listener
             this.addEventListener(window, 'mythos-mail-read', this._onMailRead);
             this.addEventListener(window, 'mythos-mail-known', this._onMailRead);
@@ -1682,18 +1682,22 @@ export class NetworkViewMinigame extends MinigameScene {
         return m.mailWaiting(rowId);
     }
 
+    /** The row's "can't read the mail there" line goes once it is asked again, or the mail has been read. */
+    clearMailLine() { if (this.hail?.mailLine) this.hail = null; }
+
     /** The row's "Read its mail": mythos-mailbox.js offerMail, the same as the cast at it. */
     readMail(rowId) {
         const m = this.mailbox;
         if (!m || this._askingMail || !this.mailWaitingOn(rowId)) return;
         this._askingMail = true;
+        this.clearMailLine();
         this.redraw();
         Promise.resolve()
             .then(() => m.offerMail({ host: rowId }, machineName(this.allRows().find(r => r.id === rowId)), { onDone: () => this.redraw() }))
             .then((got) => {
                 // Refused or no answer: offerMail says nothing, so the row does
                 if (got !== 'none' || this._reported || this.hail?.running) return;
-                this.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine('mailUnread', { name: this.assistant.name }) };
+                this.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', mailLine: true, message: fillLine('mailUnread', { name: this.assistant.name }) };
             })
             .catch((e) => console.warn('[network-view] the mail offer failed', e))
             .finally(() => { this._askingMail = false; this.redraw(); });

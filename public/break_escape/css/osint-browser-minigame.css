@@ -602,8 +602,6 @@
     .mythos-mailbox-box .ob-mythos-tokens { justify-self: end; }
     .mythos-mailbox-box .ob-mythos-line { max-height: max(60px, calc(var(--mythos-box-max) - 112px)); }
 }
-/* A message in the game's own lane starts under the box, not over it. Over a panel ui/hud-lanes.js places it. */
-body:has(.mythos-mailbox-box) #notification-container { top: var(--mythos-box-under, 86px); }
 @media (prefers-reduced-motion: reduce) {
     .ob-mythos, .ob-mythos * { transition: none; animation: none; }
 }
