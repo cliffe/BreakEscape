@@ -185,7 +185,8 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     ~ oduya_lure_heard = true
     Delphine Oduya: A buyer wrote to my private address tonight. Hardly anyone has it. I answered, and now I wish I'd asked who gave it out. #delivery: light, a little uneasy
 // FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
-- lodge_fav_oduya_yes and lodge_fav_oduya_done and not pq_ded_l_oduya_handed and not pq_finale and not lodge_fav_oduya_off and not oduya_done_noted:
+// Only while the alarm is still off: switched back on, she greets as usual.
+- lodge_fav_oduya_yes and lodge_fav_oduya_done and lodge_fav_alarm_off and not pq_ded_l_oduya_handed and not pq_finale and not lodge_fav_oduya_off and not oduya_done_noted:
     ~ oduya_done_noted = true
     { pq_ded_l_oduya_ready:
         Delphine Oduya: The alarm's quiet at last. Thank you. Hand me {fav_piece_name(pq_ded_l_oduya_wants)} and the {oduya_tool_name()}'s yours.

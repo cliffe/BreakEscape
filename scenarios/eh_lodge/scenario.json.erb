@@ -2582,31 +2582,31 @@
         {
           "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 5.75, "y": 0.75 },
           "takeable": false, "interactable": true, "active": true,
-          "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+          "observations": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "The flood alarm panel. The amber lights are dark. It won't sound." }
+            { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "The flood alarm panel. The blue lights are dark. It won't sound." }
           ],
           "spriteVariants": [
             { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "alarm_panel2_off" }
           ],
           "_comment": "Favours v4 O2-O3: the off row comes first, so a click that silences it is never read as a click on a silenced panel. Switching it back on is open to the player whenever it is off, in every deal. Nothing here moves the tide or blocks a route.",
           "triggerOnInteract": [
-            { "type": "confirm_action", "condition": "globalVars.lodge_fav_alarm_off", "text": "The flood alarm panel. The amber lights are dark. It won't sound.",
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_alarm_off", "text": "The flood alarm panel. The blue lights are dark. It won't sound.",
               "confirmLabel": "Switch it on", "cancelLabel": "Leave it",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_fav_alarm_off", "value": false },
                 { "type": "play_sound", "sound": "item_interact_1" },
-                { "type": "hint", "title": "Flood alarm", "message": "The amber lights come back on. The alarm is listening again." }
+                { "type": "hint", "title": "Flood alarm", "message": "The blue lights come back on. The alarm is listening again." }
               ] },
-            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off" },
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small blue lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off" },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_oduya_off && !globalVars.lodge_fav_alarm_off",
-              "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+              "text": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
               "confirmLabel": "Silence alarm", "cancelLabel": "Leave it",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_fav_oduya_done", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
                 { "type": "set_global", "key": "lodge_fav_alarm_off", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
                 { "type": "play_sound", "sound": "item_interact_1" },
-                { "type": "hint", "title": "Flood alarm", "message": "You press the silence switch. The row of amber lights goes dark." }
+                { "type": "hint", "title": "Flood alarm", "message": "You press the silence switch. The row of blue lights goes dark." }
               ] }
           ]
         },
@@ -6206,6 +6206,7 @@
       "lockType": "biometric",
       "requires": ["lodge_print_a", "lodge_print_b", "lodge_print_c"],
       "biometricMatchThreshold": 0.7,
+      "lockedHint": "You can lift prints around the lodge with a print kit.",
       "connections": {
         "south": "lodge_hall",
         "east": "lodge_undercroft"
