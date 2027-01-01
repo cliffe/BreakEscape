@@ -1563,7 +1563,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_deep_2": {
      "chaseSpeed": 100,
@@ -1590,7 +1595,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_deep_3": {
      "chaseSpeed": 100,
@@ -1617,7 +1627,12 @@
      "guardBreakAt": 30,
      "restMs": 1850,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "byDifficulty": {
+      "standard": {
+       "attackCooldown": 3150
+      }
+     }
     },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
@@ -7043,6 +7058,23 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_end_choices": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gate_npc"
+   ]
+  },
+  "test_end_choices_case": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ash",
+    "birch",
+    "cedar",
+    "dale"
+   ]
   },
   "test_ending_check_early": {
    "fightDifficulty": "standard",

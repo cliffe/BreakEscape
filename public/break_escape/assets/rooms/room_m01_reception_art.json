@@ -585,7 +585,7 @@
      "visible": true,
      "width": 27,
      "x": 66,
-     "y": 307
+     "y": 302
     },
     {
      "gid": 6001,
@@ -3328,7 +3328,7 @@
    "imageheight": 320,
    "imagewidth": 320,
    "margin": 0,
-   "name":"campaign_m01_reception_floor",
+   "name": "campaign_m01_reception_floor",
    "spacing": 0,
    "tilecount": 100,
    "tileheight": 32,

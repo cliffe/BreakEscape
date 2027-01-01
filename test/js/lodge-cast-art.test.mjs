@@ -1,4 +1,4 @@
-// The nine lodge members wear their own art. Their last-scene "robed" copies keep the hooded walking sheet but
+// The nine lodge members wear their own art. Their last-scene "robed" copies all wear the robed_cultist walking sheet but
 // talk with the member's own portrait, so the face you talk to is the right person, and every member of a kind
 // is treated alike, so the art says nothing about who is guilty.
 // Failures name ids only, never scenario text.
@@ -18,8 +18,8 @@ const CAST = {
     wrona: 'tomasz_wrona', hargreaves: 'mei_lin_hargreaves', barman: 'kwame_mensah',
     secretary: 'siobhan_doyle', netmender: 'net_mender'
 };
-const HOOD = (sex) => `${sex}_hacker_hood_down_v2`;
-const RITE = { quayle: HOOD('female'), menon: HOOD('male'), oduya: HOOD('female'), wrona: HOOD('male'), hargreaves: HOOD('female') };
+const ROBE = 'robed_cultist';
+const RITE = { quayle: ROBE, menon: ROBE, oduya: ROBE, wrona: ROBE, hargreaves: ROBE };
 
 const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erb, encoding: 'utf8', env: plainRubyEnv() });
