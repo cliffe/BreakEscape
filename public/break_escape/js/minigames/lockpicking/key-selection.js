@@ -1,6 +1,7 @@
 import { displayDashes } from '../../utils/display-dashes.js';
 import { pixelText, setPixelText } from '../../utils/pixel-text.js';
 import { centredPixelLines } from './pixel-label.js';
+import { orderKeys, isUsed } from './key-order.js';
 
 /**
  * KeySelection
@@ -96,15 +97,10 @@ export class KeySelection {
         return this.createKeySelectionUI(this.inShownOrder(validKeys), correctKeyId);
     }
 
-    // The keys in a random order that is kept while this lock is open: a wrong try or a mode switch
-    // puts each key back where it was, so the player can tell which ones they have tried. The order
-    // is kept as positions, because a mode switch passes copies of the same list.
+    // The order comes from key-order.js. It does not depend on the lock, so a wrong try or a mode
+    // switch puts each key back where it was and the player can tell which ones they have tried.
     inShownOrder(keys) {
-        if (this._keyOrder?.length !== keys.length) {
-            this._keyOrder = keys.map((_, i) => i);
-            this.parent.gameUtil.shuffleArray(this._keyOrder);
-        }
-        return this._keyOrder.map(i => keys[i]);
+        return orderKeys(keys);
     }
 
     createKeysForChallenge(correctKeyId = 'challenge_key') {
@@ -329,6 +325,13 @@ export class KeySelection {
                 const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + inkBottom + 4, displayDashes(keyName),
                     { color: '#ffffff', wrap: keyWidth + spacing - 4, maxLines: 3 });
                 keyLabels.forEach((t) => keySelectionContainer.add(t));
+
+                // Top right of the key's box, clear of the drawn key and the name
+                if (isUsed(keyData)) {
+                    const mark = pixelText(scene, keyX + keyWidth, keyY - 2, 'Used', { scale: 2, color: '#d8d8d8', origin: [1, 0] });
+                    mark.isUsedMark = true;
+                    keySelectionContainer.add(mark);
+                }
             });
             
             // Update page indicator

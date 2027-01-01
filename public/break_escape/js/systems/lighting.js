@@ -5,7 +5,9 @@
  * Each frame it is filled with every visible room's ambient colour, then lights
  * are added onto it: ceiling panels, glows from objects that give off light
  * (screens, lamps, racks, exit signs) and a small light round the player in a
- * dark room. A second, additive layer of glow sprites makes emitters bloom.
+ * dark room. The player's phone torch follows their switch (T key, ui/torch-button.js,
+ * window.bePlayerTorch; see stampTorch): visual only, never read by sight, stealth or any clue.
+ * A second, additive layer of glow sprites makes emitters bloom.
  *
  * Opt-in per scenario:
  *   "lighting": { "enabled": true, "defaultMode": "on" }
@@ -350,6 +352,33 @@ const HUE_KEEP_RADIUS = 0.75;
 
 function luma(c) {
   return (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
+}
+
+// The player's torch is offered where the room's lit ambient is darker than this: the default lit office
+// (DEFAULT_LIT_AMBIENT, luma 0.79) less 0.04, the smallest step that reads as dimmer on screen. Moody lit rooms
+// (0.62 to 0.74) are offered; the default office and anything brighter keep the button greyed.
+export const TORCH_DIM_LUMA = luma(DEFAULT_LIT_AMBIENT) - 0.04;
+// "Normal brightness": what the switched-on torch lifts the light map towards and never past (a lit office).
+export const TORCH_NORMAL_LUMA = luma(DEFAULT_LIT_AMBIENT);
+// The switched-on beam's colour: the old torch's warm white (0xffe6c0) dimmed to the lit office's luma.
+export const TORCH_LIFT_COLOR = (() => {
+  const s = TORCH_NORMAL_LUMA / luma(0xffe6c0);
+  return (Math.round(255 * s) << 16) | (Math.round(0xe6 * s) << 8) | Math.round(0xc0 * s);
+})();
+const LIFT_CONE_TEX = 'be_light_cone_lift';
+const LIFT_POOL_RADIUS = 44;
+// The switched-on beam in a dim lit room (drawTorchBeamLayer): a layer over the light map that brightens the
+// picture under it, each pixel becoming picture x (1 + gain). Slightly warm; black stays black.
+export const TORCH_BEAM_COLOR = 0xfff0dc;
+export const TORCH_BEAM_GAIN = 0.6;          // in the middle of the beam
+export const TORCH_BEAM_POOL_GAIN = 0.3;     // the pool round the player
+export const TORCH_BEAM_FALLBACK = 0.1;      // without WebGL: a low additive beam (it lifts black too)
+const TORCH_BEAM_DEPTH = LIGHT_DEPTH + 0.5;  // over the light map; under glows (+1), vignette and markers (+10)
+
+/** TORCH_BEAM_COLOR scaled by `gain` per channel: the beam layer's stamp tint. */
+export function torchBeamTint(gain) {
+  const g = Math.max(0, Math.min(1, gain));
+  return [16, 8, 0].reduce((t, sh) => t | (Math.round(((TORCH_BEAM_COLOR >> sh) & 255) * g) << sh), 0);
 }
 
 /** A light's colour from a room's lit ambient: the same hue at full brightness. */
@@ -971,6 +1000,52 @@ export function resolveRoomLighting(block, globalVars = {}) {
 }
 
 /**
+ * Whether the torch switch is offered in a room, from its steady state only (never the strike-up, a flicker or a
+ * brownout dip, so the button does not flap): lights switched off, or switched on with a lit ambient under
+ * TORCH_DIM_LUMA.
+ */
+export function playerTorchOffered(lightsOn, litAmbient) {
+  return !lightsOn || luma(litAmbient ?? DEFAULT_LIT_AMBIENT) < TORCH_DIM_LUMA;
+}
+
+/**
+ * The player's phone torch at lights level `level` (0 off to 1 on) for the player's switch `setting` (null: not
+ * chosen yet, true on, false off). `offered` is playerTorchOffered for the room; `lightsOn` its switched state and
+ * `lantern` whether the player carries a lantern there. Returns { k, lift, beam }: k the original additive beam's
+ * strength (main's 1 - level while the lights are off); lift true for the switched-on beam in a lantern room, which
+ * lifts the light map towards TORCH_NORMAL_LUMA and never past it; beam true for the switched-on beam in a dim room
+ * with its lights on, which brightens the picture itself (drawTorchBeamLayer).
+ * Not chosen is exactly main's beam, so released missions look as before until the player acts.
+ */
+export function playerTorchStrength(level, setting, offered, lightsOn = level >= 1, lantern = false) {
+  const auto = level < 1 ? 1 - level : 0;
+  if (setting == null) return { k: auto, lift: false, beam: false };
+  if (setting !== true) return { k: 0, lift: false, beam: false };
+  const lift = !!offered && !!lantern;
+  const beam = !!offered && !lantern && !!lightsOn;
+  return { k: lift || beam ? 0 : auto, lift, beam };
+}
+
+/**
+ * Whether any room of the scenario can be dark or dim, from the lighting settings the page holds (every room's
+ * `lighting` block and its variants): lights that can be off (mode other than 'on'), or a dim lit ambient. The
+ * torch button keeps its slot for the whole of such a mission (ui/torch-button.js) and never shows otherwise.
+ */
+export function missionHasDarkRooms(scenario) {
+  const global = scenario?.lighting && typeof scenario.lighting === 'object' ? scenario.lighting : {};
+  return Object.values(scenario?.rooms || {}).some((room) => {
+    const { variants, ...base } = room?.lighting || {};
+    const all = [base, ...(Array.isArray(variants) ? variants.map(v => ({ ...base, ...v })) : [])];
+    return all.some(cfg => roomCanBeDark(cfg, global));
+  });
+}
+
+function roomCanBeDark(cfg, global) {
+  if ((cfg.mode || global.defaultMode || 'on') !== 'on' || cfg.playerLantern) return true;
+  return playerTorchOffered(true, parseColor(cfg.ambient, parseColor(global.ambient, DEFAULT_LIT_AMBIENT)));
+}
+
+/**
  * How strongly an NPC's torch shows in a room whose ambient is currently `ambient`:
  * 0 in a lit office, rising as the room darkens, 1 in a dark room.
  */
@@ -1249,6 +1324,27 @@ export function coneFalloff(u, v) {
   return Math.min(1, (CONE_HALF - a) / (CONE_HALF * 0.45)) * Math.pow(1 - d, 1.3) * Math.min(1, d * 6);
 }
 
+/** The switched-on torch's beam texture (LIFT_CONE_TEX) at texture pixel (u, v) from its apex: flat, soft edges. */
+export function liftConeFalloff(u, v) {
+  const d = Math.hypot(u, v) / LIGHT_TEX_SIZE, a = Math.abs(Math.atan2(v, u));
+  if (d > 1 || a >= CONE_HALF) return 0;
+  return Math.min(1, (CONE_HALF - a) / (CONE_HALF * 0.35)) * Math.min(1, (1 - d) / 0.35) * Math.min(1, d * 8);
+}
+
+/**
+ * Without MAX blending, the colour an additive torch beam takes: per channel, what the room's light (and a
+ * carried lantern) is short of TORCH_LIFT_COLOR, so no channel is added past it. 0 (black) when none is short.
+ */
+export function torchLiftFallbackTint(ambient, lanternIntensity = 0) {
+  const room = ambient ?? DEFAULT_LIT_AMBIENT;
+  const lantern = Math.round(Math.max(0, lanternIntensity) * 255);
+  let tint = 0;
+  for (const shift of [16, 8, 0]) {
+    tint |= Math.max(0, ((TORCH_LIFT_COLOR >> shift) & 255) - ((room >> shift) & 255) - lantern) << shift;
+  }
+  return tint;
+}
+
 /** The light texture's falloff at t = distance / radius (createLightTexture). */
 export function poolFalloff(t) {
   return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
@@ -1483,7 +1579,12 @@ export class LightingSystem {
     this.subscribed = false;
     this.osReducedMotion = prefersReducedMotion();
     this.reducedMotion = this.osReducedMotion || playerWantsSteady();
-    this.onDisplaySettings = () => this.applyMotionSetting();
+    this.onDisplaySettings = () => {
+      this.applyMotionSetting();
+      // The player's torch switch (window.bePlayerTorch) shows on the next frame, not after the redraw throttle
+      if (window.bePlayerTorch !== this.lastTorchSetting) { this.lastTorchSetting = window.bePlayerTorch; this.redrawNow(); }
+    };
+    this.lastTorchSetting = window.bePlayerTorch;
     window.addEventListener?.('be:display-settings-changed', this.onDisplaySettings);
     this.flashes = new Map();   // objectId -> { kind, ms, start, img } (slice 16 lock flashes)
     this.stripCmds = [];        // recorded stamps of the north rooms and door spill (behind-wall strip blend)
@@ -1597,6 +1698,25 @@ export class LightingSystem {
       cctx.putImageData(img, 0, 0);
       cone.refresh();
       cone.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    if (!this.scene.textures.exists(LIFT_CONE_TEX)) {
+      // The switched-on torch's beam (stampTorchLift): CONE_TEX's angle, but full strength along most of its
+      // length, so with MAX blending the floor it covers reaches TORCH_LIFT_COLOR, softening at the rim and tip.
+      const s = LIGHT_TEX_SIZE;
+      const tex = this.scene.textures.createCanvas(LIFT_CONE_TEX, s, s);
+      const tctx = tex.getContext();
+      const img = tctx.createImageData(s, s);
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          const v = liftConeFalloff(x, y - s / 2);
+          const i = (y * s + x) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(v * 255);
+        }
+      }
+      tctx.putImageData(img, 0, 0);
+      tex.refresh();
+      tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
     if (this.scene.textures.exists(LIGHT_TEX)) return;
     const s = LIGHT_TEX_SIZE;
@@ -2159,6 +2279,8 @@ export class LightingSystem {
     // Make and place the new glows now: this frame's atmosphere step has run already, and waiting for
     // the next would draw one frame with neither the old glows nor the new.
     if (state.atmo || state.glowFading) this.updateAtmosphere(time, level, state);
+    // A script changed this room's lighting: the torch button may be due (never taken away again)
+    if (roomCanBeDark(cfg, this.config)) this.playerTorchMission = true;
     // Emitter config may have changed: rebuild the glows on the next refresh.
     state.objectSig = '';
     state.lastResolve = -Infinity;
@@ -2680,7 +2802,10 @@ export class LightingSystem {
     };
 
     // stampTorch sets these again when it draws the beam (player-torch.js reads them every frame)
+    this.playerTorchBeam = false;
     this.playerTorchOn = false;
+    this.playerTorchOffered = false;
+    this.playerTorchLift = false;
     rt.clear();
     rt.beginDraw();
     fillRect(0, 0, rt.width / RES, rt.height / RES, 0xffffff);
@@ -3038,8 +3163,9 @@ export class LightingSystem {
         deferCount = 0;
       }
       if (this.flashes.size) this.drawFlashes(state, time, drawTarget, multOpts, ox, oy);
-      if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player);
+      if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player, ambient);
       if (state === here) this.stampLantern(stamp, state, player, time, steady);
+      if (state === here && this.playerTorchLift) this.stampTorchLift(drawTarget, ox, oy, here, player, ambient);
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
       // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
       // back wall keeps its glow on the face rows its body covers.
@@ -3087,6 +3213,7 @@ export class LightingSystem {
     rt.stamp(BLOCK_TEX, null, 0, 0, stampOpts);
     rt.endDraw();
     if (segments.length) this.drawStripBlend(segments, visible, ox, oy);
+    this.drawTorchBeamLayer(ox, oy, here, player);
     if (segments.length || this.stripDebug.segments.length) this.stripDebug = { at: time, segments: segments.map(g => ({ south: g.south, north: g.north, x: g.x, y: g.y, w: g.w, h: g.h, weight: g.weight, rect: g.rect || null })) };
   }
 
@@ -3183,14 +3310,47 @@ export class LightingSystem {
    * In a dark room the player carries a phone torch: a faint pool round them and a
    * beam the way they face, cut short at the wall it points at. Drawn with the
    * player's room, so darker neighbours drawn later cover any beam that crosses a wall.
+   * The player's switch (window.bePlayerTorch, ui/torch-button.js, key T): null until they first use it,
+   * meaning the original behaviour (on by itself while the room's lights are off, off in a dim room whose
+   * lights are on); true or false after that, in every dark room. Sets playerTorchOffered when the room is
+   * dark enough for the switch to matter. Visual only: no clue, sight or stealth check reads it.
    */
-  stampTorch(rt, stamp, ox, oy, here, player) {
-    if (!player || here.level >= 1) return;
-    const k = 1 - here.level;
-    // player-torch.js draws the phone the beam comes from while this is on (not in playerLantern rooms)
-    this.playerTorchOn = true;
-    this.playerTorchK = k;
-    this.playerTorchLantern = !!here.lantern;
+  stampTorch(rt, stamp, ox, oy, here, player, ambient) {
+    this.playerTorchLift = false;
+    this.playerTorchBeam = false;
+    if (!player) return;
+    // From the room's switched state and lit ambient only: a strike-up, flicker or dip never flaps the button
+    const lightsOn = here.on === true;
+    this.playerTorchOffered = playerTorchOffered(lightsOn, here.litAmbient);
+    const setting = window.bePlayerTorch;
+    const t = playerTorchStrength(here.level, setting, this.playerTorchOffered, lightsOn, !!here.lantern);
+    // Switched off: main's small pool round the player stays where main has it (lights off), without phone or beam
+    if (setting === false) {
+      if (here.level < 1) this.stampTorchPool(stamp, player, 1 - here.level);
+      return;
+    }
+    if (t.beam) {
+      // Drawn by drawTorchBeamLayer once the light map is done, on its own layer over it
+      this.playerTorchBeam = true;
+      this.playerTorchOn = true;
+      this.playerTorchK = 1;
+      this.playerTorchLantern = false;
+      return;
+    }
+    if (t.lift) {
+      // Drawn by stampTorchLift after the lantern, so nothing adds on top of it in the player's own light
+      this.playerTorchLift = true;
+      this.playerTorchOn = true;
+      this.playerTorchK = 1;
+      this.playerTorchLantern = !!here.lantern;
+      return;
+    }
+    if (!(t.k > 0)) return;
+    return this.stampTorchBeam(rt, stamp, ox, oy, here, player, t.k);
+  }
+
+  /** Where the beam starts and how far it reaches before the wall it points at (main's geometry). */
+  torchBeamGeometry(here, player) {
     const room = window.rooms[here.roomId];
     // The beam starts at the phone light in the player's hand when one shows, else at the player as before.
     // The pool stays round the player. Visual only: sight and stealth never read this.
@@ -3203,7 +3363,146 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
+    return { px, py, reach };
+  }
+
+  /**
+   * The custom blend mode the switched-on torch uses: the light map keeps the brighter of what it has and the beam
+   * (WebGL MAX), so the beam lifts dim floor and walls to TORCH_LIFT_COLOR and leaves anything already brighter
+   * alone: no burn-out. Registered once per renderer, and again if its blend table is rebuilt or its context
+   * restored; null where the renderer has no MAX (canvas, old WebGL).
+   */
+  liftBlendMode() {
+    return this.customBlendMode('__beTorchLiftBlend', (gl) => {
+      const max = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext
+        ? gl.MAX : gl.getExtension?.('EXT_blend_minmax')?.MAX_EXT;
+      return max ? [[gl.ONE, gl.ONE], max] : null;
+    });
+  }
+
+  /**
+   * The beam layer's blend (drawTorchBeamLayer): source DST_COLOR, destination ONE, so each pixel under it becomes
+   * picture x (1 + beam). Null without WebGL.
+   */
+  beamBlendMode() {
+    return this.customBlendMode('__beTorchBeamBlend', (gl) => (gl.DST_COLOR != null && gl.ONE != null
+      ? [[gl.DST_COLOR, gl.ONE], gl.FUNC_ADD] : null));
+  }
+
+  /**
+   * A custom WebGL blend mode kept on the renderer under `key`, from `make(gl)` ([func, equation] or null):
+   * registered once per renderer, and again if its blend table is rebuilt or its context restored. Null where
+   * the renderer has no WebGL or `make` gives none.
+   */
+  customBlendMode(key, make) {
+    const r = this.scene?.sys?.renderer;
+    if (!r) return null;
+    const known = r[key];
+    if (known && known.table === r.blendModes) return known.mode;
+    if (known === undefined) r.on?.('restorewebgl', () => { r[key] = null; });
+    let mode = null;
+    try {
+      const gl = r.gl;
+      const spec = gl && typeof r.addBlendMode === 'function' ? make(gl) : null;
+      if (spec) mode = r.addBlendMode(spec[0], spec[1]);
+    } catch { mode = null; }
+    r[key] = { mode, table: r.blendModes };
+    return mode;
+  }
+
+  /**
+   * The switched-on torch in a dim room with its lights on (playerTorchBeam, set by stampTorch): a layer the size of
+   * the light map, over it, drawn with beamBlendMode so the picture under the beam is brightened (picture x
+   * (1 + beam)): textures stay, black stays black. A warm pool and beam on black, cut to the player's room fill
+   * (fillAreas) with its wall tops blacked out, as the light map's beam is. Hidden when not on. Without WebGL the
+   * layer adds a low beam instead (TORCH_BEAM_FALLBACK).
+   */
+  drawTorchBeamLayer(ox, oy, here, player) {
+    let layer = this.beamLayer;
+    if (!this.playerTorchBeam || !player || !here || !window.rooms?.[here.roomId]?.map) {
+      layer?.setVisible(false);
+      return;
+    }
+    const map = this.lightMap;
+    if (!layer) {
+      layer = this.beamLayer = this.scene.add.renderTexture(0, 0, map.width, map.height)
+        .setOrigin(0, 0).setScale(1 / RES).setDepth(TORCH_BEAM_DEPTH);
+      layer.sceneWide = true;   // not part of the room under its corner (systems/room-dormancy.js)
+    }
+    if (layer.width !== map.width || layer.height !== map.height) layer.resize(map.width, map.height);
+    const mode = this.beamBlendMode();
+    const gain = mode != null ? 1 : TORCH_BEAM_FALLBACK;
+    layer.setBlendMode(mode != null ? mode : Phaser.BlendModes.ADD).setPosition(ox, oy).setVisible(true);
+    const NORMAL = Phaser.BlendModes.NORMAL ?? 0;
+    const black = this.beamBlackOpts || (this.beamBlackOpts = { originX: 0, originY: 0, tint: 0, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    black.blendMode = NORMAL;
+    const fill = (x, y, w, h) => {
+      if (!(w > 0 && h > 0)) return;
+      black.scaleX = (w * RES) / BLOCK_SIZE;
+      black.scaleY = (h * RES) / BLOCK_SIZE;
+      layer.stamp(BLOCK_TEX, null, (x - ox) * RES, (y - oy) * RES, black);
+    };
+    const W = map.width / RES, H = map.height / RES;
+    layer.clear();
+    layer.beginDraw();
+    fill(ox, oy, W, H);
+    const { px, py, reach } = this.torchBeamGeometry(here, player);
+    const pool = this.beamPoolOpts || (this.beamPoolOpts = { tint: 0, alpha: 1, scale: 1, skipBatch: true });
+    pool.blendMode = Phaser.BlendModes.ADD;
+    pool.tint = torchBeamTint(TORCH_BEAM_POOL_GAIN * gain);
+    pool.scale = (LIFT_POOL_RADIUS * RES) / (LIGHT_TEX_SIZE / 2);
+    layer.stamp(LIGHT_TEX, null, (player.x - ox) * RES, (player.y + 6 - oy) * RES, pool);
+    const cone = this.beamConeOpts || (this.beamConeOpts = { originX: 0, originY: 0.5, tint: 0, scaleX: 1, scaleY: 1, angle: 0, alpha: 1, skipBatch: true });
+    cone.blendMode = Phaser.BlendModes.ADD;
+    cone.tint = torchBeamTint(TORCH_BEAM_GAIN * gain);
+    cone.angle = this.torchAngle;
+    cone.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;
+    cone.scaleY = 1.2 * RES;
+    layer.stamp(LIFT_CONE_TEX, null, (px - ox) * RES, (py - oy) * RES, cone);
+    // Only the player's room: everything outside its fill (neighbours, a south room's back wall) goes black,
+    // and so do its wall tops, which no light reaches
+    let outside = [{ x: ox, y: oy, w: W, h: H }];
+    for (const p of this.fillAreas(here.roomId)) outside = outside.flatMap(r => subtractRect(r, p));
+    for (const r of outside) fill(r.x, r.y, r.w, r.h);
+    for (const c of here.wallSurf?.cap || []) fill(c.x, c.y, c.w, c.h);
+    layer.endDraw();
+  }
+
+  /**
+   * The switched-on torch in a lantern room (playerTorchLift, set by stampTorch): a warm pool and
+   * a full beam that bring what they fall on up to the lit office's brightness and never past it, after every other
+   * light of the player's room bar NPC torches and glows. The rest of the room keeps its mood. Without MAX blending
+   * it falls back to an additive beam tinted with what each channel of the room's light is short of the beam's.
+   */
+  stampTorchLift(rt, ox, oy, here, player, ambient) {
+    if (!this.playerTorchLift || !player) return;
+    const mode = this.liftBlendMode();
+    const tint = mode != null ? TORCH_LIFT_COLOR : torchLiftFallbackTint(ambient, here.lantern?.intensity || 0);
+    if (!tint) return;
+    const blendMode = mode != null ? mode : Phaser.BlendModes.ADD;
+    const { px, py, reach } = this.torchBeamGeometry(here, player);
+    const pool = this.liftPoolOpts || (this.liftPoolOpts = { tint: TORCH_LIFT_COLOR, alpha: 1, scale: 1, skipBatch: true });
+    pool.blendMode = blendMode; pool.tint = tint;
+    pool.scale = (LIFT_POOL_RADIUS * RES) / (LIGHT_TEX_SIZE / 2);
+    rt.stamp(LIGHT_TEX, null, (player.x - ox) * RES, (player.y + 6 - oy) * RES, pool);
+    const cone = this.liftConeOpts || (this.liftConeOpts = { originX: 0, originY: 0.5, tint: TORCH_LIFT_COLOR, scaleX: 1, scaleY: 1, angle: 0, alpha: 1, skipBatch: true });
+    cone.blendMode = blendMode; cone.tint = tint; cone.angle = this.torchAngle;
+    cone.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;
+    cone.scaleY = 1.2 * RES;
+    rt.stamp(LIFT_CONE_TEX, null, (px - ox) * RES, (py - oy) * RES, cone);
+  }
+
+  stampTorchPool(stamp, player, k) {
     stamp(player.x, player.y + 6, 40, 0xffe6c0, 0.55 * k, true);
+  }
+
+  stampTorchBeam(rt, stamp, ox, oy, here, player, k) {
+    // player-torch.js draws the phone the beam comes from while this is on (not in playerLantern rooms)
+    this.playerTorchOn = true;
+    this.playerTorchK = k;
+    this.playerTorchLantern = !!here.lantern;
+    const { px, py, reach } = this.torchBeamGeometry(here, player);
+    this.stampTorchPool(stamp, player, k);
     const coneOpts = this.coneOpts || (this.coneOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     coneOpts.angle = this.torchAngle;
     coneOpts.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;
@@ -4091,6 +4390,8 @@ export class LightingSystem {
     this.flashes?.clear();
     for (const state of this.rooms.values()) { this.destroyAtmosphere(state); this.dropFadingGlows(state); }
     this.lightMap?.destroy();
+    this.beamLayer?.destroy();
+    this.beamLayer = null;
     try { const tm = this.scene?.textures; if (tm?.exists(STRIP_TEX)) tm.remove(STRIP_TEX); } catch (e) { /* scene gone */ }
     this.stripTex = null;
     for (const state of this.rooms.values()) {
@@ -4115,5 +4416,6 @@ export function initLighting(scene, scenario) {
   }
   window.lightingSystem?.destroy?.();
   window.lightingSystem = new LightingSystem(scene, cfg === true ? {} : cfg);
+  window.lightingSystem.playerTorchMission = missionHasDarkRooms(scenario);
   return window.lightingSystem;
 }

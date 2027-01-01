@@ -307,8 +307,8 @@ module BreakEscape
       end
       src = ink('s_handler_quay')
       assert_not src.include?('trigger_minigame'), 'no casebook tag in the opening'
-      # The last spoken line carries no tag; the closing tags follow on their own line.
-      assert_ink(/^Narrator\[none\]: [^#\n]+\n# set_global:s_briefing_done:true # exit_conversation\n-> DONE\s*\z/, src)
+      # The last spoken line carries only the casebook picture flash; the closing tags follow on their own line.
+      assert_ink(/^Narrator\[none\]: [^#\n]+#show_item:casebook\n# set_global:s_briefing_done:true # exit_conversation\n-> DONE\s*\z/, src)
       assert_not src.match?(/^~ s_briefing_done = true/), 'the done global is set by the closing tag line only'
     end
 
