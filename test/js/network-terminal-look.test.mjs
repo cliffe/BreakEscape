@@ -635,7 +635,7 @@ test('a clean PC: each kind is said once, after the output, and not again after 
     for (const k of KINDS) assert.equal(fineIn(t.text()).filter(x => x === k).length, 1, k);
 });
 
-test('a clean PC: the job line alone asks about its script, and the script's rights answer it', async () => {
+test('a clean PC: the job line alone asks about its script, and the rights of that script answer it', async () => {
     const t = setup({});
     await t.shell();
     const half = await t.run('cat /etc/cron.d/*');
