@@ -369,6 +369,13 @@ test('hastenReplies moves only queued text and ink jobs with that id, and never 
     assert.equal(s.state.jobs.length, 4);
 });
 
+test('hastenReplies leaves a chaser on its own delay', () => {
+    const r = rig();
+    r.scheduler.addJob({ jobId: 'chase1', kind: 'ink', msgId: 'm1', chaser: true }, 30000);
+    assert.equal(r.scheduler.hastenReplies('m1', T), 0);
+    assert.equal(r.due('m1'), 30000);
+});
+
 test('hastenReplies adds no job for an unopened send', () => {
     const r = rig();
     assert.equal(r.scheduler.hastenReplies('m1', T), 0);
