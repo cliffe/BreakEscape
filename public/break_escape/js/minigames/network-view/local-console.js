@@ -8,6 +8,7 @@ import { findFinding, parseUseTarget, isWrongPick, hintMode, pendingKey } from '
 import { allHeldTried } from './hail-mary.js';
 import { recordSent, recordResult, appendLine } from './terminal-format.js';
 import { VIAS } from './cli-gen/local-look.js';
+import { NO_SESSION_TEXT } from './view-texts.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -18,8 +19,7 @@ const LEARNT = new Map();
 export const lookOn = (view) => view?.localLook === true;
 export function resetLocal() { LEARNT.clear(); }
 
-/** A look, check or attack refused with 404: the server holds no session there. */
-export const NO_SESSION_TEXT = 'You are no longer signed in there.';
+export { NO_SESSION_TEXT };
 
 /** The server said there is no session at this PC: forget what was learnt there and mark it. */
 export function noteGone(pcId) {
