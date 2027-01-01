@@ -1304,7 +1304,7 @@ v_objs = {
     # FB4 favour (Hamid's doing): keep the lookout while he fetches a lamp. A clear marker beside the rail spot; tappable
     # only while the player has agreed and not yet done it. Same in every deal. Position not rendered yet.
     { 'type' => 'empty_spot1', 'id' => 'lookout_rail', 'name' => 'Lookout rail', 'takeable' => false,
-      'position' => { 'x' => 10.0, 'y' => 8.8 },
+      'position' => { 'x' => 10.0, 'y' => 7.3 },
       'observations' => 'The lookout rail. The basin is flat and black below it.',
       'triggerOnInteractWhen' => 'globalVars.karimi_doing_yes && !globalVars.karimi_doing_done',
       'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Keep the lookout while Hamid fetches his lamp?',
@@ -1867,7 +1867,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     can't tell which one he asked for); it stays in the bag. Clear marker, placed as the basin's gangway markers. %>
       "objects": [
         { "type": "empty_spot1", "id": "door_top_step", "name": "Top step", "takeable": false, "wallMounted": true,
-          "position": { "x": 8.5, "y": 0.9375 },
+          "position": { "x": 8.5, "y": 7.25 },
           "observations": "The top step. The Door is right above you, and the hum comes up through the stone.",
           "triggerOnInteractWhen": "globalVars.bell_doing_yes && !globalVars.bell_doing_done",
           "requiresItem": <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].to_json %>,
