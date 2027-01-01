@@ -72,7 +72,8 @@ v_crew = lambda do |s, name, sprite, x, y, held = []|
 end
 # Office life: the crew's habits. Every field here is the same in every deal and reads no dealt value.
 # [decayPerMin, urgentAt] for each need; what a use restores is on the object.
-v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40] }
+v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40],
+            'online' => [45, 40] }
 # The five and Kit keep to the bridge, mess and open deck.
 v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
 # x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
@@ -127,6 +128,7 @@ end
   "startRoom": "bridge",
   "startScreens": true,
   "officePresets": true,
+  "actionIcons": { "online": "icon:wifi" },
 <%# Said one line at a time by two people sharing the rail. %>
   "chatter": { "rail": [ "Cold comes straight off that stone.", "Never seen water this flat.", "Those steps go up for ever.", "Can't feel my fingers out here.", "Whole city, and not one gull." ] },
   "validSprites": ["@spy_starters"],
@@ -196,15 +198,57 @@ v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'sprite' => 'revolver', 't
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
+# RA3c (AP_PATTERN): the Hacker's capture log and pocket rogue AP. It copies "Orme Crew". Two hiding spots, one in the
+# mess (behind the heater) and one in the engine room (the fuse box); never the bridge. r_ap_room says where it is.
+v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
+                  'holds' => { 'captures' => true, 'items' => true },
+                  'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
+v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
+               'droppable' => false,
+               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. ' \
+                                 'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
+               'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
+                               'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
+                               'confirm' => 'Tuck the pocket rogue AP out of sight here?',
+                               'retrievable' => true, 'roomGlobal' => 'r_ap_room' } }
+# RA3c: the planted rogue AP's console. In the mess list with no position; it shows wherever the box is hidden.
+v_ap_console = {
+  'type' => 'pc', 'id' => 'planted_rogue_ap', 'name' => 'Planted rogue AP', 'sprite' => 'rogue_ap_planted', 'hiddenWith' => 'kit_rogue_ap',
+  'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
+  'observations' => 'Your pocket rogue AP, tucked out of sight. Its console sets up the copy.',
+  'apScan' => [
+    { 'ssid' => 'Orme Crew', 'security' => 'open', 'signal' => 4, 'clients' => 1, 'inScope' => true,
+      'cloneGlobals' => { 'r_ap_clone_crew' => true },
+      'cloneLog' => 'Copy of Orme Crew up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.',
+      'knownClients' => [{ 'npcId' => 'bell', 'label' => 'Laptop (M. Bell)' }] },
+    { 'ssid' => 'Island Camp', 'security' => 'open', 'signal' => 1, 'clients' => 1, 'inScope' => false,
+      'refusal' => "Out of scope. That is the island camp's network, not the Orme's. Leave it alone." }
+  ],
+  'apPortal' => { 'templates' => [
+    { 'id' => 'crew_signin', 'label' => 'Crew sign-in page', 'setGlobals' => { 'r_ap_portal_signin' => true },
+      'page' => { 'brands' => [{ 'id' => 'orme', 'name' => 'Orme Crew Wi-Fi', 'look' => 'generic', 'realDomain' => 'theorme.example',
+                                 'domains' => [{ 'id' => 'd_wifi', 'domain' => 'wifi-login.example', 'trick' => 'unrelated', 'tier' => 0 }] }],
+                  'purposes' => [{ 'id' => 'wifi', 'label' => 'Sign in', 'button' => 'Sign in' }],
+                  'wordings' => [{ 'id' => 'w_signin', 'match' => true, 'text' => 'Sign in to use the Orme Crew Wi-Fi.' }],
+                  'fields' => %w[email password], 'fieldLabels' => { 'email' => 'User name' },
+                  'choices' => { 'brand' => 'orme', 'purpose' => 'wifi', 'domainId' => 'd_wifi', 'wording' => 'w_signin',
+                                 'fields' => %w[email password], 'logo' => false, 'padlock' => false } } }] },
+  'apCaptureLog' => [
+    { 'global' => 'r_ap_caught_bell', 'text' => 'Laptop (M. Bell) joined the copy and filled in the sign-in page.', 'npcId' => 'bell' },
+    { 'global' => 'r_down_bell', 'text' => "Marcus is down. He won't be going online again tonight." },
+    { 'global' => 'r_ap_engine_quiet', 'text' => 'While the box was in the engine room, nobody came in there to go online.' },
+    { 'global' => 'r_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
+  ]
+}
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
    # RA1 (approach kits): the PIN cracker moved here from the Hacker; same item id.
    [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints'),
     { 'type' => 'pin-cracker', 'id' => 'r_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
       'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
-  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
+  ['technician', 'The Hacker', 'Laptop and Wi-Fi: extra hacking tools.',
    [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b'),
-    v_card_missing_updates]],
+    v_card_missing_updates, v_capture_log, v_rogue_ap]],
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 'r_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
       'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' },
@@ -283,6 +327,12 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
     "r_bridge_pc_log_taken": false,
+    "r_ap_room": "",
+    "r_ap_clone_crew": false,
+    "r_ap_portal_signin": false,
+    "r_ap_caught_bell": false,
+    "r_ap_engine_quiet": false,
+    "r_ap_nobody_left": false,
     "r_down_solheim": false,
     "r_down_brooks": false,
     "r_down_bell": false,
@@ -706,6 +756,8 @@ v_case = {
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
   'intelFacts' => v_facts,
   'osint' => { 'sites' => v_sites },
+  # RA3c: a capture's secret shows in the capture log (the rogue AP's catches).
+  'captures' => { 'revealSecret' => true },
   'deduction' => {
     'title' => 'Which of the five are cultists?',
     'casebook' => 'book',
@@ -1148,7 +1200,10 @@ v_objs = {
   'mess' => [
     v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, v_use.call(['tea'], 60, 40, 2, [0, 1]))
       .tap { |h| h['position']['elevation'] = 28 },
-    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1])),
+    # RA3c: the rogue AP's mess hiding spot. The look text makes it tappable; it has no action of its own.
+    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1]))
+      .merge('observations' => 'The mess heater, ticking as it warms up. There is a gap behind it.',
+             'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 }),
     # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
     # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
     # bench and sits facing north, towards the table.
@@ -1159,7 +1214,9 @@ v_objs = {
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
-               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(['survey'], 65, 45, 1, [0, -1])),
+               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(%w[survey online], 65, 45, 1, [0, -1]))
+      # RA3c: Marcus also goes online here; private to him, so a use of it is always his.
+      .merge('private' => true, 'owner' => 'bell'),
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
     # Takes the Tiled-placed drawer unit in the mess map, moved a few pixels down so the counter no longer covers its top.
     v_at.call({ 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
@@ -1174,7 +1231,8 @@ v_objs = {
     # Needs a render check. Approach change 2: Aaliyah's job card is on the engine room workbench.
     v_ot_obj.call('ot_int_brooks', 10.2, 5.0, 16),
     v_ot_obj.call('ot_loc_bell', 4.3, 5.0, 16),
-    v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16)
+    v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16),
+    v_ap_console
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -1184,7 +1242,12 @@ v_objs = {
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1'),
                 v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.'),
-                v_ot_item.call('ot_loc_brooks'), v_ot_item.call('ot_loc_karimi')])
+                v_ot_item.call('ot_loc_brooks'), v_ot_item.call('ot_loc_karimi')]),
+    # RA3c: the rogue AP's engine room hiding spot, on the floor by the top wall right of the controller. Tappable, no
+    # action of its own. Position worked out from the controller's, not rendered yet.
+    v_at.call({ 'type' => 'aes_junction_box1', 'id' => 'engine_fuse_box', 'name' => 'Fuse box', 'sprite' => 'aes_junction_box1',
+                'takeable' => false, 'observations' => 'A grey fuse box, humming. There is room behind it.',
+                'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 } }, 6.7, 1.9)
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
@@ -1251,6 +1314,30 @@ v_ko = lambda do |npc|
   end
   JSON.generate(h)
 end
+# RA3c: the rogue AP catches a sign-in only while the box is in the mess with the copy and its sign-in page both up.
+v_ap_here = "globalVars.r_ap_room === 'mess' && globalVars.r_ap_clone_crew === true && globalVars.r_ap_portal_signin === true"
+# Adds the online wait and the catch, LAST on the record (after v_routine's hold rows). An account holder's capture
+# carries no secret: the server takes it from their creds. Pass secret only for someone with none.
+v_ap_catch = lambda do |json, device, who, label, address, note, secret = nil|
+  h = JSON.parse(json)
+  cap = { 'targetId' => "#{h['id']}_wifi_copy", 'roleLabel' => label, 'kind' => 'credential', 'address' => address,
+          'host' => 'Orme Crew, rogue access point', 'note' => note,
+          'proof' => { 'planted' => 'kit_rogue_ap', 'inRoom' => 'mess',
+                       'whileGlobals' => { 'r_ap_clone_crew' => true, 'r_ap_portal_signin' => true } } }
+  cap['secret'] = secret if secret
+  h['needsDeferMin'] = 0.5
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => "npc_used:#{device}", 'condition' => v_ap_here, 'onceOnly' => true, 'cooldown' => 0,
+      'addCapture' => cap, 'setGlobal' => { "r_ap_caught_#{h['id']}" => true },
+      'actions' => [{ 'type' => 'hint', 'openCapture' => "#{h['id']}_wifi_copy", 'title' => 'Rogue AP: login caught',
+                      'message' => "#{who} has signed in to your copy. The password is in your capture log." }] }]
+  JSON.generate(h)
+end
+# Handler rows for the console's log, appended after the needs_hold rows.
+v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
+  { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'setGlobal' => { 'r_ap_nobody_left' => true } }
+} + [{ 'eventPattern' => 'global_variable_changed:r_ap_room', 'condition' => "globalVars.r_ap_room === 'engine_room'",
+       'setGlobal' => { 'r_ap_engine_quiet' => true } }]
 %>
 
   "rooms": {
@@ -1413,7 +1500,9 @@ end
     Door has called them in. %>
             <%= %w[pq_last_bell s_door_full].map { |g|
                   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
-                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>
+                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>,
+<%# RA3c, appended last: the rogue AP console's "nobody left" and engine room lines. %>
+            <%= v_ap_rows.map(&:to_json).join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1500,7 +1589,8 @@ end
                  'observations' => "Aaliyah's card for the engine room door, kept in a shielded sleeve. She lends it only to someone who has helped her.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
               'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80 }, { 'fresh_air' => 6 }) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
-        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5.75, 3.2,
+<%# RA3c: Marcus starts about three tiles east of his laptop's use spot, so he is seen walking to it to go online. %>
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -1513,7 +1603,9 @@ end
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
                               'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
-              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80 }) %>,
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 50 }),
+              'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
+              "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
           <%= v_habits.call('mess', 13.8, 6.1, { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }, { 'fresh_air' => 6 }).merge(v_away).to_json[1...-1] %>,
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
