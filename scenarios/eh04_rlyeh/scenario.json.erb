@@ -1826,7 +1826,21 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 11, 10) %>,
         <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 13.5, 10) %>
       ],
-      "objects": []
+<%# FB4 favour (Marcus's doing): hold the keepsake up at the top step. Any keepsake in the bag will do (the engine
+    can't tell which one he asked for); it stays in the bag. Clear marker, placed as the basin's gangway markers. %>
+      "objects": [
+        { "type": "empty_spot1", "id": "door_top_step", "name": "Top step", "takeable": false, "wallMounted": true,
+          "position": { "x": 8.5, "y": 0.9375 },
+          "observations": "The top step. The Door is right above you, and the hum comes up through the stone.",
+          "triggerOnInteractWhen": "globalVars.bell_doing_yes && !globalVars.bell_doing_done",
+          "requiresItem": <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].to_json %>,
+          "requiresItemHint": "Marcus wants his keepsake held up here. You need it in your bag.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "text": "Hold it up to the Door?", "confirmLabel": "Hold it up", "cancelLabel": "Not here",
+              "onConfirm": [
+                { "type": "set_global", "key": "bell_doing_done", "value": true },
+                { "type": "hint", "title": "Top step", "message": "The hum swells under your feet, holds, then drops back." } ] } ] }
+      ]
     },
     "run_deck": {
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
@@ -2099,6 +2113,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
       "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
     { "id": "t_fb4_engine_dark", "on": "room_entered:engine_room", "once": true, "condition": "!globalVars.brooks_doing_done",
-      "actions": [{ "type": "hint", "title": "Engine room", "message": "Dark down here. The fuse box glows green by the engine controller. Reset it and the lights come on. Something crosses in front of the glow, then it's gone." }] }
+      "actions": [{ "type": "hint", "title": "Engine room", "message": "Dark down here. The fuse box glows green by the engine controller. Reset it and the lights come on. Something crosses in front of the glow, then it's gone." }] },
+    { "id": "t_fb4_steps_hum", "on": "room_entered:door_steps", "once": false, "condition": "globalVars.bell_doing_yes === true && globalVars.bell_doing_done !== true",
+      "actions": [{ "type": "hint", "title": "Door steps", "message": "Fog on the steps. A low hum comes up through the stone, louder with every step towards the top." }] }
   ]
 }
