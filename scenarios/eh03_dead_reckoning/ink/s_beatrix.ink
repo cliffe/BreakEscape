@@ -1,7 +1,8 @@
 // Beatrix Lund: the one passenger, in the mess. Older, kind, calls people "dear".
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest: a relic from the deal (pq_beatrix_wants, set by #quest_ask:beatrix). Her thank-you is the small pick set,
-// or a keylogger for the examiner, who starts with picks.
+// Quest: a relic from the deal (pq_beatrix_wants, set by #quest_ask:beatrix). Favour (FB3): she also asks the player to
+// post her photo with the little map on the mess PC (its post button sets s_fav_beatrix_done). Only then does she pay:
+// the small pick set, or a boxed pizza for the examiner, who starts with picks.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_beatrix = false
@@ -10,7 +11,7 @@ VAR tc_mark_beatrix = false
 VAR pq_beatrix_wants = ""
 VAR pq_beatrix_ready = false
 VAR pq_beatrix_handed = false
-// Kits: this role starts with picks, so her thank-you is a keylogger
+// Kits: this role starts with picks, so her thank-you is a boxed pizza
 VAR s_role_examiner = false
 
 // Server and engine globals
@@ -45,6 +46,27 @@ VAR beatrix_lost_seen = false
 VAR beatrix_reward_told = false
 VAR beatrix_gift_taken = false
 
+// Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the post
+// went up on the mess PC; fixed = at an innocent hand-in she takes the post down.
+VAR s_fav_beatrix_agreed = false
+VAR s_fav_beatrix_refused = false
+VAR s_fav_beatrix_done = false
+VAR s_fav_beatrix_fixed = false
+// The keepsake was offered with the photo not yet posted: she said so, and the give-up choice shows.
+VAR beatrix_nudged = false
+
+// She named a keepsake (never after "Nothing comes to mind, dear. Ask me later.").
+=== function beatrix_wants_known() ===
+~ return pq_beatrix_wants == "key_bells" or pq_beatrix_wants == "key_towns" or pq_beatrix_wants == "int_diving" or pq_beatrix_wants == "int_finds" or pq_beatrix_wants == "int_songs" or pq_beatrix_wants == "int_bottles" or pq_beatrix_wants == "int_lighthouses" or pq_beatrix_wants == "int_charts"
+
+// Asked, and neither yes nor no yet.
+=== function beatrix_fav_undecided() ===
+~ return beatrix_wants_known() and not s_fav_beatrix_agreed and not s_fav_beatrix_refused
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function beatrix_relic_open() ===
+~ return not beatrix_done() and not beatrix_fought() and not pq_finale and not pq_beatrix_handed
+
 === function beatrix_done() ===
 ~ return pq_beatrix_beaten or pq_beatrix_wronged or pq_beatrix_revealed
 
@@ -74,7 +96,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 ~ back = 0
 { pq_beatrix_beaten and not beatrix_beaten_seen: -> after_beaten }
 { pq_beatrix_wronged and not beatrix_wronged_seen: -> after_wronged }
-{ pq_beatrix_helped and not beatrix_found_seen: -> reveal -> }
+{ pq_beatrix_helped and not beatrix_found_seen: -> errand_done }
 { s_down_luis and not beatrix_saw_ko and not beatrix_done() and not beatrix_fought(): -> saw_ko }
 {
 - beatrix_done():
@@ -106,10 +128,10 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 = topics
 + {not beatrix_done()} [Ask about... #kind:ask #ask_about] -> hub
 // SB5: the thanks was cut off before the gift; it stays on offer until taken.
-+ {beatrix_reward_told and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
++ {beatrix_reward_told and s_fav_beatrix_done and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
     -> beatrix_gift ->
     -> topics
-+ {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_wants == "" and not pq_beatrix_handed} [Anything I can find for you? #kind:help]
++ {beatrix_relic_open() and pq_beatrix_wants == ""} [Anything I can find for you? #kind:help]
     {
     - s_down_luis:
         Beatrix Lund: Now? Very well, dear. #quest_ask:beatrix
@@ -127,7 +149,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_wants == "int_charts": Beatrix Lund: Could you find me the old chart of the approaches?
     - else: Beatrix Lund: Nothing comes to mind, dear. Ask me later.
     }
+    { beatrix_wants_known(): -> doing_ask }
     -> topics
+// Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
++ {beatrix_relic_open() and beatrix_fav_undecided()} [I'll post it for you. #kind:say] -> beatrix_yes
++ {beatrix_relic_open() and beatrix_fav_undecided()} [I'd rather not post where the ship is. #kind:say] -> beatrix_no
+// After the nudge: giving the keepsake with the photo not posted counts as a no (no reward).
++ {beatrix_nudged and pq_beatrix_ready and s_fav_beatrix_agreed and not s_fav_beatrix_done and not s_fav_beatrix_refused and beatrix_relic_open()} [I've changed my mind. Just take it. #kind:show]
+    #set_global:s_fav_beatrix_refused:true
+    ~ s_fav_beatrix_refused = true
+    -> hand_over
 + {pq_beatrix_ready && pq_beatrix_wants == "key_bells" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
@@ -275,11 +306,27 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     }
     -> hub
 
-// The reveal after a hand-in that gives her away (a tunnel; no choices).
+// The reveal after a hand-in that gives her away (a tunnel; no choices). Posted, or never posted.
 = reveal
 ~ beatrix_found_seen = true
-Beatrix Lund: My little posts were for the grandchildren, dear. The others get our position privately, after every watch.
-Beatrix Lund: I've waited my whole life to see it come up. I'll be standing at the bow.
+{ s_fav_beatrix_done:
+    Beatrix Lund: You posted my little map, dear! Now everyone who matters knows where we'll be at high water.
+    Beatrix Lund: Their boats are already out, dear. Isn't it exciting?
+- else:
+    Beatrix Lund: You didn't post my map, dear. Never mind. They know where to find us.
+    Beatrix Lund: Isn't it exciting, dear?
+}
+Beatrix Lund: I'll be standing at the bow.
+->->
+// Not one of them: the keepsake stays with her, and if the post went up she takes it down (s_fav_beatrix_fixed).
+= relief
+~ beatrix_found_seen = true
+Beatrix Lund: This stays in my handbag, dear, where I can hold it.
+{ s_fav_beatrix_done:
+    #set_global:s_fav_beatrix_fixed:true
+    ~ s_fav_beatrix_fixed = true
+    Beatrix Lund: A boat with no lights, following us? I'm taking that post down, dear. Right now.
+}
 ->->
 
 // The story mark (oversharing, shared machines). The same words whatever her role; two replies, each with its own answer.
@@ -302,6 +349,80 @@ Beatrix Lund: Of course, dear. There, I'm in.
 Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 -> hub.topics
 
+// Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
+=== doing_ask ===
+Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
+Beatrix Lund: Would you post my photo with the little map on the mess PC? Do both, and my lock picks are yours.
+Beatrix Lund: You can have my lock picks for it, dear. If you've some already, have my pizza from the galley. It'll put you right if you're hurt.
+-> doing_choice
+
+// The risk is the player's own unvoiced thought, then the two answers.
+=== doing_choice ===
+If Beatrix is one of them, I'll be telling the rest of them exactly where to meet the ship. #speaker:player
++ [I'll post it for you. #kind:say] -> beatrix_yes
++ [I'd rather not post where the ship is. #kind:say] -> beatrix_no
+
+=== beatrix_yes ===
+#set_global:s_fav_beatrix_agreed:true
+~ s_fav_beatrix_agreed = true
+Beatrix Lund: Thank you, dear. It's the button under the photo.
+-> hub.topics
+
+=== beatrix_no ===
+#set_global:s_fav_beatrix_refused:true
+~ s_fav_beatrix_refused = true
+Beatrix Lund: Oh. Never mind, dear. I'd still love what I asked for.
+-> hub.topics
+
+// Every keepsake offer comes here. Undecided: the two answers first. Said yes, not posted: she holds it back once
+// and says why. Otherwise the hand-over.
+=== hand_in ===
+{
+- beatrix_fav_undecided():
+    -> doing_choice
+- s_fav_beatrix_agreed and not s_fav_beatrix_done and not s_fav_beatrix_refused:
+    ~ beatrix_nudged = true
+    Beatrix Lund: My photo hasn't gone up yet, dear. Post it first, then I'll take that.
+    -> hub.topics
+}
+-> hand_over
+
+// The hand-over. The reward comes first, and only when the post went up; then her thanks for the keepsake.
+=== hand_over ===
+Beatrix Lund: Oh, is that the one? #quest:beatrix
+{
+- pq_beatrix_handed:
+    ~ beatrix_reward_told = true
+    { s_fav_beatrix_done:
+        -> beatrix_gift ->
+    }
+    {
+    - pq_beatrix_wants == "key_bells": Beatrix Lund: Oh, the chapel bell, that's very kind.
+    - pq_beatrix_wants == "key_towns": Beatrix Lund: How kind of you to find the village map.
+    - pq_beatrix_wants == "int_diving": Beatrix Lund: Oh, the diving helmet, that's very kind.
+    - pq_beatrix_wants == "int_finds": Beatrix Lund: How kind of you to find the seabed pot.
+    - pq_beatrix_wants == "int_songs": Beatrix Lund: Oh, the concertina, that's very kind.
+    - pq_beatrix_wants == "int_bottles": Beatrix Lund: How kind of you to find the ship in a bottle.
+    - pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Oh, the lighthouse lamp, that's very kind.
+    - pq_beatrix_wants == "int_charts": Beatrix Lund: How kind of you to find the old chart.
+    }
+    -> errand_done
+- pq_beatrix_refused == "kept":
+    Beatrix Lund: Keep it, then.
+- else:
+    Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
+}
+-> hub.topics
+
+// After every hand-in, once (or on the next talk, from hub): the reveal, or her relief.
+=== errand_done ===
+{ pq_beatrix_revealed:
+    -> hub.reveal ->
+- else:
+    -> hub.relief ->
+}
+-> hub.topics
+
 === job ===
 ~ beatrix_job_heard = true
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
@@ -312,9 +433,9 @@ Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my 
 === beatrix_gift ===
 ~ beatrix_gift_taken = true
 {s_role_examiner:
-    Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
+    Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix
 - else:
-    Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
+    Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick
 }
 ->->
 
