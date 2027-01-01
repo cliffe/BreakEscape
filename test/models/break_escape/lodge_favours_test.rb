@@ -74,11 +74,20 @@ module BreakEscape
   # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
   class LodgeFavourRowsTest < ActiveSupport::TestCase
     ROW_GUESTS = {
-      'menon' => ['Ravi Menon', 'Hold it up for his photo: terrace rail', 'His gift, when you hand it over'],
-      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards, at the hand-in'],
-      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'What he promised, at the hand-in'],
-      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'What she promised, at the hand-in'],
-      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: Great Hall', 'What she promised, at the hand-in']
+      'menon' => ['Ravi Menon', 'Take it to the terrace rail and hold it up for his photo', 'His gift, when you hand it over'],
+      'quayle' => ['Prof. Quayle', 'Go to the library lectern and read the old words aloud', 'Raffle cards, at the hand-in'],
+      'wrona' => ['Tomasz Wrona', 'Go to the sea steps door and free the storm bar', 'What he promised, at the hand-in'],
+      'hargreaves' => ['Mei Lin Hargreaves', 'Go to the bar and ask Kwame to fetch her field notebook',
+                       'What she promised, at the hand-in'],
+      'oduya' => ['Delphine Oduya', 'Go to the Great Hall and silence the flood alarm', 'What she promised, at the hand-in']
+    }.freeze
+
+    PIECE_REWARDS = {
+      'menon' => 'His thanks (his gift needs the job done too)',
+      'quayle' => 'Her thanks (the raffle cards need the job done too)',
+      'wrona' => 'His thanks (his gift needs the job done too)',
+      'hargreaves' => 'Her thanks (her gift needs the job done too)',
+      'oduya' => 'Her thanks (her gift needs the job done too)'
     }.freeze
 
     def data
@@ -115,9 +124,9 @@ module BreakEscape
       ROW_GUESTS.each do |guest, (name, _errand, _reward)|
         piece = aim(guest)['tasks'].first
         assert piece['taskId'] == "lodge_fav_#{guest}_task", "#{guest}: piece row first"
-        assert piece['title'] == "#{name}'s keepsake", "#{guest}: piece row title"
+        assert piece['title'] == "Find #{name}'s keepsake", "#{guest}: piece row title"
         assert !piece['optional'], "#{guest}: piece row not optional"
-        assert piece['reward'] == 'A thank-you', "#{guest}: piece row reward"
+        assert piece['reward'] == PIECE_REWARDS[guest], "#{guest}: piece row reward"
         assert piece['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: piece row lost on KO"
         twg = piece['titleWhenGlobal']
         take = "Take what you found to #{name}"
