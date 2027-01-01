@@ -48,3 +48,11 @@ test('no password or reset desk limit is permanent', () => {
     assert.equal(desk.onFailGlobal, undefined);
     assert.equal(desk.maxTries, 3);
 });
+
+test('no keypad in the lodge sets its own try limit', () => {
+    for (const id of ['lodge_till', 'wrona_tablet', 'lodge_oduya_phone', 'lodge_hargreaves_phone']) {
+        const lock = findObject(id);
+        assert.ok(lock, `${id} exists`);
+        assert.equal(lock.maxAttempts, undefined, id);
+    }
+});
