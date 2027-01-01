@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: End choices case",
+  "description": "Engine test for endChoices Play again: a tiny four-suspect case that deals a new mystery, plus Next mission.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "end_choices",
+  "test_objective": "Make the final call, press EXIT MISSION, press Play again and get a different mystery."
+}

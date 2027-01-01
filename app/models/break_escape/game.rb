@@ -26,6 +26,7 @@ module BreakEscape
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include TopicCaseScore # v63: end-of-case scoring and the early catch (no-op without topicClues.score / earlyCatch)
+    include EndChoices # endChoices: Play again / Next mission after a case's credits (no-op without the setting)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
@@ -243,6 +244,12 @@ module BreakEscape
       clear_run_state!(run_ids: run_ids)
     end
 
+    # The finished or abandoned game that new_session is making this one from. Set before save.
+    attr_accessor :played_again_from
+
+    # player_state key: the id of that game, so a second press finds this one instead of making another.
+    PLAYED_AGAIN_FROM_KEY = 'playedAgainFrom'
+
     # The player asked for a new case on a game that may not have one.
     class NewCaseRefused < StandardError; end
     # The fresh render for a new case failed; nothing was changed.
@@ -289,7 +296,7 @@ module BreakEscape
       begin
         forget_scenario_memos! # the fresh copy's preparation must not read the old one's memos
         self.scenario_data = nil
-        generate_scenario_data(carry: carry, strict_deal: true)
+        generate_scenario_data(carry: carry, strict_deal: true, avoid: DeductionDeal.mystery_signature(old_data))
         stamp_format_version
         resolve_imported_globals
         keep_imported_globals!(old_data)
@@ -3782,6 +3789,8 @@ module BreakEscape
       filtered.delete('hasEndingMapping')
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
       filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
+      # endChoices.nextMission never reaches the browser: GET /end_choices answers with what this player may open
+      filtered['endChoices'] = EndChoices.slice_for_client(filtered['endChoices']) if filtered.key?('endChoices')
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
@@ -10676,7 +10685,8 @@ module BreakEscape
 
     # carry: only from rerender_for_new_case! (tooling markers of the copy it replaces).
     # strict_deal: a topic-clue deal that fails raises instead of leaving the case undealt (a new case keeps the old game).
-    def generate_scenario_data(carry: nil, strict_deal: false)
+    # avoid: the last mystery's signature (Play again). A game made by new_session (played_again_from) sets both.
+    def generate_scenario_data(carry: nil, strict_deal: false, avoid: nil)
       # Only generate scenario data if it's not already set (e.g., in tests)
       return if self.scenario_data.present?
 
@@ -10719,11 +10729,13 @@ module BreakEscape
       inject_player_preferences(self.scenario_data)
 
       # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
-      # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
-      deal_deduction_case!(seed: DeductionDeal.new_seed)
-      # Clues by topic (ENGINE_PLAN_A.md 2.5): its own seed, drawn after the case's, so role-set deals are unchanged.
-      # Returns at once without social.deduction.topicClues.
-      deal_topic_clues!(seed: DeductionDeal.new_seed, strict: strict_deal)
+      # rewrites its cells, hearsay, documents and solution. Clues by topic (ENGINE_PLAN_A.md 2.5) are dealt after it.
+      # Each returns at once without its block.
+      if played_again_from
+        strict_deal = true # never start a game with no mystery
+        avoid = DeductionDeal.mystery_signature(played_again_from.scenario_data)
+      end
+      deal_new_mystery!(avoid: avoid, strict: strict_deal)
       # T5 tide events: their own seed, drawn after the case's, so case deals are unchanged. No-op without the block.
       deal_tide_events!(seed: DeductionDeal.new_seed)
 

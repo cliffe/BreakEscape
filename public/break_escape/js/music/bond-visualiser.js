@@ -2595,8 +2595,8 @@ function _open_overlay(opts = {}) {
     if (opts.autoClose !== undefined) _autoCloseOnEnd = !!opts.autoClose;
 
     // EXIT MISSION appears where a closing chat had its own close button: a tap still meant
-    // for the chat must not leave the game.
-    if (opts.missionOver && !_missionOver) _controlsQuietUntil = Math.max(_controlsQuietUntil, Date.now() + EXIT_QUIET_MS);
+    // for the chat must not leave the game. A finished game opened again has no chat, so its press counts.
+    if (opts.missionOver && !_missionOver && !window.breakEscapeConfig?.missionConcludedAt) _controlsQuietUntil = Math.max(_controlsQuietUntil, Date.now() + EXIT_QUIET_MS);
 
     // missionOver — the mission has concluded: no way back into the game
     if (opts.missionOver) {
@@ -2688,7 +2688,8 @@ function _applyCloseLabel() {
 /** EXIT MISSION. A topic-clue case shows "How you did" first (ui/case-outcome.js), once the player leaves the credits. */
 function _exitMission() {
     const outcome = window.caseOutcome;
-    if (!outcome?.wanted()) { returnToMissions(); return; }
+    // A topic-clue case's list, or the scenario's endChoices (ui/end-choices.js): else leave at once
+    if (!outcome || (!outcome.wanted() && !window.endChoices?.wanted?.())) { returnToMissions(); return; }
     // The score is said once: left off the list when these credits carried it
     const scored = (_lastCredits || []).some((l) => /^SCORE \d+ \/ 100$/.test(l?.text || ''));
     outcome.leaveAfterCredits({ showScore: !scored, leave: () => returnToMissions() })
