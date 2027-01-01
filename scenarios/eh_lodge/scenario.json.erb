@@ -938,6 +938,11 @@
               ]},
               {"_why": "Devices build item 5: the access point hidden after the last bell (ap_room is the plant's room, '' after a take-back). Keylogger fits say the same in their own triggerOnInteract. Appended last.", "eventPattern": "global_variable_changed:ap_room", "condition": "value !== '' && globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "actions": [
                 {"type": "hint", "title": "Access point hidden", "message": "Nobody will be signing in any more tonight, so it won't catch anything. You can take it back from the plant."}
+              ]},
+              {"_why": "Favours v4 (Wrona, W4): the world answers his speech. pq_ded_l_wrona_seen is set only on its last line. A heavy bang from the sea door, a shake, the lights dip (the shake waits for the chat to close). Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_wrona_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "play_sound", "sound": "hit_impact"},
+                {"type": "screen_shake", "strength": 3, "durationMs": 500},
+                {"type": "lighting_dip"}
               ]}
           ]
         },
@@ -3052,7 +3057,8 @@
             <%# Office life slice 2C: no errands after the last bell, below, or once the case is closed (as Gwen). Appended last. %>
              { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "_comment": "Favours v4 (Wrona, W3): once, when the player walks into the bar while the sea steps door stands open. Every deal alike. Appended last.", "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_door_open === true", "onceOnly": true, "cooldown": 0, "bark": "Someone's left the sea door open. There's spray all over my floor." }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -4027,6 +4033,27 @@
         ],
         "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": true, "rects": [[0.5, 8.0, 10.0, 1.6]]},
         "variants": [
+          <%# Favours v4 (Wrona, W3): while the sea steps door stands open, a cold light and spray at the east door (y 2.5).
+              The first variant that holds wins, so the lamp-out case with the door open comes first. %>
+          {
+            "condition": "globalVars.lodge_fav_door_open === true && globalVars.lodge_deep_a_lamp_out === true",
+            "ambient": "#646a78",
+            "lights": [
+              { "x": 6.5, "y": 1.5, "color": "#d6e6ff", "radius": 100, "intensity": 0.85 },
+              { "x": 1.3, "y": 2.8, "color": "#d6e6ff", "radius": 90, "intensity": 0.35 },
+              { "x": 10.2, "y": 2.6, "color": "#cfe3ff", "radius": 70, "intensity": 0.6 }
+            ],
+            "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": true, "rects": [[0.5, 8.0, 10.0, 1.6], [8.4, 1.6, 2.4, 2.4]]}
+          },
+          {
+            "condition": "globalVars.lodge_fav_door_open === true",
+            "lights": [
+              { "x": 6.5, "y": 1.5, "color": "#d6e6ff", "radius": 100, "intensity": 0.85 },
+              { "x": 5.0, "y": 4.6, "color": "#ffe2b0", "radius": 90, "intensity": 0.55 },
+              { "x": 10.2, "y": 2.6, "color": "#cfe3ff", "radius": 70, "intensity": 0.6 }
+            ],
+            "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": true, "rects": [[0.5, 8.0, 10.0, 1.6], [8.4, 1.6, 2.4, 2.4]]}
+          },
           {
             "condition": "globalVars.lodge_deep_a_lamp_out === true",
             "ambient": "#646a78",
@@ -4207,6 +4234,41 @@
           }
         ],
       "objects": [
+        <%# Favours v4 (Wrona, W2-W3): the storm bar on the sea steps door, against the east wall below the doorway (the door is
+            at y 2.5), never in the way. Freeing it is possible only while he has asked, it is not done and he has not handed
+            in. Opened it stays open in every deal until someone drops the bar back (the player, or Wrona's innocent ink);
+            the terrace lighting shows spray at the door while lodge_fav_door_open. The open row comes first, so a click
+            that frees the bar is never read as a click on an open door. %>
+        {
+          "type": "pc", "id": "lodge_sea_door_bar", "name": "Storm bar", "sprite": "lodge_storm_bar_shut", "position": { "x": 9.7, "y": 4.2 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The sea steps door, barred shut.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_fav_door_open === true", "value": "The storm bar leans against the wall. The doorway is open to the sea, and spray blows in." }
+          ],
+          "spriteVariants": [
+            { "condition": "globalVars.lodge_fav_door_open === true", "value": "lodge_storm_bar_open" }
+          ],
+          "triggerOnInteract": [
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_door_open", "text": "The storm bar leans against the wall. The doorway is open to the sea, and spray blows in.",
+              "confirmLabel": "Bar the door", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_door_open", "value": false },
+                { "type": "play_sound", "sound": "lock_interact_2" },
+                { "type": "hint", "title": "Sea steps door", "message": "The bar drops into its brackets. The sea door is shut." }
+              ] },
+            { "type": "hint", "title": "Storm bar", "message": "The sea steps door, barred shut.", "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_door_open",
+              "text": "The sea steps door, barred shut. The storm bar is stiff with rust.",
+              "confirmLabel": "Free the bar", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_wrona_done", "value": true, "condition": "!globalVars.pq_ded_l_wrona_handed" },
+                { "type": "set_global", "key": "lodge_fav_door_open", "value": true, "condition": "!globalVars.pq_ded_l_wrona_handed" },
+                { "type": "play_sound", "sound": "hit_impact", "condition": "globalVars.lodge_fav_door_open" },
+                { "type": "hint", "title": "Sea steps door", "condition": "globalVars.lodge_fav_door_open", "message": "The bar scrapes free, and the wind pulls the door wide open. Spray blows in. Below the steps, something heavy moves in the water." }
+              ] }
+          ]
+        },
         {
           "type": "suitcase",
           "id": "wrona_tablet_case",
