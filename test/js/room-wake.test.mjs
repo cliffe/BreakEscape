@@ -581,3 +581,10 @@ test('meet: never met while the home area is shut, wherever the player stands', 
     assert.deepEqual(noted, ['x']);
     assert.equal(w.fe.needsMeet('n', { anywhere: true }), false);
 });
+
+test('needsMeet: after a refusal a talk is not asked about again, but a knock-out still is', async () => {
+    const w = meetWorld({ send: () => Promise.resolve({ success: false, status: 403 }) });
+    assert.equal(await w.fe.meet('n'), 'refused');
+    assert.equal(w.fe.needsMeet('n'), false, 'the talk opens as it would without loading ahead');
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), true, 'the knock-out is kept until their home opens');
+});

@@ -88,6 +88,7 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
      * Somebody from an area the server has not opened is standing in the player's area: the server has not
      * met them, so it would refuse what they give. Route rooms are gated and stay as they are.
      * `anywhere` (a knock-out) asks only whether their home is still to be opened, wherever anybody stands.
+     * A refusal doesn't change that: the knock-out waits for their home to open (npc-hostile.js resendKo).
      */
     function needsMeet(npcId, { anywhere = false } = {}) {
         if (!npcId || !preload()?.enabled?.()) return false;
@@ -95,7 +96,7 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         const here = win.npcBehaviorManager?.getBehavior?.(npcId)?.roomId || win.npcManager?.getNPC?.(npcId)?.roomId;
         if (!home) return false;
         if (!anywhere && (!here || here !== win.currentPlayerRoom || home === here)) return false;
-        return isShut(home) && !win.rooms?.[home]?.routeRoom && !refusedMeets.has(home);
+        return isShut(home) && !win.rooms?.[home]?.routeRoom && (anywhere || !refusedMeets.has(home));
     }
 
     // One attempt only (begin() makes three): the player is waiting on a tap
