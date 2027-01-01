@@ -9557,6 +9557,17 @@ CREDITS
     "lodge_laptop_nudge": false
   },
   "accountProfiles": {
+    "lodge_doorctl_admin_files": {
+      "for": { "roles": [ "controller_admin" ] },
+      "contents": [
+        {
+          "type": "text_file", "id": "lodge_doorctl_settings", "name": "controller_settings.txt",
+          "takeable": true, "transfer": "copy", "readable": true,
+          "text": "LATCHWELL CONTROLLER 1.4. Admin settings.\nDoors on this controller: Hall, Library, Terrace, Vestry, Sea steps.\nAdmin badge: S. Doyle, secretary.\nReader log: shown on this controller, the office panel and the vestry reader.\nNightly job, 02:00: relocks every door. Runs as: admin. Can be changed by: any signed-in user. Saltgate to fix.\nFirmware: 1.4, update pending.",
+          "observations": "The door controller's settings, readable only from its admin account."
+        }
+      ]
+    },
     "lodge_portal_quayle": {
       "for": {
         "people": [
