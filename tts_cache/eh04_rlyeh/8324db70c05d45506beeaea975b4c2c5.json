@@ -1,0 +1,13 @@
+{
+  "key": "8324db70c05d45506beeaea975b4c2c5",
+  "npc": "kit",
+  "text": "The bilge pump packed up when we hit. If the hull's leaking, we'll want it working.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:42Z"
+}

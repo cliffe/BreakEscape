@@ -53,7 +53,7 @@ VAR r_role_examiner = false
 { brooks_met or brooks_done(): -> hub }
 ~ brooks_met = true
 { pq_brooks_lost: -> hub }
-Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's engine. Leave the engine room alone.
+Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's engine, and the stove.
 -> hub.topics
 
 === hub ===
@@ -85,7 +85,7 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
     ~ back = 2
 - else:
     ~ back = 0
-    Aaliyah Brooks: {&You again. What is it this time?|Hands off my engine. What's up?|Still got that engine to mind. Go on, then.}
+    Aaliyah Brooks: {&You again. What is it this time?|Mind the stove. What's up?|Still got that engine to mind. Go on, then.}
 }
 -> topics
 
@@ -166,7 +166,7 @@ Aaliyah Brooks: Ooh, let me think. #quest_ask:brooks
 // whoever is dealt.
 === doing_ask ===
 Aaliyah Brooks: Oh, and the engine fuse has tripped. I can't leave this stove. Reset it for me? The box is at the far end of the engine room.
-Aaliyah Brooks: The engine room door takes a key card, mind.
+Aaliyah Brooks: The door takes a key card. The captain's is in the lifejacket locker, out on the open deck.
 Aaliyah Brooks: Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.
 Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room first-aid kit.
 -> doing_choice

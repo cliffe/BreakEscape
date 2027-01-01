@@ -32,8 +32,8 @@ VAR karimi_reward_told = false
 VAR karimi_gift_taken = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_karimi_ready while the player holds it.
 VAR pq_karimi_wants = ""
-// Favour (FB4): watch the water while he trims his lamp a few steps along the rail (he never leaves the deck).
-// yes/no is the player's answer; done is set when the lamp is lit again (only after a yes). r_favour_mythos comes from the mission's Mythos setting: it picks the pay.
+// Favour (FB4): light the lamp on the rail and watch the water a minute (he never leaves the deck).
+// yes/no is the player's answer; done is set when the watch is over (only after a yes). r_favour_mythos comes from the mission's Mythos setting: it picks the pay.
 VAR karimi_doing_yes = false
 VAR karimi_doing_no = false
 VAR karimi_doing_done = false
@@ -59,11 +59,11 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 { pq_karimi_wronged and not karimi_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_karimi_handed and not karimi_told and not pq_karimi_beaten and not pq_karimi_wronged: -> speech }
-// FB4: his lamp burns again, the first talk after the player watched the water.
+// FB4: his lamp is lit, the first talk after the player watched the water.
 { karimi_doing_done and not karimi_back_said and not karimi_done() and not pq_karimi_lost:
     ~ karimi_back_said = true
     ~ back = 0
-    Hamid Karimi: Lamp's burning again. Thanks for watching the water.
+    Hamid Karimi: Lamp's lit. Thanks for standing my watch.
     -> topics
 }
 // Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
@@ -108,10 +108,10 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
     -> where ->
     -> topics
 // A chat closed before the favour was answered: the two answers wait here.
-+{relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
-+ {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [See to your lamp later. I've things to do. #kind:say] -> doing_no
++{relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll light it and keep watch. #kind:help] -> doing_yes
++ {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [Light it yourself. I've things to do. #kind:say] -> doing_no
 // After a no, until the hand-in: one way to change their mind.
-+ {relic_open() and pq_karimi_wants != "" and karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> change_mind
++ {relic_open() and pq_karimi_wants != "" and karimi_doing_no and not karimi_doing_done} [I'll light it and keep watch. #kind:help] -> change_mind
 + {pq_karimi_ready and pq_karimi_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_karimi_ready and pq_karimi_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_karimi_ready and pq_karimi_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -158,24 +158,24 @@ Hamid Karimi: Maybe. #quest_ask:karimi
 // Favour (FB4): the doing and the pay, then the player's own thought, then the answer. Same words whoever is dealt.
 // No stand-in: the pay is the same for every role.
 === doing_ask ===
-Hamid Karimi: And watch the water a minute while I trim this lamp. It keeps going out.
-Hamid Karimi: The keepsake I asked for will hang on the lookout rail, once I have it.
+Hamid Karimi: And light the lamp on the rail for me, where the deck's open to the sea. Then watch the water a minute.
+Hamid Karimi: I'll hang the keepsake beside it, once I have it.
 { r_favour_mythos:
-    Hamid Karimi: Bring me the keepsake and watch the water, and I'll pay you 1,400 Mythos tokens.
+    Hamid Karimi: Do both and I'll pay you 1,400 Mythos tokens.
 - else:
-    Hamid Karimi: Bring me the keepsake and watch the water, and I'll give you a tin of ship's biscuits.
+    Hamid Karimi: Do both and I'll give you a tin of ship's biscuits.
 }
 -> doing_choice
 
 === doing_choice ===
-If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And my eyes will be on the water. #speaker:player
+If Hamid's one of them, that lamp and that keepsake show them where to climb aboard. And I'll be standing right there. #speaker:player
 -> answers
 = answers
 * {not pq_karimi_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
-+ [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
-+ [See to your lamp later. I've things to do. #kind:say] -> doing_no
++ [I'll light it and keep watch. #kind:help] -> doing_yes
++ [Light it yourself. I've things to do. #kind:say] -> doing_no
 
 // Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
 === where ===
@@ -194,7 +194,7 @@ If Hamid's one of them, that keepsake on the rail shows them where to climb aboa
 === doing_yes ===
 #set_global:karimi_doing_yes:true
 ~ karimi_doing_yes = true
-Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour_karimi
+Hamid Karimi: Good. Shout if anything comes up. #unlock_task:r_favour_karimi
 -> hub.topics
 
 === change_mind ===
@@ -205,7 +205,7 @@ Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour
 // A yes they can't or won't carry out: take it back and hand over with no pay.
 === doing_stuck ===
 + [I'll come back when it's done. #kind:say] -> hub.topics
-+ [I can't keep lookout for you. Take it anyway. #kind:say] -> take_anyway
++ [I won't light your lamp. Take it anyway. #kind:say] -> take_anyway
 
 === take_anyway ===
 #set_global:karimi_doing_yes:false
@@ -217,7 +217,7 @@ Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour
 === doing_no ===
 #set_global:karimi_doing_no:true
 ~ karimi_doing_no = true
-Hamid Karimi: You said no to keeping the lookout. Fine. Just bring the keepsake if you find it.
+Hamid Karimi: Fine, leave the lamp. Just bring the keepsake if you find it.
 -> hub.topics
 
 === key ===
@@ -254,7 +254,7 @@ Hamid Karimi: My post. Yes?
 - not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done:
     -> doing_choice
 - karimi_doing_yes and not karimi_doing_done:
-    Hamid Karimi: Watch the water first. This lamp's still out.
+    Hamid Karimi: The lamp first. It's on the rail, and it's still out.
     -> doing_stuck
 }
 Hamid Karimi: Show me. #quest:karimi
@@ -298,11 +298,13 @@ Hamid Karimi: Show me. #quest:karimi
 === errand_done ===
 { pq_karimi_helped:
     { karimi_doing_done:
-        Hamid Karimi: You saw one come up. Good. It saw the lamp on this rail.
+        // True whether or not the player saw the creature come up.
+        Hamid Karimi: You lit my lamp. They can see it from down there.
+        Narrator: Hamid hangs it on the rail beside the lamp.
     - else:
-        Hamid Karimi: You wouldn't stand my watch. Makes no odds. They'll find the rail.
+        Hamid Karimi: You wouldn't light my lamp. Makes no odds. I'll do it.
+        Narrator: Hamid hangs it on the rail and lights the lamp beside it.
     }
-    Narrator: Hamid hangs it on the lookout rail and lights the lamp beside it.
     Hamid Karimi: Now they know where to climb aboard. When they come over, I'll help them.
     ~ karimi_told = true
     Hamid Karimi: I'll wait for them at the top of the steps.
@@ -310,7 +312,7 @@ Hamid Karimi: Show me. #quest:karimi
     { karimi_doing_done:
         Hamid Karimi: Nothing of mine hangs on that rail. It's padlocked in my sea chest.
         ~ karimi_told = true
-        Hamid Karimi: I've told the captain what you saw in the water.
+        Hamid Karimi: I've told the captain there's something in the water.
     - else:
         ~ karimi_told = true
         Hamid Karimi: Nothing of mine hangs on that rail. It's padlocked in my sea chest.

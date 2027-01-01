@@ -1,0 +1,13 @@
+{
+  "key": "c9b74d7202ad3642f2403a0f05db8b8b",
+  "npc": "solheim",
+  "text": "One more thing. The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:14:54Z"
+}

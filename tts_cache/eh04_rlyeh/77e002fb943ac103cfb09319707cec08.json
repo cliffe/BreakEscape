@@ -1,0 +1,13 @@
+{
+  "key": "77e002fb943ac103cfb09319707cec08",
+  "npc": "bell",
+  "text": "Cold comes straight off that stone.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:56Z"
+}

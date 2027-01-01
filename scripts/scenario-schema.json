@@ -334,7 +334,7 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
-        "learnHint": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "One sentence shown in the friendly network view after a hint says none of the player's attacks fits a confirmed vulnerability, for a mission where more can be learnt. Plain text; it must not name the attack or where it is learnt." },
+        "learnHint": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "One sentence shown in the friendly network view after a hint says an attack the player doesn't have yet would fit a confirmed vulnerability, for a mission where more can be learnt. Plain text; it must not name the attack or where it is learnt." },
         "hailMary": { "type": "boolean", "description": "Reserved for the full console's own Hail Mary command, which is not available yet: setting it does nothing. The button in the network view comes from networkView.assistant. Off by default." },
         "assistant": {
           "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
@@ -347,7 +347,8 @@
               "properties": {
                 "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Its name on screen. Default: Mythos." },
                 "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
-                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 12000. A machine costs 500 to start on and each attack 420." },
+                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 3200. Looking over a machine costs 400, a run's first attack 800 and each one after it 200." },
+                "topUps": { "type": "boolean", "description": "True when the mission has more tokens to find or earn (an item's or a task's addGlobal on tokensGlobal). The help and the not-enough-tokens messages then say so; they never say where. Default: false." },
                 "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
               }
             }
@@ -2913,6 +2914,8 @@
         "sinkMs": { "type": "number", "description": "glimpse: the sink, 300 to 4000 ms (default 1050)." },
         "settleMs": { "type": "number", "description": "glimpse: the pause after the last screen closes, 0 to 3000 ms (default 500)." },
         "ripple": { "type": "boolean", "description": "glimpse: a pale ring opens where it went under (default true)." },
+        "seenGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true when it ends if the shape was on screen (systems/glimpse.js); give with missedGlobal." },
+        "missedGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true on every other ending; exactly one of the pair is set, once." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},
@@ -7511,7 +7514,10 @@
             "steps": {"type": "array", "items": {"type": "number"}, "description": "Values of `global`; reaching a higher one replays the look."},
             "ms": {"type": "number", "minimum": 800, "maximum": 4000, "description": "The whole look (pan, hold, back). Default 1800."},
             "panMs": {"type": "number", "minimum": 100, "maximum": 1500, "description": "Each pan, up and back; the rest of ms is the hold. Never more than half of ms. Without it each pan is a fixed share of ms."},
-            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view. Default 40."}
+            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view (south: the top of the bottom bar). Default 40."},
+            "side": {"type": "string", "enum": ["north", "south"], "description": "north (default): the look goes up. south: row y is brought into view marginPx above the bottom bar (the water below a deck)."},
+            "arrival": {"type": "boolean", "description": "false: never plays on arriving; only when `global` reaches a higher step while the player is here. A step reached elsewhere or before a reload is recorded and never played. Needs global."},
+            "glimpse": {"type": "object", "x-id-map": false, "description": "A glimpse action's keys (room is this room) run inside the look: it starts once the view has settled and the look holds until it ends. seenGlobal / missedGlobal: exactly one is set true when it ends (systems/glimpse.js)."}
           }
         },
         "dimensions": {"type": "object", "x-id-map": false, "description": "Room size in tiles, {width, height}. Read by the layout tools (scripts/predict_door_sides.py, scripts/room_gen/pov_prep.py); the game takes the size from the room's map."},

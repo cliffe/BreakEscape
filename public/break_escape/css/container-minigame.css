@@ -1582,6 +1582,14 @@
     .laptop-card-line { flex-basis: 100%; }
 }
 
+/* A x2 monitor on a short window (1280x800) has few pixels to spare: less air round the cards and over the
+   apps, so the Catches app and its count stay above "More below" */
+@media (min-width: 501px) and (min-height: 451px) and (max-height: 850px) {
+    .pc-monitor[data-ui-scale="2"] .laptop-news { padding: 2px 12px; }
+    .pc-monitor[data-ui-scale="2"] .laptop-news-cards { gap: 2px; }
+    .pc-monitor[data-ui-scale="2"] .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding-top: 4px; }
+}
+
 .laptop-card-open:focus-visible,
 .laptop-news-arrow:focus-visible {
     outline: 2px solid #00ff00;
@@ -1935,15 +1943,16 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     text-align: center;
     font: 16px/18px 'GNF', monospace;
     color: #a9bcc0;
-    text-shadow: 2px 2px 0 #000;
+    /* The name's dark backing: with only a shadow the line was lost over a pale wallpaper */
+    background: #101820;
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
 }
-/* State lines read as plain text over the wallpaper, not a black block */
-.laptop-home .laptop-app-state { background: transparent; text-shadow: 2px 2px 0 #000; }
+/* State lines have the same backing */
+.laptop-home .laptop-app-state { background: #101820; }
 .laptop-home .laptop-desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

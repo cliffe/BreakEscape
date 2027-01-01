@@ -57,8 +57,41 @@ export function fitTier(id, card, service, row = null) {
     return relevant(id, card, service, row) ? 2 : 3;
 }
 
-/** The finding's class, only where its row draws it and a listed candidate is of it; else null. */
+/**
+ * Whether a held card passes the server's own match (NetworkModel.technique_matches?) on what the
+ * player's screen shows: its class, then the product and versions it names, then the finding's family
+ * when the row carries it. Whatever the screen doesn't show yet is left out and is no mismatch.
+ * It words the heading only. It never decides which attacks are listed first: that would leave the
+ * right one standing by itself.
+ */
+function matchesShown(view, row, finding, id) {
+    if (!ofKind(view, id, finding.class)) return false;
+    const card = rawCard(view, id);
+    const works = card.worksOn;
+    const service = rawService(row, finding);
+    const shown = (v) => v !== undefined && v !== null && v !== '';
+    if (typeof works.product === 'string' && shown(service?.product) && works.product !== service.product) return false;
+    if (Object.prototype.hasOwnProperty.call(works, 'versions') && shown(service?.version)
+        && !(Array.isArray(works.versions) && works.versions.includes(service.version))) return false;
+    const family = finding?.family?.id;
+    if (typeof family === 'string' && Array.isArray(card.families) && !card.families.some(f => f?.id === family)) return false;
+    return true;
+}
+
+/**
+ * The finding's class, only where its row draws it and a listed candidate passes the server's match
+ * on what is shown (matchesShown); else null. A card of the right class made for another product the
+ * screen shows is no match. Where the screen shows no product, version or family, the heading goes by
+ * what it does show, so it can say "match" for a card the server then turns away for that detail.
+ */
 export function kindMatched(view, row, finding, kindShown = null) {
+    return kindListed(view, row, finding, kindShown)
+        && attacksFor(view, row, finding).some(id => !onPeople(view, id) && matchesShown(view, row, finding, id))
+        ? finding.class : null;
+}
+
+/** The finding's class, only where its row draws it and a listed candidate is of it; else null. */
+export function kindListed(view, row, finding, kindShown) {
     if (!finding?.class || !findingClassWord(view, finding, kindShown)) return null;
     return attacksFor(view, row, finding).some(id => !onPeople(view, id) && ofKind(view, id, finding.class))
         ? finding.class : null;
@@ -71,7 +104,7 @@ export function orderedAttacks(view, row, finding, { limit = 3, kindShown = null
         .map((id, i) => ({ id, i, tier: fitTier(id, rawCard(view, id), service, row) }))
         .sort((a, b) => a.tier - b.tier || a.i - b.i)
         .map(x => x.id);
-    const cls = kindMatched(view, row, finding, kindShown);
+    const cls = kindListed(view, row, finding, kindShown);
     const max = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : ordered.length;
     const fits = Array.isArray(finding?.fits) ? ordered.filter(id => finding.fits.includes(id)) : [];
     let room = Math.max(0, max - fits.length);

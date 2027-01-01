@@ -95,7 +95,7 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet } from './hail-runner.js';
+import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
@@ -755,7 +755,7 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
-            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left() }, hail: this.hail } : {}),
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}) }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
@@ -844,7 +844,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
-            recordEarlier(this.opsLog(true), this.terminalView());
+            recordEarlier(this.opsLog(true), this.terminalView(), this.workedBy);
             this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords, heldHashes: countHeldHashes });
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
@@ -1068,7 +1068,10 @@ export class NetworkViewMinigame extends MinigameScene {
 
     _api() { return window.ApiClient || window.APIClient || null; }
 
-    /** The held cards the server says fit a finding ("Need a hint?"), or null with no answer. */
+    /**
+     * The server's answer to "Need a hint?": `fits` (the held cards that fit) and `missing` (true when a card
+     * not held would), or null with no answer.
+     */
     async hintFits(findingId) {
         try {
             const body = await this._api().network(this.footholdId, { hint: findingId });
@@ -1077,7 +1080,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.noteKind(findingId, hinted?.family, hinted?.severity);
             this.noteRow(hinted);
             const fits = hinted?.fits;
-            return Array.isArray(fits) ? fits : null;
+            return Array.isArray(fits) ? { fits, missing: hinted.missing === true } : null;
         } catch {
             return null;
         }
@@ -1154,6 +1157,8 @@ export class NetworkViewMinigame extends MinigameScene {
                 this.noticeKey = null;
             }
             if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
+            // Looked at, whoever checked it: the assistant does not price or check it again (hail-runner.js whatLeft)
+            if (action === 'check' && this.assistant) noteChecked(this.assistant, target, answer);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
             if (action === 'use') { this.noteGrant(hostId, answer); this.noteWorked(target, answer); }
             if (action === 'check') this.noteKnack(answer);
@@ -1337,8 +1342,28 @@ export class NetworkViewMinigame extends MinigameScene {
 
     // ----- the runner (hail-runner.js, shared by both views) -----
 
-    /** The friendly view's button: start on this machine, or stop the one running. */
+    /**
+     * The friendly view's button: start on this machine, or stop the one running. With the assistant,
+     * a press that would spend tokens asks once first (hail-runner.js askPrice); a second press while
+     * the question is open does nothing, and a no sends and spends nothing. A yes starts a run that
+     * never spends more than the figure asked about, whatever the price has become since.
+     */
     hailPress(rowId) {
+        if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
+        if (this._askingPrice) return;
+        const price = scenePrice(this, rowId);
+        if (!price) { this.startHailPress(rowId); return; }
+        this._askingPrice = true;
+        Promise.resolve()
+            .then(() => askPrice(this.assistant, { machine: machineName(this.allRows().find(r => r.id === rowId)), price }))
+            .finally(() => { this._askingPrice = false; })
+            .then(yes => {
+                if (yes && !this._reported && !this._ending && this.gameState?.isActive && !this.hail?.running) this.startHailPress(rowId, { cap: price.most });
+            }, (e) => console.warn('[network-view] the price question failed', e));
+    }
+
+    /** The press itself, once any question is answered. `cap` is the most the player agreed to spend. */
+    startHailPress(rowId, { cap = null } = {}) {
         // The assistant's button is a cast: the console at that machine, its lines and its spend.
         // The player's saved choice of view is left as it is (pressSkin remembers; this does not)
         if (this.assistant && !this.hail?.running && this.mounted === 'gui' && this.canSwitch('cli') && this.status === 'ready') {
@@ -1346,7 +1371,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.skin = 'cli';
             this.render();
         }
-        hailPress(this, rowId);
+        hailPress(this, rowId, { cap });
     }
 
     /** No run after this one. The one already out still gets its answer. */
@@ -1356,7 +1381,7 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId) { return runHail(this, rowId); }
+    runHail(rowId, opts) { return runHail(this, rowId, opts); }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {
@@ -1366,14 +1391,15 @@ export class NetworkViewMinigame extends MinigameScene {
         this.openMachine = target;
         if (this.mounted === 'gui') this.renderer.chosen = target;
         this.castOthers = Array.isArray(this.params?.castOthers) ? this.params.castOthers : [];
-        this.castRun = this.runHail(target).then(why => { if (why === 'absent') this.castOnNext(target); return why; });
+        this.castCap = Number.isFinite(this.params?.castCap) ? this.params.castCap : null;
+        this.castRun = this.runHail(target, { cap: this.castCap }).then(why => { if (why === 'absent') this.castOnNext(target); return why; });
     }
 
     /** The machine was not behind this link: the cast goes on at the next one the player holds. */
     castOnNext(target) {
         const [footholdId, ...others] = this.castOthers;
         if (!footholdId || this._reported || this._ending || !this.gameState?.isActive) return;
-        queueCast({ footholdId, hostId: target, others });
+        queueCast({ footholdId, hostId: target, others, cap: this.castCap });
         // The next view replaces this one on its own new trip: this one's cleanup must not end it
         this.exitReason = 'handover';
         window.networkLinks?.open?.(footholdId);
@@ -1703,7 +1729,7 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
         hailMary: window.gameScenario?.networkView?.hailMary === true,
         assistant: window.gameScenario?.networkView?.assistant ?? null,
         learnHint: window.gameScenario?.networkView?.learnHint,
-        ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [] } : {})
+        ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [], castCap: cast.cap ?? null } : {})
     });
 }
 

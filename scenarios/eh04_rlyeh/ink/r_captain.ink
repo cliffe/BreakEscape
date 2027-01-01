@@ -103,7 +103,7 @@ Captain Abena Owusu: The PIN's on that. Don't leave it lying about.
 #set_global:cap_login_given:true
 ~ cap_login_given = true
 #give_item:notes:bridge_login_note
-Captain Abena Owusu: That's the bridge login. Keep it to yourself.
+Captain Abena Owusu: That's Ingrid's login for the bridge PC. Keep it to yourself.
 -> hub
 
 // FB4: Ingrid's favour. The player can still back out here; the topic stays until it's done.

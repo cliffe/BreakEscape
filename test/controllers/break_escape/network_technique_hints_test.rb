@@ -158,7 +158,48 @@ module BreakEscape
       get game_path('network'), params: { foothold: OFFICE, hint: GATED }, as: :json
       asked = rows_of(response.parsed_body)
       assert_equal [GATED], asked.values.select { |row| row.key?('fits') }.map { |row| row['id'] }
-      assert asked.values.none? { |row| row.key?('missing') }
+      assert_equal [GATED], asked.values.select { |row| row.key?('missing') }.map { |row| row['id'] }, 'confirmed and asked about'
+      assert_same true, asked[GATED]['missing']
+    end
+
+    def asked_rows(finding_id)
+      get game_path('network'), params: { foothold: OFFICE, hint: finding_id }, as: :json
+      assert_response :success, response.body
+      rows_of(response.parsed_body)
+    end
+
+    test 'ask: only a confirmed finding whose hint is asked says a card not held fits' do
+      build('ask')
+      check('sam_pc', 'files')
+      check('sam_pc', 'web')
+
+      # Unconfirmed, a weakness and a decoy have the same keys before the hint and after it
+      before = view_rows
+      assert_equal before[GATED].keys, before[BANNER].keys
+      assert_nil before[GATED]['fits'], 'no fits before the hint'
+      assert_nil before[BANNER]['fits'], 'no fits before the hint'
+      after_gated = asked_rows(GATED)[GATED]
+      after_banner = asked_rows(BANNER)[BANNER]
+      assert_equal after_gated.keys, after_banner.keys
+      assert_equal [], after_gated['fits']
+      assert_equal after_gated['fits'], after_banner['fits']
+      refute after_gated.key?('missing')
+      refute after_banner.key?('missing')
+
+      ops_confirm(OFFICE, GATED)
+      refute view_rows[GATED].key?('missing'), 'confirmed, no hint asked'
+      row = asked_rows(GATED)[GATED]
+      assert_equal [], row['fits']
+      assert_same true, row['missing']
+      refute_match(/leftover_secret|Leftover secret name/, response.body)
+
+      ops_confirm(OFFICE, NEEDY)
+      row = asked_rows(NEEDY)[NEEDY]
+      assert_equal %w[factory_accounts], row['fits']
+      refute row.key?('missing'), 'a held card fits'
+
+      ops_confirm(OFFICE, 'sam_pc.web.patched_one')
+      refute asked_rows('sam_pc.web.patched_one')['sam_pc.web.patched_one'].key?('missing'), 'no card anywhere fits'
     end
 
     test 'a mission that starts on can be switched off and sends nothing' do

@@ -1,0 +1,13 @@
+{
+  "key": "5618b6e76b1bea3c4d1d415ecc402c74",
+  "npc": "ito",
+  "text": "The lighthouse model is perfect, thank you.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:29Z"
+}

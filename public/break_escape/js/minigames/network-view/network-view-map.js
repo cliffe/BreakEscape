@@ -19,7 +19,8 @@
  * players are escaped text.
  *
  * A weak spot lists the attacks that match it (attack-order.js, from what the page shows): three, then
- * "Show N more", which stays open while that machine is open.
+ * "Show N more", which stays open while that machine is open. The button never stands for a single attack: it
+ * takes as much room as the attack it would hide, so that one is listed instead.
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
@@ -32,10 +33,11 @@ import {
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
-import { orderedAttacks, kindMatched } from './attack-order.js';
-import { hailMaryRuns, everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey } from './mythos.js';
-import { owesLooking, seenMachine } from './hail-runner.js';
+import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
+import { ofKind } from './attack-fit.js';
+import { everyAttack } from './hail-mary.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -155,8 +157,37 @@ export function badgeOf(row, block, workedBy = null, view = null) {
 }
 
 /**
+ * Whether the assistant is offered on a machine, as `{ offer, left }`, from the one rule
+ * (hail-runner.js whatLeft): not offered when a session is held there or nothing is left (all known,
+ * every service looked at by anyone, nothing open with an attack held), whoever won what. This gives
+ * the glow, the panel's button and the tap's reply. A Compromised machine that is offered says what
+ * is left: `{ open: n }` confirmed vulnerabilities still open with an attack held, else `{ unknown }`
+ * ('scan', 'service' or 'untested'). `seen` is seenMachine's masked `{ view, row }`, so only what the
+ * player's screen shows is counted.
+ */
+export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
+    if (!settings || !row) return { offer: true, left: null };
+    if (row.session) return { offer: false, left: null };
+    const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
+    // Waiting on a need: as nothing left, with the need for the tap's reply
+    if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
+    if (badgeOf(row, null, workedBy, view) !== 'in') return { offer: true, left: null };
+    return { offer: true, left: now.open ? { open: now.open } : { unknown: now.unknown || 'untested' } };
+}
+
+const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', untested: 'leftUntested' });
+
+/** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
+export function offerLeftLine(left) {
+    if (!left) return '';
+    if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
+    return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
+}
+
+/**
  * The next step for the chosen machine, in plain words. Never names an attack or a finding's kind.
- * `checked(service)` says whether that service has been looked at this visit.
+ * `checked(service)` says whether that service has been looked at.
  */
 export function nextStep(view, row, block, { checked = () => false, workedBy = null } = {}) {
     if (!row) return MAP_TEXT.chooseHint;
@@ -177,6 +208,8 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     }
     if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
+    // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
+    if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
@@ -561,18 +594,21 @@ export class MapRenderer extends PanelsRenderer {
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
-        const runs = seen?.row ? hailMaryRuns(seen.view, seen.row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length : 0;
-        const owes = owesLooking(a, row.id, row);
+        // A machine already taken is not offered; one Compromised with something left says what
+        const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        if (offer && !offer.offer) offered = false;
+        const owes = owesLooking(a, row.id, seen?.row || row);
         const paid = canStart(a.tokens, { looking: owes });
-        // A figure only when the run cannot turn up more to attack than is counted here
-        const counted = !owes || (row.scanned === true && rowServices(row).every(s => rowFindings(row, s.name).length));
+        // The figure is the question's own (runPrice), shown only when it is below the balance
+        const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : '');
+        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
-            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${counted && runs > 0 && !running ? largestCost(runs, { started: !owes }) : ''}"></span>`
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };
@@ -589,8 +625,9 @@ export class MapRenderer extends PanelsRenderer {
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
-            const most = el.getAttribute('data-assistant-meter');
-            set(el, fillLine('meter', { left: a.tokens }) + (most ? ` ${fillLine('largest', { tokens: most })}` : ''));
+            const most = Number(el.getAttribute('data-assistant-meter') || NaN);
+            const left = tokensText(a.tokens);
+            set(el, most < a.tokens ? fillLine('haveMost', { left, most: tokensText(most) }) : fillLine('have', { left }));
         });
         const open = this._assistantHelpOpen === true;
         this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
@@ -598,7 +635,7 @@ export class MapRenderer extends PanelsRenderer {
             el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
             el.title = fillLine('helpButton', { name: a.name });
         });
-        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, MYTHOS_LINES.help); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
@@ -617,18 +654,29 @@ export class MapRenderer extends PanelsRenderer {
         const hinted = this.askedFits(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
-        if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
-        return { shown, more };
+        const out = picked && more.includes(picked) ? { shown: [...shown, picked], more: more.filter(id => id !== picked) } : { shown, more };
+        // One left over is listed: the count decides, never which attack fits. Only where the page already shows the
+        // finding's kind does one of another kind stay behind the button, out from under "Attacks that match"
+        const cls = kindListed(this.view, row, f, this.scene?.kindShown);
+        const lone = out.more.length === 1 && (!cls || ofKind(this.view, out.more[0], cls));
+        if (!lone) return out;
+        // In the list's own order, so the place of the one let in says nothing about it
+        const all = orderedAttacks(this.view, row, f, { limit: Infinity, kindShown: this.scene?.kindShown });
+        return { shown: [...all.shown, ...all.more], more: [] };
     }
 
     /**
      * The fits a hint brought for a finding, or null where none was asked. "None fits" stands only for
-     * the attacks held when it was said: once another is learnt, the hint can be asked again.
+     * the attacks held when it was said, and for the finding's status then: once another is learnt, or
+     * the finding is confirmed since, the hint can be asked again (a confirmed finding's answer may say more).
      */
     askedFits(id) {
         const said = this.hintFitsBy.get(id);
         if (!said) return null;
-        return !said.fits.length && techniqueList(this.view).some(t => !said.held.includes(t.id)) ? null : said.fits;
+        if (said.fits.length) return said.fits;
+        if (techniqueList(this.view).some(t => !said.held.includes(t.id))) return null;
+        const status = findFinding(this.view, id)?.finding.status;
+        return status === 'confirmed' && said.status !== 'confirmed' ? null : said.fits;
     }
 
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
@@ -639,10 +687,12 @@ export class MapRenderer extends PanelsRenderer {
         this.hintAsking.add(id);
         this.hintError.delete(id);
         const held = techniqueList(this.view).map(t => t.id);
-        const fits = await this.ctx?.hintFits?.(id);
+        const said = await this.ctx?.hintFits?.(id);
+        const fits = said?.fits;
         this.hintAsking.delete(id);
         if (fits) {
-            this.hintFitsBy.set(id, { fits, held });
+            const status = findFinding(this.view, id)?.finding.status ?? null;
+            this.hintFitsBy.set(id, { fits, held, missing: said.missing === true, status });
             this.ctx?.showKind?.(id);
         } else {
             this.hintError.set(id, refusalText('no_answer'));
@@ -982,7 +1032,8 @@ export class MapRenderer extends PanelsRenderer {
         const chosen = row.id === this.chosen;
         const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
         const next = nextStep(this.view, row, block, {
-            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`),
+            // Looked at this visit, or saved as looked at (a reload, or the assistant's own check)
+            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`) || lookedAt(this.scene?.assistant, row.id, svc),
             workedBy: this.scene?.workedBy
         });
         const runbar = this.runbarHtml(row);
@@ -1072,15 +1123,18 @@ export class MapRenderer extends PanelsRenderer {
         // In a mission with hints the heading claims a match only once one is known: the same words before a hint
         // whether or not an attack fits
         const matches = (!mode || fits.length > 0) && kindMatched(this.view, row, f, this.scene?.kindShown);
-        // The mission's sentence on learning more waits for a confirmed finding (an unconfirmed one may be nothing)
+        // The mission's sentence on learning more goes with the missing line only (sent for a confirmed finding)
         const noneFits = !!asked && !asked.length;
+        // Ask mode: a hint that found none may say a card not held fits, which stands in for the "none fits" line
+        const askedMissing = noneFits && this.hintFitsBy.get(f.id)?.missing === true;
         const learn = f.status === 'confirmed' && this.scene?.learnHint ? ` ${escapeHtml(this.scene.learnHint)}` : '';
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
             : !cards.length ? `<p class="network-ask-none">${MAP_TEXT.noMatch}</p>`
-            : (noneFits ? `<p class="network-ask-none">${HINT_NONE_TEXT}${learn}</p>` : '');
+            : (noneFits && !askedMissing ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
         const moreBtn = listed.more.length
             ? `<button type="button" class="minigame-button network-row-action nv-more" data-more>${MAP_TEXT.more(listed.more.length)}</button>` : '';
-        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
+        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>`
+            : askedMissing ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}${learn}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';

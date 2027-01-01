@@ -99,15 +99,15 @@
   { "says": ["There you go."], "notSays": ["Thanks for the print."] },
   { "tags": { "give_item:karimi_pay:karimi_pay": 1, "complete_task:r_favour_karimi": 1 } },
   { "talk": "karimi", "reload": "page" },
-  { "says": ["Thanks for the print.", "I've told the captain what you saw in the water."], "notSays": ["There you go."] },
+  { "says": ["Thanks for the print.", "I've told the captain there's something in the water."], "notSays": ["There you go."] },
   { "talk": "karimi" },
-  { "notSays": ["There you go.", "Thanks for the print.", "I've told the captain what you saw in the water."] },
+  { "notSays": ["There you go.", "Thanks for the print.", "I've told the captain there's something in the water."] },
   { "tags": { "give_item:karimi_pay:karimi_pay": 1, "complete_task:r_favour_karimi": 1 } },
   { "note": "Hamid: uncut" },
   { "set": { "pq_karimi_handed": false, "karimi_reward_told": false, "karimi_gift_taken": false, "karimi_told": false } },
   { "talk": "karimi" },
   { "talk": "karimi", "picks": ["Here's the print of a drowned town."] },
-  { "says": ["There you go.", "Thanks for the print.", "I've told the captain what you saw in the water."] },
+  { "says": ["There you go.", "Thanks for the print.", "I've told the captain there's something in the water."] },
   { "tags": { "give_item:karimi_pay:karimi_pay": 2, "complete_task:r_favour_karimi": 2 } },
   { "expect": { "karimi_told": true } }
  ]

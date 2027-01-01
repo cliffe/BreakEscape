@@ -115,7 +115,7 @@ test('a false positive and a fixed finding are said and skipped', async () => {
     assert.ok(!sent(h).includes('technique'));
     assert.ok(said(h).includes('f1 is a false positive. Skipping it.'), said(h).join('\n'));
     assert.ok(said(h).includes('f2 has been fixed. Skipping it.'));
-    assert.match(said(h).at(-2), /^Checked .* on .*: 2 findings, none left to attack\. No attack run\.$/);
+    assert.match(said(h).at(-2), /^Checked .* on .*: 2 findings, none open to an attack you hold\. No attack run\.$/);
     h.end();
 });
 
@@ -205,7 +205,8 @@ test('the lines are in the first person, and "Worth it" waits for getting in', a
     const every = (key) => [MYTHOS_LINES[key], ...(MYTHOS_VARIANTS[key] || [])];
     assert.ok(every('noReach').every(t => t.startsWith('I can')));
     assert.ok(every('check').every(t => !t.startsWith('Now ')));
-    assert.ok(every('taken').every(t => t.startsWith("We're already in")));
+    // Nothing left is not being in: a machine taken by a saved sign-in or a record has no session
+    assert.ok(every('taken').every(t => /nothing left for me to try on/i.test(t) && !/already in/i.test(t)));
     assert.ok(every('spent').every(t => !/Worth it/.test(t)));
     assert.ok(every('wrongPick').every(t => !t.includes('{why}')));
 });

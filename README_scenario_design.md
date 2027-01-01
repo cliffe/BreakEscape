@@ -542,6 +542,18 @@ An NPC can also have its own `chatBackground` (same path style), which wins over
 
 **Camera look (`cameraLook`).** `"cameraLook": { "y": 0.5, "global": "doom_level", "steps": [35, 55, 80, 100] }` pans the view north until tile row `y` (from the room's top) is in sight, holds, and pans back, about 1.8 s in all (`ms`, 800 to 4000; `marginPx`, default 40, is the gap above the row). It plays on the first arrival in the room each page load, and again when `global` reaches a higher step while the player is there (a step reached elsewhere shows on the next arrival). It waits out a chase, fight, conversation, open panel, knock-out or the ending, and any tap or key ends it. Reduced motion cuts instead of panning. eh04's Door steps use it (`systems/camera-look.js`).
 
+**Looking south, and a glimpse inside the look.** `"side": "south"` brings row `y` into view `marginPx` above the top of the bottom bar instead of below the top edge, so a look can dip to water below a deck. The bar is measured on screen and converted to world pixels, so it holds at any window size or zoom. `"arrival": false` stops the look playing on arrival: it plays only when `global` reaches a higher step while the player is in the room. A step reached elsewhere, or already reached when the page loads, is recorded and never played, so a reload never replays it. Add `glimpse` (the glimpse action's keys, without `room`) to run a glimpse inside the look. It starts once the view has settled, and the look holds until the shape has sunk. A tap, leaving the room or anything that ends the look takes the shape with it. `seenGlobal` / `missedGlobal`, a pair of declared booleans, let the mission react. Exactly one is set true, once: `seenGlobal` only if the shape was really on screen, `missedGlobal` in every other case (tapped away first, left the room, never on screen, a step that will not play). The Cthulhu fight and the ending still take the camera over it. The pair also works on a plain `glimpse` action.
+
+```json
+"cameraLook": {
+  "y": 11, "side": "south", "arrival": false, "global": "rail_watch", "steps": [1], "ms": 3000, "panMs": 500,
+  "glimpse": { "texture": "deep_one", "frame": "walk_south_frame_000", "edgeY": 11.5, "xFromPlayer": 2, "showPx": 30,
+               "seenGlobal": "rail_deep_one_seen", "missedGlobal": "rail_deep_one_missed" }
+}
+```
+
+A timer or mapping sets `rail_watch` to 1 while the player keeps watch. Write the line that follows from the pair (for example, an NPC asks "Did you see that?" only when `rail_deep_one_seen` is true). The validator rejects an unknown `side`, `arrival: false` without a `global`, and the same name for both globals.
+
 **Atmosphere lighting (opt-in, `lighting` block).** Four optional keys give a room mood without touching its puzzles; a room without them looks exactly as before, and each can sit in a lighting `variants` entry (`null`, or `[]` for `glow`, turns it off; a global such as `atmosphere_off` can switch the lot). Rects and points are in tiles from the room's top-left, and the top two rows are the back wall. Details and limits (`systems/lighting.js` header):
 
 - `playerLantern`: `true` or `{ color, radius 16..200 px, intensity 0..1.5, flicker }`. A warm pool that follows the player.
@@ -1223,7 +1235,7 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 
 `networks` (so every `offWhen`, SSID and Wi-Fi key), `networkLinks`, `resources`, every `network` field and an object's `linkName` never reach the browser. `wifiAp`, `portSecurity` and `portSecurityMessage` do, on the object, so the client can run the join and draw the refusal. The server sends a network's name, and the names, hosts and contents of what it exposes, only from `GET /network` and `GET /container`, and only for a foothold or session the server holds.
 
-**The hacking assistant.** A simulated AI assistant that does the player's whole job on one machine and spends tokens. A cast scans the machine if needed, checks each service that has no finding yet, confirms each untested finding and then runs the matching attacks, each as the player's own request with its command and result in the console; Stop ends it after the request that is out. Looking costs 500 tokens, once for each machine, and each attack 420; a later cast on a machine already looked over, by the assistant or by hand, costs only its attacks. Looking that finds nothing still costs the 500. The player needs no preparation on the machine, but does need to be on its network. Every line it says is written in advance; there is no AI and nothing touches a network. Set it at the top level:
+**The hacking assistant.** A simulated AI assistant that does the player's whole job on one machine and spends tokens. A cast scans the machine if needed, checks each service that has no finding yet, confirms each untested finding and then runs the matching attacks, each as the player's own request with its command and result in the console; Stop ends it after the request that is out. Looking costs 400 tokens, once for each machine; in a run the first attack costs 800 and each one after it 200. The player is asked before any are spent; a later cast on a machine already looked over, by the assistant or by hand, costs only its attacks. Looking that finds nothing still costs the 400. The player needs no preparation on the machine, but does need to be on its network. Every line it says is written in advance; there is no AI and nothing touches a network. Set it at the top level:
 
 ```json
 "networkView": { "assistant": { "name": "Mythos", "tokens": 12000, "tokensGlobal": "mythos_tokens", "cry": "Mythos!" } },
@@ -1234,8 +1246,9 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 |-------|---------|
 | `name` | Its name on screen. Default `Mythos` |
 | `cry` | What the player calls out when casting it. Default: the name and `!` |
-| `tokens` | Tokens at the start. Default 12000. A machine costs 500 to start on and each attack 420 |
+| `tokens` | Tokens at the start. Default 3200. The prices are `TOKEN_COSTS` in `mythos.js` |
 | `tokensGlobal` | A number global that keeps the count, so it is saved with the game. Declare it in `globalVariables`: its starting value is the starting count. Without it the count starts again on a reload. In a mission with `roles`, a role's `startGlobals` sets the starting count and the browser still saves what is left. To top it up, add to it with a task's `onComplete.addGlobal`; `setGlobal` would replace what is left |
+| `topUps` | `true` when the mission has more tokens to find or earn (an item's or a task's `addGlobal` on `tokensGlobal`). The "?" help and the not-enough-tokens messages then add "You can find or earn more tokens as you play." They never say where. Default `false` |
 
 `"assistant": true` takes every default. The setting adds a HUD button (arm it, then cast it at a device) and a button on a machine in the network view. A sign-in PC can be cast at as it is. Any other device needs `networkHost` on its room object, naming its entry in `hosts` (or a sign-in PC's id), and `interactable: true`. `networkHost` reaches the browser with the room, before the player has found the host, so give the host an id that says nothing about it. `networkView.hailMary` is separate: it is reserved for the full console's own Hail Mary command, which is not available yet, so setting it does nothing.
 

@@ -1,0 +1,13 @@
+{
+  "key": "b0d27d5939fc0d5641c8477b5c40942e",
+  "npc": "solheim",
+  "text": "Thank you for the chapel bell, that is kind.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:00Z"
+}

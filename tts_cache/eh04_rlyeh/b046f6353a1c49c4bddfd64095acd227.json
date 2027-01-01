@@ -1,0 +1,13 @@
+{
+  "key": "b046f6353a1c49c4bddfd64095acd227",
+  "npc": "karimi",
+  "text": "Here's the locker key. I've nothing else to say to you.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:03Z"
+}
