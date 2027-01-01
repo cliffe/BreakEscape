@@ -24,8 +24,6 @@ drwxr-xr-x root:root /etc/mdadm
 -rw-r--r-- root:root /etc/smartd.conf
 drwxr-xr-x root:root /etc/smbd
 -rw-r--r-- root:root /etc/smbd/smbd.conf
-drwxr-xr-x root:root /etc/ssh
--rw-r--r-- root:root /etc/ssh/sshd_config
 -r--r----- root:root (admin) /etc/sudoers
 -rw-r--r-- root:root /etc/timezone
 drwxr-xr-x root:root /home
@@ -285,7 +283,6 @@ Older versions are kept in the archive folder.
 343 1 messagebus Dec05 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
 367 1 root Dec05 /sbin/agetty -o -p -- \u --noclear - linux
 767 1 root Dec05 /sbin/mdadm --monitor --scan
-1181 1 root Dec05 /usr/sbin/sshd -D
 1542 1 root Dec05 /usr/sbin/smartd -n
 1575 1 root Dec05 /opt/cobblestack/bin/volmgrd --config /etc/cobblestack/volumes.conf
 1712 1 nasd Dec05 /opt/cobblestack/bin/diskwatch --config /etc/cobblestack/volumes.conf
@@ -293,7 +290,6 @@ Older versions are kept in the archive folder.
 4303 1 jo 21:47 bash
 
 --- sockets
-tcp 0.0.0.0:22 LISTEN sshd/1181
 tcp 0.0.0.0:445 LISTEN smbd/2769
 
 --- mounts
@@ -330,8 +326,6 @@ drwxr-xr-x root:root /etc/mdadm
 -rw-r--r-- root:root /etc/smartd.conf
 drwxr-xr-x root:root /etc/smbd
 -rw-r--r-- root:root /etc/smbd/smbd.conf
-drwxr-xr-x root:root /etc/ssh
--rw-r--r-- root:root /etc/ssh/sshd_config
 -r--r----- root:root (admin) /etc/sudoers
 -rw-r--r-- root:root /etc/timezone
 drwxr-xr-x root:root /home
@@ -602,7 +596,6 @@ Older versions are kept in the archive folder.
 4305 4304 jo 10:15 -bash
 
 --- sockets
-tcp 0.0.0.0:22 LISTEN sshd/1181
 tcp 0.0.0.0:445 LISTEN smbd/2769
 tcp 10.30.0.20:22 ESTABLISHED sshd/4304
 

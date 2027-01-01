@@ -73,7 +73,7 @@ const KINDS = {
     },
     nas: {
         accounts: ['nasd', 'users', 'disk'],
-        names: ['Office NAS', 'NAS-2', 'Network storage', 'Storage box'], services: [{ name: 'ssh', port: 22 }, { name: 'smb', port: 445 }],
+        names: ['Office NAS', 'NAS-2', 'Network storage', 'Storage box'], services: [{ name: 'smb', port: 445 }],
         programs: [['/opt/cobblestack/bin/volmgrd', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/volmgrd.log'],
             ['/opt/cobblestack/bin/diskwatch', 'etc/cobblestack/volumes.conf', 'var/log/cobblestack/diskwatch.log']],
         own: /^(etc\/cobblestack\/|etc\/mdadm\/|etc\/smartd\.conf$|var\/log\/cobblestack\/|var\/lib\/cobblestack\/|opt\/cobblestack\/|srv\/share\/)/
@@ -592,6 +592,13 @@ const NAS_DOOR_WORDS = [
 
 test('the words that choose a NAS or a door controller, and the rows that stay what they were', () => {
     for (const [row, kind] of NAS_DOOR_WORDS) assert.equal(SM.kindFor({ kind: 'device', ...row }), kind, JSON.stringify(row));
+});
+
+test('port 445 alone: a NAS is Linux, a file share or a box with no kind word stays Windows', () => {
+    const row = (name, product) => ({ id: 'smb_only', host: 'HOST-01', kind: 'device', name, address: '10.20.1.9', scanned: true,
+        services: [{ name: 'smb', port: 445, ...(product ? { product } : {}) }] });
+    for (const r of [row('Office file share'), row('Spare box'), row('Unit 7', 'Marsh Share')]) assert.equal(FS.systemOf(r), 'windows', r.name);
+    assert.equal(FS.systemOf(row('Box 3', 'Cobblestack NAS')), 'linux');
 });
 
 // ---------------------------------------------------------------------------------------------

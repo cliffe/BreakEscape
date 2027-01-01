@@ -14,7 +14,7 @@ import { cleanText } from './clean-text.js';
 import { serviceCli } from './defaults.js';
 import { slug } from '../realism/fill.js';
 import { ipv4, hostAddressBook } from './host-address.js';
-import { machineFor } from './session-machine.js';
+import { machineFor, kindFor } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
 
@@ -45,8 +45,8 @@ const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
  * The system a row's session lands on, from what the page shows only. First the row's own visible words (name,
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
- * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone; else
- * 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
+ * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone (unless
+ * the row is a NAS); else 'linux'. An unscanned row's services are never read. A scan read here counts from the next session: the
  * console pins the system when a session starts (`opts.system` in fsFor).
  */
 export function systemOf(row) {
@@ -59,6 +59,7 @@ export function systemOf(row) {
     if (list.some(s => (s.port === 22 && /ssh/i.test(str(s.cli.service))) || banner(s, /samba/i) || banner(s, LINUX_WORDS))) return 'linux';
     if (row?.kind === 'pc') return 'windows';
     if (list.some(s => s.port === 135 || s.port === 3389 || banner(s, /windows/i))) return 'windows';
+    if (kindFor(row) === 'nas') return 'linux';
     return list.some(s => s.port === 445) ? 'windows' : 'linux';
 }
 /** The older name, kept for callers. */

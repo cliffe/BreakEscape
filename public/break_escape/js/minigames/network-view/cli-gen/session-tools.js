@@ -1341,7 +1341,7 @@ function fileTool(c, args) {
         if (isOther(hit.node)) return o(`${clip(a)}: data`);
         if (hit.node.binary) return o(`${clip(a)}: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped`);
         const lines = hit.node.lines;
-        if (!lines.length) return o(`${clip(a)}: empty`);
+        if (!lines.length) return o(`${clip(a)}: ${bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
         const ascii = lines.every(l => /^[\x20-\x7e\t]*$/.test(l));
         if (/^#!\s*\/(usr\/)?bin\/(env )?(ba)?sh/.test(lines[0])) return o(`${clip(a)}: ${lines[0].includes('bash') ? 'Bourne-Again shell script' : 'POSIX shell script'}, ASCII text executable`);
         return o(`${clip(a)}: ${ascii ? 'ASCII text' : 'Unicode text, UTF-8 text'}`);
