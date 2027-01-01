@@ -171,7 +171,14 @@
     /* The chips keep to one row, and a swipe shows the rest */
     .network-term .network-term-suggest { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
     .network-term .network-term-chip { flex: 0 0 auto; max-width: none; white-space: nowrap; }
-    /* With the keyboard up there is about 200px: the log, the prompt and the key row only */
+    /* Show commands is a touch target here whatever the pointer says (a touch screen may report a fine one) */
+    .network-term .network-term-fold { min-height: 44px; }
+}
+
+/* A touch screen sideways with the keyboard up has about 200px: the log, the prompt and the key row only (Commands is
+   one of the keys). Only a coarse pointer raises an on-screen keyboard: on a fine one the prompt has the focus from the
+   start, and hiding the chips and Show commands there left only the log and the prompt (844x390, nothing to pick). */
+@media (max-height: 460px) and (pointer: coarse) {
     .network-term:has(.network-term-input:focus) :is(.network-term-suggest, .network-term-practice, .network-term-strip) { display: none; }
     .network-term:has(.network-term-input:focus) :is(.network-term-body, .network-term-log) { min-height: 76px; } /* three 20px lines */
     /* The keyboard rule above wins over the open list: the log is back while the prompt has focus */

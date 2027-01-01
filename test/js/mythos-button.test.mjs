@@ -33,7 +33,7 @@ test('no assistant in the mission: nothing on the page changes', () => {
 test('the button joins the row, left of Block, with its label and pressed state', () => {
     const { d, btn } = setup();
     assert.equal(d.getElementById('combat-buttons').firstElementChild, btn());
-    assert.equal(btn().getAttribute('aria-label'), 'Mythos, 12000 tokens left');
+    assert.equal(btn().getAttribute('aria-label'), 'Mythos — M, 12000 tokens left');
     assert.equal(btn().getAttribute('aria-pressed'), 'false');
     assert.equal(btn().querySelector('.mythos-tokens'), null, 'the token bar shows the count, not a badge');
 });
@@ -89,7 +89,7 @@ test('its caption lets a press through to what is under it', () => {
     const { w, btn } = setup();
     globalThis.__hudLabels = [];
     btn().dispatchEvent(new w.MouseEvent('mouseenter'));
-    assert.deepEqual(globalThis.__hudLabels, [{ text: 'Mythos, 12000 tokens left', opts: { passThrough: true } }]);
+    assert.deepEqual(globalThis.__hudLabels, [{ text: 'Mythos — M, 12000 tokens left', opts: { passThrough: true } }]);
 });
 
 test('gun draw, punch, block and the keys disarm', () => {

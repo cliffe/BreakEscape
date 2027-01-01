@@ -219,6 +219,20 @@ if quests || finds
   end
 end
 
+# Optional features: map (references/features.md ids): used, planned, or the reason it's left out.
+if data.key?('features')
+  register = File.read(File.expand_path('../references/features.md', __dir__))
+  known = register.scan(/^(?:### |\| )([A-Z]\d+b?)\b/).flatten.uniq
+  map = data['features'].is_a?(Hash) ? data['features'] : {}
+  error 'features must be a map of feature id to used, planned or a reason.' unless data['features'].is_a?(Hash)
+  map.each do |id, value|
+    error "features: unknown id #{id} (see references/features.md)." unless known.include?(id.to_s)
+    error "features / #{id}: say used, planned, or why it's left out." if value.to_s.strip.empty?
+  end
+  missing = known - map.keys.map(&:to_s)
+  warning "features: not yet covered: #{missing.join(', ')}." if missing.any?
+end
+
 width = approaches.map(&:size).max
 puts "#{data['mission']}: #{count} suspects, #{approaches.size} approaches"
 puts format("%-#{width}s  %-10s  %s", 'approach', 'works on', 'alone, decides')
