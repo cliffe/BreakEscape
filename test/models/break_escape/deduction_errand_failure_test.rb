@@ -71,8 +71,16 @@ module BreakEscape
       'ded_l_oduya' => [raffle('oduya')],
       'ded_l_wrona' => [raffle('wrona')],
       'ded_l_hargreaves' => [raffle('hargreaves')],
-      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')]
+      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')],
+      # The bar PC: the till printout's stored hash, cracked on the laptop.
+      'ded_l_barman' => [from('lodge_till_slip', 'lodge_attack_laptop')],
+      # The door engineer's login, written on the visit sheet saved on the bar PC.
+      'lodge_saltgate_maint' => [from('lodge_saltgate_visit_sheet')]
     }.freeze
+
+    # Accounts with no password to learn anywhere: a session comes only from a finding (the door
+    # controller's editable job). Never a lock's only way in, and never counted as opening it.
+    SESSION_ONLY = %w[lodge_doorctl_admin].freeze
 
     def self.key_lock?(item)
       item['lockType'].to_s.empty? || item['lockType'] == 'key'
@@ -250,9 +258,9 @@ module BreakEscape
         next LOCK_SOURCES.key?(node['id']) ? [] : [node['id']] unless node['lockType'] == 'login'
 
         people = Array(node.dig('access', 'people'))
-        next [node['id']] if people.empty?
+        next [node['id']] if (people - SESSION_ONLY).empty?
 
-        (people - CREDENTIALS.keys).map { |person| "#{node['id']} (#{person})" }
+        (people - CREDENTIALS.keys - SESSION_ONLY).map { |person| "#{node['id']} (#{person})" }
       end.uniq
     end
 
