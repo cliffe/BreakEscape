@@ -1154,6 +1154,20 @@ test('asking a person settles a Mythos clue, right or wrong, and the entry says 
     assert.match(wrong.textContent, /Mythos was wrong: .+ told you otherwise\./);
 });
 
+// A message the player opens and reads says what somebody wrote: told, but the player's own, so it settles Mythos's note.
+test('a message the player read settles the Mythos note about the same clue, right or wrong', async () => {
+    const read = async (clue, noted = true) => {
+        const f = bookFx();
+        f.intelFacts.a_okafor_want.origin = { how: 'mail' };
+        if (noted) f.intelFacts.mythos_a_okafor_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source: 'mythos' } };
+        const { social, globals } = pub(['a_okafor_want', ...(noted ? ['mythos_a_okafor_want'] : [])], null, f);
+        return (await open({ social, globals })).scene.container.querySelector('.ded-book-person');
+    };
+    assert.match((await read('wants_codex')).textContent, /Mythos up\./);
+    assert.match((await read('wants_promotion')).textContent, /Mythos was wrong/);
+    assert.doesNotMatch((await read('wants_codex', false)).textContent, /Mythos/);
+});
+
 test('one person\'s word still does not settle another person\'s', async () => {
     for (const clue of ['wants_codex', 'wants_promotion']) {
         const page = await toldBook(clue, `${A}hale`);
