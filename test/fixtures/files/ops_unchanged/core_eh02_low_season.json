@@ -118,6 +118,20 @@
         "worksOn": {
           "class": "talk"
         }
+      },
+      "local_misconfig": {
+        "name": "Local misconfiguration",
+        "group": "hacking",
+        "summary": "For a setting on the machine itself that lets an ordinary account do what only an administrator should.",
+        "sentence": "Turns an ordinary sign-in into the administrator's, through a setting on the machine itself.",
+        "worksOn": {
+          "class": "misconfig",
+          "families": [
+            "sudo_rule",
+            "root_job",
+            "service_perms"
+          ]
+        }
       }
     },
     "policies": {
@@ -142,7 +156,8 @@
       "assistant": {
         "name": "Mythos",
         "tokensGlobal": "mythos_tokens",
-        "topUps": true
+        "topUps": true,
+        "people": true
       },
       "learnHint": "You can learn more attacks in the town."
     },
@@ -257,8 +272,11 @@
         ],
         "startGlobals": {
           "v_role_technician": true,
-          "mythos_tokens": 6000
-        }
+          "mythos_tokens": 6400
+        },
+        "assistantUses": [
+          "machines"
+        ]
       },
       {
         "id": "con_artist",
@@ -681,7 +699,14 @@
       "se_intel_hl_samira_firm": false,
       "v_phish_samira_landed": false,
       "v_phish_grace_landed": false,
-      "v_phish_colin_landed": false
+      "v_phish_colin_landed": false,
+      "se_intel_hl_rhys_brief": false,
+      "se_intel_hl_lorna_system": false,
+      "se_intel_hl_grace_walks": false,
+      "phish_rhys_mail_attempts": 0,
+      "phish_lorna_mail_attempts": 0,
+      "v_phish_rhys_landed": false,
+      "v_phish_lorna_landed": false
     },
     "exportGlobals": [
       "village_grade",
@@ -766,6 +791,22 @@
           "forms": {
             "full": "Innsmouth Harbourmaster"
           }
+        },
+        {
+          "id": "coastline",
+          "kind": "sender",
+          "address": "jobs@coastlinetourism.example",
+          "forms": {
+            "full": "Coastline Tourism"
+          }
+        },
+        {
+          "id": "brightdesk",
+          "kind": "sender",
+          "address": "support@brightdesk.example",
+          "forms": {
+            "full": "Brightdesk Support"
+          }
         }
       ],
       "intelFacts": {
@@ -849,6 +890,66 @@
               "kind": "distinctive"
             }
           ]
+        },
+        "hl_rhys_brief": {
+          "subject": "v_rhys",
+          "source": "hl_r1",
+          "label": "Rhys's brochure job",
+          "text": "Rhys is waiting on a shot list from Coastline Tourism for a brochure.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "coastline_full",
+              "label": "Coastline Tourism",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "coastline_address",
+              "label": "jobs@coastlinetourism.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "shot_list",
+              "label": "the shot list",
+              "kind": "distinctive"
+            }
+          ]
+        },
+        "hl_lorna_system": {
+          "subject": "v_lorna",
+          "source": "hl_l1",
+          "label": "The hotel's booking system firm",
+          "text": "Lorna gets booking-system updates from Brightdesk by email.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "brightdesk_full",
+              "label": "Brightdesk Support",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "brightdesk_address",
+              "label": "support@brightdesk.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "system_update",
+              "label": "the booking system update",
+              "kind": "distinctive"
+            }
+          ]
+        },
+        "hl_grace_walks": {
+          "subject": "v_grace",
+          "source": "hl_g1",
+          "label": "Grace's early walks",
+          "text": "Grace walks the cliff path before breakfast."
         },
         "hl_samira_firm": {
           "subject": "v_samira",
@@ -1284,6 +1385,7 @@
             "profiles": [
               {
                 "person": "v_samira",
+                "npc": "v_samira",
                 "name": "Haddad Coach Tours",
                 "handle": "@haddadtours",
                 "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
@@ -1314,6 +1416,7 @@
               },
               {
                 "person": "v_colin",
+                "npc": "v_colin",
                 "name": "Holderness Sea Anglers",
                 "handle": "@holdernessanglers",
                 "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
@@ -1334,6 +1437,81 @@
                     "date": "Mon",
                     "fact": "hl_lorna_bookings",
                     "text": "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast."
+                  }
+                ]
+              },
+              {
+                "person": "v_rhys",
+                "npc": "v_rhys",
+                "name": "Rhys Morgan Photography",
+                "handle": "@rhysmorganphoto",
+                "bio": "Rhys Morgan. Hotels, harbours and the odd wedding.",
+                "posts": [
+                  {
+                    "id": "hl_r1",
+                    "date": "Mon",
+                    "fact": "hl_rhys_brief",
+                    "text": "Brochure job on the coast this week. Coastline Tourism still haven't sent the shot list, so I'm shooting everything. Again."
+                  },
+                  {
+                    "id": "hl_r2",
+                    "date": "Sun",
+                    "text": "Twenty minutes of perfect light on the harbour wall, then the rain came in sideways."
+                  },
+                  {
+                    "id": "hl_r3",
+                    "date": "Fri",
+                    "text": "New lens arrived. Already dropped the cap somewhere between the car and the hotel."
+                  }
+                ]
+              },
+              {
+                "person": "v_lorna",
+                "npc": "v_lorna",
+                "name": "The Guest House, Innsmouth",
+                "handle": "@innsmouthguesthouse",
+                "bio": "Rooms, breakfasts and sea views, open all year. Lorna Petrie, manager.",
+                "posts": [
+                  {
+                    "id": "hl_l1",
+                    "date": "Mon",
+                    "fact": "hl_lorna_system",
+                    "text": "Our new booking system goes live this week. Updates come from Brightdesk by email, so bear with us if your confirmation looks odd."
+                  },
+                  {
+                    "id": "hl_l2",
+                    "date": "Sat",
+                    "text": "Full breakfast from half seven. Porridge for the brave."
+                  },
+                  {
+                    "id": "hl_l3",
+                    "date": "Thu",
+                    "text": "Storm shutters up on the sea side tonight. Lounge stays open till late."
+                  }
+                ]
+              },
+              {
+                "person": "v_grace",
+                "npc": "v_grace",
+                "name": "Grace Adeyemi",
+                "handle": "@graceonthecoast",
+                "bio": "Water scientist. Cliff paths, rock pools, bad coffee.",
+                "posts": [
+                  {
+                    "id": "hl_g1",
+                    "date": "Mon",
+                    "fact": "hl_grace_walks",
+                    "text": "Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal."
+                  },
+                  {
+                    "id": "hl_g2",
+                    "date": "Sun",
+                    "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
+                  },
+                  {
+                    "id": "hl_g3",
+                    "date": "Fri",
+                    "text": "Hotel coffee is a crime. Bringing my own tomorrow."
                   }
                 ]
               }
@@ -1939,6 +2117,16 @@
           "askCap": {
             "perSpeaker": 3
           },
+          "staffRecords": [
+            {
+              "pc": "booking_pc",
+              "name": "the hotel booking records",
+              "topics": [
+                "location",
+                "belongings"
+              ]
+            }
+          ],
           "askCost": {
             "doomSource": "ask_noticed"
           },
@@ -2670,6 +2858,12 @@
           "text": "Sign in within the hour, or it will be cancelled.",
           "urgency": "high",
           "slots": []
+        },
+        "ask_read": {
+          "part": "ask",
+          "text": "Have a look when you get a minute.",
+          "urgency": "low",
+          "slots": []
         }
       },
       "phishTargets": [
@@ -2899,6 +3093,160 @@
               "v_phish_colin_landed": true
             }
           }
+        },
+        {
+          "id": "rhys_mail",
+          "address": "rhys@rhysmorganphoto.example",
+          "displayName": "Rhys Morgan",
+          "subjects": [
+            {
+              "id": "s_shots",
+              "text": "Shot list",
+              "topic": "brochure"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "brochure"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "shot_list"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "coastline"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_hello",
+              "greet_morning"
+            ],
+            "pretext": [
+              "pre_change",
+              "pre_put_up",
+              "pre_invoice",
+              "pre_prize"
+            ],
+            "ask": [
+              "ask_read",
+              "ask_hurry"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+            },
+            "pretextRelevant": {
+              "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+            },
+            "urgencyCalibrated": {
+              "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+            }
+          },
+          "urgency": {
+            "gates": true,
+            "advisoryMax": "low"
+          },
+          "replies": {
+            "landed": "Rhys: At last, cheers. I'll check it against what I've written inside the lid of my camera bag in 16."
+          },
+          "outcome": {
+            "setGlobal": {
+              "v_phish_rhys_landed": true
+            }
+          }
+        },
+        {
+          "id": "lorna_mail",
+          "address": "lorna@innsmouthguesthouse.example",
+          "displayName": "Lorna Petrie",
+          "subjects": [
+            {
+              "id": "s_system",
+              "text": "Booking system update",
+              "topic": "bookings"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "bookings"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "system_update"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "brightdesk"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_hello",
+              "greet_morning"
+            ],
+            "pretext": [
+              "pre_change",
+              "pre_put_up",
+              "pre_invoice",
+              "pre_prize"
+            ],
+            "ask": [
+              "ask_read",
+              "ask_hurry"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+            },
+            "pretextRelevant": {
+              "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+            },
+            "urgencyCalibrated": {
+              "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+            }
+          },
+          "urgency": {
+            "gates": true,
+            "advisoryMax": "low"
+          },
+          "replies": {
+            "landed": "Lorna: Thanks, I'll put the update on after close. If your engineer needs to leave kit, the spare staff locker key's on the office board."
+          },
+          "outcome": {
+            "setGlobal": {
+              "v_phish_lorna_landed": true
+            }
+          }
         }
       ],
       "mailClient": {
@@ -2948,6 +3296,26 @@
             ],
             "role": "Secretary, Holderness Sea Anglers",
             "targetId": "colin_mail"
+          },
+          {
+            "id": "c_rhys",
+            "person": "v_rhys",
+            "name": "Rhys Morgan",
+            "addresses": [
+              "rhys@rhysmorganphoto.example"
+            ],
+            "role": "Photographer",
+            "targetId": "rhys_mail"
+          },
+          {
+            "id": "c_lorna",
+            "person": "v_lorna",
+            "name": "Lorna Petrie",
+            "addresses": [
+              "lorna@innsmouthguesthouse.example"
+            ],
+            "role": "Manager, the Guest House",
+            "targetId": "lorna_mail"
           }
         ],
         "payloadKit": [
@@ -3222,7 +3590,7 @@
           ],
           "capture": {
             "address": "g.adeyemi@estuaryscience.example",
-            "secret": "bollard57",
+            "secret": "mussel21",
             "note": "Grace typed her laptop sign-in into your copy of her group's portal."
           },
           "strings": {
@@ -3451,7 +3819,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "trawler14",
+                  "secret": "limpet39",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -4388,6 +4756,37 @@
         "connections": {
           "south": "lobby"
         },
+        "npcs": [
+          {
+            "id": "v_frontdesk",
+            "displayName": "Relief staff",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "reception",
+            "creds": {
+              "username": "frontdesk",
+              "password": "ballast20"
+            }
+          },
+          {
+            "id": "v_booking_admin",
+            "displayName": "Bookings laptop administrator",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "it",
+            "creds": {
+              "username": "bookadmin",
+              "password": "winch79-trawler43",
+              "admin": true,
+              "accountKind": "local",
+              "localTo": [
+                "booking_pc"
+              ]
+            }
+          }
+        ],
         "objects": [
           {
             "type": "pc",
@@ -4398,7 +4797,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "trawler14",
+            "requires": "limpet39",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -4431,17 +4830,93 @@
           {
             "type": "pc",
             "id": "booking_pc",
-            "name": "Booking computer",
+            "name": "Bookings laptop",
             "takeable": false,
             "sprite": "laptop6",
-            "locked": false,
-            "observations": "The bookings laptop. Nobody has logged it out.",
+            "locked": true,
+            "observations": "The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
+            "lockType": "login",
+            "loginPicker": "accounts",
+            "sharedTile": "v_frontdesk",
+            "access": {
+              "people": [
+                "v_frontdesk",
+                "v_booking_admin"
+              ]
+            },
+            "policy": "laptop_target",
+            "network": "hotel_wifi",
+            "host": "office-bookings-01",
+            "system": "linux",
+            "codeFoundIn": [
+              "relief_login"
+            ],
+            "services": [
+              {
+                "name": "screen",
+                "label": "Remote screen",
+                "port": 5900,
+                "product": "Saltglass Screen",
+                "version": "1.8",
+                "weaknesses": [
+                  {
+                    "id": "booking_screen",
+                    "class": "misconfig",
+                    "family": "open_screens",
+                    "severity": "medium",
+                    "summary": "The scan found the remote screen switched on with no password. It never asked who was calling.",
+                    "grants": {
+                      "session": {
+                        "account": "v_frontdesk",
+                        "access": "user"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "bookings",
+                "label": "Bookings page",
+                "port": 8443,
+                "product": "Tidemark Bookings",
+                "version": "2.4"
+              },
+              {
+                "name": "this_machine",
+                "local": true,
+                "weaknesses": [
+                  {
+                    "id": "backup_job",
+                    "class": "misconfig",
+                    "family": "root_job",
+                    "severity": "high",
+                    "foundBy": "cron",
+                    "look": {
+                      "file": "/etc/cron.d/tidemark-backup",
+                      "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+                      "script": "/opt/tidemark/bin/nightly-backup.sh",
+                      "mode": "-rwxrwxrwx"
+                    },
+                    "summary": "Every ten minutes the machine runs a backup script as administrator, and any account may change that script. Fix: only administrators may change the script.",
+                    "needs": {
+                      "session": "user"
+                    },
+                    "grants": {
+                      "session": {
+                        "account": "v_booking_admin",
+                        "access": "admin"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
             "contents": [],
             "position": {
               "x": 2.6,
               "y": 2.6
             },
-            "emptyText": "Bookings for the spring. Nothing on here is any use to you."
+            "emptyText": "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi."
           },
           {
             "type": "pc",
@@ -4489,7 +4964,16 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is trawler14. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet39. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+              },
+              {
+                "type": "technique_card",
+                "id": "card_local_misconfig",
+                "name": "Technique: Local misconfiguration",
+                "technique_card": "local_misconfig",
+                "sprite": "technique_icon_password",
+                "takeable": true,
+                "observations": "A page from a security course, folded into the manual."
               }
             ],
             "position": {
@@ -4515,6 +4999,16 @@
                 "noticeStyle": "paper",
                 "observations": "Stuck inside the drawer.",
                 "text": "Camera recorder: bollard90"
+              },
+              {
+                "type": "notes",
+                "id": "relief_login",
+                "name": "Index card in a sleeve",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "observations": "An index card in a plastic sleeve, filed at the front.",
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: ballast20\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5001,7 +5495,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "winch62"
+              "password": "capstan91"
             },
             "staff": false,
             "itemsHeld": [
@@ -5193,7 +5687,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "bollard57"
+              "password": "mussel21"
             },
             "staff": false,
             "itemsHeld": [
@@ -5577,6 +6071,7 @@
             "policy": "laptop_target",
             "network": "hotel_wifi",
             "host": "lounge-guest-pc",
+            "system": "windows",
             "services": [
               {
                 "name": "remote_support",
@@ -5766,6 +6261,7 @@
             "policy": "laptop_target",
             "network": "hotel_wifi",
             "host": "lounge-laptop-2",
+            "system": "linux",
             "services": [
               {
                 "name": "screen",
@@ -5905,6 +6401,7 @@
             "policy": "laptop_target",
             "network": "hotel_wifi",
             "host": "lounge-camera",
+            "system": "linux",
             "services": [
               {
                 "name": "camera_web",
@@ -6514,6 +7011,7 @@
             "policy": "laptop_target",
             "network": "hotel_wifi",
             "host": "laundry-fishfinder",
+            "system": "linux",
             "services": [
               {
                 "name": "screen",
@@ -7563,7 +8061,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard57",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): mussel21",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -8700,6 +9198,8 @@
       "v_lorna",
       "v_handler",
       "v_handler_here",
+      "v_frontdesk",
+      "v_booking_admin",
       "v_samira",
       "v_rhys",
       "v_grace",
@@ -8828,6 +9328,25 @@
       }
     },
     {
+      "id": "signin_wifi_hotel_wifi_booking_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "booking_pc",
+        "username": "frontdesk",
+        "password": "ballast20",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_booking_pc",
+      "method": "GET",
+      "path": "container/booking_pc",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
       "id": "signin_wifi_hotel_wifi_samira_mail",
       "method": "POST",
       "path": "login",
@@ -8853,7 +9372,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "bollard57",
+        "password": "mussel21",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -8872,7 +9391,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "winch62",
+        "password": "capstan91",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9789,6 +10308,7 @@
                   }
                 ]
               },
+              "hasPresentNpc": false,
               "locked": false
             }
           },
@@ -9899,6 +10419,7 @@
                   "profiles": [
                     {
                       "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
+                      "npc": "v_samira",
                       "name": "Haddad Coach Tours",
                       "posts": [
                         {
@@ -9929,6 +10450,7 @@
                     },
                     {
                       "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
+                      "npc": "v_colin",
                       "name": "Holderness Sea Anglers",
                       "posts": [
                         {
@@ -9951,6 +10473,81 @@
                       ],
                       "handle": "@holdernessanglers",
                       "person": "v_colin"
+                    },
+                    {
+                      "bio": "Rhys Morgan. Hotels, harbours and the odd wedding.",
+                      "npc": "v_rhys",
+                      "name": "Rhys Morgan Photography",
+                      "posts": [
+                        {
+                          "id": "hl_r1",
+                          "date": "Mon",
+                          "fact": "hl_rhys_brief",
+                          "text": "Brochure job on the coast this week. Coastline Tourism still haven't sent the shot list, so I'm shooting everything. Again."
+                        },
+                        {
+                          "id": "hl_r2",
+                          "date": "Sun",
+                          "text": "Twenty minutes of perfect light on the harbour wall, then the rain came in sideways."
+                        },
+                        {
+                          "id": "hl_r3",
+                          "date": "Fri",
+                          "text": "New lens arrived. Already dropped the cap somewhere between the car and the hotel."
+                        }
+                      ],
+                      "handle": "@rhysmorganphoto",
+                      "person": "v_rhys"
+                    },
+                    {
+                      "bio": "Rooms, breakfasts and sea views, open all year. Lorna Petrie, manager.",
+                      "npc": "v_lorna",
+                      "name": "The Guest House, Innsmouth",
+                      "posts": [
+                        {
+                          "id": "hl_l1",
+                          "date": "Mon",
+                          "fact": "hl_lorna_system",
+                          "text": "Our new booking system goes live this week. Updates come from Brightdesk by email, so bear with us if your confirmation looks odd."
+                        },
+                        {
+                          "id": "hl_l2",
+                          "date": "Sat",
+                          "text": "Full breakfast from half seven. Porridge for the brave."
+                        },
+                        {
+                          "id": "hl_l3",
+                          "date": "Thu",
+                          "text": "Storm shutters up on the sea side tonight. Lounge stays open till late."
+                        }
+                      ],
+                      "handle": "@innsmouthguesthouse",
+                      "person": "v_lorna"
+                    },
+                    {
+                      "bio": "Water scientist. Cliff paths, rock pools, bad coffee.",
+                      "npc": "v_grace",
+                      "name": "Grace Adeyemi",
+                      "posts": [
+                        {
+                          "id": "hl_g1",
+                          "date": "Mon",
+                          "fact": "hl_grace_walks",
+                          "text": "Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal."
+                        },
+                        {
+                          "id": "hl_g2",
+                          "date": "Sun",
+                          "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
+                        },
+                        {
+                          "id": "hl_g3",
+                          "date": "Fri",
+                          "text": "Hotel coffee is a crime. Bringing my own tomorrow."
+                        }
+                      ],
+                      "handle": "@graceonthecoast",
+                      "person": "v_grace"
                     }
                   ]
                 }
@@ -10021,6 +10618,22 @@
                   "full": "Innsmouth Harbourmaster"
                 },
                 "address": "office@innsmouthharbour.example"
+              },
+              {
+                "id": "coastline",
+                "kind": "sender",
+                "forms": {
+                  "full": "Coastline Tourism"
+                },
+                "address": "jobs@coastlinetourism.example"
+              },
+              {
+                "id": "brightdesk",
+                "kind": "sender",
+                "forms": {
+                  "full": "Brightdesk Support"
+                },
+                "address": "support@brightdesk.example"
               }
             ],
             "captures": {
@@ -10403,6 +11016,12 @@
               "hearsayClaims": true
             },
             "templates": {
+              "ask_read": {
+                "part": "ask",
+                "text": "Have a look when you get a minute.",
+                "slots": [],
+                "urgency": "low"
+              },
               "ask_hurry": {
                 "part": "ask",
                 "text": "Sign in within the hour, or it will be cancelled.",
@@ -10476,6 +11095,33 @@
               }
             },
             "intelFacts": {
+              "hl_rhys_brief": {
+                "text": "Rhys is waiting on a shot list from Coastline Tourism for a brochure.",
+                "label": "Rhys's brochure job",
+                "source": "hl_r1",
+                "subject": "v_rhys",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Coastline Tourism",
+                    "value": "coastline_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "jobs@coastlinetourism.example",
+                    "value": "coastline_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the shot list",
+                    "value": "shot_list"
+                  }
+                ]
+              },
               "hl_colin_catch": {
                 "text": "Colin won Sunday's club match with a 9lb 4oz cod.",
                 "label": "Colin's prize cod",
@@ -10489,6 +11135,12 @@
                     "value": "sunday_match"
                   }
                 ]
+              },
+              "hl_grace_walks": {
+                "text": "Grace walks the cliff path before breakfast.",
+                "label": "Grace's early walks",
+                "source": "hl_g1",
+                "subject": "v_grace"
               },
               "hl_samira_firm": {
                 "text": "Samira gets mail about Thursday from Pennine Coaches.",
@@ -10508,6 +11160,33 @@
                     "type": "address",
                     "label": "bookings@penninecoaches.example",
                     "value": "pennine_address"
+                  }
+                ]
+              },
+              "hl_lorna_system": {
+                "text": "Lorna gets booking-system updates from Brightdesk by email.",
+                "label": "The hotel's booking system firm",
+                "source": "hl_l1",
+                "subject": "v_lorna",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Brightdesk Support",
+                    "value": "brightdesk_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "support@brightdesk.example",
+                    "value": "brightdesk_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the booking system update",
+                    "value": "system_update"
                   }
                 ]
               },
@@ -10574,6 +11253,26 @@
                   "targetId": "colin_mail",
                   "addresses": [
                     "c.thwaite@holdernessanglers.example"
+                  ]
+                },
+                {
+                  "id": "c_rhys",
+                  "name": "Rhys Morgan",
+                  "role": "Photographer",
+                  "person": "v_rhys",
+                  "targetId": "rhys_mail",
+                  "addresses": [
+                    "rhys@rhysmorganphoto.example"
+                  ]
+                },
+                {
+                  "id": "c_lorna",
+                  "name": "Lorna Petrie",
+                  "role": "Manager, the Guest House",
+                  "person": "v_lorna",
+                  "targetId": "lorna_mail",
+                  "addresses": [
+                    "lorna@innsmouthguesthouse.example"
                   ]
                 }
               ],
@@ -11091,6 +11790,160 @@
                   "senderTrust",
                   "pretextRelevant"
                 ]
+              },
+              {
+                "id": "rhys_mail",
+                "address": "rhys@rhysmorganphoto.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_rhys_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Rhys: At last, cheers. I'll check it against what I've written inside the lid of my camera bag in 16."
+                },
+                "urgency": {
+                  "gates": true,
+                  "advisoryMax": "low"
+                },
+                "subjects": [
+                  {
+                    "id": "s_shots",
+                    "text": "Shot list",
+                    "topic": "brochure"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "brochure"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "coastline"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "shot_list"
+                  ]
+                },
+                "displayName": "Rhys Morgan",
+                "templateSets": {
+                  "ask": [
+                    "ask_read",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+                  },
+                  "urgencyCalibrated": {
+                    "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "lorna_mail",
+                "address": "lorna@innsmouthguesthouse.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_lorna_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Lorna: Thanks, I'll put the update on after close. If your engineer needs to leave kit, the spare staff locker key's on the office board."
+                },
+                "urgency": {
+                  "gates": true,
+                  "advisoryMax": "low"
+                },
+                "subjects": [
+                  {
+                    "id": "s_system",
+                    "text": "Booking system update",
+                    "topic": "bookings"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "bookings"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "brightdesk"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "system_update"
+                  ]
+                },
+                "displayName": "Lorna Petrie",
+                "templateSets": {
+                  "ask": [
+                    "ask_read",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+                  },
+                  "urgencyCalibrated": {
+                    "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
               }
             ]
           },
@@ -11555,6 +12408,7 @@
           "networkView": {
             "assistant": {
               "name": "Mythos",
+              "people": true,
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
@@ -11777,12 +12631,14 @@
             "pq_v_samira_wronged": false,
             "v_lobby_squall_said": false,
             "v_lorna_squall_said": false,
+            "v_phish_rhys_landed": false,
             "doom_threshold_bells": false,
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
             "v_phish_colin_landed": false,
             "v_phish_grace_landed": false,
+            "v_phish_lorna_landed": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
             "se_intel_hl_grace_lab": false,
@@ -11793,14 +12649,18 @@
             "v_phish_samira_landed": false,
             "lap_rhys_camera_warned": false,
             "lap_samira_mail_warned": false,
+            "se_intel_hl_rhys_brief": false,
             "se_intel_v_mark_samira": false,
             "v_samira_mail_captured": false,
             "lap_colin_finder_warned": false,
             "lap_grace_laptop_warned": false,
             "se_intel_hl_colin_catch": false,
+            "se_intel_hl_grace_walks": false,
             "se_intel_hl_samira_firm": false,
             "deduction_outcome_v_rhys": "",
             "deduction_verdict_v_rhys": "",
+            "phish_rhys_mail_attempts": 0,
+            "se_intel_hl_lorna_system": false,
             "se_intel_hl_samira_coach": false,
             "deduction_outcome_v_colin": "",
             "deduction_outcome_v_grace": "",
@@ -11809,6 +12669,7 @@
             "deduction_verdict_v_grace": "",
             "deduction_verdict_v_lorna": "",
             "phish_colin_mail_attempts": 0,
+            "phish_lorna_mail_attempts": 0,
             "deduction_decidable_v_rhys": false,
             "deduction_outcome_v_samira": "",
             "deduction_verdict_v_samira": "",
@@ -13322,6 +14183,7 @@
         "body": {
           "room_id": "back_office",
           "room": {
+            "npcs": [],
             "type": "room_archive_1x2gu",
             "objects": [
               {
@@ -13341,18 +14203,33 @@
               },
               {
                 "id": "booking_pc",
-                "name": "Booking computer",
+                "host": "office-bookings-01",
+                "name": "Bookings laptop",
                 "type": "pc",
-                "locked": false,
+                "access": {
+                  "people": []
+                },
+                "locked": true,
+                "policy": "laptop_target",
                 "sprite": "laptop6",
-                "contents": [],
+                "system": "linux",
+                "lockType": "login",
                 "position": {
                   "x": 2.6,
                   "y": 2.6
                 },
                 "takeable": false,
-                "emptyText": "Bookings for the spring. Nothing on here is any use to you.",
-                "observations": "The bookings laptop. Nobody has logged it out."
+                "emptyText": "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi.",
+                "loginPicker": "accounts",
+                "observations": "The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "frontdesk",
+                    "displayName": "Relief staff"
+                  }
+                ],
+                "referenced": true
               },
               {
                 "id": "stills_pc",
@@ -13379,13 +14256,22 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is trawler14. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet39. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
                     "noticeStyle": "paper",
                     "observations": "Someone never changed the password it came with.",
                     "referenced": true
+                  },
+                  {
+                    "id": "card_local_misconfig",
+                    "name": "Technique: Local misconfiguration",
+                    "type": "technique_card",
+                    "sprite": "technique_icon_password",
+                    "takeable": true,
+                    "observations": "A page from a security course, folded into the manual.",
+                    "technique_card": "local_misconfig"
                   }
                 ],
                 "position": {
@@ -13411,6 +14297,17 @@
                     "takeable": false,
                     "noticeStyle": "paper",
                     "observations": "Stuck inside the drawer.",
+                    "referenced": true
+                  },
+                  {
+                    "id": "relief_login",
+                    "name": "Index card in a sleeve",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: ballast20\nOne at a time on the bookings, please.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": false,
+                    "noticeStyle": "paper",
+                    "observations": "An index card in a plastic sleeve, filed at the front.",
                     "referenced": true
                   }
                 ],
@@ -14359,6 +15256,7 @@
                 "locked": true,
                 "policy": "laptop_target",
                 "sprite": "pc6",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 4.2,
@@ -14453,6 +15351,7 @@
                 "locked": true,
                 "policy": "laptop_target",
                 "sprite": "laptop1",
+                "system": "linux",
                 "lockType": "login",
                 "position": {
                   "x": 13.6,
@@ -14537,6 +15436,7 @@
                 "locked": true,
                 "policy": "laptop_target",
                 "sprite": "hq_camera_tripod1",
+                "system": "linux",
                 "lockType": "login",
                 "position": {
                   "x": 10.4,
@@ -15136,6 +16036,7 @@
                 "locked": true,
                 "policy": "laptop_target",
                 "sprite": "tablet",
+                "system": "linux",
                 "lockType": "login",
                 "position": {
                   "x": 5.4,
@@ -16225,7 +17126,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard57",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): mussel21",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -16609,7 +17510,8 @@
               "knackAt": 2
             }
           },
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -16834,7 +17736,8 @@
               "knackAt": 2
             }
           },
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -16844,6 +17747,57 @@
           "rev": "06f67e",
           "entries": [],
           "captures": {}
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_booking_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_frontdesk",
+          "username": "frontdesk",
+          "displayName": "Relief staff",
+          "via": "password",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "office-bookings-01",
+          "look": [
+            {
+              "via": "cron",
+              "shape": "root_job",
+              "file": "/etc/cron.d/tidemark-backup",
+              "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+              "script": "/opt/tidemark/bin/nightly-backup.sh",
+              "mode": "-rwxrwxrwx"
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_booking_pc",
+        "status": 200,
+        "body": {
+          "container_id": "booking_pc",
+          "contents": [],
+          "session": {
+            "npcId": "v_frontdesk",
+            "username": "frontdesk",
+            "displayName": "Relief staff",
+            "via": "password",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "office-bookings-01",
+            "look": [
+              {
+                "via": "cron",
+                "shape": "root_job",
+                "file": "/etc/cron.d/tidemark-backup",
+                "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+                "script": "/opt/tidemark/bin/nightly-backup.sh",
+                "mode": "-rwxrwxrwx"
+              }
+            ]
+          }
         }
       },
       {
@@ -17912,6 +18866,7 @@
                   }
                 ]
               },
+              "hasPresentNpc": false,
               "locked": false
             }
           },
@@ -18022,6 +18977,7 @@
                   "profiles": [
                     {
                       "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
+                      "npc": "v_samira",
                       "name": "Haddad Coach Tours",
                       "posts": [
                         {
@@ -18052,6 +19008,7 @@
                     },
                     {
                       "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
+                      "npc": "v_colin",
                       "name": "Holderness Sea Anglers",
                       "posts": [
                         {
@@ -18074,6 +19031,81 @@
                       ],
                       "handle": "@holdernessanglers",
                       "person": "v_colin"
+                    },
+                    {
+                      "bio": "Rhys Morgan. Hotels, harbours and the odd wedding.",
+                      "npc": "v_rhys",
+                      "name": "Rhys Morgan Photography",
+                      "posts": [
+                        {
+                          "id": "hl_r1",
+                          "date": "Mon",
+                          "fact": "hl_rhys_brief",
+                          "text": "Brochure job on the coast this week. Coastline Tourism still haven't sent the shot list, so I'm shooting everything. Again."
+                        },
+                        {
+                          "id": "hl_r2",
+                          "date": "Sun",
+                          "text": "Twenty minutes of perfect light on the harbour wall, then the rain came in sideways."
+                        },
+                        {
+                          "id": "hl_r3",
+                          "date": "Fri",
+                          "text": "New lens arrived. Already dropped the cap somewhere between the car and the hotel."
+                        }
+                      ],
+                      "handle": "@rhysmorganphoto",
+                      "person": "v_rhys"
+                    },
+                    {
+                      "bio": "Rooms, breakfasts and sea views, open all year. Lorna Petrie, manager.",
+                      "npc": "v_lorna",
+                      "name": "The Guest House, Innsmouth",
+                      "posts": [
+                        {
+                          "id": "hl_l1",
+                          "date": "Mon",
+                          "fact": "hl_lorna_system",
+                          "text": "Our new booking system goes live this week. Updates come from Brightdesk by email, so bear with us if your confirmation looks odd."
+                        },
+                        {
+                          "id": "hl_l2",
+                          "date": "Sat",
+                          "text": "Full breakfast from half seven. Porridge for the brave."
+                        },
+                        {
+                          "id": "hl_l3",
+                          "date": "Thu",
+                          "text": "Storm shutters up on the sea side tonight. Lounge stays open till late."
+                        }
+                      ],
+                      "handle": "@innsmouthguesthouse",
+                      "person": "v_lorna"
+                    },
+                    {
+                      "bio": "Water scientist. Cliff paths, rock pools, bad coffee.",
+                      "npc": "v_grace",
+                      "name": "Grace Adeyemi",
+                      "posts": [
+                        {
+                          "id": "hl_g1",
+                          "date": "Mon",
+                          "fact": "hl_grace_walks",
+                          "text": "Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal."
+                        },
+                        {
+                          "id": "hl_g2",
+                          "date": "Sun",
+                          "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
+                        },
+                        {
+                          "id": "hl_g3",
+                          "date": "Fri",
+                          "text": "Hotel coffee is a crime. Bringing my own tomorrow."
+                        }
+                      ],
+                      "handle": "@graceonthecoast",
+                      "person": "v_grace"
                     }
                   ]
                 }
@@ -18144,6 +19176,22 @@
                   "full": "Innsmouth Harbourmaster"
                 },
                 "address": "office@innsmouthharbour.example"
+              },
+              {
+                "id": "coastline",
+                "kind": "sender",
+                "forms": {
+                  "full": "Coastline Tourism"
+                },
+                "address": "jobs@coastlinetourism.example"
+              },
+              {
+                "id": "brightdesk",
+                "kind": "sender",
+                "forms": {
+                  "full": "Brightdesk Support"
+                },
+                "address": "support@brightdesk.example"
               }
             ],
             "captures": {
@@ -18526,6 +19574,12 @@
               "hearsayClaims": true
             },
             "templates": {
+              "ask_read": {
+                "part": "ask",
+                "text": "Have a look when you get a minute.",
+                "slots": [],
+                "urgency": "low"
+              },
               "ask_hurry": {
                 "part": "ask",
                 "text": "Sign in within the hour, or it will be cancelled.",
@@ -18599,6 +19653,33 @@
               }
             },
             "intelFacts": {
+              "hl_rhys_brief": {
+                "text": "Rhys is waiting on a shot list from Coastline Tourism for a brochure.",
+                "label": "Rhys's brochure job",
+                "source": "hl_r1",
+                "subject": "v_rhys",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Coastline Tourism",
+                    "value": "coastline_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "jobs@coastlinetourism.example",
+                    "value": "coastline_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the shot list",
+                    "value": "shot_list"
+                  }
+                ]
+              },
               "hl_colin_catch": {
                 "text": "Colin won Sunday's club match with a 9lb 4oz cod.",
                 "label": "Colin's prize cod",
@@ -18612,6 +19693,12 @@
                     "value": "sunday_match"
                   }
                 ]
+              },
+              "hl_grace_walks": {
+                "text": "Grace walks the cliff path before breakfast.",
+                "label": "Grace's early walks",
+                "source": "hl_g1",
+                "subject": "v_grace"
               },
               "hl_samira_firm": {
                 "text": "Samira gets mail about Thursday from Pennine Coaches.",
@@ -18631,6 +19718,33 @@
                     "type": "address",
                     "label": "bookings@penninecoaches.example",
                     "value": "pennine_address"
+                  }
+                ]
+              },
+              "hl_lorna_system": {
+                "text": "Lorna gets booking-system updates from Brightdesk by email.",
+                "label": "The hotel's booking system firm",
+                "source": "hl_l1",
+                "subject": "v_lorna",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Brightdesk Support",
+                    "value": "brightdesk_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "support@brightdesk.example",
+                    "value": "brightdesk_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the booking system update",
+                    "value": "system_update"
                   }
                 ]
               },
@@ -18697,6 +19811,26 @@
                   "targetId": "colin_mail",
                   "addresses": [
                     "c.thwaite@holdernessanglers.example"
+                  ]
+                },
+                {
+                  "id": "c_rhys",
+                  "name": "Rhys Morgan",
+                  "role": "Photographer",
+                  "person": "v_rhys",
+                  "targetId": "rhys_mail",
+                  "addresses": [
+                    "rhys@rhysmorganphoto.example"
+                  ]
+                },
+                {
+                  "id": "c_lorna",
+                  "name": "Lorna Petrie",
+                  "role": "Manager, the Guest House",
+                  "person": "v_lorna",
+                  "targetId": "lorna_mail",
+                  "addresses": [
+                    "lorna@innsmouthguesthouse.example"
                   ]
                 }
               ],
@@ -19214,6 +20348,160 @@
                   "senderTrust",
                   "pretextRelevant"
                 ]
+              },
+              {
+                "id": "rhys_mail",
+                "address": "rhys@rhysmorganphoto.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_rhys_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Rhys: At last, cheers. I'll check it against what I've written inside the lid of my camera bag in 16."
+                },
+                "urgency": {
+                  "gates": true,
+                  "advisoryMax": "low"
+                },
+                "subjects": [
+                  {
+                    "id": "s_shots",
+                    "text": "Shot list",
+                    "topic": "brochure"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "brochure"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "coastline"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "shot_list"
+                  ]
+                },
+                "displayName": "Rhys Morgan",
+                "templateSets": {
+                  "ask": [
+                    "ask_read",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+                  },
+                  "urgencyCalibrated": {
+                    "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "lorna_mail",
+                "address": "lorna@innsmouthguesthouse.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_lorna_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Lorna: Thanks, I'll put the update on after close. If your engineer needs to leave kit, the spare staff locker key's on the office board."
+                },
+                "urgency": {
+                  "gates": true,
+                  "advisoryMax": "low"
+                },
+                "subjects": [
+                  {
+                    "id": "s_system",
+                    "text": "Booking system update",
+                    "topic": "bookings"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "bookings"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "brightdesk"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "system_update"
+                  ]
+                },
+                "displayName": "Lorna Petrie",
+                "templateSets": {
+                  "ask": [
+                    "ask_read",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+                  },
+                  "urgencyCalibrated": {
+                    "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
               }
             ]
           },
@@ -19678,6 +20966,7 @@
           "networkView": {
             "assistant": {
               "name": "Mythos",
+              "people": true,
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
@@ -19900,12 +21189,14 @@
             "pq_v_samira_wronged": false,
             "v_lobby_squall_said": false,
             "v_lorna_squall_said": false,
+            "v_phish_rhys_landed": false,
             "doom_threshold_bells": false,
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
             "v_phish_colin_landed": false,
             "v_phish_grace_landed": false,
+            "v_phish_lorna_landed": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
             "se_intel_hl_grace_lab": false,
@@ -19916,14 +21207,18 @@
             "v_phish_samira_landed": false,
             "lap_rhys_camera_warned": false,
             "lap_samira_mail_warned": false,
+            "se_intel_hl_rhys_brief": false,
             "se_intel_v_mark_samira": false,
             "v_samira_mail_captured": false,
             "lap_colin_finder_warned": false,
             "lap_grace_laptop_warned": false,
             "se_intel_hl_colin_catch": false,
+            "se_intel_hl_grace_walks": false,
             "se_intel_hl_samira_firm": false,
             "deduction_outcome_v_rhys": "",
             "deduction_verdict_v_rhys": "",
+            "phish_rhys_mail_attempts": 0,
+            "se_intel_hl_lorna_system": false,
             "se_intel_hl_samira_coach": false,
             "deduction_outcome_v_colin": "",
             "deduction_outcome_v_grace": "",
@@ -19932,6 +21227,7 @@
             "deduction_verdict_v_grace": "",
             "deduction_verdict_v_lorna": "",
             "phish_colin_mail_attempts": 0,
+            "phish_lorna_mail_attempts": 0,
             "deduction_decidable_v_rhys": false,
             "deduction_outcome_v_samira": "",
             "deduction_verdict_v_samira": "",
@@ -19997,6 +21293,25 @@
           },
           "savedCurrentRoom": "lobby",
           "sessions": {
+            "booking_pc": {
+              "npcId": "v_frontdesk",
+              "username": "frontdesk",
+              "displayName": "Relief staff",
+              "via": "password",
+              "remote": true,
+              "footholdId": "wifi_hotel_wifi",
+              "host": "office-bookings-01",
+              "look": [
+                {
+                  "via": "cron",
+                  "shape": "root_job",
+                  "file": "/etc/cron.d/tidemark-backup",
+                  "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+                  "script": "/opt/tidemark/bin/nightly-backup.sh",
+                  "mode": "-rwxrwxrwx"
+                }
+              ]
+            },
             "rhys_camera": {
               "npcId": "v_rhys",
               "username": "rhys",
@@ -20039,6 +21354,7 @@
             }
           },
           "signedInPcs": [
+            "booking_pc",
             "samira_mail",
             "grace_laptop",
             "rhys_camera",
@@ -20388,6 +21704,11 @@
       "opsUsed": [],
       "cachedAt": [],
       "sessions": {
+        "booking_pc": {
+          "id": "v_frontdesk",
+          "via": "password",
+          "foothold": "wifi_hotel_wifi"
+        },
         "rhys_camera": {
           "id": "v_rhys",
           "via": "password",
@@ -20626,6 +21947,7 @@
       "opsFindings": {},
       "room_states": {},
       "signedInPcs": [
+        "booking_pc",
         "samira_mail",
         "grace_laptop",
         "rhys_camera",
@@ -20673,6 +21995,8 @@
         "v_lorna",
         "v_handler",
         "v_handler_here",
+        "v_frontdesk",
+        "v_booking_admin",
         "v_samira",
         "v_rhys",
         "v_grace",
