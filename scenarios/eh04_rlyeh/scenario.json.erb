@@ -302,6 +302,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   "globalVariables": {
     "se_osint_state": {},
     "karimi_lamp_away": false,
+    "r_sea_seen": false,
+    "r_sea_missed": false,
     "cap_awake": false,
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
@@ -1899,24 +1901,42 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
         {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
-<%# S1, Hamid's lookout: the rail's confirm sets karimi_lamp_away. He stays on deck with his lamp, a Deep One
-    surfaces and sinks in the sea off the rail (about 3 s), and 6.5 s after the confirm the job is done, with one line. The room_entered twin
-    finishes the job after a reload or a walk away mid-watch. %>
+<%# S1, Hamid's watch: lighting the lamp on the rail sets karimi_lamp_away. The room's cameraLook pans south over the
+    rail and a Deep One rises and sinks off the rail (about 3 s); the look then sets exactly one of r_sea_seen /
+    r_sea_missed, and that finishes the job with one hint. The room_entered row finishes it after a reload or a walk
+    away mid-watch. Every row needs karimi_lamp_away still true and clears it, so only one trigger runs. The lamp picture stays lit
+    afterwards through karimi_doing_done (its spriteVariants). No sound: eh_sea_waves is a lazy room loop, not a
+    registered one-shot. %>
+      "cameraLook": { "y": 12, "side": "south", "arrival": false, "global": "karimi_lamp_away", "steps": [1],
+        "ms": 3000, "panMs": 500, "marginPx": 24,
+        "glimpse": { "texture": "deep_one", "frame": "breathing-idle_north_frame_000", "edgeY": 11.5, "xFromPlayer": 1,
+          "xRange": [2, 14], "showPx": 36, "fadeMs": 400, "sinkMs": 2800, "ripple": true,
+          "seenGlobal": "r_sea_seen", "missedGlobal": "r_sea_missed" } },
 <%
-v_lookout_done = { 'type' => 'hint', 'title' => 'Lookout rail',
-                   'message' => "Something came up out of the water, looked at the ship and went under. Hamid's lamp is burning again. Done. Tell Hamid." }
-v_lookout_back = { 'setGlobal' => { 'karimi_lamp_away' => false, 'karimi_doing_done' => true },
-                   'actions' => [v_lookout_done] }
+v_lookout_hint = lambda do |msg|
+  { 'type' => 'hint', 'title' => 'Lookout rail', 'message' => msg }
+end
+# Two setGlobal rows each (key order is lost live): the job first, only while it is not yet done, then the lamp flag.
+# Both rows need karimi_lamp_away still true, so whichever trigger comes first is the only one that runs.
+# The seen/missed rows only matter with the deck loaded; a change made elsewhere is finished by the room_entered rows.
+v_lookout_rows = lambda do |pattern, cond, msg|
+  loaded = pattern.start_with?('room_entered') ? {} : { 'fireOnlyWhenLoaded' => true }
+  [
+    { 'eventPattern' => pattern, 'condition' => "#{cond} && globalVars.karimi_doing_done !== true", 'onceOnly' => true,
+      'setGlobal' => { 'karimi_doing_done' => true }, 'actions' => [v_lookout_hint.call(msg)] }.merge(loaded),
+    { 'eventPattern' => pattern, 'condition' => cond, 'onceOnly' => true,
+      'setGlobal' => { 'karimi_lamp_away' => false } }.merge(loaded)
+  ]
+end
 v_lookout = lambda do |json|
   h = json.is_a?(String) ? JSON.parse(json) : json
-  h['eventMappings'] = (h['eventMappings'] || []) + [
-    { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
-      'actions' => [{ 'type' => 'glimpse', 'room' => 'open_deck', 'texture' => 'deep_one', 'frame' => 'breathing-idle_north_frame_000',
-                      'edgeY' => 11.5, 'xFromPlayer' => 1, 'xRange' => [2, 14], 'showPx' => 36, 'fadeMs' => 400, 'sinkMs' => 2800, 'ripple' => true }] },
-    { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
-      'delayMs' => 6500 }.merge(v_lookout_back),
-    { 'eventPattern' => 'room_entered:open_deck', 'condition' => 'globalVars.karimi_lamp_away === true' }.merge(v_lookout_back)
-  ]
+  h['eventMappings'] = (h['eventMappings'] || []) +
+    v_lookout_rows.call('global_variable_changed:r_sea_seen', 'value === true && globalVars.karimi_lamp_away === true',
+      'Something came up out of the water, looked at the ship and went under. Tell Hamid.') +
+    v_lookout_rows.call('global_variable_changed:r_sea_missed', 'value === true && globalVars.karimi_lamp_away === true',
+      'Something splashed out there, close to the ship. Tell Hamid.') +
+    v_lookout_rows.call('room_entered:open_deck', 'globalVars.karimi_lamp_away === true',
+      "Hamid's lamp is lit. Tell him.")
   JSON.generate(h)
 end
 %>
