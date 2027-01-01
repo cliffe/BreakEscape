@@ -888,6 +888,43 @@ def surround_png_size(path)
   head.byteslice(16, 8).unpack('NN')
 end
 
+# creditsStills: the pictures over the eldritch credits sea (public/break_escape/js/music/credits-stills.js).
+CREDITS_STILL_NAME = %r{\A(?!.*\.\.)(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.png\z}
+CREDITS_STILL_SIZE = [480, 270].freeze
+CREDITS_STILLS_MAX = 6
+
+def check_credits_stills(json_data, repo_root = File.expand_path('..', __dir__))
+  return [] unless json_data.key?('creditsStills')
+
+  list = json_data['creditsStills']
+  unless list.is_a?(Array) && !list.empty?
+    return ["❌ ERROR: creditsStills must be a list of 1 to #{CREDITS_STILLS_MAX} PNG file names (leave it out for none)"]
+  end
+
+  issues = []
+  if list.size > CREDITS_STILLS_MAX
+    issues << "❌ ERROR: creditsStills has too many pictures (#{list.size}); the most is #{CREDITS_STILLS_MAX}"
+  end
+  if json_data['creditsTheme'] != 'eldritch'
+    issues << "⚠️ WARNING: creditsStills is shown only with creditsTheme 'eldritch'"
+  end
+  list.each do |name|
+    unless name.is_a?(String) && name.match?(CREDITS_STILL_NAME)
+      issues << "❌ ERROR: creditsStills #{name.inspect} is not a safe file name: give a .png path under " \
+                "public/break_escape/assets, with no '..', leading slash or web address"
+      next
+    end
+    path = File.join(repo_root, 'public/break_escape/assets', name)
+    if !File.file?(path)
+      issues << "❌ ERROR: creditsStills '#{name}' was not found under public/break_escape/assets"
+    elsif (size = surround_png_size(path)) != CREDITS_STILL_SIZE
+      found = size ? "#{size[0]}x#{size[1]}" : 'not a PNG'
+      issues << "❌ ERROR: creditsStills '#{name}' is the wrong size (#{found}); it must be 480x270"
+    end
+  end
+  issues
+end
+
 # A moving layer slides up to 48 px, so one that touches the floor's edge opens a gap or overlaps there. A layer that
 # covers the whole room (a sea or sky under the floor) keeps its own edges clear of it and is left alone.
 def surround_touches_room?(layer, size, room_px)
@@ -11068,7 +11105,11 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
   owned = scenario_server_owned_globals(json_data)
   completed_only = scenario_server_completed_only_tasks(json_data)
   world = BreakEscape::ServerEvidence.object_entries(json_data).select { |e| e[:object]['takeable'] == true }
-  start_kit = Array(json_data['startItemsInInventory']).grep(Hash)
+  # fold_in_player_role_items! has copied every role's items into the start kit: tell them apart by object, not by id,
+  # so an item in the shared kit that a role repeats still counts as shared.
+  roles = Array(json_data['playerRoles']).grep(Hash)
+  role_items = roles.flat_map { |r| Array(r['items']).grep(Hash) }
+  start_kit = Array(json_data['startItemsInInventory']).grep(Hash).reject { |sk| role_items.any? { |i| i.equal?(sk) } }
   grants = BreakEscape::DeclaredGrants.for(json_data)
   entries.each do |npc, item, at|
     if item.key?('koDrop') && ![true, false].include?(item['koDrop'])
@@ -11139,6 +11180,21 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
                 'so a take of the world copy bypasses the gate. Keep the pair; resolve it with the mission owner.')
     end
     start_kit.each { |sk| flag.call(sk, 'startItemsInInventory', 'so the start kit bypasses the gate.') }
+    # A role's kit is given only to the player who picked that role, so the gate still holds for every other role.
+    holders = roles.select do |r|
+      Array(r['items']).grep(Hash).any? do |i|
+        !(BreakEscape::ServerEvidence.holding_ids(i) & ids).empty? && npc_give_identity_collides?(item, i)
+      end
+    end
+    if !holders.empty? && holders.size == roles.size
+      issues << "❌ ERROR: #{at}/giveRequires: every role in playerRoles starts with the same item (#{ids.join('/')}), so nobody has to earn it."
+    elsif !holders.empty?
+      names = holders.map { |r| r['id'] || r['name'] }.join(', ')
+      issues << "⚠️ WARNING: #{at}/giveRequires: a player who picks #{names} starts with the same item (#{ids.join('/')}), so the gate " \
+                'covers only the other roles. Have the NPC offer that role something else.'
+    end
+    role_items.reject { |i| npc_give_identity_collides?(item, i) }
+              .each { |i| flag.call(i, "an item in a role's start kit", nil) }
 
     # Other copies of the same identity that reach the player without the NPC branch's gate.
     grants.each do |g|
@@ -13999,6 +14055,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
+  run.call('check_credits_stills') { check_credits_stills(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
   run.call('check_atmosphere') { check_atmosphere(json_data, File.basename(scenario_dir)) }

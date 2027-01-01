@@ -162,14 +162,15 @@ test('no flag: unchanged, the scripted chat still closes the open panel and open
 
 const LODGE = { lodge_turn_on: true, lodge_turn_heard: false, lodge_inside: false, eh_briefing_done: false };
 
-test('lodge: the net-mender\'s last mapping is the narrator line with waitUntilIdle', () => {
+test('lodge: the net-mender has one narrator line mapping, with waitUntilIdle', () => {
   const rows = mender.eventMappings;
-  const last = rows[rows.length - 1];
-  assert.equal(last.eventPattern, 'global_variable_changed:eh_briefing_done');
-  assert.equal(last.conversationMode, 'person-chat');
-  assert.equal(last.targetKnot, 'narrator_entropy');
-  assert.equal(last.waitUntilIdle, true);
-  assert.equal(last.onceOnly, true);
+  const found = rows.filter(r => r.targetKnot === 'narrator_entropy');
+  assert.equal(found.length, 1);
+  const line = found[0];
+  assert.equal(line.eventPattern, 'global_variable_changed:eh_briefing_done');
+  assert.equal(line.conversationMode, 'person-chat');
+  assert.equal(line.waitUntilIdle, true);
+  assert.equal(line.onceOnly, true);
   assert.equal(rows.filter(r => r.waitUntilIdle).length, 1);
 });
 

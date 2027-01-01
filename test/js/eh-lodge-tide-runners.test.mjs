@@ -154,7 +154,10 @@ test('the creature comes in only after the handler text has settled (R1 M1)', ()
 
 test('Siobhan is held at her desk while the Deep One is in (suspend_at_post), and released on the clear (S5F)', () => {
     const p = people(sc).find((x) => x.npc.id === 'ded_l_secretary');
-    const all = p.npc.eventMappings || [];
+    // Office life's late-evening rows (the bell, below, the close, and the hold after a clear) come after the tide block.
+    const late = (m) => /^global_variable_changed:(pq_last_bell|lodge_gone_below|deduction_closed)$/.test(m.eventPattern)
+        || (m.needs === 'suspend' && /pq_last_bell|lodge_gone_below|deduction_closed/.test(m.condition || ''));
+    const all = (p.npc.eventMappings || []).filter((m) => !late(m));
     // Her last eight entries, indices kept from S5E: [0] [3] [5] the hold, [1] [2] [4] [6] spare (condition "false"),
     // [7] the clear. Nothing else in her list reads the tide.
     const maps = all.slice(-8);
@@ -215,6 +218,44 @@ test('Siobhan is held at her desk while the Deep One is in (suspend_at_post), an
     assert.equal(d.held('ana'), true, 'held after a reload with a stale away flag');
     d.say('tide_deep_clear');
     assert.equal(d.held('ana'), false);
+});
+
+test('the walkers who do not run out are held at their post on the tide, never mid-walk (2F)', () => {
+    // Every needs walker without a walkOut on tide_deep_in: its tide hold must be suspend_at_post, so a hold that
+    // lands mid-walk finishes the walk home first (nobody stops in a doorway or stays on a shared seat).
+    const walkers = people(sc).filter(({ npc }) => npc.needs && !(npc.eventMappings || []).some((m) => m.walkOut
+        && m.eventPattern === 'global_variable_changed:tide_deep_in'));
+    assert.ok(walkers.length >= 2, 'some walkers stay put on the tide');
+    for (const { npc } of walkers) {
+        const ins = (npc.eventMappings || []).filter((m) => m.eventPattern === 'global_variable_changed:tide_deep_in' && m.needs
+            && m.condition !== 'false');
+        assert.ok(ins.length > 0, `${npc.id} is held on the tide`);
+        for (const m of ins) assert.equal(m.needs, 'suspend_at_post', `${npc.id}: the tide hold waits for the walk home`);
+    }
+    // Drive each one's real tide rows on the needs fixture: away, the walk finishes, held at post; a reload mid-walk
+    // holds at post; the clear releases (after a reload too).
+    for (const { npc } of walkers) {
+        if (npc.id === 'ded_l_secretary') continue;   // her own test above
+        const rows = (npc.eventMappings || []).filter((m) => /^global_variable_changed:tide_deep_(in|clear)$/.test(m.eventPattern)
+            && m.needs && m.condition !== 'false');
+        const wiring = JSON.parse(JSON.stringify(rows).split(npc.id).join('ana'));
+        const b = holdSession({ wiring });
+        awayAtMachine(b);
+        b.say('tide_deep_in');
+        assert.equal(b.held('ana'), false, `${npc.id}: not stopped away from post`);
+        assert.equal(b.st('ana').holdPending, true, `${npc.id}: walking home`);
+        assert.equal(b.saved('ana'), true, `${npc.id}: the hold is saved at once`);
+        const c = holdSession({ wiring, saved: b.save() });
+        assert.equal(c.held('ana'), true, `${npc.id}: held after a reload mid-walk`);
+        assert.equal(c.st('ana').atPost, true);
+        c.say('tide_deep_clear');
+        assert.equal(c.held('ana'), false, `${npc.id}: released on the clear after a reload`);
+        b.activate(); b.finish('ana'); b.step(1);
+        assert.equal(b.held('ana'), true, `${npc.id}: held on arrival`);
+        assert.equal(b.st('ana').atPost, true);
+        b.say('tide_deep_clear');
+        assert.equal(b.held('ana'), false, `${npc.id}: released on the clear`);
+    }
 });
 
 test('every runner sets the same <id>_ran when it leaves, declared false, never reset (R1 m3)', () => {
