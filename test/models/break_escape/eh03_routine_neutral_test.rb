@@ -14,6 +14,8 @@ module BreakEscape
   class Eh03RoutineNeutralTest < ActiveSupport::TestCase
     PATH = Engine.root.join('scenarios/eh03_dead_reckoning/scenario.json.erb')
     SUSPECTS = %w[dev joan conor luis beatrix].freeze
+    # The two who go online, in every game whoever is guilty: they keep to named rooms for it.
+    ONLINE_SUSPECTS = %w[luis beatrix].freeze
     SEEDS = (1..120).to_a.freeze
     NPC_FIELDS = %w[needs needsRooms needsAvoidRooms needsKnownRooms needsHome needsMinHomeS needsDeferMin needsSpeed
                     habits phone socialUse onUse position interests seat chatter exchanges awayTiming menders
@@ -128,7 +130,9 @@ module BreakEscape
         missing = SUSPECT_KEYS.reject { |k| people[id]&.key?(k) }
         assert missing.empty?, "#{id} lacks #{missing.join(', ')}"
       end
-      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION - BY_PERSON)).sort }
+      roomed = SUSPECTS.select { |id| people[id].key?('needsRooms') }
+      assert roomed.sort == ONLINE_SUSPECTS.sort, "needsRooms is carried by #{roomed.join(', ')}"
+      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION - BY_PERSON - %w[needsRooms])).sort }
       odd = SUSPECTS.zip(keys).reject { |_, k| k == keys.first }
       assert odd.empty?, "routine keys differ from #{SUSPECTS.first}'s: " +
                          odd.map { |id, k| "#{id} (#{((k - keys.first) | (keys.first - k)).join(', ')})" }.join(', ')
