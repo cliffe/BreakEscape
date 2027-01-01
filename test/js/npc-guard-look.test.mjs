@@ -87,7 +87,7 @@ function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
   sprite = { npcId: 'n', x: 100, y: 100, active: true, visible: true, scene, displayHeight: 80 };
   const win = {
     eventDispatcher: dispatcher,
-    soundManager: { sounds, play: (name, opts = {}) => played.push([name, opts.rate]) },
+    soundManager: { sounds, play: (name, opts = {}) => played.push([name, opts.rate, opts.volume]) },
     spriteEffects: { flashTint: (s, c) => tints.push(c) },
     screenEffects: { shakeNPCHit: () => { shakes++; } },
     matchMedia: (q) => ({ matches: reduced && q.includes('reduce') }),
@@ -163,7 +163,7 @@ test('a punch on the guard: a lockpick clink, higher each time, a spark that goe
   up();
   hitEv(1); hitEv(2); hitEv(3);
   const clinks = played.filter(([n]) => n === L.CLINK_SOUND);
-  assert.ok(clinks.every(([, o]) => o.volume < 0.35), 'a blocked punch is quieter than one that lands');
+  assert.ok(clinks.every(([, , v]) => v < 0.35), 'a blocked punch is quieter than one that lands');
   assert.equal(clinks.length, 3);
   assert.ok(clinks[1][1] > clinks[0][1] && clinks[2][1] > clinks[1][1], 'rising pitch');
   assert.equal(played.some(([n]) => n === 'hit_impact'), false, 'no thud');
