@@ -102,3 +102,6 @@ export function checkedText(found, again = false, before = null) {
     if (!found) return again ? `Checked again. ${NO_FINDINGS_TEXT}` : NO_FINDINGS_TEXT;
     return again && found === before ? 'Checked again: nothing new.' : '';
 }
+
+/** A look, check or attack refused with 404: the server holds no session there. */
+export const NO_SESSION_TEXT = 'You are no longer signed in there.';
