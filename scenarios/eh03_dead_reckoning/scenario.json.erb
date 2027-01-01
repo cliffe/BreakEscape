@@ -2,7 +2,9 @@
 # Rough eh03 (ROUGH_EH03.md). Every code here is dealt per game and drawn without reading roles (VILLAGE_PLAN V2).
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
-v_rng = Random.new(SecureRandom.random_number(2**62))
+# Favours (FB3): true once the setting that pays Mythos tokens is in main. False: Luis gives a sponge cake instead.
+v_favour_mythos = false
+v_rng =Random.new(SecureRandom.random_number(2**62))
 v_words = %w[bosun hawser davit scupper bilge fender mooring sounding compass gunwale ballast windlass].shuffle(random: v_rng)
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
 # Each word is dealt once, so no two logins are ever the same: one password never opens the other's device.
@@ -197,15 +199,30 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 # refused until the hand-in sets pq_<s>_handed (cultist or not). A tool that a starting kit already holds has a keylogger
 # beside it, as Innsmouth's Colin and Grace do: the ink gives the print kit or picks to the other roles and the keylogger
 # to the examiner (Conor and Beatrix) and the private eye (Conor). Dev's spare shares opens_lock with Kit's key.
+# Favours (FB3): each gift follows only when that person's doing is done; the ink picks tool or stand-in by role.
+# Dev: PIN cracker (Examiner: flask). Joan: keylogger (Hacker: first-aid kit). Conor: prints kit (Examiner, Private Eye:
+# his Wi-Fi test box). Luis: Mythos tokens by v_favour_mythos, else sponge cake. Beatrix: picks (Examiner: pizza).
+v_luis_gift = if v_favour_mythos
+                { 'type' => 'notes', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                  'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
+              else
+                { 'type' => 'snack_cake', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'sprite' => 'cake1', 'takeable' => true,
+                  'healAmount' => 30, 'observations' => 'A sponge cake from the galley.' }
+              end
 v_gifts = {
-  'dev' => [{ 'type' => 'key', 'id' => 'gift_cabinet_key', 'opens_lock' => 'cabinet_key', 'name' => 'Spare key-cabinet key', 'takeable' => true,
-              'keyPins' => v_cabinet_pins, 'observations' => "Dev's spare key on a tag: CAPTAIN'S KEY CABINET." }],
-  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger that came aboard in a box of engine spares. It records what is typed.')],
-  'conor' => [v_prints.merge('id' => 'gift_prints'), v_logger.merge('id' => 'gift_logger_conor')],
-  'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Cook's pass card", 'card_id' => v_steward_card, 'takeable' => true,
-               'observations' => "Luis's pass card. It opens the engine room." }],
-  'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]), v_logger.merge('id' => 'gift_logger_beatrix')]
-}.to_h { |s, items| [s, items.map { |i| i.merge('giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
+  'dev' => [{ 'type' => 'pin-cracker', 'id' => 'gift_pin_cracker_dev', 'name' => 'PIN cracker', 'takeable' => true,
+              'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
+            { 'type' => 'drink_can_flask', 'id' => 'gift_flask_dev', 'name' => 'Hip flask of brandy', 'sprite' => 'eh_hip_flask',
+              'takeable' => true, 'healAmount' => 20, 'observations' => "Dev's hip flask of brandy." }],
+  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger that came aboard in a box of engine spares. It records what is typed.'),
+             { 'type' => 'first_aid_kit', 'id' => 'gift_first_aid_joan', 'name' => 'First-aid kit', 'sprite' => 'first_aid_kit1',
+               'takeable' => true, 'healAmount' => 40, 'observations' => "The engine room's first-aid kit." }],
+  'conor' => [v_prints.merge('id' => 'gift_prints'), v_rogue_ap.merge('id' => 'gift_ap_conor', 'name' => 'Wi-Fi test box')],
+  'luis' => [v_luis_gift],
+  'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]),
+                { 'type' => 'pizza_box', 'id' => 'gift_pizza_beatrix', 'name' => 'Boxed pizza', 'sprite' => 'pizza_boxes1', 'takeable' => true,
+                  'healAmount' => 40, 'observations' => 'A boxed pizza from the galley.' }]
+}.to_h { |s, items| [s, items.map { |i| i.merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
@@ -245,6 +262,7 @@ v_gifts = {
     "s_role_con_artist": false,
     "s_role_private_eye": false,
     "s_has_copier": false,
+    "s_favour_mythos": <%= v_favour_mythos ? 'true' : 'false' %>,
     "kit_card_copied": false,
     "s_rounds": 6,
     "s_gun_warned": false,
@@ -312,6 +330,11 @@ v_gifts = {
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
     "pq_<%= s %>_wants": "",
+<%# Favours (FB3): said yes, said no, the doing done (its PC or rail sets it), an innocent put it right at hand-in. %>
+    "s_fav_<%= s %>_agreed": false,
+    "s_fav_<%= s %>_refused": false,
+    "s_fav_<%= s %>_done": false,
+    "s_fav_<%= s %>_fixed": false,
     "se_intel_s_mark_<%= s %>": false,
     "tc_mark_<%= s %>": false,
     "tc_open_<%= s %>": false,
