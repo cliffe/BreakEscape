@@ -477,6 +477,10 @@ module BreakEscape
       assert_equal true, again['already'], again.to_s
       assert_equal 'admin', again.dig('session', 'access')
       assert_equal [SUDO], b_state['opsUsed']
+
+      misfit = use(SUDO, 'card_stale', pc: 'desk_a')
+      assert_equal [false, 'wrong_class'], misfit.values_at('success', 'reason'), 'the live session repeats only for the card that fits'
+      assert_equal 'deskadmin', b_state.dig('sessions', 'desk_a', 'id')
     end
 
     test 'the settings file mistake settles at once and the password then signs in' do
@@ -492,6 +496,15 @@ module BreakEscape
       again = look('lab_pc', 'config')
       refute again.key?('keyringChanged')
       assert_equal found['findings'], again['findings']
+
+      # Reading the file settled it with no card: no card may claim to have worked on it
+      take_card
+      b_take('technique_card', 'card_stale', 'Field note: records updates')
+      [CARD, 'card_stale'].each do |card|
+        tried = use(CONF, card, pc: 'lab_pc')
+        assert_equal false, tried['success'], "#{card}: #{tried}"
+        assert_match(/\Awrong_/, tried['reason'])
+      end
 
       get b_path('keyring'), as: :json
       entry = response.parsed_body['entries'].find { |e| e['id'] == 'lab_local' }
