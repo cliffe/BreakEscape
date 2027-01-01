@@ -24,6 +24,7 @@ import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../atta
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES, { RUN_FAILURES, UNKNOWN_RUN_FAILURE } from '../realism/failures.js';
 import { table as msfTable } from './msf-table.js';
+import { entersByItself } from './run-lands.js';
 import { banner as msfBanner, TEMPLATES as BANNER_TEMPLATES } from './msf-banner.js';
 import { systemFor } from './session-fs.js';
 
@@ -773,7 +774,7 @@ function useSuccess(offer, answer, view, mode, env) {
     // Only a session takes a number: any other win leaves the count alone
     const number = aim && answer.grant === 'session' ? String(sessionNumber(view, aim.row)) : '';
     // The next step names the session's number, so a win stays at the prompt with the command that opens it
-    const openNote = answer.grant === 'session' && aim ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
+    const openNote = answer.grant === 'session' && aim && !entersByItself(mode) ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
     const framework = isFramework(aim);
     // A framework run prints in full every time; a plain repeat reads the same sentence
     if (!aim || (answer.already === true && !framework)) return [last, ...openNote];
@@ -798,7 +799,7 @@ function useSuccess(offer, answer, view, mode, env) {
 }
 
 /** The line after a session opens: `sessions -i <n>` in the framework console, `open <host>` at the shell prompt. */
-function openLine(host, number, mode) {
+export function openLine(host, number, mode) {
     return mode?.prompt === 'msf'
         ? `Type sessions -i ${number} to use it.`
         : `Type open ${host} to use it.`;

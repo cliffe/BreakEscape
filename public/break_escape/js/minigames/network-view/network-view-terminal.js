@@ -34,14 +34,14 @@
  */
 
 import { maskKinds,
-    pendingKey, findFinding, techniqueList, openWho, isHostRow
+    pendingKey, findFinding, parseUseTarget, techniqueList, openWho, isHostRow
 } from './ops-model.js';
 import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
 import { CONTROLS, runGoesOn } from './view-controls.js';
 import { onPeople } from './attack-order.js';
-import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf } from './terminal-grammar.js';
+import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf, sessionNumberOf } from './terminal-grammar.js';
 import {
     logFor, appendLine, markShell, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
     emptyScanRepeat, scannedEmpty,
@@ -49,7 +49,8 @@ import {
 } from './terminal-format.js';
 import { createLineView } from './terminal-log-lines.js';
 import { SUGGEST_BAR_ON, SUGGEST_MAX, SuggestBar, suggestions, shellSuggestions } from './terminal-suggest.js';
-import { promptMark, creds as credsListing, MASKED_SECRET, rhostsPick } from './cli-gen/framework-console.js';
+import { promptMark, creds as credsListing, MASKED_SECRET, rhostsPick, openLine } from './cli-gen/framework-console.js';
+import { staysBehind, hidesAnswer } from './cli-gen/run-lands.js';
 import * as shell from './cli-gen/session-shell.js';
 import { systemOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
@@ -292,6 +293,7 @@ export class TerminalRenderer {
         this._wait = null;
         this._releasing = false;
         this._releaseList = null; // the held lines a release is running through (a shell that closes drops the rest)
+        this._landing = new Map(); // finding id to { rowId, late }: a run sent from here that will enter its session
         this._begunInShell = false; // the field held a shell line when the shell closed: the next Enter keeps it
         this._id = `network-term-${(counter += 1)}`;
         // A scanner answer drawn at a pace: typed lines wait for it as they do for a request
@@ -453,6 +455,7 @@ export class TerminalRenderer {
         // A press that waited in the queue says so too, by the command it stood for
         this._dropDeskWait({ say: true });
         this._tabWait = null;
+        this._landing.clear();
         this._noteNotRun(this._endWait().map(x => (typeof x === 'string' ? x : typeof x?.press?.command === 'string' ? x.press.command : null))
             .filter(x => typeof x === 'string' && x.trim() !== ''));
         this._begunInShell = false;
@@ -633,12 +636,55 @@ export class TerminalRenderer {
     }
 
     /** The refetch after a session grant has landed: run the lines typed meanwhile, in order, and keep the prompt's focus. */
-    focusWin() {
+    focusWin(findingId) {
         if (!this.root || !this.input) { this._endWait(); return false; }
         if (this._wait) this._wait.win = false;
+        this._land(findingId);
         this._release();
         this._focusAfterPress();
         return true;
+    }
+
+    /**
+     * A run sent from here has opened a session and the view lists it: entering it goes ahead of the lines typed
+     * meanwhile, which are shown again under the session's prompt as they run. A session that cannot be entered
+     * (not listed, or the wait gave up on it) leaves the player at msf with the line that says how.
+     */
+    _land(findingId) {
+        const landing = this._landing.get(findingId);
+        if (!landing) return;
+        this._landing.delete(findingId);
+        // Where no session is entered, the run's own lines said how to use it (entersByItself)
+        if (!this._canLand()) return;
+        const e = this._sessionOn(landing.rowId);
+        if (!e || landing.late) {
+            const number = String(sessionNumberOf(this.view, landing.rowId));
+            this._putLines([[span(openLine('', number, { prompt: 'msf' }), 'note')]]);
+            return;
+        }
+        const wait = this._waitNow();
+        wait.held.reecho = wait.held.filter(x => typeof x === 'string').length;
+        wait.held.unshift({ enter: landing.rowId });
+    }
+
+    /** At the framework's prompt, with no run of attacks going: a new session may be entered. */
+    _canLand() {
+        return !!this.root && !this._running() && this._shellNumber() === null && this.mode?.prompt === 'msf';
+    }
+
+    /** The answering session on `rowId` as `sessions` lists it, else null. */
+    _sessionOn(rowId) {
+        try { return numberedSessions(this.view).find(x => x.row.id === rowId && !x.kept) || null; } catch (e) { return null; }
+    }
+
+    /** What `sessions -i <n>` does, for the session on `rowId`. */
+    _enterRow(rowId) {
+        const e = this._sessionOn(rowId);
+        if (!e) return;
+        this._enterShell({ number: e.number, rowId });
+        this._drawMark();
+        this._drawSuggest();
+        this._syncLog();
     }
 
     /** The wait typed lines go into, made when first needed. */
@@ -663,6 +709,8 @@ export class TerminalRenderer {
             }
             wait.busy = 0;
             wait.win = false;
+            // The lines are about to run at msf: a session answering after this is not entered under them
+            for (const landing of this._landing.values()) landing.late = true;
             this.focusWin();
         }, ms);
     }
@@ -691,9 +739,13 @@ export class TerminalRenderer {
                 const item = held.shift();
                 if (typeof item === 'string') {
                     this.input.value = item;
-                    this._enter({ focus: false, echoed: true });
+                    // Typed before a session was entered: shown again under the prompt it now runs at
+                    const again = held.reecho > 0;
+                    if (again) held.reecho -= 1;
+                    this._enter({ focus: false, echoed: !again });
                 } else if (this._wait) this._wait.held.push(item);
                 else if (item.range) this._rangeStep(item.range);
+                else if (item.enter) this._enterRow(item.enter);
                 else if (item.press) this._send(item.press, item.press.command ?? undefined);
                 else this._openDesktop(item.open);
             }
@@ -745,6 +797,18 @@ export class TerminalRenderer {
         if (!this.ctx) return undefined;
         let out;
         const landed = this.reveal.sending(this._log(true), offer);
+        // A use sent from the msf prompt without -z lands in the session it opens
+        const mode = rest[0] ?? this.mode;
+        let finding = null;
+        if (offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
+            const id = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding;
+            const rowId = findFinding(this.view, id)?.row.id;
+            if (rowId) {
+                finding = id;
+                this._landing.set(id, { rowId, late: false });
+                rest = [{ ...mode, enters: () => this._canLand() }];
+            }
+        }
         try { out = this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
         if (!out || typeof out.then !== 'function') landed();
         if (out && typeof out.then === 'function') {
@@ -754,6 +818,8 @@ export class TerminalRenderer {
             if (!wait.win) this._armWait(wait, TYPEAHEAD_WAIT_MS);
             // Answered, refused or failed alike: the lines go on (a wait ended meanwhile is not this one)
             const done = () => {
+                // Over with no session entered (refused, failed or another grant): nothing left to land
+                if (finding !== null) this._landing.delete(finding);
                 if (this._wait !== wait) return;
                 wait.busy = Math.max(0, wait.busy - 1);
                 this._release();
@@ -1416,11 +1482,11 @@ export class TerminalRenderer {
             return;
         }
         if (sh) {
-            const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+            const secret = hidesAnswer(sh.rec.state, text);
             let mark = '$';
             try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
             if (log) appendLine(log, secret ? [span(`${mark} `, 'prompt'), span('^C')] : [span(`${mark} `, 'prompt'), span(`${shownLine(text)}^C`)]);
-            if (secret) sh.rec.state = { ...sh.rec.state, pending: null };
+            if (sh.rec.state?.pending) sh.rec.state = { ...sh.rec.state, pending: null };
         } else if (log) {
             const echo = this._echo(shownLine(text));
             echo[echo.length - 1] = span(`${echo[echo.length - 1].text}^C`);
@@ -1584,8 +1650,9 @@ export class TerminalRenderer {
             // An echo in the framework console carries its mark, so the scene's log line reads as typed there
             const echo = before.prompt === 'msf' && !PROMPT_AT_START.test(text) ? `${promptMark(before, this.view || {})} ${shown}` : shown;
             // The typed -p list and version choice reach the scanner's lines (recordSent runs before perform's first wait)
+            const sendMode = staysBehind(text) ? { ...(result.sendMode || this.mode), stays: true } : result.sendMode;
             if (this.ctx) withTyped(result.offer, result.typed, () => this._send(result.offer, lead || echoed ? '' : echo,
-                ...(result.sendMode ? [result.sendMode] : [])));
+                ...(sendMode ? [sendMode] : [])));
             if (focus) this.focusPrompt();
             return;
         }
@@ -1850,7 +1917,7 @@ export class TerminalRenderer {
             if (echoed) this._noteNotRun([text, ...this._takeHeld()]);
             this._drawMark(); this._drawSuggest(); this._syncLog(); if (focus) this.focusPrompt(); return;
         }
-        const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+        const secret = hidesAnswer(sh.rec.state, text);
         const echo = echoed ? null : this._shellEchoLine(sh);
         this.lines?.follow();
         this.input.value = '';
@@ -1891,12 +1958,11 @@ export class TerminalRenderer {
         return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
     }
 
-    /** The prompt a line typed now is echoed after: the mark alone while the shell asks a question. */
+    /** The prompt a line typed now is echoed after: the shell's mark, or the question it is asking. */
     _shellEchoLine(sh) {
-        const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
         let mark = '';
         try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
-        return secret ? [span(mark, 'prompt')] : [span(`${mark} `, 'prompt')];
+        return [span(`${mark} `, 'prompt')];
     }
 
     /**
@@ -1944,7 +2010,7 @@ export class TerminalRenderer {
         const log = echoed || !sh ? null : this._log(true);
         if (log) {
             const echo = this._shellEchoLine(sh);
-            const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+            const secret = hidesAnswer(sh.rec.state, text);
             appendLine(log, secret ? echo : [...echo, span(shownLine(text))]);
         }
         this.lines?.follow();

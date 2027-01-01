@@ -1111,7 +1111,7 @@ test('desktop in the shell sends the row\'s Open offer once; background and exit
     t.enter('y');
     assert.equal(inShell(t), null);
     const text = t.log.lines.map(l => l.map(s => s.text).join(''));
-    assert.ok(!text.includes('y') && !text.some(l => / y$/.test(l)), 'the answer to the question is not logged');
+    assert.ok(text.includes('Background session 1? [y/N] y'), 'the y shows after the question, as at a real prompt');
     assert.ok(!t.r.history.includes('y'));
     // Back in: the same folder
     t.enter('sessions -i 1');

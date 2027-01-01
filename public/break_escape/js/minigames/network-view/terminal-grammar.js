@@ -1878,7 +1878,9 @@ function runCommand(tokens, st) {
         if (flags && args.some(a => a.startsWith('-'))) {
             const ignored = args.filter(a => flags.has(a));
             const rest = args.filter(a => !flags.has(a));
-            if (ignored.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(ignored.join(' ')) }));
+            // `run -z` is not ignored: the session stays in the background (cli-gen/run-lands.js)
+            const said = ignored.filter(a => !(verb === 'run' && a === '-z'));
+            if (said.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(said.join(' ')) }));
             // run and check take NAME=value words beside the flags; any other word refuses the line
             const pairs = verb === 'run' || verb === 'check' ? rest.filter(w => PAIR.test(w))
                 : verb === 'msfconsole' ? rest.filter(w => w === '-q' || w === '--quiet') : [];
