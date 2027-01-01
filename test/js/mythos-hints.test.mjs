@@ -40,7 +40,7 @@ function page({ tokens = 2400, quote = { success: true, cost: 100, bought: false
         }
     };
     const left = () => W.assistantWallet(settings).left();
-    const ask = (o = {}) => H.askHint({ settings, kind: 'object', id: 'safe1', thing: 'the safe', w: window, client, now: () => new Date(2027, 0, 1, 14, 5), ...o });
+    const ask = (o = {}) => H.askHint({ settings, kind: 'object', id: 'safe1', thing: 'the safe', w: window, client, now: () => '14:05', ...o });
     return { s, client, left, ask };
 }
 
@@ -57,7 +57,7 @@ test('a paid hint: quote, one question with the 300 ms arm, buy, charge 100, lin
     const notes = window.gameState.notes;
     assert.equal(notes.length, 1);
     assert.equal(notes[0].key, 'mythos-hint:object:safe1');
-    assert.match(notes[0].text, /^When I looked \(1 Jan, 14:05\), Mythos said: Looked up this lock/);
+    assert.match(notes[0].text, /^When I looked \(14:05\), Mythos said: Looked up this lock/);
 });
 
 test('charged false (bought before, or a free answer on buy): nothing taken, says nothing was spent', async () => {
@@ -150,13 +150,44 @@ test('asking again at the same lock replaces its Notebook entry; another lock ge
     window.gameState.notes[0].read = true;
     const again = page({ quote: { success: true, cost: 0, bought: true, line: 'Someone in the Canteen may help with that later.', more: false } });
     window.gameState.notes = [{ id: 7, key: 'mythos-hint:object:safe1', title: 'Mythos on the safe', text: 'When I looked ... old', read: true }];
-    await again.ask({ now: () => new Date(2027, 0, 2, 9, 30) });
+    await again.ask({ now: () => '09:30' });
     assert.equal(window.gameState.notes.length, 1);
     assert.equal(window.gameState.notes[0].id, 7);
-    assert.equal(window.gameState.notes[0].text, 'When I looked (2 Jan, 09:30), Mythos said: Someone in the Canteen may help with that later.');
+    assert.equal(window.gameState.notes[0].text, 'When I looked (09:30), Mythos said: Someone in the Canteen may help with that later.');
     assert.equal(window.gameState.notes[0].read, false);
     await again.ask({ id: 'cab2', thing: 'the cabinet' });
     assert.equal(window.gameState.notes.length, 2);
+});
+
+test('the Notebook time is the game clock (currentClockText): the in-game clock when the mission has one', async () => {
+    const p = page();
+    window.gameClock = { configured: true, formatClock: () => '23:40' };
+    try {
+        await H.askHint({ settings, kind: 'object', id: 'safe1', thing: 'the safe', w: window, client: p.client });
+    } finally { delete window.gameClock; }
+    assert.equal(window.gameState.notes[0].text, `When I looked (23:40), Mythos said: ${LINE}`);
+});
+
+test('asking again keeps what the player added to the old entry', async () => {
+    const again = page({ quote: { success: true, cost: 0, bought: true, line: 'New line.', more: false } });
+    window.gameState.notes = [{ id: 7, key: 'mythos-hint:object:safe1', title: 'Mythos on the safe', text: 'When I looked (10:00), Mythos said: Old line.\n\nObservation: try the desk', read: true }];
+    await again.ask({ now: () => '11:00' });
+    assert.equal(window.gameState.notes.length, 1);
+    assert.equal(window.gameState.notes[0].text, 'When I looked (11:00), Mythos said: New line.\n\nObservation: try the desk');
+});
+
+test('the key survives a save and reload (pickNote): asking again after it still gives one note', async () => {
+    const { pickNote } = await import(pathToFileURL(join(js, 'state-sync.js')).href);
+    const p = page();
+    await p.ask();
+    // Out to the server and back, as a reload does
+    const saved = JSON.parse(JSON.stringify(window.gameState.notes.map(pickNote)));
+    assert.equal(saved[0].key, 'mythos-hint:object:safe1');
+    const again = page({ quote: { success: true, cost: 0, bought: true, line: LINE, more: false } });
+    window.gameState.notes = saved;
+    await again.ask();
+    assert.equal(window.gameState.notes.length, 1);
+    assert.equal('key' in pickNote({ id: 1, title: 't', text: 'x' }), false, 'ordinary notes sync as before');
 });
 
 test('addNote without a key behaves as before: the same title and text is one note', () => {

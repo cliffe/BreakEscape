@@ -9,6 +9,7 @@
  */
 import { HINT, tokensText, withTopUps } from '../minigames/network-view/mythos.js';
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
+import { currentClockText } from './game-clock.js';
 
 /** Every fixed line this module shows. {name} is the assistant's name. */
 export const HINT_LINES = Object.freeze({
@@ -44,8 +45,9 @@ export const hintBusy = () => busy !== null;
  * @param {string} o.id - the locked room's id for a door, the object's id otherwise
  * @param {string} [o.thing] - how the question names it ('this door', 'the filing cabinet')
  * @param {function} [o.here] - false once the player has left the room the ask started in
+ * @param {function} [o.now] - the time shown in the Notebook entry: the game's own clock text (currentClockText)
  */
-export async function askHint({ settings, kind, id, thing = 'this lock', here = () => true, w = window, client = w?.ApiClient, now = () => new Date() } = {}) {
+export async function askHint({ settings, kind, id, thing = 'this lock', here = () => true, w = window, client = w?.ApiClient, now = currentClockText } = {}) {
     if (!settings?.name || (kind !== 'door' && kind !== 'object') || typeof id !== 'string' || !id) return { status: 'off' };
     if (busy) return { status: 'busy' };
     const mine = {};
@@ -70,7 +72,7 @@ async function run({ settings, kind, id, thing, here, w, client, now }) {
         }
     };
     const file = (line) => {
-        const when = now().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const when = String(now());
         w.addNote?.(fill('noteTitle', { name, thing }), fill('noteText', { when, name, line }), false, null, { key: hintNoteKey(kind, id) });
     };
     const show = (line, free) => {

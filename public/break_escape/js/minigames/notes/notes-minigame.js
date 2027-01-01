@@ -1447,8 +1447,10 @@ window.addNote = function(title, text, important = false, noticeStyle = null, { 
     if (typeof key === 'string' && key) {
         const keyed = window.gameState.notes.find(note => note.key === key);
         if (keyed) {
+            // Anything the player added to the old entry ("\n\nObservation: ...") stays on the new one
+            const cut = String(keyed.text || '').indexOf('\n\nObservation:');
             keyed.title = title;
-            keyed.text = text;
+            keyed.text = cut >= 0 ? text + String(keyed.text).slice(cut) : text;
             keyed.timestamp = new Date();
             keyed.read = false;
             keyed.important = important;
