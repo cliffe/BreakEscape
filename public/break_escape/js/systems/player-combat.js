@@ -1373,7 +1373,7 @@ export class PlayerCombat {
     if (exact) {
       // the round goes through the guard untouched
     } else if (authored && npcCombat.guardIntake) {
-      const g = npcCombat.guardIntake(npcId, punchKind);
+      const g = npcCombat.guardIntake(npcId, punchKind, { open: info?.open === true });
       guarded = g.guarded;
       guardBroke = g.broke;
       if (guarded) damage = blockedDamage(damage, g.scale);

@@ -120,12 +120,36 @@ export const COMBAT_CONFIG = {
     counterWindowMs: 500,                 // a counter-jab not started within this long of the guard dropping is forgotten
     // Guard strain: every punch into a guard adds this; at the break point the guard breaks
     guardStrain: { jab: 10, cross: 40 },
+    // Kept for the stats dump and Story's light guard. The engine's real break point comes from npcGuard below (breakAtReactive,
+    // breakAtGuarded); a fighter's own hostile.guardBreakAt still wins over both.
     guardBreakAtReactive: 30,
     guardBreakAtGuarded: 50,
     guardStrainHoldMs: 4000,              // strain is held (not drained) this long after the last punch that added to it
     guardStrainDrainPerSec: 10,
     guardBreakStaggerMs: 800,
     guardBreakDamageMult: 2               // the next punch after a break
+  },
+  // NPC blocking (npc-combat.js guardIntake): a fighter covers up against punches thrown while it is not open, holds the
+  // guard while they keep coming, drops it and counters. Punches while it is open (staggered, a ring wind-up, the punish
+  // window after its swing) never raise it, nor does the rest of a combo begun while it was open (openCarryMs).
+  // Who guards: a fighter whose style or own hostile.guardReactivity is above 0 (brawler, guarded). 0 opts out; sluggers,
+  // cowering people, bystanders, colleagues (nonCombatant) and koImmune NPCs never guard. Only one fighter in a group is
+  // covered up at a time.
+  // Which row: the scenario's combat.npcGuard ("off" | "light" | "full"). Absent or "full" gives light on Story, standard
+  // on Normal and hard on Tough; "light" gives light on every difficulty; "off" turns it off.
+  npcGuard: {
+    openCarryMs: 1000,        // hits within this long of the first open hit of a run count as open too
+    // afterColdHits: the cold hit (not open) that raises the guard, counted within npc.guardHitWindowMs (1200)
+    // cooldownMs: least time from one raise to the next
+    // holdMs: how long the guard stays up at first; extendMs: each punch into it adds this, up to holdMaxMs from the raise.
+    //   It also drops npc.reactiveGuardIdleMs (650) after the player's last punch.
+    // counter: whether a counter-jab follows the drop; counterWindupMs: its wind-up (a cross landing in it breaks the guard);
+    //   counterDamageScale: times the fighter's attackDamage
+    // breakAtReactive, breakAtGuarded: guard strain (jab 10, cross 40) that breaks the covered-up guard, or a guarded
+    //   style's own. Strain clears when a covered-up guard drops. 70 means one jab, jab, cross (60) never breaks a fresh guard.
+    light:    { afterColdHits: 3, cooldownMs: 5000, holdMs: 700, extendMs: 0,   holdMaxMs: 700,  counter: false, counterWindupMs: 400, counterDamageScale: 1,   breakAtReactive: 30, breakAtGuarded: 50 },
+    standard: { afterColdHits: 2, cooldownMs: 3000, holdMs: 700, extendMs: 250, holdMaxMs: 1500, counter: true,  counterWindupMs: 400, counterDamageScale: 2.0, breakAtReactive: 70, breakAtGuarded: 70 },
+    hard:     { afterColdHits: 2, cooldownMs: 2500, holdMs: 700, extendMs: 300, holdMaxMs: 1800, counter: true,  counterWindupMs: 350, counterDamageScale: 2.0, breakAtReactive: 80, breakAtGuarded: 80 }
   },
   // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)
   hitStop: { jabMs: 50, crossMs: 80, breakMs: 110 },
