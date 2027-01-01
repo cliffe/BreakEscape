@@ -8576,6 +8576,15 @@
     "wim"
    ]
   },
+  "test_ops_local_step": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "backoffice_admin",
+    "desk_admin",
+    "receptionist"
+   ]
+  },
   "test_ops_lock_step": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8596,6 +8605,19 @@
    "hostile": {},
    "defaultNpcs": [
     "dana"
+   ]
+  },
+  "test_ops_machines": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "door_user",
+    "nas_user",
+    "office_admin",
+    "office_user",
+    "till_admin",
+    "till_user",
+    "web_user"
    ]
   },
   "test_ops_mfa": {
@@ -10423,6 +10445,28 @@
     "brandt_desk",
     "quinn_desk",
     "slice_host"
+   ]
+  },
+  "test_staff_desk": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "deskadmin",
+    "frontoffice",
+    "ines"
+   ]
+  },
+  "test_staff_records": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "boateng",
+    "deskadmin",
+    "haddad",
+    "ines",
+    "officeadmin",
+    "pryce"
    ]
   },
   "test_start_screens": {

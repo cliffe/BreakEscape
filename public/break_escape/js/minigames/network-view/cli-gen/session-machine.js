@@ -148,7 +148,78 @@ const T = Object.freeze({
         'Nothing queued for start-up.',
         'Servicing main loop ended.', 'Session <n> opened by the update client.'],
     firewall: ['#Version: 1.5', '#Software: host firewall', '#Time Format: Local',
-        '#Fields: date time action protocol src-ip dst-ip src-port dst-port size tcpflags tcpsyn tcpack tcpwin icmptype icmpcode info path']
+        '#Fields: date time action protocol src-ip dst-ip src-port dst-port size tcpflags tcpsyn tcpack tcpwin icmptype icmpcode info path'],
+    // Kinds with their own dressing (KIND_DRESS): a job file each kind's package puts in /etc/cron.d
+    cronD: ['# /etc/cron.d/<name>: jobs the <product> package runs', 'SHELL=/bin/sh',
+        'PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin', '', '# minute  hour  day  month  weekday  user  command'],
+    cronJob: '<when>\t<user>\t<command>',
+    kindLog: '<stamp><prog>: <msg>',
+    // A shop till: the lane program, its devices, the day's receipts journal
+    till: {
+        lane: ['# <product> <version>: settings for this lane', '# Shop-wide settings come from the back office at each sync', '',
+            '[lane]', 'number = <lane>', 'currency = GBP', 'vat_rates = 20.0 5.0 0.0', 'receipt_footer = Thank you for shopping with us', '',
+            '[devices]', 'printer = /dev/ttyS0', 'drawer = printer', 'scanner = /dev/ttyACM0', 'customer_display = /dev/ttyS1', '',
+            '[sync]', 'interval = <interval>', 'spool = /var/spool/tallowgate', '', '[logging]', 'dir = /var/log/tallowgate', 'level = info'],
+        float: ['# Opening float for lane <lane>, counted at the start of each shift', 'float = <float>.00', 'notes = 20 10 5',
+            'coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01'],
+        pluHead: 'code,item,price,vat_rate',
+        plu: '<code>,<item>,<price>,<vat>',
+        items: [['Tea', '1.80', '20.0'], ['Coffee', '2.40', '20.0'], ['Hot chocolate', '2.60', '20.0'], ['Bottled water', '1.20', '20.0'],
+            ['Orange juice', '1.90', '20.0'], ['Sandwich', '3.95', '0.0'], ['Sausage roll', '2.10', '20.0'], ['Flapjack', '1.75', '0.0'],
+            ['Crisps', '1.10', '20.0'], ['Chocolate bar', '1.25', '20.0'], ['Newspaper', '2.20', '0.0'], ['Postcard', '0.80', '20.0'],
+            ['First class stamp', '1.65', 'exempt'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Pint of milk', '0.75', '0.0']],
+        receiptsHead: '# Lane <lane> receipts for <date>: time, receipt, items, total, paid by',
+        sale: '<time>  R<receipt>  <items> item(s)  £<total>  <tender>',
+        tender: ['card', 'card', 'card', 'contactless', 'contactless', 'cash'],
+        posd: ['<product> <version> starting on lane <lane>', 'price list loaded: <n> items', 'shift opened, float counted',
+            'sync: <n> sales sent to the back office', 'price list updated from the back office: <n> items', 'end of day: <n> sales, totals printed'],
+        periphd: ['receipt printer ready on /dev/ttyS0', 'barcode scanner ready on /dev/ttyACM0', 'customer display ready on /dev/ttyS1',
+            'receipt paper low: change the roll', 'receipt paper roll changed'],
+        units: ['<product> lane', '<product> devices', 'Display manager']
+    },
+    // A network storage box: a two-disk mirror, its shares and the disk health watcher. The volume is mounted where
+    // a scanned file service's share_root already points (T.confKind), so the two agree.
+    nas: {
+        volumes: ['# <product> <version>: volumes and disks', '', '[volume1]', 'device = /dev/md0', 'level = raid1', 'disks = /dev/sdb1 /dev/sdc1',
+            'mount = /srv/share', 'scrub = first Monday of the month, 09:30', '', '[diskwatch]', 'interval = 300', 'temperature_alert = 55', '',
+            '[logging]', 'dir = /var/log/cobblestack', 'level = info'],
+        sharesHead: ['# <product>: shared folders on volume1, one section each', ''],
+        share: ['[<name>]', 'path = /srv/share/<name>', 'comment = <comment>', 'read only = <ro>', 'valid users = @users', ''],
+        shares: [['office', 'Office documents', 'documents'], ['scans', 'From the office scanner', 'scans'],
+            ['archive', 'Older years, kept read only', 'archive'], ['photos', 'Photos from events', 'photos']],
+        mdadm: ['# mdadm.conf: the arrays to put together at boot', 'HOMEHOST <system>', 'MAILADDR root', 'DEVICE /dev/sdb1 /dev/sdc1',
+            'ARRAY /dev/md0 metadata=1.2 name=<host>:0'],
+        smartd: ['# smartd: which disks to watch and when to test them', 'DEVICESCAN -a -o on -S on -s (S/../.././12|L/../../6/13) -m root'],
+        mdstat: ['Personalities : [raid1] ', 'md0 : active raid1 sdc1[1] sdb1[0]', '      <blocks> blocks super 1.2 [2/2] [UU]',
+            '      bitmap: <pages>/<total> pages [<kb>KB], 65536KB chunk', '', 'unused devices: <none>'],
+        mdCheck: '      [<bar>]  check = <pct>% (<done>/<blocks>) finish=<min>min speed=<speed>K/sec',
+        volmgr: ['<product> <version> starting', 'volume1 assembled: raid1, 2 of 2 disks in sync', 'volume1 mounted at /srv/share',
+            'share list loaded: <n> shares', 'space check: volume1 <n>% used', 'scrub of md0 started', 'scrub of md0 finished: no mismatches found'],
+        diskwatch: ['<disk>: <t> C, health PASSED, <h> power-on hours', 'daily report written'],
+        units: ['<product> volumes', '<product> disk watch', 'MD array monitor', 'Self Monitoring and Reporting Technology (SMART) Daemon']
+    },
+    // An access reader controller: the panel program, the reader bus, door relays and the events log. Door names are
+    // generic and the panel id a letter, so nothing here reads as a mission's room or a door code.
+    door: {
+        conf: ['# <product> <version>: panel settings', '', '[panel]', 'id = <panel>', 'doors = <doors>', 'reader_bus = /dev/ttyS1',
+            'cards = /var/lib/doorward/cards.db', 'doors_file = /etc/doorward/doors.conf', 'schedules = /etc/doorward/schedules.conf',
+            'holidays = /etc/doorward/holidays.conf', '', '[events]', 'file = /var/log/doorward/events.log', 'keep_days = 90', '',
+            '[logging]', 'file = /var/log/doorward/doorwardd.log', 'level = info'],
+        doorsHead: ['# One section a door: its reader, the relay that frees the strike and the inputs it watches', ''],
+        door: ['[door <n>]', 'name = <name>', 'reader = <n>', 'strike_relay = <n>', 'door_contact = input <contact>', 'exit_button = input <button>',
+            'unlock_seconds = 5', 'held_open_after = 30', ''],
+        names: ['Front entrance', 'Inner corridor', 'Rear exit', 'Stairwell'],
+        schedules: ['# When a door stays unlocked without a card. Outside these times every door needs one.', '',
+            '[office hours]', 'days = Mon-Fri', 'from = 08:30', 'to = 17:30', 'doors = 1', 'except = holidays'],
+        holidaysHead: ['# Bank holidays in England and Wales: office hours do not apply on these days', '# date        name'],
+        holiday: '<year>-<month>-<day>  <name>',
+        holidayNames: ['New Year\'s Day', 'Good Friday', 'Easter Monday', 'Early May bank holiday', 'Spring bank holiday',
+            'Summer bank holiday', 'Christmas Day', 'Boxing Day', '<name> (substitute day)'],
+        daemon: ['<product> <version> starting, panel <panel>', '<doors> doors, <doors> readers on /dev/ttyS1', 'reader <n> online',
+            'card list loaded: <n> cards', 'office hours began: door 1 unlocked', 'office hours ended: door 1 locked', 'clock checked against the time server'],
+        event: ['door <n> opened by card at reader <n>', 'door <n> opened by exit button', 'door <n> held open <s> s, now closed'],
+        units: ['<product> panel', '<product> reader bus', '<product> door inputs and relays']
+    }
 });
 
 /** Every fixed line this module can write. Strings with a `<...>` part are patterns. */
@@ -245,50 +316,78 @@ const HOME_ALL = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Pub
 
 /**
  * The kinds, in the order they are tried. `words` is matched against the row's own words (purpose, role, name,
- * host name, sprite, product names); `ports` against its scanned ports when no words match. `home` is the
+ * host name, sprite, product names); `nameWords` against the name and label only; `not` words rule the kind out;
+ * a `machineOnly` kind is never guessed for a `pc` row (a row's `machineKind` can still name it); `lead` reads only the first three words of the name and of the label. `systems` is which systems the kind's dressing is built for: a set `machineKind` with one of them decides the session's system (session-fs.js systemOf). `ports` against its scanned ports when no words match. `home` is the
  * folders an account's home may hold, `procs` extra system processes `[user, command]`, `groups` extra groups
  * the account is in, `disk` an extra mount, `settings` keys of T.confKind lines for a service's config, `files` extra paths.
  */
+/** Kinds with no screen: no desktop folders in a home, and the mission's files are in `~/files`. */
+export const SCREENLESS_KINDS = Object.freeze(['nas', 'door_controller']);
+
 /** Retail Windows builds: 10 22H2, 11 22H2 and 11 23H2. */
 const WIN_BUILDS = Object.freeze([19045, 22621, 22631]);
 
 export const KINDS = Object.freeze([
     {
-        id: 'printer', words: /\bprint\w*|\b(mfp|copier|ipp)\b/i, ports: [631, 9100, 515],
+        id: 'printer', systems: ['linux'], words: /\bprint\w*|\b(mfp|copier|ipp)\b/i, ports: [631, 9100, 515],
         home: [], procs: [['lp', '/usr/sbin/queued --foreground']], settings: ['spool'],
         files: [{ path: ['var', 'spool'], dir: true }]
     },
     {
-        id: 'camera', words: /\b(camera|cameras|cam|cctv|nvr|dvr|webcam)\b/i, ports: [554, 8554],
+        id: 'camera', systems: ['linux'], words: /\b(camera|cameras|cam|cctv|nvr|dvr|webcam)\b/i, ports: [554, 8554],
         home: [], procs: [['root', '/usr/bin/streamd --config /etc/streamd.conf']], settings: ['stream_path']
     },
     {
-        id: 'router', words: /\b(router|gateway|firewall|switch|wifi|wi-fi|access point|ap)\b/i, ports: [53, 67, 1900],
+        id: 'router', systems: ['linux'], words: /\b(router|gateway|firewall|switch|wifi|wi-fi|access point|ap)\b/i, ports: [53, 67, 1900],
         home: [], procs: [['root', '/usr/sbin/routed -s']], settings: ['interfaces'],
         files: [{ path: ['etc', 'sysctl.conf'], lines: () => T.sysctl }]
     },
+    // An access reader controller: the box the door card readers report to (before database, whose words take
+    // "records"). A payment card reader or network access control is not a door.
     {
-        id: 'database', words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
+        id: 'door_controller', systems: ['linux'], machineOnly: true, lead: true, ports: [],
+        words: /\b(door|doors|entry|(?<!network )access|reader)[ -]?(controller|control|panel)s?\b|\b(door|access|badge) ?card readers?\b|\bbadge readers?\b|\bdoor-?ctl\w*|\bacs-?\d/i,
+        // A web server or site about the doors is still a web server (door_controller comes before web_server)
+        not: /\b(web|server|api|site|website|portal|online)\b/i,
+        home: []
+    },
+    {
+        id: 'database', systems: ['linux'], words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
         home: ['Documents'], disk: 'data', settings: ['data_dir'],
         files: [{ path: ['var', 'lib'], dir: true }]
     },
+    // A shop till (before web_server, whose words take "shop")
     {
-        id: 'web_server', words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
+        id: 'till', systems: ['linux'], machineOnly: true, lead: true, ports: [],
+        // "checkout" needs a lane, a till, self- or a number; a bare "pos" counts in the name or label only
+        words: /\b(till|tills|epos|point of sale|cash register)\b|\btill-?\d|\bself[- ]?checkouts?\b|\bcheckouts?[- ]?(\d|lane\b|till\b)|\b(lane|till)[- ]checkout\b/i,
+        nameWords: /\bpos\b|\bpos-?\d/i,
+        not: /\b(web|server|api|site|website|portal|online)\b/i,
+        home: []
+    },
+    {
+        id: 'web_server', systems: ['linux'], words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
         home: ['Documents'], groups: [], settings: ['document_root'],
         files: [{ path: ['var', 'www', 'html'], dir: true }]
     },
+    // A network storage box (before file_server, whose words take "nas" and "storage")
     {
-        id: 'file_server', words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
+        id: 'nas', systems: ['linux'], machineOnly: true, lead: true, ports: [],
+        words: /\b(nas|network storage|storage box)\b|\bnas-?\d/i,
+        home: []
+    },
+    {
+        id: 'file_server', systems: ['linux'], words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
         home: ['Documents'], disk: 'srv', settings: ['share_root'],
         files: [{ path: ['srv', 'share'], dir: true }]
     },
     {
-        id: 'office_pc', words: /\b(desk|desktop|workstation|laptop|pc|office|reception|ws)\b|\bws-?\d|\blab-?\d|\bpc-?\d/i, ports: [],
+        id: 'office_pc', systems: ['linux', 'windows'], words: /\b(desk|desktop|workstation|laptop|pc|office|reception|ws)\b|\bws-?\d|\blab-?\d|\bpc-?\d/i, ports: [],
         home: HOME_ALL, groups: ['cdrom', 'audio', 'video', 'plugdev', 'netdev'],
         procs: [['root', '/usr/sbin/NetworkManager --no-daemon'], ['root', '/usr/libexec/upowerd']],
         files: [{ path: ['tmp', '.X11-unix'], dir: true }, { path: ['tmp', '.ICE-unix'], dir: true }]
     },
-    { id: 'unknown', words: null, ports: [], home: ['Documents'] }
+    { id: 'unknown', systems: ['linux', 'windows'], words: null, ports: [], home: ['Documents'] }
 ]);
 
 const kindById = (id) => KINDS.find(k => k.id === id) || KINDS[KINDS.length - 1];
@@ -303,14 +402,26 @@ function rowWords(row, products = false) {
     return list.map(v => cleanText(str(v, 80))).filter(Boolean).join(' ').replace(/[_]/g, ' ');
 }
 
-/** The machine's kind id: the row's own words, then `pc` rows as office PCs, then scanned product names, then scanned ports. */
+/** The kind the mission set on the row: its KINDS entry when `machineKind` names one, else null. `unknown` or anything else is not a set kind. */
+export const setKindOf = (row) => KINDS.find(k => k.id === row?.machineKind && k.id !== 'unknown') ?? null;
+
+/** The machine's kind id: the row's `machineKind` when it names a kind, else guessed from the row's own words, then `pc` rows as office PCs, then scanned product names, then scanned ports. */
 export function kindFor(row) {
+    // Set by the mission: anything that is not a kind is ignored, and the guess stands
+    const set = setKindOf(row);
+    if (set) return set.id;
     const words = rowWords(row);
-    for (const k of KINDS) if (k.words && k.words.test(words)) return k.id;
+    const named = rowWords({ name: row?.name, label: row?.label });
+    const first = (v) => str(v, 80).replace(/_/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');
+    const leadNamed = rowWords({ name: first(row?.name), label: first(row?.label) });
+    const leadWords = rowWords({ name: first(row?.name), label: first(row?.label), type: row?.type, host: row?.host });
+    // A pc row is never a kind that only dresses a machine (till, NAS, door controller)
+    const open = (k) => !(k.machineOnly && (row?.kind === 'pc' || k.not?.test(words)));
+    for (const k of KINDS) if (open(k) && (k.words?.test(k.lead ? leadWords : words) || k.nameWords?.test(k.lead ? leadNamed : named))) return k.id;
     // A pc row stays an office PC whatever a later scan finds on it
     if (row?.kind === 'pc') return 'office_pc';
     const products = rowWords(row, true);
-    for (const k of KINDS) if (k.words && k.words.test(products)) return k.id;
+    for (const k of KINDS) if (open(k) && k.words?.test(products) && !k.not?.test(products)) return k.id;
     const ports = scannedServices(row).map(s => Number(s.port));
     for (const k of KINDS) if (k.ports.some(p => ports.includes(p))) return k.id;
     return 'unknown';
@@ -354,9 +465,10 @@ function programsFor(row, system, R) {
     const list = [...byKey.values()];
     for (const p of list) {
         // The program's own settings come from its own product, service name and ports, never the machine's kind,
-        // so a service scanned later adds no line to one already shown
+        // so a service scanned later adds no line to one already shown. A kind that only dresses the machine
+        // (machineOnly: till, NAS, door controller) never sets them, so adding one leaves every program as it was.
         const words = `${p.product} ${p.name}`;
-        const own = KINDS.find(k => (k.words && k.words.test(words)) || p.ports.some(x => k.ports.includes(x.port)));
+        const own = KINDS.find(k => !k.machineOnly && ((k.words && k.words.test(words)) || p.ports.some(x => k.ports.includes(x.port))));
         p.settings = own?.settings || [];
         const tail = /^(.*\S)\s+v?(\d+(?:\.\d+)+)$/.exec(p.product);
         if (tail && (!p.version || p.version === tail[2])) [, p.product, p.version] = tail;
@@ -527,12 +639,470 @@ function throughSockets(sockets, f, shell, program, client) {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Kinds with their own dressing: till, NAS, door controller
+// ---------------------------------------------------------------------------------------------
+
+/** Day of the week for a day number (days since 1970): 0 Sunday to 6 Saturday. 1 Jan 1970 was a Thursday. */
+const weekday = (abs) => (((abs % 7) + 7) + 4) % 7;
+const dateOf = (abs) => { const { y, m, d } = civil(abs); return `${y}-${p2(m)}-${p2(d)}`; };
+const clockOf2 = (t) => { const p = partsOf(t); return `${p.hh}:${p.mm}`; };
+const money = (pence) => `${Math.floor(pence / 100)}.${p2(pence % 100)}`;
+
+/** Easter Sunday of a year as a day number (the usual Gregorian computus). */
+function easterDay(y) {
+    const a = y % 19;
+    const b = Math.floor(y / 100);
+    const c = y % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return daysFrom(y, Math.floor(n / 31), (n % 31) + 1);
+}
+
+/**
+ * The England and Wales bank holidays of a year, as day numbers (days since 1970), substitute days included. One-off
+ * holidays (a jubilee, a coronation) are not worked out.
+ */
+export function bankHolidays(y) {
+    const firstMonday = (m) => { const d = daysFrom(y, m, 1); return d + ((8 - weekday(d)) % 7); };
+    const lastMonday = (m) => { const d = daysFrom(y, m + 1, 1) - 1; return d - ((weekday(d) + 6) % 7); };
+    const weekend = (d) => weekday(d) === 0 || weekday(d) === 6;
+    const easter = easterDay(y);
+    let newYear = daysFrom(y, 1, 1);
+    while (weekend(newYear)) newYear++;
+    // Christmas Day and Boxing Day: each takes the next working day the other has not
+    const christmas = [];
+    for (const day of [25, 26]) {
+        let d = daysFrom(y, 12, day);
+        while (weekend(d) || christmas.includes(d)) d++;
+        christmas.push(d);
+    }
+    return [newYear, easter - 2, easter + 1, firstMonday(5), lastMonday(5), lastMonday(8), ...christmas];
+}
+
+/** Whether a day number is an England and Wales bank holiday. */
+export const isBankHoliday = (abs) => bankHolidays(civil(abs).y).includes(abs);
+
+/** 25 December: large shops in England and Wales may not open. */
+const isChristmasDay = (abs) => { const { m, d } = civil(abs); return m === 12 && d === 25; };
+
+/**
+ * The days a kind's own logs cover: up to `n` days back to today, never the boot day or before it (the boot's own
+ * lines cover that), oldest first, each with its own stream.
+ */
+function logDays(clock, n, salt) {
+    const out = [];
+    for (let d = Math.min(clock.upDays, n) - 1; d >= 0; d--) out.push({ abs: clock.nowDay - d, ...clock.ago(d, salt) });
+    return out;
+}
+
+/** A line of a kind's own log: dated when there is a clock, and only once its time has come. */
+function kindLines(isoOf, now) {
+    const out = [];
+    const add = (t, prog, msg) => { if (now === null || t <= now - 60) out.push({ t, text: fill(T.kindLog, { stamp: isoOf(t), prog, msg }) }); };
+    const lines = () => out.sort((a, b) => a.t - b.t).map(l => l.text).slice(-56);
+    return { add, lines };
+}
+
+/** The day receipt numbers are counted from, and how far either side of it they are counted. */
+const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
+const RECEIPT_SPAN = 3650;
+
+/** The number a till's name, else its hostname, ends in (`Front till 2`, `till-02`), as its lane; null for none from 1 to 99. */
+const laneOf = (names) => {
+    for (const v of names) {
+        const n = Number(/(?:^|\D)(\d{1,2})\s*$/.exec(str(v))?.[1]);
+        if (n >= 1) return n;
+    }
+    return null;
+};
+
+/**
+ * What a dressed kind takes from the scan: the programs whose product is the kind's own (`folder`, or a longer
+ * name starting with it, as `programs` names them: tallowgate, tallowgate-pos). The kind then shows that product
+ * text and version in place of its made-up ones, and linuxMachine gives those programs nothing generic: their
+ * ports belong to the kind's own `main` process. With no match, or no version in the scan, the made-up one stands;
+ * the caller draws it first either way.
+ */
+function ownProduct(programs, { folder, main, config, log, port }, madeProduct, madeVersion) {
+    const mine = programs.filter(p => !p.ssh && !p.builtin && `${slugOf(p.product)}-`.startsWith(`${folder}-`));
+    // The one on the kind's own port (`port`), else the shortest name; another's version only if it has none
+    const own = (p) => (p.ports.some(x => x.port === port) ? 0 : 1);
+    mine.sort((a, b) => own(a) - own(b) || a.product.length - b.product.length);
+    const shown = mine[0];
+    return {
+        product: shown ? shown.product.replace(/[:,\\]/g, ' ').trim() : madeProduct,
+        version: mine.find(p => p.version)?.version || madeVersion,
+        scan: { programs: mine, main, config, log }
+    };
+}
+
+/**
+ * A shop till running Tallowgate POS: the lane program, the program that drives its printer, scanner and customer
+ * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
+ * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
+ * 25 December not at all.
+ */
+function tillDress({ f, name, R, now, clock, programs }) {
+    const r = R('kind:till');
+    const { product, version, scan } = ownProduct(programs, { folder: 'tallowgate', main: 'posd',
+        config: ['etc', 'tallowgate', 'lane.conf'], log: ['var', 'log', 'tallowgate', 'posd.log'] },
+    'Tallowgate POS', `4.${r.int(2, 6)}.${r.int(0, 9)}`);
+    const drawn = r.int(1, 4);
+    const lane = laneOf([name, f.host]) ?? drawn;
+    const float = r.pick([100, 150, 200]);
+    const interval = r.pick([300, 600, 900]);
+    let code = 1000;
+    const items = T.till.items.filter(() => r.chance(0.85)).map(([item, price, vat]) => {
+        code += r.int(1, 4);
+        return { code, item, price, vat, pence: Math.round(Number(price) * 100) };
+    });
+    const short = (abs) => weekday(abs) === 0 || isBankHoliday(abs);
+    const hoursOf = (abs) => (short(abs) ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600]);
+    // A day's trading is on the till only when it has been up since before that day's opening
+    const wasUp = (abs) => clock.boot < abs * 86400 + hoursOf(abs)[0];
+    // How many sales a day has, the first draw of that day's own stream
+    const countOf = (abs, rd = R(`till:sales:${abs}`)) => (isChristmasDay(abs) ? 0 : short(abs) ? rd.int(14, 24) : rd.int(28, 50));
+    // A day's first receipt number: every sale since RECEIPT_DAY0 counted, so it reads the same whichever day it is seen
+    const firstReceipt = (abs) => {
+        let number = 200000 + R('till:receipt').int(0, 900);
+        const end = Math.max(RECEIPT_DAY0 - RECEIPT_SPAN, Math.min(abs, RECEIPT_DAY0 + 10 * RECEIPT_SPAN));
+        for (let d = RECEIPT_DAY0; d < end; d++) number += countOf(d);
+        for (let d = end; d < RECEIPT_DAY0; d++) number -= countOf(d);
+        return number;
+    };
+    // One day's sales, from that day's own stream: the same list for the receipts file and the log
+    const salesOf = (abs) => {
+        const [open, close] = hoursOf(abs);
+        const rd = R(`till:sales:${abs}`);
+        const n = countOf(abs, rd);
+        const times = Array.from({ length: n }, () => abs * 86400 + rd.int(open + 120, close - 60)).sort((a, b) => a - b);
+        return times.map(t => {
+            const count = rd.pick([1, 1, 1, 2, 2, 3, 4]);
+            let pence = 0;
+            for (let i = 0; i < count; i++) pence += rd.pick(items).pence;
+            return { t, count, pence, tender: rd.pick(T.till.tender) };
+        });
+    };
+    const done = (list) => list.filter(s => now === null || s.t <= now - 60);
+    const prog = '/opt/tallowgate/bin';
+    const cron = [['10 8 * * *', 'pos', `${prog}/posctl prices`], ['50 17 * * *', 'pos', `${prog}/posctl end-of-day`]];
+    return {
+        scan,
+        users: [['pos', 105, 105, product, '/var/lib/tallowgate', '/usr/sbin/nologin']],
+        groups: [['dialout', 20, ['pos']], ['pos', 105, []]],
+        member: ['pos'],
+        procs: [['root', '/usr/lib/xorg/Xorg :0 -nolisten tcp vt7'], ['pos', `${prog}/posd --lane ${lane}`], ['pos', `${prog}/periphd`],
+            ['pos', `${prog}/posui --display :0`]],
+        devices: [['ttyS0', 'crw-rw----', 'dialout'], ['ttyS1', 'crw-rw----', 'dialout'], ['ttyACM0', 'crw-rw----', 'dialout']],
+        packages: [['tallowgate', version], ['xserver-xorg-core', `2:21.1.${r.int(4, 11)}-1`]],
+        units: T.till.units.map(u => fill(u, { product })),
+        commands: cron.map(c => c[2]),
+        put(b, { isoOf, ageOf }) {
+            const fillT = (t, v) => fill(t, { product, version, lane, float, interval, ...v });
+            b.put(['etc', 'tallowgate', 'lane.conf'], fileNode('lane.conf', T.till.lane.map(t => fillT(t))));
+            b.put(['etc', 'tallowgate', 'float.cfg'], fileNode('float.cfg', T.till.float.map(t => fillT(t))));
+            b.put(['etc', 'cron.d', 'tallowgate'], fileNode('tallowgate', [...T.cronD.map(t => fill(t, { name: 'tallowgate', product })),
+                ...cron.map(([when, user, command]) => fill(T.cronJob, { when, user, command }))]));
+            b.put(['opt', 'tallowgate'], dirNode('tallowgate'));
+            b.put(['opt', 'tallowgate', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            b.put(['tmp', '.X11-unix'], dirNode('.X11-unix', 'root', 'root', 'drwxrwxrwt'));
+            b.put(['var', 'lib', 'tallowgate'], dirNode('tallowgate', 'pos', 'pos', 'drwxr-x---'));
+            // Receipts: yesterday's and today's so far, numbered on from one day to the next
+            b.put(['var', 'spool', 'tallowgate'], dirNode('tallowgate', 'pos', 'pos', 'drwxr-x---'));
+            if (now !== null) {
+                const yesterday = clock.nowDay - 1;
+                for (const abs of [yesterday, clock.nowDay]) {
+                    let receipt = firstReceipt(abs);
+                    const sales = wasUp(abs) ? done(salesOf(abs)) : [];
+                    if (!sales.length) continue;
+                    const name = `receipts-${dateOf(abs)}.log`;
+                    b.put(['var', 'spool', 'tallowgate', name], fileNode(name, [fill(T.till.receiptsHead, { lane, date: dateOf(abs) }),
+                        ...sales.map(x => fill(T.till.sale, { time: clockOf2(x.t), receipt: receipt++, items: x.count, total: money(x.pence), tender: x.tender }))],
+                    'pos', 'pos', '-rw-r-----', { age: ageOf(sales[sales.length - 1].t) }));
+                }
+            }
+            // Logs: the start at boot, then each day's prices, shift, sync and totals; the receipt roll now and then
+            const posd = kindLines(isoOf, now);
+            const periphd = kindLines(isoOf, now);
+            const boot = clock.boot + 5;
+            posd.add(boot, 'posd', fillT(T.till.posd[0]));
+            posd.add(boot + 1, 'posd', fillT(T.till.posd[1], { n: items.length }));
+            for (const i of [0, 1, 2]) periphd.add(boot + 1, 'periphd', T.till.periphd[i]);
+            let updated = null;
+            for (let d = 4; d >= 0; d--) {
+                const day = { abs: clock.nowDay - d, ...clock.ago(d, 'till:log') };
+                if (!wasUp(day.abs)) continue;
+                const sales = salesOf(day.abs);
+                const prices = day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40);
+                if (prices > boot) {
+                    posd.add(prices, 'posd', fillT(T.till.posd[4], { n: items.length }));
+                    if (now !== null && prices <= now - 60) updated = prices;
+                }
+                if (!sales.length) continue;
+                posd.add(Math.max(boot + 60, sales[0].t - day.r.int(300, 1200)), 'posd', fillT(T.till.posd[2]));
+                const close = day.abs * 86400 + 17 * 3600 + 3000 + day.r.int(1, 30);
+                posd.add(close, 'posd', fillT(T.till.posd[3], { n: sales.length }));
+                posd.add(close + day.r.int(2, 9), 'posd', fillT(T.till.posd[5], { n: sales.length }));
+                if (day.r.chance(0.35)) {
+                    const low = day.at(11, 15);
+                    periphd.add(low, 'periphd', T.till.periphd[3]);
+                    periphd.add(low + day.r.int(60, 400), 'periphd', T.till.periphd[4]);
+                }
+            }
+            // The price list last changed when the log says it was updated
+            b.put(['var', 'lib', 'tallowgate', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
+                ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos', '-rw-r--r--', updated === null ? {} : { age: ageOf(updated) }));
+            b.put(['var', 'log', 'tallowgate'], dirNode('tallowgate', 'pos', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'tallowgate', 'posd.log'], fileNode('posd.log', posd.lines(), 'pos', 'adm'));
+            b.put(['var', 'log', 'tallowgate', 'periphd.log'], fileNode('periphd.log', periphd.lines(), 'pos', 'adm'));
+        }
+    };
+}
+
+/**
+ * A network storage box running Cobblestack: two disks mirrored as md0 and mounted at /srv/share, the shared
+ * folders on it, the volume manager, the disk health watcher, mdadm's monitor and smartd. The volume manager's
+ * space check matches df; it scrubs md0 only on the first Monday of the month at 09:30, and /proc/mdstat shows the
+ * check while one runs. The disks' power-on hours count up from the install, 24 a day. No cron job: the volume
+ * manager keeps its own times.
+ */
+function nasDress({ R, now, clock, f, programs }) {
+    const r = R('kind:nas');
+    const { product, version, scan } = ownProduct(programs, { folder: 'cobblestack', port: 445, main: 'volmgrd',
+        config: ['etc', 'cobblestack', 'volumes.conf'], log: ['var', 'log', 'cobblestack', 'volmgrd.log'] },
+    'Cobblestack', `2.${r.int(1, 8)}.${r.int(0, 12)}`);
+    const blocks = r.pick([976630464, 1953381376, 3906886464]);
+    const size = Math.floor(blocks * 0.9843);
+    const mount = mountOf('/dev/md0', 'ext4', size, Math.floor(size * (r.int(18, 66) / 100)), '/srv/share');
+    const shares = T.nas.shares.filter(([name]) => name === 'office' || name === 'archive' || r.chance(0.7));
+    const prog = '/opt/cobblestack/bin';
+    const conf = '/etc/cobblestack/volumes.conf';
+    const installedAt = installTime(R, clock);
+    const disks = ['sdb', 'sdc'].map(d => ({ d, before: r.int(20, 300), temp: r.int(31, 38) }));
+    const hours = (disk, t) => disk.before + Math.max(0, Math.floor((t - installedAt) / 3600));
+    // A scrub: only on the first Monday of a month, from 09:30, as long as the disks take at that day's speed
+    const scrubOf = (abs) => {
+        if (weekday(abs) !== 1 || civil(abs).d > 7) return null;
+        const speed = R(`nas:scrub:${abs}`).int(150000, 200000);
+        const start = abs * 86400 + 9 * 3600 + 1800 + R(`nas:scrub:${abs}`).int(0, 20);
+        return { start, speed, end: start + Math.ceil(blocks / speed) };
+    };
+    return {
+        scan,
+        users: [['nasd', 104, 104, product, '/var/lib/cobblestack', '/usr/sbin/nologin']],
+        groups: [['disk', 6, ['nasd']], ['users', 100, []], ['nasd', 104, []]],
+        member: ['users'],
+        procs: [['root', `${prog}/volmgrd --config ${conf}`], ['nasd', `${prog}/diskwatch --config ${conf}`],
+            ['root', '/sbin/mdadm --monitor --scan'], ['root', '/usr/sbin/smartd -n']],
+        devices: [['sdb', 'brw-rw----', 'disk'], ['sdb1', 'brw-rw----', 'disk'], ['sdc', 'brw-rw----', 'disk'], ['sdc1', 'brw-rw----', 'disk'],
+            ['md0', 'brw-rw----', 'disk']],
+        disk: { mount },
+        packages: [['cobblestack', version], ['mdadm', `4.2-${r.int(4, 6)}`], ['smartmontools', `7.${r.int(3, 4)}-1`]],
+        units: T.nas.units.map(u => fill(u, { product })),
+        commands: [],
+        put(b, { isoOf, mountOf: mounted }) {
+            const fillT = (t, v) => fill(t, { product, version, ...v });
+            b.put(['etc', 'cobblestack', 'volumes.conf'], fileNode('volumes.conf', T.nas.volumes.map(t => fillT(t))));
+            b.put(['etc', 'cobblestack', 'shares.conf'], fileNode('shares.conf', [...T.nas.sharesHead.map(t => fillT(t)),
+                ...shares.flatMap(([name, comment]) => T.nas.share.map(t => fill(t, { name, comment, ro: name === 'archive' ? 'yes' : 'no' })))]));
+            b.put(['etc', 'mdadm', 'mdadm.conf'], fileNode('mdadm.conf', T.nas.mdadm.map(t => fill(t, { host: f.host }))));
+            b.put(['etc', 'smartd.conf'], fileNode('smartd.conf', T.nas.smartd));
+            b.put(['opt', 'cobblestack'], dirNode('cobblestack'));
+            b.put(['opt', 'cobblestack', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            b.put(['var', 'lib', 'cobblestack'], dirNode('cobblestack', 'nasd', 'nasd', 'drwxr-x---'));
+            // The shares: each open to the users group; the archive read only, with no README of its own
+            b.put(['srv', 'share'], dirNode('share', 'root', 'users', 'drwxr-xr-x'));
+            for (const [name, , topic] of shares) {
+                b.put(['srv', 'share', name], dirNode(name, 'root', 'users', name === 'archive' ? 'drwxr-sr-x' : 'drwxrwsr-x'));
+                if (name !== 'archive') b.put(['srv', 'share', name, 'README.txt'], fileNode('README.txt', T.readme.map(t => fill(t, { topic })), 'root', 'users'));
+            }
+            // /proc/mdstat: in sync, the bitmap's pages from the array's size; a check shown, above the bitmap, while a scrub runs
+            const scrub = now === null ? null : scrubOf(clock.nowDay);
+            const running = scrub && now >= scrub.start && now < scrub.end ? scrub : null;
+            const total = Math.ceil(blocks / 65536 / 2048);
+            const used = running ? r.int(1, 3) : 0;
+            const mdstat = T.nas.mdstat.map(t => fill(t, { blocks, pages: used, total, kb: used * 4 }));
+            if (running) {
+                const done = Math.min(blocks - 1, Math.floor((now - running.start) * running.speed));
+                const pct = Math.floor((done / blocks) * 1000) / 10;
+                const k = Math.min(19, Math.floor(pct / 5));
+                mdstat.splice(3, 0, fill(T.nas.mdCheck, { bar: `${'='.repeat(k)}>${'.'.repeat(19 - k)}`, pct: pct.toFixed(1).padStart(4),
+                    done, blocks, min: ((blocks - done) / running.speed / 60).toFixed(1), speed: running.speed }));
+            }
+            b.put(['proc', 'mdstat'], fileNode('mdstat', mdstat, 'root', 'root', '-r--r--r--', { bytes: 0 }));
+            // Logs: the start at boot; then each day's disk report, space check and, on a first Monday, the scrub
+            const percent = (mounted('/srv/share') || mount).percent;
+            const volmgr = kindLines(isoOf, now);
+            const watch = kindLines(isoOf, now);
+            const boot = clock.boot + 5;
+            for (const [i, v] of [[0, {}], [1, {}], [2, {}], [3, { n: shares.length }], [4, { n: percent }]]) volmgr.add(boot + Math.min(i, 2), 'volmgrd', fillT(T.nas.volmgr[i], v));
+            // The volume manager's log runs from the boot; the disk watcher's is rotated each week, so it holds seven days
+            for (const day of logDays(clock, 28, 'nas:log')) {
+                const report = day.abs * 86400 + 8 * 3600 + day.r.int(300, 3000);
+                if (day.abs > clock.nowDay - 7) {
+                    for (const disk of disks) {
+                        watch.add(report, 'diskwatch', fill(T.nas.diskwatch[0], { disk: disk.d, t: disk.temp + day.r.int(-2, 3), h: hours(disk, report) }));
+                    }
+                    watch.add(report + 1, 'diskwatch', T.nas.diskwatch[1]);
+                }
+                volmgr.add(day.abs * 86400 + 9 * 3600 + day.r.int(0, 600), 'volmgrd', fillT(T.nas.volmgr[4], { n: percent }));
+                const s = scrubOf(day.abs);
+                if (s) { volmgr.add(s.start, 'volmgrd', T.nas.volmgr[5]); volmgr.add(s.end, 'volmgrd', T.nas.volmgr[6]); }
+            }
+            b.put(['var', 'log', 'cobblestack'], dirNode('cobblestack', 'root', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'cobblestack', 'volmgrd.log'], fileNode('volmgrd.log', volmgr.lines(), 'root', 'adm'));
+            b.put(['var', 'log', 'cobblestack', 'diskwatch.log'], fileNode('diskwatch.log', watch.lines(), 'nasd', 'adm'));
+        }
+    };
+}
+
+/** The holidays of a year with their names, as holidays.conf lists them: `[day number, name]`, in date order. */
+function namedHolidays(y) {
+    const [newYear, goodFriday, easterMonday, earlyMay, spring, summer, ...christmas] = bankHolidays(y);
+    const sub = (name) => fill(T.door.holidayNames[8], { name });
+    const [xmas, boxing] = T.door.holidayNames.slice(6, 8);
+    // A day on its own date keeps its name; a substitute day takes the name left over, Christmas Day's first
+    // (Christmas on a Sunday: 26 December is Boxing Day and the 27th Christmas Day's substitute)
+    const dayOf = (abs) => civil(abs).d;
+    const real = { 25: xmas, 26: boxing };
+    const left = [xmas, boxing].filter(n => !christmas.some(c => real[dayOf(c)] === n));
+    const xmasNames = christmas.map(c => [c, real[dayOf(c)] || sub(left.shift())]);
+    const [ny, gf, em, em2, sp, su] = T.door.holidayNames;
+    return [[newYear, dayOf(newYear) === 1 ? ny : sub(ny)], [goodFriday, gf], [easterMonday, em], [earlyMay, em2], [spring, sp], [summer, su], ...xmasNames]
+        .sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * An access reader controller running Doorward: the panel program, the reader bus on a serial line and the program
+ * that drives the strike relays and reads the door inputs through GPIO. Door 1 stays unlocked in office hours
+ * (Mon to Fri 08:30 to 17:30, not on a bank holiday); before that it opens by card. The other doors open by card
+ * or exit button all day. The card list is readable by the service account only: no card numbers, names, codes or
+ * room names anywhere, and the panel id is a letter. No cron job, no sudo rule: the panel keeps its own times.
+ */
+function doorDress({ R, now, clock, programs }) {
+    const r = R('kind:door');
+    const { product, version, scan } = ownProduct(programs, { folder: 'doorward', main: 'doorwardd',
+        config: ['etc', 'doorward', 'doorward.conf'], log: ['var', 'log', 'doorward', 'doorwardd.log'] },
+    'Doorward', `3.${r.int(0, 9)}.${r.int(0, 12)}`);
+    const panel = `panel-${r.pick(['a', 'b', 'c'])}`;
+    const doors = r.int(2, 4);
+    const cards = r.int(18, 90);
+    // The card list last changed some days before the boot, so the panel loaded it as it is (the install is earlier still)
+    const enrolled = r.int(1, 25);
+    const prog = '/opt/doorward/bin';
+    const conf = '/etc/doorward/doorward.conf';
+    const officeDay = (abs) => weekday(abs) >= 1 && weekday(abs) <= 5 && !isBankHoliday(abs);
+    const start = clock.boot + 5;
+    return {
+        scan,
+        users: [['doorward', 108, 108, product, '/var/lib/doorward', '/usr/sbin/nologin']],
+        groups: [['dialout', 20, ['doorward']], ['gpio', 109, ['doorward']], ['doorward', 108, []]],
+        member: [],
+        procs: [['doorward', `${prog}/doorwardd --config ${conf}`], ['doorward', `${prog}/readerbus --port /dev/ttyS1`],
+            ['doorward', `${prog}/doorio --chip /dev/gpiochip0`]],
+        devices: [['ttyS1', 'crw-rw----', 'dialout'], ['gpiochip0', 'crw-rw----', 'gpio']],
+        packages: [['doorward', version]],
+        units: T.door.units.map(u => fill(u, { product })),
+        commands: [],
+        put(b, { isoOf, ageOf, account }) {
+            const fillT = (t, v) => fill(t, { product, version, panel, doors, ...v });
+            b.put(['etc', 'doorward', 'doorward.conf'], fileNode('doorward.conf', T.door.conf.map(t => fillT(t))));
+            b.put(['etc', 'doorward', 'doors.conf'], fileNode('doors.conf', [...T.door.doorsHead, ...Array.from({ length: doors }, (_, i) => i + 1)
+                .flatMap(n => T.door.door.map(t => fill(t, { n, name: T.door.names[n - 1], contact: 2 * n - 1, button: 2 * n })))]));
+            b.put(['etc', 'doorward', 'schedules.conf'], fileNode('schedules.conf', T.door.schedules));
+            // This year's and next year's bank holidays; with no clock, no year to list
+            const years = now === null ? [] : [civil(clock.nowDay).y, civil(clock.nowDay).y + 1];
+            b.put(['etc', 'doorward', 'holidays.conf'], fileNode('holidays.conf', [...T.door.holidaysHead,
+                ...years.flatMap(y => namedHolidays(y)).map(([abs, name]) => { const { y, m, d } = civil(abs); return fill(T.door.holiday, { year: y, month: p2(m), day: p2(d), name }); })]));
+            b.put(['opt', 'doorward'], dirNode('doorward'));
+            b.put(['opt', 'doorward', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            // The card list: the service account's alone (a session account of that name owns it), nothing of it shown here
+            const own = account === 'doorward' ? {} : { deny: 'admin' };
+            b.put(['var', 'lib', 'doorward'], dirNode('doorward', 'doorward', 'doorward', 'drwx------', own));
+            b.put(['var', 'lib', 'doorward', 'cards.db'], fileNode('cards.db', [], 'doorward', 'doorward', '-rw-------',
+                { ...own, bytes: 8192 + 64 * cards, age: ageOf(clock.boot - 86400 * enrolled) }));
+            // Logs, rotated each week: the start at boot if it falls in the week; each office day door 1's hours, the
+            // daily clock check; in the events log, cards and exit buttons, as many whole days as the file holds
+            const daemon = kindLines(isoOf, now);
+            const events = kindLines(isoOf, now);
+            const inWeek = (t) => now === null || t >= (clock.nowDay - 6) * 86400;
+            if (inWeek(start)) {
+                daemon.add(start, 'doorwardd', fillT(T.door.daemon[0]));
+                daemon.add(start + 1, 'doorwardd', fillT(T.door.daemon[1]));
+                for (let n = 1; n <= doors; n++) daemon.add(start + 2, 'doorwardd', fill(T.door.daemon[2], { n }));
+                daemon.add(start + 2, 'doorwardd', fill(T.door.daemon[3], { n: cards }));
+            }
+            const after = (t) => t > start + 2 && (now === null || t <= now - 60);
+            const at = (abs, h, m, s = 0) => abs * 86400 + h * 3600 + m * 60 + s;
+            let room = 56;
+            for (let d = 0; d <= Math.min(clock.upDays, 6); d++) {
+                const abs = clock.nowDay - d;
+                const { r: dr } = clock.ago(d, 'door:log');
+                const check = at(abs, 12, 0) + dr.int(0, 59);
+                if (after(check)) daemon.add(check, 'doorwardd', T.door.daemon[6]);
+                if (!officeDay(abs)) continue;
+                // Door 1: unlocked at 08:30, or when the panel starts if that is later in office hours
+                const open = Math.max(at(abs, 8, 30), start + 3);
+                if (open < at(abs, 17, 30)) daemon.add(open, 'doorwardd', T.door.daemon[4]);
+                if (after(at(abs, 17, 30))) daemon.add(at(abs, 17, 30), 'doorwardd', T.door.daemon[5]);
+                const day = [];
+                // One event a door a minute at most, as a door takes a while to close behind each person
+                const ev = (t, text) => {
+                    const ok = after(t) && !day.some(([u, x]) => Math.abs(u - t) < 90 && x.slice(0, 7) === text.slice(0, 7));
+                    if (ok) day.push([t, text]);
+                    return ok;
+                };
+                for (let i = dr.int(2, 5); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 29 * 60 + 59), fill(T.door.event[0], { n: 1 }));
+                // The other doors: cards and exit buttons all working day, now and then one held open
+                for (let n = 2; n <= doors; n++) {
+                    for (let i = dr.int(2, 5); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 9 * 3600 + 29 * 60), fill(T.door.event[0], { n }));
+                    for (let i = dr.int(0, 2); i > 0; i--) ev(at(abs, 8, 0) + dr.int(0, 9 * 3600 + 29 * 60), fill(T.door.event[1], { n }));
+                    if (dr.chance(0.3)) {
+                        const t = at(abs, 9, 0) + dr.int(0, 8 * 3600);
+                        const s = dr.int(31, 75);
+                        if (ev(t, fill(T.door.event[1], { n })) && after(t + s)) day.push([t + s, fill(T.door.event[2], { n, s })]);
+                    }
+                }
+                // Newest day first: an older day goes in only if the whole of it fits
+                if (day.length > room) room = 0;
+                if (!room) continue;
+                room -= day.length;
+                for (const [t, text] of day) events.add(t, panel, text);
+            }
+            b.put(['var', 'log', 'doorward'], dirNode('doorward', 'doorward', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'doorward', 'doorwardd.log'], fileNode('doorwardd.log', daemon.lines(), 'doorward', 'adm'));
+            b.put(['var', 'log', 'doorward', 'events.log'], fileNode('events.log', events.lines(), 'doorward', 'adm'));
+        }
+    };
+}
+
+/** Each dressed kind's dressing, by kind id. Every other kind has none and reads exactly as it did. */
+const KIND_DRESS = Object.freeze({ till: tillDress, nas: nasDress, door_controller: doorDress });
+
+/**
+ * STEP-UP FINDINGS: the one place a later piece adds a line to `crontab -l` (facts.cron, the session account's own
+ * crontab) or to `sudo -l` (facts.sudo, the rules for the session account). Today no kind has one, so every
+ * non-root session shows no crontab and no sudo rule, as the tests require.
+ *
+ * To add one (H7a, once the finding is confirmed): return it here for its kind, and write the matching file line
+ * too, so the tools and the files agree: a crontab line in /var/spool/cron/crontabs/<account>, or a sudo rule in
+ * /etc/sudoers.d/<package> (put there from the kind's dressing). A kind's package jobs in /etc/cron.d/<package>
+ * (the till's posctl jobs) run as its service account, never root and never the session's account, so none of
+ * them reads as a way up.
+ */
+// eslint-disable-next-line no-unused-vars
+function stepUp(ctx, dress) {
+    return { cron: [], sudo: null };
+}
+
 function linuxMachine(ctx) {
     const { f, R, now, clock, kind, programs } = ctx;
     const b = treeBuilder('', ['root', 'root', 'drwxr-xr-x']);
     const account = f.account;
     const isRoot = f.user === 'root';
-    const uid = f.uid;
     const stampOf = (t) => (now === null ? '' : `${syslogStamp(t)} `);
     const isoOf = (t) => (now === null ? '' : `${isoStamp(t)} `);
     const ageOf = (t) => (now === null ? 0 : Math.max(0, now - t));
@@ -540,19 +1110,44 @@ function linuxMachine(ctx) {
 
     // Time line: boot on a working morning 1 to 30 days ago; routine jobs in working hours since
     const { boot, bootDay, upDays, uptimeSeconds, login, onDay, ago } = clock;
+    // A kind with its own dressing (till, NAS, door controller): null for every other kind, which then reads as before
+    const dress = KIND_DRESS[kind.id] ? KIND_DRESS[kind.id](ctx) : null;
+    // Scanned programs that are the kind's own product (ownProduct): the dressing is all they get
+    const absorbed = new Set(dress?.scan.programs || []);
+    const generic = programs.filter(p => !absorbed.has(p));
+    // An account with the name of one of the kind's service users or groups is that user or group: its numbers and home
+    const asUser = dress?.users.find(u => u[0] === account);
+    const asGroup = dress?.groups.find(g => g[0] === account);
+    const uid = asUser ? asUser[1] : f.uid;
+    const gid = asUser ? asUser[2] : asGroup ? asGroup[1] : uid;
+    const home = asUser ? asUser[4] : `/home/${account}`;
+    const member = !dress ? [] : [...new Set([...dress.member, ...(asUser ? dress.groups.filter(g => g[2].includes(account)).map(g => g[0]) : [])])]
+        .filter(g => g !== account);
 
     // Users and groups
-    const extraUsers = extraAccounts(programs, R);
-    const passwd = [...SYSTEM_USERS, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
+    const extraUsers = extraAccounts(generic, R);
+    const kindUsers = (dress?.users || []).filter(u => u[0] !== account);
+    const passwd = [...SYSTEM_USERS, ...kindUsers, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
     const kindGroups = (kind.groups || []).filter(g => SYSTEM_GROUPS.some(s => s[0] === g));
-    const groups = isRoot ? ['root'] : [account, ...kindGroups];
+    const groups = isRoot ? ['root'] : [account, ...kindGroups, ...member];
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
         const gecos = plainText(f.displayName, 40).replace(/[:,\\]/g, ' ').trim();
-        passwd.push(fill(T.passwd, { name: account, uid, gid: uid, gecos: `${gecos},,,`, home: `/home/${account}`, shell: '/bin/bash' }));
+        passwd.push(fill(T.passwd, { name: account, uid, gid, gecos: asUser ? asUser[3] : `${gecos},,,`, home, shell: '/bin/bash' }));
     }
     const groupLines = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].map(([g, gid]) =>
         fill(T.group, { name: g, gid, members: !isRoot && kindGroups.includes(g) ? account : '' }));
-    if (!SYSTEM_GROUPS.some(g => g[0] === account)) groupLines.push(fill(T.group, { name: account, gid: uid, members: '' }));
+    if (dress) {
+        // The kind's own groups after the system ones; its service accounts and the session's account as members
+        const kindGroupLines = [];
+        for (const [g, gid, members] of dress.groups) {
+            const list = [...members.filter(m => m !== account), ...(!isRoot && member.includes(g) ? [account] : [])];
+            const at = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].findIndex(x => x[0] === g);
+            const line = fill(T.group, { name: g, gid, members: list.join(',') });
+            if (at >= 0) groupLines[at] = line; else kindGroupLines.push(line);
+        }
+        groupLines.splice(SYSTEM_GROUPS.length, 0, ...kindGroupLines);
+    }
+    if (!asGroup && !SYSTEM_GROUPS.some(g => g[0] === account)) groupLines.push(fill(T.group, { name: account, gid, members: '' }));
 
     // /etc
     const hosts = [`${pad('127.0.0.1', 16)}localhost`];
@@ -588,6 +1183,10 @@ function linuxMachine(ctx) {
         mounts.push(mountOf('/dev/sdb1', 'ext4', size, Math.floor(size * (rx.int(12, 55) / 100)), target));
         fstab.push(fill(T.fstabLine, { source: '/dev/sdb1', target, type: 'ext4', options: 'defaults', pass: 2 }));
     }
+    if (dress?.disk) {
+        mounts.push(dress.disk.mount);
+        fstab.push(fill(T.fstabLine, { source: dress.disk.mount.source, target: dress.disk.mount.target, type: 'ext4', options: 'defaults', pass: 2 }));
+    }
     mounts.push(mountOf('tmpfs', 'tmpfs', runKb, runUsed, '/run'), mountOf('tmpfs', 'tmpfs', Math.floor(memKb / 8) * 4, 0, '/dev/shm'));
     b.put(['etc', 'fstab'], fileNode('fstab', fstab));
     for (const extra of kind.files || []) {
@@ -598,15 +1197,16 @@ function linuxMachine(ctx) {
 
     // Home folders
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
-        const home = ['home', account];
-        b.put(home, dirNode(account, account, account, 'drwxr-x---'));
-        dotfiles(b, home, account, R('home'), ageOf(boot - R('home:age').int(86400 * 20, 86400 * 300)));
+        const homePath = home.slice(1).split('/');
+        b.folder(['home']);
+        b.put(homePath, dirNode(homePath[homePath.length - 1], account, account, 'drwxr-x---'));
+        dotfiles(b, homePath, account, R('home'), ageOf(boot - R('home:age').int(86400 * 20, 86400 * 300)));
         const rh = R('home:dirs');
         const wanted = kind.home.filter(() => rh.chance(0.8));
-        for (const d of wanted) b.put([...home, d], dirNode(d, account, account));
+        for (const d of wanted) b.put([...homePath, d], dirNode(d, account, account));
         if (kind.id === 'office_pc') {
-            b.put([...home, '.config'], dirNode('.config', account, account, 'drwx------'));
-            b.put([...home, '.config', 'user-dirs.dirs'], fileNode('user-dirs.dirs', T.userDirs, account, account, '-rw-------'));
+            b.put([...homePath, '.config'], dirNode('.config', account, account, 'drwx------'));
+            b.put([...homePath, '.config', 'user-dirs.dirs'], fileNode('user-dirs.dirs', T.userDirs, account, account, '-rw-------'));
         }
     } else {
         b.folder(['home']);
@@ -639,11 +1239,17 @@ function linuxMachine(ctx) {
     const logind = proc('root', '/lib/systemd/systemd-logind', 1, boot + 4);
     proc('messagebus', '/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only', 1, boot + 4);
     proc('root', '/sbin/agetty -o -p -- \\u --noclear - linux', 1, boot + 6, { tty: 'tty1' });
-    for (const [user, command] of kind.procs || []) proc(user, command, 1, boot + 5, {}, R(`pid:${command}`).int(400, 2800));
-    for (const p of programs) {
+    for (const [user, command] of [...(kind.procs || []), ...(dress?.procs || [])]) proc(user, command, 1, boot + 5, {}, R(`pid:${command}`).int(400, 2800));
+    for (const p of generic) {
         const main = proc(p.user === 'www-data' ? 'root' : p.user, p.command, 1, boot + 6, {}, R(`pid:${p.key}`).int(400, 2800));
         p.pid = main.pid;
         if (p.user === 'www-data') for (let i = 0; i < Math.min(p.workers, 3); i++) proc('www-data', p.command, main.pid, boot + 6, {}, main.pid + 1 + i);
+    }
+    // A port of the kind's own product is its main process's, under the name `ps` shows
+    for (const p of absorbed) {
+        const { main, config, log } = dress.scan;
+        const own = procs.find(x => x.command.split(' ')[0].endsWith(`/bin/${main}`));
+        Object.assign(p, { pid: own.pid, daemon: main, config, log });
     }
     // The session: a reverse shell (no tty, not a login) or an ssh login (sshd's two processes, then a login shell
     // on pts/0). The ps line for the command typed is the tool's own, so none is made here.
@@ -682,6 +1288,9 @@ function linuxMachine(ctx) {
     for (const p of programs) for (const x of p.ports) {
         sockets.push({ proto: x.proto, address: '0.0.0.0', port: x.port, state: x.proto === 'udp' ? 'UNCONN' : 'LISTEN', pid: p.pid, program: p.daemon });
     }
+    // Several listeners on the kind's one main process: a descriptor each
+    const held = sockets.filter(s => programs.some(p => absorbed.has(p) && p.pid === s.pid));
+    if (held.length > 1) held.forEach((s, i) => { s.fd = 3 + i; });
     // A scanned row listens only where its scan showed a port open: a sign-in it never saw keeps its connection alone
     if (sshProg?.implied && !ctx.scanned) sockets.push({ proto: 'tcp', address: '0.0.0.0', port: 22, state: 'LISTEN', pid: sshProg.pid, program: 'sshd' });
     const ephemeral = linkEnd(f, rs.int(40000, 60999));
@@ -693,7 +1302,7 @@ function linuxMachine(ctx) {
     throughSockets(sockets, f, shell, 'bash', t => clients.get(t));
 
     // /etc per program, logs
-    for (const p of programs) {
+    for (const p of generic) {
         if (p.ssh) {
             b.put(p.config, fileNode('sshd_config', T.sshd.filter((t, i) => i > 0 || p.product).map(t => fill(t, { product: p.title, port: p.ports[0].port }))));
             continue;
@@ -760,7 +1369,8 @@ function linuxMachine(ctx) {
     s(boot + 4, 'rsyslogd', rsyslog.pid, fill(T.msg.rsyslog, { v: `8.2302.${rk.int(0, 3)}`, pid: rsyslog.pid }));
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(2) }));
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(12) }));
-    for (const p of programs) s(boot + 6, 'systemd', 1, fill(T.msg.started, { unit: p.ssh ? unit(9) : unit(10, { product: p.title }) }));
+    for (const u of dress?.units || []) s(boot + 5, 'systemd', 1, fill(T.msg.started, { unit: u }));
+    for (const p of generic) s(boot + 6, 'systemd', 1, fill(T.msg.started, { unit: p.ssh ? unit(9) : unit(10, { product: p.title }) }));
     s(boot + 6, 'systemd', 1, fill(T.msg.reached, { unit: unit(11) }));
     const syncAt = boot + rk.int(20, 50);
     if (now !== null) s(syncAt, 'systemd-timesyncd', timesync.pid, fill(T.msg.timesync, { date: `${isoStamp(boot + 40)} GMT` }));
@@ -810,7 +1420,8 @@ function linuxMachine(ctx) {
     const pkgs = [['base-files', `12.${rv.int(1, 9)}+bm${rv.int(1, 4)}`], ['tzdata', `2026${rv.pick(['a', 'b', 'c'])}-0+bm12u1`],
         ['ca-certificates', `2025${p2(rv.int(1, 12))}${p2(rv.int(1, 28))}`], ['man-db', `2.11.${rv.int(0, 2)}-${rv.int(1, 3)}`]];
     const upd = pkgs[rv.int(0, 2)];
-    for (const p of programs) if (p.product) pkgs.push([p.daemon, p.version || '1.0']);
+    pkgs.push(...(dress?.packages || []));
+    for (const p of generic) if (p.product) pkgs.push([p.daemon, p.version || '1.0']);
     const installedAt = installTime(R, clock);
     const dpkg = [fill(T.dpkg, { stamp: isoOf(installedAt), msg: T.dpkgMsg[0] })];
     pkgs.forEach(([pkg, version], i) => {
@@ -855,7 +1466,11 @@ function linuxMachine(ctx) {
     procFile('loadavg', [fill(T.proc.loadavg, { a: load(), b: load(), c: load(), count: processes.length, last: lastPid })]);
     procFile('mounts', mounts.map(m => fill(T.proc.mounts, { source: m.source, target: m.target, type: m.type, options: m.type === 'tmpfs' ? 'rw,nosuid,nodev' : 'rw,relatime' })));
 
-    stubRoot(b, procs.map(p => p.command), R, ctx.kernel);
+    if (dress) {
+        dress.put(b, { stampOf, isoOf, ageOf, account, isRoot, mountOf: (target) => mounts.find(m => m.target === target) });
+        for (const [name, mode, group] of dress.devices) b.put(['dev', name], fileNode(name, [], 'root', group, mode, { bytes: 0 }));
+    }
+    stubRoot(b, [...procs.map(p => p.command), ...(dress?.commands || [])], R, ctx.kernel);
     // Dates: the system's own files from the install, what the kernel makes from the boot; logs and /tmp stay new
     const installAge = ageOf(installedAt);
     dateTree(b.root, (path) => {
@@ -864,7 +1479,6 @@ function linuxMachine(ctx) {
         return installAge;
     });
 
-    const home = `/home/${account}`;
     const env = [['SHELL', '/bin/bash'], ['PWD', isRoot ? '/root' : home], ['LOGNAME', f.user], ['HOME', isRoot ? '/root' : home],
         ['LANG', 'en_GB.UTF-8'], ['TERM', 'xterm-256color'], ['USER', f.user], ['SHLVL', '1'],
         ['PATH', isRoot ? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' : '/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games'],
@@ -876,6 +1490,7 @@ function linuxMachine(ctx) {
             ['XDG_RUNTIME_DIR', `/run/user/${isRoot ? 0 : uid}`]);
     }
     env.push(['_', '/usr/bin/env']);
+    const step = stepUp(ctx, dress);
 
     return {
         root: b.finish(),
@@ -884,9 +1499,12 @@ function linuxMachine(ctx) {
             // The live login is still on: minutes null. A reverse shell is no login at all.
             logins: ctx.opened === 'signin' ? [{ user: f.user, tty: 'pts/0', from: f.from, secondsAgo: now === null ? null : now - login, minutes: null }] : [],
             session: { signin: ctx.opened === 'signin', tty: ctx.opened === 'signin' ? 'pts/0' : '?', pid: shell.pid },
-            groups, cron: [], sudo: isRoot ? ['(ALL : ALL) ALL'] : null, uptimeSeconds, memory, load: loadFact
+            // A dressed kind's own group numbers, as /etc/group has them (session-tools gidOf)
+            ...(dress ? { groupIds: Object.freeze(Object.fromEntries(dress.groups.map(g => [g[0], g[1]]))) } : {}),
+            groups, cron: isRoot ? [] : step.cron, sudo: isRoot ? ['(ALL : ALL) ALL'] : step.sudo, uptimeSeconds, memory, load: loadFact
         },
-        services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log }))
+        services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log })),
+        ...(asUser ? { account: { uid, home } } : {})
     };
 }
 
@@ -980,7 +1598,7 @@ function windowsMachine(ctx) {
 
     const userHome = ['Users', acct];
     b.put(userHome, dirNode(acct));
-    const base = ['Desktop', 'Documents', 'Downloads'];
+    const base = SCREENLESS_KINDS.includes(kind.id) ? [] : ['Desktop', 'Documents', 'Downloads'];
     const more = kind.id === 'office_pc' ? ['Music', 'Pictures', 'Videos', 'Favorites'].filter(function keep() { return this.chance(0.6); }, R('home:dirs')) : [];
     for (const d of [...base, ...more]) b.put([...userHome, d], dirNode(d));
     b.put([...userHome, 'AppData', 'Local', 'Temp'], dirNode('Temp'));
@@ -1152,9 +1770,10 @@ export function machineFor(row, f, opts = {}, names = {}) {
     const lport = Number.isInteger(opts?.session?.lport) && opts.session.lport > 0 && opts.session.lport < 65536 ? opts.session.lport : 4444;
     const scanned = row?.scanned === true;
     const remoteFiltered = row?.kind === 'pc' && row?.remoteSignIn === false;
-    const ctx = { f, R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
+    const ctx = { f, name: str([row?.name].flat()[0]), R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
     const m = f.system === 'windows' ? windowsMachine(ctx) : linuxMachine(ctx);
     const facts = {};
     for (const [k, v] of Object.entries(m.facts)) facts[k] = Array.isArray(v) ? freezeList(v) : v;
-    return { kind: kind.id, root: m.root, facts: Object.freeze(facts), services: Object.freeze(m.services.map(s => Object.freeze(s))) };
+    // `account` only when the session's account is one of the kind's own users: its uid and home
+    return { ...(m.account ? { account: m.account } : {}), kind: kind.id, root: m.root, facts: Object.freeze(facts), services: Object.freeze(m.services.map(s => Object.freeze(s))) };
 }
