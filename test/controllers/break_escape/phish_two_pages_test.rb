@@ -65,10 +65,11 @@ module BreakEscape
       response.parsed_body['landed']
     end
 
-    def record_capture(target_id, address, host: 'LARKFIELD')
-      put game_path('sync_state'),
-          params: { captures: [{ targetId: target_id, kind: 'credential', address: address, host: host }] },
-          as: :json
+    # A page sign-in is recorded with no host, as the game sends it (a page has none); only the
+    # keylogger names one.
+    def record_capture(target_id, address, host: nil)
+      entry = { targetId: target_id, kind: 'credential', address: address, host: host }.compact
+      put game_path('sync_state'), params: { captures: [entry] }, as: :json
       assert_response :success
     end
 
