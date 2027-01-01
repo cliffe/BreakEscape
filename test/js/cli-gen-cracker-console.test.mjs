@@ -171,7 +171,7 @@ const ANSWERS = {
 test('each answer: real-shaped lines, then the window\'s words; the password never appears', () => {
     const want = {
         cracked: ['Cracked. It was built from the facts you picked.', 'The password is now in your keyring.'],
-        nomatch: ['No match'], needMoreFacts: ['2 facts still missing'], infeasible: [CM.STATUS_TEXT.infeasible]
+        nomatch: ['No match', C.TEXT.N_NEXT_LIST], needMoreFacts: ['2 facts still missing', C.TEXT.N_NEXT_FACTS], infeasible: [CM.STATUS_TEXT.infeasible]
     };
     for (const [status, body] of Object.entries(ANSWERS)) {
         const started = run(run(mk(), 'grep -e Elm intel.txt > l.txt').state, 'john -w=l.txt rmorgan.hash');
@@ -339,4 +339,13 @@ test('after a lost reply, john sends the typed list, not an empty one', () => {
     const again = run(s, 'john -w=intel.txt dchen.hash', T0 + 31000);
     assert.deepEqual(again.post?.body.facts, ['f_dog', 'f_year']);
     assert.ok(!notes(again.lines).includes(C.TEXT.N_ALREADY));
+});
+
+test('outcome notes say what to try next; an empty intel.txt has its own advice', () => {
+    const none = run(mk({ crackFacts: [] }), 'john -w=intel.txt dchen.hash');
+    assert.deepEqual(notes(none.lines), [C.TEXT.N_INTEL_EMPTY]);
+    const end = (line, body) => { const r = run(mk({ crackFacts: ['f_dog', 'f_year'] }), line); return notes(C.answer(r.state, 'h1', r.post.seq, body, T0).lines); };
+    assert.ok(end('john -w=intel.txt rmorgan.hash', { success: true, status: 'needMoreFacts', missingCount: 2 }).includes(C.TEXT.N_NEXT_FACTS));
+    assert.ok(end('john -w=intel.txt rmorgan.hash', { success: true, status: 'nomatch' }).includes(C.TEXT.N_NEXT_LIST));
+    assert.ok(!end('john rmorgan.hash', { success: true, status: 'nomatch' }).includes(C.TEXT.N_NEXT_LIST));
 });

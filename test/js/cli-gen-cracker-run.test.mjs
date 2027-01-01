@@ -57,11 +57,11 @@ function setup({ rows = [FAST, SALTED], facts = ['f_dog', 'f_year'], answers = [
         crackSecondsLeft: () => null,
         refresh: () => { refreshed += 1; if (refreshFills) have = true; return Promise.resolve(); }
     };
-    const api = async (body) => {
+    const api = async (body, opts = {}) => {
         posts.push(clone(body));
         const a = answers.shift();
         if (a instanceof Error) throw a;
-        return typeof a === 'function' ? a() : a;
+        return typeof a === 'function' ? a(opts.signal) : a;
     };
     document.body.innerHTML = '';
     const root = document.createElement('div');
@@ -268,4 +268,23 @@ test('a crack that ends while the console is shut is noted once on reopening', a
     await t.enter('ls ~/loot');
     assert.equal(t.count('rmorgan.hash cracked while you were away.'), 1);
     assert.ok(!everything(t).includes(PLANTED));
+});
+
+test('a post that never answers is given up after 20 s, and john can be run again', async () => {
+    const hang = (signal) => new Promise((_, reject) => { signal?.addEventListener('abort', () => reject(new Error('aborted'))); });
+    const t = setup({ answers: [hang, CRACKED] });
+    await t.enter('john rmorgan.hash');
+    await t.clock.advance(20000);
+    assert.equal(t.count('The link did not answer'), 1);
+    await t.enter('john rmorgan.hash');
+    assert.equal(t.posts.length, 2);
+    assert.ok(t.screen().includes('********'));
+});
+
+test('two cracker words on one line both run on first use', async () => {
+    const t = setup({ cached: false });
+    await t.enter('cat ~/loot/intel.txt; ls ~/loot');
+    await tick();
+    assert.ok(t.screen().includes('Biscuit'));
+    assert.ok(t.screen().includes('dchen.hash  intel.txt  rmorgan.hash'));
 });

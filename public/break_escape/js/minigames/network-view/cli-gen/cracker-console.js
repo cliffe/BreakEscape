@@ -82,6 +82,9 @@ export const TEXT = Object.freeze({
     N_TOO_MANY: '<file> has <n> lines. Cut it to four with grep or head.',
     N_NOTHING_SENT: 'Nothing was sent.',
     N_EMPTY: 'That list is empty. Save some lines of intel.txt into it first.',
+    N_INTEL_EMPTY: 'intel.txt is empty: learn about people here, or try john <file> alone.',
+    N_NEXT_FACTS: 'Learn more about this person: intel.txt grows as you do.',
+    N_NEXT_LIST: 'Try a different list of up to four lines.',
     N_MISSING: 'Type ls ~/loot to see the files you can use.',
     N_NO_ARGS: 'Give john a hash file, as in: john --wordlist=intel.txt <file>',
     N_NO_HASHES: 'You hold no hashes yet. Capture one first.',
@@ -90,7 +93,7 @@ export const TEXT = Object.freeze({
     N_NOT_HASH: 'That file holds no hash. Hash files end in .hash.',
     N_WORDLIST_KIND: 'Use intel.txt or a list you saved as the wordlist.',
     N_FORMAT: 'This hash is <fmt>. Leave out --format, or use --format=<fmt>.',
-    N_ALREADY: 'This hash is already being cracked with your first list. Showing that run.',
+    N_ALREADY: 'This hash is already being cracked. Showing that run.',
     N_BUSY: 'john is already working on this hash. Wait for its answer.',
     N_WAIT: 'Working on it: about <s>s left. Press a key for status, Ctrl+C to stop.',
     N_ABORT_WAIT: 'Back at the prompt. The crack goes on; john --restore shows it again.',
@@ -489,8 +492,8 @@ function outcomeNotes(run) {
     const st = CM.statusOf(run);
     const a = run.answer || {};
     if (st === 'cracked') return [note((Object.hasOwn(CM.CRACKED_WHY, a.why) && CM.CRACKED_WHY[a.why]) || CM.STATUS_TEXT.cracked), note(TEXT.N_KEYRING)];
-    if (st === 'needMoreFacts') return [note(CM.missingText(a.missingCount))];
-    if (st === 'nomatch') return [note(CM.STATUS_TEXT.nomatch)];
+    if (st === 'needMoreFacts') return [note(CM.missingText(a.missingCount)), note(TEXT.N_NEXT_FACTS)];
+    if (st === 'nomatch') return [note(CM.STATUS_TEXT.nomatch), ...(run.listed ? [note(TEXT.N_NEXT_LIST)] : [])];
     if (st === 'infeasible') return [note(CM.STATUS_TEXT.infeasible)];
     return [note(refusalText('unknown_status'))];
 }
@@ -550,13 +553,13 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
         for (const id of ids) pickRun = CM.togglePick(pickRun, id);
         const req = CM.buildRequest(pickRun);
         const lines = [...head, ...press];
-        next = { ...next, runs: { ...next.runs, [hashId]: req.state } };
+        next = { ...next, runs: { ...next.runs, [hashId]: { ...req.state, listed: ids.length > 0 } } };
         return { state: next, lines, post: { hashId, seq: req.seq, body: req.body }, wait: null };
     }
     run = { ...run, picks: [] };
     for (const id of ids) run = CM.togglePick(run, id);
     const req = CM.buildRequest(run);
-    next = { ...next, runs: { ...next.runs, [hashId]: req.state } };
+    next = { ...next, runs: { ...next.runs, [hashId]: { ...req.state, listed: ids.length > 0 } } };
     return { state: next, lines: [...head, ...press], post: { hashId, seq: req.seq, body: req.body }, wait: null };
 }
 
@@ -598,7 +601,7 @@ function john(state, args, nowMs) {
     const { head } = startLines(f.row, false);
     if (!wl) return result(state, [...head, bad(fill(TEXT.FOPEN_MISSING, { file: clip(o.wordlist, 40) })), note(TEXT.N_MISSING)]);
     if (wl.kind !== 'intel' && wl.kind !== 'list') return result(state, [note(TEXT.N_WORDLIST_KIND)]);
-    if (!wl.lines.length) return result(state, [...head, bad(TEXT.WORDLIST_EMPTY), note(TEXT.N_EMPTY)]);
+    if (!wl.lines.length) return result(state, [...head, bad(TEXT.WORDLIST_EMPTY), note(wl.kind === 'intel' ? TEXT.N_INTEL_EMPTY : TEXT.N_EMPTY)]);
     if (wl.lines.length > MAX_WORDS) {
         return result(state, [note(fill(TEXT.N_TOO_MANY, { file: clip(wl.name), n: String(wl.lines.length) })), note(TEXT.N_NOTHING_SENT)]);
     }

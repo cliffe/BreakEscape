@@ -14,6 +14,7 @@ import * as CC from './cli-gen/cracker-console.js';
 
 export const KEYRING_FAILED_TEXT = 'Could not reach your keyring. Type that again.';
 
+const POST_LIMIT_MS = 20000;
 const GAMES = new Map(); // game id -> { state, live }
 export function _resetCrackRuns() { GAMES.clear(); }
 
@@ -32,7 +33,7 @@ export function createCrackRun(deps = {}) {
     const api = () => {
         if (deps.api) return deps.api;
         const c = win().ApiClient || win().APIClient;
-        return c ? (body) => c.post('/crack', body) : null;
+        return c ? (body, opts) => c.post('/crack', body, opts) : null;
     };
     const intelFacts = () => deps.intelFacts || win().gameScenario?.social?.intelFacts || {};
 
@@ -44,6 +45,7 @@ export function createCrackRun(deps = {}) {
     const timers = new Map(); // hash id -> timer
     let closed = false;
     let loading = null; // the words waiting for the keyring's first answer
+    const queued = []; // words typed on the same line while it was waited for
     let asked = false;
     let aborted = new Set(); // hashes stopped while their post was out
 
@@ -88,8 +90,12 @@ export function createCrackRun(deps = {}) {
         const post = api();
         let answer = null; // a network failure
         if (post) {
-            try { answer = await post(body); }
+            // a post that hangs is given up, and counts as no reply
+            const stop = new AbortController();
+            const limit = later(() => stop.abort(), POST_LIMIT_MS);
+            try { answer = await post(body, { signal: stop.signal }); }
             catch (err) { answer = typeof err?.body?.reason === 'string' ? { ...err.body, success: false } : null; }
+            cancel(limit);
         }
         // the server ran the post even if the console has closed: ask for the new keyring either way
         const refreshed = refresh();
@@ -113,7 +119,8 @@ export function createCrackRun(deps = {}) {
     }
 
     function run(words) {
-        if (closed || loading) return;
+        if (closed) return;
+        if (loading) { queued.push(words); return; }
         // like the cracker window, ask afresh on first use; the cached answer is read for this line
         const first = !asked;
         asked = true;
@@ -123,8 +130,10 @@ export function createCrackRun(deps = {}) {
             const held = loading;
             loading = null;
             if (closed || !held) return;
-            if (adopt()) command(held);
-            else { print([[{ text: KEYRING_FAILED_TEXT, cls: 'note' }]]); done(); }
+            if (adopt()) {
+                command(held);
+                while (queued.length && !closed && !game.state.fg) command(queued.shift());
+            } else { queued.length = 0; print([[{ text: KEYRING_FAILED_TEXT, cls: 'note' }]]); done(); }
         });
     }
 
@@ -132,7 +141,7 @@ export function createCrackRun(deps = {}) {
 
     /** Ctrl+C or q: the prompt back at once. A wait goes on, and its one post still goes. */
     function abort() {
-        if (loading) { loading = null; done(); return; }
+        if (loading) { loading = null; queued.length = 0; done(); return; }
         const fg = game.state.fg;
         if (!fg) return;
         const out = Object.hasOwn(game.state.runs, fg.hashId) ? game.state.runs[fg.hashId] : undefined;
