@@ -307,6 +307,13 @@ module BreakEscape
         assert task['scored'] == false && task['optional'] == true, "#{s}: task optional, unscored"
         assert task['reward'].is_a?(String) && !task['reward'].strip.empty?, "#{s}: task names a reward"
         assert task['lostWhenKO'] == ko_npc, "#{s}: lostWhenKO"
+        if ko_npc
+          seen = "pq_#{ko_npc}_seen"
+          lost = task['lostWhenGlobal'].to_h
+          # Not `_revealed`: that lands before the thank-you tool, so a given favour would first read as lost.
+          assert lost.key?(seen) && !lost.key?("pq_#{ko_npc}_revealed"), "#{s}: lost once the reveal chat is over"
+          assert data['globalVariables'].to_h.key?(seen), "#{s}: the reveal-seen global is declared"
+        end
         fires = triggers.any? do |t|
           Array(t['actions']).any? { |a| a['type'] == 'complete_task' && a['taskId'] == task['taskId'] }
         end
