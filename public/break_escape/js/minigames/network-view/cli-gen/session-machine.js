@@ -148,7 +148,35 @@ const T = Object.freeze({
         'Nothing queued for start-up.',
         'Servicing main loop ended.', 'Session <n> opened by the update client.'],
     firewall: ['#Version: 1.5', '#Software: host firewall', '#Time Format: Local',
-        '#Fields: date time action protocol src-ip dst-ip src-port dst-port size tcpflags tcpsyn tcpack tcpwin icmptype icmpcode info path']
+        '#Fields: date time action protocol src-ip dst-ip src-port dst-port size tcpflags tcpsyn tcpack tcpwin icmptype icmpcode info path'],
+    // Kinds with their own dressing (KIND_DRESS): a job file each kind's package puts in /etc/cron.d
+    cronD: ['# /etc/cron.d/<name>: jobs the <product> package runs', 'SHELL=/bin/sh',
+        'PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin', '', '# minute  hour  day  month  weekday  user  command'],
+    cronJob: '<when>\t<user>\t<command>',
+    kindLog: '<stamp><prog>: <msg>',
+    // A shop till: the lane program, its devices, the day's receipts journal
+    till: {
+        lane: ['# <product> <version>: settings for this lane', '# Shop-wide settings come from the back office at each sync', '',
+            '[lane]', 'number = <lane>', 'currency = GBP', 'vat_rates = 20.0 5.0 0.0', 'receipt_footer = Thank you for shopping with us', '',
+            '[devices]', 'printer = /dev/ttyS0', 'drawer = printer', 'scanner = /dev/ttyACM0', 'customer_display = /dev/ttyS1', '',
+            '[sync]', 'interval = <interval>', 'spool = /var/spool/harbourpos', '', '[logging]', 'dir = /var/log/harbourpos', 'level = info'],
+        float: ['# Opening float for lane <lane>, counted at the start of each shift', 'float = <float>.00', 'notes = 20 10 5',
+            'coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01'],
+        pluHead: 'code,item,price,vat_rate',
+        plu: '<code>,<item>,<price>,<vat>',
+        items: [['Tea', '1.80', '20.0'], ['Coffee', '2.40', '20.0'], ['Hot chocolate', '2.60', '20.0'], ['Bottled water', '1.20', '20.0'],
+            ['Orange juice', '1.90', '20.0'], ['Sandwich', '3.95', '0.0'], ['Sausage roll', '2.10', '0.0'], ['Flapjack', '1.75', '0.0'],
+            ['Crisps', '1.10', '20.0'], ['Chocolate bar', '1.25', '20.0'], ['Newspaper', '2.20', '0.0'], ['Postcard', '0.80', '20.0'],
+            ['Stamp, first class', '1.65', '0.0'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Milk, one pint', '0.75', '0.0']],
+        receiptsHead: '# Lane <lane> receipts for <date>: time, receipt, items, total, paid by',
+        sale: '<time>  R<receipt>  <items> item(s)  £<total>  <tender>',
+        tender: ['card', 'card', 'card', 'contactless', 'contactless', 'cash'],
+        posd: ['<product> <version> starting on lane <lane>', 'price list loaded: <n> items', 'shift opened, float counted',
+            'sync: <n> sales sent to the back office', 'price list updated from the back office: <n> items', 'end of day: <n> sales, totals printed'],
+        periphd: ['receipt printer ready on /dev/ttyS0', 'barcode scanner ready on /dev/ttyACM0', 'customer display ready on /dev/ttyS1',
+            'receipt paper low: change the roll', 'receipt paper roll changed'],
+        units: ['<product> lane', '<product> devices', 'Display manager']
+    }
 });
 
 /** Every fixed line this module can write. Strings with a `<...>` part are patterns. */
@@ -271,6 +299,12 @@ export const KINDS = Object.freeze([
         id: 'database', words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
         home: ['Documents'], disk: 'data', settings: ['data_dir'],
         files: [{ path: ['var', 'lib'], dir: true }]
+    },
+    // A shop till (before web_server, whose words take "shop")
+    {
+        id: 'till', machineOnly: true, ports: [],
+        words: /\b(till|tills|epos|pos|checkout|point of sale|cash register)\b|\btill-?\d|\bpos-?\d/i,
+        home: []
     },
     {
         id: 'web_server', words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
