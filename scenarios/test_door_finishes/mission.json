@@ -1,0 +1,9 @@
+{
+  "display_name": "Door gallery: matched finishes",
+  "description": "The lth_* door finishes on north and side doors. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "art_gallery",
+  "test_objective": "Look at each finish's doors shut and open"
+}

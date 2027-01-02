@@ -536,6 +536,12 @@ export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
     // Eldritch Hacker 3 (eh03), the ship: one set per room type, `sprites: []` as above, and the ship's doors.
     // ---------------------------------------------------------------------------------------------------------------
+    // Licence to Hack matched door finishes (door-styles.js lth_*): one set, so a sloped finish's flat fallback loads too.
+    lth_door_finishes: {
+        note: 'matched door finishes lth_office, lth_steel, lth_wood, lth_secure (selected by naming the style)',
+        files: [],
+        doorStyles: ['lth_office', 'lth_office_flat', 'lth_steel', 'lth_steel_flat', 'lth_wood', 'lth_wood_flat', 'lth_secure', 'lth_secure_flat'],
+    },
     eh03_ship_doors: {
         note: 'eh03 ship door style eh_ship (selected by naming the style)',
         files: [],

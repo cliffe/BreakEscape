@@ -711,7 +711,7 @@ const ACTIONS = {
     'the punch button': (act) => {
         const src = readFileSync(join(js, 'ui/hud.js'), 'utf8');
         const body = src.match(/const punch = \(e\) => \{([\s\S]*?)\n {4}\};/)[1];
-        new Function('window', 'e', body)(window, { preventDefault() {} });
+        new Function('window', 'e', 'noteFightButtonUse', body)(window, { preventDefault() {} }, () => {});
     },
     'block (Q or its button)': (act) => act.block()
 };

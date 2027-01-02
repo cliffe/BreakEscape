@@ -103,7 +103,7 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.sendTimedMessage.message, "The upload's started early. Half eight and it's done.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 57, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins, the R5 M2 twin and four R5 fight-survivor nags and the m05 lift C11 hallway latch and the guard-escort reload reset come later)');
+    assert.ok(i >= hax.length - 58, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins, the R5 M2 twin and four R5 fight-survivor nags and the m05 lift C11 hallway latch and the guard-escort reload reset and the game_loaded twin of the root-flag ring come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
@@ -340,12 +340,16 @@ test('m05: a hung-up post-fate call rings once more, from the last Recruiter map
     assert.equal(m.ring.ringWhile, 'globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true');
 });
 
-test('m05 lift C11 and C9: the hallway latch keeps its place, with only the guard-escort reload reset after it, and both new globals are declared', { skip }, () => {
+test('m05 lift C11 and C9: the hallway latch keeps its place, with only the guard-escort reload reset and the root-flag ring game_loaded twin after it, and both new globals are declared', { skip }, () => {
     const hax = maps('agent_0x99_handler');
-    const reset = hax[hax.length - 1];
+    const ringTwin = hax[hax.length - 1];
+    assert.equal(ringTwin.eventPattern, 'game_loaded');
+    assert.equal(ringTwin.targetKnot, 'topic_architect');
+    assert.deepEqual(ringTwin.setGlobal, { architect_approval_confirmed: true });
+    const reset = hax[hax.length - 2];
     assert.equal(reset.eventPattern, 'game_loaded');
     assert.deepEqual(reset.setGlobal, { in_main_corridor: false });
-    const last = hax[hax.length - 2];
+    const last = hax[hax.length - 3];
     assert.equal(last.eventPattern, 'room_entered:server_hallway');
     assert.equal(last.onceOnly, true);
     assert.ok(!last.condition);

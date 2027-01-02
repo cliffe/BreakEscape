@@ -1,4 +1,14 @@
 {
+  "aaliyah_brooks": {
+    "character_id": "37d23e55-919b-4f1b-a941-0dfb48b630c9",
+    "name": "A Black Welsh woman of thirty-six, athletic ship's...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2027-01-02",
+    "sit_from": "e9074231-addf-4a97-82fd-14cc3df7ebd1"
+  },
   "abena_asante": {
     "character_id": "45cf70d2-00e5-45ce-963e-8148a358a8ff",
     "name": "Make portrait for Dr Abena Asante\nA tall Ghanaian-...",
@@ -908,6 +918,16 @@
       "phone": "9d0e1606-4fea-4810-adb7-6136bf91927c",
       "use": "28c8cbad-88a0-491f-b14c-a3ec7793e350"
     }
+  },
+  "hamid_karimi": {
+    "character_id": "9c2924c9-3c89-4137-8b69-a0730a103ba3",
+    "name": "A solidly built man of forty-one, olive skin, long...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2027-01-02",
+    "sit_from": "aca47835-93cd-4732-bee5-64b038dac1ad"
   },
   "hampshire": {
     "character_id": "6807f395-a142-4b85-ae4a-dac6975aa967",
