@@ -600,6 +600,30 @@
     flex: 0 0 auto;
 }
 
+/* The admin marker: "Admin" on a compact screen, the full word kept for screen readers */
+.pc-monitor .pc-taskbar .pc-admin-short {
+    display: none;
+}
+
+.pc-monitor[data-compact] .pc-taskbar .pc-admin-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.pc-monitor[data-compact] .pc-taskbar .pc-admin-short {
+    display: inline;
+}
+
+/* A name that would be cut (pc-taskbar.js fitTaskbarName): the computer name gives way, then the name */
+.pc-monitor .pc-taskbar.pc-taskbar-no-host .pc-taskbar-host,
+.pc-monitor .pc-taskbar.pc-taskbar-no-name .pc-taskbar-name {
+    display: none;
+}
+
 .pc-monitor .pc-taskbar .pc-take-btn {
     min-width: 0;
     padding-top: 2px;

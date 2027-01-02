@@ -8,6 +8,7 @@ id and position. Four pictures change (three desks, one task chair); the rest is
 all keyed camp_e_* so no scenario object type can claim it. Generated sources (shell, grid picks)
 are in art_holding/camp_e/src."""
 import json
+import sys
 import random
 from pathlib import Path
 
@@ -178,13 +179,13 @@ def sprites():
     save(src("balloon").point([min(255, v * 5 // 4 + 8) for v in range(256)] * 3 + list(range(256))), "camp_e_balloon")
     save(glass(44, 32), "camp_e_glass_w")
     save(glass(48, 26), "camp_e_glass_e")
-    save(doughnuts(), "camp_e_doughnuts")
+    # save(doughnuts(), "camp_e_doughnuts")  # redrawn by hand: keep the PNG
     save(cup((150, 100, 70)), "camp_e_cup_a")
     save(cup((86, 120, 180), (44, 48, 66)), "camp_e_cup_b")
     save(stickies(3), "camp_e_stickies_a")
     save(stickies(11), "camp_e_stickies_b")
     save(printout(2), "camp_e_printout_a")
-    save(printout(9, 17, 11), "camp_e_printout_b")
+    # save(printout(9, 17, 11), "camp_e_printout_b")  # redrawn by hand: keep the PNG
     save(bin_full(), "camp_e_bin")
     for key, name in (("camp_e_headphones", "office-misc-headphones"), ("camp_e_plant", "wilted_plant1"),
                       ("camp_e_cables", "cable_tangle1"), ("camp_e_tray", "m01_paper_tray1")):
@@ -314,6 +315,8 @@ def build(ext):
                           "tilecount": 100, "tileheight": 32, "tilewidth": 32})
     layers["room"]["data"] = [SHEET_GID + i for i in range(100)]
 
+    # room_hq_ops' office-misc-cup3 (id 8) is left out: every office-misc-cup* in a map is a working drink
+    layers[T]["objects"] = [o for o in layers[T]["objects"] if o["id"] != 8]
     by_id = {o["id"]: o for l in m["layers"] for o in l.get("objects", [])}
     for oid, sprite in SWAP.items():
         o = by_id[oid]
@@ -346,7 +349,17 @@ def build(ext):
     return m
 
 
+def refuse_if_base_painted(base, key):
+    """The live map {base} now IS this painting (m08 took it under its own map name), so a rerun would lay a second
+    painting over the first and overwrite hand edits. Refuse; rebuild the _art map from the saved pre-paint base instead."""
+    for ext in ("json", "tmj"):
+        p = ROOMS / f"{base}.{ext}"
+        if p.exists() and any(t.get("name") == key for t in json.loads(p.read_text()).get("tilesets", [])):
+            sys.exit(f"refusing: {p.name} already draws {key} (it is the painted room now); nothing written")
+
+
 def main():
+    refuse_if_base_painted("room_hq_ops", SHEET_KEY)
     sprites()
     sheet()
     for ext in ("json", "tmj"):

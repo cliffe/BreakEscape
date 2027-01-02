@@ -108,9 +108,9 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "r_role_#{role['id']}" => true }
         expected['r_has_copier'] = true if role['id'] == 'con_artist'
-        # The Hacker also starts with a Mythos token balance (a number, not a flag).
+        # The Hacker (machines) and The Con Artist (people) start with more Mythos tokens, a number and not a flag.
         tokens = role['startGlobals'].to_h.slice('mythos_tokens')
-        assert_equal(role['id'] == 'technician' ? [Integer] : [], tokens.values.map(&:class), role['id'])
+        assert_equal(%w[technician con_artist].include?(role['id']) ? [6400] : [], tokens.values, role['id'])
         assert_equal expected, role['startGlobals'].except('mythos_tokens'), role['id']
         expected.each_key { |g| assert_equal false, data['globalVariables'][g], g }
       end
@@ -465,6 +465,9 @@ module BreakEscape
       # Then one row per keepsake, on its pick-up, appended last (these may be onceOnly: nothing follows them).
       relics = %w[bell village helmet concertina amphora bottle_ship lighthouse chart].map { |r| "item_picked_up:relic_#{r}" }
       later += relics
+      # CAMP_FIX 4: the open-deck line that points ashore, appended last (onceOnly).
+      later += %w[room_entered:open_deck]
+      relics += %w[room_entered:open_deck]
       assert_equal meter + later, handler_maps.last(meter.size + later.size).map { |m| m['eventPattern'] }
       assert handler_maps.last(later.size).first(later.size - relics.size).none? { |m| m['onceOnly'] },
              'a later row is onceOnly'

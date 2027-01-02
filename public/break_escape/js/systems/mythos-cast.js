@@ -41,6 +41,9 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     already: 'Already in. Nothing spent.',
     // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
     noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
+    // Held as an ordinary user, no tested mistake (api.mythosStepUp's 'needsTest'): the same words on a clean PC
+    needsTest: "Already in as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent.",
+    mailEmptyNeedsTest: "Nothing unread on {machine}. To go further I need a vulnerability you've tested there. Nothing spent.",
     // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
     mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
@@ -169,8 +172,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             return;
         }
         // These come as the device opens: a warning is not held until its screen closes. The longest stays longer
-        const opening = key === 'already' || key === 'mailEmpty' || key === 'noAttack';
-        w.gameAlert?.(text, opening ? 'warning' : 'info', name, key === 'noAttack' ? 8000 : 4000);
+        const long = key === 'noAttack' || key === 'needsTest' || key === 'mailEmptyNeedsTest';
+        const opening = long || key === 'already' || key === 'mailEmpty';
+        w.gameAlert?.(text, opening ? 'warning' : 'info', name, long ? 8000 : 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -340,6 +344,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         || w.pcSessions?.has?.(hostIdOf(obj)) === true)
         && api.mythosStepUp?.(hostIdOf(obj)) !== true;
     const noAttack = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack';
+    // No tested mistake there (the same on a clean PC): the words say what Mythos needs from the player
+    const needsTest = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'needsTest';
+    const emptyKey = (obj) => (needsTest(obj) ? 'mailEmptyNeedsTest' : 'mailEmpty');
 
     // ---- mail on a machine the player holds ----
 
@@ -357,8 +364,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     function heldTap(obj, go) {
         if (noAttack(obj)) { go(); return true; }
         if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
-        if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
-        else say('already');
+        if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say(emptyKey(obj), { machine: machineName(obj) });
+        else say(needsTest(obj) ? 'needsTest' : 'already');
         handle.disarm();
         return false;
     }
@@ -375,7 +382,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             return true;
         }
         if (api.mythosMailDevice?.(hostId) !== true) return false;
-        say('mailEmpty', { machine: machineName(obj) });
+        say(emptyKey(obj), { machine: machineName(obj) });
         w.handleObjectInteraction?.(obj);
         return true;
     }
@@ -430,7 +437,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             // Already broken into: unread mail is offered first (not where a step up is priced: that stays)
             if (reach.session && (reach.hand || !reach.price) && await heldMail(obj, hostId)) return;
             // Else the device opens as it usually would
-            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : 'already'); w.handleObjectInteraction(obj); return; }
+            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : reach.needsTest || (reach.hand && needsTest(obj)) ? 'needsTest' : 'already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
                 if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });

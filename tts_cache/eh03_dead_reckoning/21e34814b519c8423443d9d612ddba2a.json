@@ -1,0 +1,13 @@
+{
+  "key": "21e34814b519c8423443d9d612ddba2a",
+  "npc": "kit",
+  "text": "Fine by me. The spares locker's in the radio room. I'll write the code down.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:54Z"
+}

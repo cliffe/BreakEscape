@@ -1,0 +1,13 @@
+{
+  "key": "dd2fe26d615b4616197c1ede0b0ad7d9",
+  "npc": "kit",
+  "text": "Kit here. Make it quick, I'm meant to be working.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:31:57Z"
+}

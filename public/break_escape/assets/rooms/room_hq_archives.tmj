@@ -364,6 +364,54 @@
      "width": 16,
      "x": 246.0,
      "y": 133.0
+    },
+    {
+     "gid": 818,
+     "height": 28,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 292,
+     "y": 110
+    },
+    {
+     "gid": 1305,
+     "height": 14,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 272,
+     "y": 176
+    },
+    {
+     "gid": 1306,
+     "height": 24,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 50,
+     "x": 226.0,
+     "y": 38.0
+    },
+    {
+     "gid": 1307,
+     "height": 36,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 14,
+     "y": 120
     }
    ],
    "opacity": 1,
@@ -422,7 +470,7 @@
      "visible": true,
      "width": 16,
      "x": 87.0,
-     "y": 71.3
+     "y": 77
     },
     {
      "gid": 363,
@@ -437,16 +485,16 @@
      "y": 68.84
     },
     {
-     "gid": 849,
-     "height": 18,
+     "gid": 212,
+     "height": 11,
      "id": 17,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 14,
-     "x": 234.0,
-     "y": 129.3
+     "x": 236,
+     "y": 133
     }
    ],
    "opacity": 1,
@@ -524,7 +572,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 20,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -2957,7 +3005,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 494,
+   "tilecount": 497,
    "tileheight": 60,
    "tiles": [
     {
@@ -5922,6 +5970,24 @@
      "id": 503,
      "image": "../objects/hq_recorder1.png",
      "imageheight": 9,
+     "imagewidth": 16
+    },
+    {
+     "id": 504,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 505,
+     "image": "../objects/m08_map_rack1.png",
+     "imageheight": 24,
+     "imagewidth": 50
+    },
+    {
+     "id": 506,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
      "imagewidth": 16
     }
    ],

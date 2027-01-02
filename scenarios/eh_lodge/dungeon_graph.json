@@ -153,6 +153,12 @@
       "optional": false
     },
     {
+      "id": "lock_front_desk_pc",
+      "label": "Front-desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_key_safe",
       "label": "Key safe<br/>PIN lock",
       "kind": "lock",
@@ -327,6 +333,18 @@
       "optional": false
     },
     {
+      "id": "signin_lodge_frontdesk",
+      "label": "Desk staff sign-in<br/>(frontdesk)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_lodge_desk_admin",
+      "label": "Desk administrator sign-in<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_ded_l_menon",
       "label": "Ravi Menon sign-in<br/>(r.menon)",
       "kind": "key",
@@ -489,6 +507,12 @@
       "optional": false
     },
     {
+      "id": "weak_front_desk_pc_this_machine_desk_conf_password",
+      "label": "Front-desk PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
       "kind": "lock",
@@ -526,6 +550,12 @@
     },
     {
       "id": "pivot_lodge_bar_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_front_desk_pc",
       "label": "+",
       "kind": "gate",
       "optional": false
@@ -618,6 +648,12 @@
       "id": "reader_lodge_vestry_reader",
       "label": "Vestry reader log<br/>(log reader)",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "cred_lodge_desk_admin_password",
+      "label": "Desk administrator password<br/>(deskadmin)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -765,6 +801,12 @@
       "optional": false
     },
     {
+      "id": "admin@front_desk_pc",
+      "label": "Front-desk PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "admin@lodge_doorctl_pc",
       "label": "Door controller PC<br/>Administrator session",
       "kind": "key",
@@ -881,6 +923,11 @@
     {
       "from": "lodge_foyer",
       "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "lock_front_desk_pc",
       "soft": false
     },
     {
@@ -1143,6 +1190,26 @@
       "soft": false
     },
     {
+      "from": "lodge_foyer",
+      "to": "signin_lodge_frontdesk",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_frontdesk",
+      "to": "lock_front_desk_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_foyer",
+      "to": "signin_lodge_desk_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_lodge_desk_admin",
+      "to": "lock_front_desk_pc",
+      "soft": false
+    },
+    {
       "from": "lodge_hall",
       "to": "signin_ded_l_menon",
       "soft": false
@@ -1355,6 +1422,12 @@
     },
     {
       "from": "net_office_lan",
+      "to": "lock_front_desk_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
       "to": "lock_lodge_doorctl_pc",
       "soft": false,
       "label": "exposes"
@@ -1364,6 +1437,12 @@
       "to": "lock_lodge_forum_pc",
       "soft": false,
       "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_front_desk_pc_this_machine_desk_conf_password",
+      "soft": false,
+      "label": "this_machine"
     },
     {
       "from": "net_office_lan",
@@ -1446,6 +1525,22 @@
     },
     {
       "from": "net_office_lan",
+      "to": "pivot_front_desk_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_front_desk_pc",
+      "to": "pivot_front_desk_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_front_desk_pc",
+      "to": "net_members_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
       "to": "pivot_lodge_doorctl_pc",
       "soft": false
     },
@@ -1518,7 +1613,7 @@
       "undirected": true
     },
     {
-      "from": "lodge_foyer",
+      "from": "lock_front_desk_pc",
       "to": "reader_lodge_proxy_log",
       "soft": false
     },
@@ -1582,6 +1677,11 @@
       "to": "reader_lodge_vestry_reader",
       "soft": true,
       "undirected": true
+    },
+    {
+      "from": "cred_lodge_desk_admin_password",
+      "to": "lock_front_desk_pc",
+      "soft": false
     },
     {
       "from": "cred_src_lodge_till_slip",
@@ -1665,6 +1765,16 @@
       "soft": false
     },
     {
+      "from": "tech_leftover_accounts",
+      "to": "weak_front_desk_pc_this_machine_desk_conf_password",
+      "soft": false
+    },
+    {
+      "from": "tech_editable_admin_jobs",
+      "to": "weak_front_desk_pc_this_machine_desk_conf_password",
+      "soft": false
+    },
+    {
       "from": "tech_editable_admin_jobs",
       "to": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
       "soft": false
@@ -1690,6 +1800,11 @@
       "soft": false
     },
     {
+      "from": "weak_front_desk_pc_this_machine_desk_conf_password",
+      "to": "cred_lodge_desk_admin_password",
+      "soft": false
+    },
+    {
       "from": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "to": "lock_lodge_doorctl_pc",
       "soft": false,
@@ -1706,6 +1821,12 @@
       "to": "lock_lodge_forum_pc",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "signin_lodge_desk_admin",
+      "to": "admin@front_desk_pc",
+      "soft": false,
+      "label": "administrator"
     },
     {
       "from": "weak_lodge_doorctl_pc_maint_jobs_editable_job",

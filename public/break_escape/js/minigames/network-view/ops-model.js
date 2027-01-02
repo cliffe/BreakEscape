@@ -33,7 +33,7 @@ export const REFUSAL_TEXT = Object.freeze({
     no_grant: 'This finding gives nothing to use.',
     fixed: 'That vulnerability has been fixed.',
     wrong_class: 'This attack is for a different kind of vulnerability from the one on this service.',
-    wrong_family: 'Right kind of vulnerability, but not the variant this attack is made for.',
+    wrong_family: 'Right kind of vulnerability, but a different mistake from the one this attack uses.',
     wrong_product: 'This attack is made for a different product.',
     wrong_version: 'This attack does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -533,10 +533,14 @@ export function masteryLines(view, id) {
     return out;
 }
 
-/** Whether the server lists `hostId` among the machines a held card has worked on. */
-export function workedHere(view, id, hostId) {
-    const machines = view?.techniques?.[id]?.machines;
-    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
+/**
+ * Whether the held card `id` is the one that worked on this finding. Another finding on the same machine says nothing:
+ * the card may have been refused there.
+ */
+export function workedHere(view, id, finding, workedBy = null) {
+    if (finding?.workedWith) return finding.workedWith === id;
+    const name = workedOn(view, finding, workedBy)?.name;
+    return !!name && name === view?.techniques?.[id]?.name;
 }
 
 /** One held card by technique id, or null. */
@@ -606,7 +610,7 @@ function namedRefusal(reason, view, target) {
     } else if (reason === 'wrong_family') {
         const names = (Array.isArray(card?.families) ? card.families : [])
             .map(f => f?.name).filter(n => typeof n === 'string' && n);
-        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is another variant.`;
+        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is a different mistake of the same kind.`;
     }
     return line.length <= 110 ? line : '';
 }
@@ -750,7 +754,7 @@ export function sessionGrantLine(host, who) {
  */
 export function useResultText(answer, view, hostId = null) {
     if (answer?.grant === 'record') return 'That worked on this machine.';
-    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. Pick it at the sign-in screen.';
+    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');
     const who = answer?.grant === 'session' && answer.session && typeof answer.session === 'object' ? sessionWho(answer.session) : '';

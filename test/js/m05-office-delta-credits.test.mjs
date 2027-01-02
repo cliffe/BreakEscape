@@ -148,5 +148,6 @@ test('Owen mugs at his post and the four story NPCs are leashed', () => {
 
 test('room tone maps the four rooms', () => {
     assert.equal(sc.roomTone, true);
-    assert.deepEqual(sc.roomToneTypes, { room_qdc_break: 'kitchen', room_qdc_open: 'quiet_office', room_qdc_servers: 'server', room_qdc_vault: 'server' });
+    // room_qdc_servers_art: the server room's painted map (Jan 2027 rooms pass) keeps the server hum
+    assert.deepEqual(sc.roomToneTypes, { room_qdc_break: 'kitchen', room_qdc_open: 'quiet_office', room_qdc_servers: 'server', room_qdc_servers_art: 'server', room_qdc_vault: 'server' });
 });

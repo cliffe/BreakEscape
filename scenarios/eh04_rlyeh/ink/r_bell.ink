@@ -274,7 +274,7 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 - pq_bell_handed:
     -> speech
 - pq_bell_refused == "kept":
-    Dr Marcus Bell: Do hang on to it for me, just for now.
+    Dr Marcus Bell: Oh, you'd rather keep it? Do show me again if you change your mind.
 - else:
     Narrator: The hand-over didn't go through. Try again in a moment.
 }

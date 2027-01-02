@@ -9,9 +9,12 @@ module BreakEscape
     SCENARIO_PATH = File.expand_path('../../../scenarios/eh03_dead_reckoning/scenario.json.erb', __dir__)
     FIVE = %w[dev joan conor luis beatrix].freeze
     OUTCOMES = %w[beaten wronged standing altar helped_innocent untouched].freeze
-    # The view from the foredeck door at 1280x720 (zoom 2): left of the course bar, above Block/Punch, below the bollards.
-    VIEW_X = (3.2..9.7)
-    VIEW_Y = (4.0..7.8)
+    # The 35 x 18 deck is seen in two views at 1280x720 (zoom 2, about 20 x 11 tiles): the arrival look at the bow
+    # (cameraLook: x 7.5-27.5, y 0.75-12) and the player's own view at the door, in the deck's south-west corner
+    # (x 0-20, y 7-18). Each keeps clear of the HUD at the sides and bottom. People back by the door are in the second,
+    # everybody else in the first.
+    BOW_VIEW = { x: (10.7..23.5), y: (2.0..8.6) }.freeze
+    DOOR_VIEW = { x: (3.2..15.0), y: (8.0..15.0) }.freeze
 
     def self.data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
@@ -106,10 +109,12 @@ module BreakEscape
       end
     end
 
-    test 'every person and captain figure stands inside the view from the door' do
-      figures.each do |n|
-        assert VIEW_X.cover?(n['position']['x']) && VIEW_Y.cover?(n['position']['y']), "#{n['id']} outside the arrival view"
+    test 'every person and captain figure stands inside the view the player has of them' do
+      out = figures.reject do |n|
+        view = n['id'].end_with?('_helped', '_crew') ? DOOR_VIEW : BOW_VIEW
+        view[:x].cover?(n['position']['x']) && view[:y].cover?(n['position']['y'])
       end
+      assert_empty out.map { |n| "#{n['id']} at #{n['position'].values.join(',')}" }, 'figures the player would not see'
     end
 
     test 'the show row is first, never once-only, so a reload on the foredeck shows the figures again' do

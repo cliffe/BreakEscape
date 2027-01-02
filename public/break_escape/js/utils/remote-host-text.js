@@ -42,6 +42,8 @@ export const REMOTE_CHECKING_TEXT = 'Checking...';
 export const REMOTE_STILL_CHECKING_TEXT = 'Still checking for accounts...';
 export const REMOTE_CAPTURES_FAILED_TEXT = 'Your captured sign-ins could not be loaded.';
 export const remoteTypedLine = (host) => `${named(host)} lists no accounts until you sign in (NLA).`;
+/** The same screen opened by someone already signed in there (Switch user). */
+export const remoteTypedSwitchLine = (host) => `${named(host)} doesn't list its other accounts.`;
 export const remoteHeadlessLine = (host) => `${named(host)} lists no accounts of its own.`;
 export const remoteAccountsFailedLine = (host) => `${named(host)}'s accounts could not be loaded.`;
 export const remoteBothFailedLine = (host) => `${named(host)}'s sign-in details could not be loaded.`;

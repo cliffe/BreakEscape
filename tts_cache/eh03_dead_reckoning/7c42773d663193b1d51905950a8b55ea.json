@@ -1,0 +1,13 @@
+{
+  "key": "7c42773d663193b1d51905950a8b55ea",
+  "npc": "luis_phone",
+  "text": "No. Not after that.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:31Z"
+}

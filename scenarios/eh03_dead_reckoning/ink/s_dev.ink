@@ -175,7 +175,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
     -> hand_in
 + {pq_dev_ready && pq_dev_wants == "int_charts" && dev_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev] -> mark_talk
+* {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev #needs_reason:needs_mark] -> mark_talk
 * {not dev_done() and not dev_job_heard} [What does a second officer actually do? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -230,14 +230,14 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === dev_where ===
 {
-- pq_dev_wants == "key_bells": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "key_towns": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_diving": Dev Raman: Look on the open deck. That's where I last saw it.
-- pq_dev_wants == "int_finds": Dev Raman: Try the radio room. That's where I last saw it.
-- pq_dev_wants == "int_songs": Dev Raman: Try the mess. That's where I last saw it.
-- pq_dev_wants == "int_bottles": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_lighthouses": Dev Raman: Try the radio room. That's where I last saw it.
-- pq_dev_wants == "int_charts": Dev Raman: Try the bridge. That's where I last saw it.
+- pq_dev_wants == "key_bells": Dev Raman: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "key_towns": Dev Raman: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_diving": Dev Raman: Try the gear chest on the open deck. That's where I last saw it.
+- pq_dev_wants == "int_finds": Dev Raman: Try the spares locker in the radio room. That's where I last saw it.
+- pq_dev_wants == "int_songs": Dev Raman: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_dev_wants == "int_bottles": Dev Raman: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_lighthouses": Dev Raman: Try the spares locker in the radio room. That's where I last saw it.
+- pq_dev_wants == "int_charts": Dev Raman: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 

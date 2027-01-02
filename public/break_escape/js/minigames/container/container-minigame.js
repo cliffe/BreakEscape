@@ -1,7 +1,7 @@
 // Container Minigame
 import { MinigameScene } from '../framework/base-minigame.js';
 import { addToInventory, removeFromInventory, inventoryImageKey } from '../../systems/inventory.js';
-import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
+import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, desktopNames, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
@@ -307,6 +307,8 @@ const ROOM_RETURN_WALKED_PX = 48;
 // The room containers a nested container (a briefcase in a safe) was opened from, with that
 // container's own way back: the nested one's close reopens it in its room layout, not a desktop's
 const roomBacks = new WeakMap();
+// A desktop's scroll position, kept while a file from it is open
+const desktopScrolls = new WeakMap();
 
 /** Whether a minigame is the room hand-off's own screen (its lock screen, or its item's reader). */
 function ownsHandOff(mg, state) {
@@ -1605,6 +1607,10 @@ export class ContainerMinigame extends MinigameScene {
     }
 
     cleanup() {
+        // Closed to open a file, with this desktop due back: keep how far it was scrolled
+        if (this.desktopScrollArea && window.pendingContainerReturn?.containerItem === this.containerItem) {
+            desktopScrolls.set(this.containerItem, this.desktopScrollArea.scrollTop);
+        }
         this.stopTokenLineTimer();
         if (this._unwatchLaptop) {
             this._unwatchLaptop();
@@ -2229,6 +2235,7 @@ export class ContainerMinigame extends MinigameScene {
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
                 ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
+                <div class="pc-desktop-tools pixel-scroll"></div>
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->
@@ -2238,8 +2245,10 @@ export class ContainerMinigame extends MinigameScene {
             </div>
         `;
         if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
-        this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
-        this.mountRecords(this.gameContainer.querySelector('.pc-desktop')); // H7b R1
+        // One holder for both controls: one row of small buttons on a compact screen (CSS)
+        const tools = this.gameContainer.querySelector('.pc-desktop-tools');
+        this.mountCachedAccounts(tools); // S5b
+        this.mountRecords(tools); // H7b R1
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
     }
@@ -2439,6 +2448,19 @@ export class ContainerMinigame extends MinigameScene {
         if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this.updateDesktopScrollCue());
     }
 
+    /** Short screens: put the desktop's icons back where they were before a file was opened. */
+    restoreDesktopScroll() {
+        const top = desktopScrolls.get(this.containerItem);
+        desktopScrolls.delete(this.containerItem); // once
+        const area = this.desktopScrollArea;
+        if (!top || !area || !window.matchMedia?.('(max-height: 450px)').matches) return;
+        const restore = () => { area.scrollTop = top; this.updateDesktopScrollCue(); };
+        restore();
+        // Again once laid out: the panels and fonts above the icons can still change the height
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+        document.fonts?.ready?.then?.(restore);
+    }
+
     /** Show "More below" while the desktop's icons run past the icon area's bottom edge. */
     updateDesktopScrollCue() {
         const area = this.desktopScrollArea;
@@ -2622,9 +2644,8 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             else if (this.remote) {
-                // With the staff records on it, the desktop is not one to close and leave
-                desktopIcons.firstChild.textContent = this.desktopRecords ? 'No files on this desktop.'
-                    : 'Desktop is empty. Close it and try another machine on the network.';
+                // The same words on every remote PC: different ones would show which has more to look at
+                desktopIcons.firstChild.textContent = 'No files on this desktop.';
                 desktopIcons.firstChild.classList.add('empty-desktop-remote');
             }
             // A note read from the last icon: the desktop itself takes the focus back
@@ -2632,6 +2653,7 @@ export class ContainerMinigame extends MinigameScene {
             return;
         }
         
+        const names = desktopNames(shown);
         shown.forEach((item, index) => {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
@@ -2667,8 +2689,8 @@ export class ContainerMinigame extends MinigameScene {
                 if (!item.iconImage) iconImg.src = SHARE_ICON;
                 // The share's name under the icon; its UNC path in the tooltip, as the full
                 // path wrapped into a block of tiny text (UX feedback slice 2a, main3-05)
-                const { name, unc } = shareLabelParts(item.name);
-                iconLabel.textContent = displayDashes(name);
+                const { unc } = shareLabelParts(item.name);
+                iconLabel.textContent = displayDashes(names[index]);
                 if (unc) icon.title = unc;
                 icon.dataset.resourceId = item.id || '';
                 icon.addEventListener('click', () => this.openMappedShare(item));
@@ -2754,6 +2776,7 @@ export class ContainerMinigame extends MinigameScene {
         if (this.pcMonitor) evenShareLabels(desktopIcons, '.desktop-icon-label');
         // After the labels are fitted, so a focus-visible icon opens its clipped label
         this.focusReturnedIcon(desktopIcons);
+        this.restoreDesktopScroll(); // after the focus, which scrolls only as far as its icon
         this.updateDesktopScrollCue();
         if (this.desktopMoreElement && typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(() => this.updateDesktopScrollCue());

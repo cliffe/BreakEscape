@@ -97,6 +97,7 @@ copy('minigames/network-view/cli-gen/msf-route.js');
 copy('minigames/network-view/cli-gen/msf-banner.js');
 copy('minigames/network-view/cli-gen/session-fs.js');
 copy('minigames/network-view/cli-gen/session-desktop.js');
+copy('minigames/container/container-item-image.js');
 copy('minigames/network-view/cli-gen/session-machine.js');
 copy('minigames/network-view/cli-gen/session-tools.js');
 copy('minigames/network-view/cli-gen/pivot.js');

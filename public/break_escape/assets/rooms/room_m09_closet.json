@@ -176,14 +176,14 @@
          "name":"table_items",
          "objects":[
                 {
-                 "gid":366,
-                 "height":30,
+                 "gid":368,
+                 "height":22,
                  "id":7,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":32,
+                 "width":34,
                  "x":94,
                  "y":150.22
                 }],

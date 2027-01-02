@@ -708,7 +708,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "officePresets": true,
   <%# Office-life delta (DELTA_PLAN 3.2): room tone for four rooms; the rest are carried by the music. %>
   "roomTone": true,
-  "roomToneTypes": { "room_hce_trading": "office", "room_hce_lab": "it", "room_hce_servers": "server", "room_hce_vault": "server" },
+  "roomToneTypes": { "room_hce_trading": "office", "room_hce_lab": "it", "room_hce_servers_art": "server", "room_hce_vault": "server" },
   "ttsPregenerateChatter": true,
   "startRoom": "reception_lobby",
   "combat": { "respawnCheckpoint": { "room": "trading_floor", "x": 4, "y": 3, "whenGlobal": "ko_floor_passed" } },
@@ -1008,6 +1008,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "rooms": {
     "reception_lobby": {
       "type": "room_hce_lobby",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m06_reception_lobby_blended.png",
       "lighting": {
         "ambient": "#c4b8a6",
@@ -2141,17 +2142,29 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
 
     "security_checkpoint": {
-      "type": "room_hce_hall",
+      "type": "room_hce_hall_art",
+      "doorStyle": "lth_steel",
       "chatBackground": [
         { "x": [0, 0.55], "image": "assets/backgrounds/rooms/m06_security_checkpoint_left_blended.png" },
         { "x": [0.55, 1], "image": "assets/backgrounds/rooms/m06_security_checkpoint_blended.png" }
       ],
+<%# Painted swap (be0/rooms-m06): room_hce_hall_art, same 10x6 and door columns (S col 1, N col 8). Its
+    rope line, arch, x-ray belt and crate stand at feet 126-127, above the lobby's wall rows; the desk moved
+    23 px east and the cooler stands in the north-west corner under the key cabinet, clear of the pick
+    window. None of them blocks the guard's sight (npc-sight-occlusion pattern), so his cone and blind
+    window are unchanged; the pick window keeps x 224-279 clear of collision. Gallery ambient as painted. Own shadow list: the painted props carry their own shadows. %>
       "lighting": {
+        "ambient": "#e1e6f2",
+        "atmosphere": { "dropShadows": { "skip": ["aes_security_desk", "camp_o_"] } },
         "emitters": {
           "aes_security_desk": [{ "color": "#9fd4ff", "radius": 40, "intensity": 0.5, "effect": "screen", "offsetX": -15, "offsetY": -20 }],
-          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }]
+          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }],
+          "cctv_camera": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }]
         }
       },
+<%# Rooms pass (be0/rooms-m06): the camera's red recording light blinks about once a second
+    (steady under Reduced motion or Steady lighting). The painted room brings its own clutter, so the
+    old room's wall clock is not carried over. %>
       "door_sign": "Restricted",
       "connections": {
         "south": "reception_lobby",
@@ -2229,6 +2242,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "trading_floor": {
       "type": "room_hce_trading",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "x": [0, 0.65], "image": "assets/backgrounds/rooms/m06_trading_floor_left_blended.png" },
         { "x": [0.65, 1], "image": "assets/backgrounds/rooms/m06_trading_floor_blended.png" }
@@ -2509,7 +2523,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Office life (PLAN 3.1). Order matters: every pc sprite shares the base type pc, claimed in Tiled order
     (pc10, pc6, pc8, pc11, pc6, pc8, pc11, pc6). lerato_desk takes the second (pc6 at 7.0,3.5); a claim hides
     every unclaimed same-image sprite, so six decor twins claim and draw the rest. They keep the plain
-    unclaimed-pc look (name and observations) and take no preset. All declared before daily_trading_report. %>
+    unclaimed-pc look and take no preset; interactable false, as a pc type is otherwise clickable and joins a
+    neighbour's pick menu. All declared before daily_trading_report. %>
         {
           "type": "pc",
           "id": "lerato_desk",
@@ -2524,6 +2539,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "id": "floor_pc_decor_<%= n + 1 %>",
           "name": "pc",
           "decor": true,
+          "interactable": false,
           "takeable": false
         },
 <% end %>
@@ -2627,21 +2643,31 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
 
     "server_room": {
-      "type": "room_hce_servers",
+      "type": "room_hce_servers_art",
+      "doorStyle": "lth_secure",
+      "doors": [
+        { "connectedRoom": "trading_floor", "direction": "south", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m06_server_room_blended.png",
+<%# Rooms pass (be0/rooms-m06): the painted server room (camp_p). Same size and doors as
+    room_hce_servers; its own clutter (boxes, cable drum, toolbox, fan) is in the map.
+    The racks glow in the dark: cyan cabinets, the two mining rigs in the lab's green and
+    violet, a slow amber on the HashChain banner. Skip: wire racks, rig shelves and floor
+    cables, where an oval would float. %>
       "lighting": {
         "mode": "motion",
         "ambient": "#a8c2ce",
         "darkAmbient": "#0a0f1c",
-        "atmosphere": { "dropShadows": { "skip": ["zds_", "kvm", "servers"] } },
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "kvm", "hce_mining_rig", "hce_node_shelf", "camp_p_rack_frame", "camp_c_cable_nest", "cable_tangle"] } },
         "emitters": {
-          "server": [{ "color": "#5cd8ff" }],
-          "servers": [{ "color": "#5cd8ff", "floorTint": 0.25 }],
-          "network_rack": [{ "color": "#5cd8ff" }],
-          "storage_array": [{ "color": "#5cd8ff" }],
+          "camp_p_rack": [{ "color": "#5cd8ff", "radius": 38, "intensity": 0.45, "effect": "blink", "leds": 0.7 }],
+          "camp_p_rack_frame": [{ "color": "#5cd8ff", "radius": 28, "intensity": 0.25, "effect": "breathe", "leds": 0.4 }],
+          "hce_mining_rig1": [{ "color": "#c070ff", "radius": 44, "intensity": 0.55, "effect": "breathe", "above": true, "leds": 0.7 }],
+          "hce_mining_rig2": [{ "color": "#5cff8a", "radius": 44, "intensity": 0.5, "effect": "breathe", "above": true, "leds": 0.7 }],
+          "hce_node_shelf": [{ "color": "#5ce1ff", "radius": 30, "intensity": 0.25, "effect": "breathe", "above": true, "leds": 0.5 }],
           "hce_comms_cabinet": [{ "color": "#5cd8ff", "radius": 36, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
-          "aes_ups": [{ "color": "#8dff9a", "radius": 20, "intensity": 0.4, "effect": "screen", "above": true }],
-          "aircon_unit": [{ "color": "#9fe8ff", "radius": 22, "intensity": 0.2, "offsetY": -20, "above": true }],
+          "camp_p_banner": [{ "color": "#ffb040", "radius": 30, "intensity": 0.4, "effect": "breathe", "offsetY": -28, "above": true }],
+          "camp_p_air_cooler": [{ "color": "#9fe8ff", "radius": 22, "intensity": 0.2, "offsetY": -20, "above": true }],
           "hce_server_sign": [{ "color": "#5ce1ff", "radius": 24, "intensity": 0.4, "offsetY": 4, "above": true }],
           "suppression_panel": [{ "radius": 18, "effect": null }]
         }
@@ -2770,12 +2796,21 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "data_center": {
       "type": "room_hce_vault",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m06_data_center_blended.png",
       "lighting": {
         "mode": "motion",
         "ambient": "#a2bac8",
         "darkAmbient": "#0a0f1c",
+        <%# Rooms pass (be0/rooms-m06): the camera's red recording light, as at the checkpoint. No roomGrade:
+            a saturation -0.2 grade washed the custody console's red state towards pink and paled its amber
+            (state colour distances down 13-18%), and the player reads those states. The cold ambient
+            gives the room its chill. Own shadow skip list (it replaces the top-level one here): the top-level
+            entries that match anything here (the two desks; the room's objects are a pc and notes) plus the floor
+            cable in front of the racks. %>
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "desk", "kvm", "cable_tangle"] } },
         "emitters": {
+          "aes_cctv": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }],
           "cold_storage_console": [
             { "condition": "globalVars.found_architects_fund === true", "color": "#3dff7a", "radius": 40, "intensity": 0.8, "effect": "screen", "offsetY": -5, "above": true, "floorTint": 0.3 },
             { "condition": "globalVars.console_tripped === true", "color": "#ff3b30", "radius": 44, "intensity": 0.9, "effect": null, "offsetY": -5, "above": true, "floorTint": 0.4 },
@@ -2914,6 +2949,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "blockchain_lab": {
       "type": "room_hce_lab",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m06_blockchain_lab_blended.png",
       "lighting": {
         "ambient": "#b0b8c6",
@@ -3018,6 +3054,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "irina_office": {
       "type": "room_hce_office",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m06_irina_office_blended.png",
       "lighting": {
         "mode": "motion",
@@ -3073,6 +3110,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "executive_wing": {
       "type": "room_hce_exec_hall",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m06_executive_wing_blended.png",
       "lighting": {
         "ambient": "#bcb6b0",
@@ -3242,6 +3280,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           bottom half clear; the objects are pinned clear of the door column.
           Room dressing: room_hce_ceo keeps room_ceo's desk and the door lane x 256-288. %>
       "type": "room_hce_ceo",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m06_satoshi_office_blended.png",
       "lighting": {
         "ambient": "#b6aea6",

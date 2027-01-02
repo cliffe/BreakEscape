@@ -398,6 +398,7 @@ function routeAsks({ preload, dormantHome = false, budget = true, gen = { v: 1 }
     if (preload !== undefined) {
         window.roomPreload = {
             enabled: () => preload,
+            plans: () => preload,
             isDormant: (id) => dormantHome && id === 'a',
             routeBudgetOpen: () => budget,
             reachGeneration: () => gen.v

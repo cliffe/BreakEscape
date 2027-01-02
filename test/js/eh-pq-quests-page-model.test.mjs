@@ -316,7 +316,7 @@ test('a relic errand under a person settled by a fight reads as off, the same fo
     for (const g of [cultist, innocent]) {
         for (const held of [{}, { [`pq_${v}_ready`]: true }]) {
             const r = row({ ...g, ...held });
-            assert.equal(r.readyLine, `Off. You fought ${r.name}.`);
+            assert.equal(r.readyLine, `Too late. You fought ${r.name}.`);
             assert.equal(r.state, 'closed');
         }
         // handed in first, fought afterwards: the gift keeps its own line

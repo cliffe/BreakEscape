@@ -201,7 +201,7 @@ test('a forced call connects after the hold limit even if the menu is still show
     } finally { w.restore(); }
 });
 
-test('a non-forced call answered over a menu is held, then connects after the hold limit', async () => {
+test('a non-forced call answered over a menu opens at once', async () => {
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w);
@@ -209,27 +209,51 @@ test('a non-forced call answered over a menu is held, then connects after the ho
         assert.equal(w.ringer.stateOf('caller'), 'ringing');
         assert.ok(phone.panel);
         phone.panel.onAnswer();
-        await w.advance(200);
-        assert.equal(w.ringer.stateOf('caller'), 'held');
-        assert.equal(w.fw.currentMinigame, phone);
-        await w.advance(PHONE_MENU_HOLD_MS + SCRIPTED_CALL_START_MS + 500);
-        const call = w.fw.currentMinigame;
-        assert.ok(call?.params?.ringerCall, 'opened after the hold limit');
-        assert.equal(phone.wait, true);
+        await w.advance(SCRIPTED_CALL_START_MS + 400);
+        assert.ok(w.fw.currentMinigame?.params?.ringerCall, 'the call opened');
+        assert.equal(phone.params._closingForCall, true);
+        assert.equal(phone.wait, true, 'the menu was still showing');
     } finally { w.restore(); }
 });
 
-test('a non-forced call answered over a menu connects once the menu clears', async () => {
+test('a non-forced call answered while a line types connects once it ends', async () => {
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w);
+        phone.replyBusy = true;
         await ring(w);
         phone.panel.onAnswer();
         await w.advance(200);
         assert.equal(w.ringer.stateOf('caller'), 'held');
-        phone.wait = false;
+        assert.equal(phone.panel.typingOnly, true);
+        phone.replyBusy = false;
         await w.advance(SCRIPTED_CALL_START_MS + 400);
         assert.ok(w.fw.currentMinigame?.params?.ringerCall);
+        assert.equal(phone.wait, true, 'the menu did not hold it');
+    } finally { w.restore(); }
+});
+
+test('a call the player answered, cut by a hit, is protected again when it rings and answers itself', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        let phone = openPhone(w);
+        await ring(w, { disableClose: true });
+        phone.panel.onAnswer();
+        await w.advance(SCRIPTED_CALL_START_MS + 400);
+        assert.ok(w.fw.currentMinigame?.params?.ringerCall, 'player answered: opened over the menu');
+        phone.gameState.isActive = false;
+        const hitAt = w.win.performance.now();
+        w.win.lastPlayerHitAt = () => hitAt;
+        w.fw.endMinigame(false);
+        await w.advance(100);
+        assert.equal(w.ringer.stateOf('caller'), 'queued');
+        phone = openPhone(w);
+        await w.advance(HIT_QUIET_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'auto-answer waits for the menu');
+        assert.equal(w.fw.currentMinigame, phone);
+        assert.equal(!!phone.panel.typingOnly, false);
     } finally { w.restore(); }
 });
 
@@ -326,6 +350,7 @@ test('a non-forced held strip keeps Hang up and still has no Decline', async () 
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w, { ui: true });
+        phone.replyBusy = true;   // an answered call is only held by a typing line
         await ring(w);
         const ringing = phone.host.querySelector('.phone-incoming-call');
         assert.ok(ringing.querySelector('.phone-incoming-call-decline'), 'Decline while ringing');
@@ -334,6 +359,8 @@ test('a non-forced held strip keeps Hang up and still has no Decline', async () 
         assert.equal(w.ringer.stateOf('caller'), 'held');
         const strip = phone.host.querySelector('.phone-incoming-call-held');
         assert.ok(strip);
+        assert.equal(strip.querySelector('.phone-incoming-call-held-text').textContent,
+            'Caller One is on the line. The call opens when this message ends.');
         assert.equal(strip.querySelector('.phone-incoming-call-answer'), null);
         const hang = strip.querySelector('button');
         assert.equal(hang?.textContent, 'Hang up');
@@ -519,6 +546,7 @@ test('choosing while held sets the minigame flag; hang up then a new ring is hel
     try {
         const phone = openPhone(w, { ui: true });
         const inst = realMinigamePhone(w, phone);
+        phone.replyBusy = true;   // an answered call is only held by a typing line
         await ring(w, { once: false });
         phone.panel.onAnswer();
         await w.advance(200);

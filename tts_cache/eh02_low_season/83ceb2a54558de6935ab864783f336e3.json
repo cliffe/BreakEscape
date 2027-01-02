@@ -1,0 +1,13 @@
+{
+  "key": "83ceb2a54558de6935ab864783f336e3",
+  "npc": "v_lorna",
+  "text": "Yes? What is it?",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:27:14Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "924b4a8b69b568f9f343ea0b184a69a9",
+  "npc": "brooks",
+  "text": "And you've already reset the engine fuse. Ta!",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T05:06:39Z"
+}

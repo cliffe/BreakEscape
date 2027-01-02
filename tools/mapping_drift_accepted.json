@@ -12,6 +12,7 @@
     { "scenario": "eh_lodge", "npc": "ded_l_wrona", "index": 1, "from": "npc_caught_at_post:ded_l_wrona", "to": "npc_caught_at_post_scold_retired:ded_l_wrona" },
     { "scenario": "eh_lodge", "npc": "ded_l_quayle", "index": 1, "from": "npc_caught_at_post:ded_l_quayle", "to": "npc_caught_at_post_scold_retired:ded_l_quayle" },
     { "scenario": "eh_lodge", "npc": "ded_l_hargreaves", "index": 2, "from": "npc_caught_at_post:ded_l_hargreaves", "to": "npc_caught_at_post_scold_retired:ded_l_hargreaves" },
-    { "scenario": "eh_lodge", "npc": "ded_l_secretary", "index": 0, "from": "npc_caught_at_post:ded_l_secretary", "to": "npc_caught_at_post_scold_retired:ded_l_secretary" }
+    { "scenario": "eh_lodge", "npc": "ded_l_secretary", "index": 0, "from": "npc_caught_at_post:ded_l_secretary", "to": "npc_caught_at_post_scold_retired:ded_l_secretary" },
+    { "scenario": "eh_lodge", "npc": "ded_l_handler", "index": 132, "from": "object_interacted", "to": "pc_desktop_opened:front_desk_pc" }
   ]
 }

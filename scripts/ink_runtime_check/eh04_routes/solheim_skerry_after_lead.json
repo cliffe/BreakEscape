@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "The lead planted before she was ever talked to: the Skerry question still shows beside the log check"
+  },
+  {
+   "set": {
+    "r_bridge_pc_bugged": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "offered": [
+    "What happened on the Skerry?",
+    "sign in on the bridge PC"
+   ]
+  },
+  {
+   "note": "her ask unanswered: its two answers take two places, so the Skerry question waits (six at most)"
+  },
+  {
+   "set": {
+    "pq_solheim_wants": "int_charts"
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "notOffered": [
+    "What happened on the Skerry?"
+   ]
+  },
+  {
+   "note": "answered: it is back"
+  },
+  {
+   "set": {
+    "solheim_doing_yes": true
+   }
+  },
+  {
+   "talk": "solheim",
+   "knot": "start"
+  },
+  {
+   "offered": [
+    "What happened on the Skerry?",
+    "sign in on the bridge PC"
+   ]
+  }
+ ]
+}

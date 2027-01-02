@@ -266,7 +266,7 @@ Hamid Karimi: Show me. #quest:karimi
 - pq_karimi_handed:
     -> speech
 - pq_karimi_refused == "kept":
-    Hamid Karimi: Suit yourself. I'll be at the rail.
+    Hamid Karimi: You're keeping it? Suit yourself. I'll be at the rail.
 - else:
     Narrator: The hand-over didn't go through. Try again in a moment.
 }

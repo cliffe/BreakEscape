@@ -1173,7 +1173,9 @@ export class NPCBehavior {
      * Pre-load one route room. With room preload on it is a dormant preview (a plain load would build the room
      * live, and the first-entry handshake would never run), counted against the planner's budget, and never
      * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
-     * plain speculative load, as before. Returns true when a request was started.
+     * plain speculative load, as before. A mission that only previews outdoor doorways (outdoorLoadAhead,
+     * plans() false) keeps the plain load too, but still never asks from a dormant room.
+     * Returns true when a request was started.
      */
     _askRouteRoom(roomId, reask = false) {
         if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
@@ -1181,8 +1183,10 @@ export class NPCBehavior {
         let opts = { speculative: true };
         if (rp?.enabled?.()) {
             if (rp.isDormant?.(this.roomId) || window.rooms?.[this.roomId]?.dormant) return false;
-            if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
-            opts = { preview: true };
+            if (rp.plans?.()) {
+                if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
+                opts = { preview: true };
+            }
             this._routeAskGen = rp.reachGeneration?.();
             if (reask) this._routeAsks = (this._routeAsks || 0) + 1;
         }
@@ -3964,6 +3968,21 @@ export class NPCBehavior {
             return true;
         }
 
+        // A red guard holds its ground (npc-combat.js holdsGround): out of reach after a push-back or the player stepping
+        // off, it stands facing the player in its guard until the guard drops, then walks in with its counter. A push still
+        // under way, or a wall escape, keeps its velocity, so it is never held inside a wall.
+        // Settle first, so an expired guard owes its counter before this walks it (whatever ran first this frame)
+        window.npcCombat?.settleGuard?.(this.npcId);
+        if (window.npcCombat?.holdsGround?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer && !this.stuckInWall) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            this.direction = this.calculateDirection(dx, dy);
+            this.showGuardPose();
+            return true;
+        }
+
         // A cowering fighter keeps its distance and only jabs when caught
         if (style.flees) {
             return this.updateCowerBehavior(dx, dy, distance, style, pathfindingManager);
@@ -4117,8 +4136,15 @@ export class NPCBehavior {
      * faces (fists up, knees bent). Sprites without a jab keep their idle.
      */
     showGuardPose() {
+        // The guard is the lead-jab's first frame (fists up). A sheet with no jab (female_scientist) uses the
+        // cross-punch's first frame, which also has the fists by the face; one with neither (hodan_warsame_bedpack)
+        // stands idle, and the shield over its head (npc-guard-look.js) says it is covering up
         const jab = this.scene?.anims?.get(`npc-${this.npcId}-jab-${this.direction}`);
-        const frame = jab?.frames?.[0];
+        let frame = jab?.frames?.[0];
+        if (!frame) {
+            const cross = this.scene?.anims?.get(`npc-${this.npcId}-attack-${this.direction}`)?.frames?.[0];
+            if (String(cross?.textureFrame ?? '').startsWith('cross-punch')) frame = cross;
+        }
         if (!frame) {
             this.playAnimation('idle', this.direction);
             return;

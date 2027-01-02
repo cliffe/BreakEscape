@@ -28,7 +28,7 @@ import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
-    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
+    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn, findingSummary,
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick, accessTag
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
@@ -174,8 +174,9 @@ export function mythosOffer(settings, view, row, seen, { workedBy = null, kindSh
     if (!settings || !row) return { offer: true, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
     // Held: offered only for a mistake the player has found there (mythos-step-up.js)
-    // A find with no attack held for it: no offer, and `noAttack` for the words that say why
-    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}) };
+    // A find with no attack held for it: no offer, and `noAttack` for the words that say why; `needsTest`
+    // where a cast says it needs a tested one
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}), ...(now.needsTest ? { needsTest: true } : {}) };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -228,6 +229,10 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
     // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
     if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
+    // A mistake on the machine itself: the goal, not the steps (the steps are on the finding)
+    if (open.length && techniqueList(view).length && open.every(f => f.local === true) && row.session?.access !== 'admin') {
+        return `Next: become the administrator of ${name}.`;
+    }
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
@@ -627,12 +632,14 @@ export class MapRenderer extends PanelsRenderer {
         if (!a) return none;
         // A role whose assistant works on people only: why there is no button, where it would be
         if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
-        const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
+        let h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        // A cast's "I need one you've tested" goes once the player has tested one
+        if (h?.needsTest && offer && !offer.needsTest) h = null;
         // Held, with a mistake found there and no attack for it: why there is no button, where it would be
         const noAttack = offer?.noAttack === true ? fillLine('alreadyNoAttack', { machine: machineName(row) }) : '';
         if (offer && !offer.offer) offered = false;
@@ -832,6 +839,8 @@ export class MapRenderer extends PanelsRenderer {
                     <div class="network-view-notice">${escapeHtml(notice || '')}</div>
                 </div>
             </div>`;
+        // The words in "This machine" go in first: put in afterwards, they would push the panel from its place
+        this.fillLocal();
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
         this.showNewNets(blocks);
         this.paintBolts();
@@ -975,7 +984,60 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     /** What "Read the file" found, at the top of the panel. */
-    showRead(hostId) { return this.showStep(this.readElement(hostId)); }
+    showRead(hostId) { return hostId === this.chosen && this.showStep(this.readElement(hostId)); }
+
+    /** What "Look round" listed, at the top of the panel. Nothing moves once another machine is chosen. */
+    showLooked(hostId) { return hostId === this.chosen && this.showStep(this.lookedElement(hostId)); }
+
+    /** The vulnerability a Test found, at the top of the panel: nothing moves if it is all in view, or another machine is chosen. */
+    showFinding(id) {
+        const hit = findFinding(this.view, id);
+        const el = hit?.row.id === this.chosen ? this.findingElement(hit.finding.alias) : null;
+        return !!el && !this.inClear(el) && this.showStep(el);
+    }
+
+    /** After a harmless Test: up by as much as its answer is cut off below, and never past the item's first line. */
+    showAnswer(hostId, key) {
+        const el = hostId === this.chosen ? this.lookItemElement(hostId, key) : null;
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!el || !box || this.inClear(el)) return false;
+        const at = el.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const view = box.getBoundingClientRect();
+        const under = at.bottom + 4 - (bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom);
+        const move = Math.min(under, at.top - view.top - this.headRoom());
+        if (move > 0) box.scrollTop += move;
+        return move > 0;
+    }
+
+    /**
+     * After a Test or Read by keyboard, once what it found is in view: back down by just enough to show the control
+     * that now has the focus, if that is above the view and what was found still fits whole.
+     */
+    showPlace(hostId, key, found) {
+        const el = hostId !== this.chosen ? null
+            : (found && this.findingElement(findFinding(this.view, found)?.finding.alias)) || this.lookItemElement(hostId, key) || this.readElement(hostId);
+        const box = this.game?.querySelector?.('.nv-target');
+        const at = document.activeElement;
+        if (!el || !box?.contains(at)) return false;
+        const view = box.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom;
+        const by = view.top + this.headRoom() + 4 - at.getBoundingClientRect().top;
+        if (!(by > 0) || el.getBoundingClientRect().bottom + by > floor) return false;
+        box.scrollTop -= by;
+        return true;
+    }
+
+    /** Whether all of an element is in the panel's view, clear of its stuck head and the Run bar. */
+    inClear(el) {
+        const box = this.game?.querySelector?.('.nv-target')?.getBoundingClientRect?.();
+        const at = el.getBoundingClientRect?.();
+        if (!box || !at || !(at.height > 0)) return false;
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, box.bottom) : box.bottom;
+        return at.top >= box.top + this.headRoom() && at.bottom <= floor;
+    }
 
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
@@ -1212,7 +1274,7 @@ export class MapRenderer extends PanelsRenderer {
                 + `${this.cardArtHtml(t)}<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${mark}</span>` : ''}</button>`
                 + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')
                 + (noItem ? `<span class="nv-attack-why">${MAP_TEXT.noItem}</span>` : '')
-                + this.workedHtml(t.id, row.id)
+                + this.workedHtml(t.id, f)
                 + progress(t.id)
                 + '</li>';
         }).join('');
@@ -1280,7 +1342,9 @@ export class MapRenderer extends PanelsRenderer {
         const ready = !!mine && !!card && !phase && !pending;
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
-        const line = mine && card ? `${card.name} on ${machine} (${mine.finding.alias ?? ''})` : MAP_TEXT.pickAttack;
+        // With two to choose between, the one this Run is for is said in its own words
+        const which = mine && findings.length > 1 ? `: ${findingSummary(mine.finding)}` : '';
+        const line = mine && card ? `${card.name} on ${machine}${which}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`

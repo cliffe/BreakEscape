@@ -1,0 +1,13 @@
+{
+  "key": "763f1866af13d00a5bf6f3e390d2b2ab",
+  "npc": "kit",
+  "text": "Never. Last thing I lend anyone, that was. Go on, what is it?",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:09Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "fdc7aadad0e76ce9cf3f2575e1ce36d6",
+  "npc": "solheim",
+  "text": "My knees have had enough. I'll lean on the rail a bit.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:58:38Z"
+}

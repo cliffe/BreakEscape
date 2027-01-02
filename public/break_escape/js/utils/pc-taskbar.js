@@ -54,6 +54,8 @@ export const RELAY_NO_SHARES_TEXT = 'Shared drives are not mapped over remote as
 export const RELAY_TAG_TEXT = 'Assist';
 /** The marker beside the account name on an admin session (privilege plan S5a). */
 export const ADMIN_TAG_TEXT = 'Administrator';
+/** What that marker shows on a compact screen; the full word is still read out. */
+export const ADMIN_TAG_SHORT_TEXT = 'Admin';
 /** The one-line message a relay desktop closes with after Disconnect. */
 export const RELAY_DISCONNECTED_TEXT = 'Disconnected';
 export const relayAccountText = (name, username) => `Using ${name || 'the account holder'}'s session${username ? ` (${username})` : ''}`;
@@ -259,7 +261,7 @@ export function pcTaskbarHtml(model, { windowTitle = '', takeable = false } = {}
     const account = m.account ? `
         <span class="pc-taskbar-account" title="${name}${m.account.admin ? `, ${ADMIN_TAG_TEXT}` : ''}">
             <span class="pc-headshot pc-taskbar-headshot" aria-hidden="true"></span>
-            <span class="pc-taskbar-name">${name}</span>${m.account.admin ? `<span class="pc-taskbar-admin">${ADMIN_TAG_TEXT}</span>` : ''}
+            <span class="pc-taskbar-name">${name}</span>${m.account.admin ? `<span class="pc-taskbar-admin"><span class="pc-admin-long">${ADMIN_TAG_TEXT}</span><span class="pc-admin-short" aria-hidden="true">${ADMIN_TAG_SHORT_TEXT}</span></span>` : ''}
         </span>` : '';
     const win = windowTitle ? `
         <span class="pc-taskbar-window" title="${escapeHtml(displayDashes(windowTitle))}">${escapeHtml(displayDashes(windowTitle))}</span>` : '';
@@ -341,6 +343,26 @@ export function placesNeedRoom(list, { rows = 3, rowHeight = 24 } = {}) {
  */
 export function panelOverflows(panel) {
     return !!panel && panel.scrollHeight - panel.clientHeight > 1;
+}
+
+/**
+ * On a compact screen the account name shows whole or not at all, never cut to a few letters.
+ * The computer name gives way first (the frame's title and the Start panel still name the PC);
+ * failing that the name is hidden, leaving the headshot, and the computer name comes back if it
+ * then fits. A full-size screen is left as it was.
+ */
+export function fitTaskbarName(taskbar, compact) {
+    const account = taskbar?.querySelector?.('.pc-taskbar-account');
+    if (!account) return;
+    const name = account.querySelector('.pc-taskbar-name');
+    const cut = (el) => !!el && el.scrollWidth > el.clientWidth;
+    taskbar.classList.remove('pc-taskbar-no-host', 'pc-taskbar-no-name');
+    if (!compact || (!cut(name) && !cut(account))) return;
+    taskbar.classList.add('pc-taskbar-no-host');
+    if (!cut(name) && !cut(account)) return;
+    taskbar.classList.add('pc-taskbar-no-name');
+    taskbar.classList.remove('pc-taskbar-no-host');
+    if (cut(account)) taskbar.classList.add('pc-taskbar-no-host');
 }
 
 // ── Headshots (cached in memory, never synced) ───────────────────────────────
@@ -465,6 +487,15 @@ export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false
         panelPicture();
     }
 
+    // The name's fit: on mount, when the font arrives and whenever the taskbar changes size
+    // (a resize, or a screen that was not yet laid out)
+    const fitName = () => fitTaskbarName(taskbar, !!root.closest?.('.pc-monitor')?.hasAttribute?.('data-compact'));
+    fitName();
+    const Observer = doc.defaultView?.ResizeObserver;
+    const sizeWatch = Observer ? new Observer(fitName) : null;
+    sizeWatch?.observe(taskbar);
+    doc.fonts?.ready?.then?.(fitName);
+
     const placesList = panel.querySelector('.pc-start-places-list');
     const placesMore = panel.querySelector('.pc-start-more');
     const refreshCue = () => updatePlacesCue(placesList, placesMore);
@@ -516,6 +547,7 @@ export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false
     };
     // The frame's own resize handler sets data-short; measure again once it has run
     const onResize = () => {
+        win?.requestAnimationFrame?.(fitName);
         if (!open) { refreshCue(); return; }
         refit();
         win?.requestAnimationFrame?.(() => { if (open) refit(); });
@@ -590,6 +622,6 @@ export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false
         open: show,
         close,
         isOpen: () => open,
-        destroy: () => { close(); clearTimeout(noticeTimer); win?.removeEventListener?.('resize', onResize); }
+        destroy: () => { close(); sizeWatch?.disconnect(); clearTimeout(noticeTimer); win?.removeEventListener?.('resize', onResize); }
     };
 }

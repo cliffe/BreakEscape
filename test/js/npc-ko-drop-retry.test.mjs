@@ -107,6 +107,39 @@ test('after a reload a KO\'d NPC drops again only the items the server lists as 
     assert.equal(sys.redropPending('greg'), 0);
 });
 
+test('a drop never lands under the back wall of the room to the south, built or not', async () => {
+    // The room below starts 64px up inside the office, so its back wall is drawn over y 256 to 320
+    setup('runner', [{ id: 'tide_table', type: 'notes', name: 'Tide table' }]);
+    npcs.get('runner')._sprite.body.center.y = 290;
+    Object.assign(window, {
+        pathfindingManager: {
+            worldGrid: Array.from({ length: 40 }, () => Array(40).fill(0)),
+            worldGridBounds: { minX: 0, minY: 0, cols: 40, rows: 40, step: 8 }
+        },
+        roomPositions: { office: { x: 0, y: 0 }, cellar: { x: 0, y: 256 } },
+        roomDimensions: { office: { widthTiles: 10, heightTiles: 10 }, cellar: { widthTiles: 10, heightTiles: 10 } },
+        gameScenario: { rooms: {} }
+    });
+    hostile.restoreHostility({ runner: { hostile: true, ko: true } });
+    npcs.get('runner').koDropPending = ['tide_table'];
+    await quiet(async () => { sys.redropPending('runner'); await settle(); });
+    const drop = rooms.office.objects.tide_table;
+    assert.ok(drop.y + 32 <= 256 + 8, `seen above the wall: ${drop.y}`);
+    assert.ok(drop.y + 16 >= 200, `still the nearest such floor: ${drop.y}`);
+    delete window.pathfindingManager; delete window.roomPositions; delete window.roomDimensions;
+});
+
+test('only rooms to the south with a back wall hide floor, and seen spots are left alone', () => {
+    const positions = { a: { x: 0, y: 0 }, south: { x: 0, y: 256 }, open: { x: 0, y: 256 }, north: { x: 0, y: -256 }, east: { x: 320, y: 0 } };
+    const dim = { widthTiles: 10, heightTiles: 10 };
+    const dims = Object.fromEntries(Object.keys(positions).map(id => [id, dim]));
+    const covers = hostile.koWallCovers('a', positions, dims, { open: { outdoor: { openSides: ['north'] } } });
+    assert.deepEqual(covers, [{ x: 0, y: 256, w: 320, h: 64 }]);
+    const cells = [{ x: 100, y: 180 }, { x: 100, y: 244 }, { x: 100, y: 276 }];
+    assert.deepEqual(hostile.koSeenCells(cells, covers), cells.slice(0, 2));
+    assert.deepEqual(hostile.koSeenCells(cells.slice(2), covers), cells.slice(2));
+});
+
 test('npc-sprites.js asks for the re-drop when it lays down a KO\'d NPC with koDropPending', () => {
     const src = read('systems/npc-sprites.js');
     assert.match(src, /npc\.koDropPending\.length > 0[\s\S]{0,120}redropPending\?\.\(npc\.id\)/);
