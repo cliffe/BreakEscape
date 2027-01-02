@@ -345,9 +345,12 @@ export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
     // Missions 7 and 8 rooms painted ahead of their use. One set per room type, `sprites: []` as above.
     // ---------------------------------------------------------------------------------------------------------------
+    // m07 uses the painting under its own map name: room_pnw_scada.json (registered in game.js) now draws this
+    // set's floor sheet and props, so a scenario with a room_pnw_scada room loads the set by `when`, as m04 does.
     m07_scada: {
-        note: 'm07 grid control room; gallery scenarios/test_art_carry_m07_m08',
+        note: 'm07 grid control room, also drawn by room_pnw_scada; gallery scenarios/test_art_carry_m07_m08',
         sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_pnw_scada'),
         files: [
             tilemapTiledJSON('room_m07_scada_art', 'rooms/room_m07_scada_art.json'),
             image('camp_d_scada_floor', 'art_holding/camp_d/room/room_m07_scada_art.png'),
