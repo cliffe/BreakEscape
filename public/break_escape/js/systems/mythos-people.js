@@ -1234,8 +1234,16 @@ async function mailRun(run, state) {
         sent = true;
         state.sent = true;
         settleDrafts();
-        // After a send too, the line says where the player's own draft is (unless they have sent it since)
-        const withOwn = (text) => `${text}${hadOwn && !ownSent() ? ` ${backLine}` : ''}`;
+        // After a send too, the line says where the player's own draft is. If they send anything themselves
+        // while Mythos waits for the reply, it says nothing of the draft: that may be the one they sent.
+        const afterSend = client.params.onSend;
+        let sentInWait = false;
+        const watchSend = (...a) => { sentInWait = true; return typeof afterSend === 'function' ? afterSend(...a) : undefined; };
+        client.params.onSend = watchSend;
+        const withOwn = (text) => {
+            if (client.params?.onSend === watchSend) client.params.onSend = afterSend;
+            return `${text}${hadOwn && !ownSent() && !sentInWait ? ` ${backLine}` : ''}`;
+        };
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. Waiting for ${possessive(name)} reply.`);

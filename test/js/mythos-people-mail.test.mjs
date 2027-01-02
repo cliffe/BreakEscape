@@ -604,6 +604,27 @@ test('own draft to someone else: a successful send names whose draft is kept; wi
     close();
 });
 
+test('own draft: one the player sends while Mythos waits for the reply is never said to be kept', async () => {
+    for (const sends of [true, false]) {
+        setup({ s: { otherContact: true, target: { character: 'ruth_npc' } } });
+        open();
+        pickTo('zed');
+        mg().composer.chooseTemplate('greeting', 'greet_generic');
+        close();
+        PEOPLE_PACE.replyWaitMs = 400;
+        const p = cast();
+        await until(() => /Waiting for Ruth's reply/.test(stripText()));
+        const hook = mg().params.onSend;
+        if (sends) hook('zed', mg().composer, null, null); // what the client calls after any send by hand
+        const out = await p;
+        assert.equal(out.ended, 'sent');
+        if (sends) assert.equal(out.line, "Sent. Ruth's reply will be in the inbox.");
+        else assert.match(out.line, /^Sent\. Ruth's reply will be in the inbox\. Your own draft to Zed Other is kept\.$/);
+        assert.notEqual(mg().params.onSend, hook, 'nothing is left listening');
+        close();
+    }
+});
+
 test('own draft kept: reload while waiting for the reply', async () => {
     setup({ s: { target: { character: 'ruth_npc' } } });
     scheduler.setDraft('guest', { ...OWN_TO_RUTH });
