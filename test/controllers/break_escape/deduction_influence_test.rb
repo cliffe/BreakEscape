@@ -148,6 +148,25 @@ module BreakEscape
       assert_equal 1, game.player_state.dig('globalVariables', 'inf_s1')
     end
 
+    def knocked_out_innocent
+      game = make_game(data: favour_scenario)
+      innocent = %w[s1 s2 s3 s4 s5].find { |x| !game.send(:deduction_guilty?, x) }
+      game.player_state['deduction']['accusations'] = { innocent => { 'state' => 'open', 'n' => 1 } }
+      game.define_singleton_method(:npc_defeated?) { |id| id == innocent }
+      [game, innocent]
+    end
+
+    test 'the real settle path: a shown result lowers the others, the automatic one at go below records nothing' do
+      shown, innocent = knocked_out_innocent
+      assert shown.send(:apply_settle!, innocent)
+      assert_equal 4, shown.reload.influence_rows.count { |r| r['id'] == "wronged:#{innocent}" }
+
+      auto, innocent = knocked_out_innocent
+      assert_equal [innocent], auto.send(:deduction_settle_down_at_go_below!)
+      auto.save!
+      assert_empty auto.reload.influence_rows
+    end
+
     # ------------------------------------------------------------------ favours, keepsakes and quests
 
     def favour_scenario(guilty_data: nil)
