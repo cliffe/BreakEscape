@@ -64,6 +64,10 @@ VAR menon_mark_heard = false // NPC-local, saved with his variables: the story m
 // Favours v4. Synced scenario globals (declared false in the scenario), except menon_fav_heard.
 VAR player_role = "" // server-written role id (con_artist has a copier already)
 VAR lodge_fav_menon_yes = false // the player agreed to hold the piece up at the terrace rail
+VAR lodge_fav_oduya_yes = false // Synced: read only for the once-per-game favour rule (fav_none_yet)
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_menon_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_menon_done = false // the photo was taken (scenario, at the rail, only before the hand-in)
 VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
@@ -76,14 +80,25 @@ VAR se_intel_lodge_forum_host = false // Synced scenario global: set by saving t
 VAR lodge_lure_forum_landed = false // Synced scenario global (the forum lure landed; read for one line only)
 VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: he will take questions about the others
 VAR menon_rapport_done = false // NPC-local, saved with his variables: the rapport choice was taken (a reload keeps it)
+VAR menon_after_said = false // NPC-local, saved: his after-the-lure line was said (once)
+VAR lodge_mythos_menon_landed = false // Synced scenario global: the Mythos mail to him landed
+VAR menon_gwen_asked = false // NPC-local, saved with his variables: the Gwen question was asked
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
 
+// A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
+=== function menon_gwen_due() ===
+~ return lodge_mythos_menon_landed and not menon_gwen_asked and not menon_done() and not ded_l_menon_cold
+
 // Rapport: due once the notice is saved, until taken; never once he is finished with the player or Cold.
 === function menon_rapport_due() ===
 ~ return se_intel_lodge_forum_host and not menon_rapport_done and not menon_done() and not ded_l_menon_cold
+
+// After the forum lure landed: what he noticed, once, in the small-talk slot after rapport. Same words in every deal.
+=== function menon_after_due() ===
+~ return lodge_lure_forum_landed and not menon_after_said and not menon_done() and not ded_l_menon_cold and not menon_rapport_due()
 
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
@@ -211,11 +226,13 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 
 = topics
 // The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
-+ {menon_rapport_due()} [The forum's hosting renews on Friday, doesn't it? I can look over the renewal with you. #kind:trick] -> menon_rapport
-* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due()} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
-* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due()} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
-* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_rapport_due()} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
-* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_rapport_due()} [What's in the laptop bag? #kind:ask] -> menon_bag
+* {menon_gwen_due()} [Did Gwen mention me? #kind:ask] -> menon_gwen
++ {menon_rapport_due() and not menon_gwen_due()} [The forum's hosting renews on Friday, doesn't it? I can look over the renewal with you. #kind:trick] -> menon_rapport
++ {menon_after_due() and not menon_gwen_due()} [Good night so far? #kind:ask] -> menon_after
+* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
+* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -224,7 +241,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and lodge_fav_menon_no and not lodge_fav_menon_yes} [About that job: I'll do it after all. #kind:help] -> menon_fav_yes
 + {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit} [Did you have something for me? #kind:ask] -> menon_fav_tool
-+ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
++ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
     -> hub.topics
@@ -244,6 +261,13 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - else:
     Ravi Menon: Would you? Brilliant. I'll shout when it's due. Ask me anything meanwhile. #grant_fact:lodge_ask_ded_l_menon
 }
+-> hub.topics
+
+// After the forum lure: what he noticed, nothing more. No influence, no grant, no global.
+=== menon_after ===
+~ menon_after_said = true
+Ravi Menon: Fine, apart from a list of passwords to change when I get home.
+Ravi Menon: The forum one. And anywhere else I've used it, which could be a few places.
 -> hub.topics
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
@@ -289,6 +313,12 @@ Ravi Menon: The print reader logs every door, but it shows one member's entry an
 === menon_bag ===
 ~ menon_bag_asked = true
 Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry.
+-> hub.topics
+
+// The landed Mythos mail: he was told to expect the question. Same words in every deal.
+=== menon_gwen ===
+~ menon_gwen_asked = true
+Ravi Menon: Yes, she did. Go on, what do you want to ask? #grant_fact:lodge_ask_ded_l_menon
 -> hub.topics
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
@@ -495,7 +525,6 @@ Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 // The risk line, then yes, no or later. Later comes back through the hub's "About that photo at the rail."
 === menon_fav_ask ===
 -> fav_risk_piece(pq_ded_l_menon_wants) ->
-Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 -> menon_fav_choices
 
 === menon_fav_choices ===
@@ -511,10 +540,12 @@ Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === menon_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_menon_yes = true
 ~ lodge_fav_menon_no = false
 -> fav_row_menon(pq_ded_l_menon_wants) ->
 Ravi Menon: Legend. You hold it up at the rail, and I'll take the photo. #set_global:lodge_fav_menon_yes:true #set_global:lodge_fav_menon_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === menon_fav_back ===

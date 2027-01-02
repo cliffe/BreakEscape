@@ -1,0 +1,13 @@
+{
+  "key": "4cfd18c1c8030379945fd9394be51d74",
+  "npc": "kit",
+  "text": "Half the lockers on this ship jam. I keep a set of picks for them.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:53Z"
+}

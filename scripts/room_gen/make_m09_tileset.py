@@ -208,7 +208,23 @@ def dock_sheet():
     paint_stain(op, 112, 260, 12, 7)
     paint_wear(op, (32, 64, 96, 120))                 # the office door, W
     paint_grate(op, 250, 280)
+    open_south(img, asphalt_pixel)                    # open to the night: no wall along the south
     return img
+
+
+def open_south(img, fn):
+    """Take the south wall top (rows FLOOR edge..the frame's foot) out of a 320 px sheet: the floor runs to the
+    bottom edge between the side walls, which run straight down and end in their own outline. Paint only; the
+    south collision comes from the map's walls layer."""
+    op = img.load()
+    bottom, width = img.height, img.width
+    for x in range(width):
+        if 32 <= x < width - 32:
+            for y in range(308, bottom):
+                op[x, y] = (*fn(x, y), 255)
+        else:
+            for y in range(308, bottom - 2):          # the last two rows stay: the side wall's end line
+                op[x, y] = op[x, 307]
 
 
 def front_sheet():

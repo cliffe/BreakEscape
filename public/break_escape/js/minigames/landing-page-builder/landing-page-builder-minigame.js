@@ -509,14 +509,19 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this.previewToggle = h('button', { type: 'button', class: 'lpb-preview-toggle', 'aria-expanded': 'false', text: 'Show preview' });
         this.addEventListener(this.previewToggle, 'click', (e) => {
             e.preventDefault?.();
-            const open = this.root.classList.toggle('lpb-preview-open');
-            this.previewToggle.setAttribute('aria-expanded', String(open));
-            this.previewToggle.textContent = open ? 'Hide preview' : 'Show preview';
+            this._setPreviewOpen(!this.root.classList.contains('lpb-preview-open'));
         });
 
         const body = h('div', { class: 'lpb-body' }, this.previewPane, this.panel);
         this.root = h('div', { class: 'lpb-root', tabindex: '-1' }, head, this.stepStrip, this.previewToggle, body, this.live);
         this.gameContainer.appendChild(this.root);
+    }
+
+    /** Short screens show the preview or the choices, not both (CSS); elsewhere the class does nothing. */
+    _setPreviewOpen(open) {
+        this.root.classList.toggle('lpb-preview-open', open);
+        this.previewToggle.setAttribute('aria-expanded', String(open));
+        this.previewToggle.textContent = open ? 'Hide preview' : 'Show preview';
     }
 
     // ── rendering ───────────────────────────────────────────────────────────
@@ -898,10 +903,13 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         const brandFails = s.factors.some((f) => f.id === 'brand' && f.result !== 'pass');
         for (const f of s.factors) {
             if (f.id === 'logo' && this._logoUnavailable()) continue;
-            const neutral = brandFails && f.id === 'purpose' && f.result === 'pass';
+            const fits = brandFails && f.id === 'purpose' && f.result === 'pass';
+            // A padlock that scores nothing is information, not a pass: "Note" in the neutral colour.
+            const note = f.id === 'padlock' && f.result === 'pass' && f.points === 0;
+            const neutral = fits || note;
             list.appendChild(h('li', { class: `lpb-check-item is-${neutral ? 'neutral' : f.result}`, 'data-factor': f.id },
-                h('span', { class: 'lpb-check-word', text: neutral ? 'Fits' : (RESULT_WORD[f.result] || f.result) }),
-                h('span', { class: 'lpb-check-line lpb-readable', text: neutral ? String(f.line).replace(/^✓\s*/, '') : f.line })));
+                h('span', { class: 'lpb-check-word', text: fits ? 'Fits' : note ? 'Note' : (RESULT_WORD[f.result] || f.result) }),
+                h('span', { class: 'lpb-check-line lpb-readable', text: String(f.line).replace(/^(?:[✓~✗]\s*|x (?=[A-Z]))/, '') })));
         }
         // P5-14: the count also names where the form sends and where the link goes, which no
         // factor scores. Give each a neutral row, so every giveaway counted has a line.
@@ -942,7 +950,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         const bar = h('div', { class: 'lpb-actions' });
         const scoreBtn = h('button', { type: 'button', class: 'lpb-score-btn minigame-button', 'data-focus': 'score',
             text: this.everScored ? 'Score again' : 'Score' });
-        this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this.score(); });
+        this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this._setPreviewOpen(false); this.score(); });
         bar.appendChild(scoreBtn);
 
         // Attach appears only with a current (non-stale) Score (07 §3, §4).
@@ -950,7 +958,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
             const canReach = this.scored.meetsThreshold === true;
             const attach = h('button', { type: 'button', class: 'lpb-attach-btn minigame-button', 'data-focus': 'attach',
                 text: canReach ? pageString(this.pageDef, 'attachLabel') : pageString(this.pageDef, 'attachAnywayLabel') });
-            this.addEventListener(attach, 'click', (e) => { e.preventDefault?.(); this.attach(); });
+            this.addEventListener(attach, 'click', (e) => { e.preventDefault?.(); this._setPreviewOpen(false); this.attach(); });
             bar.appendChild(attach);
         }
 
@@ -1097,7 +1105,11 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
 
         this._attached = true;
         this._announce('Page attached.');
-        this.gameResult = this.closeResult();
+        // The laptop desktop reads these to open Mail, or to say the page is attached.
+        this.gameResult = { ...this.closeResult(), targetId: this.targetId,
+            targetFirstName: this._firstName(),
+            attachedNotice: pageString(this.pageDef, 'attachedOpenMail'),
+            attachedNoSendNotice: pageString(this.pageDef, 'attachedNoSendMail') };
         this.complete(true);
     }
 

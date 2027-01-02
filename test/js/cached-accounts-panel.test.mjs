@@ -154,6 +154,10 @@ test('an admin session shows the button; the first collect lists held rows and r
   await keyboardDesktop('adelwick');
   assert.ok(btn(), 'the control is shown');
   assert.equal(btn().textContent, 'Cached accounts');
+  const holder = btn().closest('.cached-accounts').parentElement;
+  assert.equal(holder.className, 'pc-desktop-tools pixel-scroll', 'mounted in the holder the compact row styles');
+  assert.equal(holder.nextElementSibling.classList.contains('desktop-background'), true);
+  assert.equal(btn().closest('.cached-accounts-open'), null, 'closed: it stays in the row');
   assert.equal(rows().length, 0, 'nothing is listed before the press');
   await press();
   assert.equal(requests.length, 1);
@@ -176,6 +180,7 @@ test('an admin session shows the button; the first collect lists held rows and r
   assert.equal(status(), '', 'something new: no nothing-new line');
   assert.equal(keyringRefreshes, 1);
   assert.equal(btn().disabled, false);
+  assert.ok(btn().closest('.cached-accounts-open'), 'with a list it takes the row\'s width');
 });
 
 test('a repeat says nothing new is cached and keeps the rows', async () => {
@@ -183,9 +188,31 @@ test('a repeat says nothing new is cached and keeps the rows', async () => {
   await keyboardDesktop('adelwick');
   await press();
   answers.collect = 'collect_desk_a_repeat';
+  await press(); // closes the list
   await press();
   assert.equal(status(), 'Nothing new is cached here.');
   assert.equal(rows().length, privilegeAnswer('collect_desk_a_repeat').held.length);
+});
+
+test('the button closes an open list without asking the server, and opens it again', async () => {
+  setup();
+  await keyboardDesktop('adelwick');
+  const list = () => document.querySelector('.cached-accounts-list');
+  assert.equal(btn().getAttribute('aria-expanded'), 'false');
+  await press();
+  assert.equal(list().hidden, false);
+  assert.equal(btn().textContent, 'Hide accounts');
+  assert.equal(btn().getAttribute('aria-expanded'), 'true');
+  await press();
+  assert.equal(list().hidden, true);
+  assert.equal(document.querySelector('.cached-accounts-note').hidden, true);
+  assert.equal(status(), '');
+  assert.equal(btn().textContent, 'Cached accounts');
+  assert.equal(btn().getAttribute('aria-expanded'), 'false');
+  assert.equal(requests.length, 1, 'closing asks nothing');
+  await press();
+  assert.equal(list().hidden, false);
+  assert.equal(requests.length, 2);
 });
 
 test('Crack opens the cracker for that hash', async () => {
@@ -221,6 +248,8 @@ for (const [name, answer, text] of [
     await press();
     assert.equal(status(), text);
     assert.equal(rows().length, 0);
+    assert.ok(btn().closest('.cached-accounts-said'), 'a line alone goes under the buttons');
+    assert.equal(btn().closest('.cached-accounts-open'), null, 'and the button keeps its place in the row');
     assert.equal(keyringRefreshes, 0);
     assert.equal(btn().disabled, false);
   });

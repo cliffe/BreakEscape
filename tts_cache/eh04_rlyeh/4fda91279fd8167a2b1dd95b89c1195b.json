@@ -1,0 +1,13 @@
+{
+  "key": "4fda91279fd8167a2b1dd95b89c1195b",
+  "npc": "captain",
+  "text": "Never seen water this flat.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:42:24Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "8b14ee7eff4121837d2631615854b31f",
+  "npc": "captain",
+  "text": "Quiet enough. I'd like it to stay that way till dawn.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:28Z"
+}

@@ -2323,6 +2323,9 @@ const OUTDOOR_TILE = TILE_SIZE;
 // The dispatcher the room_entered listener is on (reset with the rooms: a new game gets a new dispatcher)
 let outdoorListenerOn = null;
 const outdoorJoinsInFlight = new Set();
+const outdoorAheadInFlight = new Set();   // load-ahead: rooms being loaded two steps out (at most LOAD_AHEAD_CAP)
+const outdoorAheadWaiting = new Map();    // room -> { from, join } waiting for one of those slots
+const outdoorAheadHeld = new Set();       // rooms asked for ahead: their people's timers wait (npc-manager.js)
 const outdoorRetryTimers = new Map();   // join key -> timeout id
 let outdoorBumpTimer = null;
 let outdoorLastToast = 0;
@@ -2356,13 +2359,18 @@ window.outdoorRooms = {
         if (!side || !ra || !rb) return [];
         const span = outdoorRoomsLib.sharedSpan(ra, rb, side);
         return span ? [outdoorRoomsLib.joinCrossRect(ra, rb, side, span)] : [];
-    }
+    },
+    // Loaded ahead and still more than one open join from the player: npc-manager.js holds its people's timers
+    isAheadHeld: (id) => outdoorAheadHeld.has(id) && outdoorStepsFromPlayer(id) > 1
 };
 
 // Forget the previous game's join state (initializeRooms)
 function resetOutdoorState() {
     outdoorListenerOn = null;
     outdoorJoinsInFlight.clear();
+    outdoorAheadInFlight.clear();
+    outdoorAheadWaiting.clear();
+    outdoorAheadHeld.clear();
     outdoorFailedRooms.clear();
     outdoorRetryTimers.forEach(t => clearTimeout(t));
     outdoorRetryTimers.clear();
@@ -2398,7 +2406,22 @@ function initOutdoorRoom(roomId, roomData, position, map) {
     };
     if (outdoorListenerOn !== window.eventDispatcher && window.eventDispatcher?.on) {
         outdoorListenerOn = window.eventDispatcher;
-        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => openOutdoorJoinsFor(entered));
+        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => {
+            releaseAheadTimers(entered);
+            openOutdoorJoinsFor(entered);
+        });
+        // A door opened onto a room loaded ahead makes it a neighbour of the player too
+        window.eventDispatcher.on('door_opened', ({ roomId: from, connectedRoom }) => {
+            releaseAheadTimers(from);
+            releaseAheadTimers(connectedRoom);
+        });
+        // A person's open does the same, when the door is in or out of the room the player is in
+        window.eventDispatcher.on('door_opened_by_npc', ({ roomId: from, connectedRoom }) => {
+            const here = window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom;
+            if (here !== from && here !== connectedRoom) return;
+            releaseAheadTimers(from);
+            releaseAheadTimers(connectedRoom);
+        });
     }
     if (!outdoorBumpTimer && gameRef?.time) {
         outdoorBumpTimer = gameRef.time.addEvent({ delay: 250, loop: true, callback: checkOutdoorJoinBump });
@@ -2511,12 +2534,111 @@ function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
     const cfg = rooms[roomId]?.outdoor;
     if (!cfg) return;
     cfg.joins.forEach(join => {
-        if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed (never retried)
+        const state = neighbourStateOf(join.to);
+        // Already built (an earlier load-ahead, or the way the player came): load-ahead looks past it
+        if (state === 'ready') { loadOutdoorAhead(join.to); return; }
+        if (state !== 'pending') return;   // failed (never retried)
         attemptOutdoorJoin(roomId, join, 0, immediate);
     });
+    previewOutdoorDoorways(roomId);
 }
 
-function attemptOutdoorJoin(roomId, join, attempt, immediate) {
+// Outdoor doorways (scenario outdoorLoadAhead only): the area behind each plain doorway to another outdoor
+// area is built hidden and asleep (a read-only preview: nobody met). A door with a leaf stays shut and then
+// opens at once; a doorway drawn as an opening opens by itself once the area beyond is ready.
+function previewOutdoorDoorways(roomId) {
+    if (!outdoorRoomsLib.loadAheadOn(window.gameScenario) || !window.roomPreload?.enabled?.()) return;
+    // Only the room the player stands in (a join guard's bump can ask for a neighbour's)
+    if ((window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom) !== roomId) return;
+    const room = rooms[roomId];
+    if (!room?.buildComplete || room.buildFailed || window.roomDormancy?.isDormant?.(roomId)) return;
+    const maybeOpenGap = (sprite, to) => {
+        const props = sprite.doorProperties;
+        if (sprite.active === false || !props || props.open || props.opening) return;
+        // The player's own open may be coming: look again once its time has passed, in case it failed
+        const since = sprite.playerTappedAt ? Date.now() - sprite.playerTappedAt : Infinity;
+        if (since < 5000) { setTimeout(() => maybeOpenGap(sprite, to), 5000 - since + 50); return; }
+        const here = window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom;
+        if (here !== roomId || !rooms[to]?.buildComplete || rooms[to].buildFailed) return;
+        const axis = props.direction === 'north' || props.direction === 'south' ? 'ns' : 'side';
+        if (!window.DoorStyles?.isLeaflessDoorway?.(props.doorStyle, axis)) return;
+        // A guard or a fighter beyond: the gap waits for the player's tap (which still opens it at once)
+        const watched = [...(window.npcManager?.npcs?.values?.() || [])].some(n => n?.roomId === to &&
+            (!!n.los || n.behavior?.hostile === true || window.npcHostileSystem?.isNPCHostile?.(n.id)));
+        if (watched) return;
+        window.roomDormancy?.wake?.(to, { by: 'door' });
+        window.openLeaflessDoorway?.(sprite);
+    };
+    let targets = 0;
+    for (const sprite of [...(room.doorSprites || [])]) {   // a copy: opening one destroys it
+        const to = outdoorRoomsLib.doorwayPreviewTarget(window.gameScenario?.rooms, roomId, sprite.doorProperties,
+            window.doorGates?.isGate?.(sprite) === true);
+        if (!to) continue;
+        try {
+            if (rooms[to]?.buildComplete) maybeOpenGap(sprite, to);
+            // The cap counts loads started: an area already built costs nothing
+            else if (targets < outdoorRoomsLib.DOORWAY_PREVIEW_CAP && window.roomPreload.doorwayBudgetOpen()) {
+                targets += 1;
+                window.loadRoom(to, { preview: true })?.then(() => maybeOpenGap(sprite, to))
+                    .catch((e) => console.warn(`Outdoor doorway to ${to} not loaded ahead:`, e));
+            }
+        } catch (e) {
+            console.warn(`Outdoor doorway to ${to} not loaded ahead:`, e);
+        }
+    }
+}
+
+// Open joins from the player's current room to `id`: 0, 1, 2, or Infinity for anything further
+function outdoorStepsFromPlayer(id) {
+    const from = window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom;
+    return outdoorRoomsLib.openJoinSteps(window.outdoorRooms.joinsOf, from, id);
+}
+
+// Load-ahead (scenario outdoorLoadAhead only): ask for the open joins of a built room. Only those exactly
+// two steps from the player are loaded, so it does nothing much unless the room is the player's neighbour.
+function loadOutdoorAhead(roomId) {
+    try {
+        if (!outdoorRoomsLib.loadAheadOn(window.gameScenario) || window.roomDormancy?.isDormant?.(roomId)) return;
+        rooms[roomId]?.outdoor?.joins.forEach(join => requestAheadLoad(roomId, join));
+    } catch (e) {
+        console.warn(`Outdoor room ${roomId}: load-ahead failed`, e);
+    }
+}
+
+// Start one ahead load, or queue it while LOAD_AHEAD_CAP are in progress. The distance is checked here,
+// at the moment of starting, so a waiting load the player has moved away from (or up to) is dropped.
+function requestAheadLoad(from, join) {
+    const to = join.to;
+    if (neighbourStateOf(to) !== 'pending' || outdoorStepsFromPlayer(to) !== 2) return;
+    // Already on its way (through this neighbour or another), or waiting for a retry
+    if (outdoorAheadInFlight.has(to)
+        || [...outdoorJoinsInFlight, ...outdoorRetryTimers.keys()].some(k => k.endsWith(`>${to}`))) return;
+    if (outdoorAheadInFlight.size >= outdoorRoomsLib.LOAD_AHEAD_CAP) {
+        outdoorAheadWaiting.set(to, { from, join });
+        return;
+    }
+    outdoorAheadInFlight.add(to);
+    outdoorAheadHeld.add(to);
+    attemptOutdoorJoin(from, join, 0, false, true);
+}
+
+function startWaitingAheadLoads() {
+    for (const [to, { from, join }] of [...outdoorAheadWaiting]) {
+        if (outdoorAheadInFlight.size >= outdoorRoomsLib.LOAD_AHEAD_CAP) return;
+        outdoorAheadWaiting.delete(to);
+        requestAheadLoad(from, join);
+    }
+}
+
+// The player is in `roomId`: it and its direct neighbours are where timers start without load-ahead
+function releaseAheadTimers(roomId) {
+    if (!outdoorAheadHeld.size || !roomId) return;
+    for (const id of [roomId, ...window.outdoorRooms.joinsOf(roomId).map(j => j.to)]) {
+        if (outdoorAheadHeld.delete(id)) window.npcManager?.startHeldTimers?.(id);
+    }
+}
+
+function attemptOutdoorJoin(roomId, join, attempt, immediate, isAhead = false) {
     const key = `${roomId}>${join.to}`;
     // A bump retries at once, but never more than about every 2 s per join (it would defeat the backoff)
     if (immediate && !outdoorRoomsLib.immediateRetryAllowed(outdoorLastAttempt.get(key), Date.now())) return;
@@ -2528,9 +2650,15 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
         .catch(err => { console.warn(`Outdoor join ${key} failed:`, err); return false; })
         .then(ok => {
             outdoorJoinsInFlight.delete(key);
+            if (isAhead) outdoorAheadInFlight.delete(join.to);
             releaseOutdoorJoinGuards();
+            if (isAhead) startWaitingAheadLoads();
+            if (ok === true && neighbourStateOf(join.to) === 'ready') loadOutdoorAhead(join.to);
             if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed: the guard stays and nothing retries
             if (!rooms[roomId]?.outdoor) return;
+            // An ahead load never retries on a timer (the next room change asks again, through the distance
+            // check). If the player is now next to the room it is an ordinary neighbour, retried as one.
+            if (isAhead && outdoorStepsFromPlayer(join.to) > 1) return;
             const pos = window.roomPositions || {};
             const dimOf = id => { const d = window.roomDimensions?.[id] || {}; return { w: d.widthPx || 320, h: d.stackingHeightPx || d.heightPx || 256 }; };
             const away = outdoorRoomsLib.roomGridDistance(pos[window.currentPlayerRoom], pos[join.to], dimOf(window.currentPlayerRoom), dimOf(join.to));

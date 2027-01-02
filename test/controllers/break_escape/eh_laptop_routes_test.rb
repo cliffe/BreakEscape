@@ -19,6 +19,22 @@ module BreakEscape
       %w[eh03_dead_reckoning joan_laptop.files.old_share]
     ].freeze
 
+    # Staff PCs with a way up to the administrator. They pay a copied record (see the staff records tests), not a log or
+    # a code, so they have a case of their own below. A staff PC on a wired network is reached with a drop box in the
+    # spare jack, not the Wi-Fi.
+    STAFF_TARGETS = [
+      %w[eh03_dead_reckoning scanner_pc.screen.scanner_screen],
+      %w[eh03_dead_reckoning scanner_pc.console.scanner_maker]
+    ].freeze
+
+    # Hackable PCs the laptop can't reach over the open Wi-Fi: they sit behind the ship's corridor patch panel, and
+    # eh03_patch_panel_test.rb takes each one through the panel, the technique card and its keyboard.
+    WIRED = [
+      %w[eh03_dead_reckoning engine_pc.signin.ship_login],
+      %w[eh03_dead_reckoning scanner_pc.screen.scanner_screen],
+      %w[eh03_dead_reckoning scanner_pc.console.scanner_maker]
+    ].freeze
+
     # What a way in to each PC pays: a clue log read there, a code read there and the lock it opens, or a break-in.
     PAYS = {
       'satlink_terminal' => { log: 'satlink_stills', topic: 'belongings' },
@@ -91,6 +107,23 @@ module BreakEscape
         end
       end
 
+      # A wired PC's way in: a jack on its network with no port security.
+      def spare_jack
+        AccessIdentities.room_objects(data).find do |e|
+          NetworkModel.jack?(e[:object]) && !e[:object]['portSecurity'] &&
+            NetworkModel.network_of(e[:object], data['rooms'][e[:room]]) == host[:network]
+        end
+      end
+
+      # Where the player stands to reach the PC: the access point, or the spare jack on a wired network.
+      def reach_room
+        (access_point || spare_jack)[:room]
+      end
+
+      def drop_box
+        NetworkModel.rogue_device_definitions(data).first[:item]
+      end
+
       def cards
         NetworkModel.technique_items(data).map { |t| t[:item] }
       end
@@ -114,6 +147,10 @@ module BreakEscape
 
     def self.targets
       TARGETS.map { |folder, finding| Target.new(folder, finding, data(folder)) }
+    end
+
+    def self.staff_targets
+      STAFF_TARGETS.map { |folder, finding| Target.new(folder, finding, data(folder)) }
     end
 
     setup do
@@ -154,8 +191,9 @@ module BreakEscape
     # A fresh game standing by the access point, having walked only the way there. The player holds the start items and
     # every technique card: some cards are in one role's kit or found in a room, and the roles test covers who gets which.
     def new_game(target)
-      room = target.access_point[:room]
+      room = target.reach_room
       held = (Array(target.data['startItemsInInventory']) + target.cards).uniq { |item| item['id'] || item }
+      held << target.drop_box unless target.access_point || held.any? { |i| i.is_a?(Hash) && i['type'] == 'drop_box' }
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(target.data, room), 'encounteredNPCs' => [],
                 'globalVariables' => {}, 'inventory' => held.map(&:deep_dup) }
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: target.data,
@@ -233,12 +271,20 @@ module BreakEscape
       assert_equal true, response.parsed_body['success'], "#{target.finding}: #{lock} stays shut"
     end
 
-    # Join the Wi-Fi, scan, and check the services. Returns the foothold id.
+    # Join the Wi-Fi (or plant the drop box in the spare jack of a wired network), scan, and check the services.
+    # Returns the foothold id.
     def reach_findings!(target, game)
       game.reload
-      result = game.join_network!(target.access_point[:object]['id'])
-      assert_equal :ok, result[:status], "#{target.finding}: join"
-      foothold = game.wifi_foothold_id(target.host[:network])
+      if target.access_point
+        result = game.join_network!(target.access_point[:object]['id'])
+        assert_equal :ok, result[:status], "#{target.finding}: join"
+        foothold = game.wifi_foothold_id(target.host[:network])
+      else
+        jack_id = target.spare_jack[:object]['id']
+        result = game.plant_device!(jack_id)
+        assert_equal :ok, result[:status], "#{target.finding}: plant the drop box"
+        foothold = game.foothold_id_for(jack_id)
+      end
       game.scan_network!(foothold, target.host[:network])
       game.scan_host!(foothold, target.pc_id)
       ([target.service] + target.decoys.map(&:first)).uniq.each { |s| game.check_service!(foothold, target.pc_id, s) }
@@ -321,7 +367,9 @@ module BreakEscape
             Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
           end
         end
-        assert_equal targets.map(&:finding).sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
+        wired = WIRED.select { |mission, _| mission == folder }.map(&:last)
+        listed = (targets + self.class.staff_targets.select { |t| t.folder == folder }).map(&:finding) + wired
+        assert_equal listed.uniq.sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
       end
       self.class.targets.each do |target|
         assert target.owner&.dig('creds', 'password').present?, "#{target.finding}: owner creds"
@@ -339,11 +387,26 @@ module BreakEscape
 
       # The fifth: a keylogger on the mess PC lead catches the sign-in that opens that PC.
       first = targets.first
+      # The catch is a row on the person who signs in there: it goes into the capture log under their account.
       bug = first.object('mess_pc_bug')
+      pc = first.object('mess_pc')
       assert_equal 'keylogger', bug['requiresItem']
-      grant = first.object('mess_pc_capture')['triggerOnInteract'].find { |a| a['type'] == 'give_item' }['item']
-      caught = grant['contents'].sole['text'].lines.last.split(':', 2).last.strip
-      assert caught == first.object('mess_pc')['requires'], 'the keylogger capture does not open the mess PC'
+      assert_equal 'mess_pc', bug.dig('affordance', 'busyBlocksFitting', 'of'), 'the lead belongs to another PC'
+      user = Game.scenario_room_npcs(first.data).find { |n| n['id'] == pc['owner'] }
+      catches = Array(user['eventMappings']).filter_map { |m| m['addCapture'] }.select { |c| c['targetId'] == 'mess_pc_keys' }
+      assert_equal user.dig('creds', 'username'), catches.sole['address'], 'the capture is for another account'
+      # A sign-in PC takes the account itself; a locked one takes the same password. Compared without printing.
+      opens = if pc['lockType'] == 'login'
+                Array(pc.dig('access', 'people')).include?(user['id']) && user.dig('creds', 'password').present?
+      else
+                user.dig('creds', 'password') == pc['requires']
+      end
+      assert opens, 'the keylogger capture does not open the mess PC'
+      fitted = Array(user['captureProof']).select { |p| p['on'] == 'mess_pc_bug' }.map { |p| p['planted'] }
+      loggers = []
+      each_hash(first.data) { |h| loggers << h['id'] if h['type'] == 'keylogger' && h['id'] }
+      assert_not_empty loggers, 'no keylogger in the mission'
+      assert_empty loggers.uniq - fitted, 'a keylogger that catches nothing on the mess PC'
       assert_operator targets.map(&:pc_id).uniq.length + 1, :>=, 5, 'things to hack'
     end
 
@@ -529,8 +592,39 @@ module BreakEscape
       end
     end
 
+    test '10 staff PC: the card and the keyboard both open it, two wrong cards do not close it, no password is served' do
+      self.class.staff_targets.each do |target|
+        game = new_game(target)
+        open_pc(target, game, nil)
+        assert_not_equal 200, response.status, "#{target.finding}: opened with no session"
+
+        foothold = reach_findings!(target, game)
+        confirm!(game, foothold, target.finding)
+        two_wrong_cards!(target, game, foothold)
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'], target.finding
+        open_pc(target, game, foothold)
+        assert_equal 200, response.status, "#{target.finding}: the PC would not open with a session"
+
+        game = new_game(target)
+        keyboard_sign_in!(target, game)
+        open_pc(target, game, nil)
+        assert_equal 200, response.status, "#{target.finding}: the PC would not open at the keyboard"
+
+        game = new_game(target)
+        secrets = target.host[:object].dig('access', 'people').map do |id|
+          Game.scenario_room_npcs(target.data).find { |n| n['id'] == id }.dig('creds', 'password')
+        end
+        walk_to_pc!(target, game)
+        [scenario_game_url(game), capture_secrets_game_url(game), login_accounts_game_url(game, pc_id: target.pc_id)].each do |url|
+          get url
+          assert_response :success
+          secrets.each { |s| assert_not response.body.include?(s.to_json[1..-2]), "#{target.finding}: a password is served" }
+        end
+      end
+    end
+
     # eh03: the ship's sign-ins are split, so a password found for one PC opens no other. Only the captain's ship login
-    # is shared: the autopilot and the engine PC on its password lock.
+    # is shared: the autopilot and the engine PC.
     test '7 ship: each sign-in opens its own PC, and the ship login also opens the engine PC' do
       ship = self.class.targets.select { |t| t.folder == 'eh03_dead_reckoning' }
       skip 'no eh03 targets' if ship.empty?
@@ -557,14 +651,13 @@ module BreakEscape
 
       autopilot = ship.find { |t| t.pc_id == 'autopilot_pc' }
       engine = autopilot.object('engine_pc')
-      assert_equal 'password', engine['lockType']
-      attempts = ship.to_h { |t| [t.pc_id, credentials(t).last] }
+      assert_equal 'login', engine['lockType']
+      attempts = ship.to_h { |t| [t.pc_id, credentials(t)] }
       game = new_game(autopilot)
       stand_in!(autopilot, game, autopilot.room_of('engine_pc'))
-      attempts.sort_by { |pc, _| pc == 'autopilot_pc' ? 1 : 0 }.each do |pc, password|
-        post unlock_game_url(game), params: { targetType: 'object', targetId: 'engine_pc', method: 'password',
-                                              attempt: password }, as: :json
-        assert_equal pc == 'autopilot_pc', response.parsed_body['success'] == true, "engine PC with #{pc}'s password"
+      attempts.sort_by { |pc, _| pc == 'autopilot_pc' ? 1 : 0 }.each do |pc, (username, password)|
+        post login_game_url(game), params: { pc_id: 'engine_pc', username: username, password: password }, as: :json
+        assert_equal pc == 'autopilot_pc', response.parsed_body['success'] == true, "engine PC with #{pc}'s sign-in"
       end
     end
   end

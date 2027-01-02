@@ -1,0 +1,13 @@
+{
+  "key": "54829a0b570913fa9ca1ef945db8616f",
+  "npc": "beatrix",
+  "text": "That's better. Back to my seat.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:44Z"
+}

@@ -42,6 +42,7 @@ require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_assistant'
 require_relative 'validate_privilege'
+require_relative 'validate_admin_reach'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
 require_relative 'validate_atmosphere'
@@ -840,6 +841,20 @@ def check_outdoor_rooms(json_data, repo_root = nil)
   issues
 end
 
+# outdoorLoadAhead (systems/outdoor-rooms.js): a boolean, and only outdoor rooms with open sides use it.
+def check_outdoor_load_ahead(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('outdoorLoadAhead')
+
+  value = json_data['outdoorLoadAhead']
+  return ["❌ ERROR: outdoorLoadAhead must be true or false, not #{value.inspect}"] unless [true, false].include?(value)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values : []
+  open_rooms = rooms.any? { |r| r.is_a?(Hash) && r['outdoor'].is_a?(Hash) && !Array(r['outdoor']['openSides']).empty? }
+  return [] unless value && !open_rooms
+
+  ['⚠️ WARNING: outdoorLoadAhead is true but no room has outdoor.openSides, so the setting does nothing']
+end
+
 # outdoor.surround (systems/outdoor-surround.js): painted scenery beyond the open sides. Each layer needs an image key
 # the engine can load (preloaded in core/game.js, or an image() in an art set) whose PNG exists, finite x and y (tiles
 # from the room's top-left) and parallax 0..0.3. The engine draws at most 8 layers.
@@ -1139,6 +1154,17 @@ def check_glancing_hits(json_data)
     issues << "❌ ERROR: combat.lonePressMs must be a whole number from 0 to 1000 (got #{v.inspect})" unless whole && v >= 0 && v <= 1000
   end
   issues
+end
+
+# combat.npcGuard: whether ordinary fighters cover up under quick punches and counter.
+def check_npc_guard(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('npcGuard')
+
+  v = combat['npcGuard']
+  return [] if %w[off light full].include?(v)
+
+  ["❌ ERROR: combat.npcGuard must be \"off\", \"light\" or \"full\" (got #{v.inspect})"]
 end
 
 def scenario_authors_hostile?(json_data)
@@ -13971,10 +13997,100 @@ def check_player_roles(json_data)
         issues << "❌ ERROR: '#{at}/startGlobals' sets player_role; the server writes it from the pick."
       elsif server_owned.include?(name)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which the server writes for another purpose."
-      elsif !declared.key?(name)
+      elsif !declared.key?(name) && name != assistant_tokens_global(json_data)
+        # The assistant's tokens global has its own message (check_assistant_uses)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which globalVariables does not declare (it would be ignored)."
       end
     end
+  end
+  issues
+end
+
+# A feed profile's `npc` (Mythos at a person): a room NPC, and at most one profile per NPC.
+def check_profile_npcs(json_data)
+  social = json_data.is_a?(Hash) ? json_data['social'] : nil
+  osint = social.is_a?(Hash) ? social['osint'] : nil
+  sites = osint.is_a?(Hash) ? osint['sites'] : nil
+  return [] unless sites.is_a?(Array)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
+  room_npcs = rooms.flat_map { |r| Array(r['npcs']).grep(Hash).map { |n| n['id'] } }.to_set
+  seen = {}
+  issues = []
+  sites.grep(Hash).each_with_index do |site, si|
+    Array(site['profiles']).each_with_index do |prof, pi|
+      next unless prof.is_a?(Hash) && prof.key?('npc')
+
+      at = "social/osint/sites[#{si}]/profiles[#{pi}]/npc"
+      npc = prof['npc']
+      if !npc.is_a?(String) || !room_npcs.include?(npc)
+        issues << "❌ ERROR: '#{at}' names #{npc.inspect}, which is not an NPC in any room."
+      elsif seen[npc]
+        issues << "⚠️ WARNING: '#{at}' names '#{npc}', as #{seen[npc]} does: the assistant reads the first."
+      else
+        seen[npc] = at
+      end
+    end
+  end
+  issues
+end
+
+# The assistant's tokensGlobal name, or nil (networkView.assistant may be true, an object or absent).
+def assistant_tokens_global(json_data)
+  view = json_data.is_a?(Hash) ? json_data['networkView'] : nil
+  assistant = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant.is_a?(Hash) && assistant['tokensGlobal'].is_a?(String) ? assistant['tokensGlobal'] : nil
+end
+
+# Mythos at a person (networkView.assistant.people, playerRoles[].assistantUses; MYTHOS_PEOPLE.md 6.2).
+# assistantUses counts only where people is true: a people-only role elsewhere would get a Mythos that
+# still hacks machines, so it is an error. A role that sets the tokens global needs it declared, or the
+# count is ignored. A role that starts above the default with no assistantUses gets that many tokens for
+# machines: a warning, since it is usually a people role that forgot its uses.
+def check_assistant_uses(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
+
+  view = json_data['networkView']
+  raw = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant = raw == true ? {} : raw
+  assistant = nil unless assistant.is_a?(Hash)
+  people = assistant && assistant['people'] == true
+  tokens_global = assistant_tokens_global(json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  default_start =
+    if tokens_global && declared[tokens_global].is_a?(Numeric) then declared[tokens_global]
+    elsif assistant && assistant['tokens'].is_a?(Integer) then assistant['tokens']
+    else 3200
+    end
+  issues = []
+  json_data['playerRoles'].each_with_index do |role, idx|
+    next unless role.is_a?(Hash)
+
+    at = "playerRoles[#{idx}]"
+    uses = role['assistantUses']
+    if role.key?('assistantUses')
+      if !assistant
+        issues << "⚠️ WARNING: '#{at}/assistantUses' is set, but the mission has no networkView.assistant, so it does nothing."
+      elsif !people && Array(uses).include?('people') && !Array(uses).include?('machines')
+        issues << "❌ ERROR: '#{at}/assistantUses' is people only, but networkView.assistant.people is not true: " \
+                  'the assistant would still work only on machines for this role. Set people: true or drop assistantUses.'
+      elsif !people
+        issues << "⚠️ WARNING: '#{at}/assistantUses' does nothing without networkView.assistant.people: true."
+      end
+    end
+    start = role['startGlobals'].is_a?(Hash) ? role['startGlobals'] : {}
+    next unless tokens_global && start.key?(tokens_global)
+
+    unless declared.key?(tokens_global)
+      issues << "❌ ERROR: '#{at}/startGlobals' sets the assistant's tokens global '#{tokens_global}', " \
+                'which globalVariables does not declare: the role\'s count would be ignored.'
+      next
+    end
+    count = start[tokens_global]
+    next unless count.is_a?(Numeric) && count > default_start && !role.key?('assistantUses')
+
+    issues << "⚠️ WARNING: '#{at}/startGlobals' starts the assistant at #{count} tokens (default #{default_start}) " \
+              'with no assistantUses: that is a raised count for machines and people alike.'
   end
   issues
 end
@@ -14410,6 +14526,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   role_reach_issues, role_reach_lines = role_reach || [[], []]
   player_role_issues += role_reach_issues
+  player_role_issues += report.run_check('common', 'check_assistant_uses') { check_assistant_uses(json_data) }
+  player_role_issues += report.run_check('common', 'check_profile_npcs') { check_profile_npcs(json_data) }
   player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
   player_role_issues += report.run_check('common', 'check_start_screens') { StartScreensCheck.check(json_data, repo_root) }
   sprite_set_issues = report.run_check('common', 'check_valid_sprite_sets') { check_valid_sprite_sets(json_data, repo_root) }
@@ -14625,6 +14743,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
+  run.call('check_outdoor_load_ahead') { check_outdoor_load_ahead(json_data) }
   run.call('check_credits_stills') { check_credits_stills(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
@@ -14637,6 +14756,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
+  run.call('check_npc_guard') { check_npc_guard(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
@@ -14679,6 +14799,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_attack_fit') { check_attack_fit(json_data) }
   run.call('check_old_attack_names') { check_old_attack_names(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
+  run.call('check_admin_reach') { check_admin_reach(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }
   run.call('check_helpdesk') { check_helpdesk(json_data, repo_root, scenario_dir) }
@@ -14772,6 +14893,14 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   work_lines = report.run_check('work', 'work report') { ValidateAccessWork.report_lines(json_data) }
   unless work_lines.empty?
     work_lines.each { |line| puts line }
+    puts
+  end
+
+  # What every admin session opens (PCs with a route to admin; nothing otherwise)
+  report.stage = 'work'
+  admin_lines = report.run_check('work', 'admin reach report') { ValidateAdminReach.report_lines(json_data) }
+  unless admin_lines.empty?
+    admin_lines.each { |line| puts line }
     puts
   end
 

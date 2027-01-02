@@ -70,7 +70,7 @@
     },
     {
       "id": "lock_scanner_pc",
-      "label": "Scanner PC<br/>Password lock",
+      "label": "Scanner PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -88,7 +88,7 @@
     },
     {
       "id": "lock_mess_pc",
-      "label": "Mess PC<br/>Password lock",
+      "label": "Mess PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -130,7 +130,7 @@
     },
     {
       "id": "lock_engine_pc",
-      "label": "Engine PC<br/>Password lock",
+      "label": "Engine PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -159,6 +159,12 @@
       "optional": false
     },
     {
+      "id": "lock_case_conor",
+      "label": "Conor's document case<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_bunk_drawer_luis",
       "label": "Luis's bunk drawer<br/>Key lock",
       "kind": "lock",
@@ -168,12 +174,6 @@
       "id": "lock_bunk_drawer_beatrix",
       "label": "Beatrix's bunk drawer<br/>Key lock",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "grant_mess_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
       "optional": false
     },
     {
@@ -201,8 +201,26 @@
       "optional": false
     },
     {
+      "id": "signin_radio_watch",
+      "label": "Radio watch sign-in<br/>(radiowatch)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_scanner_admin",
+      "label": "Scanner PC administrator sign-in<br/>(scanadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_luis",
       "label": "Luis Ferreira sign-in<br/>(galley)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_beatrix",
+      "label": "Beatrix Lund sign-in<br/>(blund)",
       "kind": "key",
       "optional": false
     },
@@ -210,6 +228,60 @@
       "id": "signin_engine_laptop",
       "label": "Engine laptop sign-in<br/>(jkettering)",
       "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_s_found_drop_box",
+      "label": "Drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_s_role_drop_box",
+      "label": "Drop box (The Hacker only)<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_corridor_port_brg",
+      "label": "Bridge port<br/>Network jack<br/>(port security: refuses the device)",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "crew_corridor",
+      "label": "Crew corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "jack_corridor_port_eng",
+      "label": "Engine control port<br/>Network jack<br/>(port security: refuses the device)",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "jack_corridor_port_rad",
+      "label": "Radio room port<br/>Network jack<br/>(port security: refuses the device)",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "jack_corridor_port_wif",
+      "label": "Crew Wi-Fi port<br/>Network jack<br/>(port security: refuses the device)",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "jack_corridor_port_spare",
+      "label": "Spare port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_bridge_lan",
+      "label": "Bridge network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
       "optional": false
     },
     {
@@ -243,6 +315,30 @@
       "optional": false
     },
     {
+      "id": "weak_engine_pc_signin_ship_login",
+      "label": "Engine PC<br/>Remote sign-in :3389<br/>weak_auth / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_scanner_pc_console_scanner_maker",
+      "label": "Scanner PC<br/>Scanner console :8443<br/>default_creds / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_scanner_pc_screen_scanner_screen",
+      "label": "Scanner PC<br/>Remote screen :5900<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "label": "Scanner PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "wifiap_crew_ap",
       "label": "Crew Wi-Fi box<br/>Wi-Fi access point",
       "kind": "lock",
@@ -251,12 +347,6 @@
     {
       "id": "captain_cabin",
       "label": "Captain",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "crew_corridor",
-      "label": "Crew corridor",
       "kind": "room",
       "optional": false
     },
@@ -409,6 +499,24 @@
       "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
+    },
+    {
+      "id": "tech_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_local_misconfig",
+      "label": "Technique: Local misconfiguration",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@scanner_pc",
+      "label": "Scanner PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
     }
   ],
   "edges": [
@@ -538,6 +646,11 @@
       "soft": false
     },
     {
+      "from": "cabin_conor",
+      "to": "lock_case_conor",
+      "soft": false
+    },
+    {
       "from": "cabin_luis",
       "to": "lock_bunk_drawer_luis",
       "soft": false
@@ -608,9 +721,24 @@
       "soft": false
     },
     {
-      "from": "mess",
-      "to": "grant_mess_pc_log",
-      "soft": true
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
+      "soft": false
     },
     {
       "from": "mess",
@@ -643,6 +771,31 @@
       "soft": false
     },
     {
+      "from": "signin_bridge_watch",
+      "to": "lock_engine_pc",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "signin_radio_watch",
+      "soft": false
+    },
+    {
+      "from": "signin_radio_watch",
+      "to": "lock_scanner_pc",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "signin_scanner_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_scanner_admin",
+      "to": "lock_scanner_pc",
+      "soft": false
+    },
+    {
       "from": "mess",
       "to": "signin_luis",
       "soft": false
@@ -650,6 +803,16 @@
     {
       "from": "signin_luis",
       "to": "lock_galley_tablet",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "signin_beatrix",
+      "soft": false
+    },
+    {
+      "from": "signin_beatrix",
+      "to": "lock_mess_pc",
       "soft": false
     },
     {
@@ -667,6 +830,96 @@
       "to": "signin_luis",
       "soft": false,
       "label": "sticky note at galley_tablet"
+    },
+    {
+      "from": "radio_room",
+      "to": "device_s_found_drop_box",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "device_s_role_drop_box",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "jack_corridor_port_brg",
+      "soft": false
+    },
+    {
+      "from": "device_s_found_drop_box",
+      "to": "jack_corridor_port_brg",
+      "soft": false
+    },
+    {
+      "from": "device_s_role_drop_box",
+      "to": "jack_corridor_port_brg",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "jack_corridor_port_eng",
+      "soft": false
+    },
+    {
+      "from": "device_s_found_drop_box",
+      "to": "jack_corridor_port_eng",
+      "soft": false
+    },
+    {
+      "from": "device_s_role_drop_box",
+      "to": "jack_corridor_port_eng",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "jack_corridor_port_rad",
+      "soft": false
+    },
+    {
+      "from": "device_s_found_drop_box",
+      "to": "jack_corridor_port_rad",
+      "soft": false
+    },
+    {
+      "from": "device_s_role_drop_box",
+      "to": "jack_corridor_port_rad",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "jack_corridor_port_wif",
+      "soft": false
+    },
+    {
+      "from": "device_s_found_drop_box",
+      "to": "jack_corridor_port_wif",
+      "soft": false
+    },
+    {
+      "from": "device_s_role_drop_box",
+      "to": "jack_corridor_port_wif",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "jack_corridor_port_spare",
+      "soft": false
+    },
+    {
+      "from": "device_s_found_drop_box",
+      "to": "jack_corridor_port_spare",
+      "soft": false
+    },
+    {
+      "from": "device_s_role_drop_box",
+      "to": "jack_corridor_port_spare",
+      "soft": false
+    },
+    {
+      "from": "jack_corridor_port_spare",
+      "to": "net_bridge_lan",
+      "soft": false
     },
     {
       "from": "net_crew_wifi",
@@ -717,6 +970,42 @@
       "label": "signin"
     },
     {
+      "from": "net_bridge_lan",
+      "to": "lock_engine_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_bridge_lan",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_bridge_lan",
+      "to": "weak_engine_pc_signin_ship_login",
+      "soft": false,
+      "label": "signin"
+    },
+    {
+      "from": "net_bridge_lan",
+      "to": "weak_scanner_pc_console_scanner_maker",
+      "soft": false,
+      "label": "console"
+    },
+    {
+      "from": "net_bridge_lan",
+      "to": "weak_scanner_pc_screen_scanner_screen",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_bridge_lan",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
       "from": "radio_room",
       "to": "wifiap_crew_ap",
       "soft": false
@@ -728,17 +1017,17 @@
     },
     {
       "from": "bridge",
-      "to": "captain_cabin",
-      "soft": false
-    },
-    {
-      "from": "bridge",
       "to": "radio_room",
       "soft": false
     },
     {
       "from": "bridge",
       "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "open_deck",
       "soft": false
     },
     {
@@ -820,6 +1109,11 @@
       "soft": false
     },
     {
+      "from": "tech_no_password",
+      "to": "weak_scanner_pc_screen_scanner_screen",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_default_logins",
       "to": "tech_default_logins",
       "soft": false
@@ -830,6 +1124,11 @@
       "soft": false
     },
     {
+      "from": "tech_default_logins",
+      "to": "weak_scanner_pc_console_scanner_maker",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_shared_accounts",
       "to": "tech_shared_accounts",
       "soft": false
@@ -837,6 +1136,11 @@
     {
       "from": "tech_shared_accounts",
       "to": "weak_satlink_terminal_signin_crew_login",
+      "soft": false
+    },
+    {
+      "from": "tech_shared_accounts",
+      "to": "weak_engine_pc_signin_ship_login",
       "soft": false
     },
     {
@@ -865,6 +1169,16 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_local_misconfig",
+      "to": "tech_local_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false
+    },
+    {
       "from": "weak_autopilot_pc_maintenance_maker_login",
       "to": "lock_autopilot_pc",
       "soft": false,
@@ -887,6 +1201,47 @@
       "to": "lock_satlink_terminal",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "weak_engine_pc_signin_ship_login",
+      "to": "lock_engine_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_scanner_pc_console_scanner_maker",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_scanner_pc_screen_scanner_screen",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_scanner_admin",
+      "to": "admin@scanner_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "to": "admin@scanner_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_scanner_pc",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false
     }
   ]
 }

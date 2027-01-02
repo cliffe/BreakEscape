@@ -13,10 +13,10 @@ module BreakEscape
     # role that can't use it gets (Samira's capture log comes with her box).
     REWARDS = {
       'v_samira' => [%w[kit_rogue_ap rogue_ap], %w[v_reward_capture_log capture_log], %w[v_reward_cake cake1]],
-      'v_rhys' => [%w[v_reward_mythos notes]],
+      'v_rhys' => [%w[v_reward_mythos mythos_token1]],
       'v_grace' => [%w[v_reward_prints fingerprint_kit], %w[v_reward_first_aid first_aid_kit]],
       'v_colin' => [%w[v_reward_pick lockpick], %w[drink_can_flask drink_can_flask]],
-      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper pizza_boxes1]]
+      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper supper_plate1]]
     }.freeze
     # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets the stand-in.
     GATED_GIFTS = { 'v_colin' => %w[has_picks lockpick], 'v_grace' => %w[has_kit fingerprint_kit] }.freeze
@@ -101,7 +101,7 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "v_role_#{role['id']}" => true }
         # The Hacker alone starts with more Mythos tokens
-        expected['mythos_tokens'] = 6000 if role['id'] == 'technician'
+        expected['mythos_tokens'] = 6400 if role['id'] == 'technician'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
       end
@@ -241,7 +241,8 @@ module BreakEscape
       assert_equal 8, interests.size
       interests.each { |id| assert topics['clues'].key?(id), id }
       posts = topics['postTexts']
-      assert_equal SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" }.sort, posts.keys.sort
+      # Plus Grace's Harbour Life post, which carries her case-pack cell for Mythos's hearsay (eh02_hearsay_post_test).
+      assert_equal (SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" } + ['hl_g5']).sort, posts.keys.sort
       posts.each do |post, entry|
         assert_equal interests.sort, entry['texts'].keys.sort, post
         # Length only: a failure must not print a line.

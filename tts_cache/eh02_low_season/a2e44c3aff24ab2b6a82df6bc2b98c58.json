@@ -1,0 +1,13 @@
+{
+  "key": "a2e44c3aff24ab2b6a82df6bc2b98c58",
+  "npc": "v_colin",
+  "text": "Lorna lends the regulars a spare set so we're not waiting on Lorna.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:27:52Z"
+}

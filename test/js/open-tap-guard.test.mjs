@@ -283,6 +283,103 @@ test('mouse events a touch makes after it lifts are ignored with it; a deliberat
     closeAll();
 });
 
+// ---- A screen that has just closed ----------------------------------------------------
+// A button outside every screen, as the pause button under the laptop's X is
+const outside = document.createElement('button');
+document.body.appendChild(outside);
+let outsideClicks = 0;
+outside.addEventListener('click', () => { outsideClicks += 1; });
+
+/** Open a pad (with no press) whose key 1 closes it on click, as an X does, and tap that. */
+function openAndTapClose(at, params = {}) {
+    closeAll();
+    now = at - 5000;
+    FW.startMinigame('pin', null, { ...pinParams(), ...params });
+    const x = key('1');
+    x.addEventListener('click', () => FW.endMinigame(false, null));
+    tap(x, at, { x: 500, y: 40 });
+    assert.equal(FW.currentMinigame, null, 'the tap on X closed the pad');
+    outsideClicks = 0;
+}
+
+test('a double tap on X: the second tap does not press the button underneath', () => {
+    openAndTapClose(200000);
+    const before = guard.swallowed;
+    tap(outside, 200160, { x: 502, y: 41, id: 2 });
+    assert.equal(outsideClicks, 0);
+    assert.ok(guard.swallowed > before);
+});
+
+test('after a close, a tap elsewhere passes at once', () => {
+    openAndTapClose(210000);
+    tap(outside, 210100, { x: 500 + OPEN_TAP_PX + 30, y: 40, id: 2 });
+    assert.equal(outsideClicks, 1);
+});
+
+test('after a close, the same spot passes after 500 ms', () => {
+    openAndTapClose(220000);
+    tap(outside, 220000 + OPEN_TAP_MS + 20, { x: 500, y: 40, id: 2 });
+    assert.equal(outsideClicks, 1);
+});
+
+test('after a close, keyboard and script clicks pass', () => {
+    openAndTapClose(225000);
+    now = 225100;
+    fire(outside, 'click', { x: 500, y: 40, detail: 0 });
+    outside.click();
+    assert.equal(outsideClicks, 2);
+});
+
+test('closing by keyboard guards nothing', () => {
+    closeAll();
+    now = 230000;
+    FW.startMinigame('pin', null, pinParams());
+    now = 235000;
+    closeAll();
+    assert.equal(guard.armed, null);
+    outsideClicks = 0;
+    tap(outside, 235050, { x: 500, y: 40, id: 2 });
+    assert.equal(outsideClicks, 1);
+});
+
+test('a different finger held down elsewhere keeps its click, even after the ignored tap', () => {
+    closeAll();
+    now = 240000;
+    FW.startMinigame('pin', null, pinParams());
+    const x = key('1');
+    x.addEventListener('click', () => FW.endMinigame(false, null));
+    now = 244900;
+    fire(outside, 'pointerdown', { x: 100, y: 500, id: 20 });
+    tap(x, 245000, { x: 500, y: 40, id: 21 });
+    assert.equal(FW.currentMinigame, null);
+    outsideClicks = 0;
+    tap(outside, 245150, { x: 500, y: 40, id: 22 });
+    assert.equal(outsideClicks, 0, 'the second tap of the double tap');
+    now = 245300;
+    fire(outside, 'pointerup', { x: 100, y: 500, id: 20 });
+    fire(outside, 'click', { x: 100, y: 500, id: 20, named: true });
+    assert.equal(outsideClicks, 1, 'the held finger lost its click');
+});
+
+test('a screen opened straight after a close still gets its own guard', () => {
+    openAndTapClose(250000);
+    openingTap(251000, 200, 300);
+    assert.ok(!guard.armed.anywhere);
+    tap(key('4'), 251150, { x: 200, y: 300, id: 2 });
+    assert.equal(typed(), '');
+    outsideClicks = 0;
+    tap(outside, 251200, { x: 200, y: 300, id: 3 });
+    assert.equal(outsideClicks, 1, 'an open screen guards only itself');
+    closeAll();
+});
+
+test('a scene that opted out leaves nothing behind when it closes', () => {
+    openAndTapClose(260000, { openTapGuard: false });
+    assert.equal(guard.armed, null);
+    tap(outside, 260150, { x: 500, y: 40, id: 2 });
+    assert.equal(outsideClicks, 1);
+});
+
 test('a cancelled leftover press (a scroll) leaves the next click alone', () => {
     closeAll();
     openingTap(140000, 200, 300);

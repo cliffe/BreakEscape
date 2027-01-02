@@ -519,7 +519,9 @@ export default class NPCManager {
     // A room built for preload is dormant: its timers start at the room's first wake, which keeps the
     // timing a phone NPC had before preload (room preload S3a, S2 R1 m9). Not held: phone-chat contact
     // lists and the phone NPCs themselves stay awake; only these timers wait.
-    const timerHeld = !existingEntry && window.roomDormancy?.isNpcHeld?.(entry) === true;
+    // Outdoor load-ahead holds them too: a room loaded two steps out starts nothing until it is next to the player.
+    const timerHeld = !existingEntry && (window.roomDormancy?.isNpcHeld?.(entry) === true
+      || window.outdoorRooms?.isAheadHeld?.(entry.roomId) === true);
     const startTimers = () => {
     if (entry.timedMessages && Array.isArray(entry.timedMessages)) {
       entry.timedMessages.forEach((msg, msgIndex) => {
@@ -872,12 +874,14 @@ export default class NPCManager {
       const n = Math.max(0, Math.min(359999, Math.floor(Number(sec) || 0)));
       return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
     };
+    // Under a second reads as nothing: say so rather than "0:00" (rows already saved keep their text)
+    const lasted = (sec) => (mss(sec) === '0:00' ? 'ended straight away' : mss(sec));
     let text;
     switch (callEvent) {
       case 'missed': text = withheld ? 'Missed call: No caller ID' : 'Missed call'; break;
-      case 'incoming': text = withheld ? 'Call: No caller ID' : `Incoming call, ${mss(opts.seconds)}`; break;
-      case 'outgoing': text = `Outgoing call, ${mss(opts.seconds)}`; break;
-      case 'no_answer': text = 'No answer'; break;
+      case 'incoming': text = withheld ? 'Call: No caller ID' : `Incoming call, ${lasted(opts.seconds)}`; break;
+      case 'outgoing': text = `Outgoing call, ${lasted(opts.seconds)}`; break;
+      case 'no_answer': text = opts.busy === true ? 'Busy' : 'No answer'; break;   // the event stays no_answer
       case 'voicemail': text = 'Voicemail'; break;
       default: return null;
     }
@@ -897,6 +901,9 @@ export default class NPCManager {
       }
       if (folded.length) this._phoneNeedsWhole.add(npcId);
     }
+    // Ringing again and again without an answer is one line, not a column of them
+    const last = history[history.length - 1];
+    if (callEvent === 'no_answer' && last?.type === 'call' && last.callEvent === 'no_answer' && last.text === text) return last;
     history.push(row);
     // The thread is open on screen: draw the row now and count it as seen
     const open = typeof window !== 'undefined' ? window.MinigameFramework?.currentMinigame : null;
@@ -1634,6 +1641,11 @@ export default class NPCManager {
    *   wasHeld: its combatHeld before it left the queue
    */
   _attemptScriptedStart(c, run, { at = 0, wasHeld = false } = {}) {
+    // Somebody out of an area not yet opened: the server meets them first (never for anybody else)
+    if (!c._meetAsked && window.firstEntry?.needsMeet?.(c.npcId)) {
+      this._meetThenStart(c, run, { at, wasHeld });
+      return;
+    }
     let failed = false;
     const onStart = c.onStart;
     run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
@@ -1665,6 +1677,39 @@ export default class NPCManager {
     this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
+  }
+
+  /**
+   * Wait for firstEntry.meet() before a start. The wait holds the slot as a start delay does, so
+   * later conversations queue behind it. Any answer opens it ('failed' too: a story beat is never
+   * lost), and it is asked once per conversation. If something came up meanwhile it goes back to
+   * its place, at, and the pump opens it (an auto-challenge is stale by then, so it is dropped).
+   */
+  _meetThenStart(c, run, { at, wasHeld }) {
+    c._meetAsked = true;
+    const holding = this._startingScriptedCall(c);
+    this._scriptedCall = holding;
+    const go = () => {
+      if (this._scriptedCall !== holding) return;   // the manager was torn down
+      this._scriptedCall = null;
+      const hold = this._combatHold(c) || this._vmHold() || this._koHold();
+      if (!hold && !this._tutorialPromptHold() && !this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
+        this._scriptedCall = holding;
+        this._attemptScriptedStart(c, run, { at, wasHeld });
+        return;
+      }
+      if (c.dropIfBusy || (hold && c.dropInFight)) {
+        this._dropForCombat(c, 'the screen was taken while the server was asked');
+      } else if (hold) {
+        this._deferForCombat(c, { front: true });
+      } else {
+        c.combatHeld = wasHeld;
+        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+        this.saveHeldConversations();
+      }
+      if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+    };
+    window.firstEntry.meet(c.npcId).then(go, go);
   }
 
   /**
@@ -2994,13 +3039,19 @@ export default class NPCManager {
     return true;
   }
 
+  /** Start the timers held for a room, unless it is still asleep or still only loaded ahead (outdoor). */
+  startHeldTimers(roomId) {
+    if (window.roomDormancy?.isDormant?.(roomId) || window.roomDormancy?.isBuilding?.(roomId)) return;
+    if (window.outdoorRooms?.isAheadHeld?.(roomId)) return;
+    const timers = this._heldTimers?.get(roomId);
+    if (!timers) return;
+    this._heldTimers.delete(roomId);
+    for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
+  }
+
   /** A room woke: replay what its NPCs held and start the timers that waited for it. */
   onRoomWoken(roomId) {
-    const timers = this._heldTimers?.get(roomId);
-    if (timers) {
-      this._heldTimers.delete(roomId);
-      for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
-    }
+    this.startHeldTimers(roomId);
     // startHostile NPCs of this room turn hostile now, the way a first reveal does
     for (const [npcId, behavior] of window.npcBehaviorManager?.behaviors || []) {
       if (behavior?._announceRestoredOnWake && this.getNPC(npcId)?.roomId === roomId) {

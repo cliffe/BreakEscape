@@ -3,13 +3,20 @@
  * Visual indicators for incoming attacks to give players fair warning
  */
 
-import { overheadLift } from '../utils/constants.js';
+import { overheadLift, fightMarkDepth } from '../utils/constants.js';
 import { pixelText, placePixelText, setPixelColour } from '../utils/pixel-text.js';
 
 // GNF '!' at x3 (21 px tall, like the 24 px bold Arial) on its black outline tag (q105). The tag
 // holds its size; the fill steps between red and amber every PULSE_MS (R1 m3: a size pulse
 // re-centred the tag and read as a jitter)
+// A short view (a phone held sideways, 844x390) draws it at x4. Same height as the compact HUD's COMPACT_MAX_HEIGHT
+// (ui/hud-lanes.js); the CSS viewport, as the canvas is only 360 game pixels tall on a 1280x720 desktop too
 const MARK_SCALE = 3;
+const SHORT_MARK_SCALE = 4;
+const SHORT_VIEW_MAX_HEIGHT = 500;
+export function markScale(win = globalThis.window) {
+  return win?.innerHeight > 0 && win.innerHeight <= SHORT_VIEW_MAX_HEIGHT ? SHORT_MARK_SCALE : MARK_SCALE;
+}
 export const PULSE_MS = 250;
 const HOLD_SAFETY_MS = 3000; // a held mark that nothing hid (a record that never closed) goes anyway
 export const PULSE_COLOURS = [0xff0000, 0xffd000];
@@ -21,12 +28,22 @@ export function telegraphColour(elapsed) {
   return PULSE_COLOURS[Math.floor(Math.max(0, elapsed) / PULSE_MS) % PULSE_COLOURS.length];
 }
 
+const MARK_TALL = 24; // world px, the outlined "!"
+
 export class AttackTelegraphSystem {
   constructor(scene) {
     this.scene = scene;
     this.activeTelegraphs = new Map();
 
     console.log('✅ Attack telegraph system initialized');
+  }
+
+  /** The "!"'s centre: over the fighter's head, and out from under the bars at the top of a phone's screen. */
+  markY(sprite) {
+    const y = sprite.y - 50 - overheadLift(sprite);
+    const top = y - MARK_TALL / 2;
+    const clear = window.fightMarkTop?.(this.scene, sprite.x, top, MARK_TALL / 2, MARK_TALL, sprite.y) ?? top;
+    return y + (clear - top);
   }
 
   /**
@@ -46,8 +63,8 @@ export class AttackTelegraphSystem {
     this.hide(npcId);
 
     // Create visual indicator - exclamation mark above NPC
-    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50 - overheadLift(npcSprite), '!', {
-      scale: MARK_SCALE, outline: true, color: PULSE_COLOURS[0], origin: [0.5, 0.5], depth: 900
+    const indicator = pixelText(this.scene, npcSprite.x, this.markY(npcSprite), '!', {
+      scale: markScale(), outline: true, color: PULSE_COLOURS[0], origin: [0.5, 0.5], depth: fightMarkDepth()
     });
 
     // Create danger zone circle around NPC
@@ -133,7 +150,7 @@ export class AttackTelegraphSystem {
           if (left != null && left <= win) telegraph.cue = true;
         }
         setPixelColour(telegraph.indicator, telegraph.cue ? CUE_COLOUR : telegraphColour(Date.now() - telegraph.startTime));
-        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50 - overheadLift(telegraph.npcSprite));
+        placePixelText(telegraph.indicator, telegraph.npcSprite.x, this.markY(telegraph.npcSprite));
       }
       if (telegraph.dangerCircle) {
         telegraph.dangerCircle.setPosition(

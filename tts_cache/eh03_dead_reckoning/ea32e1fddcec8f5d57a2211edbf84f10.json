@@ -1,0 +1,13 @@
+{
+  "key": "ea32e1fddcec8f5d57a2211edbf84f10",
+  "npc": "kit",
+  "text": "I go through every cabin each morning. Anything that shouldn't be aboard goes in the captain's key cabinet.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:04Z"
+}

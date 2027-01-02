@@ -5,7 +5,7 @@
   {"notOffered":["About the bridge PC"]},
   {"set":{"tc_mark_solheim":true}},
   {"talk":"solheim","picks":["About the bridge PC","signed in when you went off watch","use it as you"]},
-  {"says":["I'll sign out from now on."]},
+  {"says":["under my name. Fair point."]},
   {"offered":["About the bridge PC","Ask about..."]},
   {"talk":"solheim","picks":["About the bridge PC"]},
   {"offered":["signed in when you went off watch"]},

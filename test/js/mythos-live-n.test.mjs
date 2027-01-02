@@ -164,3 +164,22 @@ test('5: the reopened console\'s recap marks a finding that worked, as the panel
     assert.match(again.lines.map(l => l.map(s => s.text).join('')).find(t => /\bf2\b/.test(t)), /WORKED/);
     FMT.dropLog('live_n_recap2');
 });
+
+test('a scanned machine with nothing listening: the cast from the room says so, free even with no tokens', { timeout: 15000 }, async () => {
+    forgetAssistantMemory();
+    const b = body(0);
+    for (const row of webRows(b)) Object.assign(row, { scanned: true, services: [], findings: [] });
+    const h = await open(b);
+    h.end();
+    window.gameScenario = { networkView: { assistant: { tokens: 0 } } };
+    const reach = await mythosReach('web');
+    assert.deepEqual(reach, { ok: true, footholdId: 'jack_a', taken: true, price: null, empty: true });
+    const r = room(reach);
+    r.c.arm();
+    r.tap();
+    await flush(); await flush();
+    assert.deepEqual(r.s.opened, [], 'no console');
+    assert.deepEqual(r.s.asked, [], 'no price question');
+    assert.deepEqual(r.s.lines, [MYTHOS_LINES.nothingListening.replace('{machine}', 'Plant NAS')]);
+    delete window.gameScenario;
+});

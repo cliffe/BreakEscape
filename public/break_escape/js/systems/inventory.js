@@ -252,6 +252,9 @@ export function refreshInventoryTray() {
  * window.inventory.items keeps its order.
  */
 function trayPlaceLaptop(items) {
+    // On a phone the bag places every node itself (inventory-bag.js drawnOrder); moving one here
+    // would only have it moved back on the next refresh
+    if (trayFree()) return;
     const slot = items.find(i => i?.scenarioData?.laptopDesktop === true)?.parentElement;
     const container = slot?.parentElement;
     if (typeof container?.querySelectorAll !== 'function' || typeof container.insertBefore !== 'function') return;
@@ -584,16 +587,19 @@ function trayPinnedSlots(container) {
     return out;
 }
 
-/** The slot the bag puts first on a phone (the casebook: inventoryBag.trayLeadItem), or null. */
-function trayLeadSlot(container) {
-    const ask = typeof window !== 'undefined' ? window.inventoryBag?.trayLeadItem : null;
+/** The slot the bag puts first on a phone (the casebook: inventoryBag.trayLeadItem), or null.
+ *  With 'trayLeadSecond', the one it puts after that (the laptop). */
+function trayLeadSlot(container, which = 'trayLeadItem') {
+    const ask = typeof window !== 'undefined' ? window.inventoryBag?.[which] : null;
     if (typeof ask !== 'function') return null;
     return [...container.querySelectorAll(':scope > .inventory-slot')].find(el =>
         !el.classList.contains(TRAY_HIDDEN_CLASS) && ask(el.querySelector?.('.inventory-item')?.scenarioData) === true) || null;
 }
 
-/** Notepad then phone; on a phone layout a held casebook goes first and takes one of their places
- *  (never more pinned places than the Notepad and phone had: the row keeps room to scroll). */
+/** Notepad then phone; on a phone layout a held casebook goes first and takes one of their places,
+ *  and a laptop held with it takes the other (never more pinned places than the Notepad and phone
+ *  had: the row keeps room to scroll). With no casebook, the phone and the laptop when the bag
+ *  drew the laptop ahead of the Notepad (a weapon is held too). */
 function trayBasePinned(container) {
     const out = [];
     const np = trayNotepadSlot(container);
@@ -603,8 +609,17 @@ function trayBasePinned(container) {
     const lead = trayLeadSlot(container);
     if (lead && !out.some(p => p.el === lead)) {
         const n = Math.max(1, out.length);
+        const second = trayLeadSlot(container, 'trayLeadSecond');
+        if (second) out.unshift({ el: second, cls: TRAY_ITEM_PIN_CLASS });
         out.unshift({ el: lead, cls: TRAY_ITEM_PIN_CLASS });
         out.length = n;
+        return out;
+    }
+    // No casebook, a laptop and a weapon held: the phone and the laptop are pinned, and the Notepad gives way
+    const second = lead ? null : trayLeadSlot(container, 'trayLeadSecond');
+    if (second && np && (second.compareDocumentPosition(np) & 4)) {   // 4: the Notepad comes after it
+        const kept = out.filter(p => p.el === ph && p.el !== second);
+        return [...kept, { el: second, cls: TRAY_ITEM_PIN_CLASS }].slice(0, Math.max(1, out.length));
     }
     return out;
 }
@@ -1749,6 +1764,8 @@ export async function addToInventory(sprite) {
         const gameId = window.breakEscapeConfig?.gameId;
         // The add answer, kept for its facts map (deduction plan 5.5: in a case it can earn cells)
         let addAnswer = null;
+        // Read before the server answers: its writes can set a fact's global ahead of the grant
+        const factsBefore = knownFactGlobals();
         if (gameId && !sprite._restoredFromSave && !sprite._serverAdded) {
             try {
                 // Create item data with ID from scenario if available
@@ -1885,10 +1902,10 @@ export async function addToInventory(sprite) {
         // Special handling for keys - group them together
         if (sprite.scenarioData.type === 'key') {
             // The server stamps a key's facts on its add too (S7, R1-C17)
-            grantRevealedFacts(sprite.scenarioData, addAnswer);
+            const keyClue = grantRevealedFacts(sprite.scenarioData, addAnswer, factsBefore);
             // addKeyToInventory is synchronous and returns a bare boolean.
             return addKeyToInventory(sprite)
-                ? { ok: true, reason: 'added' }
+                ? { ok: true, reason: 'added', ...(keyClue ? { clue: true } : {}) }
                 : { ok: false, reason: 'error' };
         }
 
@@ -1908,8 +1925,8 @@ export async function addToInventory(sprite) {
                 receiveRewardNote(sprite.scenarioData);
             }
             // The server stamped a notes item's facts on its add too (S7)
-            grantRevealedFacts(sprite.scenarioData, addAnswer);
-            return { ok: true, reason: 'added' };
+            const noteClue = grantRevealedFacts(sprite.scenarioData, addAnswer, factsBefore);
+            return { ok: true, reason: 'added', ...(noteClue ? { clue: true } : {}) };
         }
 
         // Create a new slot for this item
@@ -2080,9 +2097,9 @@ export async function addToInventory(sprite) {
         // through window.applyActions so this module takes no static import. The grant is
         // flip-only, so a restore on reload (the fact is already in the saved globals) says
         // and changes nothing.
-        grantRevealedFacts(sprite.scenarioData, addAnswer);
+        const clue = grantRevealedFacts(sprite.scenarioData, addAnswer, factsBefore);
 
-        return intoBag ? { ok: true, reason: 'added', bag: true } : { ok: true, reason: 'added' };
+        return { ok: true, reason: 'added', ...(intoBag ? { bag: true } : {}), ...(clue ? { clue: true } : {}) };
     } catch (error) {
         console.error('Error adding to inventory:', error);
         return { ok: false, reason: 'error', message: error.message };
@@ -2107,12 +2124,13 @@ function mergeEarnedFactEntries(map) {
 
 // Grant the intel facts an item reveals (its `revealsFacts` ids), once each. In a deduction case the
 // add answer's `facts` map can also name cells the add earned (deduction plan 5.5): those ids too.
-function grantRevealedFacts(data, answer = null) {
+// True when at least one of them is newly held: not in `before` (the facts held before the take).
+function grantRevealedFacts(data, answer = null, before = knownFactGlobals()) {
     const own = Array.isArray(data?.revealsFacts) ? data.revealsFacts : [];
     const map = window.deductionRuntime && answer?.facts && typeof answer.facts === 'object' && !Array.isArray(answer.facts)
         ? Object.keys(answer.facts) : [];
     const ids = map.length ? own.concat(map) : own;
-    if (!ids.length || typeof window.applyActions !== 'function') return;
+    if (!ids.length || typeof window.applyActions !== 'function') return false;
     const seen = new Set();
     for (const id of ids) {
         if (typeof id !== 'string' || !id || seen.has(id)) continue;
@@ -2123,6 +2141,17 @@ function grantRevealedFacts(data, answer = null) {
             console.warn('[inventory] grant_fact failed:', e);
         }
     }
+    const after = knownFactGlobals();
+    return [...seen].some((id) => {
+        const name = id.startsWith('se_intel_') ? id : `se_intel_${id}`;
+        return after.has(name) && !before.has(name);
+    });
+}
+
+// The intel facts held now, by global name (social-intel.js writes se_intel_<id>)
+function knownFactGlobals() {
+    const globals = window.gameState?.globalVariables || {};
+    return new Set(Object.keys(globals).filter((name) => name.startsWith('se_intel_') && globals[name] === true));
 }
 
 // Key management functions

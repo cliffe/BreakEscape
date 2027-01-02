@@ -1,0 +1,13 @@
+{
+  "key": "7425b212d33002c43bccf6de3ff3c9e9",
+  "npc": "beatrix",
+  "text": "I'd like the ship in a bottle, if nobody else has claimed it.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:15Z"
+}

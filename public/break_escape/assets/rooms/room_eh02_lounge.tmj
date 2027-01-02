@@ -1070,7 +1070,7 @@
    "draworder": "topdown",
    "id": 13,
    "name": "Object Layer 1",
-   "objects": [],
+   "objects": [{"height":48, "id":31, "name":"collision", "rotation":0, "type":"", "visible":true, "width":41, "x":506, "y":64}],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -1079,7 +1079,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 31,
+ "nextobjectid": 32,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",

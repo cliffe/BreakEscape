@@ -40,7 +40,8 @@ copy('utils/compromise-bolt.js');
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 put('systems/inventory.js',
     'export const adds = [];\n' +
-    'export async function addToInventory(sprite) { adds.push(sprite); globalThis.window.inventory.items.push({ scenarioData: sprite.scenarioData }); return { ok: true, reason: "added" }; }\n' +
+    'export const answerExtra = {};\n' +
+    'export async function addToInventory(sprite) { adds.push(sprite); globalThis.window.inventory.items.push({ scenarioData: sprite.scenarioData }); return { ok: true, reason: "added", ...answerExtra }; }\n' +
     'export function removeFromInventory() {}\n' +
     'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
 copy('minigames/container/container-item-image.js');
@@ -62,7 +63,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const { ContainerMinigame, transferChoices, claimLineText } = await imp('minigames/container/container-minigame.js');
-const { adds } = await imp('systems/inventory.js');
+const { adds, answerExtra } = await imp('systems/inventory.js');
 const { PcSessions } = await imp('systems/pc-sessions.js');
 
 const FILES = [
@@ -174,6 +175,27 @@ test('a takeable file offers Open, Copy, Move and Cancel; Copy keeps it listed a
     choose('Cancel');
     assert.ok(document.querySelector('.desktop-transfer-dialog') === null);
     assert.equal(adds.length, 1);
+});
+
+test('a copy that gave a clue says it went in the case file, naming no clue; without one the ordinary message', async () => {
+    for (const [extra, expected] of [
+        [{ clue: true }, 'Copied Server rota.txt. Noted in your case file.'],
+        [{ clue: true, bag: true }, 'Copied Server rota.txt. Noted in your case file.'],
+        [{ bag: true }, 'Copied Server rota.txt. The original stays here.'],
+        [{}, 'Copied Server rota.txt to inventory'],
+    ]) {
+        window.inventory.items.length = 0;
+        const mg = await openDesktop();
+        const said = [];
+        mg.showMessage = (text) => said.push(text);
+        Object.assign(answerExtra, extra);
+        icon('Server rota.txt').click();
+        choose('Copy to inventory');
+        await settle();
+        for (const k of Object.keys(answerExtra)) delete answerExtra[k];
+        assert.deepEqual(said, [expected]);
+        mg.cleanup();
+    }
 });
 
 test('Move takes the file off the desktop with transfer move', async () => {

@@ -18,6 +18,7 @@
       <span class="role-card-tag" aria-hidden="true"></span>
     </span>
     <span class="role-card-summary"><%= role['summary'] %></span>
+    <% if role['assistantLine'] %><span class="role-card-summary role-card-tokens"><%= role['assistantLine'] %></span><% end %>
     <span class="role-card-kit">
       <% role['items'].each do |item| %>
         <% src = art_path.call(item['art']) %>

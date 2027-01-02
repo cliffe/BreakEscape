@@ -1,2 +1,2 @@
-[bad|[-]] Exploit failed: target does not have this weakness.
+[note|[*]] Exploit failed: target does not have this vulnerability.
 [bad|This finding is real. This attack is for a different kind of vulnerability from the one on this service. Read the finding again, then pick another attack.]

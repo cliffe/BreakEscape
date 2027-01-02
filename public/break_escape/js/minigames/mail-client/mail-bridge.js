@@ -813,6 +813,32 @@ export function ignoreNoteOf(target) {
 }
 
 /**
+ * The checklist's open row. On a miss the stock "They would open it" reads as the file or the link, right
+ * above a reply such as "I don't open things from strangers": say it was the email. An authored line stays.
+ */
+function openRowLine(result) {
+    if (!result.open.opened) return result.openLine || 'They did not open it';
+    const line = result.openLine || CANONICAL.open.pass;
+    const stock = stripMark(line) === stripMark(CANONICAL.open.pass);
+    return stock && !result.landed ? 'They opened the email' : line;
+}
+
+/** What the row says instead, once a calm mail has worked on a careful person. */
+const CALM_HELPED = 'Staying calm helped: nothing in it rushed them';
+
+/**
+ * True for a stock pressure row (the judge's calm wording or the general one) on a mail that put no
+ * pressure on. An authored line stays, and so does any miss.
+ * The row is only ever 'required' for a careful person (urgency.gates), so once the mail has landed it
+ * says CALM_HELPED instead. A mail that failed shows nothing: that would tell who is careful.
+ */
+function calmPressureRow(f, result) {
+    return f.id === 'urgencyCalibrated' && f.pass
+        && isObject(result.advisory) && result.advisory.urgency === 'low'
+        && [CANONICAL.urgencyCalibrated.pass, CANONICAL.urgencyCalibrated.calm.pass].some((l) => stripMark(f.line) === stripMark(l));
+}
+
+/**
  * The teaching checklist shown after a send in training mode (01 §3, N17): the
  * open-check row, each judged factor marked with the mark-*.png art and a reason,
  * advisory lines, the landing banner, a note that a reply may land, and (once per
@@ -829,12 +855,14 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     panel.appendChild(banner);
 
     const list = cl('ul', 'mail-checklist-rows');
-    list.appendChild(checkRow(result.open.opened,
-        result.openLine || (result.open.opened ? 'They would open it' : 'They did not open it')));
+    list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required') continue;
-        list.appendChild(checkRow(f.pass, f.line || ''));
+        // `show`: an advisory row worth reading when it passes (what the hurry did to a rushed person).
+        if (f.mode !== 'required' && !(f.show && f.pass)) continue;
+        const calm = f.mode === 'required' && calmPressureRow(f, result);
+        if (calm && !result.landed) continue;
+        list.appendChild(checkRow(f.pass, calm ? CALM_HELPED : f.line || ''));
     }
     panel.appendChild(list);
 
@@ -870,7 +898,7 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
         // A target flagged ticksOnSend (its task completes at Send) only promises the reply
         panel.appendChild(cl('p', 'mail-checklist-reply', target?.ticksOnSend === true
             ? 'Their reply is on its way, in a moment.'
-            : 'Their reply is on its way. This step ticks off when it arrives, in a moment.'));
+            : 'Their reply is on its way. Look for it in your inbox in a moment.'));
     }
 
     // SE-A: a person whose habit is to ignore odd mail sends nothing back, so say so, or the

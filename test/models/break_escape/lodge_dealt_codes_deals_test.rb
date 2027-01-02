@@ -17,6 +17,7 @@ module BreakEscape
     SCENARIO = LodgeDealtCodesTest::SCENARIO
     INK_DIR = LodgeDealtCodesTest::INK_DIR
     RENDER_SEEDS = (1..50).to_a.freeze
+    RENDER_GROUPS = RENDER_SEEDS.each_slice(10).map(&:freeze).freeze # every seed in exactly one group
     DEAL_SEEDS = [1, 2, 3, 4].freeze
     LEAK_SEEDS = [1, 2, 3].freeze
 
@@ -194,6 +195,11 @@ module BreakEscape
       faults
     end
 
+    def catalogue_facts(data)
+      _path, pc = node_by_id(data, 'lodge_catalogue_pc')
+      pc.slice('routeFacts', 'owner', 'owners', 'private')
+    end
+
     # ---------------------------------------------------------------- every deal
 
     # The validator refuses a lock answer quoted in a capture's public strings (validate_capture_log.rb). A dealt
@@ -220,41 +226,49 @@ module BreakEscape
       assert_empty faults.tally, 'a public capture string quotes a lock answer (counts are renders)'
     end
 
-    test 'every render and clue deal holds each code exactly where the inventory says, under the dealt rules' do
-      quietly do
-        expected = expected_holders
-        faults = Hash.new { |h, k| h[k] = [] }
-        months = Hash.new { |h, k| h[k] = [] }
-        shapes = []
-        catalogue = []
-        RENDER_SEEDS.each do |seed|
-          authored = render(seed)
-          answers, sources = inv.answers_in(authored)
-          assert answers.keys.sort == INVENTORY['answers'], "seed #{seed}: the set of answer ids changed"
-          patterns = patterns_of(answers)
-          render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
-          PHONES.each_key { |id| months[id] << answers[id][2, 2] }
-          shapes << shape(answers[STAFF_NO])
+    # One test for each group of renders, so parallel workers can share them out. Each group starts its across-render
+    # lists from the first render and its first deal: every group agreeing with that one means they all agree.
+    RENDER_GROUPS.each do |group|
+      test 'every render and clue deal holds each code exactly where the inventory says, under the dealt rules ' \
+           "(renders #{group.first} to #{group.last})" do
+        quietly do
+          expected = expected_holders
+          faults = Hash.new { |h, k| h[k] = [] }
+          months = Hash.new { |h, k| h[k] = [] }
+          first_answers = inv.answers_in(render(RENDER_SEEDS.first)).first
+          PHONES.each_key { |id| months[id] << first_answers[id][2, 2] }
+          shapes = [shape(first_answers[STAFF_NO])]
+          first_game = Game.new(scenario_data: render(RENDER_SEEDS.first))
+          first_game.deal_topic_clues!(seed: DEAL_SEEDS.first)
+          catalogue = [catalogue_facts(first_game.scenario_data)]
+          group.each do |seed|
+            authored = render(seed)
+            answers, sources = inv.answers_in(authored)
+            assert answers.keys.sort == INVENTORY['answers'], "seed #{seed}: the set of answer ids changed"
+            patterns = patterns_of(answers)
+            render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
+            PHONES.each_key { |id| months[id] << answers[id][2, 2] }
+            shapes << shape(answers[STAFF_NO])
 
-          DEAL_SEEDS.each do |deal_seed|
-            game = Game.new(scenario_data: render(seed))
-            assert game.deal_topic_clues!(seed: deal_seed), "seed #{seed}/#{deal_seed}: not dealt"
-            data = game.scenario_data
-            dealt_answers, dealt_sources = inv.answers_in(data)
-            faults['the clue deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
-            deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
-            _path, pc = node_by_id(data, 'lodge_catalogue_pc')
-            catalogue << pc.slice('routeFacts', 'owner', 'owners', 'private')
+            DEAL_SEEDS.each do |deal_seed|
+              game = Game.new(scenario_data: render(seed))
+              assert game.deal_topic_clues!(seed: deal_seed), "seed #{seed}/#{deal_seed}: not dealt"
+              data = game.scenario_data
+              dealt_answers, dealt_sources = inv.answers_in(data)
+              faults['the clue deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
+              deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
+              catalogue << catalogue_facts(data)
+            end
           end
+
+          PHONES.each_key { |id| faults["#{id}: the authored month moves"] << 'all' unless months[id].uniq.size == 1 }
+          faults["#{STAFF_NO}: its pattern moves"] << 'all' unless shapes.uniq.size == 1
+          faults['lodge_catalogue_pc: routeFacts or owner differ between deals'] << 'all' unless catalogue.uniq.size == 1
+          faults['lodge_catalogue_pc: lost a date fact'] << 'all' unless Array(catalogue.first['routeFacts']).include?('lodge_hargreaves_date')
+
+          report = faults.map { |fault, seeds| "#{fault} [#{seeds.size} seeds, first #{seeds.first}]" }
+          assert report.empty?, report.first(30).join("\n")
         end
-
-        PHONES.each_key { |id| faults["#{id}: the authored month moves"] << 'all' unless months[id].uniq.size == 1 }
-        faults["#{STAFF_NO}: its pattern moves"] << 'all' unless shapes.uniq.size == 1
-        faults['lodge_catalogue_pc: routeFacts or owner differ between deals'] << 'all' unless catalogue.uniq.size == 1
-        faults['lodge_catalogue_pc: lost a date fact'] << 'all' unless Array(catalogue.first['routeFacts']).include?('lodge_hargreaves_date')
-
-        report = faults.map { |fault, seeds| "#{fault} [#{seeds.size} seeds, first #{seeds.first}]" }
-        assert report.empty?, report.first(30).join("\n")
       end
     end
 
@@ -285,6 +299,9 @@ module BreakEscape
     # The favour token balance is a plain number the game counts with, not text about any lock, and it can equal a code
     # the deal draws by chance. Only this global, only where its starting value is set.
     TOKEN_BALANCE = /\A(?:globalVariables|playerRoles\[[^\]]+\]\.startGlobals)\.mythos_tokens\z/
+
+    # Mythos's starting balance is the same number in every game, so it says nothing about the deal: only this path, only while it holds it.
+    ASSISTANT_TOKENS = ['networkView.assistant.tokens', '3200'].freeze
 
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values
@@ -319,6 +336,7 @@ module BreakEscape
         strings = []
         inv.walk(data, '') do |path, text|
           next if sources[path] || NOT_PLAYER_TEXT.match?(path) || TOKEN_BALANCE.match?(path)
+          next if [path, text.to_s] == ASSISTANT_TOKENS
 
           strings << [path, text, squash(text), NUMBER_WORD.match?(text)]
         end
@@ -414,14 +432,16 @@ module BreakEscape
       end
     end
 
-    test 'no compiled ink line holds a code, over every render' do
-      quietly do
-        knots = compiled_ink
-        faults = RENDER_SEEDS.flat_map do |seed|
-          answers = inv.answers_in(render(seed)).first
-          spoken_faults(knots, answers, patterns_of(answers))
-        end.uniq
-        assert faults.empty?, faults.first(30).join("\n")
+    RENDER_GROUPS.each do |group|
+      test "no compiled ink line holds a code, over every render (renders #{group.first} to #{group.last})" do
+        quietly do
+          knots = compiled_ink
+          faults = group.flat_map do |seed|
+            answers = inv.answers_in(render(seed)).first
+            spoken_faults(knots, answers, patterns_of(answers))
+          end.uniq
+          assert faults.empty?, faults.first(30).join("\n")
+        end
       end
     end
 
@@ -467,8 +487,29 @@ module BreakEscape
     end
 
     def fetch(game, suffix)
-      get "/break_escape/games/#{game.id}/#{suffix}", as: :json
+      @raised = []
+      # The controller rescues its own errors, so they are noted as they are raised: class and places only, never the
+      # message, which can hold a code
+      noting = TracePoint.new(:raise) do |point|
+        error = point.raised_exception
+        @raised << [error.class.name, caller_places]
+        @raised.shift if @raised.size > 5
+      end
+      noting.enable { get "/break_escape/games/#{game.id}/#{suffix}", as: :json }
       [response.status, response.status == 200 ? response.parsed_body : nil]
+    end
+
+    def caller_places
+      own = BreakEscape::Engine.root.to_s
+      caller_locations(1).select { |at| at.path.start_with?("#{own}/app/", "#{own}/lib/") }
+                         .first(4).map { |at| "#{at.path.delete_prefix("#{own}/")}:#{at.lineno}" }
+    end
+
+    # What was raised during the last request, for the message of a check on its status
+    def raised_places
+      return 'nothing raised' if @raised.blank?
+
+      @raised.map { |name, places| "#{name} at #{places.any? ? places.join(', ') : 'no line of ours'}" }.join('; ')
     end
 
     # The clues that lie in the open (plan section 0, item 6), as { answer id => { served path => [forms] } }
@@ -483,15 +524,21 @@ module BreakEscape
       end
       plain = ->(paths) { paths.to_h { |path| [path, ['plain']] } }
       open_clue = {}
-      # The store cupboard and robing chest codes lie in the open in the foyer (printer job list, front desk memo); Gwen's
-      # two cards say the same, so they add nothing while the open copy is there
-      { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs lodge_note_store_code],
-        'lock:lodge_robing_chest' => %w[front_desk_pc lodge_robing_chest_memo lodge_note_chest_code] }.each do |id, (pc_id, file, card)|
+      # The desk PC's sign-in card lies in Gwen's drawer beside it. The drawer has no lock, so the card is as open as
+      # the post-it. Only this card: the desk administrator's password (the PC's settings file) has no allowance.
+      _path, gwen_drawer = node_by_id(data, 'lodge_gwen_drawer')
+      unless gwen_drawer['locked'] || gwen_drawer['lockType']
+        open_clue['account:lodge_frontdesk.password'] =
+          plain.call(['room/lodge_foyer:room.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'])
+      end
+      # The store cupboard code (printer job list) and the robing chest code (front desk memo) are open only while their
+      # holder is. Gwen's two cards have no allowance: they keep their text until she gives them.
+      { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs],
+        'lock:lodge_robing_chest' => %w[front_desk_pc lodge_robing_chest_memo] }.each do |id, (pc_id, file)|
         _path, pc = node_by_id(data, pc_id)
         next if pc['locked'] || pc['lockType']
 
-        open_clue[id] = plain.call(["room/lodge_foyer:room.objects[#{pc_id}].contents[#{file}].text",
-                                    "room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[#{card}].text"])
+        open_clue[id] = plain.call(["room/lodge_foyer:room.objects[#{pc_id}].contents[#{file}].text"])
       end
       out = { 'lock:lodge_till' => plain.call(till),
               'lock:lodge_av_laptop' => plain.call([booking]), 'account:ded_l_menon.password' => plain.call([booking]),
@@ -527,7 +574,7 @@ module BreakEscape
       end
       get_and_scan = lambda do |suffix, label = suffix|
         status, body = fetch(game, suffix)
-        assert status == 200, "seed #{seed}: GET #{label} answered #{status}"
+        assert status == 200, "seed #{seed}: GET #{label} answered #{status} (#{raised_places})"
         scan.call("#{label}:", body)
         body
       end
@@ -545,7 +592,7 @@ module BreakEscape
       assert npcs.any? { |npc| npc['id'] == 'ded_l_secretary_line' }, 'the secretary line has no story to scan'
       npcs.each do |npc|
         status, body = fetch(game, "ink?npc=#{npc['id']}")
-        assert status == 200, "seed #{seed}: GET ink of #{npc['id']} answered #{status}"
+        assert status == 200, "seed #{seed}: GET ink of #{npc['id']} answered #{status} (#{raised_places})"
         next unless body['root']
 
         spoken_faults(ink_knots(body['root'], "ink of #{npc['id']}"), answers, patterns).each { |f| faults << f }

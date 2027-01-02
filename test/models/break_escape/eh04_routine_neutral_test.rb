@@ -14,6 +14,11 @@ module BreakEscape
   class Eh04RoutineNeutralTest < ActiveSupport::TestCase
     PATH = Engine.root.join('scenarios/eh04_rlyeh/scenario.json.erb')
     SUSPECTS = %w[solheim ito brooks bell karimi].freeze
+    # The two who go online in the mess, in every game whoever is guilty: they retry a busy device sooner.
+    ONLINE_SUSPECTS = %w[brooks bell].freeze
+    # Ingrid alone opens the open deck herself (INGRID_WALK): her bridge has no air or rest of its own. The same in
+    # every deal, so it tells nothing.
+    DECK_OPENERS = %w[solheim].freeze
     SEEDS = (1..120).to_a.freeze
     NPC_FIELDS = %w[needs needsRooms needsAvoidRooms needsKnownRooms needsHome needsMinHomeS needsDeferMin needsSpeed
                     habits phone socialUse onUse position interests seat chatter exchanges awayTiming menders
@@ -124,7 +129,11 @@ module BreakEscape
         missing = SUSPECT_KEYS.reject { |k| people[id]&.key?(k) }
         assert missing.empty?, "#{id} lacks #{missing.join(', ')}"
       end
-      keys = SUSPECTS.map { |id| (people[id].keys & NPC_FIELDS).sort }
+      waiters = SUSPECTS.select { |id| people[id].key?('needsDeferMin') }
+      assert waiters.sort == ONLINE_SUSPECTS.sort, "needsDeferMin is carried by #{waiters.join(', ')}"
+      openers = SUSPECTS.select { |id| people[id].key?('needsKnownRooms') }
+      assert openers.sort == DECK_OPENERS.sort, "needsKnownRooms is carried by #{openers.join(', ')}"
+      keys = SUSPECTS.map { |id| ((people[id].keys & NPC_FIELDS) - %w[needsDeferMin needsKnownRooms]).sort }
       odd = SUSPECTS.zip(keys).reject { |_, k| k == keys.first }.map(&:first)
       assert odd.empty?, "routine keys differ from #{SUSPECTS.first}'s for #{odd.join(', ')}"
     end

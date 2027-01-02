@@ -64,6 +64,10 @@ VAR hargreaves_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except hargreaves_fav_heard.
 VAR player_role = "" // server-written role id (examiner has a PIN cracker already)
 VAR lodge_fav_hargreaves_yes = false // the player agreed to ask Kwame
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (hargreaves_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
 VAR lodge_fav_hargreaves_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_hargreaves_done = false // Kwame came back with the notebook (set in Kwame's ink, only before the hand-in)
 VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give line)
@@ -74,14 +78,28 @@ VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-st
 // Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
 VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: set by "Note this" on her Tidings post
 VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
+VAR lodge_hargreaves_going_private = false // Synced scenario global: she said she'll make her page private (Gwen reads it for one line)
+VAR hargreaves_ap_caught = false // Synced scenario global: her phone gave its login to the pocket access point
+VAR hargreaves_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was said (once)
+VAR tc_open_ded_l_hargreaves = false // Synced scenario global, server-owned: she will take questions about the others
+VAR lodge_mythos_hargreaves_landed = false // Synced scenario global: the Mythos mail to her landed
+VAR hargreaves_gwen_asked = false // NPC-local, saved with her variables: the Gwen question was asked
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
 
+// A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
+=== function hargreaves_gwen_due() ===
+~ return lodge_mythos_hargreaves_landed and not hargreaves_gwen_asked and not hargreaves_done() and not ded_l_hargreaves_cold
+
 // Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
 === function hargreaves_rapport_due() ===
 ~ return se_intel_lodge_hargreaves_date and not hargreaves_rapport_done and not hargreaves_done() and not ded_l_hargreaves_cold
+
+// After the pocket access point caught her phone: what she noticed, once, in the small-talk slot after rapport. Same words in every deal.
+=== function hargreaves_noticed_due() ===
+~ return hargreaves_ap_caught and not hargreaves_noticed_said and not hargreaves_done() and not ded_l_hargreaves_cold and not hargreaves_rapport_due()
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -202,11 +220,13 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 
 = topics
 // The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
-+ {hargreaves_rapport_due()} [How's Biscuit? Three already. #kind:ask] -> hargreaves_rapport
-* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
-* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
-* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
-* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
+* {hargreaves_gwen_due()} [Did Gwen mention me? #kind:ask] -> hargreaves_gwen
++ {hargreaves_rapport_due() and not hargreaves_gwen_due()} [How's Biscuit? Three already. #kind:ask] -> hargreaves_rapport
++ {hargreaves_noticed_due() and not hargreaves_gwen_due()} [Settling in all right tonight? #kind:ask] -> hargreaves_noticed
+* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due() and not hargreaves_gwen_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due() and not hargreaves_gwen_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due() and not hargreaves_gwen_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due() and not hargreaves_noticed_due() and not hargreaves_gwen_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -215,16 +235,36 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [Where should I look for it? #kind:ask] -> hargreaves_where
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_no and not lodge_fav_hargreaves_yes} [About that job: I'll do it after all. #kind:help] -> hargreaves_fav_yes
 + {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool and not lodge_fav_hargreaves_forfeit} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
-+ {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
++ {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
     -> hub.topics
 
+// The landed Mythos mail: she was told to expect the question. Same words in every deal.
+=== hargreaves_gwen ===
+~ hargreaves_gwen_asked = true
+Mei Lin Hargreaves: She did. Ask me whatever you like. #grant_fact:lodge_ask_ded_l_hargreaves
+-> hub.topics
+
 // Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.
 === hargreaves_rapport ===
 ~ hargreaves_rapport_done = true
+// Already private: a call from an unknown number asked after the cat first (ded_l_hargreaves_phone.ink).
+{ lodge_hargreaves_going_private:
+    Mei Lin Hargreaves: Biscuit's fine. A stranger rang me about the cat earlier, so I've made my page private. #delivery: uneasy
+    -> hub.topics
+}
 Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
 Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy
+// Set after the line that says why: her noted post hides from here on.
+~ lodge_hargreaves_going_private = true
+-> hub.topics
+
+// After the Wi-Fi catch: what she noticed, nothing more. No influence, no grant, no global.
+=== hargreaves_noticed ===
+~ hargreaves_noticed_said = true
+Mei Lin Hargreaves: Mostly! My phone hopped onto the lodge Wi-Fi and made me log in with my portal password first. It felt a bit off.
+Mei Lin Hargreaves: I'm changing that password the minute I get home. If it went somewhere odd, that's the end of it.
 -> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
@@ -369,7 +409,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
 - pq_ded_l_hargreaves_wants == "int_songs":
     Mei Lin Hargreaves: Find me the lodge's concertina? I've got forty sea songs on paper and I've never heard one played.
 - pq_ded_l_hargreaves_wants == "int_finds":
-    Mei Lin Hargreaves: There's a clay jar handle in the collection with a museum tag. I want to read that tag.
+    Mei Lin Hargreaves: Somewhere here there's a clay jar handle with a museum tag on it. I want to read that tag.
 - pq_ded_l_hargreaves_wants == "int_bottles":
     Mei Lin Hargreaves: Have you seen a ship in a green bottle? It might be with the unclaimed bits. I think it's the one on an old postcard of mine.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
@@ -464,19 +504,18 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === hargreaves_fav_offer ===
 ~ hargreaves_fav_heard = true
-Mei Lin Hargreaves: Bring me that if you find it. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
+Mei Lin Hargreaves: Bring me that if you find it. And, um, there's a second thing. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
 { player_role == "examiner":
-    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that, bring me the piece, and have my brandy.
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do both, the piece and the notebook, and you can have my brandy.
 - else:
-    Mei Lin Hargreaves: Do that, bring me the piece, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
+    Mei Lin Hargreaves: Do both, the piece and the notebook, and my PIN cracker's yours. My supervisor lent it me and I never worked it out.
 }
 -> hargreaves_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About your field notebook."
 === hargreaves_fav_ask ===
 -> fav_risk_piece(pq_ded_l_hargreaves_wants) ->
-Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea for her.
 -> hargreaves_fav_choices
 
 === hargreaves_fav_choices ===
@@ -492,10 +531,12 @@ Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea f
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === hargreaves_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_hargreaves_yes = true
 ~ lodge_fav_hargreaves_no = false
 -> fav_row_hargreaves(pq_ded_l_hargreaves_wants) ->
 Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true #set_global:lodge_fav_hargreaves_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === hargreaves_fav_back ===

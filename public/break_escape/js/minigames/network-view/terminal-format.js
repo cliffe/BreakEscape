@@ -12,19 +12,21 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
+import { markPaced, takeStopped, answered } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
-    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn, pendingKey
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
     COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText, WORKED_TAG_TEXT
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
-import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
+import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside, accessWords } from './terminal-grammar.js';
 import { generatorFor } from './cli-gen/registry.js';
 import * as scanner from './cli-gen/scanner-output.js';
+import { ownRangeLine } from './cli-gen/scanner-output.js';
 import * as framework from './cli-gen/framework-console.js';
 import { cleanText, clipField } from './cli-gen/clean-text.js';
 import { helpPage } from './cli-gen/help-pages.js';
@@ -37,6 +39,8 @@ import { nowMs } from './terminal-clock.js';
 // ---------------------------------------------------------------------------------------------
 
 export const OPENING_TEXT = 'Type help, or pick a command below.';
+export const OPENING_TOUGH_TEXT = 'Type help to list the commands.';
+export const FIRST_SWEEP_TEXT = 'Your laptop has already run a first sweep.';
 // Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
 export const PRACTICE_TEXT = 'Practice console. The tool names are real; machines, products and results are made up.';
 // The commands list's button: what a press does
@@ -84,13 +88,17 @@ const KIND_GROUPS = Object.freeze({
     pc: 'Computers', device: 'Devices', file_share: 'File shares', printer: 'Printers and devices', phone: 'Phones'
 });
 
+// nmap's page is longer than the screen: this much of it, then how to read the rest
+const NMAP_HELP_SHOWN = 21;
+const NMAP_HELP_MORE = '(more: nmap -h | less)';
+
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
     OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, STRIP_OPEN_LABEL, CHANGE_LINE_TEXT, CHANGE_LINE_MSF_TEXT, CHANGE_LINE_NET_TEXT, CHANGE_LINE_NET_OTHER_TEXT, CHANGE_LINE_SESSION_TEXT,
     PROMPT_LABEL, SET_TEXT, UNSET_TEXT, PAYLOAD_TEXT,
     '$', 'msf >', 'msf <type>(<module>) >', ...framework.BANNER_SHOWN,
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
-    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT
+    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT, NMAP_HELP_MORE
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -146,6 +154,11 @@ function changed(footholdId) {
     }
 }
 
+/** Whether this game is on Tough, where the Console suggests no commands. */
+export function onTough() {
+    return globalThis.window?.breakEscapeConfig?.difficulty === 'tough';
+}
+
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */
 export function logFor(footholdId, { create = false } = {}) {
     if (typeof footholdId !== 'string' || footholdId === '') return null;
@@ -153,7 +166,7 @@ export function logFor(footholdId, { create = false } = {}) {
     if (!log && create) {
         log = { footholdId, lines: [], dropped: false };
         LOGS.set(footholdId, log);
-        appendLine(log, note(OPENING_TEXT));
+        appendLine(log, note(onTough() ? OPENING_TOUGH_TEXT : OPENING_TEXT));
     }
     return log || null;
 }
@@ -184,9 +197,17 @@ export function markListed(log, view) {
     if (log && view) LISTED.set(log, listingKeys(view));
 }
 
-/** The first view a log sees is what later changes are measured from. */
+/** The player's own network is up and its machines are listed already, with no sweep left to run on it. */
+function firstSweepDone(view) {
+    const own = (view?.networks || []).find(b => b?.id === view?.network?.id);
+    return !!own && own.route !== 'down' && own.swept !== false && (view.hosts || []).some(isHostRow);
+}
+
+/** The first view a log sees is what later changes are measured from. It says so when the sweep is already done. */
 export function startListed(log, view) {
-    if (log && !LISTED.has(log)) markListed(log, view);
+    if (!log || LISTED.has(log)) return;
+    markListed(log, view);
+    if (firstSweepDone(view)) appendLine(log, note(FIRST_SWEEP_TEXT));
 }
 
 /** A sweep's output has named these machines, before the view that holds them arrives. */
@@ -228,9 +249,17 @@ export function listedGame() {
     } catch (e) { return null; }
 }
 
-/** A span with its control characters replaced and a class kept only when it is one of CLASSES. */
-function cleanSpan(s) {
-    const out = { text: cleanText(isObj(s) ? s.text : s) };
+/** A tab as a terminal shows it: spaces to the next multiple of eight, counted from `col`, the column the text starts at. */
+function untab(text, col) {
+    if (!text.includes('\t')) return text;
+    let out = '';
+    text.split('\t').forEach((part, i) => { out += (i ? ' '.repeat(8 - ((col + out.length) % 8)) : '') + part; });
+    return out;
+}
+
+/** A span with its tabs as spaces, its control characters replaced and a class kept only when it is one of CLASSES. */
+function cleanSpan(s, col = 0) {
+    const out = { text: cleanText(untab(String((isObj(s) ? s.text : s) ?? ''), col)) };
     if (isObj(s) && CLASSES.includes(s.cls)) out.cls = s.cls;
     if (isObj(s) && Number.isInteger(s.w) && s.w >= 1 && s.w <= MAX_CELL_WIDTH) out.w = s.w;
     return out;
@@ -239,7 +268,12 @@ function cleanSpan(s) {
 /** Add one line (an array of spans) to a log: cleaned, and the oldest lines dropped past the cap. */
 export function appendLine(log, spans) {
     if (!alive(log) || !Array.isArray(spans)) return false;
-    const line = spans.map(cleanSpan);
+    let col = 0;
+    const line = spans.map(s => {
+        const out = cleanSpan(s, col);
+        col += Math.max(out.text.length, out.w || 0);
+        return out;
+    });
     log.lines.push(line);
     // An echo (a line that starts with the prompt mark) is where the newest command begins
     if (line[0] && line[0].cls === 'prompt') log.lastEcho = line;
@@ -272,7 +306,7 @@ function echoLine(text) {
 
 // Per log, per action and target: when the request went out and the network its line named
 const SENT = new WeakMap();
-const sentKey = (offer) => `${offer?.action ?? ''}\u0000${offer?.target ?? ''}`;
+const sentKey = (offer) => pendingKey(offer?.action, offer?.target);
 
 // What the typed scanner line asked the scanner to print (`-p`, versions), for the one request being sent now
 let TYPED = null;
@@ -282,7 +316,8 @@ export function withTyped(offer, typed, fn) {
     TYPED = isObj(typed) ? {
         key: sentKey(offer),
         ports: typeof typed.ports === 'string' && typed.ports !== '' ? typed.ports : null,
-        versions: typed.versions !== false
+        versions: typed.versions !== false,
+        range: typed.range === true
     } : null;
     try { return fn(); } finally { TYPED = null; }
 }
@@ -326,10 +361,10 @@ export function recordSent(log, offer, echo, view, mode = null) {
     const typed = TYPED && TYPED.key === sentKey(offer) ? TYPED : null;
     if (isObj(log)) {
         if (!SENT.has(log)) SENT.set(log, new Map());
-        SENT.get(log).set(sentKey(offer), { at: now, networkId, ports: typed?.ports ?? null, versions: typed ? typed.versions : true });
+        SENT.get(log).set(sentKey(offer), { at: now, networkId, ports: typed?.ports ?? null, versions: typed ? typed.versions : true, range: typed?.range === true });
     }
     const gen = generatorFor(offer?.action);
-    if (gen) appendLines(log, gen.started(offer, view, mode, { book, when: utcWhen(now), networkId }));
+    if (gen && !typed?.range) appendLines(log, gen.started(offer, view, mode, { book, when: utcWhen(now), networkId }));
 }
 
 function plainResult(offer, answer, view) {
@@ -395,8 +430,21 @@ export function emptyScanRepeat(log, result, word = '', view = null) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false, mode = null } = {}) {
+export function recordResult(log, offer, answer, view, options = {}) {
     if (!alive(log)) return;
+    const last = log.lines[log.lines.length - 1];
+    const inRange = isObj(log) && SENT.get(log)?.get(sentKey(offer))?.range === true;
+    writeResult(log, offer, answer, view, options);
+    answered(log, offer);
+    // One host of a range scan: its report without its own closing lines
+    if (inRange) { const from = log.lines.indexOf(last) + 1; log.lines.splice(from, Infinity, ...log.lines.slice(from).filter(ownRangeLine)); }
+    // Ctrl+C was pressed while this request was out: nothing of its answer is drawn
+    if (takeStopped(log, offer)) { log.lines.splice(log.lines.indexOf(last) + 1); return; }
+    // A scanner answer the server gave is paced on screen (cli-gen/reveal.js); a refusal or no reply shows at once
+    if (answer && answer.success !== false) markPaced(log, log.lines.slice(log.lines.indexOf(last) + 1), offer);
+}
+
+function writeResult(log, offer, answer, view, { askMode = false, mode = null, noneFit = false } = {}) {
     const action = offer?.action;
     const gen = generatorFor(action);
     const sent = isObj(log) ? SENT.get(log)?.get(sentKey(offer)) : null;
@@ -411,7 +459,8 @@ export function recordResult(log, offer, answer, view, { askMode = false, mode =
         networkId: sent?.networkId ?? networkFor(book, offer, view, null),
         // What the typed line asked for: its -p list, and versions (a chip or game verb always lists them)
         ports: sent?.ports ?? null,
-        versions: sent ? sent.versions !== false : true
+        versions: sent ? sent.versions !== false : true,
+        noneFit
     };
     const lines = gen ? gen.result(offer, answer, view, mode, env) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.
@@ -659,7 +708,7 @@ function techniqueLines(view, scene) {
         out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
     }
     const g = scene?.lastGrant;
-    if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), tagBeside(g.who, { access: g.access }) ? span(tagBeside(g.who, { access: g.access }), 'ok') : null]));
+    if (g) out.push(joinSpans([sessionGrantText(g.host, g.who), ...accessWords(tagBeside(g.who, { access: g.access }))].map(t => span(t, 'ok'))));
     return out;
 }
 
@@ -748,6 +797,11 @@ function repeatSeconds() {
     return Number.isFinite(now) ? 0.2 + (Math.abs(Math.floor(now)) % 41) / 100 : undefined;
 }
 
+/** The scanner's start line, timed now (a range scan's one). */
+export function startedNow(view) {
+    return scanner.started(null, view, null, { when: utcWhen(nowMs()) });
+}
+
 /** The start line and the report for a repeat, built as recordSent and recordResult build the first one. */
 function repeatLines(offer, answer, view, word, typed = {}) {
     let book = null;
@@ -801,6 +855,7 @@ function commandLines(result, view, mode, scene) {
     switch (name) {
         case 'help': {
             const page = helpPageFor(args.verb ?? null, mode);
+            if (page && /^(db_)?nmap$/.test(args.verb ?? '') && !args.full) return [...page.slice(0, NMAP_HELP_SHOWN), note(NMAP_HELP_MORE)];
             if (page) return page;
             const lines = helpFor(args.verb ?? null, mode);
             return lines.map((t, i) => (i === 0 && !args.verb ? [span(t, 'head')] : [span(t)]));

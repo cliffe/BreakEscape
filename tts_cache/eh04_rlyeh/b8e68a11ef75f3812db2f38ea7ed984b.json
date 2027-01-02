@@ -1,0 +1,13 @@
+{
+  "key": "b8e68a11ef75f3812db2f38ea7ed984b",
+  "npc": "solheim",
+  "text": "I still take a turn on deck for air now and then. Keeps me sharp.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:55Z"
+}

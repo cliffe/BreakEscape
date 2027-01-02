@@ -901,6 +901,7 @@ scada_password = "CascadeWindow19"
 
     "security_checkpoint": {
       "type": "room_pnw_checkpoint",
+      "doorStyle": "lth_steel",
       "chatBackground": [
         { "x": [0, 0.5], "image": "assets/backgrounds/rooms/m07_security_checkpoint_left_blended.png" },
         { "x": [0.5, 1], "image": "assets/backgrounds/rooms/m07_security_checkpoint_blended.png" }
@@ -911,11 +912,18 @@ scada_password = "CascadeWindow19"
           npcTorchStrength only draws a beam when the room is dim (k about 0.97 here, 0 at the old
           #bcc2ce). The beam is the cue for what he can see, so los.visualize is off. The reception
           counter keeps a cool pool and the room still reads. Call point off (a lone red pulse reads as a clue). %>
+      <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the long counter, the walk-through
+          arch or the rope posts, where an oval would float), and screen light, so the CCTV monitors tint
+          a face close to them in this dim room. Both follow the player's Atmosphere setting. %>
       "lighting": {
         "ambient": "#343a50",
         "emitters": {
           "reception_counter": [ { "color": "#6fe0ff", "radius": 70, "intensity": 0.45, "above": true } ],
           "fire_alarm_point": [ { "intensity": 0 } ]
+        },
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["reception_counter", "pnw_arch", "stanchions"] },
+          "screenLight": { "reach": 2 }
         }
       },
       "connections": {
@@ -2704,12 +2712,19 @@ scada_password = "CascadeWindow19"
 
     "operations_floor": {
       "type": "room_pnw_ops",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m07_operations_floor_blended.png",
       "door_sign": "Operations Floor",
       <%# LIGHTING (pass 5): the control room after the evacuation. Ceiling pools off, the amber video wall is the room's light. It breathes once the sequence is armed (cascade_armed), turns red when step one runs (countdown_expired; blind run A fixes, L1: the board's Seattle panel goes red and its text says EXECUTED), and holds steady amber after the abort. Two room lights under the wall's ends spread it across its width. %>
+      <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the supervisor's desk on legs) and a
+          thin wisp of steam off the coffee station, left on when the floor emptied. %>
       "lighting": {
         "ambient": "#aab0c2",
         "panels": false,
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["desk1"] },
+          "steam": true
+        },
         "emitters": {
           "situation_board": [
             { "condition": "globalVars.architect_contact && globalVars.architect_t1_played && !globalVars.countdown_expired && !globalVars.grid_saved", "color": "#ff2a20", "radius": 60, "intensity": 0.95, "effect": "breathe", "offsetY": 30, "floorTint": 0.5, "above": true },
@@ -2974,6 +2989,7 @@ scada_password = "CascadeWindow19"
 
     "server_room": {
       "type": "room_pnw_servers",
+      "doorStyle": "lth_secure",
       "chatBackground": [
         { "x": [0, 0.5], "image": "assets/backgrounds/rooms/m07_server_room_left_blended.png" },
         { "x": [0.5, 1], "image": "assets/backgrounds/rooms/m07_server_room_blended.png" }
@@ -2996,6 +3012,13 @@ scada_password = "CascadeWindow19"
           "server_rack": [ { "floorTint": 0.25 } ],
           "pnw_server_sign": [ { "color": "#e8f0ff", "radius": 12, "intensity": 0.3, "offsetY": 6, "above": true } ],
           "suppression_panel": [ { "color": "#ffb347", "radius": 18, "intensity": 0.45, "effect": null } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the desks on legs or the wheeled
+            KVM cart) and screen light, which only shows once the hall goes dim (the red variant or a
+            power cut): then the terminals tint the face of whoever stands at them. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["zds_desk", "kvm_cart"] },
+          "screenLight": { "reach": 2 }
         }
       },
       "connections": {
@@ -3209,6 +3232,7 @@ scada_password = "CascadeWindow19"
 
     "scada_control": {
       "type": "room_pnw_scada",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m07_scada_control_blended.png",
       "locked": true,
       "lockType": "password",
@@ -3239,6 +3263,11 @@ scada_password = "CascadeWindow19"
             { "color": "#9fd4ff", "radius": 26, "intensity": 0.55, "effect": "screen", "offsetY": 2, "above": true }
           ],
           "pnw_console": [ { "color": "#8fe0c0", "radius": 30, "intensity": 0.45, "effect": "screen", "offsetY": -10 } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the painted master desk, its return
+            or the operator console). %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["camp_d_master_desk", "pnw_desk_return", "pnw_console"] }
         }
       },
       "connections": {
@@ -3476,6 +3505,7 @@ scada_password = "CascadeWindow19"
 
     "generator_room": {
       "type": "room_pnw_genhall",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m07_generator_room_blended.png",
       "locked": true,
       "lockType": "key",
@@ -3500,6 +3530,11 @@ scada_password = "CascadeWindow19"
           ],
           "genset_control_panel": [ { "color": "#5cff8a", "radius": 16, "intensity": 0.5, "offsetY": -6, "above": true } ],
           "fire_alarm_point": [ { "intensity": 0 } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows only (none under the trestle on legs); the
+            motion strike and the red crisis variant already carry this room. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["aes_trestle"] }
         }
       },
       "connections": {
@@ -3581,6 +3616,7 @@ scada_password = "CascadeWindow19"
 
     "cable_vault": {
       "type": "room_pnw_vault",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m07_cable_vault_blended.png",
       "locked": true,
       "lockType": "pin",
@@ -3593,7 +3629,16 @@ scada_password = "CascadeWindow19"
         "flicker": true,
         "emitters": {
           "vault_trunk_runs": [ { "color": "#5cff8a", "radius": 8, "intensity": 0.8, "offsetX": -2, "offsetY": 7, "above": true } ],
-          "aes_gas_detector": [ { "color": "#7dffa0", "radius": 12, "intensity": 0.4, "offsetY": -6, "above": true } ]
+          "aes_gas_detector": [ { "color": "#7dffa0", "radius": 12, "intensity": 0.4, "offsetY": -6, "above": true } ],
+          <%# The caged bulkhead lamp on the west wall (decor, rooms pass): a small warm pool pushed into
+              the room, not the stock lamp's 80 px, which spilt past the wall into the dark. %>
+          "m10_caged_lamp": [ { "color": "#ffd9a0", "radius": 30, "intensity": 0.5, "offsetX": 12 } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under Park's trestle or the step
+            ladder) and a few slow dust motes in the still air; with the faulty fitting that is three. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["aes_trestle", "aes_ladder"] },
+          "dust": { "count": 8 }
         }
       },
       "connections": {

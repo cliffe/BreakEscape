@@ -268,6 +268,8 @@ module BreakEscape
     end
 
     NOBODY_REASON = "You didn't stop a single cultist."
+    NOBODY_REASONS = [NOBODY_REASON, "You didn't stop a single cultist, and you knocked out someone innocent.",
+                      "You didn't stop a single cultist, and you knocked out innocent people."].freeze
 
     test 'a night with nobody stopped takes the mildest lost grade, and the card says why' do
       cfg = @sc.dig('social', 'deduction', 'accusation')
@@ -278,12 +280,12 @@ module BreakEscape
         label = "#{hurt} hurt"
         missed = night(stopped: false, hurt: hurt)
         assert_equal [lost_grades.first, true], ending_of(missed), label
-        assert_equal [NOBODY_REASON], card_reasons(missed), label
+        assert_equal [NOBODY_REASONS[hurt]], card_reasons(missed), label
 
         stopped = night(stopped: true, hurt: hurt)
         assert_equal [old_grade, false], ending_of(stopped), label
         assert_equal 1, card_reasons(stopped).size, "#{label}: one reason"
-        refute_includes card_reasons(stopped), NOBODY_REASON, label
+        assert_empty card_reasons(stopped) & NOBODY_REASONS, label
       end
     end
 
@@ -291,7 +293,7 @@ module BreakEscape
       game = night(stopped: false, hurt: 4)
       assert_equal ['fed', true], ending_of(game)
       refute_empty card_reasons(game)
-      refute_includes card_reasons(game), NOBODY_REASON
+      assert_empty card_reasons(game) & NOBODY_REASONS
     end
 
     test 'the foredeck is a story door, open once the night ends and still open after a reload' do
@@ -319,24 +321,48 @@ module BreakEscape
       assert_equal ['notes', false], objects.fetch('joan_drawer').values_at('type', 'takeable')
       refute objects.fetch('joan_drawer').key?('contents')
       # SH32 (owner point 25): scenery has no text and no handled type, so it offers nothing to click.
-      %w[engine_clipboard galley_counter].each do |id|
+      %w[galley_counter].each do |id|
         obj = objects.fetch(id)
         assert_equal false, obj['takeable'], id
         %w[contents observations text].each { |k| refute obj.key?(k), "#{id} #{k}" }
       end
+      # The clipboard is read for Dev's favour: readable, but it stays where it hangs and holds nothing.
+      clipboard = objects.fetch('engine_clipboard')
+      assert_equal [false, false], [clipboard['takeable'], clipboard.key?('contents')], 'engine_clipboard'
     end
 
-    # SB3, CB2: every footlocker is an unlocked container. Three hold the bunk drawer's key; Joan leaves her drawer
-    # unlocked and Conor keeps his key in the key box on his wall.
-    test 'each footlocker is unlocked and every bunk drawer can be opened from inside the cabin' do
-      key_at = { 'joan' => nil, 'conor' => 'key_hooks_conor' }
-      @sc['rooms'].select { |id, _| id.start_with?('cabin_') }.each do |rid, room|
-        s = rid.delete_prefix('cabin_')
-        objects = Array(room['objects']).index_by { |o| o['id'] }
-        assert_equal false, objects.fetch("footlocker_#{s}")['locked'], rid
-        holders = objects.values.select { |o| Array(o['contents']).any? { |c| c['id'] == "drawer_key_#{s}" } }
-        assert_equal [key_at.fetch(s, "footlocker_#{s}")].compact, holders.pluck('id'), rid
-        assert_equal s != 'joan', objects.fetch("bunk_drawer_#{s}")['locked'] == true, rid
+    # SB3: each footlocker is an unlocked container with the owner's note on top.
+    # CB2: where the bunk drawer key is, the same whoever is guilty. Joan never locks her drawer, so there is no key;
+    # Conor keeps his in the key box by the bunk; the other three keep theirs under the note in the footlocker.
+    DRAWER_KEY_IN = { 'dev' => 'footlocker_dev', 'joan' => nil, 'conor' => 'key_hooks_conor',
+                      'luis' => 'footlocker_luis', 'beatrix' => 'footlocker_beatrix' }.freeze
+
+    test 'every cabin has an unlocked footlocker, and any locked bunk drawer has its key to hand beside it' do
+      cabins = @sc['rooms'].select { |id, _| id.start_with?('cabin_') }
+      assert_equal DRAWER_KEY_IN.keys.map { |s| "cabin_#{s}" }.sort, cabins.keys.sort
+      held = @sc['rooms'].values.flat_map { |r| Array(r['npcs']).flat_map { |n| Array(n['itemsHeld']) } }
+      boxes = @sc['rooms'].values.flat_map { |r| Array(r['objects']) }
+      DRAWER_KEY_IN.each do |s, holder|
+        rid = "cabin_#{s}"
+        here = Array(cabins[rid]['objects']).index_by { |o| o['id'] }
+        locker = here.fetch("footlocker_#{s}")
+        assert_equal false, locker['locked'], rid
+        assert_includes Array(locker['contents']).map { |c| c['id'] }, "locker_top_#{s}", rid
+
+        key_id = "drawer_key_#{s}"
+        holders = boxes.select { |o| Array(o['contents']).any? { |c| c['id'] == key_id } }.map { |o| o['id'] }
+        assert_equal Array(holder), holders, rid
+        assert_empty boxes.select { |o| o['id'] == key_id } + held.select { |i| i['id'] == key_id }, "#{rid}: a loose copy"
+        drawer = here.fetch("bunk_drawer_#{s}")
+        if holder.nil?
+          assert_equal false, drawer['locked'], rid
+          next
+        end
+        assert_equal true, drawer['locked'], rid
+        assert_equal false, here.fetch(holder)['locked'], rid
+        key = here.fetch(holder)['contents'].find { |c| c['id'] == key_id }
+        # Compared without printing: pins are secrets.
+        assert(key['keyPins'].present? && key['keyPins'] == drawer['keyPins'], "#{rid}: the key does not fit the drawer")
       end
     end
 

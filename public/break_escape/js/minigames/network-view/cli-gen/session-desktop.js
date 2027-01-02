@@ -20,8 +20,12 @@
  * and a locked folder's contents are never asked for or named.
  */
 import { cleanText } from './clean-text.js';
+import { desktopNames } from '../../container/container-item-image.js';
 
 export const DESKTOP_DIR = 'Desktop';
+/** A NAS and a door controller have no screen: the same list is `~/files` there (`fs.screenless`). */
+export const FILES_DIR = 'files';
+export const deskDirName = (fs) => (fs?.screenless === true ? FILES_DIR : DESKTOP_DIR);
 /** Lines kept from one file, and characters from one name. */
 export const MAX_FILE_LINES = 2000;
 export const MAX_NAME = 120;
@@ -112,9 +116,13 @@ export function fileLines(text) {
 function nodesFor(items, ctx) {
     const taken = new Set();
     const nodes = [];
-    for (const item of Array.isArray(items) ? items.slice(0, 500) : []) {
-        if (!isObj(item)) continue;
-        const name = distinct(safeName(item.name, ctx.windows), taken, ctx.windows);
+    const list = (Array.isArray(items) ? items.slice(0, 500) : []).filter(isObj);
+    // A share's label carries its UNC path, "STATION (\\host\STATION)": the file is named for the share,
+    // and "on <machine>" when another name here is the same (as on the graphical desktop)
+    const shown = desktopNames(list, ctx.windows ? (n) => n.toLowerCase() : undefined);
+    for (const [i, item] of list.entries()) {
+        const raw = shown[i];
+        const name = distinct(safeName(raw, ctx.windows), taken, ctx.windows);
         const key = itemKey(item);
         if (isFolderItem(item)) nodes.push(folderNode(name, item, ctx));
         else if (isTextItem(item) && !ctx.asks(item)) {
@@ -177,7 +185,7 @@ function freezeNode(node) {
 
 /**
  * Put the desktop into a mutable tree at `home` (an array of names). `root` is the builder's root node;
- * `fs` is `{ system, account }`. Returns the tracker the run should read after it.
+ * `fs` is `{ system, account, screenless? }`. Returns the tracker the run should read after it.
  */
 export function graftDesktop(root, home, fs, desk, tracker = deskTracker()) {
     if (!isObj(desk)) return tracker;
@@ -192,8 +200,9 @@ export function graftDesktop(root, home, fs, desk, tracker = deskTracker()) {
         if (!next) { next = { name, dir: true, children: [], owner: ctx.owner, group: ctx.owner, mode: 'drwxr-xr-x' }; node.children.push(next); }
         node = next;
     }
-    const at = node.children.findIndex(c => (windows ? c.name.toLowerCase() === 'desktop' : c.name === DESKTOP_DIR));
-    const desktop = lazyDir(DESKTOP_DIR, { kind: 'desktop', id: '' }, Array.isArray(desk.items) ? desk.items : null, ctx);
+    const dir = deskDirName(fs);
+    const at = node.children.findIndex(c => (windows ? c.name.toLowerCase() === dir.toLowerCase() : c.name === dir));
+    const desktop = lazyDir(dir, { kind: 'desktop', id: '' }, Array.isArray(desk.items) ? desk.items : null, ctx);
     if (at >= 0) node.children[at] = desktop;
     else {
         node.children.push(desktop);

@@ -1,0 +1,13 @@
+{
+  "key": "bac1b7f69f2e95687b6dec078b7aa29b",
+  "npc": "luis",
+  "text": "Say what you need.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:46Z"
+}

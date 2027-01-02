@@ -213,7 +213,7 @@ Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lu
 // Harbour Life: the player quotes her tour page. She warms up and over-shares where her spare bag key is (room 15 desk).
 === coach_talk ===
 Samira Haddad: You've seen our page! Same fish shop in Whitby every year, or they'd riot. #delivery: warm
-Samira Haddad: Packing for Thursday and I've lost track already. The spare key to my bag's sat in the desk in my room.
+Samira Haddad: Packing for Thursday and I've lost track already. The spare key to my bag's sat in the desk in my room. #add_note:Samira's spare bag key\|In the desk in Samira's room.
 -> hub.checks(false)
 
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
@@ -435,7 +435,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
 ~ back = 0
-Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
+Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but keep your distance.
 ~ v_samira_saw_ko = true
 -> hub.checks(false)
 

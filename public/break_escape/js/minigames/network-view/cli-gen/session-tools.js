@@ -12,9 +12,11 @@
  * tool's error lines and `{ k: 'n' }` this console's own notes, which read differently from any
  * tool's wording. All row text stays plain text.
  */
-import { resolvePath, nodeAt, displayPath, KERNEL } from './session-fs.js';
+import { deskDirName } from './session-desktop.js';
+import { resolvePath, nodeAt, displayPath, hostSeed, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
 import * as pivot from './pivot.js';
+import { sawFile, permTest, writableBy } from './local-look.js';
 
 export const MAX_STAGES = 8;
 export const MAX_LINES = 500;
@@ -552,6 +554,7 @@ export function expandGlob(fs, cwd, word) {
     const abs = word.pat.startsWith('/');
     const segs = word.pat.split('/').filter(s => s !== '');
     let found = [{ path: abs ? [] : [...cwd], shown: abs ? '/' : '' }];
+    const who = { fs, facts: factsOf(fs) };
     for (const seg of segs) {
         const next = [];
         for (const f of found) {
@@ -562,9 +565,11 @@ export function expandGlob(fs, cwd, word) {
             if (!hasGlob(seg)) {
                 const name = seg.replace(/\\(.)/g, '$1');
                 const child = node.children.find(c => c.name === name);
-                if (child) next.push({ path: [...f.path, child.name], shown: join(child.name) });
+                if (child && canEnter(who, node)) next.push({ path: [...f.path, child.name], shown: join(child.name) });
                 continue;
             }
+            // As bash: a folder the account can't list matches nothing, and the word stays as typed
+            if (!canRead(who, node) || !canEnter(who, node)) continue;
             const dots = seg.startsWith('.') || seg.startsWith('\\.');
             for (const c of node.children) {
                 if (c.name.startsWith('.') && !dots) continue;
@@ -839,6 +844,7 @@ function openFile(c, cmd, arg) {
     if (!canRead(c, hit.node)) return { err: fill(E.denied, { cmd, path }) };
     if (isOther(hit.node)) return { lines: [], node: hit.node, other: true };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -1091,7 +1097,9 @@ function wc(c, args, input) {
             continue;
         }
         const body = s.lines.map(l => `${l}\n`).join('');
-        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length, c: body.length, m: body.length } });
+        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length,
+            // Bytes of a file (named, or redirected in): the size `ls -l` shows
+            c: s.node ? bytesOf(s.node) : s.lines.bytes ?? body.length, m: body.length } });
     }
     if (counts.length > 1) {
         const t = { l: 0, w: 0, c: 0, m: 0 };
@@ -1218,7 +1226,7 @@ function grep(c, args, input) {
     const files = [];
     const walk = (shown, path) => {
         const node = nodeAt(c.fs, path);
-        if (!node.dir) { files.push({ name: shown, node }); return; }
+        if (!node.dir) { files.push({ name: shown, node, path }); return; }
         if (!canRead(c, node) || !canEnter(c, node)) { say(`grep: ${clip(shown)}: Permission denied`); return; }
         for (const kid of sortNames(node.children)) {
             if (files.length > MAX_FLOW) return;
@@ -1241,7 +1249,7 @@ function grep(c, args, input) {
                 list.push(...files);
                 continue;
             }
-            list.push({ name, node: hit.node });
+            list.push({ name, node: hit.node, path: hit.path });
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
@@ -1255,6 +1263,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
+                sawFile(c.fs, s.node, s.path);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {
@@ -1303,6 +1312,13 @@ function find(c, args) {
             if (a === '-maxdepth') maxdepth = Number(val); else mindepth = Number(val);
             i++;
             continue;
+        } else if (c.fs.look && a === '-writable') t = (x) => writableBy(x.node, c.fs.user, c.facts.groups);
+        else if (c.fs.look && a === '-perm') {
+            t = permTest(val);
+            if (!t) return R([e(fill(E.findPred, { x: clip(a) }))], 1);
+            const bits = t;
+            t = (x) => bits(x.node);
+            i++;
         } else if (a === '-readable') t = (x) => canRead(c, x.node);
         else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length);
         else return R([e(fill(E.findPred, { x: clip(a) }))], 1);
@@ -1341,7 +1357,7 @@ function fileTool(c, args) {
         if (isOther(hit.node)) return o(`${clip(a)}: data`);
         if (hit.node.binary) return o(`${clip(a)}: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped`);
         const lines = hit.node.lines;
-        if (!lines.length) return o(`${clip(a)}: empty`);
+        if (!lines.length) return o(`${clip(a)}: ${bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
         const ascii = lines.every(l => /^[\x20-\x7e\t]*$/.test(l));
         if (/^#!\s*\/(usr\/)?bin\/(env )?(ba)?sh/.test(lines[0])) return o(`${clip(a)}: ${lines[0].includes('bash') ? 'Bourne-Again shell script' : 'POSIX shell script'}, ASCII text executable`);
         return o(`${clip(a)}: ${ascii ? 'ASCII text' : 'Unicode text, UTF-8 text'}`);
@@ -1378,7 +1394,9 @@ function groupList(c) {
     const own = c.fs.user;
     return [own, ...c.facts.groups.filter(g => g !== own)];
 }
-const gidOf = (c, g) => (g === c.fs.user ? (c.fs.user === 'root' ? 0 : c.fs.uid) : has(GIDS, g) ? GIDS[g] : 1100 + (c.fs.seed + g.length * 7) % 100);
+// A dressed kind's groups (facts.groupIds) come first, so id and /etc/group agree
+const gidOf = (c, g) => (has(c.fs.facts.groupIds || {}, g) ? c.fs.facts.groupIds[g]
+    : g === c.fs.user ? (c.fs.user === 'root' ? 0 : c.fs.uid) : has(GIDS, g) ? GIDS[g] : 1100 + (c.fs.seed + g.length * 7) % 100);
 
 function id(c, args) {
     const g = groupList(c);
@@ -1387,11 +1405,12 @@ function id(c, args) {
     if (bad) return usageErr('id', 'badOption', bad.slice(1, 2));
     const names = args.some(a => /^-[ugG]*n/.test(a));
     if (args.some(a => /^-[gGn]*u/.test(a))) return R([o(names ? c.fs.user : uid)]);
-    if (args.some(a => /^-[uGn]*g/.test(a))) return R([o(names ? c.fs.user : uid)]);
+    const gid = gidOf(c, c.fs.user);
+    if (args.some(a => /^-[uGn]*g/.test(a))) return R([o(names ? c.fs.user : gid)]);
     if (args.some(a => /^-[ugn]*G/.test(a))) return R([o(names ? g.join(' ') : g.map(x => gidOf(c, x)).join(' '))]);
     const who2 = args.find(a => !a.startsWith('-'));
     if (who2 && who2 !== c.fs.user) return R([e(`id: '${clip(who2)}': no such user`)], 1);
-    return R([o(`uid=${uid}(${c.fs.user}) gid=${uid}(${c.fs.user}) groups=${g.map(x => `${gidOf(c, x)}(${x})`).join(',')}`)]);
+    return R([o(`uid=${uid}(${c.fs.user}) gid=${gid}(${c.fs.user}) groups=${g.map(x => `${gidOf(c, x)}(${x})`).join(',')}`)]);
 }
 
 const ownTty = (c) => c.facts.session?.tty || txt(c.facts.logins[0]?.tty) || 'pts/0';
@@ -1462,7 +1481,7 @@ function sockets(c) {
         const pid = Math.floor(num(s.pid));
         const listen = ['LISTEN', 'UNCONN', 'LISTENING'].includes(state);
         const peer = listen ? null : peerOf(s);
-        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer };
+        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer, fd: Math.floor(num(s.fd)) };
     }).filter(s => s.listen || s.peer);
 }
 const portName = (p, numeric) => (numeric || !has(PORT_NAMES, p) ? String(p) : PORT_NAMES[p]);
@@ -1492,7 +1511,7 @@ function ss(c, args) {
     const cells = rows.map(s => ({
         netid: s.proto, state: s.state === 'LISTENING' ? 'LISTEN' : s.state === 'ESTABLISHED' ? 'ESTAB' : s.state, rq: '0', sq: s.state === 'LISTEN' ? '128' : '0',
         la: showAddr(s.address), lp: portName(s.port, flags.has('n')), pa: s.peer ? showAddr(s.peer.address) : wildPeer(s.address),
-        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${3 + (s.port % 5)}))` : ''
+        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${s.fd || 3 + (s.port % 5)}))` : ''
     }));
     const w = (k, head) => Math.max(head.length, ...cells.map(x => x[k].length));
     const wLa = w('la', 'Local Address');
@@ -1821,7 +1840,7 @@ function dir(c, args) {
     const freeBytes = thousands(20000000000 + (c.fs.seed % 90000) * 1000000);
     items.push(o(`${String(fileList.length).padStart(16)} File(s) ${thousands(bytes).padStart(14)} bytes`));
     items.push(o(`${String(entries.length - fileList.length).padStart(16)} Dir(s) ${freeBytes.padStart(15)} bytes free`));
-    if (hit.node.dir && (isHome(c.fs, folder) || (isHome(c.fs, folder.slice(0, -1)) && /^desktop$/i.test(folder[folder.length - 1] || '')))) items.push({ k: 'desk' });
+    if (hit.node.dir && (isHome(c.fs, folder) || (isHome(c.fs, folder.slice(0, -1)) && (folder[folder.length - 1] || '').toLowerCase() === deskDirName(c.fs).toLowerCase()))) items.push({ k: 'desk' });
     return R(items);
 }
 
@@ -1833,6 +1852,7 @@ function winOpen(c, arg) {
     if (hit.node.dir || shut(c, hit.node)) return { err: WE.denied, dir: hit.node.dir };
     if (isOther(hit.node)) return { lines: [], other: true, node: hit.node };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -1929,7 +1949,7 @@ function findstr(c, args, input) {
                     if (kid.dir) walk([...path, kid.name], name, pats);
                     else if (pats.some(f => globMatch(f, kid.name, true))) {
                         if (isOther(kid)) { if (kid.desk.words) others.push(name); }
-                        else { opened(c, kid); emit(name, kid.lines, kid); }
+                        else { opened(c, kid); sawFile(c.fs, kid); emit(name, kid.lines, kid); }
                     }
                     if (items.length > MAX_FLOW) return;
                 }
@@ -2234,6 +2254,44 @@ function net(c, args) {
         ['Home directory', ''], null, ['Local Group Memberships', groups.join('').trimEnd()], ['Global Group memberships', '*None']
     ];
     return R([...rows.map(r => o(r ? `${r[0].padEnd(29)}${r[1]}`.trimEnd() : '')), o(WE.netDone), o('')]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The player's own box (the `$` prompt)
+// ---------------------------------------------------------------------------------------------
+
+export const BOX_USER = 'agent';
+// [pid, ppid, user, tty, stat, cpu time, vsz, rss, command]
+const BOX_PROCS = Object.freeze([
+    [1, 0, 'root', '?', 'Ss', '0:01', 168140, 11808, '/sbin/init'],
+    [214, 1, 'root', '?', 'Ss', '0:00', 33100, 9984, '/lib/systemd/systemd-journald'],
+    [241, 1, 'root', '?', 'Ss', '0:00', 25480, 6272, '/lib/systemd/systemd-udevd'],
+    [612, 1, 'agent', 'pts/0', 'Ss', '0:00', 8672, 5248, 'bash']
+]);
+
+/**
+ * `whoami`, `pwd`, `ps` and `ip` on the player's own box, printed by the code a session's shell uses:
+ * `{ lines, notes }`. `address` and `prefix` are what the console's address book gives the player ('' and
+ * null with no network). The card's hardware address is the one a neighbour's ARP cache holds (pivot.js).
+ */
+export function boxTool(name, args, { address = '', prefix = null, iface = 'eth0' } = {}) {
+    const seed = hostSeed({ id: `player|${address}` });
+    const mac = address ? `52:54:00:${[16, 8, 0].map(s => ((seed >>> s) & 255).toString(16).padStart(2, '0')).join(':')}` : '';
+    const c = {
+        fs: { system: 'linux', user: BOX_USER, address, prefix, mac, seed },
+        facts: {
+            processes: BOX_PROCS.map(([pid, ppid, user, tty, stat, time, vsz, rss, command]) =>
+                ({ pid, ppid, user, tty, stat, time, vsz, rss, command, cpu: 0, mem: 0.1, start: '08:14' })),
+            logins: [], session: { tty: 'pts/0', pid: 612 }
+        }
+    };
+    if (name === 'whoami' && args.length && !args[0].startsWith('-')) {
+        return { lines: [`whoami: extra operand '${args[0].slice(0, 20)}'`, "Try 'whoami --help' for more information."], notes: [] };
+    }
+    const r = name === 'ip' ? ipAddr(c, args) : name === 'ps' ? ps(c, args)
+        : R([o(name === 'whoami' ? BOX_USER : `/home/${BOX_USER}`)]);
+    const rename = (t) => (iface === 'eth0' ? t : t.replace(/\beth0\b/g, iface));
+    return { lines: r.items.filter(i => i.k !== 'n').map(i => rename(i.text)), notes: r.items.filter(i => i.k === 'n').map(i => i.text) };
 }
 
 // ---------------------------------------------------------------------------------------------

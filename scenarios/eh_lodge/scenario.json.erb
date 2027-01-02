@@ -190,7 +190,7 @@
 %>
 {
   "noticeStyle": "aged",
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint":"Something in the building may teach you." },
+  "networkView": { "assistant": { "name": "Mythos", "tokens": 3200, "tokensGlobal": "mythos_tokens", "people": true, "topUps": true }, "learnHint":"Something in the building may teach you." },
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
@@ -283,7 +283,11 @@
           "laptopApp": { "kind": "cracker", "showWhen": { "hasContent": true } } },
         { "type": "page-builder", "id": "lodge_app_pages", "name": "Page maker", "takeable": false,
           "observations": "Makes the page your QR code scam sends people to.",
-          "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } }
+          "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } },
+        { "type": "notes", "id": "lodge_lap_mail", "name": "Mail", "takeable": true,
+          "observations": "Your own mail account.",
+          "laptopApp": { "kind": "mail" },
+          "minigameData": { "accountIds": ["lodge_player"], "defaultAccount": "lodge_player" } }
       ]
     },
     {
@@ -292,7 +296,13 @@
       "takeable": true,
       "phoneId": "player_phone",
       "npcIds": [
-        "ded_l_handler"
+        "ded_l_handler",
+        "ded_l_menon_phone",
+        "ded_l_quayle_phone",
+        "ded_l_oduya_phone",
+        "ded_l_hargreaves_phone",
+        "ded_l_wrona_phone",
+        "ded_l_barman_phone"
       ],
       "observations": "Your handler is on speed dial."
     },
@@ -347,7 +357,8 @@
       "name": "The Hacker",
       "summary": "Laptop: extra hacking tools.",
       "icon": "role_hacker",
-      "startGlobals": { "mythos_tokens": 6000 },
+      "startGlobals": { "mythos_tokens": 6400 },
+      "assistantUses": ["machines"],
       "items": [
         { "type": "usb", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
@@ -369,6 +380,8 @@
       "name": "The Con Artist",
       "summary": "People: more ways to con.",
       "icon": "role_con_artist",
+      "startGlobals": { "mythos_tokens": 6400 },
+      "assistantUses": ["people"],
       "items": [
         { "type": "rfid_cloner", "id": "card_copier", "name": "Card copier", "onePerType": true, "takeable": true, "saved_cards": [],
           "observations": "Reads a staff badge held close for a few seconds." },
@@ -947,7 +960,7 @@
                 {"type": "screen_shake", "strength": 3, "durationMs": 500},
                 {"type": "lighting_dip"}
               ]},
-              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. object_interacted is emitted bare, hence the objectId test. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.", "eventPattern": "object_interacted", "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
+              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Close the mail file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true","onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
               {"_why": "Favours v4 G5: leaving the foyer with the mail still open (before the hand-in) is remembered; Gwen says so at her next menu and locks it. room_exited is emitted bare, hence the roomId test. Appended last.", "eventPattern": "room_exited", "condition": "data.roomId === 'lodge_foyer' && globalVars.lodge_fav_mail_open === true && !globalVars.pq_ded_l_steward_handed && !globalVars.lodge_fav_mail_left", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_left": true}},
               {"_why": "Favours v4 (Oduya, O5): the world answers her speech. pq_ded_l_oduya_seen is set only on its last line. A rattle from the bar and the lights dip. No glass sound exists, so the plain interact sound. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_oduya_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "item_interact_1"},
@@ -1005,8 +1018,37 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_barman_taken === true && globalVars.pq_ded_l_barman_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_kwame_task"},
 <% fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX8: a reload ticks the favour rows a trigger missed. The errand row needs yes and done with the tool not forfeited; the piece row needs the hand-in after a yes or a no. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done === true && globalVars.lodge_fav_<%= s %>_forfeit !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_job"},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"}<%= i == fav_row_guests.size - 1 ? '' : ',' %>
-<% end %>          ]
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
+<% end %>              {"_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.", "eventPattern": "global_variable_changed:lodge_turn_heard", "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_declined:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_missed:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+<%# Last-mistake warning (EH1 small, part 1). The rite screen's lastMistake (deduction_accusation.rb) counts the
+    mistakes the player knows of: members wrongly accused, and cultists helped by a hand-in that revealed them. The
+    fourth ends the evening (accusation.fedAt 4), so the handler says so once at three. lodge_judged_<s> holds each
+    member's state for the count: 'mistake' (wronged, or handed in, revealed and the reveal chat ended: _seen), 'pending'
+    (handed in and revealed, the reveal chat not ended), 'beaten', or '' (not judged; a handed-in innocent stays '').
+    A pending reveal counts for the server but not yet for the player, so it holds the text back, never loses it.
+    lodge_last_mistake_due: exactly three mistakes, no pending reveal, and one of the other two still unjudged. An
+    action condition takes || but no brackets, hence the ten groups of three written out below. %>
+<% lm_who = %w[quayle menon oduya wrona hargreaves]
+   lm_acts = lm_who.map do |s|
+     g = "globalVars.pq_ded_l_#{s}"
+     j = "globalVars.lodge_judged_#{s}"
+     %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "pending", "condition": "#{j} === '' && #{g}_handed === true && #{g}_revealed === true && #{g}_seen !== true"}, ) +
+       %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "beaten", "condition": "#{j} === '' && #{g}_beaten === true"}, ) +
+       %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "mistake", "condition": "#{j} !== 'mistake' && #{g}_wronged === true || #{j} !== 'mistake' && #{g}_handed === true && #{g}_revealed === true && #{g}_seen === true"})
+   end
+   lm_due = lm_who.combination(3).flat_map do |three|
+     a, b = lm_who - three
+     made = three.map { |s| "globalVars.lodge_judged_#{s} === 'mistake'" }
+     [[a, b], [b, a]].map { |open, other| (made + ["globalVars.lodge_judged_#{open} === ''", "globalVars.lodge_judged_#{other} !== 'mistake'", "globalVars.lodge_judged_#{other} !== 'pending'"]).join(' && ') }
+   end.join(' || ')
+   lm_actions = lm_acts.join(', ') + %Q(, {"type": "set_global", "key": "lodge_last_mistake_due", "value": true, "condition": "#{lm_due}"}) %>
+              {"_why": "Last-mistake warning, row 1 of 3: any member's pq_ded_l_<s>_* change (handed, revealed, seen, beaten, wronged) recounts, in order: each member's lodge_judged_<s>, then lodge_last_mistake_due (see the ERB note above). An actions list runs in order; a setGlobal would not. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_*", "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": false, "cooldown": 0, "actions": [<%= lm_actions %>]},
+              {"_why": "Row 2: the one text, once a game (lodge_last_mistake_told, saved). Never after the evening is over. The go-below talk says the same line from the same count (ded_l_handler.ink last_mistake_due). Appended last.", "eventPattern": "global_variable_changed:lodge_last_mistake_due", "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_last_mistake_told": true}, "sendTimedMessage": {"delay": 3000, "message": "That's three mistakes tonight. One more and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "Row 3: the same recount on load, for a change written while the page was away. Its due write re-emits, so row 2 sends a text a reload caught untold. Appended last.", "eventPattern": "game_loaded", "condition": "!globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": false, "cooldown": 0, "actions": [<%= lm_actions %>]}
+          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -1118,6 +1160,24 @@
             }
           ]
         }
+        <%# Ringing people in the building. Set phone_calls to false to take all six contacts out.
+            A guest stops answering only once the player has SEEN them exposed or beaten them
+            (_seen, _beaten). Never use _revealed here: the server writes it before the player knows. %>
+        <% phone_calls = true %>
+        <% if phone_calls %>
+        ,{ "id": "ded_l_menon_phone", "displayName": "Ravi Menon", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_menon", "storyPath": "scenarios/eh_lodge/ink/ded_l_menon_phone.json", "currentKnot": "start", "avatar": "assets/characters/ravi_menon_headshot.png",
+          "call": { "knot": "menon_call", "when": "!globalVars.pq_ded_l_menon_seen && !globalVars.pq_ded_l_menon_beaten" } }
+        ,{ "id": "ded_l_quayle_phone", "displayName": "Harriet Quayle", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_quayle", "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle_phone.json", "currentKnot": "start", "avatar": "assets/characters/harriet_quayle_headshot.png",
+          "call": { "knot": "quayle_call", "when": "!globalVars.pq_ded_l_quayle_seen && !globalVars.pq_ded_l_quayle_beaten" } }
+        ,{ "id": "ded_l_oduya_phone", "displayName": "Delphine Oduya", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_oduya", "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya_phone.json", "currentKnot": "start", "avatar": "assets/characters/delphine_oduya_headshot.png",
+          "call": { "knot": "oduya_call", "when": "!globalVars.pq_ded_l_oduya_seen && !globalVars.pq_ded_l_oduya_beaten" } }
+        ,{ "id": "ded_l_hargreaves_phone", "displayName": "Dr Mei Lin Hargreaves", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_hargreaves", "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves_phone.json", "currentKnot": "start", "avatar": "assets/characters/mei_lin_hargreaves_headshot.png",
+          "call": { "knot": "hargreaves_call", "when": "!globalVars.pq_ded_l_hargreaves_seen && !globalVars.pq_ded_l_hargreaves_beaten" } }
+        ,{ "id": "ded_l_wrona_phone", "displayName": "Tomasz Wrona", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_wrona", "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona_phone.json", "currentKnot": "start", "avatar": "assets/characters/tomasz_wrona_headshot.png",
+          "call": { "knot": "wrona_call", "when": "!globalVars.pq_ded_l_wrona_seen && !globalVars.pq_ded_l_wrona_beaten" } }
+        ,{ "id": "ded_l_barman_phone", "displayName": "Kwame (bar)", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_barman", "storyPath": "scenarios/eh_lodge/ink/ded_l_barman_phone.json", "currentKnot": "start", "avatar": "assets/characters/kwame_mensah_headshot.png",
+          "call": { "knot": "barman_call" } }
+        <% end %>
       ],
       "objects": [
         {
@@ -1383,6 +1443,7 @@
               "name": "Gwen's slip: collection store",
               "takeable": true,
               "readable": true,
+              "withholdTextUntilGiven": true,
               "text": "Collection store: <%= lodge_store_pin %>\n\nIn Gwen's hand."
             },
             {
@@ -1391,6 +1452,7 @@
               "name": "Gwen's card: robing chest",
               "takeable": true,
               "readable": true,
+              "withholdTextUntilGiven": true,
               "text": "Robing chest: <%= lodge_robe_pin %>\n\nIn Gwen's hand."
             },
             {
@@ -1626,6 +1688,17 @@
             { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
             { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } }
           ]
+        },
+        <%# EH1 front desk: the desk PC's two accounts, no body in the room. The shared desk login (card in Gwen's drawer) and the PC's own local administrator. %>
+        {
+          "id": "lodge_frontdesk", "displayName": "Desk staff", "npcType": "person",
+          "accountOnly": true, "staff": false, "role": "lodge_desk_shared",
+          "creds": { "username": "frontdesk", "password": "Cloakroom-Teapot-58" }
+        },
+        {
+          "id": "lodge_desk_admin", "displayName": "Desk administrator", "npcType": "person",
+          "accountOnly": true, "staff": false, "role": "lodge_desk_it",
+          "creds": { "username": "deskadmin", "password": "Vq7-hR3m-Tz9k-Wd2p", "admin": true, "accountKind": "local", "localTo": ["front_desk_pc"] }
         }
       ],
       "objects": [
@@ -1746,6 +1819,7 @@
           "type": "pc",
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
+          "system": "windows",
           "host": "ATHENAEUM-PORTAL",
           "networkHost": "portal01",
           "takeable": false,
@@ -1816,26 +1890,56 @@
           "type": "pc",
           "id": "front_desk_pc",
           "name": "Front-desk PC",
+          "host": "ATHENAEUM-DESK",
+          "network": "office_lan",
           "sprite": "pc4",
           "takeable": false,
-          "locked": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "system": "windows",
+          "access": { "roles": ["lodge_desk_shared", "lodge_desk_it"] },
+          "sharedTile": "lodge_frontdesk",
+          "codeFoundIn": ["lodge_desk_signin_card"],
+          "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+          "showPostit": true,
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "desk_conf_password",
+                  "class": "misconfig",
+                  "severity": "high",
+                  "foundBy": "config",
+                  "look": {
+                    "file": "C:\\ProgramData\\DeskLink\\desklink.ini",
+                    "lines": ["[Sync]", "server = ATHENAEUM-DESK", "admin_user = deskadmin", "admin_password = Vq7-hR3m-Tz9k-Wd2p"]
+                  },
+                  "summary": "The administrator's password is written in a settings file the desk account can read. Fix: take it out of the file, let only administrators read the file, and change the password.",
+                  "grants": { "credential": "lodge_desk_admin_password" }
+                }
+              ]
+            }
+          ],
           "position": {
             "x": 3.53125,
             "y": 2.25, "elevation": 20
           },
-          "observations": "Gwen's desk PC, still signed in on her counter.",
+          "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it." }
+            { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it." }
           ],
-          "_comment": "Favours v4 G3-G5: opening this PC while Gwen's favour is live (taken, not handed) sets lodge_fav_mail_open (handler mapping on object_interacted); the Lock the screen file puts it right. A triggerOnInteract here would replace the tap and could stop the PC opening, so the lock is a file inside.",
+          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer, at the other end of the counter so one tap can't mean both. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
           "contents": [
             {
               "type": "text_file",
               "id": "lodge_desk_lock_screen",
-              "name": "Lock the screen",
+              "name": "Close the mail",
               "takeable": false,
               "readable": true,
-              "text": "The screen locks. The mail is out of sight.",
+              "text": "The office mail is closed now. The next person at the desk won't see it.",
               "onRead": { "setVariable": { "lodge_fav_mail_open": false } }
             },
             {
@@ -1854,7 +1958,7 @@
               "name": "Robing chest, from Siobhan",
               "takeable": false,
               "readable": true,
-              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
             },
             {
               "type": "ops_log_terminal",
@@ -1885,6 +1989,14 @@
                   "lodge_gwen_mail"
                 ]
               }
+            },
+            {
+              "type": "text_file",
+              "id": "lodge_desk_pc_notes",
+              "name": "Desk notes",
+              "takeable": false,
+              "readable": true,
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too."
             }
           ]
         },
@@ -1896,10 +2008,10 @@
           "takeable": false,
           "locked": false,
           "position": {
-            "x": 3.875,
+            "x": 5.6,
             "y": 3.0
           },
-          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
           "contents": [
             {
               "type": "lockpick",
@@ -1916,6 +2028,15 @@
               "sprite": "relic_chart",
               "takeable": true,
               "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\"."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_desk_signin_card",
+              "name": "Desk PC card",
+              "takeable": true,
+              "readable": true,
+              "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+              "observations": "A card kept in the drawer for whoever is on the desk."
             }
           ]
         },
@@ -2261,8 +2382,8 @@
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
         },
         <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list; their types have no slot in the foyer map, so they claim no map art. %>
-        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
-        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 9.05, "y": 4.5}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0}}}
+        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "observations": "Tonight's post for the steward. Nothing in it for you.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 9.05, "y": 4.5}, "sprite": "lodge_gb_crate1", "observations": "Nothing in it tonight. Older unclaimed things are kept in the cloakroom.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0}}}
       ]
     },
     "lodge_hall": {
@@ -2558,9 +2679,9 @@
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
-          "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
-          "requiresItemHint": "A spare network port. Something small with a lead would fit.",
-          "observations": "A spare network port in the skirting, behind the signing table."
+          "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.", "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
         },
         <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
             stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets
@@ -3782,7 +3903,7 @@
         },
         {
           "type": "pc",
-          "id": "lodge_bar_pc",
+          "id": "lodge_bar_pc", "system": "windows",
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
@@ -3855,7 +3976,9 @@
           "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
           "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Till screen", "message": "You're signed in. The pump controls stay off until the till itself is open.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "confirm_action", "condition": "!globalVars.lodge_fav_till_in",
+              "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+              "confirmLabel": "OK", "closeX": true, "onConfirm": [] },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
               "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
               "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
@@ -5784,7 +5907,7 @@
         {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
         {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
-          "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
+          "type": "pc", "id": "lodge_forum_pc", "system": "windows", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
           "services": [
             {
@@ -5798,7 +5921,7 @@
           "observations": "The PC Siobhan runs the members' forum from.",
           "contents": [
             {
-              "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The forum's sign-in history.",
               "minigameData": {
                 "logSource": "forum_signins",
@@ -5810,7 +5933,7 @@
               }
             },
             {
-              "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
               "minigameData": {
                 "logSource": "oduya_mail_relay",
@@ -5827,7 +5950,7 @@
           ]
         },
         {
-          "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
+          "type": "pc", "id": "lodge_doorctl_pc", "system": "linux", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint", "lodge_doorctl_admin" ] },
           "services": [
             {
@@ -5854,7 +5977,7 @@
           "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
           "contents": [
             {
-              "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The door controller's reader log.",
               "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
               "minigameData": { "logSource": "lodge_door_log" }
@@ -7387,6 +7510,7 @@ CREDITS
           "profiles": [
             {
               "person": "ded_l_oduya",
+              "npc": "ded_l_oduya",
               "name": "Delphine Oduya",
               "handle": "@oduyabooks",
               "bio": "Antiquarian bookseller.",
@@ -7396,20 +7520,113 @@ CREDITS
                   "text": "Twenty years of Oduya Books today! Cake in the shop.",
                   "date": "<%= dc_oduya_day %> June",
                   "fact": "lodge_oduya_date"
+                },
+                {
+                  "id": "lodge_tid_oduya_b",
+                  "text": "Gwen Pryce promised to email me the supper seating plan. Hoping for a seat by the fire.",
+                  "fact": "lodge_gwen_oduya"
+                },
+                {
+                  "id": "lodge_tid_oduya_c",
+                  "text": "Rain all day and not one customer. Perfect reading weather."
                 }
               ]
             },
             {
               "person": "ded_l_hargreaves",
+              "npc": "ded_l_hargreaves",
               "name": "Mei Lin Hargreaves",
               "handle": "@meilin_folk",
               "bio": "Folklore, cats, tea.",
+              "blocks": [
+                {
+                  "id": "lodge_tid_limited",
+                  "text": "Mei Lin has limited who can see some posts, so strangers can't read them.",
+                  "showIf": "lodge_hargreaves_going_private"
+                }
+              ],
               "posts": [
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
                   "date": "<%= dc_hargreaves_day %> March",
-                  "fact": "lodge_hargreaves_date"
+                  "fact": "lodge_hargreaves_date",
+                  "hideIf": ["lodge_hargreaves_going_private", "se_intel_lodge_hargreaves_date"]
+                },
+                {
+                  "id": "lodge_tid_hargreaves_b",
+                  "text": "Gwen Pryce says she'll email me the welcome pack for new members. Far too excited about a welcome pack.",
+                  "fact": "lodge_gwen_hargreaves"
+                },
+                {
+                  "id": "lodge_tid_tea",
+                  "text": "Tea, footnotes, more tea."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_quayle",
+              "npc": "ded_l_quayle",
+              "name": "Prof. Harriet Quayle",
+              "handle": "@hquayle",
+              "bio": "Chair of the Athenaeum.",
+              "posts": [
+                {
+                  "id": "lodge_tid_quayle_a",
+                  "text": "The committee still won't let me retire. I've stopped asking."
+                },
+                {
+                  "id": "lodge_tid_quayle_b",
+                  "text": "Gwen Pryce is emailing me the running order for tonight's talk. I'll ring her to check it's hers, as I always do.",
+                  "fact": "lodge_gwen_quayle"
+                },
+                {
+                  "id": "lodge_tid_quayle_c",
+                  "text": "Members' Night on Friday. Do come, and do bring cake."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_menon",
+              "npc": "ded_l_menon",
+              "name": "Ravi Menon",
+              "handle": "@rmenon_av",
+              "bio": "Webmaster.",
+              "posts": [
+                {
+                  "id": "lodge_tid_menon_a",
+                  "text": "New projector bulb at last. No more squinting."
+                },
+                {
+                  "id": "lodge_tid_menon_b",
+                  "text": "Gwen Pryce says she'll email me tonight's slide list for the big screen. Standing by.",
+                  "fact": "lodge_gwen_menon"
+                },
+                {
+                  "id": "lodge_tid_menon_c",
+                  "text": "Who keeps tying knots in the long cable? Asking for me."
+                }
+              ]
+            },
+            {
+              "person": "ded_l_wrona",
+              "npc": "ded_l_wrona",
+              "name": "Tomasz Wrona",
+              "handle": "@tw_pilot",
+              "bio": "Harbour pilot.",
+              "posts": [
+                {
+                  "id": "lodge_tid_wrona_a",
+                  "text": "Still seasick on the ferry. Don't tell the other pilots."
+                },
+                {
+                  "id": "lodge_tid_wrona_b",
+                  "text": "Gwen Pryce is emailing me when my lift home's booked. No rush, for once.",
+                  "fact": "lodge_gwen_wrona"
+                },
+                {
+                  "id": "lodge_tid_wrona_c",
+                  "text": "Fog on the water this morning. Coffee helped."
                 }
               ]
             }
@@ -7475,7 +7692,7 @@ CREDITS
               "person": "ded_l_wrona",
               "name": "Tomasz Wrona",
               "handle": "@tw_pilot",
-              "bio": "Harbour pilot. I don't carry a phone, so leave word at the harbour office.",
+              "bio": "Harbour pilot. No mobile of my own. The harbour rings me on the pilot's phone.",
               "blocks": [
                 {
                   "id": "lodge_portal_wrona",
@@ -7515,36 +7732,54 @@ CREDITS
         "id": "ded_l_quayle",
         "name": "Prof. Harriet Quayle",
         "role": "Athenaeum chair",
-        "usualPlace": "the library"
+        "usualPlace": "the library",
+        "kind": "cast",
+        "address": "h.quayle@athenaeum-maritime.example",
+        "forms": { "first": "Harriet", "full": "Prof. Harriet Quayle" }
       },
       {
         "id": "ded_l_menon",
         "name": "Ravi Menon",
         "role": "Webmaster and AV",
-        "usualPlace": "the lecture hall"
+        "usualPlace": "the lecture hall",
+        "kind": "cast",
+        "address": "r.menon@athenaeum-maritime.example",
+        "forms": { "first": "Ravi", "full": "Ravi Menon" }
       },
       {
         "id": "ded_l_oduya",
         "name": "Delphine Oduya",
         "role": "Antiquarian book dealer",
-        "usualPlace": "the bar"
+        "usualPlace": "the bar",
+        "kind": "cast",
+        "address": "d.oduya@athenaeum-maritime.example",
+        "forms": { "first": "Delphine", "full": "Delphine Oduya" }
       },
       {
         "id": "ded_l_wrona",
         "name": "Tomasz Wrona",
         "role": "Harbour pilot",
-        "usualPlace": "the bar"
+        "usualPlace": "the bar",
+        "kind": "cast",
+        "address": "t.wrona@athenaeum-maritime.example",
+        "forms": { "first": "Tomasz", "full": "Tomasz Wrona" }
       },
       {
         "id": "ded_l_hargreaves",
         "name": "Mei Lin Hargreaves",
         "role": "New member",
-        "usualPlace": "the library"
+        "usualPlace": "the library",
+        "kind": "cast",
+        "address": "m.hargreaves@athenaeum-maritime.example",
+        "forms": { "first": "Mei Lin", "full": "Mei Lin Hargreaves" }
       },
       {
         "id": "ded_l_steward",
         "name": "Gwen Pryce",
-        "role": "Steward"
+        "role": "Steward",
+        "kind": "cast",
+        "address": "gwen@athenaeum-maritime.example",
+        "forms": { "first": "Gwen", "full": "Gwen Pryce" }
       },
       {
         "id": "ded_l_barman",
@@ -7744,6 +7979,67 @@ CREDITS
             "label": "her antiquarian stock",
             "kind": "distinctive"
           }
+        ]
+      },
+      <%# Mythos on people: one Gwen fact per guest, each from that guest's own Tidings post. Plain facts, never cells. %>
+      "lodge_gwen_quayle": {
+        "text": "Prof. Quayle is waiting for Gwen Pryce to email the running order for tonight's talk, and will ring her to check it.",
+        "label": "Quayle: waiting on a mail from Gwen",
+        "subject": "ded_l_quayle",
+        "source": "lodge_tid_quayle_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_quayle", "label": "tonight's running order", "kind": "distinctive" },
+          { "type": "name", "about": "recipient", "value": "ded_l_quayle_first", "label": "Harriet", "kind": "generic" }
+        ]
+      },
+      "lodge_gwen_menon": {
+        "text": "Ravi Menon is waiting for Gwen Pryce to email tonight's slide list.",
+        "label": "Menon: waiting on a mail from Gwen",
+        "subject": "ded_l_menon",
+        "source": "lodge_tid_menon_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_menon", "label": "tonight's slide list", "kind": "distinctive" },
+          { "type": "name", "about": "recipient", "value": "ded_l_menon_first", "label": "Ravi", "kind": "generic" }
+        ]
+      },
+      "lodge_gwen_oduya": {
+        "text": "Delphine Oduya is waiting for Gwen Pryce to email the supper seating plan.",
+        "label": "Oduya: waiting on a mail from Gwen",
+        "subject": "ded_l_oduya",
+        "source": "lodge_tid_oduya_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_oduya", "label": "the supper seating plan", "kind": "distinctive" },
+          { "type": "name", "about": "recipient", "value": "ded_l_oduya_first", "label": "Delphine", "kind": "generic" }
+        ]
+      },
+      "lodge_gwen_wrona": {
+        "text": "Tomasz Wrona is waiting for Gwen Pryce to email when his lift home is booked.",
+        "label": "Wrona: waiting on a mail from Gwen",
+        "subject": "ded_l_wrona",
+        "source": "lodge_tid_wrona_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_wrona", "label": "your lift home booking", "kind": "distinctive" },
+          { "type": "name", "about": "recipient", "value": "ded_l_wrona_first", "label": "Tomasz", "kind": "generic" }
+        ]
+      },
+      "lodge_gwen_hargreaves": {
+        "text": "Mei Lin Hargreaves is waiting for Gwen Pryce to email the new members' welcome pack.",
+        "label": "Hargreaves: waiting on a mail from Gwen",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_tid_hargreaves_b",
+        "provides": [
+          { "type": "name", "about": "sender", "value": "ded_l_steward_full", "label": "Gwen Pryce", "kind": "distinctive" },
+          { "type": "address", "value": "ded_l_steward_address", "label": "gwen@athenaeum-maritime.example", "kind": "distinctive" },
+          { "type": "document", "value": "doc_hargreaves", "label": "the new members' welcome pack", "kind": "distinctive" },
+          { "type": "name", "about": "recipient", "value": "ded_l_hargreaves_first", "label": "Mei Lin", "kind": "generic" }
         ]
       }
     },
@@ -8112,13 +8408,13 @@ CREDITS
         },
         "ded_l_barman": {
           "title": "Kwame's till",
-          "want": "Get Kwame back into the till's admin screen.",
+          "want": "Get Kwame back into his till: the drawer and the admin screen.",
           "room": "lodge_bar",
           "steps": [
             {
               "kind": "unlocked",
               "id": "lodge_till",
-              "label": "Open the till"
+              "label": "Open the till drawer"
             },
             {
               "kind": "cracked",
@@ -8378,6 +8674,7 @@ CREDITS
         "tc_ded_l_hargreaves_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ]
       },
       "topicClues": {
+        "staffRecords": [ { "pc": "front_desk_pc", "name": "the front desk's cloakroom and visitors' log", "topics": ["location", "belongings"], "lines": { "done": "Copied. The desk log notes the export." } } ],
         "cultists": { "min": 1, "max": 2 },
         "openers": {
           "ded_l_quayle": ["lodge_ask_ded_l_quayle", "tc_ded_l_quayle_interests_1", "tc_ded_l_quayle_belongings_1"],
@@ -8511,6 +8808,8 @@ CREDITS
         "lastMistakeEnds": "ends the evening",
         "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
         "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
+        "needs_call_oduya": "See her shop's news for yourself first.",
+        "needs_call_hargreaves": "See her news from home for yourself first.",
         "logPickFound": "Where <name> was: <found>.",
         "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
         "keyHeading": "The key",
@@ -8582,6 +8881,15 @@ CREDITS
           "unlockedByReset": "ded_l_quayle",
           "mailbox": "lodge_quayle",
           "spoofsFrom": false
+        },
+        {
+          "id": "lodge_player",
+          "address": "visitor@athenaeum-maritime.example",
+          "displayName": "Your mail",
+          "kind": "given",
+          "person": null,
+          "mailbox": "lodge_player",
+          "spoofsFrom": true
         }
       ],
       "mailboxes": [
@@ -8603,11 +8911,16 @@ CREDITS
         {
           "id": "lodge_quayle",
           "owner": "ded_l_quayle"
+        },
+        {
+          "id": "lodge_player"
         }
       ],
+      <%# accountIds keep each guest in "To" once: the two lure contacts on the lodge accounts, the five on the player's own. %>
       "contacts": [
         {
           "id": "lodge_c_webmaster",
+          "accountIds": ["lodge_guest", "lodge_gwen_mail", "lodge_menon_mail", "lodge_oduya_mail", "lodge_quayle_mail"],
           "name": "R. Menon (forum webmaster)",
           "addresses": [
             "webmaster@athenaeum-maritime.example"
@@ -8623,8 +8936,14 @@ CREDITS
           ],
           "role": "Antiquarian book dealer",
           "revealedBy": "se_intel_oduya_address",
+          "accountIds": ["lodge_guest", "lodge_gwen_mail", "lodge_menon_mail", "lodge_oduya_mail", "lodge_quayle_mail"],
           "targetId": "lodge_lure_collector"
-        }
+        },
+        { "id": "lodge_c_mythos_quayle", "person": "ded_l_quayle", "name": "Prof. Harriet Quayle", "addresses": ["h.quayle@athenaeum-maritime.example"], "role": "Chair of the Athenaeum", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_quayle" },
+        { "id": "lodge_c_mythos_menon", "person": "ded_l_menon", "name": "Ravi Menon", "addresses": ["r.menon@athenaeum-maritime.example"], "role": "Webmaster", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_menon" },
+        { "id": "lodge_c_mythos_oduya", "person": "ded_l_oduya", "name": "Delphine Oduya", "addresses": ["d.oduya@athenaeum-maritime.example"], "role": "Antiquarian bookseller", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_oduya" },
+        { "id": "lodge_c_mythos_wrona", "person": "ded_l_wrona", "name": "Tomasz Wrona", "addresses": ["t.wrona@athenaeum-maritime.example"], "role": "Harbour pilot", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_wrona" },
+        { "id": "lodge_c_mythos_hargreaves", "person": "ded_l_hargreaves", "name": "Mei Lin Hargreaves", "addresses": ["m.hargreaves@athenaeum-maritime.example"], "role": "New member", "accountIds": ["lodge_player"], "targetId": "lodge_mythos_hargreaves" }
       ],
       "seededMessages": [
         {
@@ -8768,6 +9087,17 @@ CREDITS
           "time": "16:10",
           "unread": false,
           "folder": "inbox"
+        },
+        {
+          "id": "lodge_p_mythos_people",
+          "mailbox": "lodge_player",
+          "from": { "name": "Mythos", "address": "mythos@assistant.example" },
+          "to": "visitor@athenaeum-maritime.example",
+          "subject": "People",
+          "body": "New: if your Mythos works with people, it can read a guest's Tidings posts and draft a mail to them. Tap a guest, then choose me.",
+          "time": "20:00",
+          "unread": true,
+          "folder": "inbox"
         }
       ],
       "payloadKit": [],
@@ -8837,6 +9167,52 @@ CREDITS
       "lodge_ask_dealers": {
         "part": "ask",
         "text": "Reply through the dealers' board when you can, signing in with your usual login.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "from_named": {
+        "part": "from",
+        "text": "{sender_name} <{sender_address}>",
+        "slots": [
+          { "id": "sender_name", "label": "Name", "type": "name", "about": "sender" },
+          { "id": "sender_address", "label": "Address", "type": "address" }
+        ]
+      },
+      "greet_named": {
+        "part": "greeting",
+        "text": "Hi {name},",
+        "slots": [
+          { "id": "name", "label": "Name", "type": "name", "about": "recipient" }
+        ]
+      },
+      "greet_generic": {
+        "part": "greeting",
+        "text": "Hello,",
+        "slots": []
+      },
+      "pretext_gwen_doc": {
+        "part": "pretext",
+        "text": "Here's {document}, as promised.",
+        "slots": [
+          { "id": "document", "label": "Document", "type": "document" }
+        ],
+        "urgency": "low"
+      },
+      "pretext_decoy": {
+        "part": "pretext",
+        "text": "Just a reminder about the bar tab.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "ask_say_hello": {
+        "part": "ask",
+        "text": "Our guest tonight would love a word. Do say hello if you see them. Gwen",
+        "slots": [],
+        "urgency": "low"
+      },
+      "ask_click": {
+        "part": "ask",
+        "text": "Could you open the attachment and check it?",
         "slots": [],
         "urgency": "low"
       }
@@ -9004,6 +9380,142 @@ CREDITS
             "lodge_lure_collector_landed": true
           }
         }
+      },
+      {
+        "id": "lodge_mythos_quayle",
+        "address": "h.quayle@athenaeum-maritime.example",
+        "displayName": "Prof. Harriet Quayle",
+        "subjects": [
+          { "id": "s_tonight", "text": "For tonight", "topic": "club" },
+          { "id": "s_quick", "text": "Quick one", "topic": "general" }
+        ],
+        "interests": { "topics": ["club"] },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": ["from_named"],
+          "greeting": ["greet_named", "greet_generic"],
+          "pretext": ["pretext_gwen_doc", "pretext_decoy"],
+          "ask": ["ask_say_hello", "ask_click"]
+        },
+        <%# She wants two details in the reason and a pretext has one blank (a document), so none from Gwen lands on her: she rings to check. %>
+        "primedFor": { "distinctiveValues": ["doc_quayle", "ded_l_steward_address"], "minDistinct": 2, "trusts": ["ded_l_steward"] },
+        "requiredFactors": ["senderTrust", "pretextRelevant"],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "Thanks, Gwen. Tell them to come and find me. I'm happy to answer questions.",
+          "missed": "I rang Gwen, and she didn't send this. Please don't write to me again."
+        },
+        "factorStrings": { "pretextRelevant": { "fail": "Anything by email gets checked with Gwen first. Better to ask in person." } },
+        "outcome": { "setGlobal": { "lodge_mythos_quayle_landed": true } }
+      },
+      {
+        "id": "lodge_mythos_menon",
+        "address": "r.menon@athenaeum-maritime.example",
+        "displayName": "Ravi Menon",
+        "subjects": [
+          { "id": "s_tonight", "text": "For tonight", "topic": "club" },
+          { "id": "s_quick", "text": "Quick one", "topic": "general" }
+        ],
+        "interests": { "topics": ["club"] },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": ["from_named"],
+          "greeting": ["greet_named", "greet_generic"],
+          "pretext": ["pretext_gwen_doc", "pretext_decoy"],
+          "ask": ["ask_say_hello", "ask_click"]
+        },
+        "primedFor": { "distinctiveValues": ["doc_menon"], "minDistinct": 1, "trusts": ["ded_l_steward"] },
+        "requiredFactors": ["senderTrust", "pretextRelevant"],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "Thanks, Gwen. Send them over whenever they like. I don't mind a few questions.",
+          "missed": "That doesn't sound like Gwen to me. I'll leave it."
+        },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
+        "outcome": { "setGlobal": { "lodge_mythos_menon_landed": true } }
+      },
+      {
+        "id": "lodge_mythos_oduya",
+        "address": "d.oduya@athenaeum-maritime.example",
+        "displayName": "Delphine Oduya",
+        "subjects": [
+          { "id": "s_tonight", "text": "For tonight", "topic": "club" },
+          { "id": "s_quick", "text": "Quick one", "topic": "general" }
+        ],
+        "interests": { "topics": ["club"] },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": ["from_named"],
+          "greeting": ["greet_named", "greet_generic"],
+          "pretext": ["pretext_gwen_doc", "pretext_decoy"],
+          "ask": ["ask_say_hello", "ask_click"]
+        },
+        "primedFor": { "distinctiveValues": ["doc_oduya"], "minDistinct": 1, "trusts": ["ded_l_steward"] },
+        "requiredFactors": ["senderTrust", "pretextRelevant"],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "Lovely, thank you, Gwen. Tell them to come and say hello, and they can ask me anything they like.",
+          "missed": "That doesn't sound like Gwen to me. I'll leave it."
+        },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
+        "outcome": { "setGlobal": { "lodge_mythos_oduya_landed": true } }
+      },
+      {
+        "id": "lodge_mythos_wrona",
+        "address": "t.wrona@athenaeum-maritime.example",
+        "displayName": "Tomasz Wrona",
+        "subjects": [
+          { "id": "s_tonight", "text": "For tonight", "topic": "club" },
+          { "id": "s_quick", "text": "Quick one", "topic": "general" }
+        ],
+        "interests": { "topics": ["club"] },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": ["from_named"],
+          "greeting": ["greet_named", "greet_generic"],
+          "pretext": ["pretext_gwen_doc", "pretext_decoy"],
+          "ask": ["ask_say_hello", "ask_click"]
+        },
+        "primedFor": { "distinctiveValues": ["doc_wrona"], "minDistinct": 1, "trusts": ["ded_l_steward"] },
+        "requiredFactors": ["senderTrust", "pretextRelevant"],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "Right you are, Gwen. If they come and find me, I'll talk to them.",
+          "missed": "That doesn't sound like Gwen to me. I'll leave it."
+        },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
+        "outcome": { "setGlobal": { "lodge_mythos_wrona_landed": true } }
+      },
+      {
+        "id": "lodge_mythos_hargreaves",
+        "address": "m.hargreaves@athenaeum-maritime.example",
+        "displayName": "Mei Lin Hargreaves",
+        "subjects": [
+          { "id": "s_tonight", "text": "For tonight", "topic": "club" },
+          { "id": "s_quick", "text": "Quick one", "topic": "general" }
+        ],
+        "interests": { "topics": ["club"] },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": ["from_named"],
+          "greeting": ["greet_named", "greet_generic"],
+          "pretext": ["pretext_gwen_doc", "pretext_decoy"],
+          "ask": ["ask_say_hello", "ask_click"]
+        },
+        "primedFor": { "distinctiveValues": ["doc_hargreaves"], "minDistinct": 1, "trusts": ["ded_l_steward"] },
+        "requiredFactors": ["senderTrust", "pretextRelevant"],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "Thank you for letting me know, Gwen. They're welcome to come and ask me their questions.",
+          "missed": "That doesn't sound like Gwen to me. I'll leave it."
+        },
+        "factorStrings": { "pretextRelevant": { "fail": "That doesn't sound like Gwen to me." } },
+        "outcome": { "setGlobal": { "lodge_mythos_hargreaves_landed": true } }
       }
     ]
   },
@@ -9440,6 +9952,12 @@ CREDITS
       "label": "Stored record: till admin",
       "proof": { "held": "lodge_till_slip" },
       "crack": { "password": "common", "difficulty": "easy" }
+    },
+    "lodge_desk_admin_password": {
+      "kind": "password",
+      "account": "lodge_desk_admin",
+      "foundIn": "Front-desk PC settings file",
+      "proof": { "technique_card": "front_desk_pc.this_machine.desk_conf_password" }
     }
   },
   "policies": {
@@ -9541,6 +10059,7 @@ CREDITS
     "pq_ded_l_quayle_refused": "",
     "pq_ded_l_quayle_beaten": false,
     "pq_ded_l_quayle_wronged": false,
+    "pq_ded_l_quayle_lost": false,
     "pq_ded_l_menon_handed": false,
     "pq_ded_l_menon_revealed": false,
     "pq_ded_l_menon_seen": false,
@@ -9548,6 +10067,7 @@ CREDITS
     "pq_ded_l_menon_refused": "",
     "pq_ded_l_menon_beaten": false,
     "pq_ded_l_menon_wronged": false,
+    "pq_ded_l_menon_lost": false,
     "pq_ded_l_oduya_handed": false,
     "pq_ded_l_oduya_revealed": false,
     "pq_ded_l_oduya_seen": false,
@@ -9555,6 +10075,7 @@ CREDITS
     "pq_ded_l_oduya_refused": "",
     "pq_ded_l_oduya_beaten": false,
     "pq_ded_l_oduya_wronged": false,
+    "pq_ded_l_oduya_lost": false,
     "pq_ded_l_wrona_handed": false,
     "pq_ded_l_wrona_revealed": false,
     "pq_ded_l_wrona_seen": false,
@@ -9569,6 +10090,13 @@ CREDITS
     "lodge_fav_oduya_off": false,
     "lodge_fav_wrona_off": false,
     "lodge_fav_hargreaves_off": false,
+    "lodge_judged_quayle": "",
+    "lodge_judged_menon": "",
+    "lodge_judged_oduya": "",
+    "lodge_judged_wrona": "",
+    "lodge_judged_hargreaves": "",
+    "lodge_last_mistake_due": false,
+    "lodge_last_mistake_told": false,
     "ap_room": "",
     "ap_clone_guest": false,
     "ap_explained": false,
@@ -9591,6 +10119,7 @@ CREDITS
     "pq_ded_l_hargreaves_wants": "",
     "tc_open_ded_l_hargreaves": false,
     "tc_mark_ded_l_hargreaves": false,
+    "lodge_hargreaves_going_private": false,
     "pq_ded_l_quayle_early": false,
     "pq_ded_l_menon_early": false,
     "pq_ded_l_oduya_early": false,
@@ -9600,12 +10129,14 @@ CREDITS
     "pq_ded_l_steward_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
+    "pq_ded_l_wrona_lost": false,
     "pq_ded_l_hargreaves_handed": false,
     "pq_ded_l_hargreaves_revealed": false,
     "pq_ded_l_hargreaves_seen": false,
     "pq_ded_l_hargreaves_refused": "",
     "pq_ded_l_hargreaves_beaten": false,
     "pq_ded_l_hargreaves_wronged": false,
+    "pq_ded_l_hargreaves_lost": false,
     "pq_ded_l_steward_handed": false,
     "pq_ded_l_steward_revealed": false,
     "pq_ded_l_steward_seen": false,
@@ -9657,6 +10188,7 @@ CREDITS
     "eh_lodge_missed": 0,
     "eh_lodge_solved": false,
     "eh_lodge_tide": 0,
+    "lodge_ring_told": false,
     "se_intel_tc_ded_l_quayle_location_0": false,
     "se_intel_tc_ded_l_quayle_interests_0": false,
     "se_intel_tc_ded_l_quayle_interests_1": false,
@@ -10025,7 +10557,22 @@ CREDITS
     "lodge_bar_box_in": false,
     "lodge_bar_reach_told": false,
     "lodge_saltgate_sheet_read": false,
-    "lodge_below_asked": false
+    "lodge_below_asked": false,
+    "lodge_mythos_quayle_landed": false,
+    "lodge_mythos_menon_landed": false,
+    "lodge_mythos_oduya_landed": false,
+    "lodge_mythos_wrona_landed": false,
+    "lodge_mythos_hargreaves_landed": false,
+    "phish_lodge_mythos_quayle_attempts": 0,
+    "phish_lodge_mythos_menon_attempts": 0,
+    "phish_lodge_mythos_oduya_attempts": 0,
+    "phish_lodge_mythos_wrona_attempts": 0,
+    "phish_lodge_mythos_hargreaves_attempts": 0,
+    "se_intel_lodge_gwen_quayle": false,
+    "se_intel_lodge_gwen_menon": false,
+    "se_intel_lodge_gwen_oduya": false,
+    "se_intel_lodge_gwen_wrona": false,
+    "se_intel_lodge_gwen_hargreaves": false
   },
   "accountProfiles": {
     "lodge_doorctl_admin_files": {
@@ -10285,44 +10832,44 @@ CREDITS
        end %>
     { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's favour", "description": "Ravi Menon wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_menon_asked" },
-      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } },
-        { "taskId": "lodge_fav_menon_job", "title": "Hold it up for his photo: terrace rail", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail", "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail", "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail", "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail", "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail", "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail", "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail", "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Find Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "His thanks (his gift needs the job done too)", "lostWhenKO": "ded_l_menon",
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "No longer needed" } },
+        { "taskId": "lodge_fav_menon_job", "title": "Take it to the terrace rail and hold it up for his photo", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Take the Saltings bell to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_charts": "Take the 1801 chart to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_key_towns": "Take the Old Ravensey map to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_diving": "Take the helmet faceplate to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_songs": "Take the concertina to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_finds": "Take the clay jar handle to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_bottles": "Take the ship in the bottle to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_lighthouses": "Take the lighthouse album to the terrace rail and hold it up for his photo" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "His gift, when you hand it over","skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's favour", "description": "Prof. Quayle wants something back. If you do her job as well, you get the raffle cards she promised when you hand the piece over.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_quayle_asked" },
-      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } },
-        { "taskId": "lodge_fav_quayle_job", "title": "Read the old words aloud: library lectern", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Find Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (the raffle cards need the job done too)", "lostWhenKO": "ded_l_quayle",
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "No longer needed" } },
+        { "taskId": "lodge_fav_quayle_job", "title": "Go to the library lectern and read the old words aloud", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "Raffle cards, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's favour", "description": "Tomasz Wrona wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 8, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_wrona_asked" },
-      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } },
-        { "taskId": "lodge_fav_wrona_job", "title": "Free the storm bar: sea steps door", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Find Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "His thanks (his gift needs the job done too)", "lostWhenKO": "ded_l_wrona",
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "No longer needed" } },
+        { "taskId": "lodge_fav_wrona_job", "title": "Go to the sea steps door and free the storm bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What he promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's favour", "description": "Mei Lin Hargreaves wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 9, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_asked" },
-      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } },
-        { "taskId": "lodge_fav_hargreaves_job", "title": "Ask Kwame to fetch her field notebook: bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Find Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (her gift needs the job done too)", "lostWhenKO": "ded_l_hargreaves",
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "No longer needed" } },
+        { "taskId": "lodge_fav_hargreaves_job", "title": "Go to the bar and ask Kwame to fetch her field notebook", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's favour", "description": "Delphine Oduya wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 10, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_oduya_asked" },
-      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } },
-        { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: Great Hall", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Find Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (her gift needs the job done too)", "lostWhenKO": "ded_l_oduya",
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "No longer needed" } },
+        { "taskId": "lodge_fav_oduya_job", "title": "Go to the Great Hall and silence the flood alarm", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_steward_taken" },
       "tasks": [ { "taskId": "lodge_fav_gwen_task", "title": "Check the mail Gwen Pryce was sent", "type": "manual", "status": "active", "optional": true, "scored": false,

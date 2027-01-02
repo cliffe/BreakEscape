@@ -177,15 +177,15 @@
       "optional": false
     },
     {
-      "id": "lock_hut_key_box",
-      "label": "Key box<br/>PIN lock",
+      "id": "lock_mast_logger",
+      "label": "Camp logger<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "grant_bridge_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
+      "id": "lock_hut_key_box",
+      "label": "Key box<br/>PIN lock",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -219,6 +219,12 @@
       "optional": false
     },
     {
+      "id": "signin_mast_logger_svc",
+      "label": "Logger service sign-in<br/>(svc_mastlog)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_bell",
       "label": "Dr Marcus Bell sign-in<br/>(marcus)",
       "kind": "key",
@@ -237,14 +243,14 @@
       "optional": false
     },
     {
-      "id": "weak_bridge_pc_remote_shared_login",
-      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium",
+      "id": "weak_camera_recorder_admin_maker_login",
+      "label": "Camera recorder<br/>Recorder admin page :80<br/>default_creds / high",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_camera_recorder_admin_maker_login",
-      "label": "Camera recorder<br/>Recorder admin page :80<br/>default_creds / high",
+      "id": "weak_camera_recorder_admin_watch_login",
+      "label": "Camera recorder<br/>Recorder admin page :80<br/>weak_auth / medium",
       "kind": "lock",
       "optional": false
     },
@@ -255,9 +261,45 @@
       "optional": false
     },
     {
+      "id": "net_camp_wifi",
+      "label": "Island Camp<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "resource_station_share",
+      "label": "STATION<br/>(file share)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_mast_logger_admin_maker_login",
+      "label": "Camp logger<br/>Logger admin page :80<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_mast_logger_admin_old_admin",
+      "label": "Camp logger<br/>Logger admin page :80<br/>unpatched / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "wifiap_ship_ap",
       "label": "Ship Wi-Fi box<br/>Wi-Fi access point",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_camp_ap",
+      "label": "Camp Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "square",
+      "label": "Square",
+      "kind": "room",
       "optional": false
     },
     {
@@ -287,12 +329,6 @@
     {
       "id": "door_steps",
       "label": "Door Steps",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "square",
-      "label": "Square",
       "kind": "room",
       "optional": false
     },
@@ -582,11 +618,6 @@
       "soft": false
     },
     {
-      "from": "bridge",
-      "to": "grant_bridge_pc_log",
-      "soft": true
-    },
-    {
       "from": "mess",
       "to": "card_rlyeh_bosun_03",
       "soft": false
@@ -624,6 +655,16 @@
     {
       "from": "signin_ito_tablet_svc",
       "to": "lock_ito_tablet",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "signin_mast_logger_svc",
+      "soft": false
+    },
+    {
+      "from": "signin_mast_logger_svc",
+      "to": "lock_mast_logger",
       "soft": false
     },
     {
@@ -668,13 +709,13 @@
     },
     {
       "from": "net_ship_wifi",
-      "to": "weak_bridge_pc_remote_shared_login",
+      "to": "weak_camera_recorder_admin_maker_login",
       "soft": false,
-      "label": "remote"
+      "label": "admin"
     },
     {
       "from": "net_ship_wifi",
-      "to": "weak_camera_recorder_admin_maker_login",
+      "to": "weak_camera_recorder_admin_watch_login",
       "soft": false,
       "label": "admin"
     },
@@ -685,6 +726,30 @@
       "label": "screen"
     },
     {
+      "from": "net_camp_wifi",
+      "to": "lock_mast_logger",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_camp_wifi",
+      "to": "resource_station_share",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_camp_wifi",
+      "to": "weak_mast_logger_admin_maker_login",
+      "soft": false,
+      "label": "admin"
+    },
+    {
+      "from": "net_camp_wifi",
+      "to": "weak_mast_logger_admin_old_admin",
+      "soft": false,
+      "label": "admin"
+    },
+    {
       "from": "bridge",
       "to": "wifiap_ship_ap",
       "soft": false
@@ -692,6 +757,16 @@
     {
       "from": "wifiap_ship_ap",
       "to": "net_ship_wifi",
+      "soft": false
+    },
+    {
+      "from": "square",
+      "to": "wifiap_camp_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_camp_ap",
+      "to": "net_camp_wifi",
       "soft": false
     },
     {
@@ -783,13 +858,18 @@
       "soft": false
     },
     {
+      "from": "tech_default_logins",
+      "to": "weak_mast_logger_admin_maker_login",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_shared_accounts",
       "to": "tech_shared_accounts",
       "soft": false
     },
     {
       "from": "tech_shared_accounts",
-      "to": "weak_bridge_pc_remote_shared_login",
+      "to": "weak_camera_recorder_admin_watch_login",
       "soft": false
     },
     {
@@ -805,6 +885,11 @@
     {
       "from": "tech_missing_updates",
       "to": "weak_bell_laptop_remote_old_remote",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_mast_logger_admin_old_admin",
       "soft": false
     },
     {
@@ -824,13 +909,13 @@
       "label": "grants session"
     },
     {
-      "from": "weak_bridge_pc_remote_shared_login",
-      "to": "lock_bridge_pc",
+      "from": "weak_camera_recorder_admin_maker_login",
+      "to": "lock_camera_recorder",
       "soft": false,
       "label": "grants session"
     },
     {
-      "from": "weak_camera_recorder_admin_maker_login",
+      "from": "weak_camera_recorder_admin_watch_login",
       "to": "lock_camera_recorder",
       "soft": false,
       "label": "grants session"
@@ -838,6 +923,18 @@
     {
       "from": "weak_ito_tablet_screen_open_screen",
       "to": "lock_ito_tablet",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_mast_logger_admin_maker_login",
+      "to": "lock_mast_logger",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_mast_logger_admin_old_admin",
+      "to": "lock_mast_logger",
       "soft": false,
       "label": "grants session"
     }

@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, FIGHT_TIP_SEEN_MS, wakeAggroDistanceSq, hurtBelowStart, followKeepsChase, playerOutsideTether, shouldShowFightTip, bossLostFight, latchBossLost, fightTipShown, latchFightTipShown, doorWaitPoint, FIGHT_LIVE_MS, FOLLOW_RETRY_MS, takeRespawnGrace, RESPAWN_GRACE_MS } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, floorRoomAt, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, FIGHT_TIP_SEEN_MS, wakeAggroDistanceSq, hurtBelowStart, followKeepsChase, playerOutsideTether, shouldShowFightTip, bossLostFight, latchBossLost, fightTipShown, latchFightTipShown, doorWaitPoint, FIGHT_LIVE_MS, FOLLOW_RETRY_MS, takeRespawnGrace, RESPAWN_GRACE_MS } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1173,7 +1173,9 @@ export class NPCBehavior {
      * Pre-load one route room. With room preload on it is a dormant preview (a plain load would build the room
      * live, and the first-entry handshake would never run), counted against the planner's budget, and never
      * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
-     * plain speculative load, as before. Returns true when a request was started.
+     * plain speculative load, as before. A mission that only previews outdoor doorways (outdoorLoadAhead,
+     * plans() false) keeps the plain load too, but still never asks from a dormant room.
+     * Returns true when a request was started.
      */
     _askRouteRoom(roomId, reask = false) {
         if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
@@ -1181,8 +1183,10 @@ export class NPCBehavior {
         let opts = { speculative: true };
         if (rp?.enabled?.()) {
             if (rp.isDormant?.(this.roomId) || window.rooms?.[this.roomId]?.dormant) return false;
-            if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
-            opts = { preview: true };
+            if (rp.plans?.()) {
+                if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
+                opts = { preview: true };
+            }
             this._routeAskGen = rp.reachGeneration?.();
             if (reask) this._routeAsks = (this._routeAsks || 0) + 1;
         }
@@ -1351,6 +1355,18 @@ export class NPCBehavior {
                 this._avoid = null;
                 this.sprite.body.setVelocity(0, 0);
                 if (!this._chatFaced) { this._chatFaced = true; this.faceForChat(playerPos); }   // once per chat
+                if (this.isMoving) {
+                    this.isMoving = false;
+                    this.playAnimation('idle', this.direction);
+                }
+                this.updateDepth();
+                return;
+            }
+
+            // A phone moment (npc-phone-moment.js): stand where they are, facing as before
+            if (window.npcPhoneMoment?.holds?.(this.npcId)) {
+                this._avoid = null;
+                this.sprite.body.setVelocity(0, 0);
                 if (this.isMoving) {
                     this.isMoving = false;
                     this.playAnimation('idle', this.direction);
@@ -1739,13 +1755,17 @@ export class NPCBehavior {
     /**
      * Where the chase leash is measured from (7.1a): a stationary NPC's home
      * spot in its own room; for a patroller, where it was when the chase began.
-     * A walker that turned hostile mid walk (npc-walk.js) has its home where the
-     * fight started, which may be another room: homePosition.roomId names it.
+     * Its home may be in another room than the scenario's: where a walk ended
+     * (_triggerGoToStayArrival) or a walker turned hostile (npc-walk.js).
+     * homePosition.roomId names that room; a home with none is in homeRoomId.
+     * A "stay" fighter keeps the room it turned hostile in (_tetherRoomId, once that is
+     * set), even if a script walks it elsewhere mid fight: no blow lands from outside it.
      */
     _chasePost() {
         const stationary = !this.config.patrol.enabled || this.returningHome;
         if (stationary && this.homePosition) {
-            return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homePosition.roomId || this.homeRoomId };
+            const tethered = this.config.hostile?.roomTether === 'stay' ? this._tetherRoomId : null;
+            return { x: this.homePosition.x, y: this.homePosition.y, roomId: tethered || this.homePosition.roomId || this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
         // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
@@ -1755,6 +1775,14 @@ export class NPCBehavior {
             if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
         }
         return { x, y, roomId: this.roomId };
+    }
+
+    /** The room the NPC stands in, judged as the player's is; its tracked room in a doorway. */
+    _floorRoom() {
+        const body = this.sprite.body;
+        const { x, y } = this.npcBodyPos();
+        const bounds = (this.pathfindingManager || window.pathfindingManager)?.roomBounds;
+        return floorRoomAt(bounds, x, Number.isFinite(body?.bottom) ? body.bottom : y, window.roomOwnsPoint) || this.roomId;
     }
 
     /** The player landed a punch on this NPC (player-combat landPunch): restarts the calm-after-leash wait. */
@@ -3940,6 +3968,21 @@ export class NPCBehavior {
             return true;
         }
 
+        // A red guard holds its ground (npc-combat.js holdsGround): out of reach after a push-back or the player stepping
+        // off, it stands facing the player in its guard until the guard drops, then walks in with its counter. A push still
+        // under way, or a wall escape, keeps its velocity, so it is never held inside a wall.
+        // Settle first, so an expired guard owes its counter before this walks it (whatever ran first this frame)
+        window.npcCombat?.settleGuard?.(this.npcId);
+        if (window.npcCombat?.holdsGround?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer && !this.stuckInWall) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            this.direction = this.calculateDirection(dx, dy);
+            this.showGuardPose();
+            return true;
+        }
+
         // A cowering fighter keeps its distance and only jabs when caught
         if (style.flees) {
             return this.updateCowerBehavior(dx, dy, distance, style, pathfindingManager);
@@ -4093,8 +4136,15 @@ export class NPCBehavior {
      * faces (fists up, knees bent). Sprites without a jab keep their idle.
      */
     showGuardPose() {
+        // The guard is the lead-jab's first frame (fists up). A sheet with no jab (female_scientist) uses the
+        // cross-punch's first frame, which also has the fists by the face; one with neither (hodan_warsame_bedpack)
+        // stands idle, and the shield over its head (npc-guard-look.js) says it is covering up
         const jab = this.scene?.anims?.get(`npc-${this.npcId}-jab-${this.direction}`);
-        const frame = jab?.frames?.[0];
+        let frame = jab?.frames?.[0];
+        if (!frame) {
+            const cross = this.scene?.anims?.get(`npc-${this.npcId}-attack-${this.direction}`)?.frames?.[0];
+            if (String(cross?.textureFrame ?? '').startsWith('cross-punch')) frame = cross;
+        }
         if (!frame) {
             this.playAnimation('idle', this.direction);
             return;
@@ -4841,7 +4891,8 @@ export class NPCBehavior {
         this.isMoving = false;
         this.playAnimation('idle', this.direction);
         const arrivedPos = this.npcBodyPos();
-        this.homePosition = { x: arrivedPos.x, y: arrivedPos.y };
+        // With its room: a fight that starts here is leashed here (_chasePost), not to the scenario's room
+        this.homePosition = { x: arrivedPos.x, y: arrivedPos.y, roomId: this._floorRoom() };
         console.log(`🏥 [${this.npcId}] Arrived (goToAndStay) within tolerance, stopping patrol`);
 
         // Arrival hook: fire a per-NPC event the moment a scripted goToAndStay move

@@ -1,0 +1,14 @@
+{
+  "key": "67ed2756df15cb228e41d40a68f9775a",
+  "npc": "v_grace",
+  "text": "Sit if you like. The laptop's mine, though.",
+  "delivery": "dry, not unfriendly",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:27:45Z"
+}

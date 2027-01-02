@@ -1,0 +1,19 @@
+{"globals":{"lodge_topic_mode":true,"player_role":"","pq_ded_l_menon_wants":"int_charts","pq_ded_l_menon_ready":false,"lodge_fav_menon_yes":false,"lodge_fav_menon_no":false,"lodge_fav_menon_done":false,"lodge_fav_menon_tool":false,"lodge_fav_menon_forfeit":false,"pq_ded_l_oduya_wants":"int_charts","pq_ded_l_oduya_ready":false,"lodge_fav_oduya_yes":false,"lodge_fav_oduya_no":false,"lodge_fav_oduya_done":false,"lodge_fav_oduya_tool":false,"lodge_fav_alarm_off":false,"lodge_fav_oduya_forfeit":false,"lodge_fav_quayle_yes":false,"lodge_fav_wrona_yes":false,"lodge_fav_hargreaves_yes":false},
+ "steps":[
+ {"note":"(a) the first favour accepted says the rule once; no named 'one of them' line at the offer"},
+ {"talk":"menon","knot":"hub","picks":["photo at the rail","hold it up for you"]},
+ {"said":["Legend.","If the person you're helping is a cultist, you're helping the tide too."],"notSaid":["one of them"]},
+ {"expect":{"lodge_fav_menon_yes":true}},
+ {"note":"(b) a second favour, from another guest: no rule"},
+ {"talk":"oduya","knot":"hub","picks":["flood alarm","silence it for you"]},
+ {"said":["It's the panel by the window","With the alarm silenced, nobody will hear the water coming."],"notSaid":["helping is a cultist","one of them"]},
+ {"expect":{"lodge_fav_oduya_yes":true}},
+ {"note":"(c) a no first, then a yes later: the late yes is the first accepted, so it says the rule"},
+ {"set":{"lodge_fav_menon_yes":false,"lodge_fav_oduya_yes":false}},
+ {"talk":"oduya","knot":"hub","reload":"wipe","picks":["flood alarm","alarm stays on"]},
+ {"notSaid":["helping is a cultist"]},
+ {"expect":{"lodge_fav_oduya_no":true}},
+ {"talk":"oduya","knot":"hub","reload":true,"picks":["About what you asked me for","do it after all"]},
+ {"said":["If the person you're helping is a cultist, you're helping the tide too."]},
+ {"expect":{"lodge_fav_oduya_yes":true,"lodge_fav_oduya_no":false}}
+ ]}

@@ -94,7 +94,7 @@ VAR pq_v_lorna_wronged = false
 === first_meeting ===
 ~ rhys_met = true
 Rhys Morgan: Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out on the table. #delivery: quick, friendly
-Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.
+Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, would you? It's got my whole week on it.
 -> hub.checks(false)
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
@@ -137,7 +137,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 - pq_v_rhys_wants != "":
     Rhys Morgan: Any joy finding it?
 - else:
-    Rhys Morgan: {&Back again; grab a chair, they're all free.|Hiya again.|Go on, what's up?}
+    Rhys Morgan: {&Back again? Pull up a chair.|Hiya again.|Go on, what's up?}
 }
 ->->
 
@@ -334,9 +334,9 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 === rhys_gift ===
 ~ rhys_reward_got = true
 {v_sq_rhys_asked:
-    Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+    Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:mythos_token1:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 - else:
-    Rhys Morgan: There you go: 1,400 Mythos tokens. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+    Rhys Morgan: There you go: 1,400 Mythos tokens. #give_item:mythos_token1:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 }
 ->->
 

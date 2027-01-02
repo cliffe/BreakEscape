@@ -75,6 +75,10 @@ VAR wrona_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except wrona_fav_heard.
 VAR player_role = "" // server-written role id (examiner has picks already)
 VAR lodge_fav_wrona_yes = false // the player agreed to free the storm bar
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (wrona_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_wrona_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_wrona_done = false // the bar was freed (scenario, at the door, only before the hand-in)
 VAR lodge_fav_wrona_tool = false // his tool was given (set on the give line)
@@ -83,10 +87,16 @@ VAR lodge_fav_door_open = false // the sea steps door stands open
 VAR wrona_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR wrona_gift_given = false // NPC-local: the harbour lamp's give has run (the hub catches up after an early close)
 VAR wrona_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+VAR lodge_mythos_wrona_landed = false // Synced scenario global: the Mythos mail to him landed
+VAR wrona_gwen_asked = false // NPC-local, saved with his variables: the Gwen question was asked
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// A landed Mythos mail: the Gwen question opens "Ask about", and takes the small-talk slot until asked.
+=== function wrona_gwen_due() ===
+~ return lodge_mythos_wrona_landed and not wrona_gwen_asked and not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -216,11 +226,12 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 -> topics
 
 = topics
-* {wrona_eddie_due()} [Eddie Tarrant turned into something, out on the terrace. #kind:say] -> wrona_eddie
-* {not wrona_done() and not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
-* {not wrona_done() and not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Are you working tonight? #kind:ask] -> wrona_talk_night
-* {not wrona_done() and not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
-* {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
+* {wrona_gwen_due()} [Did Gwen mention me? #kind:ask] -> wrona_gwen
+* {wrona_eddie_due() and not wrona_gwen_due()} [Eddie Tarrant turned into something, out on the terrace. #kind:say] -> wrona_eddie
+* {not wrona_done() and not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due() and not wrona_gwen_due()} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
+* {not wrona_done() and not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due() and not wrona_gwen_due()} [Are you working tonight? #kind:ask] -> wrona_talk_night
+* {not wrona_done() and not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due() and not wrona_gwen_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
+* {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due() and not wrona_gwen_due()} [What's in the duffel? #kind:ask] -> wrona_bag
 + {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -228,7 +239,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [{lodge_fav_wrona_no and not lodge_fav_wrona_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> wrona_where
 + {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool and not lodge_fav_wrona_forfeit} [Did you have something for me? #kind:ask] -> wrona_fav_tool
-+ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
++ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll leave you in peace. #kind:leave]
     Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
@@ -297,6 +308,12 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 }
 Tomasz Wrona: My pipe, yes. Gwen will not have it indoors, so out by the porch I go, like a criminal.
 Tomasz Wrona: She hung my coat up before I could argue. The tin I kept.
+-> hub.topics
+
+// The landed Mythos mail: he was told to expect the question. Same words in every deal.
+=== wrona_gwen ===
+~ wrona_gwen_asked = true
+Tomasz Wrona: She did. So, what do you want to know? #grant_fact:lodge_ask_ded_l_wrona
 -> hub.topics
 
 === wrona_show ===
@@ -592,7 +609,7 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
 === wrona_fav_ask ===
 -> fav_risk_piece(pq_ded_l_wrona_wants) ->
-Narrator: If Wrona's one of them, you'll have opened the sea door for them.
+Narrator: With the storm bar off, anyone can open the sea door.
 -> wrona_fav_choices
 
 === wrona_fav_choices ===
@@ -608,10 +625,12 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === wrona_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_wrona_yes = true
 ~ lodge_fav_wrona_no = false
 -> fav_row_wrona(pq_ded_l_wrona_wants) ->
 Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true #set_global:lodge_fav_wrona_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === wrona_fav_back ===

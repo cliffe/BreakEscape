@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIXTURE_DIR, VARIANTS, snapshotVariant, unchangedCases, snapshotUnchanged, fixtureNames, loadFixture } from './support/network-view-harness.mjs';
+import { FIXTURE_DIR, VARIANTS, snapshotVariant, unchangedCases, snapshotUnchanged, fixtureNames, loadFixture, rewordedJoined } from './support/network-view-harness.mjs';
 
 const BEFORE = join(FIXTURE_DIR, 'panels-before');
 const UNCHANGED = join(FIXTURE_DIR, 'unchanged');
@@ -42,7 +42,7 @@ test('unchanged scenarios: each recorded network view draws as saved', async () 
     const cases = unchangedCases();
     assert.ok(cases.length > 0, 'the folder has views to compare');
     for (const c of cases) {
-        assert.equal(await snapshotUnchanged(c), read(join(UNCHANGED, `${c.key}.html`)), c.key);
+        assert.equal(await snapshotUnchanged(c), rewordedJoined(read(join(UNCHANGED, `${c.key}.html`))), c.key);
     }
 });
 

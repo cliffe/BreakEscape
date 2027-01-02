@@ -3,11 +3,11 @@
  {"note":"menon, topic mode: the story mark, greyed until found, then talked through once; the lure landing alone says nothing"},
  {"set":{"menon_met":true,"lodge_lure_forum_landed":true}},
  {"talk":"menon","knot":"hub","picks":[]},
- {"said":["[choice] About something you found"],"notSaid":["[choice] I saw your forum post","change it after the show"]},
+ {"said":["[choice] Raise a clue you found"],"notSaid":["[choice] I saw your forum post","change it after the show"]},
  {"set":{"tc_mark_ded_l_menon":true}},
  {"talk":"menon","knot":"hub","picks":["forum post"]},
  {"said":["didn't even look at the address","go to the site myself, not through the link"]},
  {"talk":"menon","knot":"hub","reload":"page","picks":[]},
- {"notSaid":["[choice] I saw your forum post","[choice] About something you found"]},
+ {"notSaid":["[choice] I saw your forum post","[choice] Raise a clue you found"]},
  {"maxRun":9}
 ]}

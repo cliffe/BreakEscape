@@ -230,7 +230,12 @@ class ScenarioSchemaWalkTest < Minitest::Test
     'test_room_effects: rooms/night_office/objects/2/tableItems/0/triggerOnInteract/0 (type set_global)',
     'test_room_effects: rooms/night_office/objects/2/tableItems/0/triggerOnInteract/1 (type set_global)',
     'test_room_effects: rooms/night_office/objects/2/tableItems/0/triggerOnInteract/2 (type set_global)',
-    'test_room_effects: rooms/night_office/objects/2/tableItems/0/triggerOnInteract/3 (type set_global)'
+    'test_room_effects: rooms/night_office/objects/2/tableItems/0/triggerOnInteract/3 (type set_global)',
+    # The ship's five "a suspect came round while the night's log was open" rows, each with the log's six sign-off
+    # confirm boxes. A confirm box inside an event row's actions is undescribed.
+    *[229, 233, 237, 241, 245].product((58..63).to_a).map do |row, action|
+      "eh03_dead_reckoning: rooms/bridge/npcs/1/eventMappings/#{row}/actions/#{action}/onConfirm/0 (type set_global)"
+    end
   ].sort.freeze
 
   def test_corpus_has_no_setglobal_map_under_nil

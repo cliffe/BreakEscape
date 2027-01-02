@@ -46,9 +46,12 @@
  *                        it. ringBlocked(npcId), openBlocked({ npcId, second? }) and
  *                        minigameOpen(npcId) then treat that phone as no obstacle. Any other
  *                        open phone-chat (a desk phone, a DM app) is a minigame (row 12).
- *     phoneMenuHold(npcId) true when that host phone is on a different contact and a choice
- *                        menu is showing or a line is still typing: an answered call waits
- *                        (PHONE_MENU_HOLD_MS of unpaused time at most) instead of taking over.
+ *     phoneMenuHold(npcId, answeredByPlayer) true when that host phone is on a different
+ *                        contact and a choice menu is showing or a line is still typing: an
+ *                        answered call waits (PHONE_MENU_HOLD_MS of unpaused time at most)
+ *                        instead of taking over. When the player pressed Answer
+ *                        (answeredByPlayer) a menu does not hold it: only a typing line or a
+ *                        reply in flight does (view.typingOnly on the strip).
      *                        Once the player picks a reply, the wait ends when that reply finishes
      *                        typing, even if a new menu then appears. The in-phone panel then
      *                        collapses to a strip (view.menuHold) so the choices stay clickable.
@@ -289,15 +292,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /**
-     * The host phone is on another contact and mid-choice or still typing. Hold an answered
-     * call for at most PHONE_MENU_HOLD_MS of unpaused time, then open even if the menu is still up.
+     * The host phone is on another contact and mid-choice or still typing (a call the player
+     * answered waits for typing only). Hold an answered call for at most PHONE_MENU_HOLD_MS of unpaused time, then open even if the menu is still up.
      * After the player picks a reply, the adapter drops the hold once that reply has typed, even
      * if a new menu is showing. The call still rings (in-phone panel); this only delays opening.
      */
     function phoneMenuHold(o) {
         if (!o) return false;
         if (o.menuHoldMs >= PHONE_MENU_HOLD_MS) { o.menuHolding = false; return false; }
-        if (call('phoneMenuHold', o.npcId) !== true) { o.menuHolding = false; return false; }
+        if (call('phoneMenuHold', o.npcId, !!o.answeredByPlayer) !== true) { o.menuHolding = false; return false; }
         o.menuHolding = true;
         return true;
     }
@@ -575,6 +578,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             const menuHold = !!(o.menuHolding || o.menuHoldMs);
             want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}:${menuHold ? 1 : 0}${nameKeyPart(o.npcId)}`,
                 v: view(o, { overMinigame: false, inPhone: true, connecting: true, menuHold,
+                    typingOnly: !!o.answeredByPlayer,
                     canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
             // R3 m2: an owed Answer opens by itself once the hit quiet or pause ends; the pill says so
@@ -630,6 +634,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function startRinging(o) {
         o.state = 'ringing';
         o.waiting = false;
+        o.answeredByPlayer = false;
         active = o;
         if (o.rering) {
             // Row 26: a forced call rings again after a hit; answerSeconds is kept.
@@ -983,6 +988,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /** Answer: rows 9, 11, 12, 22 (and the A3 phone cases by what the adapter reports). */
     function answerOffer(o, auto) {
         advance();
+        o.answeredByPlayer = !auto;   // unset again when the call next rings (startRinging)
         if (o.answerSeconds == null) {
             // answerMs is ringing carried over from calls this one replaced (row 4).
             const total = o.answerMs + o.ringMs;
@@ -1430,6 +1436,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             tutHolding: false,
             menuHoldMs: 0,
             menuHolding: false,
+            answeredByPlayer: false,
             started: false,
             rering: false,
             resumeCall: false,

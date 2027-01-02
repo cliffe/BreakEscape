@@ -113,6 +113,8 @@ VAR lodge_fav_gwen_tool = false // Synced scenario global: her reward has been g
 VAR lodge_fav_mail_open = false // Synced scenario global: her desk PC mail is open on screen (the scenario sets it; she locks it)
 VAR lodge_fav_mail_left = false // Synced scenario global: the player walked away from the foyer with her mail open (before the hand-in)
 VAR gwen_mail_left_said = false // NPC-local, saved with her variables: "You left my mail open" was said
+VAR lodge_hargreaves_going_private = false // Synced scenario global: Mei Lin said she'll make her page private (set in her rapport)
+VAR gwen_private_said = false // NPC-local, saved: Gwen's "she asked me how to make a page private" line was said (once)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -143,6 +145,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     }
 }
 Gwen Pryce: The office emailed me about new hatch cards and I can't make head nor tail of it. Would you have a look for me, on my desk PC?
+Gwen Pryce: It wants signing in. The card's in my drawer, just there.
 -> gwen_mail_offer ->
 { ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
@@ -705,6 +708,11 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
 - else:
     Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
+// Once Mei Lin has said she'll make her page private (her rapport): Gwen mentions it, once. Same words in every deal.
+{ lodge_hargreaves_going_private and not gwen_private_said and not (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten):
+    ~ gwen_private_said = true
+    Gwen Pryce: Mei Lin asked me how you make a web page private. I told her Ravi's the one for that.
+}
 -> gwen_lp_more
 
 === gwen_lp_ask_siobhan ===
@@ -756,11 +764,11 @@ Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 
 // The cost and the two choices; shared by the first ask and the come-back.
 === gwen_mail_ask ===
-Gwen Pryce: I'll leave it signed in while I do the coats. Anyone walking past could read it, mind.
+Gwen Pryce: Once you're signed in, anyone walking past could read it, mind.
 Gwen Pryce: It says which doors in this place open to the sea. So don't leave it open long.
 * [I'll have a look. #kind:help]
     ~ pq_ded_l_steward_taken = true
-    Gwen Pryce: Bless you. It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
+    Gwen Pryce: Bless you. It's the PC on the counter. The sign-in's on a card in my drawer, just there. #set_global:pq_ded_l_steward_taken:true
 + [Not just now. #kind:say]
     Gwen Pryce: Whenever you like, love. It'll keep.
 - ->->

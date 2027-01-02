@@ -39,7 +39,7 @@ import {
     statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine, needMark, isFixed,
     FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession, useTarget,
     parseCheckTarget, parseUseTarget, openWho, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, workedOn,
-    sessionWho
+    sessionWho, rowFindings
 } from './ops-model.js';
 import {
     RECORD_GAINED_TEXT,
@@ -57,6 +57,7 @@ import {
 import {
    
 } from './attack-words.js';
+import { SHAPES } from './cli-gen/local-look.js';
 
 /** The tag on a machine a landed email attachment took. */
 const PHISH_OPENED_TEXT = 'Opened from your email';
@@ -92,6 +93,35 @@ const UNPLUG_SELECTOR = `[${UNPLUG_HOOK}]`;
 const TECHNIQUES_FOCUS = '@techniques';
 const DEVICE_ICON = '/break_escape/assets/objects/network_rack1.png';
 const SPRITE_NAME = /^[A-Za-z0-9_-]{1,60}$/;
+
+// "Look round" on a signed-in PC: the button, then four lines, always these four in this order.
+// Each is filled from the session's look entries of that line's shapes, so one job can show on two (textContent, never markup).
+const LOOK_BUTTON_TEXT = 'Look round';
+const LOOKING_TEXT = 'Looking round...';
+const READ_BUTTON_TEXT = 'Read the file';
+const READING_TEXT = 'Reading the file...';
+const LOOK_HEADING = 'This machine';
+const said = (v) => (typeof v === 'string' ? v : '');
+const LOOK_LINES = Object.freeze([
+    { via: 'sudo', label: 'Admin rules for this account', none: 'none', value: (e) => said(e.rule) },
+    { via: 'cron', label: 'Timed jobs run as admin', none: 'none this account can change', value: (e) => said(e.job) },
+    { via: 'perms', label: 'Programs run as admin', none: 'none this account can change', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
+    { via: 'config', label: 'Settings files', none: 'none with a password', value: (e) => said(e.file) }
+]);
+// What a tested harmless item shows under it (and a read settings file with no password): what was seen, and why it is
+// fine. True in an administrator's session too, and of a tool an admin rule names
+const LOOK_ITEM_FINE = Object.freeze({
+    cron: 'Only admin can change this script, so an ordinary account can\'t use the job.',
+    perms: 'Only admin can change this program.',
+    config: 'There is no password in this settings file.'
+});
+/** An item's words as the player compares them: the job line, the program with its rights, the rule, the file. */
+const itemText = (i) => (i.line === 'cron' ? said(i.job) : i.line === 'perms' ? [said(i.path), said(i.rights)].filter(Boolean).join(' ')
+    : i.line === 'sudo' ? said(i.rule) : said(i.file));
+const lookItemOf = (btn) => btn?.closest?.('[data-look-item]')?.dataset.lookItem || null;
+
+/** The view's `looks` entry for a row: present only for a live PC session in a mission with the feature. */
+const lookOf = (view, id) => (view?.looks && Object.prototype.hasOwnProperty.call(view.looks, id) ? view.looks[id] : null);
 
 // The label a control wears while its request is out
 export const PENDING_LABELS = Object.freeze({
@@ -268,6 +298,11 @@ export class PanelsRenderer {
             this._send(this.offerFor('confirm', hit.finding.id));
             return;
         }
+        if (act === 'look-test') {
+            const item = lookItemOf(btn);
+            if (item) this._send({ action: act, target: row.id, ids: { item }, label: '', title: '', command: null });
+            return;
+        }
         if (act === 'check') {
             const service = btn.closest('[data-service]')?.dataset.service;
             if (!service) return;
@@ -277,9 +312,9 @@ export class PanelsRenderer {
         this._send(this.offerFor(act, row.id));
     }
 
-    /** "Already worked here" beside a card, when the server lists this finding's host under it. */
-    workedHtml(cardId, hostId) {
-        return workedHere(this.view, cardId, hostId) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
+    /** "Already worked here" beside a card, when it is the card that worked on this finding. */
+    workedHtml(cardId, finding) {
+        return workedHere(this.view, cardId, finding, this.scene?.workedBy) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
     }
 
     findingElement(alias) {
@@ -384,13 +419,14 @@ export class PanelsRenderer {
         const li = btn?.closest?.('[data-host-id], [data-resource-id], [data-network-id]');
         const id = li?.dataset?.hostId || li?.dataset?.resourceId || li?.dataset?.networkId;
         if (!btn) return null;
-        const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || null;
+        const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || lookItemOf(btn) || null;
         // The same attack is listed under more than one finding, and several under one: name the card too
         const card = btn.closest('[data-technique]')?.dataset.technique || null;
         return id ? { id, action: btn.dataset.action, sub, card } : null;
     }
 
-    restoreFocus(target) {
+    /** Gives focus back after a redraw. Only the focus: the panel stays where the player had it, unless `scroll`. */
+    restoreFocus(target, { scroll = false } = {}) {
         if (!target) return;
         const match = [...(this.game?.querySelectorAll?.('[data-action]') || [])].find(btn => {
             if (target.id === TECHNIQUES_FOCUS) {
@@ -399,12 +435,42 @@ export class PanelsRenderer {
             }
             if (btn.closest('[data-techniques]')) return false;
             const li = btn.closest('[data-host-id], [data-resource-id], [data-network-id]');
-            const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || null;
+            const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || lookItemOf(btn) || null;
             if ((target.card ?? null) !== (btn.closest('[data-technique]')?.dataset.technique || null)) return false;
             return (li?.dataset.hostId || li?.dataset.resourceId || li?.dataset.networkId) === target.id && btn.dataset.action === target.action
                 && (target.sub ?? null) === sub;
         });
-        match?.focus?.();
+        match?.focus?.({ preventScroll: !scroll });
+    }
+
+    /** Whether the focus is being shown to the player, as it is on the keyboard (a tap or a click leaves it unmarked). */
+    byKeyboard() {
+        try { return document.activeElement?.matches?.(':focus-visible') === true; } catch (e) { return false; }
+    }
+
+    /** The "This machine" item with this key, on this PC. */
+    lookItemElement(hostId, key) {
+        return [...(this.game?.querySelectorAll?.('[data-look-item]') || [])]
+            .find(el => el.dataset.lookItem === key && el.closest('[data-host-id]')?.dataset.hostId === hostId) || null;
+    }
+
+    /** After a Test whose button has gone: the found vulnerability's first control, else the nearest after it (or after the item), else before. */
+    focusAfterLook(hostId, key, found, { scroll = false } = {}) {
+        const at = document.activeElement;
+        // Focus the player has put somewhere else meanwhile is left there
+        if (at && at !== document.body && at.isConnected) return false;
+        const hit = found ? this.findingElement(findFinding(this.view, found)?.finding.alias) : null;
+        const from = hit || this.lookItemElement(hostId, key) || this.readElement(hostId);
+        const li = from?.closest('[data-host-id]');
+        if (!li) return false;
+        const all = [...li.querySelectorAll('[data-action], [data-hint]')].filter(b => !b.disabled && !b.closest('[hidden]'));
+        const before = all.filter(b => from.compareDocumentPosition(b) & 2);
+        // One the styles hide takes no focus: on to the next
+        for (const b of [...all.filter(x => !before.includes(x)), ...before.reverse()]) {
+            b.focus({ preventScroll: !scroll });
+            if (document.activeElement === b) return true;
+        }
+        return false;
     }
 
     /** The host row an ops offer is about: a scan's target, a check's host, a confirm's finding's host. */
@@ -421,7 +487,7 @@ export class PanelsRenderer {
         const root = this.game;
         const hostId = this.hostOfOffer(offer);
         if (offer?.action === 'use') {
-            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null });
+            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null }, { scroll: true });
             return;
         }
         if (offer?.action === 'check' || offer?.action === 'confirm') {
@@ -469,10 +535,14 @@ export class PanelsRenderer {
         this._hadFocus = !!this.focusedControl();
         const unplugFocused = typeof document !== 'undefined' && !!document.activeElement?.hasAttribute?.(UNPLUG_HOOK);
         this.draw(this.view);
+        this.fillLocal();
         this.game.scrollTop = top;
         this.restoreFocus(focus);
         // A control that is pending is disabled and cannot take focus back; the focus is kept for the redraw that ends the move
-        this._carry = (focus && !this.focusedControl() && this.offers.some(o => o.pending === true)) ? focus : null;
+        this._carry = (focus && !this.focusedControl() && (this.offers.some(o => o.pending === true)
+            || (focus.action === 'look-round' && lookOf(this.view, focus.id)?.busy === true)
+            || (focus.action === 'read-settings' && lookOf(this.view, focus.id)?.reading === true)
+            || (focus.action === 'look-test' && (lookOf(this.view, focus.id)?.items || []).some(i => i?.key === focus.sub && i.state === 'busy')))) ? focus : null;
         if (unplugFocused) this.frame?.querySelector?.(UNPLUG_SELECTOR)?.focus?.();
         try { this.game.dispatchEvent(new window.Event('network-view-drawn')); } catch (e) { /* a draw with no window has no one listening */ }
     }
@@ -571,6 +641,120 @@ export class PanelsRenderer {
         return `<ul class="network-service-tiles">${services.map(s => this.tileHtml(row, s)).join('')}</ul>`;
     }
 
+    /**
+     * "Look round" on a PC with a live session, and after a look the "This machine" block. Before a
+     * look nothing here depends on what the machine holds.
+     */
+    localHtml(row) {
+        const look = lookOf(this.view, row.id);
+        if (!look || downState(row).down) return '';
+        const busy = look.busy === true;
+        // A find is drawn as soon as it is held (the console can make one with a single look); the
+        // four lines wait until every look is done
+        const found = rowFindings(row).filter(f => f.local === true);
+        const list = found.length ? `<ul class="network-findings">${found.map(f => this.findingHtml(row, f)).join('')}</ul>` : '';
+        let block = list;
+        if (look.done === true) {
+            // Every item the Console would list here, each with its own Test (Read for a settings file), drawn the
+            // same whatever it is: only its words (filled after the draw) differ, and what its own Test then showed
+            const items = Array.isArray(look.items) ? look.items : [];
+            const lines = LOOK_LINES.map((l) => {
+                const mine = items.filter(i => i?.line === l.via && typeof i.key === 'string');
+                const ul = mine.length ? `<ul class="network-look-items">${mine.map(i => this.lookItemHtml(i)).join('')}</ul>` : '';
+                return `<p class="network-local-line" data-look-line="${l.via}"></p>${ul}`;
+            }).join('');
+            block = `<div class="network-local-block"><p class="network-local-head">${LOOK_HEADING}</p>${lines}${list}</div>`;
+        }
+        return `<div class="network-local"><button type="button" class="minigame-button network-row-action network-look" data-action="look-round"${busy ? ' disabled' : ''}>${busy ? LOOKING_TEXT : LOOK_BUTTON_TEXT}</button>${block}</div>`;
+    }
+
+    /** One "This machine" item: its words (filled after the draw), its button while untested, then what the test showed. */
+    lookItemHtml(i) {
+        const key = escapeHtml(i.key);
+        const state = ['busy', 'fine', 'done', 'read'].includes(i.state) ? i.state : 'open';
+        const config = i.line === 'config';
+        const busy = state === 'busy';
+        const button = busy || state === 'open'
+            ? `<button type="button" class="minigame-button network-row-action network-look-test" data-action="look-test"${busy ? ' disabled' : ''}>${busy ? (config ? READING_TEXT : CONFIRMING_TEXT) : (config ? READ_BUTTON_TEXT : this.controlText('confirm', null).text)}</button>` : '';
+        const shown = state === 'read' ? '<div class="network-look-file"></div>' : '';
+        const fine = state === 'fine' || state === 'read' ? '<p class="network-look-fine" role="status"></p>' : '';
+        return `<li class="network-look-item" data-look-item="${key}" data-state="${state}"${busy ? ' aria-busy="true"' : ''}><span class="network-look-text"></span>${button}${shown}${fine}</li>`;
+    }
+
+    /** The words from the data in the "This machine" blocks, put in as text after each draw. */
+    fillLocal() {
+        const rows = allRowsOf(this.view);
+        for (const li of this.game?.querySelectorAll?.('[data-host-id]') || []) {
+            if (!li.querySelector(':scope > .network-local')) continue;
+            const row = rows.find(r => r.id === li.dataset.hostId);
+            if (!row) continue;
+            const look = lookOf(this.view, row.id);
+            const entries = Array.isArray(look?.entries) ? look.entries : [];
+            const items = Array.isArray(look?.items) ? look.items : null;
+            for (const p of li.querySelectorAll('[data-look-line]')) {
+                const line = LOOK_LINES.find(l => l.via === p.dataset.lookLine);
+                if (items) {
+                    // The items are listed under the line; with none, the line says so
+                    p.textContent = items.some(i => i?.line === line.via) ? `${line.label}:` : `${line.label}: ${line.none}`;
+                    continue;
+                }
+                const values = entries.filter(e => SHAPES[line.via].includes(e?.shape)).map(e => line.value(e)).filter(Boolean);
+                const unread = line.via === 'config' && look?.unread?.length ? look.unread.join('; ') : '';
+                p.textContent = `${line.label}: ${unread || values.join('; ') || line.none}`;
+            }
+            for (const el of li.querySelectorAll('[data-look-item]')) {
+                const item = (items || []).find(i => i?.key === el.dataset.lookItem);
+                if (!item) continue;
+                const words = el.querySelector(':scope > .network-look-text');
+                if (words) words.textContent = itemText(item);
+                const file = el.querySelector(':scope > .network-look-file');
+                if (file) file.textContent = (Array.isArray(item.lines) ? item.lines : []).filter(l => typeof l === 'string').join('\n');
+                const fine = el.querySelector(':scope > .network-look-fine');
+                if (fine) fine.textContent = LOOK_ITEM_FINE[item.line] || '';
+            }
+            for (const box of li.querySelectorAll('.network-finding-file')) {
+                const alias = box.closest('[data-finding]')?.dataset.finding;
+                const f = rowFindings(row).find(x => x.local === true && (x.alias ?? '') === alias);
+                box.textContent = (f?.lines || []).filter(l => typeof l === 'string').join('\n');
+            }
+        }
+    }
+
+    /** After "Read the file": what it held, or the settings line of a clean machine, into view. */
+    showRead(hostId) {
+        const el = this.readElement(hostId);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    /** After "Look round": the "This machine" block, so its first buttons are not cut off by the panel's edge. */
+    showLooked(hostId) {
+        const el = this.lookedElement(hostId);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    /** After a Test that found a vulnerability: that vulnerability, by id. */
+    showFinding(id) {
+        const el = this.findingElement(findFinding(this.view, id)?.finding.alias);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    /** After a harmless Test: its answer, if the panel's edge cuts it off. */
+    showAnswer(hostId, key) {
+        const el = this.lookItemElement(hostId, key);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    lookedElement(hostId) {
+        return [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'))
+            ?.querySelector('.network-local-block') || null;
+    }
+
+    readElement(hostId) {
+        const li = [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'));
+        return li?.querySelector('.network-finding-file')?.closest('[data-finding]') || li?.querySelector('.network-look-file')?.closest('[data-look-item]')
+            || li?.querySelector('[data-look-line="config"]') || null;
+    }
+
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
     findingHtml(row, f) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
@@ -584,7 +768,8 @@ export class PanelsRenderer {
         if (needs.length) {
             body += `<ul class="network-finding-needs" aria-label="${NEEDS_HEADING}">${needs.map(n => `<li class="network-need network-need-${n.met ? 'met' : 'unmet'}" data-met="${n.met ? 'true' : 'false'}"><span class="network-need-mark" aria-hidden="true">${needMark(n)}</span> <span class="network-need-text">${escapeHtml(needLine(n))}</span></li>`).join('')}</ul>`;
         }
-        body += this.knownHtml(row, f);
+        // A found settings file is read, not attacked: its text (filled after the draw), and no attacks
+        body += f.local === true && Array.isArray(f.lines) ? '<div class="network-finding-file"></div>' : this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
@@ -724,7 +909,7 @@ export class PanelsRenderer {
                 <li class="network-row network-row-host${down}${tiles ? ' network-row-scanned' : ''}" data-host-id="${escapeHtml(row.id)}" data-kind="pc"${scanBusy ? ' aria-busy="true"' : ''}>
                     <img class="network-row-icon" src="${this.kindIcons.pc}" alt="">${this.boltHtml(row)}
                     ${this.labelHtml(row.host || row.id, row.name || '', ds)}
-                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${tiles}
+                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${tiles}${this.localHtml(row)}
                 </li>`;
         }
         const icon = this.kindIcons[row.kind] || this.kindIcons.file_share;

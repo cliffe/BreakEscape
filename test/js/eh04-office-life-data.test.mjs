@@ -32,17 +32,20 @@ const AVOID = ['engine_room', 'basin', 'square', 'lab_hut', 'door_steps', 'run_d
 const OWN_ROOM = { captain: 'captain_cabin', pilar: 'brig' };
 const BRIDGE_PEOPLE = ['solheim', 'ito']; // the only ones with reload rows: their room loads with the game
 
-// decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit.
+// decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit, and
+// rest for solheim, so her long sit-down in the mess comes round while the player is about.
 const rate = (id, need) => ({
-    tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [3, 35, 12],
-    warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12]
+    tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [id === 'solheim' ? 6 : 3, 35, 12],
+    warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12], online: [25, 40, 12]
 }[need]);
-// home: room, x, y of the feet; the NPC's own position (spawn) is one tile above. levels: starting levels.
+// home: room, x, y of the feet; the NPC's own position (spawn) is one tile above, unless spawn says otherwise.
+// levels: starting levels. online: the two who sign in to the crew Wi-Fi.
 const PEOPLE = {
-    solheim: { home: ['bridge', 4.95, 3.7], levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
+    solheim: { home: ['bridge', 4.95, 3.7], minHomeS: 45, levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
     ito: { home: ['bridge', 7.4, 5.5], levels: { tea: 72, fresh_air: 84, rest: 80 } },
-    brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80 } },
-    bell: { home: ['mess', 5.75, 4.2], levels: { tea: 56, fresh_air: 72, rest: 80, survey: 80 } },
+    brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80, online: 73 } },
+    // Marcus starts three tiles east of his laptop, so the player sees him walk to it.
+    bell: { home: ['mess', 5.75, 4.2], spawn: [8.3, 3.3], minHomeS: 45, levels: { tea: 56, fresh_air: 72, rest: 80, survey: 80, online: 65 } },
     karimi: { home: ['open_deck', 4.4, 4.6], levels: { tea: 76, fresh_air: 56, warmth: 49 } },
     kit: { home: ['mess', 13.8, 6.1], levels: { tea: 44, fresh_air: 88, rest: 80 } },
     captain: { home: ['captain_cabin', 6.2, 3.45], levels: { tea: 70 } },
@@ -86,11 +89,12 @@ const RULES = {
                     if (got.jitterPct !== jitter) out.push(`${id} ${need} jitterPct`);
                     if (got.initial !== level) out.push(`${id} ${need} initial`);
                 }
-                if (n.needsMinHomeS !== 30) out.push(`${id} needsMinHomeS`);
+                if (n.needsMinHomeS !== (PEOPLE[id].minHomeS || 30)) out.push(`${id} needsMinHomeS`);
                 const [room, x, y] = PEOPLE[id].home;
                 if (!same(n.needsHome, { room, x, y })) out.push(`${id} needsHome`);
                 if (npcs[id].roomId !== room) out.push(`${id} room`);
-                if (n.position?.x !== x || Math.abs(n.position?.y + 1 - y) > 0.001) out.push(`${id} position`);
+                const [spawnX, spawnY] = PEOPLE[id].spawn || [x, y - 1];
+                if (n.position?.x !== spawnX || Math.abs(n.position?.y - spawnY) > 0.001) out.push(`${id} position`);
                 if (s.globalVariables?.[`needs_hold_${id}`] !== true) out.push(`${id} needs_hold global`);
             }
             for (const [id, { n }] of Object.entries(npcs)) if (n.needs && !WALKERS.includes(id)) out.push(`${id} has needs but is not in the table`);
@@ -113,10 +117,16 @@ const RULES = {
         },
         break: (s) => { npcsOf(s).bell.n.needs.tea.decayPerMin += 1; }
     },
-    'rest is identical over those who have it': {
+    'rest is identical over those who have it (solheim\'s rate aside)': {
         check(s) {
             const have = WALKERS.filter((id) => npcsOf(s)[id].n.needs?.rest);
-            return have.filter((id) => !same(npcsOf(s)[id].n.needs.rest, npcsOf(s)[have[0]].n.needs.rest)).map((id) => `${id} rest block`);
+            // Her rate is pinned by the rates rule above; everything else in her block must match the others'.
+            const block = (id) => { const { decayPerMin, ...b } = npcsOf(s)[id].n.needs.rest; return id === 'solheim' ? b : { decayPerMin, ...b }; };
+            const others = have.filter((id) => id !== 'solheim');
+            const out = others.filter((id) => !same(block(id), block(others[0]))).map((id) => `${id} rest block`);
+            const { decayPerMin, ...common } = block(others[0]);
+            if (have.includes('solheim') && !same(block('solheim'), common)) out.push('solheim rest block');
+            return out;
         },
         break: (s) => { npcsOf(s).kit.n.needs.rest.urgentAt += 1; }
     },
@@ -129,8 +139,9 @@ const RULES = {
                 const rows = npcs[id].n.eventMappings || [];
                 const first = rows.findIndex((m) => m.needs !== undefined);
                 if (first < 0) { out.push(`${id} has no needs rows`); continue; }
-                const mine = rows.slice(first);
-                if (mine.some((m) => m.needs === undefined)) out.push(`${id} a row without needs follows the needs rows`);
+                // Rows added later go after the needs rows (saved once-only rows are keyed by their place), never among them.
+                const mine = rows.filter((m) => m.needs !== undefined);
+                if (rows.slice(first, first + mine.length).some((m) => m.needs === undefined)) out.push(`${id} a row without needs sits among the needs rows`);
                 const set = mine.findIndex((m) => m.needs?.set), resume = mine.findIndex((m) => m.needs === 'resume');
                 if (set < 0 || resume < 0 || set > resume) out.push(`${id} set does not come before resume`);
                 for (const m of mine) {
@@ -201,13 +212,16 @@ const RULES = {
         },
         break: (s) => { s.rooms.brig.objects = s.rooms.brig.objects.filter((o) => o.id !== 'brig_flask'); }
     },
-    'every flask, kettle, heater and marker is plain scenery: not notes, nothing to read': {
+    'every flask, kettle, heater and marker is plain scenery: not notes, nothing to read (the heater hides the Wi-Fi box)': {
         check(s) {
             const out = [], all = objectsOf(s);
+            const spot = all.find(({ o }) => o.id === 'mess_heater')?.o;
+            if (!spot?.observations) out.push('mess_heater is a hiding spot with nothing to say so');
             for (const id of [...PROPS, ...MARKERS]) {
                 const hit = all.find(({ o }) => o.id === id);
                 if (!hit) { out.push(`${id} missing`); continue; }
                 if (hit.o.type === 'notes') out.push(`${id} type`);
+                if (id === 'mess_heater') continue;
                 for (const field of ['observations', 'observationVariants', 'text', 'readable']) if (hit.o[field] !== undefined) out.push(`${id} ${field}`);
             }
             // a new flask, kettle or heater joins the list above by being caught here

@@ -1,0 +1,13 @@
+{
+  "key": "245cadcc49d3b9897188042c1475e8db",
+  "npc": "beatrix",
+  "text": "How kind of you to find the seabed pot.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:19Z"
+}

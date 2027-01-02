@@ -1,0 +1,13 @@
+{
+  "key": "0e0f43f7b754333d5e9a9e43e662aa80",
+  "npc": "karimi",
+  "text": "There you go. 1,400 Mythos tokens, all yours.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:37:52Z"
+}

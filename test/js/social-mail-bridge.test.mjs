@@ -188,6 +188,35 @@ test('N4: renderChecklist shows the escalating hint only on a failed send that c
     assert.equal(hintOf(bridge.renderChecklist(result({ landed: true, hint: 'x' }), { id: 'pierce' }, {})), null);
 });
 
+test('the open row says "the email" on a miss, so it agrees with "I don\'t open things from strangers"', () => {
+    const row = (over) => bridge.renderChecklist({
+        landed: false, open: { opened: true, via: 'subject' }, openLine: '✓ They would open it',
+        factors: [{ id: 'senderTrust', mode: 'required', pass: false, line: "I don't open things from strangers." }], ...over
+    }, { id: 'pierce' }, {}).querySelector('.mail-check-row .mail-check-text').textContent;
+    assert.equal(row(), 'They opened the email');
+    assert.equal(row({ openLine: null }), 'They opened the email');
+    assert.equal(row({ landed: true }), 'They would open it', 'a landing keeps its line');
+    assert.equal(row({ openLine: '✓ He reads anything about Norma' }), 'He reads anything about Norma', 'an authored line stays');
+    assert.equal(row({ open: { opened: false }, openLine: 'Nothing made them open it.' }), 'Nothing made them open it.');
+});
+
+test('a calm mail says staying calm helped once it lands, and nothing when it fails; other pressure rows stay', () => {
+    const rows = (urgency, factor = {}, landed = true) => [...bridge.renderChecklist({
+        landed, open: { opened: true, via: 'sender' }, openLine: null, advisory: { urgency },
+        factors: [{ id: 'senderTrust', mode: 'required', pass: true, line: '✓ They know the sender' },
+            { id: 'urgencyCalibrated', mode: 'required', pass: true, line: '✓ The pressure was believable', ...factor }]
+    }, { id: 'pierce' }, {}).querySelectorAll('.mail-check-text')].map((e) => e.textContent);
+    const calm = 'Staying calm helped: nothing in it rushed them';
+    assert.deepEqual(rows('low'), ['They would open it', 'They know the sender', calm]);
+    assert.deepEqual(rows('low', {}, false), ['They opened the email', 'They know the sender']);
+    assert.ok(!rows('low', { mode: 'advisory' }).includes(calm), 'not for somebody who is not careful');
+    assert.ok(!rows('medium').includes(calm));
+    assert.ok(rows('medium').includes('The pressure was believable'));
+    assert.ok(rows('high').includes('The pressure was believable'));
+    assert.ok(rows('low', { line: '✓ He likes a calm note' }).includes('He likes a calm note'));
+    assert.ok(rows('low', { pass: false, line: 'That feels rushed.' }).includes('That feels rushed.'));
+});
+
 test('Tough (window.beHintLayers false) leaves the checklist "Hint:" line out, and nothing else', () => {
     const result = {
         landed: false, open: { opened: true, via: 'subject' }, openLine: '✓ opened',
@@ -310,7 +339,7 @@ test('a landed send offers Done, not Edit & resend, and notes a reply may come',
     assert.ok(reply, 'a reply-pending line is shown');
     // R6 F6: on a landing the line must say the step completes when the reply arrives,
     // so the student knows the wait is expected and not a dead end.
-    assert.match(reply.textContent, /on its way|ticks off when it arrives/i);
+    assert.match(reply.textContent, /on its way\. Look for it in your inbox/i);
     host.querySelector('.mail-checklist-done').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     assert.ok(host.querySelector('.mail-checklist') === null, 'Done dismisses the panel');
 });

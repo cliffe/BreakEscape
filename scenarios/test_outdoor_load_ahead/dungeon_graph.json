@@ -1,0 +1,97 @@
+{
+  "scenario": "test_outdoor_load_ahead",
+  "start_room": "quay_w",
+  "nodes": [
+    {
+      "id": "door_pier_end",
+      "label": "Pier end<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "pier_end",
+      "label": "Pier end",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "quay_w",
+      "label": "West quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "quay_e",
+      "label": "East quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "slip",
+      "label": "Slipway",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "boathouse",
+      "label": "Boathouse",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cliff_top",
+      "label": "Cliff top",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cliff_path",
+      "label": "Cliff path",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_pier_end",
+      "to": "pier_end",
+      "soft": false
+    },
+    {
+      "from": "quay_w",
+      "to": "quay_e",
+      "soft": false
+    },
+    {
+      "from": "quay_w",
+      "to": "slip",
+      "soft": false
+    },
+    {
+      "from": "quay_w",
+      "to": "boathouse",
+      "soft": false
+    },
+    {
+      "from": "quay_e",
+      "to": "cliff_top",
+      "soft": false
+    },
+    {
+      "from": "cliff_top",
+      "to": "cliff_path",
+      "soft": false
+    },
+    {
+      "from": "slip",
+      "to": "store",
+      "soft": false
+    }
+  ]
+}

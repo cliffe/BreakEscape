@@ -11,6 +11,8 @@ import { MinigameScene } from './base-minigame.js';
 //   - carries on a run of such taps: within OPEN_TAP_CHAIN_MS of the last ignored one, still
 //     within that distance of the opening spot, up to OPEN_TAP_CHAIN_MAX_MS after the screen opened (a triple tap), or
 //   - is the release of a press that began before the screen was shown (its click).
+// A screen closed by a press on it (a tap on X) leaves the same guard behind for the whole page,
+// so the second tap of that double tap does not press what lay underneath.
 // Keyboard input is never touched, nor a click with detail 0 (Enter or Space on a button,
 // element.click() from tests and assistive technology), nor any script-made (untrusted) event.
 // pointerup, touchend and the mouseup of a press the game did see always pass, so Phaser's
@@ -78,7 +80,30 @@ export class OpenTapGuard {
         if (!container || this.armed.container === container) this.armed = null;
     }
 
+    /**
+     * The screen in `container` has just closed. When the newest press was on that screen a moment
+     * ago, guard its spot across the page, so a double tap on X does not press what lies under it.
+     */
+    closed(container) {
+        const last = this.lastPress;
+        const t = this.now();
+        if (!container || this.armed?.container !== container || !last?.inside || !(t - last.t < OPEN_TAP_MS)) {
+            this.disarm(container);
+            return;
+        }
+        this.arm(container);
+        Object.assign(this.armed, {
+            openedAt: t,
+            openPress: last,
+            staleIds: new Set(this.down.has(last.id) ? [last.id] : []),
+            // Other fingers still held keep their clicks
+            freeIds: new Set([...this.down].filter((id) => id !== last.id)),
+            anywhere: true,
+        });
+    }
+
     _inside(target) {
+        if (this.armed?.anywhere) return true;
         const c = this.armed?.container;
         if (!c || !target || typeof c.contains !== 'function') return false;
         try { return c === target || c.contains(target); } catch (e) { return false; }
@@ -108,8 +133,11 @@ export class OpenTapGuard {
 
     /** Note a press as the newest one. Returns true when it is a leftover tap to ignore. */
     _notePress(target, x, y, t, id, pointerType) {
-        const ghost = this._inside(target) && this.isLeftoverTap(x, y, t, pointerType);
-        this.lastPress = { x, y, t, id, ghost };
+        const covered = this._inside(target);
+        const ghost = covered && this.isLeftoverTap(x, y, t, pointerType);
+        // Was this press on an open screen? Not when the record is a closed screen's: none is open
+        const inside = covered && !this.armed?.anywhere;
+        this.lastPress = { x, y, t, id, ghost, inside };
         if (ghost) this.armed.chainPress = this.lastPress;
         return ghost;
     }
@@ -462,6 +490,15 @@ export const MinigameFramework = {
         this.openTapGuard.arm(scene?.container || container);
     },
 
+    /**
+     * The open screen has just swapped one view for another under the finger (the phone's list and a
+     * thread): the second tap of a double tap must not press what came up there, so guard it as a new screen.
+     */
+    viewSwapped(scene) {
+        if (!scene || scene !== this.currentMinigame) return;
+        this._armOpenTapGuard(scene, scene.container, scene.params);
+    },
+
     // ---- Focus trap (UI sweep) -------------------------------------------------------
     // While a modal minigame is open, Tab and Shift+Tab cycle inside its container and never
     // reach the HUD behind it. One capture-phase listener serves every minigame: the
@@ -720,7 +757,7 @@ export const MinigameFramework = {
                 if (result == null) result = ending.gameResult;
             }
             ending._ending = true;
-            this.openTapGuard.disarm(ending.container);
+            this.openTapGuard.closed(ending.container);
             this._dropStrandedChatReturn(ending);
             console.log('Cleaning up current minigame');
             // The end hook runs from the finally below, so a throwing cleanup or onComplete

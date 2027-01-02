@@ -211,12 +211,12 @@ Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle
 // Harbour Life: the player quotes his club's report. He warms up and over-shares where his tackle box key is (room 18).
 === catch_talk ===
 Colin Thwaite: You've read the club page! Forty minutes to land her, and the lads still say I bought it at the market. #delivery: pleased
-Colin Thwaite: Kept her in the cool box, mind. I've lost track of my tackle box key. It's on a fishing swivel, somewhere in my room.
+Colin Thwaite: Kept her in the cool box, mind. I've lost track of my tackle box key. It's on a fishing swivel, somewhere in my room. #add_note:Colin's tackle box key\|On a fishing swivel, somewhere in Colin's room.
 -> hub.topics
 
 // The story mark (key control). True whatever his role.
 === mark_talk ===
-Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on the desk.
+Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on Lorna.
 -> hub.topics
 
 // The relic request: one line per clue id he can be dealt. #quest_ask:v_colin waits for the server.

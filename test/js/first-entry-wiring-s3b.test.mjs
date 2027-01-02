@@ -139,7 +139,7 @@ test('m3: a non-hostile tap on an NPC in a failed room starts a fresh handshake 
     const calls = [];
     const win = {
         rooms: { x: { map: {} } },
-        currentPlayerRoom: 'hall',
+        currentPlayerRoom: 'x',   // let in after the failure (from outside, an unopened room is just blocked)
         roomDormancy: { isDormant: () => false, wake() {} },
         roomPreload: { enabled: () => true, isUnpromoted: () => true, clearUnpromoted() {}, noteHandshake() {} }
     };

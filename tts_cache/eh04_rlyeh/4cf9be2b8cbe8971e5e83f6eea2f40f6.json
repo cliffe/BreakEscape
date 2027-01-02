@@ -1,0 +1,13 @@
+{
+  "key": "4cf9be2b8cbe8971e5e83f6eea2f40f6",
+  "npc": "bell",
+  "text": "You wouldn't take it up the steps. That's all right. I'll carry it up myself.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:31:32Z"
+}

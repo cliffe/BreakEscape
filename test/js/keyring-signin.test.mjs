@@ -354,6 +354,15 @@ test('8.1 the merge follows the picker rule: accounts drops an unlisted keyring 
     assert.deepEqual(mergeRemoteTiles({ picker: 'accounts', tiles: [LENA], keyring: [{ id: 'x', kind: 'password' }, { id: 'y', account: {}, kind: 'password' }] }).map(t => t.username), ['lfox'], 'an entry with no account is ignored');
 });
 
+test('a password read in a settings file on this PC gives its account a tile, under every picker that has tiles', () => {
+    const here = { ...JAKE_FOUND, foundHere: true };
+    for (const merge of [mergeRemoteTiles, mergeKeyboardTiles]) {
+        assert.deepEqual(merge({ picker: 'accounts', tiles: [LENA], keyring: [here] }).map(t => [t.username, t.kinds]), [['lfox', []], ['jjones', ['in_file']]]);
+        assert.deepEqual(merge({ picker: 'accounts', tiles: [LENA], keyring: [{ ...JAKE_FOUND, foundHere: 'yes' }] }).map(t => t.username), ['lfox']);
+    }
+    assert.deepEqual(mergeKeyboardTiles({ picker: false, tiles: [LENA], keyring: [here] }), []);
+});
+
 test('8.1 keyboard merge: picker false shows no tiles; accounts tags only the PC\'s own; known adds the unlisted account', () => {
     assert.deepEqual(mergeKeyboardTiles({ picker: false, tiles: TILES, keyring: [JAKE_FOUND] }), [], 'false: the typed form stays');
     assert.deepEqual(mergeKeyboardTiles({ picker: 'accounts', tiles: [TILES[0]], keyring: [JAKE_FOUND, { ...LENA_CAPTURED }] }).map(t => [t.username, t.kinds]),

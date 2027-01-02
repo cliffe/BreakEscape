@@ -309,6 +309,15 @@ test('control characters become U+FFFD and add no line', () => {
     assert.ok(!/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]/.test(log.lines[before].map(s => s.text).join('')));
 });
 
+test('a tab prints as spaces to the next multiple of eight, counted across the whole line', () => {
+    const log = fresh();
+    FMT.appendLine(log, [{ text: '10 8 * * *\tpos\t/opt/x' }]);
+    FMT.appendLine(log, [{ text: 'abc' }, { text: '\tx' }]);
+    FMT.appendLine(log, [{ text: 'ab', w: 9 }, { text: '\tx' }]);
+    FMT.appendLine(log, [{ text: '12345678\tx\u0007' }]);
+    assert.deepEqual(text(log.lines).slice(-4), ['10 8 * * *      pos     /opt/x', 'abc     x', 'ab       x', '12345678        x\uFFFD']);
+});
+
 test('control characters in an echo or an answer are cleaned too, and the input is not changed', () => {
     const log = fresh();
     FMT.recordSent(log, scanOffer, 'scan print01\u001B[31m\nsecond', swept);
@@ -400,9 +409,9 @@ test('show: a settled finding shows its needs, the fixed mark and its reason', (
 test('show: status texts, down blocks and link lines', () => {
     const hs = flat(FMT.formatListing(viewOf('host_states')));
     for (const piece of [VT.POWERED_DOWN_TAG, VT.REMOTE_OFF_TEXT]) assert.ok(hs.includes(piece), piece);
-    const pl = FMT.formatListing(viewOf('pivot_locked'), { status: 'Joined. Reaches 2 hosts.', message: 'A message.', stale: true, hint: 'A hint.', notice: 'A notice.' });
+    const pl = FMT.formatListing(viewOf('pivot_locked'), { status: 'Joined. You can reach 2 devices from here.', message: 'A message.', stale: true, hint: 'A hint.', notice: 'A notice.' });
     const t = text(pl);
-    assert.deepEqual(t.slice(0, 4), ['Joined. Reaches 2 hosts.', 'A message.', VT.STALE_TEXT, 'A hint.']);
+    assert.deepEqual(t.slice(0, 4), ['Joined. You can reach 2 devices from here.', 'A message.', VT.STALE_TEXT, 'A hint.']);
     assert.equal(t[t.length - 1], 'A notice.');
     const off = clone(viewOf('plain'));
     off.responding = false; off.via = 'jack'; off.sourceHost = 'Box PC';
@@ -419,7 +428,7 @@ test('show: a technique session and an admin session are marked', () => {
     assert.ok(t.includes(VT.COMPROMISED_TEXT));
     assert.ok(flat(FMT.formatListing(viewOf('admin_session'))).includes('admin'));
     const grant = flat(FMT.formatListing(tech, { lastGrant: { host: 'Web gateway', who: 'Sam', access: 'admin' } }));
-    assert.ok(grant.includes(VT.sessionGrantText('Web gateway', 'Sam')) && grant.includes('admin'));
+    assert.ok(grant.includes('You now hold a session on Web gateway as Sam. Access: admin'), grant);
 });
 
 test('show lists nothing of a missing or empty view without throwing', () => {
@@ -810,4 +819,28 @@ test('the change note names a command the prompt has: show at the shell, hosts a
     const inside = FMT.changeLineText({ prompt: 'msf' }, true);
     assert.equal(inside, 'The network has changed. It can be listed again from the framework prompt.');
     assert.ok(!/\b(show|hosts)\b/.test(inside), 'no command the session shell lacks');
+});
+
+test('H1: nmap -h is cut to a screenful with how to read the rest, and | less shows all of it', () => {
+    const shell = { prompt: 'shell' };
+    const shown = (line, mode = shell) => {
+        const r = GR.parse(line, [], states, mode);
+        return text(FMT.localLines({ name: r.name, args: r.args }, states, mode, {}));
+    };
+    for (const mode of [shell, { prompt: 'msf' }]) {
+        for (const line of ['nmap -h', 'nmap --help', 'help nmap']) {
+            const cut = shown(line, mode);
+            assert.equal(cut.length, 22, line);
+            assert.ok(cut.some(l => l.includes('--script <name>')), line);
+            assert.equal(cut.at(-1), '(more: nmap -h | less)', line);
+        }
+        for (const line of ['nmap -h | less', 'nmap --help|less']) {
+            const all = shown(line, mode);
+            assert.ok(all.includes('EXAMPLES:') && !all.some(l => l.startsWith('(more:')), line);
+        }
+    }
+    // no other pipe opens
+    for (const line of ['nmap -h | grep sV', 'show | less', 'nmap 10.0.0.1 | less']) {
+        assert.equal(GR.parse(line, [], states, shell).kind, 'message', line);
+    }
 });

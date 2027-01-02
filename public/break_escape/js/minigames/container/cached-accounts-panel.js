@@ -9,6 +9,8 @@ import { applyHeadshotBox, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { refusalText } from '../network-view/ops-model.js';
 
 export const CACHED_ACCOUNTS_BUTTON_TEXT = 'Cached accounts';
+/** The same button while the list is open: it closes the list, which gives the icons their room back. */
+export const CACHED_ACCOUNTS_HIDE_TEXT = 'Hide accounts';
 export const CACHED_ACCOUNTS_NOTHING_NEW_TEXT = 'Nothing new is cached here.';
 export const CACHED_ACCOUNTS_HASH_TEXT = 'hash';
 export const CACHED_ACCOUNTS_CRACK_TEXT = 'Crack';
@@ -23,7 +25,7 @@ const STYLE = `
 .cached-accounts-btn { border-radius: 0; border: 2px solid #8a8a8a; }
 .cached-accounts-status { min-height: 14px; }
 .cached-accounts-list { list-style: none; margin: 4px 0; padding: 0; }
-.cached-account-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
+.cached-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
 .cached-account-headshot { flex: 0 0 32px; width: 32px; height: 32px; border: 2px solid #8a8a8a; box-sizing: content-box; image-rendering: pixelated; background-repeat: no-repeat; background-position: center; }
 .cached-account-name { font-weight: bold; }
 .cached-account-username { opacity: 0.8; }
@@ -149,18 +151,35 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
         }
     };
 
+    // On the compact row (container-minigame.css) a list takes the whole width; a line alone goes under the buttons
+    const syncOpen = () => {
+        root.classList.toggle('cached-accounts-open', !list.hidden);
+        root.classList.toggle('cached-accounts-said', list.hidden && !!status.textContent);
+        button.textContent = list.hidden ? CACHED_ACCOUNTS_BUTTON_TEXT : CACHED_ACCOUNTS_HIDE_TEXT;
+        button.setAttribute('aria-expanded', String(!list.hidden));
+    };
+    syncOpen();
+    const say = (line) => { status.textContent = line; syncOpen(); };
+
     const showRows = (rows) => {
         list.replaceChildren();
         for (const r of (Array.isArray(rows) ? rows : [])) if (r && typeof r === 'object') list.appendChild(buildCachedAccountRow(doc, r, open));
         list.hidden = list.childElementCount === 0;
         note.hidden = list.hidden;
+        syncOpen();
+    };
+
+    const hideRows = () => {
+        list.hidden = true;
+        note.hidden = true;
+        say('');
     };
 
     async function collect() {
         if (busy || gone) return null;
         busy = true;
         button.disabled = true;
-        status.textContent = '';
+        say('');
         try {
             const gid = gameId || window.gameId || window.breakEscapeConfig?.gameId;
             const send = fetchFn || ((...a) => fetch(...a));
@@ -172,27 +191,27 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
             let body = null;
             try { body = await response.json(); } catch (e) { /* no body */ }
             if (!response.ok || !body || body.success !== true) {
-                if (!gone) status.textContent = refusalText(body?.reason);
+                if (!gone) say(refusalText(body?.reason));
                 return body;
             }
             // The server has added the pairs: the keyring hears of it even when the desktop closed
             // while the request was out (R1-CLIENT8); nothing is drawn then.
             if (!gone) {
                 showRows(body.held);
-                status.textContent = Array.isArray(body.harvested) && body.harvested.length ? '' : CACHED_ACCOUNTS_NOTHING_NEW_TEXT;
+                say(Array.isArray(body.harvested) && body.harvested.length ? '' : CACHED_ACCOUNTS_NOTHING_NEW_TEXT);
             }
             let entries = null;
             try { entries = await (refreshKeyring ? refreshKeyring() : window.keyring?.refresh?.()); } catch (e) { /* the keyring asks again later */ }
             if (!gone) markCracked(Array.isArray(entries) ? entries : window.keyring?.latest);
             return body;
         } catch (e) {
-            if (!gone) status.textContent = refusalText('unknown');
+            if (!gone) say(refusalText('unknown'));
             return null;
         } finally {
             busy = false;
             if (!gone) button.disabled = false;
         }
     }
-    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); collect(); });
+    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); if (list.hidden) collect(); else hideRows(); });
     return { el: root, collect, destroy() { gone = true; root.remove(); } };
 }

@@ -112,6 +112,54 @@ export const DOOR_STYLES = {
     sd2_grey: {
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_grey', leaf: 'door_sd2_leaf_grey', square: 'door_sd2_square_grey', closedFrame: 0, openAnim: 'door_sd2_grey_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
+    // Licence to Hack matched finishes (scripts/make_door_finishes.py): the N/S door, the sloped side and the flat side
+    // in one material. `flatFallback` names the side-only style a sloped side draws with when it has to draw flat
+    // (flatFallbackStyle), so a 10-wide room's side door keeps the finish. The sloped sheets keep sd2's alpha masks.
+    // `lazy`: the sheets load only with art set lth_door_finishes (art-sets.js), when a scenario names an lth_* style.
+    // Plain office: light grey paint, a step darker than the stock pale door.
+    lth_office: {
+        lazy: true,
+        flatFallback: 'lth_office_flat',
+        ns: { closed: 'door_lth_office_ns', sheet: 'door_lth_office_ns', openAnim: 'door_lth_office_open', topAnim: 'door_lth_office_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_office', leaf: 'door_sd2_leaf_office', square: 'door_sd2_square_office', closedFrame: 0, openAnim: 'door_sd2_office_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    lth_office_flat: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_lth_office_side', closedFrame: 0, openAnim: 'door_lth_office_side_open', openFrame: 4 }
+    },
+    // Industrial and plant: grey painted steel with a slight cool tint.
+    lth_steel: {
+        lazy: true,
+        flatFallback: 'lth_steel_flat',
+        ns: { closed: 'door_lth_steel_ns', sheet: 'door_lth_steel_ns', openAnim: 'door_lth_steel_open', topAnim: 'door_lth_steel_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_steel', leaf: 'door_sd2_leaf_steel', square: 'door_sd2_square_steel', closedFrame: 0, openAnim: 'door_sd2_steel_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    lth_steel_flat: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_lth_steel_side', closedFrame: 0, openAnim: 'door_lth_steel_side_open', openFrame: 4 }
+    },
+    // Executive: walnut inside a dark frame ring (as the old sd2 oak).
+    lth_wood: {
+        lazy: true,
+        flatFallback: 'lth_wood_flat',
+        ns: { closed: 'door_lth_wood_ns', sheet: 'door_lth_wood_ns', openAnim: 'door_lth_wood_open', topAnim: 'door_lth_wood_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_wood', leaf: 'door_sd2_leaf_wood', square: 'door_sd2_square_wood', closedFrame: 0, openAnim: 'door_sd2_wood_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    lth_wood_flat: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_lth_wood_side', closedFrame: 0, openAnim: 'door_lth_wood_side_open', openFrame: 4 }
+    },
+    // Secure (vaults, labs, server halls): safe-green plate with darker green bands and frame (a different hue from steel).
+    lth_secure: {
+        lazy: true,
+        flatFallback: 'lth_secure_flat',
+        ns: { closed: 'door_lth_secure_ns', sheet: 'door_lth_secure_ns', openAnim: 'door_lth_secure_open', topAnim: 'door_lth_secure_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_secure', leaf: 'door_sd2_leaf_secure', square: 'door_sd2_square_secure', closedFrame: 0, openAnim: 'door_sd2_secure_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    lth_secure_flat: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_lth_secure_side', closedFrame: 0, openAnim: 'door_lth_secure_side_open', openFrame: 4 }
+    },
     // `through` (N/S only): an image drawn under the open doorway, below figures (doors.js ensureNsDoorBacking).
     // The ship's steel doors (eh03). `lazy`: the sheets load only with art set eh03_ship_doors (art-sets.js).
     eh_ship: {
@@ -122,22 +170,23 @@ export const DOOR_STYLES = {
     // Doorways with no door (eh04): the wall is cut under one, so the sheets are opaque crops of the owner room's own
     // painting. `lazy`: they load only with art set eh04_rlyeh_doors (art-sets.js).
     // `underPlayer` (N/S only): the opaque frames draw below figures in the doorway, not over them (doors.js).
+    // `leafless`: drawn as an opening, so between outdoor areas it may open by itself (isLeaflessDoorway).
     eh_gap: {
         lazy: true,
-        ns: { closed: 'door_eh_gap_ns', sheet: 'door_eh_gap_ns', openAnim: 'door_eh_gap_open', topAnim: 'door_eh_gap_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true },
-        side: { kind: 'flat', sheet: 'door_eh_gap_side', closedFrame: 0, openAnim: 'door_eh_gap_side_open', openFrame: 4 }
+        ns: { closed: 'door_eh_gap_ns', sheet: 'door_eh_gap_ns', openAnim: 'door_eh_gap_open', topAnim: 'door_eh_gap_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true, leafless: true },
+        side: { kind: 'flat', sheet: 'door_eh_gap_side', closedFrame: 0, openAnim: 'door_eh_gap_side_open', openFrame: 4, leafless: true }
     },
     eh_gap_basin: {
         lazy: true,
-        ns: { closed: 'door_eh_gap_basin_ns', sheet: 'door_eh_gap_basin_ns', openAnim: 'door_eh_gap_basin_open', topAnim: 'door_eh_gap_basin_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true }
+        ns: { closed: 'door_eh_gap_basin_ns', sheet: 'door_eh_gap_basin_ns', openAnim: 'door_eh_gap_basin_open', topAnim: 'door_eh_gap_basin_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true, leafless: true }
     },
     eh_gap_deck: {
         lazy: true,
-        side: { kind: 'flat', sheet: 'door_eh_gap_deck_side', closedFrame: 0, openAnim: 'door_eh_gap_deck_side_open', openFrame: 4 }
+        side: { kind: 'flat', sheet: 'door_eh_gap_deck_side', closedFrame: 0, openAnim: 'door_eh_gap_deck_side_open', openFrame: 4, leafless: true }
     },
     eh_gap_j: {
         lazy: true,
-        ns: { closed: 'door_eh_gap_j_ns', sheet: 'door_eh_gap_j_ns', openAnim: 'door_eh_gap_j_open', topAnim: 'door_eh_gap_j_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true }
+        ns: { closed: 'door_eh_gap_j_ns', sheet: 'door_eh_gap_j_ns', openAnim: 'door_eh_gap_j_open', topAnim: 'door_eh_gap_j_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true, leafless: true }
     }
 };
 
@@ -183,6 +232,9 @@ function usesLodgeStyles(scenario) {
  * in a lodge mission, else the default.
  */
 export function flatFallbackStyle(scenario, styleId) {
+    // A finish with its own flat side (the lth_* styles) keeps it
+    const own = Object.prototype.hasOwnProperty.call(DOOR_STYLES, styleId || '') ? DOOR_STYLES[styleId].flatFallback : null;
+    if (own && DOOR_STYLES[own]) return own;
     return (isLodgeStyle(styleId) || usesLodgeStyles(scenario)) ? 'eh_lodge_side' : 'default';
 }
 
@@ -208,6 +260,11 @@ export function resolveDoorStyle(scenario, roomA, roomB, direction) {
  * the default. `closed` is the key the shut door shows, `sheet` the spritesheet the open frames
  * come from (the same for side doors).
  */
+/** True when the style is drawn on this axis ('ns' or 'side') as an opening with no door. */
+export function isLeaflessDoorway(styleSpec, axis) {
+    return DOOR_STYLES[normaliseDoorStyle(styleSpec)?.style]?.[axis]?.leafless === true;
+}
+
 export function doorParts(styleSpec, axis) {
     const n = normaliseDoorStyle(styleSpec) || { style: 'default', tint: null };
     const entry = DOOR_STYLES[n.style] || DOOR_STYLES.default;
@@ -784,7 +841,7 @@ export function queueDoorStyleLoads(scene) {
 if (typeof window !== 'undefined') {
     window.queueDoorStyleLoads = queueDoorStyleLoads;
     window.DoorStyles = {
-        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, styleTextures, resolveDoorStyle, flatFallbackStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, styleTextures, resolveDoorStyle, flatFallbackStyle, normaliseDoorStyle, isLeaflessDoorway, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,

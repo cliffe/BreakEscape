@@ -41,7 +41,7 @@ export const SEAT_BLOCKS = {
 const FAMILY_OF = [
     [/^chair-(darkgray-1|grey-1|grey-4|darkgreen-1|grey-2)-rotate\d*$/, 'office40'],
     [/^chair-white-[12]-rotate\d*$/, 'white32'],
-    [/^chair-exec-rotate\d*$/, 'exec'],
+    [/^chair-(exec|duty)-rotate\d*$/, 'exec'],
     [/^chair-oak-rotate\d*$/, 'oak32']
 ];
 

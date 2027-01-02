@@ -1,0 +1,13 @@
+{
+  "key": "5d4bd4a520f7cd9cb6e6600918a84046",
+  "npc": "kit",
+  "text": "Luis says no more scraps over the side. I've been out and got the stern light going again.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:34Z"
+}

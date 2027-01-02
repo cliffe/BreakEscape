@@ -172,6 +172,8 @@ export function pickNote(n) {
   // An object's own noticeStyle travels with its note, the same way
   if (n.noticeStyle) out.noticeStyle = n.noticeStyle;
   if (n.noObservations) out.noObservations = true;
+  // A keyed note (a Mythos hint, systems/mythos-hints.js) keeps its key, so asking again after a reload replaces it
+  if (typeof n.key === 'string' && n.key) out.key = n.key;
   return out;
 }
 export function pickSample(s) {

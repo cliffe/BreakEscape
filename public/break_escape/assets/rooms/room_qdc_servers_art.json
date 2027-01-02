@@ -356,7 +356,7 @@
      "type": "",
      "visible": true,
      "width": 51,
-     "x": 40,
+     "x": 54,
      "y": 240
     },
     {
@@ -546,8 +546,8 @@
      "type": "",
      "visible": true,
      "gid": 6003,
-     "x": 202,
-     "y": 262,
+     "x": 204,
+     "y": 250,
      "width": 47,
      "height": 57
     },
@@ -558,8 +558,8 @@
      "type": "",
      "visible": true,
      "gid": 6018,
-     "x": 66,
-     "y": 288,
+     "x": 96,
+     "y": 210,
      "width": 29,
      "height": 40
     },
@@ -570,22 +570,10 @@
      "type": "",
      "visible": true,
      "gid": 6000,
-     "x": 104,
-     "y": 286,
+     "x": 228,
+     "y": 190,
      "width": 23,
      "height": 21
-    },
-    {
-     "id": 53,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6002,
-     "x": 136,
-     "y": 292,
-     "width": 34,
-     "height": 24
     },
     {
      "id": 54,
@@ -594,8 +582,8 @@
      "type": "",
      "visible": true,
      "gid": 6010,
-     "x": 180,
-     "y": 290,
+     "x": 36,
+     "y": 190,
      "width": 18,
      "height": 22
     },
@@ -610,18 +598,6 @@
      "y": 196,
      "width": 24,
      "height": 19
-    },
-    {
-     "id": 57,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6013,
-     "x": 96,
-     "y": 262,
-     "width": 15,
-     "height": 11
     }
    ],
    "opacity": 1,
@@ -666,7 +642,7 @@
      "type": "",
      "visible": true,
      "width": 28,
-     "x": 41.3,
+     "x": 55.3,
      "y": 217.38
     },
     {
@@ -845,8 +821,8 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 204,
-     "y": 250,
+     "x": 206,
+     "y": 238,
      "width": 43,
      "height": 12
     },
@@ -856,8 +832,8 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 68,
-     "y": 278,
+     "x": 98,
+     "y": 200,
      "width": 25,
      "height": 10
     },
@@ -867,8 +843,8 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 106,
-     "y": 278,
+     "x": 230,
+     "y": 182,
      "width": 19,
      "height": 8
     },
@@ -878,8 +854,8 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 182,
-     "y": 282,
+     "x": 38,
+     "y": 182,
      "width": 14,
      "height": 8
     }

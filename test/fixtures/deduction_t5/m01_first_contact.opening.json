@@ -488,6 +488,7 @@
             "image": "assets/backgrounds/rooms/m01_it_room_blended.png"
           }
         ],
+        "doorStyle": "lth_steel",
         "pinLength": 4,
         "hasPresentNpc": true
       },
@@ -515,6 +516,7 @@
             "image": "assets/backgrounds/rooms/m01_break_room_blended.png"
           }
         ],
+        "doorStyle": "lth_office",
         "hasPresentNpc": true
       },
       "maya_office": {
@@ -540,6 +542,7 @@
             "image": "assets/backgrounds/rooms/m01_maya_office_blended.png"
           }
         ],
+        "doorStyle": "lth_office",
         "hasPresentNpc": true
       },
       "server_room": {
@@ -593,6 +596,7 @@
           },
           "darkAmbient": "#0a0f1c"
         },
+        "doorStyle": "lth_secure",
         "hasPresentNpc": false
       },
       "derek_office": {
@@ -632,6 +636,7 @@
             ]
           }
         },
+        "doorStyle": "lth_office",
         "hasPresentNpc": false
       },
       "hallway_east": {
@@ -651,7 +656,8 @@
           "mode": "motion",
           "offAfter": 75,
           "darkAmbient": "#3c4458"
-        }
+        },
+        "doorStyle": "lth_office"
       },
       "hallway_west": {
         "type": "room_m01_hall_art",
@@ -670,7 +676,8 @@
           "flicker": true,
           "offAfter": 75,
           "darkAmbient": "#3c4458"
-        }
+        },
+        "doorStyle": "lth_office"
       },
       "kevin_office": {
         "type": "room_m01_kevin_art",
@@ -682,7 +689,8 @@
         "chatBackground": "assets/backgrounds/rooms/m01_kevin_office_blended.png",
         "lighting": {
           "mode": "motion"
-        }
+        },
+        "doorStyle": "lth_office"
       },
       "manager_office": {
         "type": "room_m01_manager_art",
@@ -707,7 +715,15 @@
               }
             ]
           }
-        }
+        },
+        "doorStyle": "lth_wood",
+        "doorStyles": [
+          {
+            "connectedRoom": "hallway_west",
+            "direction": "south",
+            "doorStyle": "lth_wood"
+          }
+        ]
       },
       "reception_area": {
         "type": "room_m01_reception_art",
@@ -804,6 +820,7 @@
             ]
           }
         },
+        "doorStyle": "lth_office",
         "hasPresentNpc": true
       },
       "storage_closet": {
@@ -822,7 +839,8 @@
             }
           },
           "darkAmbient": "#1c2234"
-        }
+        },
+        "doorStyle": "lth_office"
       },
       "conference_room": {
         "type": "room_m01_conference",
@@ -855,7 +873,8 @@
               }
             ]
           }
-        }
+        },
+        "doorStyle": "lth_office"
       },
       "main_office_area": {
         "type": "room_m01_office",
@@ -909,6 +928,7 @@
             ]
           }
         },
+        "doorStyle": "lth_office",
         "hasPresentNpc": true
       }
     },

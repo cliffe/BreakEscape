@@ -274,9 +274,14 @@ export class PlayerCombat {
       const reach = COMBAT_CONFIG.player.punchRange + 32;
       // Beside a calm foe but facing away: this press only turns the player, so nobody is hit by a stray one. The next press throws.
       // Not for the tutorial's practice punch: it reaches nobody calm, and must be thrown to count.
-      if (!this.faceNearestHostile(reach) && !queued && !practisingAttack() && (Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS || this.faceCalmFoe(reach))) {
-        this.dropQueuedPress();
-        return false;
+      if (!this.faceNearestHostile(reach) && !queued && !practisingAttack()) {
+        const settling = Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS;
+        const turned = !settling && this.faceCalmFoe(reach);
+        if (turned) this.cueTurned();
+        if (settling || turned) {
+          this.dropQueuedPress();
+          return false;
+        }
       }
     }
 
@@ -368,6 +373,7 @@ export class PlayerCombat {
   notePress() {
     this.pressLog.push({ seq: ++this.pressSeq, t: this.sceneNow() });
     if (this.pressLog.length > 12) this.pressLog.shift();
+    window.npcCombat?.notePress?.(this.pressLog.at(-1).t); // pressing on a red shield makes that guard hold
   }
 
   /** The lone-press window (ms): the scenario's combat.lonePressMs, else the dial's column. */
@@ -409,7 +415,8 @@ export class PlayerCombat {
     }
     const { carry, carryOpen } = nextCarry(this.comboCarry, { step, fresh, openIds: [...snapshotOpen], length: PUNCH_COMBO.length });
     this.comboCarry = carry;
-    return { fresh, snapshot, snapshotOpen, thrownAt: this.sceneNow(), carryOpen };
+    // pressedAt: the latest real press behind this throw (a queued punch was pressed before it is thrown)
+    return { fresh, snapshot, snapshotOpen, thrownAt: this.sceneNow(), carryOpen, pressedAt: this.pressLog?.at(-1)?.t };
   }
 
   /**
@@ -435,7 +442,7 @@ export class PlayerCombat {
       const unguarded = !npcCombat.isGuarding(h.npcId) && !npcCombat.inPhaseBeat?.(h.npcId);
       const closed = !open && unguarded;
       if (closed) closedCount++;
-      out.set(h.npcId, { open, closed });
+      out.set(h.npcId, { open, closed, pressedAt: rec?.pressedAt });
     }
     const split = cleaveSplit(closedCount);
     for (const info of out.values()) { info.cleaveSplit = split && info.closed; delete info.closed; }
@@ -576,6 +583,20 @@ export class PlayerCombat {
       }
     }
     return out;
+  }
+
+  /**
+   * The press only turned the player to the calm foe beside them: say so, at most once every FACING_AWAY_GAP_MS.
+   * cueFacingAway does not follow it within that gap, so the two never stack that way round. Only words.
+   */
+  cueTurned() {
+    const now = Date.now();
+    const { player } = window;
+    // Its own gap: a recent "Turn to face them" must not leave this turn without words
+    if (now - (this.turnedCueAt || 0) < FACING_AWAY_GAP_MS) return;
+    this.turnedCueAt = now;
+    this.facingAwayAt = now; // and that one does not follow straight after
+    window.damageNumbers?.show?.(player.x, player.y - 40, 'Facing them. Press again', 'blocked');
   }
 
   /** True when a punch thrown the way the player faces now would reach an NPC or a chair it can kick. */
@@ -804,10 +825,26 @@ export class PlayerCombat {
     this.lastPunchTime = Date.now();
     window.notePlayerPunched?.();   // the "Tap Punch" hint goes (ui/combat-hint-callout.js)
 
+    window.npcCombat?.notePunchThrown?.(this.throwRecord?.pressedAt); // it may answer a counter's "!"
+
     // Play punch animation and wait for completion
     this.playPunchAnimation();
 
     return true;
+  }
+
+  /** Ms from a punch being thrown to its hit: the longer of the jab's and cross's animations, the way the player faces. */
+  hitDelayMs() {
+    const compass = this.mapDirectionToCompass(window.player?.lastDirection || 'down');
+    return Math.max(...['jab', 'cross'].map((kind) => {
+      const ms = this.scene?.anims?.get?.(`${COMBAT_CONFIG.interactionModes[kind].animationKey}_${compass}`)?.duration;
+      return typeof ms === 'number' && ms > 0 ? ms : COMBAT_CONFIG.player.punchAnimationDuration;
+    }));
+  }
+
+  /** Ms before the last punch lets another be thrown. */
+  recoveryLeftMs() {
+    return this.lastPunchTime ? Math.max(0, this.recoveryAfterLastPunch() - (Date.now() - this.lastPunchTime)) : 0;
   }
 
   /**
@@ -1370,10 +1407,13 @@ export class PlayerCombat {
     if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;
+    let looked = null;
     if (exact) {
       // the round goes through the guard untouched
     } else if (authored && npcCombat.guardIntake) {
-      const g = npcCombat.guardIntake(npcId, punchKind);
+      const g = npcCombat.guardIntake(npcId, punchKind, { open: info?.open === true, pressedAt: info?.pressedAt });
+      // The guard look (npc-guard-look.js) has already played the clink or the break from the guard events
+      looked = window.npcGuardLook?.take?.(npcId) || null;
       guarded = g.guarded;
       guardBroke = g.broke;
       if (guarded) damage = blockedDamage(damage, g.scale);
@@ -1431,10 +1471,19 @@ export class PlayerCombat {
       if (guardBroke) {
         // The guard breaks: a grey flash, the heavy knock, the hit animation and a hit-stop, no push (it stays in reach)
         if (npcSprite) this.playHitAnimation(npcSprite, npcId);
-        guardBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite ? npcSprite.y - 30 - overheadLift(npcSprite) : undefined });
+        if (looked === 'broken') {
+          // flash, shake (not with reduced motion), sound and the cracked shield came from the guard look; the number stays here
+          if (npcSprite && damage > 0) window.damageNumbers?.show?.(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, 'poise');
+        } else {
+          guardBreak(npcSprite, damage, { effects: window.spriteEffects, sound: window.soundManager, numbers: window.damageNumbers, y: npcSprite ? npcSprite.y - 30 - overheadLift(npcSprite) : undefined });
+          if (window.screenEffects) window.screenEffects.shakeNPCHit?.();
+        }
         if (npcSprite) hitStop([npcSprite], COMBAT_CONFIG.hitStop.breakMs, null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
-        if (window.screenEffects) window.screenEffects.shakeNPCHit?.();
         console.log(`💥 ${npcId} guard broken: ${damage} damage`);
+      } else if (looked === 'hit') {
+        // The clink and spark came from the guard look: no thud, no flash, no shake; a small grey number when anything got through
+        if (npcSprite && damage >= 1) window.damageNumbers?.show?.(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, 'blocked');
+        console.log(`🛡️ ${npcId} blocked the punch: ${damage} damage got through`);
       } else {
         this.showBlockedHit(npcSprite, damage);
         console.log(`🛡️ ${npcId} blocked the punch: ${damage} damage got through`);

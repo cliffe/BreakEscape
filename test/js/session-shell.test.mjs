@@ -157,7 +157,7 @@ test('exit closes the session as the real tool says, with or without an address'
     assert.deepEqual(texts(one(bare, 'exit', null, { address: '10.9.9.9' })), ['[*] 10.9.9.9 - Command shell session 1 closed.  Reason: User exit']);
 });
 
-test('background and Ctrl+Z ask first; y backgrounds, anything else returns to the prompt', () => {
+test('background and Ctrl+Z ask first; y backgrounds, n or Enter returns to the prompt, anything else asks again', () => {
     for (const row of [linuxRow(), winRow()]) {
         const start = home(row);
         for (const asked of [one(row, 'background', start), SH.suspend(start, row, null)]) {
@@ -174,8 +174,10 @@ test('background and Ctrl+Z ask first; y backgrounds, anything else returns to t
             for (const no of ['', 'n', 'N', 'ls', 'exit']) {
                 const r = SH.run(no, asked.state, row, null);
                 assert.equal(r.action, null, no);
-                assert.deepEqual(r.lines, []);
-                assert.equal(r.state.pending, null);
+                // A command at the question is not lost without a word: it asks again
+                const asks = ['ls', 'exit'].includes(no);
+                assert.deepEqual(r.lines, asks ? [[{ text: 'Type y or n.', cls: 'note' }]] : []);
+                assert.equal(r.state.pending, asks ? 'background' : null);
             }
         }
     }
@@ -940,9 +942,11 @@ test('account folders: /home and every service home passwd lists are there; noth
     assert.deepEqual(said(mine, `ls ${dir}`, `cd ${dir}`)[0], [`ls: cannot open directory '${dir}': Permission denied`]);
     assert.deepEqual(said(mine, `cd ${dir}`)[0], [`bash: cd: ${dir}: Permission denied`]);
     assert.deepEqual(said(dbRow({ access: 'admin' }), `ls ${dir}`)[0], []);
-    const win = texts(one(winRow(), 'dir /b C:\\Users'));
+    // a machine no other test has signed in on: an admin would find their profiles too
+    const fresh = (session) => ({ ...winRow(session), id: 'zq_row_fresh' });
+    const win = texts(one(fresh(), 'dir /b C:\\Users'));
     assert.deepEqual(win, ['Public', 'raffle']);
-    assert.deepEqual(texts(one(winRow({ access: 'admin' }), 'dir /b C:\\Users')), ['Public', 'raffle']);
+    assert.deepEqual(texts(one(fresh({ access: 'admin' }), 'dir /b C:\\Users')), ['Public', 'raffle']);
 });
 
 test('account folders: an unscanned row prints the same with or without services', () => {
@@ -972,4 +976,13 @@ test('account folders: below a folder the session cannot open, every tool says d
     }
     // a folder that is not there at all still says so
     assert.deepEqual(said(win, 'dir C:\\Users\\nobody_here\\Desktop')[0], ['The system cannot find the path specified.']);
+});
+
+test('H1: an admin dir of C:\\Users is the same whatever was signed in before', () => {
+    const on = (session) => ({ ...winRow(session), id: 'zq_row_users' });
+    const listed = (row) => texts(one(row, 'dir C:\\Users')).filter(l => l.includes('<DIR>')).map(l => l.split(/\s+/).at(-1));
+    const first = listed(on({ username: 'itadmin', access: 'admin' }));
+    listed(on({ username: 'samj' }));
+    assert.deepEqual(listed(on({ username: 'itadmin', access: 'admin' })), first);
+    assert.deepEqual(first.filter(n => n !== '.' && n !== '..').sort(), ['Public', 'itadmin']);
 });

@@ -1,0 +1,13 @@
+{
+  "key": "dd4d46d0fdcaef214c08e981b79d450d",
+  "npc": "joan_phone",
+  "text": "No. I like to see who I'm dealing with, and I can't see you. Same for everyone. Come down to engine control and ask me. The door wants a keycard.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:16:18Z"
+}
