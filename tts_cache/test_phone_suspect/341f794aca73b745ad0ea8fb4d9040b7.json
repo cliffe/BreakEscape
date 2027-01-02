@@ -1,0 +1,13 @@
+{
+  "key": "341f794aca73b745ad0ea8fb4d9040b7",
+  "npc": "nadia",
+  "text": "Hi. Busy morning, sorry.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:57Z"
+}

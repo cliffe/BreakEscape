@@ -322,7 +322,8 @@ test('each room holds no more people at once than its cap (6 unless in OVER)', (
 // Props and furniture office life added for people to use or as decoration: no look text, the affordance stays.
 const PEOPLE_PROPS = new Set(['lodge_bar_cask', 'lodge_bar_counter', 'lodge_bar_crate', 'lodge_bar_eddie_pint', 'lodge_bar_settle',
     'lodge_bar_spirits', 'lodge_bookcase_1', 'lodge_bookcase_2', 'lodge_bookcase_3', 'lodge_chaise', 'lodge_dartboard',
-    'lodge_foyer_lost_box', 'lodge_foyer_plate', 'lodge_foyer_post_tray', 'lodge_hall_pew', 'lodge_hall_supper', 'lodge_hall_urn',
+    // (the foyer lost-property box and post tray have a look line: they open on nothing, and silence read as a fault)
+    'lodge_foyer_plate', 'lodge_hall_pew','lodge_hall_supper', 'lodge_hall_urn',
     'lodge_office_files', 'lodge_office_ledgers', 'lodge_office_post_basket', 'lodge_office_window', 'lodge_periodicals_rack',
     'lodge_quay_bollard_end', 'lodge_quay_bollard_steps', 'lodge_quay_flask', 'lodge_quay_net_pile', 'lodge_quay_pots',
     'lodge_quay_water_barrel', 'lodge_snug_chair_1', 'lodge_snug_chair_2', 'lodge_snug_chair_3', 'lodge_snug_chair_4',

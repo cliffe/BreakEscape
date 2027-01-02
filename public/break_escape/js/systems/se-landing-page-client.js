@@ -49,6 +49,9 @@ const buildPosts = new Map();
 // grow per attempt.
 const buildQueue = new Map();
 
+// pageId -> the page's last post, settled or not (never rejects); see postInTurn.
+const buildTurns = new Map();
+
 // The send client's drain, registered once it loads, so the combined drain re-posts builds then
 // sends. Null until a send is ever recorded (a build-only session needs no send drain).
 let afterBuildDrain = null;
@@ -84,7 +87,11 @@ function fetchOf(deps) {
     return (typeof fetch === 'function') ? fetch : null;
 }
 
-// One build POST attempt. Returns { ok } on an HTTP answer (ok true only on a 2xx), or null when
+// The server read the page and refused it: sending the same body again can't succeed.
+const REFUSED_STATUSES = new Set([400, 422]);
+
+// One build POST attempt. Returns { ok } on an HTTP answer (ok true only on a 2xx; a page the
+// server refused also carries refused:true, and is never queued), or null when
 // there is no server to reach (headless, no config), which must NOT queue. A thrown fetch (offline,
 // network error) answers { ok: false } so it queues.
 async function attemptBuild(body, deps) {
@@ -102,10 +109,29 @@ async function attemptBuild(body, deps) {
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token },
             body: JSON.stringify(body),
         });
-        return { ok: !!(resp && resp.ok) };
+        const out = { ok: !!(resp && resp.ok) };
+        if (!out.ok && REFUSED_STATUSES.has(resp?.status)) {
+            // A stale session token answers 422 too, and says nothing about the page itself
+            const said = await Promise.resolve(resp.json?.()).catch(() => null);
+            if (said?.error !== 'invalid_authenticity_token') out.refused = true;
+        }
+        return out;
     } catch (e) {
         return { ok: false };
     }
+}
+
+// The server keeps the last build it receives for a page, so a page's posts go one at a time, in
+// the order they were made. `wanted` is asked when the turn comes: false skips the post (null).
+function postInTurn(pageId, body, deps, wanted = () => true) {
+    const before = buildTurns.get(pageId);
+    const go = () => (wanted() ? attemptBuild(body, deps) : Promise.resolve(null));
+    const turn = before ? before.then(go) : go();
+    const settled = turn.catch(() => {}).then(() => {
+        if (buildTurns.get(pageId) === settled) buildTurns.delete(pageId);
+    });
+    buildTurns.set(pageId, settled);
+    return turn;
 }
 
 function enqueueBuild({ pageId, targetId, choices, redrive }, deps) {
@@ -141,10 +167,12 @@ export async function drainBuildQueue(extraDeps = {}) {
     if (buildQueue.size === 0) return;
     for (const [pageId, item] of Array.from(buildQueue.entries())) {
         const deps = { ...item.deps, ...extraDeps };
-        const res = await attemptBuild(buildRequestBody(item), deps);
-        if (res && res.ok) {
+        const res = await postInTurn(pageId, buildRequestBody(item), deps, () => buildQueue.get(pageId) === item);
+        if (res && res.ok && buildQueue.get(pageId) === item) {
             buildQueue.delete(pageId);
             buildPosts.set(pageId, Promise.resolve({ ok: true }));
+        } else if (res && res.refused && buildQueue.get(pageId) === item) {
+            buildQueue.delete(pageId);
         }
         // res null (no server) or { ok: false } (offline/5xx): keep it queued for the next drain.
     }
@@ -178,13 +206,17 @@ export function recordLandingPageBuild({ pageId, targetId, choices, redrive }, d
         const fetchFn = fetchOf(deps);
         if (!cfg || !cfg.apiBasePath || typeof fetchFn !== 'function') return null;
         const item = { pageId, targetId, choices, redrive: redrive === true };
-        const post = attemptBuild(buildRequestBody(item), deps)
+        // This build replaces any older one still waiting, which must not land on top of it later.
+        buildQueue.delete(pageId);
+        // Only the newest build of a page may wait: an older one that fails late is out of date.
+        const hold = () => { if (buildPosts.get(pageId) === post) enqueueBuild(item, deps); };
+        const post = postInTurn(pageId, buildRequestBody(item), deps)
             .then((res) => {
                 // res is never null here (config and fetch are present), so { ok } always.
-                if (!res || res.ok !== true) enqueueBuild(item, deps);
+                if (!res || (res.ok !== true && !res.refused)) hold();
                 return res || { ok: false };
             })
-            .catch(() => { enqueueBuild(item, deps); return { ok: false }; });
+            .catch(() => { hold(); return { ok: false }; });
         if (typeof pageId === 'string' && pageId) buildPosts.set(pageId, post);
         return post;
     } catch (e) {
@@ -198,6 +230,7 @@ export function _buildQueueSize() {
 }
 
 export function _resetLandingPageClient() {
+    buildTurns.clear();
     buildPosts.clear();
     buildQueue.clear();
     afterBuildDrain = null;

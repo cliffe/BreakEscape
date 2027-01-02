@@ -1,0 +1,13 @@
+{
+  "key": "ea65f72c117f567a7d6ff66882dd4aa6",
+  "npc": "nadia_phone",
+  "text": "Not by text, sorry.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:13Z"
+}

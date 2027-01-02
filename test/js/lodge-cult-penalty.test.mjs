@@ -187,8 +187,13 @@ test('cutscene ink: over every wronged / handed-in / beaten / missed combination
 const MCI_BEAT = /Narrator: (They would tell you nothing more tonight|Word had got round|They had stopped helping you|A small kindness|You'd pushed too hard|You'd been seen at their things|That was only what you'd been told|What you'd been told didn't match|It worked, but it cost you)/;
 // Priya round 1: Quayle's "step still open" line names her own open step (the helpdesk reset), so it is per-suspect like the clue lines
 const OPEN_STEP = /step is still open/;
-// Favours v4: each ink states its own favour's stake once ("If <Name>'s one of them, ..."), in that favour's words.
-const FAV_STAKE = /^\s*Narrator: If (Quayle|Menon|Oduya|Wrona|Hargreaves)('s| is) one of them, /;
+// The favour rule is said once, from lodge_favours_shared.ink, so no guest's ink names anyone as "one of them".
+// Oduya and Wrona also state a plain fact about what their job leaves open. Matched exactly.
+const NAMED_STAKE = /Narrator: If (Quayle|Menon|Oduya|Wrona|Hargreaves)('s| is) one of them/;
+const FAV_COST = {
+    oduya: 'Narrator: With the alarm silenced, nobody will hear the water coming.',
+    wrona: 'Narrator: With the storm bar off, anyone can open the sea door.',
+};
 // Favours v4: the narration when an innocent's own favour is wound up after the hand-in (approved words, WORDS_V4).
 // Not penalty lines. Hargreaves's wind-up is spoken, so has none. Matched exactly, so a new or changed line still fails.
 const FAV_WIND_UP = {
@@ -206,9 +211,10 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
     const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].replace(/^=== \w+_show_grant ===\n[\s\S]*?(?=^===)/gm, '').replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split('\n')
         .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust|#quest:|#set_global:pq_ded_l_|Give [A-Z]|in the circle, this helps the rite/.test(l) && !MCI_BEAT.test(l) && !OPEN_STEP.test(l)).map((l) => l.trim());
-    const lines = (id) => rawLines(id).filter((l) => !FAV_STAKE.test(l) && l !== FAV_WIND_UP[id]).map((l) => norm(l, id));
+    const lines = (id) => rawLines(id).filter((l) => l !== FAV_COST[id] && l !== FAV_WIND_UP[id]).map((l) => norm(l, id));
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
-        assert.equal(rawLines(id).filter((l) => FAV_STAKE.test(l)).length, 1, `${id}: one favour stake line`);
+        assert.equal(rawLines(id).filter((l) => NAMED_STAKE.test(l)).length, 0, `${id}: no named favour stake line`);
+        assert.equal(rawLines(id).filter((l) => l === FAV_COST[id]).length, FAV_COST[id] ? 1 : 0, `${id}: favour cost line`);
         assert.equal(rawLines(id).filter((l) => l === FAV_WIND_UP[id]).length, FAV_WIND_UP[id] ? 1 : 0, `${id}: favour wind-up line`);
     }
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three

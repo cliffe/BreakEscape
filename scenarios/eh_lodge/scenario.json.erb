@@ -292,7 +292,13 @@
       "takeable": true,
       "phoneId": "player_phone",
       "npcIds": [
-        "ded_l_handler"
+        "ded_l_handler",
+        "ded_l_menon_phone",
+        "ded_l_quayle_phone",
+        "ded_l_oduya_phone",
+        "ded_l_hargreaves_phone",
+        "ded_l_wrona_phone",
+        "ded_l_barman_phone"
       ],
       "observations": "Your handler is on speed dial."
     },
@@ -1005,8 +1011,12 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_barman_taken === true && globalVars.pq_ded_l_barman_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_kwame_task"},
 <% fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX8: a reload ticks the favour rows a trigger missed. The errand row needs yes and done with the tool not forfeited; the piece row needs the hand-in after a yes or a no. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done === true && globalVars.lodge_fav_<%= s %>_forfeit !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_job"},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"}<%= i == fav_row_guests.size - 1 ? '' : ',' %>
-<% end %>          ]
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
+<% end %>              {"_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.", "eventPattern": "global_variable_changed:lodge_turn_heard", "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_declined:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_missed:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -1118,6 +1128,24 @@
             }
           ]
         }
+        <%# Ringing people in the building. Set phone_calls to false to take all six contacts out.
+            A guest stops answering only once the player has SEEN them exposed or beaten them
+            (_seen, _beaten). Never use _revealed here: the server writes it before the player knows. %>
+        <% phone_calls = true %>
+        <% if phone_calls %>
+        ,{ "id": "ded_l_menon_phone", "displayName": "Ravi Menon", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_menon", "storyPath": "scenarios/eh_lodge/ink/ded_l_menon_phone.json", "currentKnot": "start", "avatar": "assets/characters/ravi_menon_headshot.png",
+          "call": { "knot": "menon_call", "when": "!globalVars.pq_ded_l_menon_seen && !globalVars.pq_ded_l_menon_beaten" } }
+        ,{ "id": "ded_l_quayle_phone", "displayName": "Harriet Quayle", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_quayle", "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle_phone.json", "currentKnot": "start", "avatar": "assets/characters/harriet_quayle_headshot.png",
+          "call": { "knot": "quayle_call", "when": "!globalVars.pq_ded_l_quayle_seen && !globalVars.pq_ded_l_quayle_beaten" } }
+        ,{ "id": "ded_l_oduya_phone", "displayName": "Delphine Oduya", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_oduya", "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya_phone.json", "currentKnot": "start", "avatar": "assets/characters/delphine_oduya_headshot.png",
+          "call": { "knot": "oduya_call", "when": "!globalVars.pq_ded_l_oduya_seen && !globalVars.pq_ded_l_oduya_beaten" } }
+        ,{ "id": "ded_l_hargreaves_phone", "displayName": "Dr Mei Lin Hargreaves", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_hargreaves", "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves_phone.json", "currentKnot": "start", "avatar": "assets/characters/mei_lin_hargreaves_headshot.png",
+          "call": { "knot": "hargreaves_call", "when": "!globalVars.pq_ded_l_hargreaves_seen && !globalVars.pq_ded_l_hargreaves_beaten" } }
+        ,{ "id": "ded_l_wrona_phone", "displayName": "Tomasz Wrona", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_wrona", "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona_phone.json", "currentKnot": "start", "avatar": "assets/characters/tomasz_wrona_headshot.png",
+          "call": { "knot": "wrona_call", "when": "!globalVars.pq_ded_l_wrona_seen && !globalVars.pq_ded_l_wrona_beaten" } }
+        ,{ "id": "ded_l_barman_phone", "displayName": "Kwame (bar)", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_barman", "storyPath": "scenarios/eh_lodge/ink/ded_l_barman_phone.json", "currentKnot": "start", "avatar": "assets/characters/kwame_mensah_headshot.png",
+          "call": { "knot": "barman_call" } }
+        <% end %>
       ],
       "objects": [
         {
@@ -2261,8 +2289,8 @@
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
         },
         <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list; their types have no slot in the foyer map, so they claim no map art. %>
-        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
-        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 9.05, "y": 4.5}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0}}}
+        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "observations": "Tonight's post for the steward. Nothing in it for you.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 9.05, "y": 4.5}, "sprite": "lodge_gb_crate1", "observations": "Nothing in it tonight. Older unclaimed things are kept in the cloakroom.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0}}}
       ]
     },
     "lodge_hall": {
@@ -7404,12 +7432,24 @@ CREDITS
               "name": "Mei Lin Hargreaves",
               "handle": "@meilin_folk",
               "bio": "Folklore, cats, tea.",
+              "blocks": [
+                {
+                  "id": "lodge_tid_limited",
+                  "text": "Mei Lin has limited who can see some posts, so strangers can't read them.",
+                  "showIf": "lodge_hargreaves_going_private"
+                }
+              ],
               "posts": [
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
                   "date": "<%= dc_hargreaves_day %> March",
-                  "fact": "lodge_hargreaves_date"
+                  "fact": "lodge_hargreaves_date",
+                  "hideIf": ["lodge_hargreaves_going_private", "se_intel_lodge_hargreaves_date"]
+                },
+                {
+                  "id": "lodge_tid_tea",
+                  "text": "Tea, footnotes, more tea."
                 }
               ]
             }
@@ -7475,7 +7515,7 @@ CREDITS
               "person": "ded_l_wrona",
               "name": "Tomasz Wrona",
               "handle": "@tw_pilot",
-              "bio": "Harbour pilot. I don't carry a phone, so leave word at the harbour office.",
+              "bio": "Harbour pilot. No mobile of my own. The harbour rings me on the pilot's phone.",
               "blocks": [
                 {
                   "id": "lodge_portal_wrona",
@@ -8511,6 +8551,8 @@ CREDITS
         "lastMistakeEnds": "ends the evening",
         "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
         "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
+        "needs_call_oduya": "See her shop's news for yourself first.",
+        "needs_call_hargreaves": "See her news from home for yourself first.",
         "logPickFound": "Where <name> was: <found>.",
         "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
         "keyHeading": "The key",
@@ -9541,6 +9583,7 @@ CREDITS
     "pq_ded_l_quayle_refused": "",
     "pq_ded_l_quayle_beaten": false,
     "pq_ded_l_quayle_wronged": false,
+    "pq_ded_l_quayle_lost": false,
     "pq_ded_l_menon_handed": false,
     "pq_ded_l_menon_revealed": false,
     "pq_ded_l_menon_seen": false,
@@ -9548,6 +9591,7 @@ CREDITS
     "pq_ded_l_menon_refused": "",
     "pq_ded_l_menon_beaten": false,
     "pq_ded_l_menon_wronged": false,
+    "pq_ded_l_menon_lost": false,
     "pq_ded_l_oduya_handed": false,
     "pq_ded_l_oduya_revealed": false,
     "pq_ded_l_oduya_seen": false,
@@ -9555,6 +9599,7 @@ CREDITS
     "pq_ded_l_oduya_refused": "",
     "pq_ded_l_oduya_beaten": false,
     "pq_ded_l_oduya_wronged": false,
+    "pq_ded_l_oduya_lost": false,
     "pq_ded_l_wrona_handed": false,
     "pq_ded_l_wrona_revealed": false,
     "pq_ded_l_wrona_seen": false,
@@ -9591,6 +9636,7 @@ CREDITS
     "pq_ded_l_hargreaves_wants": "",
     "tc_open_ded_l_hargreaves": false,
     "tc_mark_ded_l_hargreaves": false,
+    "lodge_hargreaves_going_private": false,
     "pq_ded_l_quayle_early": false,
     "pq_ded_l_menon_early": false,
     "pq_ded_l_oduya_early": false,
@@ -9600,12 +9646,14 @@ CREDITS
     "pq_ded_l_steward_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
+    "pq_ded_l_wrona_lost": false,
     "pq_ded_l_hargreaves_handed": false,
     "pq_ded_l_hargreaves_revealed": false,
     "pq_ded_l_hargreaves_seen": false,
     "pq_ded_l_hargreaves_refused": "",
     "pq_ded_l_hargreaves_beaten": false,
     "pq_ded_l_hargreaves_wronged": false,
+    "pq_ded_l_hargreaves_lost": false,
     "pq_ded_l_steward_handed": false,
     "pq_ded_l_steward_revealed": false,
     "pq_ded_l_steward_seen": false,
@@ -9657,6 +9705,7 @@ CREDITS
     "eh_lodge_missed": 0,
     "eh_lodge_solved": false,
     "eh_lodge_tide": 0,
+    "lodge_ring_told": false,
     "se_intel_tc_ded_l_quayle_location_0": false,
     "se_intel_tc_ded_l_quayle_interests_0": false,
     "se_intel_tc_ded_l_quayle_interests_1": false,
@@ -10285,44 +10334,44 @@ CREDITS
        end %>
     { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's favour", "description": "Ravi Menon wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_menon_asked" },
-      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } },
-        { "taskId": "lodge_fav_menon_job", "title": "Hold it up for his photo: terrace rail", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail", "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail", "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail", "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail", "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail", "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail", "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail", "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Find Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "His thanks (his gift needs the job done too)", "lostWhenKO": "ded_l_menon",
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "No longer needed" } },
+        { "taskId": "lodge_fav_menon_job", "title": "Take it to the terrace rail and hold it up for his photo", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Take the Saltings bell to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_charts": "Take the 1801 chart to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_key_towns": "Take the Old Ravensey map to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_diving": "Take the helmet faceplate to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_songs": "Take the concertina to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_finds": "Take the clay jar handle to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_bottles": "Take the ship in the bottle to the terrace rail and hold it up for his photo", "lodge_fav_menon_w_int_lighthouses": "Take the lighthouse album to the terrace rail and hold it up for his photo" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "His gift, when you hand it over","skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
-        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed", "lodge_fav_menon_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's favour", "description": "Prof. Quayle wants something back. If you do her job as well, you get the raffle cards she promised when you hand the piece over.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_quayle_asked" },
-      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } },
-        { "taskId": "lodge_fav_quayle_job", "title": "Read the old words aloud: library lectern", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Find Prof. Quayle's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('quayle', 'Prof. Quayle') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (the raffle cards need the job done too)", "lostWhenKO": "ded_l_quayle",
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "No longer needed" } },
+        { "taskId": "lodge_fav_quayle_job", "title": "Go to the library lectern and read the old words aloud", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "Raffle cards, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_quayle",
-        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_quayle_seen": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed", "lodge_fav_quayle_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's favour", "description": "Tomasz Wrona wants something back. If you do his job as well, you get what he promised when you hand the piece over.", "status": "locked", "order": 8, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_wrona_asked" },
-      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } },
-        { "taskId": "lodge_fav_wrona_job", "title": "Free the storm bar: sea steps door", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Find Tomasz Wrona's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('wrona', 'Tomasz Wrona') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "His thanks (his gift needs the job done too)", "lostWhenKO": "ded_l_wrona",
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "No longer needed" } },
+        { "taskId": "lodge_fav_wrona_job", "title": "Go to the sea steps door and free the storm bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What he promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_wrona",
-        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_wrona_seen": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed", "lodge_fav_wrona_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's favour", "description": "Mei Lin Hargreaves wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 9, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_asked" },
-      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } },
-        { "taskId": "lodge_fav_hargreaves_job", "title": "Ask Kwame to fetch her field notebook: bar", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Find Mei Lin Hargreaves's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('hargreaves', 'Mei Lin Hargreaves') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (her gift needs the job done too)", "lostWhenKO": "ded_l_hargreaves",
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "No longer needed" } },
+        { "taskId": "lodge_fav_hargreaves_job", "title": "Go to the bar and ask Kwame to fetch her field notebook", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_hargreaves",
-        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_seen": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed", "lodge_fav_hargreaves_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's favour", "description": "Delphine Oduya wants something back. If you do her job as well, you get what she promised when you hand the piece over.", "status": "locked", "order": 10, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_oduya_asked" },
-      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
-        "reward": "A thank-you", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } },
-        { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: Great Hall", "type": "manual", "status": "locked", "optional": true, "scored": false,
+      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Find Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
+        "reward": "Her thanks (her gift needs the job done too)", "lostWhenKO": "ded_l_oduya",
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "No longer needed" } },
+        { "taskId": "lodge_fav_oduya_job", "title": "Go to the Great Hall and silence the flood alarm", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_oduya",
-        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "" } } ] },
+        "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed", "lodge_fav_oduya_off": "No longer needed" } } ] },
     { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_steward_taken" },
       "tasks": [ { "taskId": "lodge_fav_gwen_task", "title": "Check the mail Gwen Pryce was sent", "type": "manual", "status": "active", "optional": true, "scored": false,
