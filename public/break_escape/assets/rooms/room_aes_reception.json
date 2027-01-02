@@ -455,6 +455,17 @@
                  "width":34,
                  "x":158,
                  "y":242
+                }, 
+                {
+                 "height":8,
+                 "id":30,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":14,
+                 "x":272,
+                 "y":138
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -463,7 +474,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":30,
+ "nextobjectid":31,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
