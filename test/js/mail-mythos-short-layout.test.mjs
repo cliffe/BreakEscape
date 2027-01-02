@@ -242,7 +242,8 @@ for (const [w, h] of [...SHORT, [390, 844]]) {
             assert.ok(v.cutLine <= 1, `${where}: the line is cut by ${v.cutLine}px`);
             assert.equal(!!v.more, v.below > 4, `${where}: "More below" ${JSON.stringify(v)}`);
             if (v.more) assert.ok(v.more.bottom <= v.strip.bottom + 0.5 && v.more.bottom >= v.strip.bottom - 4, `${where}: mark at the foot ${JSON.stringify(v)}`);
-            assert.ok(v.hit && v.done.bottom <= v.strip.top + 0.5 && v.done.top >= 0, `${where}: Done ${JSON.stringify(v)}`);
+            // Above the strip, or (a phone on its side) beside it
+            assert.ok(v.hit && (v.done.bottom <= v.strip.top + 0.5 || v.done.right <= v.strip.left + 0.5) && v.done.top >= 0, `${where}: Done ${JSON.stringify(v)}`);
         };
         await shot(page, `finished-${w}x${h}-top`);
         const top = await read();
@@ -292,4 +293,69 @@ for (const [w, h] of [...SHORT, [390, 844]]) {
             await page.close();
         });
     }
+}
+
+// A phone on its side, the run over with the form left open: the strip stands beside it, so Send as, To, Back and
+// Send are in reach and the finished line is whole; a press in the form folds the strip to one row at the foot.
+test('844x390: after a stopped run the form keeps its height beside the strip', async () => {
+    const page = await open(844, 390, { pace: { partMs: 900 } });
+    await page.evaluate(() => window.cast());
+    await page.waitForFunction(() => document.querySelector('.ob-mythos-line')?.textContent.startsWith('Reason:'), null, { timeout: 8000 });
+    await page.click('.ob-mythos-stop');
+    await page.evaluate(() => window.run);
+    await page.waitForTimeout(400);
+    const read = () => page.evaluate(() => {
+        const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+        const client = window.mg().root;
+        const form = window.mg().composer.root;
+        const view = form.getBoundingClientRect();
+        const bar = form.querySelector('.mail-compose-send-bar').getBoundingClientRect();
+        const inView = [...form.querySelectorAll('select')].slice(0, 2).map((n) => { const r = n.getBoundingClientRect(); return r.top >= view.top && r.bottom <= bar.top + 0.5; });
+        const x = client.querySelector('.mail-toolbar .se-overlay-close');
+        const b = x.getBoundingClientRect();
+        const strip = client.querySelector('[data-mythos-strip]');
+        const line = strip.querySelector('.ob-mythos-line');
+        return { inView, form: box(form), strip: box(strip), x: box(x), cut: line.scrollHeight - line.clientHeight,
+            folded: strip.classList.contains('ob-mythos--folded'),
+            xHit: x.contains(document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)) };
+    });
+    const m = await read();
+    await shot(page, 'stopped-844x390');
+    assert.equal(m.folded, false);
+    assert.deepEqual(m.inView, [true, true], JSON.stringify(m));
+    assert.ok(m.form.right <= m.strip.left && m.cut <= 1, JSON.stringify(m));
+    assert.ok(m.xHit && m.x.bottom <= m.strip.top && m.x.right >= m.strip.right - 24, JSON.stringify(m));
+    await page.mouse.click(m.form.left + 40, m.form.top + 12);
+    await page.waitForTimeout(200);
+    const after = await read();
+    assert.ok(Math.abs(after.x.right - m.x.right) < 1, JSON.stringify([m.x, after.x])); // the X stays put when the strip folds
+    assert.ok(after.folded && after.form.bottom <= after.strip.top + 1 && after.strip.bottom - after.strip.top <= 60, JSON.stringify(after));
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+
+// Upright: "More below" has its own row at the strip's foot, and the line that row would cut in half fades out
+// above it instead of stopping mid-letter.
+for (const [w, h] of [[390, 844], [844, 390]]) {
+    test(`${w}x${h}: above "More below" the cut line fades, and the fade goes at the end`, async () => {
+        const page = await open(w, h);
+        await page.evaluate(() => window.cast('Bartholomew Featherstonehaughs'));
+        await page.evaluate(() => window.run);
+        await page.waitForTimeout(500);
+        const read = () => page.evaluate(() => {
+            const more = window.mg().root.querySelector('.ob-mythos-more');
+            const after = getComputedStyle(more, '::after');
+            const box = more.getBoundingClientRect();
+            const strip = window.mg().root.querySelector('[data-mythos-strip]').getBoundingClientRect();
+            return { hidden: more.hidden, image: after.backgroundImage, height: parseFloat(after.height), place: after.position,
+                // The fade's own foot sits on the mark's top edge (bottom: 100% of the mark), and it starts inside the strip
+                gap: parseFloat(after.bottom) - more.clientHeight, room: box.top - parseFloat(after.height) - strip.top };
+        });
+        const top = await read();
+        assert.ok(!top.hidden && top.image.includes('gradient') && top.height >= 16 && top.place === 'absolute' && Math.abs(top.gap) <= 1 && top.room >= 0, JSON.stringify(top));
+        await page.evaluate(() => { const s = window.mg().root.querySelector('[data-mythos-strip]'); s.scrollTop = s.scrollHeight; });
+        await page.waitForTimeout(200);
+        assert.equal((await read()).hidden, true);
+        await page.close();
+    });
 }
