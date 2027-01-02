@@ -9963,6 +9963,14 @@
     "ep_host"
    ]
   },
+  "test_report_repair": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dev",
+    "priya"
+   ]
+  },
   "test_resume_foyer": {
    "fightDifficulty": "story",
    "hostile": {},
