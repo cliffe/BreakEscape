@@ -1388,6 +1388,9 @@ export class NPCBehavior {
             // Check if NPC is stuck in a wall and needs to escape
             this.checkAndEscapeWall(time);
 
+            // Accused away from their usual place: the fight's post is where they stand (before the home push)
+            this._stepAccusedPost();
+
             // Check if NPC has been pushed from home position (for stationary NPCs)
             this.checkAndHandleHomePush();
 
@@ -1775,6 +1778,80 @@ export class NPCBehavior {
             if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
         }
         return { x, y, roomId: this.roomId };
+    }
+
+    /**
+     * A deduction suspect accused (by a fight) while away from their usual place (a needs break, an errand, on the
+     * way back) fights where they stand: that spot and room become their home for the fight, so the leash, a walk
+     * back after giving up and the home push all point here rather than at the desk in another room. Decided once,
+     * on the first hostile frame with the accusation open; the home they had comes back once they are calm and
+     * standing. A knocked-out one keeps the post (they stay where they fell). Only deductionRuntime.accusedFight says who: a quests case's open
+     * accusation. Anyone else (guards, campaign hostiles, a last fight, one accused at home) is untouched.
+     */
+    _stepAccusedPost() {
+        const hs = window.npcHostileSystem;
+        if (hs?.isNPCKO?.(this.npcId) === true) return;
+        if (hs?.isNPCHostile?.(this.npcId) !== true) {
+            this._accusedPostDecided = false;
+            if (this._accusedPost) this._dropAccusedPost();
+            return;
+        }
+        if (this._accusedPostDecided) return;
+        const accused = window.deductionRuntime?.accusedFight;
+        if (typeof accused !== 'function') return;
+        // After a reload they are hostile again before the open accusation is back (deduction-runtime.js fills it once
+        // the game has loaded), so a "no" is asked again and only a "yes" decides.
+        if (accused(this.npcId) !== true) return;
+        this._accusedPostDecided = true;
+        if (this._isStaticSprite()) return;
+        // A patrol of its own (not a walk somewhere) keeps its route as its post
+        if (this.config.patrol.enabled && !this._stopOnArrival && !this.returningHome) return;
+        // npc-walk.js sets its own walker's home when he turns hostile mid walk
+        if (this._moveOwner === 'walk') return;
+        const p = this.npcBodyPos();
+        const room = this._floorRoom();
+        const home = this.homePosition;
+        const homeRoom = home?.roomId || this.homeRoomId;
+        const away = !home || (!!room && !!homeRoom && room !== homeRoom)
+            || Math.hypot(p.x - home.x, p.y - home.y) > this.homeReturnThreshold;
+        if (!away) return;
+        // A needs walk (going for coffee, coming back) stops here; a script's own move is left to it
+        if (this._stopOnArrival && this._moveOwner === 'needs') this.cancelMove();
+        if (this.returningHome) this._endReturnHome();
+        this._homeBeforeAccused = home ? { ...home } : null;
+        this._accusedPost = { x: p.x, y: p.y, roomId: room };
+        this.homePosition = this._accusedPost;
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        console.log(`⚔️ [${this.npcId}] Accused away from home: fights here (${room})`);
+    }
+
+    /** The accused's fight is over (calm and standing): their own home again, and today's walk back to it. */
+    _dropAccusedPost() {
+        const post = this._accusedPost;
+        const before = this._homeBeforeAccused;
+        this._accusedPost = null;
+        this._homeBeforeAccused = null;
+        // Something gave them a new home since (an arrival, npc-walk.js): that one stands
+        if (this.homePosition !== post) return;
+        if (before) this.homePosition = before;
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        // Walking back to the fight spot after a give-up: walk to the real home instead
+        if (this.returningHome) {
+            this._endReturnHome();
+            this._beginReturnHome();
+        }
+    }
+
+    /** Stop a walk home where it is (patrol off), as an arrival does. */
+    _endReturnHome() {
+        this.returningHome = false;
+        this.config.patrol.enabled = false;
+        this.patrolTarget = null;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.pathFollowingActive = false;
     }
 
     /** The room the NPC stands in, judged as the player's is; its tracked room in a doorway. */
