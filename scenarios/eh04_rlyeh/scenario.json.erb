@@ -111,23 +111,23 @@ v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
   h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
   JSON.generate(h)
 end
-# Ingrid's turn on deck (INGRID_WALK): she knows the open deck has air and a rest, so she opens its door herself even
-# before the player has, and the bridge PC is left alone a while. Every time she leaves her post she says so, one line
+# Ingrid's turn on deck (INGRID_WALK): she knows the open deck has air and the mess has seats, so she opens either door
+# herself even before the player has, and the bridge PC is left alone a while. Every time she leaves her post she says so, one line
 # per trip, heard only on the bridge: her going is the cue that her screen is open (M4_PLAYA). Not once only (play A:
 # once-only lines went quiet after the first trip of each kind). overMinigame: shown over an open minigame, and kept
 # through a chat, not dropped. Her walk to the PC itself (log) says nothing. Wraps her whole record: these rows go last;
 # the first two keep their places (older saves), the rest follow.
 # Then one early remark, heard on the bridge a while after the opening call, that she goes out on deck for air.
 v_deck_turn = lambda do |json|
-  h = JSON.parse(json).merge('needsKnownRooms' => { 'open_deck' => %w[fresh_air rest] })
+  h = JSON.parse(json).merge('needsKnownRooms' => { 'open_deck' => ['fresh_air'], 'mess' => ['rest'] })
   cue = lambda do |condition, line|
     { 'eventPattern' => 'npc_left_post:solheim', 'condition' => condition, 'cooldown' => 0,
       'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => line }
   end
   h['eventMappings'] = (h['eventMappings'] || []) +
                        [cue.call("data.need === 'fresh_air'", "Stepping out on deck for some air. Won't be long."),
-                        cue.call("data.need === 'rest' && data.targetId.includes('deck')", "My knees have had enough. I'll lean on the rail a bit."),
-                        cue.call("data.need === 'rest' && !data.targetId.includes('deck')", 'Off to the mess to sit down a minute. Back shortly.'),
+                        cue.call("data.need === 'rest' && data.targetId === 'mess_bench_a'", "My knees have had enough. I'm going to sit in the mess for a bit."),
+                        cue.call("data.need === 'rest' && data.targetId !== 'mess_bench_a'", "Off to the mess to sit down. I'll be a few minutes."),
                         cue.call("data.need === 'tea' && data.targetId === 'bridge_flask'", 'Just pouring a tea. Mind the wheel.'),
                         cue.call("data.need === 'tea' && data.targetId !== 'bridge_flask'", "Off to put the kettle on. Won't be long."),
                         { 'eventPattern' => 'global_variable_changed:r_call_answered', 'condition' => 'globalVars.r_call_answered === true',
@@ -1237,7 +1237,7 @@ end
 # CR3B: the door log has two readers, the bridge PC and the engine controller. Both read one source, so they share the
 # one pick (TopicLogPick keys picks by the log source).
 v_door_log = lambda do |id, obs|
-  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => 'Door log', 'takeable' => false,
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => 'Door log', 'takeable' => false, 'sprite' => 'lodge_log_terminal1',
     'minigameData' => { 'logSource' => 'door_log' }, 'observations' => obs }
 end
 v_engine_mail = "08:40, from the charter firm: Engine alarm check today. Shared engine login: #{v_engine_login}"
@@ -1332,7 +1332,7 @@ v_objs = {
     # reached over the Wi-Fi.
     v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 1.6, 3.0,
                'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard. It\'s on the ship\'s Wi-Fi.',
-               [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false,
+               [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false, 'sprite' => 'lodge_log_terminal1',
                   'minigameData' => { 'logSource' => 'camera_stills' }, 'observations' => 'Stills from the ship\'s cameras.' },
                 { 'type' => 'notes', 'id' => 'recorder_upload_note', 'name' => 'Upload settings', 'takeable' => true, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => "The recorder's upload settings.",
@@ -1455,10 +1455,11 @@ v_objs = {
                 'private' => true, 'owner' => 'brooks' }.merge(v_use.call(['online'], 80, 20, 1, [0, 1])), 11.0, 1.6),
     # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
     # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
-    # bench and sits facing north, towards the table.
-    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
-    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
-    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    # bench and sits facing north, towards the table. A sit-down lasts longer than the bridge PC's idle lock, so the
+    # screen Ingrid left open locks behind her; her tea and air trips are shorter than the lock.
+    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
+    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
+    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
@@ -1523,7 +1524,7 @@ v_objs = {
   ),
   'open_deck' => [
     # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
-    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
+    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
     # FB4 favour (Hamid's doing): light the lamp on the rail and watch the water. The lamp hangs there unlit in every deal;
     # a tap offers the job only while the player has agreed and not yet done it. It lights on the confirm and stays lit
     # (also when Hamid lights it himself after a no).
@@ -1714,7 +1715,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })))) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 })))) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },

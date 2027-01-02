@@ -28,6 +28,7 @@ function render() {
     try { return JSON.parse(r.stdout); } catch { throw new Error('the eh04 render is not JSON'); }
 }
 const sc = render();
+function roomsObjects() { return Object.values(sc.rooms).flatMap((r) => r.objects || []); }
 
 const SEEDS = ['scenario', 'eh04_rlyeh', '7', '11', '23'];
 const MINUTES = 40;
@@ -39,6 +40,9 @@ const FIRST_TRIP_MAX_S = 120;
 const AT_HOME_MIN_PCT = 50;
 const MEDIAN_STAY_MIN_S = 40;
 const MAX_SUSPECTS_AT_A_POT = 2;
+const LOCK_MARGIN_S = 15;     // a short trip ends this long before the bridge PC locks, a long one this long after
+const BENCHES = ['mess_bench_a', 'mess_bench_b', 'mess_bench_c'];
+const lockS = roomsObjects().find((o) => o.id === 'bridge_pc')?.autoLockSeconds;
 
 const TILE = 32;
 const PATH_FACTOR = 1.2;
@@ -100,12 +104,14 @@ const lengthOf = (from, pts) => {
 };
 
 // ---- world ----
-function makeWorld() {
+function makeWorld(levels) {
     const npcRecs = {}, pos = {}, objs = [];
     for (const r of roomIds) {
         for (const n of sc.rooms[r].npcs || []) {
             if (!n.needs) continue;
-            npcRecs[n.id] = n;
+            // `levels` replaces starting levels, on a copy of the record.
+            npcRecs[n.id] = !levels?.[n.id] ? n : { ...n, needs: Object.fromEntries(Object.entries(n.needs)
+                .map(([k, v]) => [k, { ...v, initial: levels[n.id][k] ?? v.initial }])) };
             const h = n.needsHome || { room: r, x: n.position.x, y: n.position.y + 1 };
             pos[n.id] = world_(h.room, h.x, h.y);
         }
@@ -198,8 +204,19 @@ function makeWorld() {
     };
 }
 
-function simulate(seed) {
-    const lw = makeWorld();
+/** Each leave of her post that came back: when it began, how long it lasted, and why. */
+function tripsOf(events) {
+    const trips = [];
+    events.forEach((e, i) => {
+        if (e.kind !== 'left') return;
+        const back = events.slice(i + 1).find((x) => x.kind === 'returned');
+        if (back) trips.push({ atS: e.t / 1000, lengthS: (back.t - e.t) / 1000, need: e.need, target: e.target });
+    });
+    return trips;
+}
+
+function simulate(seed, levels, minutes = MINUTES) {
+    const lw = makeWorld(levels);
     const sys = lw.start(seed);
     const ids = lw.world.npcIds().filter((id) => sys.has(id));
     const per = Object.fromEntries(ids.map((id) => [id, { samples: 0, atPost: 0, events: [], uses: 0, rooms: new Set() }]));
@@ -207,7 +224,10 @@ function simulate(seed) {
     const target = {};            // id -> { pot, arrived }
     const doorway = new Set(), strayed = new Set(), crowd = {};
     let lastLog = 0;
-    lw.run(MINUTES * 60000, (s) => {
+    const sits = [];              // each time she makes for a bench: when, which, and the benches others have then
+    let herSeat = null;
+    const benchOf = (s, id) => { const t = s.getState(id)?.job?.targetId; return BENCHES.includes(t) ? t : null; };
+    lw.run(minutes * 60000, (s) => {
         const log = s.getLog();
         for (; lastLog < log.length; lastLog++) {
             const e = log[lastLog];
@@ -221,6 +241,9 @@ function simulate(seed) {
                 if (avoided || (own && !own.includes(e.npc))) strayed.add(`${e.npc} uses an object in ${o.roomId}`);
             }
         }
+        const seat = benchOf(s, 'solheim');
+        if (seat && seat !== herSeat) sits.push({ atS: s.clockMs / 1000, target: seat, held: ids.filter((id) => id !== 'solheim').map((id) => benchOf(s, id)).filter(Boolean) });
+        herSeat = seat;
         const at = {};
         for (const id of ids) {
             const p = per[id], st = s.getState(id), here = lw.pos[id], walking = !!lw.walks[id];
@@ -240,7 +263,7 @@ function simulate(seed) {
         for (const [pot, who] of Object.entries(at)) crowd[pot] = Math.max(crowd[pot] || 0, who.length);
         for (const e of lw.emits.splice(0)) {
             const m = /^npc_(left|returned)_post:(.+)$/.exec(e.name);
-            if (m && per[m[2]]) per[m[2]].events.push({ kind: m[1], t: s.clockMs });
+            if (m && per[m[2]]) per[m[2]].events.push({ kind: m[1], t: s.clockMs, need: e.data?.need, target: e.data?.targetId });
         }
     });
     const out = {}, leaves = [];
@@ -260,7 +283,7 @@ function simulate(seed) {
             homePct: Math.round(100 * p.atPost / Math.max(1, p.samples)),
             minStayS: stays.length ? Math.round(stays[0]) : null,
             medianStayS: stays.length ? Math.round(stays[Math.floor(stays.length / 2)]) : null,
-            rooms: [...p.rooms].sort()
+            rooms: [...p.rooms].sort(), tripList: tripsOf(p.events)
         };
     }
     leaves.sort((a, b) => a.t - b.t);
@@ -269,7 +292,7 @@ function simulate(seed) {
         while (leaves[i].t - leaves[j].t >= 20000) j++;
         maxIn20 = Math.max(maxIn20, new Set(leaves.slice(j, i + 1).map((l) => l.id)).size);
     }
-    return { ids, per: out, maxIn20, crowd, doorway: [...doorway], strayed: [...strayed] };
+    return { sits, ids, per: out, maxIn20, crowd, doorway: [...doorway], strayed: [...strayed] };
 }
 
 const runs = SEEDS.map((seed) => ({ seed, r: simulate(seed) }));
@@ -279,6 +302,61 @@ test('prints the measured table', () => {
         console.log(`# seed ${seed}: most setting off in 20 s ${r.maxIn20}; most suspects at one pot ${Math.max(0, ...Object.values(r.crowd))}`);
         for (const [id, p] of Object.entries(r.per)) {
             console.log(`#   ${id.padEnd(8)} trips ${String(p.trips).padStart(2)} uses ${String(p.uses).padStart(2)} first ${p.firstS}s home ${p.homePct}% stay min ${p.minStayS}s median ${p.medianStayS}s`);
+        }
+        console.log(`#   solheim trips (start s, need, target, length s), lock at ${lockS} s: ${r.per.solheim.tripList
+            .map((t) => `${Math.round(t.atS)} ${t.need} ${t.target} ${Math.round(t.lengthS)}`).join('; ')}`);
+    }
+});
+
+const spread = (list) => {
+    const v = [...list].sort((a, b) => a - b).map(Math.round);
+    return v.length ? `min ${v[0]} median ${v[Math.floor(v.length / 2)]} max ${v[v.length - 1]}` : 'none';
+};
+
+test("prints solheim's trip lengths by kind and how often the rest trip comes", () => {
+    const all = runs.flatMap(({ r }) => r.per.solheim.tripList);
+    for (const need of [...new Set(all.map((t) => t.need))]) console.log(`# ${need} length s: ${spread(all.filter((t) => t.need === need).map((t) => t.lengthS))} (${all.filter((t) => t.need === need).length} trips)`);
+    const rests = runs.map(({ r }) => r.per.solheim.tripList.filter((t) => t.need === 'rest').map((t) => t.atS));
+    console.log(`# first rest trip s by seed: ${runs.map(({ seed }, i) => `${seed} ${Math.round(rests[i][0])}`).join(', ')}; ${spread(rests.map((x) => x[0]))}`);
+    console.log(`# gap between rest trips s: ${spread(rests.flatMap((x) => x.slice(1).map((t, i) => t - x[i])))}`);
+});
+
+test("solheim's sit-down outlasts the bridge PC's lock, and tea and air trips do not", () => {
+    assert.ok(lockS > LOCK_MARGIN_S, 'bridge_pc autoLockSeconds missing');
+    for (const { seed, r } of runs) {
+        const trips = r.per.solheim.tripList;
+        assert.ok(trips.filter((t) => t.lengthS <= lockS - LOCK_MARGIN_S).length >= 2, `${seed}: fewer than two short trips`);
+        assert.ok(trips.some((t) => t.lengthS >= lockS + LOCK_MARGIN_S), `${seed}: no long trip`);
+        for (const t of trips) {
+            if (t.need === 'rest') assert.ok(t.lengthS >= lockS + LOCK_MARGIN_S, `${seed}: rest trip to ${t.target} ${Math.round(t.lengthS)} s is not long`);
+            if (t.need === 'tea' || t.need === 'fresh_air') assert.ok(t.lengthS <= lockS - LOCK_MARGIN_S, `${seed}: ${t.need} trip to ${t.target} ${Math.round(t.lengthS)} s is not short`);
+        }
+    }
+});
+
+// The others who rest on the benches are made tired first, so they have taken their seats when she wants one. With
+// all three taken she waits for one (she avoids the brig, so the stool there is never hers).
+test("solheim's sit-down is still long when other people have the mess benches", () => {
+    const others = ['ito', 'brooks', 'bell'];
+    const full = { tea: 100, fresh_air: 100, rest: 100, log: 100, online: 100, survey: 100, warmth: 100 };
+    for (let taken = 1; taken <= BENCHES.length; taken++) {
+        for (const seed of SEEDS) {
+            const levels = Object.fromEntries(WALKERS.map((id) => [id, { ...full }]));
+            for (const id of others.slice(0, taken)) levels[id].rest = 5;
+            levels.solheim.rest = 37;
+            const r = simulate(seed, levels, 8);
+            const label = `${seed}, ${taken} taken`;
+            const sit = r.sits[0];
+            assert.ok(sit, `${label}: she never makes for a bench`);
+            if (taken < BENCHES.length) assert.equal(sit.held.length, taken, `${label}: benches held as she sets off`);
+            else assert.ok(sit.held.length < BENCHES.length && sit.atS > lockS, `${label}: she did not wait for a free bench (${Math.round(sit.atS)} s)`);
+            assert.ok(!sit.held.includes(sit.target), `${label}: she made for a held bench ${sit.target}`);
+            const rests = r.per.solheim.tripList.filter((t) => t.need === 'rest');
+            assert.ok(rests.length, `${label}: no rest trip`);
+            for (const t of rests) {
+                assert.ok(BENCHES.includes(t.target) && t.lengthS >= lockS + LOCK_MARGIN_S, `${label}: rest trip to ${t.target} ${Math.round(t.lengthS)} s is not long`);
+            }
+            console.log(`# ${label}: she sets off at ${Math.round(sit.atS)} s for ${sit.target}, away ${Math.round(rests[0].lengthS)} s`);
         }
     }
 });
