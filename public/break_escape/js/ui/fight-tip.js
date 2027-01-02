@@ -30,7 +30,7 @@ export function topClearOf(box, bars, gap = 4) {
  * not hide; `over` is what would hide the tip.
  * @returns {{left:number,top:number,seeThrough:boolean}}
  */
-export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [], over = [] }) {
+export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [], over = [], punchHint = null }) {
     const { width: w, height: h } = size;
     const centre = (viewport.width - w) / 2;
     const underBar = bossBar
@@ -38,6 +38,10 @@ export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar =
         : { left: centre, top: GAP };
     underBar.top = topClearOf({ ...underBar, width: w, height: h }, topBars);
     const overTray = { left: centre, top: (itemBar ? itemBar.top : viewport.height) - GAP - h };
+    // The "Tap Punch" callout stands to the right of this spot: slide left of it when there is room
+    if (punchHint && overlaps({ ...overTray, right: overTray.left + w, bottom: overTray.top + h }, punchHint) && punchHint.left - GAP - w >= 0) {
+        overTray.left = punchHint.left - GAP - w;
+    }
     const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, Math.max(0, max))));
     const spots = (phone ? [underBar, overTray] : [overTray, underBar])
         .map(s => ({ left: clamp(s.left, viewport.width - w), top: clamp(s.top, viewport.height - h) }));
@@ -145,7 +149,8 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
         const zoom = parseFloat(window.getComputedStyle?.(el)?.zoom) || 1;
         const size = el.getBoundingClientRect();
         const over = overTipRects();
-        if (el.style.visibility === 'visible' && !over.some(r => overlaps(size, r))) return;
+        const punchHint = shownRect('combat-hint');
+        if (el.style.visibility === 'visible' && ![...over, punchHint].some(r => r && overlaps(size, r))) return;
         const pos = placeFightTip({
             viewport: { width: window.innerWidth, height: window.innerHeight },
             phone: document.body.classList.contains('hud-compact'),
@@ -154,7 +159,8 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
             bossBar: shownRect('boss-bar'),
             topBars: topBarRects(),
             covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean),
-            over
+            over,
+            punchHint
         });
         // left/top are multiplied by the element's zoom
         el.style.left = `${Math.round(pos.left / zoom)}px`;

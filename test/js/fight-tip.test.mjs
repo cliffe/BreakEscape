@@ -46,6 +46,14 @@ test('never under a speech panel or a notice: over the tray, see-through, even w
         { left: 490, top: 662, seeThrough: true });
 });
 
+test('over the tray it slides left of the "Tap Punch" callout when there is room', () => {
+    const wide = { viewport: { width: 844, height: 390 }, phone: false, size: { width: 401, height: 62 }, itemBar: { left: 255, top: 302, right: 525, bottom: 370 } };
+    const punchHint = { left: 582, top: 222, right: 820, bottom: 256 };
+    assert.deepEqual(placeFightTip({ ...wide, punchHint }), { left: 173, top: 232, seeThrough: false });
+    assert.equal(placeFightTip(wide).left, 222);
+    assert.equal(placeFightTip({ ...wide, punchHint: { ...punchHint, left: 300 } }).left, 222, 'no room: it stays');
+});
+
 test('a fight mark under a bar moves down clear of it; one in the open, or whose fighter is off the top, stays', () => {
     const bar = { left: 10, top: 82, right: 834, bottom: 106, width: 824, height: 24 };
     const side = { left: 800, top: 0, right: 830, bottom: 300, width: 30, height: 300 };
