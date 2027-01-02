@@ -1965,6 +1965,7 @@ export function preload() {
     this.load.image('key_cabinet2', 'objects/key_cabinet2.png');
     this.load.image('snapped_steel_tip', 'objects/snapped_steel_tip.png');
     this.load.image('body_of_knowledge_chart', 'objects/body_of_knowledge_chart.png');
+    this.load.image('visitor_chair_back1', 'objects/visitor_chair_back1.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');

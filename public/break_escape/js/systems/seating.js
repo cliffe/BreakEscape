@@ -161,6 +161,7 @@ const STATIC_SEATS = {
     hospital_chair_north: HOSPITAL_N, hospital_chair_north2: HOSPITAL_N,
     aw_chair_north_charcoal1: HOSPITAL_N, aw_chair_north_slate1: HOSPITAL_N,
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
+    visitor_chair_back1: { facing: 'north', seat: [13, 22] },
     hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
