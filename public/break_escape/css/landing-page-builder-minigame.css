@@ -618,7 +618,7 @@
     .lpb-head { padding: 4px 10px; }
     .lpb-steps { display: none; }
     .lpb-preview-toggle {
-        display: block; flex: 0 0 auto; min-height: 40px; cursor: pointer;
+        display: block; flex: 0 0 auto; min-height: 44px; cursor: pointer;
         font: 16px/20px var(--se-font-readable, 'Source Sans 3', Arial, sans-serif);
         background: var(--ui-surface-raised, rgb(38, 48, 74)); color: var(--ui-text, #eef1f8);
         border: 0; border-bottom: 2px solid var(--ui-line, #4c5b80); border-radius: 0;
@@ -634,6 +634,13 @@
     }
     .lpb-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     .lpb-panel > * { flex-shrink: 0; }
+    /* The preview and the choices take turns: open, the preview fills the space above the action
+       bar and scrolls; the choices come back with "Hide preview". Inspect keeps its own split. */
+    .lpb-root.lpb-preview-open:not(.lpb-inspecting) > .lpb-body > .lpb-preview-pane {
+        flex: 1 1 auto; min-height: 0; max-height: none; border-bottom: 0;
+    }
+    .lpb-root.lpb-preview-open:not(.lpb-inspecting) > .lpb-body > .lpb-panel { flex: 0 0 auto; padding-top: 0; }
+    .lpb-root.lpb-preview-open:not(.lpb-inspecting) > .lpb-body > .lpb-panel > :not(.lpb-actions) { display: none; }
     .lpb-panel > .lpb-score { order: 1; }
     .lpb-panel > .lpb-pretext { order: 2; margin: 14px 0 0; }
     .lpb-panel > .lpb-actions { order: 3; margin-top: auto; }
