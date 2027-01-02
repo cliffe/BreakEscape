@@ -177,6 +177,24 @@
       "optional": false
     },
     {
+      "id": "grant_gift_favour_first_aid_joan",
+      "label": "First-aid kit<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_gift_favour_cake_luis",
+      "label": "Sponge cake<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_gift_favour_pizza_beatrix",
+      "label": "Boxed pizza<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "card_ship_eng_02",
       "label": "Engine room card<br/>(Kit Barlow)",
       "kind": "key",
@@ -739,6 +757,21 @@
       "from": "small_pick_set",
       "to": "lock_conor_toolbox",
       "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "grant_gift_favour_first_aid_joan",
+      "soft": true
+    },
+    {
+      "from": "bridge",
+      "to": "grant_gift_favour_cake_luis",
+      "soft": true
+    },
+    {
+      "from": "bridge",
+      "to": "grant_gift_favour_pizza_beatrix",
+      "soft": true
     },
     {
       "from": "mess",

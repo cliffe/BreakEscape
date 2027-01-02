@@ -2346,7 +2346,10 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
             <%= v_fore_rows.map(&:to_json).join(",\n            ") %>,
 <%# FB3, appended last (check_mapping_index_drift): favour hints on pq_<s>_ready and the world answering a cultist's hand-in
     (v_fav_hint, v_fav_world beside v_ko_react). %>
-            <%= v_fav_rows.call.map(&:to_json).join(",\n            ") %>,
+<%# Dev and Conor have no favour: their hint rows are held inert, so the rows after them keep their places. %>
+            <%= v_fav_rows.call.map { |m|
+                  m['eventPattern'].to_s.match?(/:fav_(dev|conor)_ready\z/) ? { 'eventPattern' => 'conversation_closed:handler_quay', 'condition' => 'false' } : m
+                }.map(&:to_json).join(",\n            ") %>,
 <%# BW3, appended last (check_mapping_index_drift): the call after the last bow line (v_fore_last_line), and the ship's fate
     as one hint once the arrival look is over (was on the t_s_foredeck trigger). %>
             <%= (v_fore_last_line.map { |terms, ms|
