@@ -592,6 +592,18 @@
      "width": 18,
      "x": 196.0,
      "y": 300.0
+    },
+    {
+     "gid": 1262,
+     "height": 36,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 14.0,
+     "y": 216.0
     }
    ],
    "opacity": 1,
@@ -763,7 +775,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 30,
+ "nextobjectid": 33,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3196,7 +3208,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 449,
+   "tilecount": 452,
    "tileheight": 60,
    "tiles": [
     {
@@ -5892,6 +5904,24 @@
      "image": "../objects/pnw_desk_return1.png",
      "imageheight": 39,
      "imagewidth": 18
+    },
+    {
+     "id": 459,
+     "image": "../objects/m01_conf_clock1.png",
+     "imageheight": 12,
+     "imagewidth": 12
+    },
+    {
+     "id": 460,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 461,
+     "image": "../objects/m10_coat_hooks1.png",
+     "imageheight": 36,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

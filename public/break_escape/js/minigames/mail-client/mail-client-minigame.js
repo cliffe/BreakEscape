@@ -209,7 +209,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             // Highlights (01 N16, 00 §10a): a marked span saves as evidence (grantFact,
             // with the highlight id as the fact source) or, with no grants, to the notepad;
             // any other selection goes to the notepad.
-            onHighlight: (highlight) => this._saveHighlight(highlight),
+            onHighlight: (highlight, rec) => this._saveHighlight(highlight, rec),
             onSaveSelection: (text) => this._saveSelection(text)
         });
         this.addEventListener(window, 'mythos-mail-read', () => this.reader.redrawList());
@@ -1684,12 +1684,14 @@ export class MailClientMinigame extends SocialOverlayScene {
     // ── highlights (N16) ──────────────────────────────────────────────────────
 
     /** Save a highlighted span: grant its fact (source = highlight id), else save its text to the notepad. */
-    _saveHighlight(highlight) {
+    _saveHighlight(highlight, rec) {
         if (!highlight) return;
         if (typeof highlight.grants === 'string' && highlight.grants) {
             // Lazy import keeps social-intel off the shell's static graph (as the runner is).
+            // which mail and which span (clue confirm): highlight ids are only unique within their own mail
+            const via = `mail:${rec?.id ?? ''}:${highlight.id || highlight.grants}`;
             import('../../systems/social-intel.js').then((m) => {
-                try { m.grantFact(highlight.grants, { source: window.deductionRuntime ? 'mail' : (highlight.id || 'highlight') }); this._refresh(); }
+                try { m.grantFact(highlight.grants, { source: window.deductionRuntime ? 'mail' : (highlight.id || 'highlight'), via }); this._refresh(); }
                 catch (err) { console.error('mail grantFact failed:', err); }
             }).catch((err) => console.error('mail could not load social-intel:', err));
         } else if (typeof highlight.text === 'string') {

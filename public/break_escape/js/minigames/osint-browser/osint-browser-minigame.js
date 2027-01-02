@@ -393,6 +393,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         window.stateSync?.sync?.();
     }
 
+    /** Which page a clue was noted on (clue confirm): another page is another source. */
+    _pageVia() {
+        const site = this.place?.site?.id;
+        return site ? { via: `osint:${site}.${this.place.pageId ?? ''}` } : {};
+    }
+
     get address() {
         if (this.place?.view === 'tools') return '';
         const site = this.place?.site;
@@ -1243,7 +1249,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!fact || this._openClaimed.has(block.id)) return;
         this._openClaimed.add(block.id);
         if (isHeld(this.globals, fact)) return;
-        const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
+        const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint', ...this._pageVia() });
         if (res.granted) {
             noteClueOnClose(res);
             if (!this._collected.includes(fact)) this._collected.push(fact);
@@ -1400,7 +1406,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         } else if (fact) {
             const info = this._fact(fact);
             const factText = info?.text || block.text || fact;
-            const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
+            const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint', ...this._pageVia() });
             // A withheld deduction cell answers { pending: true }: the runtime has claimed it and the
             // server decides, so the player still sees the same "Noted" (nothing else in the result differs).
             if (res.granted && block.fromFeed === true) {
