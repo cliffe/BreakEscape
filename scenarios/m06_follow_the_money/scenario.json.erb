@@ -2520,7 +2520,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Office life (PLAN 3.1). Order matters: every pc sprite shares the base type pc, claimed in Tiled order
     (pc10, pc6, pc8, pc11, pc6, pc8, pc11, pc6). lerato_desk takes the second (pc6 at 7.0,3.5); a claim hides
     every unclaimed same-image sprite, so six decor twins claim and draw the rest. They keep the plain
-    unclaimed-pc look (name and observations) and take no preset. All declared before daily_trading_report. %>
+    unclaimed-pc look and take no preset; interactable false, as a pc type is otherwise clickable and joins a
+    neighbour's pick menu. All declared before daily_trading_report. %>
         {
           "type": "pc",
           "id": "lerato_desk",
@@ -2535,6 +2536,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "id": "floor_pc_decor_<%= n + 1 %>",
           "name": "pc",
           "decor": true,
+          "interactable": false,
           "takeable": false
         },
 <% end %>
