@@ -494,3 +494,23 @@ test('two people at once keep separate trips, lines and returns', () => {
     assert.equal(h.events.at(-1).via, 'call');
     assert.equal(h.lines.length, 1);
 });
+
+// The walk can stop before npc_ko (npc-needs.js drops the job of somebody hostile): the world state decides
+for (const st of ['ko', 'gone', 'hostile']) {
+    for (const [event, data] of [['npc_job_failed', { need: 'called_away' }], ['npc_visit_dropped', { data: { need: 'called_away' }, reason: 'unavailable' }]]) {
+        test(`${st}, then ${event}: nothing after started, one silent before it`, () => {
+            const fail = h => { h.world.set('hana', { state: st }); h.dispatcher.emit(`${event}:hana`, { npcId: 'hana', ...data }); };
+            const after = setup();
+            after.sys.request('hana', { via: 'call' });
+            after.walk();
+            after.dispatcher.emit('npc_left_post:hana', { npcId: 'hana' });
+            fail(after);
+            assert.deepEqual(after.lines, []);
+            assert.equal(after.sys.stateFor('hana'), null);
+            const before = setup();
+            before.sys.request('hana', { via: 'call' });
+            fail(before);
+            oneLine(before, 'silent', 'no_answer');
+        });
+    }
+}

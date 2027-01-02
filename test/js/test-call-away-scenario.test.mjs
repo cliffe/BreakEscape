@@ -51,6 +51,10 @@ test('each choice fires call_away for its person, and each outcome has one line'
         for (const reason of ['busy', 'no_route', 'turned_back', 'already_away']) {
             const lines = mappings(desk, `call_away_busy:${id}`)
                 .filter(m => safeEvaluateCondition(m.condition, { npcId: id, reason, via: 'call' }));
+            if (reason === 'turned_back') {
+                assert.deepEqual(lines, [], `${id}: they say it themselves`);
+                continue;
+            }
             assert.equal(lines.length, 1, `${id} ${reason}`);
             assert.equal(lines[0].sendTimedMessage.message.includes('already out'), reason === 'already_away');
             const who = short[0].toUpperCase() + short.slice(1);
@@ -99,7 +103,7 @@ test('each person can be asked in their own talk; only they answer a chat reques
         const barks = data => mappings(n, `call_away_busy:${id}`).filter(m => holds(m, data)).map(m => m.bark);
         assert.deepEqual(barks({ via: 'chat', reason: 'busy' }), ["I can't get away just now."]);
         assert.deepEqual(barks({ via: 'chat', reason: 'already_away' }), ["I'm already on that."]);
-        assert.equal(n.eventMappings.at(-1).bark, "I'm already on that.", `${id}: appended last`);
+        assert.equal(n.eventMappings.at(-1).bark, "I've had to turn back.", `${id}: appended last`);
         assert.deepEqual(barks({ via: 'call', reason: 'busy' }), []);
         for (const outcome of ['busy', 'silent', 'back']) {
             const fromDesk = mappings(desk, `call_away_${outcome}:${id}`);
@@ -113,6 +117,27 @@ test('each person can be asked in their own talk; only they answer a chat reques
     }
 });
 
+/** Every line the player gets for a busy or silent event: the person's barks and the desk's texts. */
+function said(id, name, data) {
+    return [npc(id), desk].flatMap(r => mappings(r, name))
+        .filter(m => !m.condition || safeEvaluateCondition(m.condition, data))
+        .map(m => m.bark || m.sendTimedMessage?.message);
+}
+
+test('each outcome is exactly one line, by either route', () => {
+    for (const [id, short] of PEOPLE) {
+        const who = short[0].toUpperCase() + short.slice(1);
+        for (const via of ['call', 'chat']) {
+            const busy = reason => said(id, `call_away_busy:${id}`, { npcId: id, via, reason });
+            const cant = via === 'chat' ? "I can't get away just now." : `${who} can't get away just now.`;
+            assert.deepEqual(busy('busy'), [cant]);
+            assert.deepEqual(busy('no_route'), [cant]);
+            assert.deepEqual(busy('turned_back'), ["I've had to turn back."]);
+            assert.deepEqual(busy('already_away'), [via === 'chat' ? "I'm already on that." : `${who} is already out.`]);
+        }
+    }
+});
+
 test('the module is installed by the game and ticked after the mail scheduler', () => {
     const js = p => readFileSync(join(root, 'public/break_escape/js', p), 'utf8');
     assert.match(js('core/game.js'), /installCallAway\(\);[\s\S]{0,600}import\('\.\.\/systems\/npc-phone-moment\.js'\)/);
@@ -120,7 +145,7 @@ test('the module is installed by the game and ticked after the mail scheduler', 
 });
 
 /** The fixture's people on the real needs system, with the rack in `rackRoom`. */
-function office3(change = {}, { arrive = true, rackUnloaded = false } = {}) {
+function office3(change = {}, { arrive = true, rackUnloaded = false, opening = false } = {}) {
     const npcs = Object.fromEntries(PEOPLE.map(([id], i) => [id, {
         pos: { x: 100 + i * 64, y: 200 }, room: 'office',
         rec: { ...structuredClone(npc(id)), roomId: 'office', ...(change[id] || {}) }
@@ -132,25 +157,31 @@ function office3(change = {}, { arrive = true, rackUnloaded = false } = {}) {
         objects: [
             { id: 'carol_pc', x: 96, y: 96, pickable: false },
             { id: 'colin_pc', x: 224, y: 96, pickable: false },
-            { ...rack, roomId: rackUnloaded ? null : 'server_room', x: 500, y: 100, pickable: false }
+            { ...rack, roomId: rackUnloaded || opening ? null : 'server_room', x: 500, y: 100, pickable: false }
         ]
     });
-    if (rackUnloaded) {   // the server room is not loaded, and its door is refused
+    if (rackUnloaded || opening) {   // the server room is not loaded, and its door is refused (or opening)
         w.world.roomIds = () => ['office'];
         w.world.knownRoomDoor = (npcId, roomId) => ({ fromRoom: 'office', roomId, x: 300, y: 200, cell: { x: 300, y: 232 } });
         w.world.openRoomForNpc = () => ({ state: 'refused', why: 'server' });
         w.world.gridSeq = () => 0;
     }
+    // The server room's door is still being opened: the first leg is a visit, which is dropped if they can't go on
+    if (opening) w.world.openRoomForNpc = () => ({ state: 'opening' });
     const dispatcher = new NPCEventDispatcher();
     const seen = [];
     w.world.emit = (name, data) => { seen.push(name); dispatcher.emit(name, data); };
     w.world.getGlobal = name => scenario.globalVariables[name];
+    const states = {};   // npcId -> the world state npc-phone-moment.js would report
+    const status = w.world.npcStatus?.bind(w.world);
+    w.world.npcStatus = id => ({ ...status?.(id), ko: states[id] === 'ko', hostile: states[id] === 'hostile' || states[id] === 'ko', hidden: states[id] === 'gone' });
     const needs = new NPCNeedsSystem(w.world, { seed: 'test_call_away', manualClock: true });
     w.attach(needs);
     needs.registerAll();
     let now = 0;
     const calls = new CallAwaySystem().install({
-        dispatcher, needs: () => needs, moment: () => null,
+        dispatcher, needs: () => needs,
+        moment: () => ({ active: new Map(), worldStateOf: id => ({ state: states[id] || 'free', why: null }) }),
         npc: id => npcs[id]?.rec, now: () => now
     });
     const lines = [];
@@ -159,7 +190,9 @@ function office3(change = {}, { arrive = true, rackUnloaded = false } = {}) {
         if (/_(busy|silent):/.test(name)) lines.push([name, data.reason]);
     });
     return {
-        needs, calls, dispatcher, seen, lines,
+        needs, calls, dispatcher, seen, lines, states,
+        /** Needs ticks only, as in the two frames between turning hostile and the knock-out. */
+        needsTick() { for (let i = 0; i < 4; i++) needs.tick(); },
         run(seconds) {
             for (let s = 0; s < seconds; s++) {
                 for (let i = 0; i < 4; i++) needs.tick();
@@ -258,4 +291,40 @@ test('real needs system: a refused door (a failed open-room visit) is answered a
     assert.ok(o.seen.includes('npc_visit_dropped:careless_carol'), 'the visit failed');
     assert.deepEqual(o.lines, [['call_away_busy:careless_carol', o.left('careless_carol') ? 'turned_back' : 'no_route']]);
     assert.equal(o.calls.stateFor('careless_carol'), null);
+});
+
+// The live order of a knock-out on the way (__test.debugKO, and a punch): hostile is set and
+// npc_hostile_state_changed raised (npc-hostile.js setNPCHostile), a needs tick drops the visit,
+// and only then is isKO set and npc_ko raised (damageNPC).
+for (const announced of [true, false]) {
+    test(`real needs system: knocked out on the way says nothing (turn to hostile ${announced ? 'announced' : 'unheard'})`, () => {
+        for (const [id] of PEOPLE) {
+            const o = office3({}, { opening: true });
+            o.needs.control('held_hana', 'resume');
+            o.run(2);
+            o.dispatcher.emit(`call_away:${id}`, { via: 'call' });
+            o.run(10);
+            assert.equal(o.count(`call_away_started:${id}`), 1, id);
+            o.states[id] = 'hostile';
+            if (announced) o.dispatcher.emit('npc_hostile_state_changed', { npcId: id, isHostile: true });
+            o.needsTick();
+            assert.ok(o.seen.includes(`npc_visit_dropped:${id}`), 'the walk stopped before npc_ko');
+            o.states[id] = 'ko';
+            o.dispatcher.emit(`npc_ko:${id}`, { npcId: id });
+            o.run(100);
+            assert.deepEqual(o.lines, [], id);
+        }
+    });
+}
+
+test('real needs system: hidden on the way says nothing', () => {
+    const o = office3({}, { opening: true });
+    o.run(2);
+    o.dispatcher.emit('call_away:careless_carol', { via: 'call' });
+    o.run(10);
+    o.states.careless_carol = 'gone';
+    o.needsTick();
+    assert.ok(o.seen.includes('npc_visit_dropped:careless_carol'));
+    o.run(100);
+    assert.deepEqual(o.lines, []);
 });

@@ -163,7 +163,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via === 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "bark": "I can't get away just now.",
               "overMinigame": true
             },
@@ -178,6 +178,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat' && data.reason === 'already_away'",
               "bark": "I'm already on that.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "bark": "I've had to turn back.",
               "overMinigame": true
             }
           ],
@@ -255,7 +262,7 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via === 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "bark": "I can't get away just now.",
               "overMinigame": true
             },
@@ -270,6 +277,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat' && data.reason === 'already_away'",
               "bark": "I'm already on that.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "bark": "I've had to turn back.",
               "overMinigame": true
             }
           ],
@@ -337,7 +351,7 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via === 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "bark": "I can't get away just now.",
               "overMinigame": true
             },
@@ -352,6 +366,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat' && data.reason === 'already_away'",
               "bark": "I'm already on that.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "bark": "I've had to turn back.",
               "overMinigame": true
             }
           ],
@@ -378,7 +399,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Carol can't get away just now.",
                 "delay": 0,
@@ -425,7 +446,7 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Colin can't get away just now.",
                 "delay": 0,
@@ -472,7 +493,7 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Hana can't get away just now.",
                 "delay": 0,

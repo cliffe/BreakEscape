@@ -33,6 +33,9 @@ export const NO_JOB_MS = 60000;
 /** 'away' this long with no job and no return seen: forget the trip. */
 export const LOST_RETURN_MS = 120000;
 
+/** World states of somebody who can't answer. */
+const NO_ANSWER = new Set(['ko', 'gone', 'hostile']);
+
 /** decide() reasons that may pass by themselves, so the request waits. */
 const RETRY_WHY = new Set(['chat', 'desk-phone', 'answering', 'offstage', 'not-loaded', 'dormant', 'moment']);
 
@@ -53,7 +56,7 @@ export function decide(world, needs, { trip = null, moment = false, record = nul
     if (needs ? !needs.needs?.[CALL_NEED] : (record && !canCallAway(record))) return 'ignore';
     const state = world?.state;
     const why = world?.why ?? null;
-    if (state === 'ko' || state === 'gone' || state === 'hostile') return 'silent';
+    if (NO_ANSWER.has(state)) return 'silent';
     if (needs?.scriptSuspended || needs?.holdPending || why === 'scripted') return 'busy';
     if (trip?.phase === 'going' || trip?.phase === 'away' || onTheJob(needs)) return 'away';
     // Not registered with the needs system: nobody to walk, now at least
@@ -105,6 +108,8 @@ export class CallAwaySystem {
         on('npc_ko:*', (id) => this._interrupted(id, 'silent'));
         on('npc_became_hostile', (id) => this._interrupted(id, 'silent'));
         on('npc_hostile_changed', (id, data) => { if (data.hostile !== false) this._check(id); });
+        // What a punch or npcHostileSystem.setNPCHostile raises (the line above is the behaviour's own)
+        on('npc_hostile_state_changed', (id, data) => { if (data.isHostile === true) this._check(id); });
         on('npc_job_failed:*', (id, data) => { if (data.need === CALL_NEED) this._interrupted(id, 'busy'); });
         on('npc_need_parked:*', (id, data) => { if (data.need === CALL_NEED) this._interrupted(id, 'busy'); });
         on('npc_visit_dropped:*', (id, data) => {
@@ -210,6 +215,9 @@ export class CallAwaySystem {
     _interrupted(npcId, kind) {
         const trip = this.trips.get(npcId);
         if (!trip || trip.phase === 'waiting') return;
+        // A walk can stop before anything says why: somebody turned hostile has their job dropped
+        // by the needs tick while the fight is still going, ahead of npc_ko. So look at them.
+        if (kind === 'busy' && NO_ANSWER.has(this._world(npcId).state)) kind = 'silent';
         const arrived = trip.phase === 'away' || this._arrived(this._needs(npcId));
         const left = this._needs(npcId)?.atPost === false;
         // Dropped first: reset() calls control(), which can raise these events again
@@ -241,7 +249,7 @@ export class CallAwaySystem {
         const trip = this.trips.get(npcId);
         if (!trip || trip.phase === 'waiting') return;
         const world = this._world(npcId);
-        if (world.state === 'ko' || world.state === 'gone' || world.state === 'hostile') {
+        if (NO_ANSWER.has(world.state)) {
             this._interrupted(npcId, 'silent');
             return;
         }

@@ -1310,7 +1310,7 @@ A source outside the home room also needs that room listed in the person's `need
 
 Each carries `{ npcId, via, reason }`, and `started` adds `roomId`. A request that doesn't lead to a trip gets one `busy` or `silent`. Somebody knocked out, hidden or turned hostile after `started` sends nothing more. Somebody who can't go just yet (in a conversation, off screen) is waited for, up to 20 s, not counting time the player spends talking to them. Nothing is saved, so a reload drops trips and waiting requests.
 
-Write one fixed "can't come" line per person for `busy`, `no_route` and `turned_back`, so the line never hints at anything. Only `already_away` and `silent` get their own words.
+`busy` and `no_route` share one fixed "can't come" line per person. `turned_back`, `already_away` and `silent` have their own. A line never differs by what a person is hiding or by the deal, so it never hints at anything. Somebody turned back has already said they were off, so they say it themselves, by either route, and the other `busy` mappings leave it out.
 
 **Phone route.** The phone contact's ink adds 1 to a counter (`~ call_carol_count = call_carol_count + 1`), and its mappings raise the call and send the answers. Declare the counter in `globalVariables`.
 
@@ -1318,7 +1318,7 @@ Write one fixed "can't come" line per person for `busy`, `no_route` and `turned_
 { "eventPattern": "global_variable_changed:call_carol_count", "cooldown": 0,
   "emitEvent": "call_away:careless_carol", "emitEventData": { "via": "call" } },
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
-  "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
+  "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
   "sendTimedMessage": { "message": "Carol can't get away just now.", "delay": 0, "overMinigame": true, "urgent": true } },
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
   "condition": "data.via !== 'chat' && data.reason === 'already_away'",
@@ -1334,11 +1334,19 @@ Write one fixed "can't come" line per person for `busy`, `no_route` and `turned_
 { "eventPattern": "global_variable_changed:chat_carol_count", "cooldown": 0,
   "emitEvent": "call_away:careless_carol", "emitEventData": { "via": "chat" } },
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
-  "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+  "condition": "data.via === 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
   "bark": "I can't get away just now.", "overMinigame": true },
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
   "condition": "data.via === 'chat' && data.reason === 'already_away'",
   "bark": "I'm already on that.", "overMinigame": true }
+```
+
+**Turned back**, either route (the person's own mapping):
+
+```json
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.reason === 'turned_back'",
+  "bark": "I've had to turn back.", "overMinigame": true }
 ```
 
 **What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`):
