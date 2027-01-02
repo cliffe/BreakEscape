@@ -261,7 +261,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_done() and not pq_finale and not lodge_fav_oduya_off and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [I've found what you asked for. #kind:show] -> oduya_relic_give
 + {not oduya_done() and not pq_finale and not lodge_fav_oduya_off and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [{lodge_fav_oduya_no and not lodge_fav_oduya_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> oduya_where
 + {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool and not lodge_fav_oduya_forfeit} [Did you have something for me? #kind:ask] -> oduya_fav_tool
-+ {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
++ {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
 + {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not oduya_rapport_gave and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
 + [I'll leave you to your drink. #kind:leave]

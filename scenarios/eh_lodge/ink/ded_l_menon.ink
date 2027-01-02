@@ -241,7 +241,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and lodge_fav_menon_no and not lodge_fav_menon_yes} [About that job: I'll do it after all. #kind:help] -> menon_fav_yes
 + {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit} [Did you have something for me? #kind:ask] -> menon_fav_tool
-+ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
++ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
     -> hub.topics
