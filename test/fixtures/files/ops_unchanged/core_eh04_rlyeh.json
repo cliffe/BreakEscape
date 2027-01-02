@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: fathom33",
+                "text": "Bridge PC login: tideway21",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "fathom33"
+              "password": "tideway21"
             },
             "staff": false,
             "eventMappings": [
@@ -3740,7 +3740,7 @@
               "x": 4.95,
               "y": 3.7
             },
-            "needsMinHomeS": 30,
+            "needsMinHomeS": 45,
             "needsAvoidRooms": [
               "engine_room",
               "basin",
@@ -3973,7 +3973,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "e17d588c2ec2a961"
+              "password": "2e472d123cc81189"
             }
           },
           {
@@ -3985,7 +3985,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "3a939ea4157ab171"
+              "password": "d414d435f1cf279e"
             }
           },
           {
@@ -3997,7 +3997,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "06765cc9ad79ae00"
+              "password": "64d97c89335c347f"
             }
           },
           {
@@ -5136,7 +5136,7 @@
             "workstation": true,
             "owner": "solheim",
             "lockChance": 0,
-            "autoLockSeconds": 90
+            "autoLockSeconds": 75
           },
           {
             "type": "pc",
@@ -5238,7 +5238,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "fathom33",
+            "requires": "tideway21",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5904,7 +5904,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: fathom33"
+                "text": "Bridge PC login: tideway21"
               }
             ]
           }
@@ -6040,7 +6040,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: fathom33\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: tideway21\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6830,7 +6830,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 105,
+              "useSeconds": 150,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -6853,7 +6853,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 105,
+              "useSeconds": 150,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -6876,7 +6876,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 105,
+              "useSeconds": 150,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -15777,7 +15777,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "e17d588c2ec2a961",
+        "password": "2e472d123cc81189",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15796,7 +15796,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "3a939ea4157ab171",
+        "password": "d414d435f1cf279e",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15834,7 +15834,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "06765cc9ad79ae00",
+        "password": "64d97c89335c347f",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15877,7 +15877,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "e17d588c2ec2a961",
+        "password": "2e472d123cc81189",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15896,7 +15896,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "3a939ea4157ab171",
+        "password": "d414d435f1cf279e",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15934,7 +15934,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "06765cc9ad79ae00",
+        "password": "64d97c89335c347f",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -25204,7 +25204,7 @@
                     "eventPattern": "game_loaded"
                   }
                 ],
-                "needsMinHomeS": 30,
+                "needsMinHomeS": 45,
                 "spriteVisemes": "assets/characters/ingrid_solheim_visemes.png",
                 "needsAvoidRooms": [
                   "engine_room",
@@ -26458,7 +26458,7 @@
                 "lockChance": 0,
                 "workstation": true,
                 "observations": "The bridge PC. It runs on the bridge login.",
-                "autoLockSeconds": 90,
+                "autoLockSeconds": 75,
                 "hasContents": true,
                 "loginAccounts": [
                   {
@@ -27893,7 +27893,7 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 105
+                  "useSeconds": 150
                 },
                 "interactable": false,
                 "referenced": true
@@ -27917,7 +27917,7 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 105
+                  "useSeconds": 150
                 },
                 "interactable": false
               },
@@ -27940,7 +27940,7 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 105
+                  "useSeconds": 150
                 },
                 "interactable": false
               },
