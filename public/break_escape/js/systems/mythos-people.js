@@ -385,7 +385,8 @@ async function readFeed(run, state) {
         return !entryShown(b, globals) || (!!parent && !entryShown(parent, globals)) || !findProfile(mg._sites, person, globals);
     };
 
-    const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
+    // Asked with "nothing new to read", a post that came in meanwhile waits for the next cast: it was not in the price
+    const ids = mg.drawnBlocks().filter((b) => worth(b) && (run.nothingNew !== true || postReadByMythos(settings, person, b.id))).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
         // A live clue post passed over is still unread, so don't say every post is read
@@ -908,8 +909,10 @@ async function mailRun(run, state) {
             return typeof runHook === 'function' ? runHook(...a) : undefined;
         };
     }
-    // What the note on the left draft may say: "didn't convince" only once this run's ending has shown a try fail
-    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (failed.size > 0 && !keepTry) });
+    // What the note on the left draft may say: "didn't convince" only of the very draft a try was shown failing
+    // with. Stopped while the next parts go in, the form holds one nobody has judged
+    let failedDraft = null;
+    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (!keepTry && !!failedDraft && sameDraft(failedDraft, draft)) });
     const putBackStored = (skip = null) => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
@@ -1359,6 +1362,7 @@ async function mailRun(run, state) {
     }
 
     function tryLine(parts, result, v) {
+        failedDraft = result.landed === true ? null : client.composer?.draft?.() || null;
         // A sender is one name, whatever address it went with (mythos-mail-options.js `who`)
         const idOf = (s, o) => (s === 'sender' && typeof o.who === 'string' ? o.who : o.key);
         for (const s of Object.keys(bad)) {

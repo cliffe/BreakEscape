@@ -199,6 +199,15 @@ test('at most maxPosts charged posts a cast; the second cast reads on', async ()
     close();
 });
 
+test('asked with nothing new to read: a post that came in meanwhile is not charged for', async () => {
+    setup();
+    const out = await runOnPerson(runFor('ruth', 'Ruth Dale', { nothingNew: true }));
+    assert.equal(out.spent, 0);
+    assert.equal(out.posts, 0);
+    assert.equal(g()[TOKENS], 6400);
+    close();
+});
+
 test('second cast with nothing new: says so, charges nothing', async () => {
     setup();
     await runOnPerson(runFor('ruth', 'Ruth'));
