@@ -96,8 +96,8 @@ ADD = [
     ("camp_m_table", 140, 75, 10),
     ("beanbag_teal1", 98, 122, 9),
     ("energy_cans1", 126, 123),
-    ("scope_cart1", 176, 126, 10),     # x 176-224: two tiles clear in front of the water cooler (x 231-255)
-    ("cable_tangle1", 72, 124),
+    ("scope_cart1", 196, 126, 10),
+    ("cable_tangle1", 176, 124),
 ]
 
 

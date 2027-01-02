@@ -64,11 +64,6 @@ const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: 
 const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
-// m03: Sterling's desk monitor (glass only); the server room's VM terminal and the marketplace board
-const M03_EXEC_OFFICE = { screen: { area: [[140, 198, 35, 21]], strength: 0.45 } };
-const M03_SERVER_ROOM = { screen: { area: [[258, 226, 40, 31], [246, 163, 41, 28]], strength: 0.5 } };
-// m03 conference room by day: the wall screen's glass
-const M03_CONFERENCE = { screen: { area: [[265, 153, 71, 42]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -114,10 +109,4 @@ export const CHAT_FX = {
     'hq4.png': HQ4,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
-    'm03_executive_office.png': M03_EXEC_OFFICE,
-    'm03_executive_office_blended.png': M03_EXEC_OFFICE,
-    'm03_server_room.png': M03_SERVER_ROOM,
-    'm03_server_room_blended.png': M03_SERVER_ROOM,
-    'm03_conference_room_01.png': M03_CONFERENCE,
-    'm03_conference_room_01_blended.png': M03_CONFERENCE,
 };

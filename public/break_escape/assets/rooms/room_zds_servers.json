@@ -333,18 +333,6 @@
                  "width":47,
                  "x":162,
                  "y":59
-                }, 
-                {
-                 "gid":877,
-                 "height":28,
-                 "id":27,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":22,
-                 "x":10,
-                 "y":170
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -414,31 +402,7 @@
          "draworder":"topdown",
          "id":12,
          "name":"table_items",
-         "objects":[
-                {
-                 "gid":1040,
-                 "height":12,
-                 "id":25,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":26,
-                 "x":98,
-                 "y":219
-                }, 
-                {
-                 "gid":830,
-                 "height":22,
-                 "id":26,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":20,
-                 "x":128,
-                 "y":222
-                }],
+         "objects":[],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -457,7 +421,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":28,
+ "nextobjectid":25,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2929,7 +2893,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":230,
+         "tilecount":229,
          "tileheight":64,
          "tiles":[
                 {
@@ -2991,7 +2955,8 @@
                  "image":"..\/objects\/chairs_stacked1.png",
                  "imageheight":45,
                  "imagewidth":20
-                }, 
+                },
+            
                 {
                  "id":10,
                  "image":"..\/objects\/monitor_stand1.png",
@@ -3051,7 +3016,8 @@
                  "image":"..\/objects\/sharps_bin1.png",
                  "imageheight":26,
                  "imagewidth":16
-                }, 
+                },
+            
                 {
                  "id":20,
                  "image":"..\/objects\/first_aid_kit1.png",
@@ -3111,7 +3077,8 @@
                  "image":"..\/objects\/binders1.png",
                  "imageheight":22,
                  "imagewidth":20
-                }, 
+                },
+            
                 {
                  "id":30,
                  "image":"..\/objects\/gloves_box1.png",
@@ -3171,7 +3138,8 @@
                  "image":"..\/objects\/eye_chart1.png",
                  "imageheight":24,
                  "imagewidth":16
-                }, 
+                },
+            
                 {
                  "id":40,
                  "image":"..\/objects\/kitchen_counter_sink1.png",
@@ -3231,7 +3199,8 @@
                  "image":"..\/objects\/directory_sign1.png",
                  "imageheight":26,
                  "imagewidth":34
-                }, 
+                },
+            
                 {
                  "id":50,
                  "image":"..\/objects\/whiteboard1.png",
@@ -3291,7 +3260,8 @@
                  "image":"..\/objects\/health_poster5.png",
                  "imageheight":21,
                  "imagewidth":16
-                }, 
+                },
+            
                 {
                  "id":60,
                  "image":"..\/objects\/health_poster6.png",
@@ -3351,7 +3321,8 @@
                  "image":"..\/objects\/aircon_unit1.png",
                  "imageheight":63,
                  "imagewidth":32
-                }, 
+                },
+            
                 {
                  "id":70,
                  "image":"..\/objects\/staff_lockers1.png",
@@ -3411,7 +3382,8 @@
                  "image":"..\/objects\/bedhead_unit1.png",
                  "imageheight":44,
                  "imagewidth":26
-                }, 
+                },
+            
                 {
                  "id":80,
                  "image":"..\/objects\/cylinder_rack1.png",
@@ -3471,7 +3443,8 @@
                  "image":"..\/objects\/kvm_cart1.png",
                  "imageheight":61,
                  "imagewidth":37
-                }, 
+                },
+            
                 {
                  "id":90,
                  "image":"..\/objects\/checkin_kiosk1.png",
@@ -3531,7 +3504,8 @@
                  "image":"..\/objects\/filing_cabinet_locked1.png",
                  "imageheight":61,
                  "imagewidth":29
-                }, 
+                },
+            
                 {
                  "id":100,
                  "image":"..\/objects\/hospital_chair_north2.png",
@@ -3591,7 +3565,8 @@
                  "image":"..\/objects\/cable_tray1.png",
                  "imageheight":14,
                  "imagewidth":150
-                }, 
+                },
+            
                 {
                  "id":110,
                  "image":"..\/objects\/year_planner1.png",
@@ -3651,7 +3626,8 @@
                  "image":"..\/objects\/cctv_monitors2.png",
                  "imageheight":34,
                  "imagewidth":46
-                }, 
+                },
+            
                 {
                  "id":120,
                  "image":"..\/objects\/wall_rail2.png",
@@ -3711,7 +3687,8 @@
                  "image":"..\/objects\/uni_timetable1.png",
                  "imageheight":22,
                  "imagewidth":16
-                }, 
+                },
+            
                 {
                  "id":130,
                  "image":"..\/objects\/uni_poster1.png",
@@ -3771,7 +3748,8 @@
                  "image":"..\/objects\/lecture_ledge1.png",
                  "imageheight":12,
                  "imagewidth":198
-                }, 
+                },
+            
                 {
                  "id":140,
                  "image":"..\/objects\/lecture_ledge2.png",
@@ -3831,7 +3809,8 @@
                  "image":"..\/objects\/beanbag1.png",
                  "imageheight":41,
                  "imagewidth":44
-                }, 
+                },
+            
                 {
                  "id":157,
                  "image":"..\/objects\/stanchions1.png",
@@ -3891,7 +3870,8 @@
                  "image":"..\/objects\/uni_certificate1.png",
                  "imageheight":14,
                  "imagewidth":18
-                }, 
+                },
+            
                 {
                  "id":168,
                  "image":"..\/objects\/uni_portrait1.png",
@@ -3951,7 +3931,8 @@
                  "image":"..\/objects\/uni_sign_study1.png",
                  "imageheight":11,
                  "imagewidth":44
-                }, 
+                },
+            
                 {
                  "id":179,
                  "image":"..\/objects\/uni_banner_soc1.png",
@@ -4011,7 +3992,8 @@
                  "image":"..\/objects\/laser_cutter2.png",
                  "imageheight":60,
                  "imagewidth":46
-                }, 
+                },
+            
                 {
                  "id":190,
                  "image":"..\/objects\/it_workbench2.png",
@@ -4071,7 +4053,8 @@
                  "image":"..\/objects\/display_table1.png",
                  "imageheight":39,
                  "imagewidth":78
-                }, 
+                },
+            
                 {
                  "id":200,
                  "image":"..\/objects\/whitehat_sign1.png",
@@ -4131,7 +4114,8 @@
                  "image":"..\/objects\/marble_desk1.png",
                  "imageheight":44,
                  "imagewidth":63
-                }, 
+                },
+            
                 {
                  "id":210,
                  "image":"..\/objects\/fig_plant1.png",
@@ -4191,7 +4175,8 @@
                  "image":"..\/objects\/club_chair_w1.png",
                  "imageheight":46,
                  "imagewidth":36
-                }, 
+                },
+            
                 {
                  "id":220,
                  "image":"..\/objects\/credenza1.png",
@@ -4251,7 +4236,8 @@
                  "image":"..\/objects\/coffee_cups1.png",
                  "imageheight":20,
                  "imagewidth":21
-                }, 
+                },
+            
                 {
                  "id":230,
                  "image":"..\/objects\/cable_tangle1.png",
@@ -4305,12 +4291,6 @@
                  "image":"..\/objects\/bar_cart1.png",
                  "imageheight":45,
                  "imagewidth":42
-                }, 
-                {
-                 "id":239,
-                 "image":"..\/objects\/m10_tool_roll1.png",
-                 "imageheight":12,
-                 "imagewidth":26
                 }],
          "tilewidth":252
         }],

@@ -616,18 +616,6 @@
      "width": 47,
      "x": 162.0,
      "y": 59.0
-    },
-    {
-     "gid": 877,
-     "height": 28,
-     "id": 27,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 22,
-     "x": 10,
-     "y": 170
     }
    ],
    "opacity": 1,
@@ -699,32 +687,7 @@
    "draworder": "topdown",
    "id": 12,
    "name": "table_items",
-   "objects": [
-    {
-     "gid": 1040,
-     "height": 12,
-     "id": 25,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 26,
-     "x": 98,
-     "y": 219
-    },
-    {
-     "gid": 830,
-     "height": 22,
-     "id": 26,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 20,
-     "x": 128,
-     "y": 222
-    }
-   ],
+   "objects": [],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -744,7 +707,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 28,
+ "nextobjectid": 25,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3177,7 +3140,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 230,
+   "tilecount": 229,
    "tileheight": 60,
    "tiles": [
     {
@@ -4553,12 +4516,6 @@
      "image": "../objects/bar_cart1.png",
      "imageheight": 45,
      "imagewidth": 42
-    },
-    {
-     "id": 239,
-     "image": "../objects/m10_tool_roll1.png",
-     "imageheight": 12,
-     "imagewidth": 26
     }
    ],
    "tilewidth": 60

@@ -395,7 +395,7 @@
      "type": "",
      "visible": true,
      "gid": 6007,
-     "x": 176,
+     "x": 196,
      "y": 126,
      "width": 48,
      "height": 57
@@ -407,8 +407,8 @@
      "type": "",
      "visible": true,
      "gid": 6003,
-     "x": 72.0,
-     "y": 124.0,
+     "x": 176,
+     "y": 124,
      "width": 24,
      "height": 19
     }
@@ -518,7 +518,7 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 178,
+     "x": 198,
      "y": 116,
      "width": 44,
      "height": 10

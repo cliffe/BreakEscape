@@ -568,42 +568,6 @@
      "width": 18,
      "x": 290.0,
      "y": 152.0
-    },
-    {
-     "gid": 1040,
-     "height": 19,
-     "id": 22,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 36,
-     "x": 258.0,
-     "y": 46.0
-    },
-    {
-     "gid": 1041,
-     "height": 22,
-     "id": 23,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 16,
-     "x": 98,
-     "y": 114
-    },
-    {
-     "gid": 810,
-     "height": 45,
-     "id": 24,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 20,
-     "x": 36,
-     "y": 300
     }
    ],
    "opacity": 1,
@@ -708,7 +672,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 25,
+ "nextobjectid": 22,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3141,7 +3105,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 231,
+   "tilecount": 229,
    "tileheight": 60,
    "tiles": [
     {
@@ -4517,18 +4481,6 @@
      "image": "../objects/bar_cart1.png",
      "imageheight": 45,
      "imagewidth": 42
-    },
-    {
-     "id": 239,
-     "image": "../objects/hq_ops_clocks1.png",
-     "imageheight": 19,
-     "imagewidth": 36
-    },
-    {
-     "id": 240,
-     "image": "../objects/bin12.png",
-     "imageheight": 22,
-     "imagewidth": 16
     }
    ],
    "tilewidth": 60

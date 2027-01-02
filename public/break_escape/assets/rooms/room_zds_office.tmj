@@ -711,18 +711,6 @@
      "width": 17,
      "x": 149.1,
      "y": 150.02
-    },
-    {
-     "gid": 199,
-     "height": 11,
-     "id": 27,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 15,
-     "x": 63,
-     "y": 157
     }
    ],
    "opacity": 1,
@@ -744,7 +732,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 28,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
