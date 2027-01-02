@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis.window || { gameState: { globalVariables: {} } };
 const { NPCNeedsSystem } = await import('../../public/break_escape/js/systems/npc-needs.js');
 const { safeEvaluateCondition } = await import('../../public/break_escape/js/systems/npc-manager.js');
-const { CallAwaySystem, canCallAway, RETRY_MS, NO_JOB_MS } = await import('../../public/break_escape/js/systems/call-away.js');
+const { CallAwaySystem, canCallAway, WAIT_MS, NO_JOB_MS } = await import('../../public/break_escape/js/systems/call-away.js');
 const { default: NPCEventDispatcher } = await import('../../public/break_escape/js/systems/npc-events.js');
 const { makeWorld } = await import('./fixtures/needs-stub-world.mjs');
 
@@ -82,12 +82,12 @@ test('the compiled call desk counts up on each choice and promises no trip', () 
 
 test('the module is installed by the game and ticked after the mail scheduler', () => {
     const js = p => readFileSync(join(root, 'public/break_escape/js', p), 'utf8');
-    assert.match(js('core/game.js'), /needs\.installNpcNeeds\(\);[\s\S]{0,600}installCallAway\(\)/);
-    assert.match(js('systems/npc-manager.js'), /mailScheduler\?\.tick\?\.\(now\);[^\n]*\n\s*window\.callAway\?\.tick\?\.\(now\);/);
+    assert.match(js('core/game.js'), /installCallAway\(\);[\s\S]{0,600}import\('\.\.\/systems\/npc-phone-moment\.js'\)/);
+    assert.match(js('systems/npc-manager.js'), /mailScheduler\?\.tick\?\.\(now\);[^\n]*\n\s*window\.callAway\?\.tick\?\.\(\);/);
 });
 
 /** The fixture's people on the real needs system, with the rack in `rackRoom`. */
-function office3(change = {}, { arrive = true } = {}) {
+function office3(change = {}, { arrive = true, rackUnloaded = false } = {}) {
     const npcs = Object.fromEntries(PEOPLE.map(([id], i) => [id, {
         pos: { x: 100 + i * 64, y: 200 }, room: 'office',
         rec: { ...structuredClone(npc(id)), roomId: 'office', ...(change[id] || {}) }
@@ -99,9 +99,15 @@ function office3(change = {}, { arrive = true } = {}) {
         objects: [
             { id: 'carol_pc', x: 96, y: 96, pickable: false },
             { id: 'colin_pc', x: 224, y: 96, pickable: false },
-            { ...rack, roomId: 'server_room', x: 500, y: 100, pickable: false }
+            { ...rack, roomId: rackUnloaded ? null : 'server_room', x: 500, y: 100, pickable: false }
         ]
     });
+    if (rackUnloaded) {   // the server room is not loaded, and its door is refused
+        w.world.roomIds = () => ['office'];
+        w.world.knownRoomDoor = (npcId, roomId) => ({ fromRoom: 'office', roomId, x: 300, y: 200, cell: { x: 300, y: 232 } });
+        w.world.openRoomForNpc = () => ({ state: 'refused', why: 'server' });
+        w.world.gridSeq = () => 0;
+    }
     const dispatcher = new NPCEventDispatcher();
     const seen = [];
     w.world.emit = (name, data) => { seen.push(name); dispatcher.emit(name, data); };
@@ -156,7 +162,7 @@ test('real needs system: Hana is called while held, released, and does not leave
     assert.deepEqual(o.lines, [['call_away_busy:held_hana', 'busy']]);
     o.needs.control('held_hana', 'resume');
     assert.equal(o.needs.states.get('held_hana').scriptSuspended, false);
-    o.run(RETRY_MS / 1000 + 120);
+    o.run(WAIT_MS / 1000 + 120);
     assert.ok(!o.left('held_hana'), 'no late walk');
     assert.equal(o.lines.length, 1);
 });
@@ -183,6 +189,17 @@ test('real needs system: no way to the rack is one no_route line and the need pu
     o.run(NO_JOB_MS / 1000 + 60);
     assert.deepEqual(o.lines, [['call_away_busy:careless_carol', 'no_route']]);
     assert.ok(!o.left('careless_carol'));
+    assert.equal(o.count('call_away_started:careless_carol'), 0, 'never "off to the server room" first');
     assert.ok(o.needs.states.get('careless_carol').levels.called_away > 50);
+    assert.equal(o.calls.stateFor('careless_carol'), null);
+});
+
+test('real needs system: a refused door (a failed open-room visit) is answered at once, not after 60 s', () => {
+    const o = office3({}, { rackUnloaded: true });
+    o.run(2);
+    o.dispatcher.emit('call_away:careless_carol', { via: 'call' });
+    o.run(10);
+    assert.ok(o.seen.includes('npc_visit_dropped:careless_carol'), 'the visit failed');
+    assert.deepEqual(o.lines, [['call_away_busy:careless_carol', o.left('careless_carol') ? 'turned_back' : 'no_route']]);
     assert.equal(o.calls.stateFor('careless_carol'), null);
 });

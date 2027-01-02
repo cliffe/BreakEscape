@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import NPCEventDispatcher from '../../public/break_escape/js/systems/npc-events.js';
 import {
-    CallAwaySystem, decide, canCallAway, RETRY_MS, NO_JOB_MS, LOST_RETURN_MS
+    CallAwaySystem, decide, canCallAway, installCallAway, WAIT_MS, NO_JOB_MS, LOST_RETURN_MS
 } from '../../public/break_escape/js/systems/call-away.js';
 
 const record = (id) => ({ id, roomId: 'office', needsHome: `${id}_pc`, needs: { called_away: {} } });
@@ -102,10 +102,18 @@ test('decide: every row', () => {
     assert.equal(canCallAway({ needs: { called_away: {} } }), false);
 });
 
-test('the call_away:<id> event starts a trip: level 0, started with via and room', () => {
+test('the call_away:<id> event sends them: level 0; started, with via and room, only once they leave', () => {
     const h = setup();
     h.dispatcher.emit('call_away:hana', { via: 'call' });
     assert.deepEqual(h.sets, [['hana', 0]]);
+    h.wait(1000);
+    assert.deepEqual(h.events, [], 'no job yet: nothing said');
+    h.states.get('hana').job = { need: 'called_away', kind: 'use', phase: 'goto_target' };
+    h.wait(1000);
+    assert.deepEqual(h.events, [], 'a job, still winding up at the desk');
+    h.walk();
+    h.dispatcher.emit('npc_left_post:hana', { npcId: 'hana', need: 'called_away' });
+    h.wait(1000);
     assert.deepEqual(h.events, [{ name: 'call_away_started:hana', npcId: 'hana', via: 'call', reason: null, roomId: 'office' }]);
     assert.equal(h.sys.stateFor('hana').phase, 'going');
 });
@@ -136,7 +144,7 @@ for (const st of ['ko', 'gone', 'hostile']) {
         const h = setup();
         h.world.set('hana', { state: st, why: null });
         h.sys.request('hana', { via: 'call' });
-        h.wait(RETRY_MS * 2);
+        h.wait(WAIT_MS * 2);
         oneLine(h, 'silent', 'no_answer');
         assert.deepEqual(h.sets, []);
     });
@@ -155,31 +163,62 @@ test('held (the live proof\'s failure): called, refused, released, and does NOT 
     assert.equal(h.lines.length, 1);
 });
 
-test('in a chat: waits, and goes when free on the one retry', () => {
-    const h = setup();
-    h.world.set('hana', { state: 'busy', why: 'chat' });
-    h.sys.request('hana', { via: 'call' });
-    assert.equal(h.sys.stateFor('hana').phase, 'waiting');
-    assert.equal(h.sys.request('hana'), 'retry', 'a second call while waiting adds nothing');
-    h.world.delete('hana');
-    h.wait(RETRY_MS - 1);
-    assert.deepEqual(h.events, [], 'not before 20 s');
-    h.wait(1);
-    assert.deepEqual(h.names(), ['call_away_started:hana']);
-    assert.equal(h.events[0].via, 'call');
-});
+const WHY_STATE = why => ({ state: why === 'offstage' || why === 'not-loaded' || why === 'dormant' ? 'offscreen' : 'busy', why });
 
 for (const why of ['chat', 'desk-phone', 'answering', 'offstage', 'not-loaded', 'dormant']) {
-    test(`${why}: one retry, then busy once and no trip`, () => {
+    test(`${why}: waits, and goes on the first tick after it ends`, () => {
         const h = setup();
-        h.world.set('hana', { state: why === 'offstage' || why === 'not-loaded' || why === 'dormant' ? 'offscreen' : 'busy', why });
+        h.world.set('hana', WHY_STATE(why));
         h.sys.request('hana', { via: 'call' });
+        assert.equal(h.sys.stateFor('hana').phase, 'waiting');
+        assert.equal(h.sys.request('hana'), 'retry', 'a second call while waiting adds nothing');
+        h.wait(3000);
+        assert.deepEqual(h.sets, []);
+        h.world.delete('hana');
+        h.wait(1000);
+        assert.deepEqual(h.sets, [['hana', 0]]);
         assert.equal(h.lines.length, 0);
+    });
+}
+
+for (const why of ['desk-phone', 'answering', 'offstage', 'not-loaded', 'dormant']) {
+    test(`${why} for 20 s: busy once and no trip`, () => {
+        const h = setup();
+        h.world.set('hana', WHY_STATE(why));
+        h.sys.request('hana', { via: 'call' });
+        h.wait(WAIT_MS - 1);
+        assert.equal(h.lines.length, 0);
+        h.wait(1);
         for (let i = 0; i < 100; i++) h.wait(1000);
         oneLine(h, 'busy', 'busy');
         assert.deepEqual(h.sets, []);
     });
 }
+
+test('a talk with the player never times out, and its time is not counted', () => {
+    const h = setup();
+    h.world.set('hana', WHY_STATE('desk-phone'));
+    h.sys.request('hana', { via: 'chat' });
+    for (let i = 0; i < 15; i++) h.wait(1000);
+    h.world.set('hana', WHY_STATE('chat'));
+    for (let i = 0; i < 300; i++) h.wait(1000);
+    assert.equal(h.lines.length, 0);
+    h.world.set('hana', WHY_STATE('desk-phone'));
+    for (let i = 0; i < 4; i++) h.wait(1000);
+    assert.equal(h.lines.length, 0, '19 s outside the talk');
+    h.wait(1000);
+    oneLine(h, 'busy', 'busy');
+});
+
+test('something final while waiting is answered at once', () => {
+    const h = setup();
+    h.world.set('hana', WHY_STATE('chat'));
+    h.sys.request('hana');
+    h.states.get('hana').scriptSuspended = true;
+    h.wait(1000);
+    oneLine(h, 'busy', 'busy');
+    assert.equal(h.sys.stateFor('hana'), null);
+});
 
 test('a phone moment of theirs running: waits for it', () => {
     const h = setup();
@@ -191,18 +230,18 @@ test('a person in a room never loaded (no record, no state): one busy line, no t
     const h = setup([]);
     h.world.set('zed', { state: 'offscreen', why: 'not-loaded' });
     h.sys.request('zed', { via: 'call' });
-    h.wait(RETRY_MS);
-    h.wait(RETRY_MS);
+    h.wait(WAIT_MS);
+    h.wait(WAIT_MS);
     oneLine(h, 'busy', 'busy', 'zed');
     assert.deepEqual(h.sets, []);
 });
 
-test('no answer on the retry is still one line', () => {
+test('knocked out while waiting is still one line', () => {
     const h = setup();
     h.world.set('hana', { state: 'busy', why: 'chat' });
     h.sys.request('hana');
     h.world.set('hana', { state: 'ko', why: null });
-    h.wait(RETRY_MS);
+    h.wait(WAIT_MS);
     oneLine(h, 'silent', 'no_answer');
 });
 
@@ -292,26 +331,90 @@ const attacks = [
     ['hidden (watchdog)', h => { h.world.set('hana', { state: 'gone', why: 'hidden' }); h.wait(1000); }]
 ];
 for (const [name, attack] of attacks) {
-    test(`${name} on the way: reset, one silent line`, () => {
+    test(`${name} before started: reset, one silent line`, () => {
         const h = setup();
         h.sys.request('hana');
-        h.walk();
         attack(h);
         h.wait(1000);
         oneLine(h, 'silent', 'no_answer');
         assert.equal(h.level(), 100);
         assert.equal(h.sys.stateFor('hana'), null);
     });
-    test(`${name} after arriving: the trip is cleared with no line`, () => {
-        const h = setup();
-        h.sys.request('hana');
-        h.arrive();
-        attack(h);
-        h.wait(1000);
-        assert.equal(h.lines.length, 0);
-        assert.equal(h.sys.stateFor('hana'), null);
-    });
+    for (const when of ['on the way', 'after arriving']) {
+        test(`${name} ${when} (started sent): the trip is cleared with no line`, () => {
+            const h = setup();
+            h.sys.request('hana');
+            if (when === 'after arriving') h.arrive();
+            else { h.walk(); h.wait(1000); }
+            attack(h);
+            h.wait(1000);
+            assert.deepEqual(h.names(), ['call_away_started:hana']);
+            assert.equal(h.level(), 100);
+            assert.equal(h.sys.stateFor('hana'), null);
+        });
+    }
 }
+
+test('the needs state vanishing forgets the trip, so the next call is not "already out"', () => {
+    const h = setup();
+    h.sys.request('hana');
+    h.arrive();
+    const kept = h.states.get('hana');
+    h.states.delete('hana');
+    h.wait(1000);
+    assert.equal(h.sys.stateFor('hana'), null);
+    assert.equal(h.lines.length, 0);
+    h.states.set('hana', Object.assign(kept, { job: null, atPost: true }));
+    assert.equal(h.sys.request('hana'), 'start');
+});
+
+test('the needs state vanishing before started is one busy line', () => {
+    const h = setup();
+    h.sys.request('hana');
+    h.states.delete('hana');
+    h.wait(1000);
+    oneLine(h, 'busy', 'no_route');
+});
+
+test('a visit superseded (somebody else opened the room) leaves the trip alone', () => {
+    const h = setup();
+    h.sys.request('hana');
+    h.dispatcher.emit('npc_visit_dropped:hana', { npcId: 'hana', reason: 'superseded', data: { need: 'called_away' } });
+    assert.equal(h.sys.stateFor('hana').phase, 'going');
+    assert.equal(h.lines.length, 0);
+});
+
+test('installed in the game: the needs system\'s clock, so nothing times out while the world is stopped', () => {
+    const states = new Map([['hana', state()]]);
+    const dispatcher = new NPCEventDispatcher();
+    const events = [];
+    dispatcher.on('call_away_*', (d, name) => events.push(name));
+    const needs = { states, clockMs: 5000, control: (id, c) => { states.get(id).levels.called_away = c.set.called_away; } };
+    const w = { eventDispatcher: dispatcher, npcNeedsSystem: needs, npcManager: { getNPC: () => record('hana') } };
+    const sys = installCallAway(w);
+    sys.request('hana');
+    // wall time passes (tick's argument), the world's clock does not
+    for (let i = 1; i <= 300; i++) sys.tick(Date.now() + i * 1000);
+    assert.equal(sys.stateFor('hana').phase, 'going');
+    assert.deepEqual(events, []);
+    needs.clockMs += 1000;
+    sys.tick();
+    needs.clockMs += NO_JOB_MS;
+    sys.tick();
+    assert.deepEqual(events, ['call_away_busy:hana']);
+});
+
+test('a call raised before the needs system is up waits for it', () => {
+    const dispatcher = new NPCEventDispatcher();
+    const sets = [];
+    const w = { eventDispatcher: dispatcher, npcManager: { getNPC: () => record('hana') } };
+    const sys = installCallAway(w);
+    dispatcher.emit('call_away:hana', { via: 'call' });
+    assert.equal(sys.stateFor('hana').phase, 'waiting');
+    w.npcNeedsSystem = { states: new Map([['hana', state()]]), clockMs: 250, control: (id, c) => sets.push(c.set.called_away) };
+    sys.tick();
+    assert.deepEqual(sets, [0]);
+});
 
 test('watchdog: 60 s with no job for the need is no_route', () => {
     const h = setup();
@@ -367,10 +470,10 @@ test('installing again (a new game) keeps no trip and no second set of listeners
     h.sys.request('hana');
     h.sys.install(h.sys.env);
     assert.equal(h.sys.stateFor('hana'), null);
-    h.events.length = 0;
+    h.sets.length = 0;
     h.dispatcher.emit('call_away:hana', {});
-    assert.equal(h.events.length, 1);
-    assert.equal(h.events[0].via, 'event');
+    assert.equal(h.sets.length, 1);
+    assert.equal(h.sys.stateFor('hana').via, 'event');
 });
 
 // ---- Two people ----

@@ -4,30 +4,36 @@
  * A person can be called away when their record has `needs.called_away` and `needsHome`. Calling them
  * sets that need to 0 and the needs system walks them to whatever satisfies it; this module only
  * decides whether to ask, watches the trip and puts the need back when it can't happen. Client memory
- * only: nothing is saved, so a reload drops every trip and every pending retry.
+ * only: nothing is saved, so a reload drops every trip and every waiting request.
+ *
+ * Somebody who can't go at this moment (mid-call, off screen) is waited for: every tick asks again and
+ * they go, or are answered, as soon as that changes. After 20 s they are answered busy. Time the
+ * player spends talking to them doesn't count, so a talk never times out. Times are on the needs
+ * system's clock, which stops with the world (hidden tab, VM).
  *
  * Raised by the event `call_away:<npcId>` (a mapping's emitEvent; data may carry `via`) or by
  * window.callAway.request(npcId, { via, msgId }). Events out, all with { npcId, via, reason }:
  *
- *   call_away_started:<npcId>  reason null. They are going.
+ *   call_away_started:<npcId>  reason null. They have the job and have left their desk.
  *   call_away_busy:<npcId>     reason 'busy' (can't leave), 'no_route' (no way to the place),
  *                              'turned_back' (stopped on the way) or 'already_away'
  *   call_away_silent:<npcId>   reason 'no_answer' (knocked out, gone or hostile)
  *   call_away_back:<npcId>     reason null. They are at their desk again.
  *
- * A request that doesn't end in a trip always gets exactly one busy or silent event. `reason` is for
+ * A request that doesn't end in a trip gets exactly one busy or silent event, except somebody knocked
+ * out, hidden or turned hostile after `started`: no call is open then, so nothing is sent. `reason` is for
  * telling "no answer" and "already out" from "can't come": a mission writes one fixed "can't come"
  * line per person, whatever the cause, so the line never hints at anything.
  */
 
 export const CALL_NEED = 'called_away';
-export const RETRY_MS = 20000;
+export const WAIT_MS = 20000;
 /** 'going' this long with no job for the need: the walk never happened. */
 export const NO_JOB_MS = 60000;
 /** 'away' this long with no job and no return seen: forget the trip. */
 export const LOST_RETURN_MS = 120000;
 
-/** decide() reasons that may pass by themselves, so the request waits and tries once more. */
+/** decide() reasons that may pass by themselves, so the request waits. */
 const RETRY_WHY = new Set(['chat', 'desk-phone', 'answering', 'offstage', 'not-loaded', 'dormant', 'moment']);
 
 export function canCallAway(record) {
@@ -63,7 +69,7 @@ function onTheJob(needs) {
 
 export class CallAwaySystem {
     constructor() {
-        this.trips = new Map();   // npcId -> { phase: 'waiting'|'going'|'away', since, retryAt, via, msgId, idleSince }
+        this.trips = new Map();   // npcId -> { phase: 'waiting'|'going'|'away', since, via, msgId, started, idleSince, waited, lastAt }
         this.env = null;
         this.now = 0;
         this._warned = new Set();
@@ -85,6 +91,9 @@ export class CallAwaySystem {
             env.dispatcher?.on?.(pattern, handler);
             this._handlers.push([pattern, handler]);
         };
+        on('npc_left_post:*', (id) => {
+            if (this.trips.get(id)?.phase === 'going' && onTheJob(this._needs(id))) this._started(id);
+        });
         // The id is the event's suffix; a mapping's emitEventData has no npcId of its own
         const call = (data, name) => {
             const id = typeof name === 'string' ? name.slice('call_away:'.length) : data?.npcId;
@@ -100,7 +109,8 @@ export class CallAwaySystem {
         on('npc_need_parked:*', (id, data) => { if (data.need === CALL_NEED) this._interrupted(id, 'busy'); });
         on('npc_visit_dropped:*', (id, data) => {
             // 'reset' is the needs system rebuilding itself, not a failure of this trip
-            if (data.data?.need === CALL_NEED && data.reason !== 'reset') this._interrupted(id, 'busy');
+            // 'superseded' is somebody else opening the room first: they go on to the object itself
+            if (data.data?.need === CALL_NEED && data.reason !== 'reset' && data.reason !== 'superseded') this._interrupted(id, 'busy');
         });
         on('npc_returned_post:*', (id) => {
             if (this.trips.get(id)?.phase === 'away') this._back(id);
@@ -119,8 +129,8 @@ export class CallAwaySystem {
     }
 
     _clock(nowMs) {
-        if (Number.isFinite(nowMs)) this.now = nowMs;
-        else if (this.env?.now) this.now = this.env.now();
+        if (this.env?.now) this.now = this.env.now();
+        else if (Number.isFinite(nowMs)) this.now = nowMs;
         return this.now;
     }
 
@@ -152,7 +162,7 @@ export class CallAwaySystem {
     /** Ask somebody to leave their desk. Returns decide()'s answer. */
     request(npcId, { via = 'event', msgId = null } = {}) {
         const trip = this.trips.get(npcId) || null;
-        // Already waiting on the retry: that one's outcome is on its way
+        // Already waiting: that one's outcome is on its way
         if (trip?.phase === 'waiting') return 'retry';
         const action = this._decide(npcId, trip);
         this._act(action, npcId, { via: via || 'event', msgId });
@@ -162,12 +172,11 @@ export class CallAwaySystem {
     _act(action, npcId, { via, msgId }) {
         const now = this._clock();
         if (action === 'start') {
-            this.trips.set(npcId, { phase: 'going', since: now, retryAt: null, via, msgId, idleSince: null });
+            // 'started' waits until they really leave: the needs system may still park the need
+            this.trips.set(npcId, { phase: 'going', since: now, via, msgId, started: false, idleSince: null });
             this.env.needs()?.control?.(npcId, { set: { [CALL_NEED]: 0 } });
-            // A park or a failure inside control() has already answered and dropped the trip
-            if (this.trips.has(npcId)) this._emit('started', npcId, via, null, { roomId: this.env?.npc?.(npcId)?.roomId ?? null });
         } else if (action === 'retry') {
-            this.trips.set(npcId, { phase: 'waiting', since: now, retryAt: now + RETRY_MS, via, msgId, idleSince: null });
+            this.trips.set(npcId, { phase: 'waiting', since: now, via, msgId, waited: 0, lastAt: now });
         } else if (action === 'busy') {
             this._emit('busy', npcId, via, 'busy');
         } else if (action === 'silent') {
@@ -179,6 +188,13 @@ export class CallAwaySystem {
         }
     }
 
+    _started(npcId) {
+        const trip = this.trips.get(npcId);
+        if (!trip || trip.started) return;
+        trip.started = true;
+        this._emit('started', npcId, trip.via, null, { roomId: this.env?.npc?.(npcId)?.roomId ?? null });
+    }
+
     /** Put the need back and forget the trip. */
     reset(npcId, why = 'reset') {
         this.env?.needs?.()?.control?.(npcId, { set: { [CALL_NEED]: 100 } });
@@ -187,8 +203,9 @@ export class CallAwaySystem {
 
     /**
      * Something stopped a trip. Before they arrive the player is told once: `kind` 'silent', or 'busy'
-     * with no_route (still at the desk) or turned_back (on the way). Once they have arrived the trip
-     * happened, so it is only cleared. A request still waiting for its retry is left to the retry.
+     * with no_route (still at the desk) or turned_back (on the way). 'silent' after `started` says
+     * nothing. Once they have arrived the trip happened, so it is only cleared. A request still
+     * waiting is left to the tick.
      */
     _interrupted(npcId, kind) {
         const trip = this.trips.get(npcId);
@@ -199,7 +216,10 @@ export class CallAwaySystem {
         this.trips.delete(npcId);
         this.reset(npcId, kind);
         if (arrived) return;
-        if (kind === 'silent') { this._emit('silent', npcId, trip.via, 'no_answer'); return; }
+        if (kind === 'silent') {
+            if (!trip.started) this._emit('silent', npcId, trip.via, 'no_answer');
+            return;
+        }
         const reason = left ? 'turned_back' : 'no_route';
         console.warn(`[call-away] ${npcId}: trip stopped (${reason})`);
         this._emit('busy', npcId, trip.via, reason);
@@ -226,11 +246,19 @@ export class CallAwaySystem {
             return;
         }
         const s = this._needs(npcId);
-        if (!s) return;
+        if (!s) {   // forgotten by the needs system: nothing left to watch
+            this.trips.delete(npcId);
+            if (!trip.started) this._emit('busy', npcId, trip.via, 'no_route');
+            return;
+        }
         if (s.scriptSuspended || s.holdPending) { this._interrupted(npcId, 'busy'); return; }
         const now = this.now;
-        if (this._arrived(s)) { trip.phase = 'away'; trip.idleSince = null; return; }
-        if (onTheJob(s)) { trip.idleSince = null; return; }
+        if (this._arrived(s)) { this._started(npcId); trip.phase = 'away'; trip.idleSince = null; return; }
+        if (onTheJob(s)) {
+            trip.idleSince = null;
+            if (s.atPost === false) this._started(npcId);
+            return;
+        }
         if (trip.phase === 'going') {
             if (trip.idleSince === null) trip.idleSince = now;
             // Level met with no use of ours: something else filled it
@@ -243,15 +271,21 @@ export class CallAwaySystem {
         }
     }
 
-    /** About once a frame or slower. nowMs is the clock the retry and the watchdog use. */
+    /** Called once a second. The clock is env.now; nowMs only when there is none. */
     tick(nowMs) {
         const now = this._clock(nowMs);
         for (const [npcId, trip] of [...this.trips]) {
             if (trip.phase !== 'waiting') { this._check(npcId); continue; }
-            if (now < trip.retryAt) continue;
-            this.trips.delete(npcId);
             let action = this._decide(npcId, null);
-            if (action === 'retry') action = 'busy';
+            if (action === 'retry') {
+                // Never negative: the clock changes over when the needs system comes up
+                const passed = Math.max(0, now - trip.lastAt);
+                trip.lastAt = now;
+                if (this._world(npcId).why !== 'chat') trip.waited += passed;
+                if (trip.waited < WAIT_MS) continue;
+                action = 'busy';
+            }
+            this.trips.delete(npcId);
             this._act(action, npcId, trip);
         }
     }
@@ -266,6 +300,6 @@ export function installCallAway(w = typeof window !== 'undefined' ? window : nul
         needs: () => w.npcNeedsSystem,
         moment: () => w.npcPhoneMoment,
         npc: (id) => w.npcManager?.getNPC?.(id),
-        now: () => Date.now()
+        now: () => w.npcNeedsSystem?.clockMs ?? Date.now()
     });
 }
