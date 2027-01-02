@@ -157,7 +157,7 @@ test('exit closes the session as the real tool says, with or without an address'
     assert.deepEqual(texts(one(bare, 'exit', null, { address: '10.9.9.9' })), ['[*] 10.9.9.9 - Command shell session 1 closed.  Reason: User exit']);
 });
 
-test('background and Ctrl+Z ask first; y backgrounds, anything else returns to the prompt', () => {
+test('background and Ctrl+Z ask first; y backgrounds, n or Enter returns to the prompt, anything else asks again', () => {
     for (const row of [linuxRow(), winRow()]) {
         const start = home(row);
         for (const asked of [one(row, 'background', start), SH.suspend(start, row, null)]) {
@@ -174,8 +174,10 @@ test('background and Ctrl+Z ask first; y backgrounds, anything else returns to t
             for (const no of ['', 'n', 'N', 'ls', 'exit']) {
                 const r = SH.run(no, asked.state, row, null);
                 assert.equal(r.action, null, no);
-                assert.deepEqual(r.lines, []);
-                assert.equal(r.state.pending, null);
+                // A command at the question is not lost without a word: it asks again
+                const asks = ['ls', 'exit'].includes(no);
+                assert.deepEqual(r.lines, asks ? [[{ text: 'Type y or n.', cls: 'note' }]] : []);
+                assert.equal(r.state.pending, asks ? 'background' : null);
             }
         }
     }

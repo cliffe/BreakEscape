@@ -747,9 +747,6 @@ export function sessionGrantLine(host, who) {
     return `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
 }
 
-/** A credential grant: true of a password read in a file, a saved connection (Connect) and a hash. */
-export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
-
 /**
  * The sentence a successful use leaves: for a record grant, that it worked; a saved sign-in for a credential grant, else the session
  * grant naming the host (the row `hostId` names in the view, by its host, then name, then id) and
@@ -757,7 +754,7 @@ export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. At the sign
  */
 export function useResultText(answer, view, hostId = null) {
     if (answer?.grant === 'record') return 'That worked on this machine.';
-    if (answer?.grant === 'credential') return CREDENTIAL_GRANT_TEXT;
+    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');
     const who = answer?.grant === 'session' && answer.session && typeof answer.session === 'object' ? sessionWho(answer.session) : '';
