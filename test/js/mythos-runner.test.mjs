@@ -269,6 +269,21 @@ test('nothing listening: the run ends free, and a second cast is free and says t
     h.end();
 });
 
+test('nothing listening, through a planted network box: the real 422 ends the run free, from the console and the friendly view', async () => {
+    for (const skin of ['cli', 'panels']) {
+        const { b, full } = body(2, { scanned: false });
+        assert.equal(b.footholds[0].via, 'jack');
+        const h = await cast(b, { skin });
+        assert.deepEqual(sent(h).at(-1), ['scan', 'jack_a', { hostId: 'web' }]);
+        hold(b, { ...full, services: [], findings: [] });
+        // As api-client.js gives it: a 422 is thrown, with the answer as its body
+        await step(h, Object.assign(new Error('422'), { status: 422, body: NOT_NEEDED }));
+        emptyEnding(h);
+        assert.ok(!said(h).some(t => t.startsWith(MYTHOS_LINES.refused)), 'never "Refused. Stopped."');
+        h.end();
+    }
+});
+
 test('nothing listening after a sweep: the look is still free', async () => {
     const { b, full } = body(2, { swept: false });
     const h = await cast(b);
