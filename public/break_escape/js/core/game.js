@@ -434,9 +434,11 @@ export function preload() {
     this.load.image('room_pnw_genhall_e', 'tiles/rooms/room_pnw_genhall_e.png'); // m07 PNW Grid: generation hall epoxy, east half
     this.load.image('room_pnw_vault', 'tiles/rooms/room_pnw_vault.png'); // m07 PNW Grid: wet concrete, cable trench
     this.load.image('room_m09_dock', 'tiles/rooms/room_m09_dock.png'); // m09 Mountain States Records & Retention sheet
+    this.load.image('room_m09_dock_grime', 'tiles/grime/room_m09_dock_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m09_front', 'tiles/rooms/room_m09_front.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_stacks_w', 'tiles/rooms/room_m09_stacks_w.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_stacks_e', 'tiles/rooms/room_m09_stacks_e.png'); // m09 Mountain States Records & Retention sheet
+    this.load.image('room_m09_stacks_grime', 'tiles/grime/room_m09_stacks_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m09_closet', 'tiles/rooms/room_m09_closet.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_passage', 'tiles/rooms/room_m09_passage.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_reading', 'tiles/rooms/room_m09_reading.png'); // m09 Mountain States Records & Retention sheet
@@ -445,6 +447,7 @@ export function preload() {
     this.load.image('room_m09_office', 'tiles/rooms/room_m09_office.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_tape', 'tiles/rooms/room_m09_tape.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_salvage', 'tiles/rooms/room_m09_salvage.png'); // m09 Mountain States Records & Retention sheet
+    this.load.image('room_m09_salvage_grime', 'tiles/grime/room_m09_salvage_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m10_forward_w', 'tiles/rooms/room_m10_forward_w.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_forward_e', 'tiles/rooms/room_m10_forward_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_tunnel', 'tiles/rooms/room_m10_tunnel.png'); // m10 Tomb Gamma sheet
