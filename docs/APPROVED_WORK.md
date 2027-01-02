@@ -39,6 +39,8 @@ Small faults found in testing and left until after the 4 Jan release.
 | F7 | "Next mission" can open an old finished game, or sit behind EXIT MISSION | S | built, #1436 |
 | F8 | Lock screen on very small phones (320x568) | S | waiting |
 | F9 | People who turn back at a door while a popup is open | S | built, #1436 |
+| F10 | A reload while a delayed call, chat or other delayed reaction is waiting to start loses it, unless its event can happen again. It's lost for every mapping with `delayMs`. Save the waiting ones and start them again on load. Needs a small change to what the server accepts in a saved game, so it gets an Opus review first | M | waiting; SE1 has a plan. Missions can already cover a needed call with a second mapping on `game_loaded` |
+| F11 | The phone shows an empty Messages screen for a moment while it loads | S | waiting |
 
 ## 3. Told the owner, no clear yes yet
 

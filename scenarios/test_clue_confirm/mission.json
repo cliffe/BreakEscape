@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Clue Confirmed Popup",
+  "description": "Test of the clue popup when a clue is confirmed (cluePopup: true). One room, five things to read and three people. It covers a new clue; something a person told you that a found clue then confirms; a clue already certain met again from a second object and from a person; the same object read again (no popup); and something a person told you that proves wrong. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "clue_confirm",
+  "test_objective": "In about three minutes see each clue popup case on desktop and phone: NEW CLUE, CLUE CONFIRMED, the small Confirmed popup from a second object and from a person, nothing on a repeat, and no confirmed popup for hearsay that proves wrong"
+}

@@ -71,7 +71,27 @@ export function pictureOf(info) {
 
 /** Only told, not proven: a hearsay item, or a clue the casebook pencils (the runtime's clueCard `told`). */
 export const toldOf = (info) => info?.kind === 'hearsay' || info?.told === true;
-export const headingOf = (info) => (toldOf(info) ? 'HEARD' : 'NEW CLUE');
+/**
+ * The card's heading. `confirmed` (the runtime's clueCard): 'clue' when something the player only had as hearsay is now
+ * found, 'note' when a Mythos note is borne out but the clue itself is still only told. A new clue keeps its heading.
+ */
+export const headingOf = (info) => (info?.confirmed === 'note' ? 'NOTE CONFIRMED' : info?.confirmed ? 'CLUE CONFIRMED'
+    : (toldOf(info) ? 'HEARD' : 'NEW CLUE'));
+/** The small popup (kind 'again'): a clue held for certain, met again from another source. */
+export const AGAIN_HEADING = 'CONFIRMED';
+export const AGAIN_LABELS = 2; // clue names written out; the rest are counted
+const labelsOf = (i) => (Array.isArray(i?.clueLabels) ? i.clueLabels : [i?.clueLabel]).filter((x) => typeof x === 'string' && x);
+/** The second line of the small popup: who it is about and the clue or clues, in the casebook's words. */
+export function againLine(info) {
+    const all = labelsOf(info);
+    const more = all.length > AGAIN_LABELS ? ` +${all.length - AGAIN_LABELS}` : '';
+    return [info?.name, `${all.slice(0, AGAIN_LABELS).join(', ')}${more}`].filter((x) => typeof x === 'string' && x).join(': ');
+}
+const factsOf = (i) => (Array.isArray(i?.facts) ? i.facts : [i?.fact]).filter(Boolean);
+/** Two small popups about one person as one. */
+const mergedAgain = (a, b) => ({ ...a, facts: [...new Set([...factsOf(a), ...factsOf(b)])], clueLabels: [...new Set([...labelsOf(a), ...labelsOf(b)])] });
+/** A card that never merges into another (and no other card merges into it): a confirmed card or the small popup. */
+const standsAlone = (info) => !!info && (info.kind === 'again' || !!info.confirmed);
 
 const even = (n) => Math.round(n / STEP_PX) * STEP_PX;
 
@@ -208,7 +228,35 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         line.textContent = info.from;
     }
 
+    /** The small popup: two lines, no headshot, pips or picture. Text by textContent only. */
+    function buildAgain(info) {
+        const el = doc.createElement('div');
+        el.className = 'clue-popup-card clue-popup-small';
+        el.dataset.kind = 'again';
+        const text = doc.createElement('div');
+        text.className = 'clue-popup-text';
+        const head = doc.createElement('div');
+        head.className = 'clue-popup-kind';
+        head.textContent = AGAIN_HEADING;
+        const line = doc.createElement('div');
+        line.className = 'clue-popup-title';
+        line.textContent = againLine(info) || info.title || '';
+        text.appendChild(head);
+        text.appendChild(line);
+        const x = doc.createElement('button');
+        x.type = 'button';
+        x.className = 'minigame-close-button clue-popup-x';
+        x.setAttribute('aria-label', 'Close');
+        x.textContent = 'X';
+        x.dataset.pixelX = 'shared';
+        x.addEventListener('click', (e) => { e.stopPropagation(); depart(); });
+        el.appendChild(text);
+        el.appendChild(x);
+        return el;
+    }
+
     function build(info) {
+        if (info.kind === 'again') return buildAgain(info);
         const el = doc.createElement('div');
         el.className = 'clue-popup-card';
         el.dataset.kind = info.kind;
@@ -221,6 +269,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         head.className = 'clue-popup-kind';
         head.textContent = headingOf(info);
         el.classList.toggle('clue-popup-told', toldOf(info));
+        el.classList.toggle('clue-popup-confirmed', !!info.confirmed);
         const title = doc.createElement('div');
         title.className = 'clue-popup-title';
         title.textContent = info.title || '';
@@ -358,10 +407,10 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         if (c.panelTimer) timers.clear(c.panelTimer);
         const i = c.info || {};
         const named = i.name ? (i.kind === 'cell' && Number(i.total) > 0 ? countLine(Number(i.total), i.name, i.of) : `Clue from ${i.name}`) : '';
-        const text = i.title || named;
+        const text = i.kind === 'again' ? (againLine(i) || i.title) : (i.title || named);
         let opts2 = {};
         try { const icon = i.fact ? w.deductionRuntime?.clueIcon?.(i.fact) : null; if (icon) opts2 = { icon }; } catch (e) { opts2 = {}; }
-        if (text) { try { w.gameAlert?.(text, 'info', 'Noted', 4000, opts2); } catch (e) { /* no toast */ } }
+        if (text) { try { w.gameAlert?.(text, 'info', confirmTitle(i), 4000, opts2); } catch (e) { /* no toast */ } }
         finish();
         return true;
     }
@@ -418,7 +467,8 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         stopHold(c);
         c.due = false;
         const extra = textLines(c.el) >= LONG_CARD_LINES ? LONG_EXTRA_MS : 0;
-        c.holdTimer = timers.set(holdOver, hold + extra);
+        // the small popup is held as long as a card with another waiting
+        c.holdTimer = timers.set(holdOver, (c.info?.kind === 'again' ? Math.min(hold, queuedHold) : hold) + extra);
         if (queuedHold >= hold) return;
         c.shortTimer = timers.set(() => {
             if (c !== current || c.leaving) return;
@@ -451,8 +501,25 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     /** Queue one card. */
     function show(info) {
         if (!info) return false;
-        // The same person's cards merge: into the card on screen while it is held, else into one waiting
-        const same = (a, b) => a && b && a.kind === 'cell' && b.kind === 'cell' && a.suspect === b.suspect;
+        // A confirmed card or small popup for a fact already on screen or waiting is the same notice: said once
+        const twin = (a) => a && standsAlone(a) && standsAlone(info) && a.kind === info.kind && !!info.fact && factsOf(a).includes(info.fact);
+        if ((current && !current.leaving && twin(current.info)) || queue.some(twin)) return true;
+        // Small popups for one person are one popup, on screen or waiting. The one on screen keeps its own time.
+        if (info.kind === 'again') {
+            const samePerson = (a) => a?.kind === 'again' && !!info.suspect && a.suspect === info.suspect;
+            if (current && !current.leaving && samePerson(current.info)) {
+                current.info = mergedAgain(current.info, info);
+                current.el.querySelector('.clue-popup-title').textContent = againLine(current.info);
+                relayout(); // a longer line may wrap: the toasts below move with it
+                watchYield(current);
+                return true;
+            }
+            const at = queue.findIndex(samePerson);
+            if (at >= 0) { queue[at] = mergedAgain(queue[at], info); return true; }
+        }
+        // The same person's cards merge: into the card on screen while it is held, else into one waiting. A confirmed card
+        // and the small popup never merge either way, so a confirm and a new clue for one person both show.
+        const same = (a, b) => a && b && a.kind === 'cell' && b.kind === 'cell' && a.suspect === b.suspect && !standsAlone(a) && !standsAlone(b);
         if (current && !current.leaving && same(current.info, info)) {
             current.info = { ...current.info, ...info, icon: info.icon, from: info.from, told: info.told, total: Number(info.total) || Number(current.info.total) || 0 };
             current.el.querySelector('.clue-popup-title').textContent = info.title || '';
@@ -483,6 +550,9 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         if (current?.due && queue.length && !current.leaving) holdOver();
         return true;
     }
+
+    /** The toast title when the card cannot show: "Confirmed" for a confirm, else today's "Noted". */
+    function confirmTitle(i) { return i && (i.kind === 'again' || i.confirmed) ? 'Confirmed' : 'Noted'; }
 
     function onCollected(ev) {
         const d = ev?.data || ev || {};
