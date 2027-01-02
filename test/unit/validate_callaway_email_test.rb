@@ -18,7 +18,7 @@ class ValidateCallawayEmailTest < ActiveSupport::TestCase
 
   def target(id, room_npc)
     { 'id' => id, 'inRoom' => room_npc, 'templateSets' => { 'ask' => ['visit'] },
-      'replies' => { 'busy' => "Can't get away just now." } }
+      'replies' => { 'busy' => "Can't get away just now.", 'byChoice' => { 'visit' => 'Let me see.' } } }
   end
 
   def scenario
@@ -68,7 +68,7 @@ class ValidateCallawayEmailTest < ActiveSupport::TestCase
   end
 
   test 'no replies.busy says what to write' do
-    assert_error social_issues { |j| ann_mail(j).delete('replies') }, 'add the one line they email back'
+    assert_error social_issues { |j| ann_mail(j)['replies'].delete('busy') }, 'add the one line they email back'
   end
 
   test 'no inRoom' do
@@ -93,6 +93,21 @@ class ValidateCallawayEmailTest < ActiveSupport::TestCase
       j['social']['templates']['visit'].delete('callAway')
       ann_mail(j).delete('replies')
       ann_mail(j).delete('inRoom')
+    end)
+  end
+
+  test 'a marked ask with no byChoice line warns; a character target needs none' do
+    [nil, {}, { 'visit' => { 'sentLine' => 'Sent.' } }, { 'other' => 'Hello.' }].each do |by_choice|
+      out = social_issues { |j| ann_mail(j)['replies']['byChoice'] = by_choice }
+      assert_equal 1, out.size, out.join("\n")
+      assert_not ValidateSocial.error?(out.first), out.first
+      assert_includes out.first, 'add a byChoice line that promises nothing'
+      assert_includes out.first, 'replies.byChoice.visit'
+    end
+    assert_empty social_issues { |j| ann_mail(j)['replies']['byChoice'] = { 'visit' => { 'landed' => 'Let me see.' } } }
+    assert_empty(social_issues do |j|
+      ann_mail(j)['replies'].delete('byChoice')
+      ann_mail(j)['character'] = 'nobody'
     end)
   end
 

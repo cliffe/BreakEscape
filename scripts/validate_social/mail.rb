@@ -297,7 +297,24 @@ module ValidateSocial
         issues << err("#{at} but inRoom '#{person}' has no needs.called_away, so nobody walks; give that person the need and needsHome")
       end
       issues << err("#{at} and is serverJudge; the server judge would grant a real landing, so take the ask out or drop serverJudge") if t['serverJudge'] == true
+      issues.concat(call_away_reply(t, asks, replies, where))
       issues.concat(call_away_ink(ctx, t, at))
+    end
+
+    # Without its own byChoice line a marked ask gets the ordinary reply (usually the won one).
+    # A character target answers from ink, so it needs none.
+    def self.call_away_reply(t, asks, replies, where)
+      return [] if t['character'].is_a?(String)
+
+      by_choice = replies['byChoice'].is_a?(Hash) ? replies['byChoice'] : {}
+      asks.filter_map do |id|
+        line = by_choice[id].is_a?(Hash) ? by_choice[id]['landed'] : by_choice[id]
+        next unless blank?(line)
+
+        warn_("#{where} is offered the callAway ask '#{id}' but has no replies.byChoice.#{id}, so the first reply " \
+              "is replies.landed; add a byChoice line that promises nothing, as it is sent before they know " \
+              "whether they can go (\"I've seen your message. Let me see.\")")
+      end
     end
 
     def self.call_away_ink(ctx, t, at)

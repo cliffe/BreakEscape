@@ -1308,7 +1308,7 @@ A source outside the home room also needs that room listed in the person's `need
 | `call_away_silent:<npcId>` | `no_answer` | Knocked out, gone or hostile |
 | `call_away_back:<npcId>` | null | At their desk again |
 
-Each carries `{ npcId, via, reason }`, and `started` adds `roomId`. A request that doesn't lead to a trip gets one `busy` or `silent`. Somebody knocked out, hidden or turned hostile after `started` sends nothing more. Somebody who can't go just yet (in a conversation, off screen) is waited for, up to 20 s, not counting time the player spends talking to them. Nothing is saved, so a reload drops trips and waiting requests.
+Each carries `{ npcId, via, reason }`, and `started` adds `roomId`. A request that doesn't lead to a trip gets one `busy` or `silent`. Somebody knocked out, hidden or turned hostile after `started` sends nothing more. Somebody who can't go just yet (in a conversation, off screen) is waited for, up to 20 s, not counting time the player spends talking to them. A request made meanwhile joins the wait: if they go, nothing more is said; if not, each waiting email gets its own `busy` mail and the event is raised under the first `via` (and under any other phone or talk `via` that joined). Nothing is saved, so a reload drops trips and waiting requests.
 
 `busy` and `no_route` share one fixed "can't come" line per person. `turned_back`, `already_away` and `silent` have their own. A line never differs by what a person is hiding or by the deal, so it never hints at anything. Somebody turned back has already said they were off, so they say it themselves, by either route, and the other `busy` mappings leave it out.
 
@@ -1351,12 +1351,15 @@ If what the player puts down to draw people away can be seen by nobody where it 
 "templates": { "ask_come_to_server_room": { "part": "ask", "callAway": true, "text": "..." } },
 "phishTargets": [ { "id": "carol_mail", "inRoom": "careless_carol",
   "templateSets": { "ask": ["ask_come_to_server_room"] },
-  "replies": { "landed": "On my way over.", "busy": "Can't get away just now, sorry." } } ]
+  "replies": { "landed": "Thanks, got it.",
+    "byChoice": { "ask_come_to_server_room": "I've seen your message. Let me see." },
+    "busy": "Sorry, I can't manage that just now." } } ]
 ```
 
+- The first reply is sent before they know whether they can go, so the marked ask's `replies.byChoice` line must not promise to come.
 - A marked ask needs no link. A link attached anyway is judged as usual.
 - A send that lands sets no `outcome.setGlobal`, foothold or landed count, and the composer's result is `called_away`. The trip starts when their reply is due, with `via` `email`. An unopened or refused send starts nothing.
-- If they can't go (any `call_away_busy` reason), they email `replies.busy` back, once per send. Write one line that fits every reason, including already being out. Knocked out, gone or hostile: no second mail.
+- If they can't go (any `call_away_busy` reason), they email `replies.busy` back, once per send. Write one line that fits every reason, including already being out (there is no separate "already away" mail). Knocked out, gone or hostile: no second mail.
 - `call_away_busy:<npcId>` still fires with `via: "email"`. To keep a spoken or phone line to the other routes, add `data.via !== 'email'` to its condition (the phone example's `data.via !== 'chat'` lets email through).
 - A character target's email ink declares `VAR email_call_away = false` and branches on it before `email_landed`, which is also true.
 - Name the place in the ask's text, and give targets who walk to different rooms their own asks.
@@ -1375,7 +1378,7 @@ If what the player puts down to draw people away can be seen by nobody where it 
 - Errors: no `needsHome`; the only source is their own `needsHome`; no source in the home room or one door from it (a listed room one door from the start room also passes, 5.11); the source's room is missing from `needsKnownRooms`; a screen habit that differs from game to game (use `habits.locksScreen` `never` or `always`); no mapping on `call_away_busy:<npcId>`.
 - Warnings: the need block differs from the one above; no `awayTiming.warnLeadSeconds`; a stay (`useSeconds`) outside 60 to 90 s; never locks but the PC's policy has `autoLockMin: 0`; no mapping on `call_away_silent:<npcId>`; a magnet that holds people as long as the shortest call-away stay, or longer.
 - Email errors: a target offered a marked ask with no `replies.busy`, no `inRoom`, an `inRoom` person without `needs.called_away`, `serverJudge`, or a character whose email ink never reads `email_call_away`; `callAway` on a template that isn't an ask.
-- Email warning: one marked ask shared by targets who walk to different rooms.
+- Email warnings: one marked ask shared by targets who walk to different rooms; a target without a `character` with no `replies.byChoice` line for a marked ask.
 
 
 ## 6. General drop action (exists)
