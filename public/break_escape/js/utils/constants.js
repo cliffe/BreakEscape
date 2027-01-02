@@ -19,6 +19,13 @@ export const LIGHT_DEPTH = 100000;
 export function overlayDepth(depth) {
     return window.lightingSystem ? LIGHT_DEPTH + 10 + depth / 100 : depth;
 }
+
+// A fight's warnings (the "!" and the guard's shield) tell the player to stop or hit now, so they go over the
+// damage numbers (1000) and the speaker's own bubble (npc-world-bubbles.js: 8500 with lighting off), and under the
+// combat flash (10000).
+export function fightMarkDepth() {
+    return window.lightingSystem ? overlayDepth(1010) : 8600;
+}
 export const DOOR_ALIGN_OVERLAP = 32 * 3;
 export const GRID_SIZE = 32;
 

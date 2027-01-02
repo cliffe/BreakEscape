@@ -132,7 +132,7 @@ test('guard up: a grey shield over the head, the "!" spot, held and following th
   const m = mark();
   assert.ok(m, 'a mark');
   assert.equal(m.kind, 'guard');
-  assert.equal(m.g.depth, L.MARK_DEPTH);
+  assert.equal(m.g.depth, 8600, 'lighting off: over the speech bubbles (8500), under the combat flash (10000)');
   assert.ok(m.g.rects.some((r) => r.c === L.COLOURS.shield), 'grey fill');
   assert.equal(m.g.x, Math.round(100 - m.w / 2));
   assert.ok(m.g.y < 100 - 40, 'above the head');
