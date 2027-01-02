@@ -39,6 +39,13 @@ test('phone: the spot at the top is below the banner and a tide bar lying across
     assert.equal(topClearOf({ left: 600, top: 8, width: 100, height: 44 }, topBars.slice(0, 1)), 8, 'beside the banner');
 });
 
+test('never under a speech panel or a notice: over the tray, see-through, even where the ring is', () => {
+    const over = [{ left: 325, top: 135, right: 978, bottom: 240 }, { left: 596, top: 258, right: 1192, bottom: 382 }];
+    const ring = { left: 220, top: 146, right: 732, bottom: 700 };
+    assert.deepEqual(placeFightTip({ ...desktop, bossBar: { left: 594, top: 86, right: 1194, bottom: 126 }, covered: [ring], over }),
+        { left: 490, top: 662, seeThrough: true });
+});
+
 test('a fight mark under a bar moves down clear of it; one in the open, or whose fighter is off the top, stays', () => {
     const bar = { left: 10, top: 82, right: 834, bottom: 106, width: 824, height: 24 };
     const side = { left: 800, top: 0, right: 830, bottom: 300, width: 30, height: 300 };

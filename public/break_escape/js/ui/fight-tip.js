@@ -3,7 +3,8 @@
  * fight: centred just above the item tray at desktop sizes, directly under the boss's health bar at phone
  * sizes (body.hud-compact), no wider than its words. If every spot covers the boss, the ring or the player as
  * the fight starts, it takes the usual spot and is see-through. The spot at the top starts below the objective
- * banner, the top buttons and a tide bar lying across the screen. Looks: #fight-tip in css/hud.css.
+ * banner, the top buttons and a tide bar lying across the screen. Speech panels and notices draw over the tip, so a
+ * spot under one is the last choice, and the tip moves if one opens over it. Looks: #fight-tip in css/hud.css.
  */
 
 export const FIGHT_TIP_MS = 6000;
@@ -25,10 +26,11 @@ export function topClearOf(box, bars, gap = 4) {
 }
 
 /**
- * Where the tip goes, in screen px. Rects are {left, top, right, bottom}.
+ * Where the tip goes, in screen px. Rects are {left, top, right, bottom}. `covered` is the fight, which the tip should
+ * not hide; `over` is what would hide the tip.
  * @returns {{left:number,top:number,seeThrough:boolean}}
  */
-export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [] }) {
+export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [], over = [] }) {
     const { width: w, height: h } = size;
     const centre = (viewport.width - w) / 2;
     const underBar = bossBar
@@ -39,8 +41,10 @@ export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar =
     const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, Math.max(0, max))));
     const spots = (phone ? [underBar, overTray] : [overTray, underBar])
         .map(s => ({ left: clamp(s.left, viewport.width - w), top: clamp(s.top, viewport.height - h) }));
-    const clear = spots.find(s => !covered.some(r => overlaps({ ...s, right: s.left + w, bottom: s.top + h }, r)));
-    return { ...(clear || spots[0]), seeThrough: !clear };
+    const free = (s, rects) => !rects.some(r => overlaps({ ...s, right: s.left + w, bottom: s.top + h }, r));
+    const readable = spots.filter(s => free(s, over));
+    const clear = readable.find(s => free(s, covered));
+    return { ...(clear || readable[0] || spots[0]), seeThrough: !clear };
 }
 
 function shownRect(id) {
@@ -57,6 +61,12 @@ const TOP_BARS = ['objectives-panel', 'toggle-buttons-container', 'hud-menu-butt
 /** Screen boxes of what lies across the top of the screen. A bar standing on end down the side is not one of them. */
 function topBarRects() {
     return TOP_BARS.map(shownRect).filter(r => r && r.height < window.innerHeight * 0.3);
+}
+
+/** Screen boxes of the speech panels and notices that are up: they draw over the tip. */
+function overTipRects() {
+    return Array.from(document.querySelectorAll?.('.npc-bark, .notification') || [])
+        .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
 }
 
 const BARS_FRESH_MS = 250; // the bars are measured at most this often while a mark is up
@@ -110,6 +120,7 @@ function fightBoxes() {
     return boxes;
 }
 
+const RECHECK_MS = 300; // a notice or a speech panel can open over the tip while it is up
 let current = null;
 let timer = null;
 
@@ -130,14 +141,11 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
     current = el;
     timer = setTimeout(() => { el.remove(); current = null; timer = null; }, ms);
 
-    // A moment later, so the boss's health bar is up to be measured
-    setTimeout(() => {
-        if (current !== el) return;
+    const place = () => {
         const zoom = parseFloat(window.getComputedStyle?.(el)?.zoom) || 1;
-        // Shrink to the longest wrapped line
-        const lines = Array.from(words.getClientRects());
-        if (lines.length > 1) el.style.width = `${Math.ceil(Math.max(...lines.map(r => r.width)) / zoom) + 24}px`;
         const size = el.getBoundingClientRect();
+        const over = overTipRects();
+        if (el.style.visibility === 'visible' && !over.some(r => overlaps(size, r))) return;
         const pos = placeFightTip({
             viewport: { width: window.innerWidth, height: window.innerHeight },
             phone: document.body.classList.contains('hud-compact'),
@@ -145,13 +153,25 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
             itemBar: shownRect('inventory-container'),
             bossBar: shownRect('boss-bar'),
             topBars: topBarRects(),
-            covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean)
+            covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean),
+            over
         });
         // left/top are multiplied by the element's zoom
         el.style.left = `${Math.round(pos.left / zoom)}px`;
         el.style.top = `${Math.round(pos.top / zoom)}px`;
         if (pos.seeThrough) el.style.opacity = String(FIGHT_TIP_SEE_THROUGH);
+        else if (el.style.opacity) el.style.opacity = '';
         el.style.visibility = 'visible';
+    };
+    // A moment later, so the boss's health bar is up to be measured
+    setTimeout(() => {
+        if (current !== el) return;
+        const zoom = parseFloat(window.getComputedStyle?.(el)?.zoom) || 1;
+        // Shrink to the longest wrapped line
+        const lines = Array.from(words.getClientRects());
+        if (lines.length > 1) el.style.width = `${Math.ceil(Math.max(...lines.map(r => r.width)) / zoom) + 24}px`;
+        place();
+        const recheck = setInterval(() => { if (current === el) place(); else clearInterval(recheck); }, RECHECK_MS);
     }, 100);
 }
 
