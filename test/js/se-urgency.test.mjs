@@ -201,7 +201,8 @@ for (const [limit, target] of [['without advisoryMax', JO], ['with advisoryMax',
             assert.equal(pre.passLine, pre.line);
             assert.equal('urgencyEffect' in r, false);
             const u = factor(r, 'urgencyCalibrated');
-            if (target === JO) return assert.equal(u, undefined);
+            // A rushed person always has the row now; on a miss it passes quietly and is not shown.
+            if (target === JO) return assert.deepEqual([u.mode, u.pass, u.show], ['advisory', true, undefined]);
             const plain = factor(evaluateMessage(without(target(), 'rushed'), m(), ctx()), 'urgencyCalibrated');
             assert.equal(u.pass, false);
             assert.equal(u.line, plain.line);
@@ -366,4 +367,27 @@ test('a target with neither flag has no urgencyEffect key', () => {
             }
         }
     }
+});
+
+// ------------------------------------------------------------ the pressure row
+
+const CALM = '✓ No pressure to hurry, so nothing to be wary of there';
+const BELIEVED = '✓ The pressure was believable';
+// IVY lists no urgency factor, so list it. No limit, so high urgency passes too.
+const pressed = (over = {}) => ({ ...JO(), urgency: {}, advisoryFactors: ['urgencyCalibrated'], ...over });
+
+for (const [urgency, text] of [['low', CALM], ['medium', BELIEVED], ['high', BELIEVED]]) {
+    test(`pressure row: ${urgency} urgency passes with "${text}"`, () => {
+        const u = factor(evaluateMessage(pressed(), mail(urgency, 2), ctx()), 'urgencyCalibrated');
+        assert.equal(u.pass, true);
+        assert.equal(u.line, text);
+        assert.equal(u.passLine, text);
+    });
+}
+
+test("pressure row: a mission's own pass wording wins on a calm email", () => {
+    const t = pressed({ factorStrings: { urgencyCalibrated: { pass: 'Nothing odd about the timing.' } } });
+    const u = factor(evaluateMessage(t, mail('low', 2), ctx()), 'urgencyCalibrated');
+    assert.equal(u.line, 'Nothing odd about the timing.');
+    assert.equal(u.passLine, 'Nothing odd about the timing.');
 });

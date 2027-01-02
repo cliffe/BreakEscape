@@ -28,6 +28,7 @@
  *   msf.info { findingId, alias }         msf.options { findingId, alias }
  *   msf.set { name: 'TECHNIQUE', value }  msf.unset { name: 'TECHNIQUE' }
  *   msf.sessions {}                       sweep.listed { networkId, block, rows, ports, versions }
+ *   crack.console { words }               (`$` only: john and the ~/loot files; cracker-run.js answers it)
  *   msf.interact { number, rowId }        (`sessions -i <n>`: the renderer enters that session's shell; nothing sent)
  *   scan.listed { hostId, word, ports, versions }
  *     (a repeat sweep or scan of what the view already holds: printed again from it, nothing sent)
@@ -92,7 +93,9 @@ const T = Object.freeze({
     RHOSTS_REQUIRED_NOTE: 'This module fits more than one listed target. Type set RHOSTS <address> first.',
     // run or check of an attack on the machine itself before the player has picked its session
     SESSION_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: SESSION.',
-    SESSION_REQUIRED_NOTE: 'This module runs inside a session you hold. Type sessions, then set SESSION <number>.',
+    SESSION_REQUIRED_NOTE: 'This module runs inside a session you hold. Type sessions to list them, then set SESSION <number>.',
+    // set RHOSTS or RPORT on a module that runs inside a session: the session picks the machine
+    RHOSTS_IN_SESSION_NOTE: 'This module runs inside a session, so the session picks the machine. Type sessions, then set SESSION <number>.',
     NO_OPTION: 'No such option in this console. Type show options.',
     NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
     NO_HOST: 'No host <host> is listed. Type hosts or search.',
@@ -101,6 +104,9 @@ const T = Object.freeze({
     NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
     NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
     SESSION_ELSEWHERE: 'Session <n> is on another machine. This module needs session <m>, on <host>.',
+    // set SESSION on a module that runs inside a session, where the session's machine has nothing it is aimed at
+    SESSION_NONE_THERE: 'Session <n> is on another machine. This module runs on <host>, where you hold no session yet.',
+    SESSION_NO_TARGET: 'Session <n> is on <host>. This module has nothing to run against there. Pick another session.',
     VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this console.',
     SHOW_FORM: 'Not part of this console. Type show options.',
@@ -161,6 +167,11 @@ const T = Object.freeze({
     HELP_VERSION: 'version: print the framework and console versions.',
     HELP_BACK: 'back: leave the selected module.',
     HELP_SHOW_SHELL: 'show: list what is on this network.',
+    HELP_JOHN: "john: guess a captured hash's password, as in john -w=intel.txt name.hash",
+    HELP_CAT: 'cat <file>: show a file in ~/loot, such as intel.txt.',
+    HELP_HEAD: 'head -n N <file>: show the first N lines of a file in ~/loot.',
+    HELP_TAIL: 'tail -n N <file>: show the last N lines of a file in ~/loot.',
+    HELP_GREP: 'grep <text> <file>: show matching lines. Add > name.txt to save a list.',
     HELP_SHOW_MSF: 'show options: list the module options.',
     HELP_CLEAR: 'clear: clear the screen.',
     HELP_EXIT: 'exit: leave this console (quit is the same).',
@@ -491,7 +502,8 @@ export function rhostsTargets(view, mode) {
     const md = normMode(mode);
     if (md.prompt !== 'msf' || md.opts?.RHOSTS !== '') return [];
     const m = moduleOf(view, md);
-    if (!m) return [];
+    // A module that runs inside a session is aimed by SESSION: no RHOSTS to offer
+    if (!m || runsInSession(m)) return [];
     const words = [...new Set(allModules(view).filter(x => norm(x.module) === norm(m.module)).map(x => hostWord(addressBook(view), view, x.row)).filter(Boolean))];
     const parts = (w) => (/^\d+(\.\d+){3}$/.test(w) ? w.split('.').map(Number) : null);
     return words.sort((a, b) => {
@@ -507,9 +519,30 @@ export function rhostsTargets(view, mode) {
  */
 export function sessionChoices(view, mode) {
     const md = normMode(mode);
-    if (md.prompt !== 'msf' || md.opts?.RHOSTS === '' || moduleOf(view, md)?.finding?.local !== true) return [];
+    if (md.prompt !== 'msf' || !runsInSession(moduleOf(view, md))) return [];
     const open = numberedSessions(view).filter(e => !e.kept).map(e => String(e.number));
     return open.includes(String(md.session ?? '').trim()) ? [] : open;
+}
+
+/**
+ * Whether the loaded module runs inside a session (a step-up: a local module, a finding on the machine itself, or one
+ * that needs a user session there) and SESSION names no open session. Its run and check wait for SESSION, as the real
+ * tool's do; SESSION, never RHOSTS, picks the machine such a module runs on.
+ */
+export function sessionUnset(view, mode) {
+    const md = normMode(mode);
+    if (md.prompt !== 'msf' || !runsInSession(moduleOf(view, md))) return false;
+    const open = numberedSessions(view).filter(e => !e.kept).map(e => String(e.number));
+    return !open.includes(String(md.session ?? '').trim());
+}
+
+/**
+ * The lines for a Console run whose own check has just shown that the attack runs inside a session, with SESSION not
+ * set: the same two `run` gives when that is known beforehand. null when the run may go on. `offer` is the run's own.
+ */
+export function sessionNowNeeded(view, mode, offer) {
+    const md = mode ? normMode(mode) : null;
+    return md && offer?.ids?.findingId === md.module && sessionUnset(view, mode) ? [T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE] : null;
 }
 
 /** The address the console prints for a host row (or row id) of this view, on `networkId` when given; else its DNS-style name. Never the row id. */
@@ -547,11 +580,14 @@ export function moduleOf(view, mode) {
 export const isStepUp = (finding, entry) => entry?.local === true || finding?.local === true
     || (Array.isArray(finding?.needs) && finding.needs.some(n => n && n.kind === 'session' && n.level !== 'admin'));
 
+/** Whether a module (allModules row) is a step-up, aimed by SESSION rather than RHOSTS. */
+const runsInSession = (m) => Boolean(m) && isStepUp(m.finding, m.entry);
+
 /**
  * The options of a module as `show options` lists them: `{ name, value, required, description }`, from the
  * realism entry, with RHOSTS and RPORT from the scan, label values the player set in `mode.opts`, and
  * SESSION (for a finding that needs a session, and for a step-up) from `mode.session`. A step-up lists no RHOSTS or
- * RPORT, unless its path is shared and RHOSTS is what picks the target.
+ * RPORT, its path shared or not: the session it runs in picks the machine.
  */
 export function moduleOptions(m, mode = null) {
     const md = normMode(mode);
@@ -564,7 +600,7 @@ export function moduleOptions(m, mode = null) {
         value: Object.prototype.hasOwnProperty.call(md.opts, o.name) ? md.opts[o.name] : fillRealism(o.value, values)
     }));
     const stepUp = isStepUp(m.finding, m.entry);
-    if (stepUp && !m.shared) rows.splice(0, rows.length, ...rows.filter(o => o.name !== 'RHOSTS' && o.name !== 'RPORT'));
+    if (stepUp) rows.splice(0, rows.length, ...rows.filter(o => o.name !== 'RHOSTS' && o.name !== 'RPORT'));
     const needsSession = stepUp || (Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session'));
     if (needsSession) rows.push({ name: 'SESSION', value: md.session ?? '', required: 'yes', description: 'Session to run in' });
     return rows;
@@ -975,6 +1011,21 @@ export function commandFor(offer, view) {
     }
 }
 
+// The shell words the cracker console answers (cli-gen/cracker-console.js). Not SHELL_VERBS: no prefixes, no typo guesses.
+const CRACK_HELP = Object.freeze({ john: T.HELP_JOHN, cat: T.HELP_CAT, head: T.HELP_HEAD, tail: T.HELP_TAIL, grep: T.HELP_GREP });
+
+/**
+ * One command as the cracker console's words (sudo and a pasted prompt dropped, quotes removed), or null when it
+ * is not the cracker's: a local copy of its handles(), so this module imports nothing more.
+ */
+function crackWords(segment) {
+    const words = (segment.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+|["']/g) || []).map(w => w.replace(/["']/g, ''));
+    while (words.length > 1 && BEFORE_VERB.test(words[0])) words.shift();
+    const [verb, ...args] = words;
+    if (Object.hasOwn(CRACK_HELP, verb ?? '')) return words;
+    return verb === 'ls' && args.some(a => /(^|\/)loot(\/|$)/.test(a) || /\.(hash|txt)$/.test(a)) ? words : null;
+}
+
 /** The help text for a verb (or the whole list for null) in a mode: an array of lines. */
 export function helpFor(verb, mode) {
     const prompt = normMode(mode).prompt;
@@ -990,12 +1041,14 @@ export function helpFor(verb, mode) {
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
         msfconsole: T.HELP_MSFCONSOLE, whoami: T.HELP_WHOAMI, pwd: T.HELP_PWD, ps: T.HELP_PS, ip: T.HELP_IP, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
-        jobs: T.HELP_JOBS, version: T.HELP_VERSION
+        jobs: T.HELP_JOBS, version: T.HELP_VERSION,
+        ...(prompt === 'msf' ? {} : CRACK_HELP)
     };
     const gameList = () => [T.HELP_HEAD_GAME, ...(prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP).map(x => byVerb[x])];
     if (v === null) {
         if (prompt === 'msf') return [T.HELP_HEAD_MSF, ...verbsOf(prompt).map(x => byVerb[x])];
-        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]), ...gameList()];
+        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]),
+            ...Object.values(CRACK_HELP), ...gameList()];
     }
     if (v === 'game') return gameList();
     if (v === 'nmap' || v === 'db_nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
@@ -1479,8 +1532,8 @@ function doModuleCheck(st, args, typed = 'check') {
     const m = currentModule(st);
     if (!m) return noCommand(typed);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doModuleCheck(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'check' }));
-    if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
-    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
+    if (sessionUnset(st.view, st.mode)) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
+    if (!runsInSession(m) && rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
     const offer = st.offers.find(o => o.action === 'confirm' && o.ids?.findingId === m.findingId);
     if (!offer) return checkedAgain(st, { finding: m.finding, row: m.row });
     return offerResult(st, offer);
@@ -1492,8 +1545,8 @@ function doRun(st, args, typed = 'run') {
     const m = currentModule(st);
     if (!m) return noCommand(typed, heldIds(st).length ? T.SELECT_NOTE : T.HOLD_NONE);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doRun(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'run' }));
-    if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
-    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
+    if (sessionUnset(st.view, st.mode)) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
+    if (!runsInSession(m) && rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
     const offer = useOfferFor(st, m.attackId, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
     return offerResult(st, offer);
@@ -1775,10 +1828,38 @@ function setUnused(st, name, value, m, global = false) {
     keepExtra(st, shown, value);
     // A setg RHOSTS with no module is kept for the next one: nothing to add. Any other name with no module is echoed,
     // as the real tool does, and our note says the value waits unused (not that the set failed)
-    const note = known ? fill(T.GLOBAL_IGNORED, { name: shown }) : m ? fill(T.UNKNOWN_OPTION_NOTE, { name: shown })
+    const inSession = runsInSession(m) && (shown === 'RHOSTS' || shown === 'RPORT');
+    const note = known ? fill(T.GLOBAL_IGNORED, { name: shown }) : inSession ? T.RHOSTS_IN_SESSION_NOTE : m ? fill(T.UNKNOWN_OPTION_NOTE, { name: shown })
         : global ? null : fill(T.SET_NO_MODULE_NOTE, { name: shown });
     const warning = m && !known && !global ? fill(T.UNKNOWN_OPTION, { name: shown }) : null;
     return { kind: 'local', name: 'msf.setUnused', args: { name: shown, value, warning, note }, mode: { ...st.mode } };
+}
+
+/**
+ * `set SESSION <n>` on a module that runs inside a session: point it at the same attack, on the same path, on the
+ * session's machine (a path several targets share moves there, as set RHOSTS moves a remote one). Null when done, else
+ * the message saying why not. A path with one target names its machine; a shared one names none of the others.
+ */
+function aimAtSession(st, m, picked, n) {
+    const { RHOSTS, RPORT, ...opts } = st.mode.opts;
+    if (m.row.id === picked.id) {
+        st.mode = { ...st.mode, opts };
+        return null;
+    }
+    const listedAt = (x) => {
+        const i = st.modules.findIndex(y => y.findingId === x.findingId && y.attackId === x.attackId);
+        return i < 0 ? st.modules.length + st.all.indexOf(x) : i;
+    };
+    const there = st.all.filter(x => x.attackId === m.attackId && norm(x.module) === norm(m.module) && x.row.id === picked.id)
+        .sort((a, b) => listedAt(a) - listedAt(b));
+    if (there.length) {
+        st.mode = { ...st.mode, module: there[0].findingId, technique: there[0].attackId, opts };
+        return null;
+    }
+    if (m.shared) return message(fill(T.SESSION_NO_TARGET, { n, host: hostDnsName(st.view, picked) || hostAddress(st.view, picked) }));
+    const host = hostDnsName(st.view, m.row) || hostAddress(st.view, m.row);
+    const own = numberedSessions(st.view).find(e => !e.kept && e.row.id === m.row.id);
+    return message(own ? fill(T.SESSION_ELSEWHERE, { n, m: own.number, host }) : fill(T.SESSION_NONE_THERE, { n, host }));
 }
 
 /** Point the loaded module at the host `value` names: null when done, else the message saying why not. */
@@ -1826,11 +1907,10 @@ function doSet(st, args, typed = 'set') {
         const n = Number(value);
         const picked = Number.isInteger(n) ? liveSession(st.view, String(n)) : null;
         if (!picked) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
-        // A step-up runs from the session on its own machine, so no other number is taken
-        const own = isStepUp(m.finding, m.entry) && !rhostsUnset(st)
-            ? numberedSessions(st.view).find(e => !e.kept && e.row.id === m.row.id) : null;
-        if (own && picked.id !== own.row.id) {
-            return message(fill(T.SESSION_ELSEWHERE, { n, m: own.number, host: hostDnsName(st.view, own.row) || hostAddress(st.view, own.row) }));
+        // A step-up runs from the session on its own machine: the session picks the machine, or is refused
+        if (runsInSession(m)) {
+            const out = aimAtSession(st, m, picked, n);
+            if (out) return out;
         }
         st.mode = { ...st.mode, session: String(n) };
     } else {
@@ -1847,7 +1927,7 @@ function doUnset(st, args, typed = 'unset') {
     if (!name) return m ? message(T.NO_OPTION) : noModuleLoaded(T.SELECT_MODULE);
     // RHOSTS and RPORT stay as the scan gave them, and our note says so after the tool's line
     let note = null;
-    if (name === 'RHOSTS' && m?.shared && typed !== 'unsetg') {
+    if (name === 'RHOSTS' && m?.shared && !runsInSession(m) && typed !== 'unsetg') {
         const { RPORT, ...opts } = st.mode.opts;
         st.mode = { ...st.mode, opts: { ...opts, RHOSTS: '' } };
         keepExtra(st, name, null);
@@ -1911,6 +1991,7 @@ function doBox(st, verb, args) {
 function doHelp(st, args) {
     if (args.length > 1) return notSent(args.slice(1));
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
+    if (st.mode.prompt !== 'msf' && Object.hasOwn(CRACK_HELP, norm(args[0]))) return { kind: 'local', name: 'help', args: { verb: norm(args[0]) } };
     if (norm(args[0]) === 'game') return { kind: 'local', name: 'help', args: { verb: 'game' } };
     const r = resolveVerb(args[0], st.mode.prompt, { allowNmap: true });
     if (!r.msg) return { kind: 'local', name: 'help', args: { verb: r.verb } };
@@ -2105,15 +2186,20 @@ function parseInner(line, offers, view, mode) {
     // `nmap -h | less` is the one pipe here: the whole of the long help page
     const paged = PAGED_HELP.exec(text);
     if (paged) text = paged[1];
-    const words = text.split(/\s+/).filter(Boolean);
-    if (words.some(w => REDIRECTS.has(w))) return message(T.PIPES);
+    // At `$` the cracker's own commands keep their `>` and `|` (it answers both)
+    const segments = text.split(';');
+    const cracks = (segment) => (st.mode.prompt === 'shell' ? crackWords(segment) : null);
+    if (segments.some(s => !cracks(s) && s.split(/\s+/).some(w => REDIRECTS.has(w)))) return message(T.PIPES);
+    // john holds the prompt while it runs, so it shares a line with nothing else
+    if (segments.filter(s => s.trim()).length > 1 && segments.some(s => cracks(s)?.[0] === 'john')) return message(fill(T.ON_ITS_OWN, { verb: 'john' }));
 
     const results = [];
     let offerCount = 0;
     for (const segment of text.split(';')) {
         const tokens = segment.split(/\s+/).filter(Boolean);
         if (!tokens.length) continue;
-        const r = runCommand(tokens, st);
+        const words = cracks(segment);
+        const r = words ? { kind: 'local', name: 'crack.console', args: { words } } : runCommand(tokens, st);
         // A refused line says what earlier commands on it had ignored, too
         if (r.kind === 'message') return withNotes(r, results.flatMap(x => x.notes || []));
         if (r.kind === 'offer' && ++offerCount > 1) return message(T.ONE_ACTION);

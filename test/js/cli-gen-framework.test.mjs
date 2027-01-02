@@ -64,7 +64,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
         const v = structuredClone(states);
         // The fixture shows the finding in the flat list and again under its network
         for (const r of [...v.hosts, ...v.networks.flatMap(b => b.hosts)]) {
-            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', label: 'Desk PC', met: true, ...need }];
+            // An admin-session need: the module does not run inside that session, so its SESSION is filled in
+            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', level: 'admin', label: 'Desk PC', met: true, ...need }];
         }
         for (const [i, name] of rows.entries()) v.hosts.push({ id: `desk_${i}`, kind: 'pc', name, host: `DESK-${i}`, session: { username: 'kim', access: 'user', via: 'technique' } });
         return v;
@@ -76,6 +77,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
     assert.match(sessionRow(build({ label: 'the desk' }, ['Desk PC', 'Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({ met: false }, ['Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({}, ['Desk PC', 'Other PC']), { ...mode('f1'), session: '2' }), /SESSION +2 +yes/);
+    // A user-session need runs inside that session (a step-up): blank until the player sets it
+    assert.match(sessionRow(build({ level: undefined }, ['Other PC', 'Desk PC']), mode('f1')), /SESSION +yes/);
 });
 
 test('an account whose name says administrator takes no second admin tag', () => {
@@ -291,12 +294,13 @@ test('framework run: the why line shows a finding\'s placeholder id and date as 
     }
 });
 
-test('framework run: a repeat prints the whole run again', () => {
+test('framework run: a repeat prints the whole run again and says it has worked here before', () => {
     for (const kind of Object.keys(kinds)) {
         const won = { success: true, grant: 'session', session: { displayName: 'Sam' } };
         const first = plain(F.result(runOffer(kind), won, held, msfOn(kind), ENV));
         const again = plain(F.result(runOffer(kind), { ...won, already: true }, held, msfOn(kind), ENV));
-        assert.deepEqual(again, first, kind);
+        assert.deepEqual(again.filter(l => l !== 'Already worked here.'), first, kind);
+        assert.equal(again.length, first.length + 1, kind);
         assert.ok(first.some(l => l.includes('Command shell session 1 opened')));
         const end = first.indexOf(AUX_END[1]);
         assert.equal(end >= 0, kind === 'auxiliary');
@@ -622,9 +626,10 @@ test('creds: a count of held, uncracked hashes is one note after the list; no co
     const rows = [{ owner: 'R. Patel', source: 'captured', where: 'Phish page', value: 'never-printed' }];
     assert.ok(!flat(F.creds(rows)).some(l => /hash/.test(l)));
     const three = F.creds(rows, 3);
-    assert.deepEqual(three[three.length - 1], [{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }]);
+    assert.deepEqual(three.slice(-2), [[{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }],
+        [{ text: 'Crack a captured hash at the $ prompt: ls ~/loot, then john.', cls: 'note' }]]);
     assert.ok(!JSON.stringify(three).includes('never-printed'));
-    assert.equal(flat(F.creds(null, 1)).pop(), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
+    assert.equal(flat(F.creds(null, 1)).at(-2), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
     for (const bad of [0, -2, 1.5, '2', null]) assert.ok(!flat(F.creds([], bad)).some(l => /hash/.test(l)), String(bad));
 });
 

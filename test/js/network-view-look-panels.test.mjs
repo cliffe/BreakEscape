@@ -77,13 +77,13 @@ test('after a look: four lines in the spec order, filled by via, all styled alik
     assert.equal(button().disabled, false);
 });
 
-test('after a look on a clean PC: each line says why it is fine, and no other message', () => {
+test('after a look on a clean PC: each line says only what was seen, and no other message', () => {
     draw(viewWith({ looks: done() }));
     assert.deepEqual(lines().map(p => p.textContent), [
-        'Admin rules for this account: none, which is how it should be',
-        'Timed jobs run as admin: set up properly, only admin can change the scripts they run',
-        'Programs run as admin: set up properly, only admin can change them',
-        'Settings files: set up properly, no password in them'
+        'Admin rules for this account: none',
+        'Timed jobs run as admin: none this account can change',
+        'Programs run as admin: none this account can change',
+        'Settings files: none with a password'
     ]);
     assert.equal(li().querySelector('.network-findings'), null);
     assert.ok(!/nothing found/i.test(li().textContent));
@@ -123,7 +123,7 @@ test('a job mistake shows its job on the timed jobs line and its script and righ
         draw(viewWith({ looks: done([{ via, ...job }]) }));
         assert.equal(lines()[1].textContent, `Timed jobs run as admin: ${job.job}`, via);
         assert.equal(lines()[2].textContent, `Programs run as admin: ${job.script} ${job.mode}`, via);
-        assert.equal(lines()[0].textContent, 'Admin rules for this account: none, which is how it should be', via);
+        assert.equal(lines()[0].textContent, 'Admin rules for this account: none', via);
     }
 });
 

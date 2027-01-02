@@ -185,6 +185,11 @@
     .network-term.network-term-open:has(.network-term-input:focus) .network-term-log { display: block; }
 }
 
+/* Keyboard up and a run on, a little too tall for the one-row layout below: Stop has its own row, so the log gives up 18px */
+@media (min-height: 301px) and (max-height: 340px) and (pointer: coarse) {
+    .network-term:has(.network-term-input:focus):has(> .network-term-stop) :is(.network-term-body, .network-term-log) { min-height: 58px; }
+}
+
 /* A phone sideways with its keyboard up can leave 200px to 220px: the frame, title bar, prompt and keys would
    take all of it. The prompt, keys and Stop share one row, the frame thins to 2px, and the status strip (Unplug)
    waits for the keyboard to close. Opened from the laptop, the laptop's bar has the X, so the title bar waits too.

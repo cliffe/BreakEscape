@@ -147,6 +147,20 @@ test('opens keyboard-owning, five-step strip, pretext card, nothing typed, previ
     assert.deepEqual(b.editableRows, ['brand', 'purpose', 'domain', 'logo', 'wording', 'form', 'padlock']);
 });
 
+test('attach() hands the desktop who the page is for and what to say', () => {
+    setGlobals();
+    const s = open();
+    buildAttempt(s, ATTEMPT2);
+    s.score();
+    s.attach();
+    const { result } = ended.at(-1);
+    assert.equal(result.saved, true);
+    assert.equal(result.targetId, 'lord');
+    assert.equal(result.targetFirstName, 'Sofia');
+    assert.equal(result.attachedNotice, 'Page attached. Open Mail to send it.');
+    assert.equal(result.attachedNoSendNotice, 'Page attached. Send it from a mail terminal.');
+});
+
 test('the preview row opens and folds the preview', () => {
     setGlobals();
     const s = open();

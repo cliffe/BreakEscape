@@ -23,6 +23,7 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+copyFolder('minigames/ops-cracker');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/container-read.js', 'utils/read-action.js']) {

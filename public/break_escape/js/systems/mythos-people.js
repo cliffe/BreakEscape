@@ -19,7 +19,7 @@ import { assistantWallet, closeFinishedMail } from '../minigames/network-view/ha
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
-import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
+import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -173,22 +173,19 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
                 partsList.append(li);
             }
             partsBox.hidden = false;
-            // On a phone the strip is shorter than its rows: bring the row just set into view inside the strip
-            // only (its own scrollTop; scrollIntoView would move the page too)
+            // The rows scroll inside their own box: bring the row just set into view there only (its own
+            // scrollTop; scrollIntoView would move the page too). No row just set: the summary, from the top.
             const now = partsList.querySelector('[aria-current]');
-            // No row just set: the summary, read from the top
-            if (!now) root.scrollTop = 0;
-            else if (root.scrollHeight > root.clientHeight) {
-                // On an upright phone the headline stays stuck at the top, over whatever is under it
-                const head = doc.defaultView?.getComputedStyle(line).position === 'sticky' ? line.offsetHeight : 0;
-                const top = now.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+            if (!now) partsBox.scrollTop = 0;
+            else if (partsBox.scrollHeight > partsBox.clientHeight) {
+                const top = now.getBoundingClientRect().top - partsBox.getBoundingClientRect().top + partsBox.scrollTop;
                 const bottom = top + now.getBoundingClientRect().height;
                 let to = null;
-                if (top - head < root.scrollTop) to = top - head;
-                else if (bottom > root.scrollTop + root.clientHeight) to = bottom - root.clientHeight;
+                if (top < partsBox.scrollTop) to = top;
+                else if (bottom > partsBox.scrollTop + partsBox.clientHeight) to = bottom - partsBox.clientHeight;
                 if (to !== null) {
-                    if (!reducedMotion() && typeof root.scrollTo === 'function') root.scrollTo({ top: to, behavior: 'smooth' });
-                    else root.scrollTop = to;
+                    if (!reducedMotion() && typeof partsBox.scrollTo === 'function') partsBox.scrollTo({ top: to, behavior: 'smooth' });
+                    else partsBox.scrollTop = to;
                 }
             }
         },
@@ -316,6 +313,14 @@ async function readFeed(run, state) {
         return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
     };
 
+    // Taken down while Mythos reads (a hideIf on the post, its thread's post or the profile): the page may not have
+    // redrawn yet, and a post nobody can open any more is neither read nor charged
+    const takenDown = (b) => {
+        const globals = globalsNow();
+        const parent = typeof b?.replyTo === 'string' ? win.socialFeed?.postById?.(b.replyTo) : null;
+        return !entryShown(b, globals) || (!!parent && !entryShown(parent, globals)) || !findProfile(mg._sites, person, globals);
+    };
+
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
@@ -328,6 +333,7 @@ async function readFeed(run, state) {
     }
 
     let passed = 0;
+    let gone = 0; // taken down before Mythos reached them
     let refused = 0; // of those passed: clue posts Mythos got no note from
     let teach = false; // HEARSAY_TEACH is owed and has not yet stayed on screen
     let unshown = ''; // a note that arrived after Stop, for the closing line
@@ -351,10 +357,12 @@ async function readFeed(run, state) {
         for (const id of ids) {
             if (over()) break;
             let block = fresh(id);
+            if (!block || takenDown(block)) { gone += 1; continue; }
             if (!worth(block)) continue; // noted meanwhile (another post gave the same fact)
             if (mg._dealtWaitLine?.(block)) { await waitForText(block); block = fresh(id); }
             if (over()) break;
-            if (!block || mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
+            if (!block || takenDown(block)) { gone += 1; continue; }
+            if (mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
             const paid = postReadByMythos(settings, person, id);
             if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
                 end('cap', `Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
@@ -372,6 +380,8 @@ async function readFeed(run, state) {
                 el?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
                 await wait(needsDwell ? PEOPLE_PACE.dwellMs : PEOPLE_PACE.postMs);
                 if (over()) break; // not read: not charged
+                block = fresh(id);
+                if (!block || takenDown(block)) { gone += 1; continue; }
             }
             if (cell) {
                 const note = await fileHearsay(win, person, id, mg.params?.launcherId);
@@ -393,7 +403,7 @@ async function readFeed(run, state) {
             }
             // Skip, or a dwell the tracker had no time to see: the same read mark the dwell writes
             if (needsDwell && !feedFactRead(globalsNow(), feedFact)) mg.markFeedRead?.(feedFact);
-            const picked = mg.selectBlock(fresh(id) || block);
+            const picked = mg.selectBlock(block);
             if (!picked) { passed += 1; continue; }
             if (!paid) charge(id);
             const noted = picked.outcome === 'noted' && typeof mg._liveText === 'string' && mg._liveText;
@@ -410,7 +420,8 @@ async function readFeed(run, state) {
         const tail = !passed ? '' : refused
             ? ` Mythos got nothing from ${postsWord(passed)}: nothing spent on ${them}.`
             : ` ${postsWord(passed)} would not load: nothing spent on ${them}.`;
-        end('done', `Done: read ${postsWord(state.posts)} on ${possessive(name)} feed.${tail}${noMail}`);
+        const down = gone ? ` ${postsWord(gone)} ${gone === 1 ? 'was' : 'were'} taken down first: nothing spent on ${gone === 1 ? 'it' : 'them'}.` : '';
+        end('done', `Done: read ${postsWord(state.posts)} on ${possessive(name)} feed.${tail}${down}${noMail}`);
     } finally {
         mg.mythosFold?.(false);
     }
@@ -753,7 +764,10 @@ async function mailRun(run, state) {
     const elsewhere = (d, c) => !!(c && d?.contactId && d.contactId !== c.id);
     const startContact = client.contacts().find((c) => c && c.targetId === target.id) || null;
     const back = elsewhere(savedDrafts[origAccount], startContact) ? 'kept' : 'back';
-    const backLine = mythosLeft ? `The earlier draft is ${back}.` : `Your own draft is ${back}.`;
+    // and the line names them, so it never reads as a draft to the person cast at
+    const keptFor = back === 'kept' ? client.contacts().find((c) => c && c.id === savedDrafts[origAccount].contactId)?.name : null;
+    const forWhom = typeof keptFor === 'string' && keptFor ? ` to ${keptFor}` : '';
+    const backLine = mythosLeft ? `The earlier draft${forWhom} is ${back}.` : `Your own draft${forWhom} is ${back}.`;
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -942,7 +956,7 @@ async function mailRun(run, state) {
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
         if (moved) {
-            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ' Your own draft is kept.';
+            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ` Your own draft${forWhom} is kept.`;
             return `Stopped ${after}: you picked someone else. Nothing sent.${draft}`;
         }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
@@ -1220,6 +1234,16 @@ async function mailRun(run, state) {
         sent = true;
         state.sent = true;
         settleDrafts();
+        // After a send too, the line says where the player's own draft is. If they send anything themselves
+        // while Mythos waits for the reply, it says nothing of the draft: that may be the one they sent.
+        const afterSend = client.params.onSend;
+        let sentInWait = false;
+        const watchSend = (...a) => { sentInWait = true; return typeof afterSend === 'function' ? afterSend(...a) : undefined; };
+        client.params.onSend = watchSend;
+        const withOwn = (text) => {
+            if (client.params?.onSend === watchSend) client.params.onSend = afterSend;
+            return `${text}${hadOwn && !ownSent() && !sentInWait ? ` ${backLine}` : ''}`;
+        };
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. Waiting for ${possessive(name)} reply.`);
@@ -1234,15 +1258,15 @@ async function mailRun(run, state) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             replyWait = false;
-            if (!landed) { end('sent', `Sent. ${possessive(name)} reply will be in the inbox.`); return; }
+            if (!landed) { end('sent', withOwn(`Sent. ${possessive(name)} reply will be in the inbox.`)); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
             const g = globalsNow();
             const keys = Object.keys(want);
-            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${possessive(name)} reply is in the inbox.`); return; }
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', withOwn(`Sent. ${possessive(name)} reply is in the inbox.`)); return; }
         }
-        end('sent', learning(parts, result));
+        end('sent', withOwn(learning(parts, result)));
     }
 
     function learning(parts, r) {
