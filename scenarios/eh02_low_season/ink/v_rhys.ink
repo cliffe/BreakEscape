@@ -6,12 +6,19 @@
 VAR tc_open_v_rhys = false
 VAR tc_mark_v_rhys = false
 
-// Relic quest: the clue id he asks for (set by #quest_ask:v_rhys).
-// The engine sets pq_v_rhys_ready while the player holds the relic he asked for.
-VAR pq_v_rhys_wants = ""
-VAR pq_v_rhys_ready = false
+// His favour (a keepsake), written by the server: #favour_ask:v_rhys sets taken and wants (the clue id);
+// ready while the player holds it; done after #favour:v_rhys. The ink only reads these.
+VAR fav_v_rhys_taken = false
+VAR fav_v_rhys_wants = ""
+VAR fav_v_rhys_ready = false
+VAR fav_v_rhys_done = false
+VAR fav_v_rhys_refused = ""
+VAR inf_v_rhys = 1
+// His good moment has happened (set beside its #moment tag).
+VAR moment_done = false
 
 // Quest and fight state, written by the server and deduction-runtime.js
+VAR pq_v_rhys_taken = false
 VAR pq_v_rhys_handed = false
 VAR pq_v_rhys_revealed = false
 VAR pq_v_rhys_seen = false
@@ -33,7 +40,7 @@ VAR rhys_lost_seen =false
 // rest back.
 VAR rhys_thanked = false
 VAR rhys_told = false
-// His favour (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
+// His quest (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
 // put right (barred again after the hand-in), open (the door stands wedged right now). The bar object on the
 // back stairs sets done, open and fixed. His payment is the Mythos tokens.
 VAR v_sq_rhys_asked = false
@@ -60,17 +67,17 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
-// The relic he asked for, by its plain name.
+// The keepsake he asked for, by its plain name.
 === function relic_name() ===
 {
-- pq_v_rhys_wants == "int_bottles": ~ return "ship in a bottle"
-- pq_v_rhys_wants == "int_lighthouses": ~ return "lighthouse model"
-- pq_v_rhys_wants == "int_charts": ~ return "chart of the bay"
-- pq_v_rhys_wants == "int_finds": ~ return "seabed pot"
-- pq_v_rhys_wants == "int_diving": ~ return "diving helmet"
-- pq_v_rhys_wants == "key_bells": ~ return "chapel bell"
-- pq_v_rhys_wants == "key_towns": ~ return "drowned village map"
-- pq_v_rhys_wants == "int_songs": ~ return "concertina"
+- fav_v_rhys_wants == "int_bottles": ~ return "ship in a bottle"
+- fav_v_rhys_wants == "int_lighthouses": ~ return "lighthouse model"
+- fav_v_rhys_wants == "int_charts": ~ return "chart of the bay"
+- fav_v_rhys_wants == "int_finds": ~ return "seabed pot"
+- fav_v_rhys_wants == "int_diving": ~ return "diving helmet"
+- fav_v_rhys_wants == "key_bells": ~ return "chapel bell"
+- fav_v_rhys_wants == "key_towns": ~ return "drowned village map"
+- fav_v_rhys_wants == "int_songs": ~ return "concertina"
 }
 ~ return "keepsake"
 
@@ -128,21 +135,20 @@ Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, wo
     Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
 // Wedged for him and not yet handed in: he has noticed.
 - v_sq_rhys_yes and v_sq_rhys_open:
-    Rhys Morgan: I felt that draught. You've done it, then. Have you got what I asked for?
-// Keepsake held and the door still barred: the hand-in choice says the nudge, so the status does not.
-- pq_v_rhys_ready:
+    Rhys Morgan: I felt that draught. You've done it, then.
+- fav_v_rhys_ready and not fav_v_rhys_done:
     Rhys Morgan: Is that what I asked for? You found it!
 - v_sq_rhys_yes and not v_sq_rhys_done:
     Rhys Morgan: That fire door's still barred, mind. Third landing, right at the end.
-- pq_v_rhys_wants != "":
+- fav_v_rhys_taken and not fav_v_rhys_done:
     Rhys Morgan: Any joy finding it?
 - else:
     Rhys Morgan: {&Back again? Pull up a chair.|Hiya again.|Go on, what's up?}
 }
 ->->
 
-// Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
-// his once-only choice, the exit.
+// Ask about first, then his quest (ask, then hand-in once done), his favour (ask, then hand-in once held), the
+// story mark, his once-only choice, the exit.
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub.checks(false)
@@ -150,23 +156,18 @@ Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, wo
 + {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got} [You mentioned something for me? #kind:ask]
     -> rhys_gift ->
     -> hub.topics
-// After a lost fight nothing can be handed to him, so none of the asking or handing shows.
-+ {pq_v_rhys_wants == "" and not pq_v_rhys_handed and not pq_v_rhys_lost} [Anything I can find for you? #kind:help]
-    -> relic_ask
-+ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_lost} [Where should I look for it? #kind:ask]
+// After a lost fight nothing can be handed to him, so none of the asking or handing shows. A no can be taken back.
++ {not v_sq_rhys_yes and not pq_v_rhys_handed and not pq_v_rhys_lost} [Need a hand with anything? #kind:quest]
+    -> errand_ask
++ {v_sq_rhys_yes and v_sq_rhys_done and not pq_v_rhys_handed and not pq_v_rhys_lost} [The fire door's wedged open. #kind:quest]
+    -> quest_give
++ {not fav_v_rhys_taken and not fav_v_rhys_done and not pq_v_rhys_lost} [Anything I can find for you? #kind:favour]
+    -> favour_ask
++ {fav_v_rhys_taken and not fav_v_rhys_done and not fav_v_rhys_ready and not pq_v_rhys_lost} [Where should I look for it? #kind:ask]
     -> relic_where ->
     -> hub.topics
-// His favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
-+ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no and not pq_v_rhys_lost} [Need a hand with anything? #kind:help]
-    -> favour_ask
-// A no can be taken back until the hand-in.
-+ {v_sq_rhys_no and not v_sq_rhys_yes and not pq_v_rhys_handed and not pq_v_rhys_lost} [I'll unbar the fire door and wedge it for you. #kind:say]
-    ~ v_sq_rhys_yes = true
-    ~ v_sq_rhys_no = false
-    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
-    -> hub.checks(false)
-+ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready and not pq_v_rhys_lost} [I found your {relic_name()}. #kind:show]
-    -> hand_in
++ {fav_v_rhys_taken and not fav_v_rhys_done and fav_v_rhys_ready and not pq_v_rhys_lost} [I found your {relic_name()}. #kind:favour]
+    -> favour_give
 * [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
     -> mark_talk
 * [What are you taking pictures of, out here? #kind:ask]
@@ -188,85 +189,82 @@ Rhys Morgan: Easy, now. You've had one go at me already.
 
 === job ===
 Rhys Morgan: The ballroom; somebody wants to do weddings here, so I'm doing the brochure. #delivery: pleased with himself
--> hub.checks(false)
++ [Can I see one? #kind:say]
+    ~ moment_done = true
+    Rhys Morgan: Yeah? Here, that's the chandelier at dusk. Nobody ever asks. #moment:v_rhys_moment
++ [Does anyone really pay for that? #kind:say]
+    Rhys Morgan: They do, actually. Charming. #moment:v_rhys_lapse
++ [Sounds good. #kind:say]
+    Rhys Morgan: Should be.
+- -> hub.checks(false)
 
 // The story mark (physical recon). True whatever his role.
 === mark_talk ===
 Rhys Morgan: Old brass locks photograph beautifully, so I shoot every one I see.
 -> hub.checks(false)
 
-// The relic request: one line per clue id he can be dealt. #quest_ask:v_rhys waits for the server.
-=== relic_ask ===
-Rhys Morgan: Now you mention it. #quest_ask:v_rhys
+// His favour: one line per clue id he can be dealt. #favour_ask:v_rhys waits for the server.
+=== favour_ask ===
+Rhys Morgan: Now you mention it. #favour_ask:v_rhys
 {
-- pq_v_rhys_wants == "int_bottles": Rhys Morgan: There's a ship in a bottle around here somewhere, I think, and I'd quite like it.
-- pq_v_rhys_wants == "int_lighthouses": Rhys Morgan: Someone said there's an old lighthouse model in the hotel, and honestly, I'd love it.
-- pq_v_rhys_wants == "int_charts": Rhys Morgan: Any chance you could find me the old chart of the bay?
-- pq_v_rhys_wants == "int_finds": Rhys Morgan: I heard there's a clay pot off the seabed knocking about, and I'm sort of desperate for it.
-- pq_v_rhys_wants == "int_diving": Rhys Morgan: If you spot an old brass diving helmet, could you grab it for me?
-- pq_v_rhys_wants == "key_bells": Rhys Morgan: There's meant to be an old chapel bell from the bay here, and I'd really like it, yeah.
-- pq_v_rhys_wants == "key_towns": Rhys Morgan: I'd quite like that map of the drowned village, if it turns up.
-- pq_v_rhys_wants == "int_songs": Rhys Morgan: Weird one, but if you see an old concertina, I'd take it off your hands.
+- fav_v_rhys_wants == "int_bottles": Rhys Morgan: There's a ship in a bottle around here somewhere, I think, and I'd quite like it.
+- fav_v_rhys_wants == "int_lighthouses": Rhys Morgan: Someone said there's an old lighthouse model in the hotel, and honestly, I'd love it.
+- fav_v_rhys_wants == "int_charts": Rhys Morgan: Any chance you could find me the old chart of the bay?
+- fav_v_rhys_wants == "int_finds": Rhys Morgan: I heard there's a clay pot off the seabed knocking about, and I'm sort of desperate for it.
+- fav_v_rhys_wants == "int_diving": Rhys Morgan: If you spot an old brass diving helmet, could you grab it for me?
+- fav_v_rhys_wants == "key_bells": Rhys Morgan: There's meant to be an old chapel bell from the bay here, and I'd really like it, yeah.
+- fav_v_rhys_wants == "key_towns": Rhys Morgan: I'd quite like that map of the drowned village, if it turns up.
+- fav_v_rhys_wants == "int_songs": Rhys Morgan: Weird one, but if you see an old concertina, I'd take it off your hands.
 - else: Rhys Morgan: Can't think of anything just now; ask me later.
 }
+{fav_v_rhys_wants == "": -> hub.checks(false)}
+Rhys Morgan: I just want a few pictures of it. There's a mug of tea in it for you. #unlock_task:v_keepsake_rhys
 // Already in the bag: he says so, not where he last saw it.
-{pq_v_rhys_ready:
+{fav_v_rhys_ready:
     Rhys Morgan: Hang on, you've already got it on you!
 - else:
     -> relic_where ->
 }
 -> hub.checks(false)
 
-// His favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
-// ask skips straight to the risk. The same words whoever is dealt.
-=== favour_ask ===
+// The keepsake handed over: the same thanks whoever is dealt. The tea comes from the server.
+=== favour_give ===
+Rhys Morgan: No way, is that it? #favour:v_rhys
+{
+- fav_v_rhys_done:
+    Rhys Morgan: Ha, brilliant, thank you. Here's your tea, still hot. #complete_task:v_keepsake_rhys
+- fav_v_rhys_refused == "accused":
+    -> keep_it
+- else:
+    -> quest_refused.try_again
+}
+-> hub.checks(false)
+
+// His quest: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
+// ask or a no skips straight to the risk. The same words whoever is dealt.
+=== errand_ask ===
 {not v_sq_rhys_asked:
     ~ v_sq_rhys_asked = true
-    Rhys Morgan: When you find it, I want a shot of it in the back-stairs fire doorway, with the storm behind it.
-    Rhys Morgan: Lift the bar on that door and wedge it open for me, then bring it to me. Two minutes, tops.
-    Rhys Morgan: Do that for me and I'll give you 1,400 Mythos tokens for your trouble.
+    Rhys Morgan: Yeah, actually. I want a shot of the storm from the back-stairs fire doorway.
+    Rhys Morgan: Lift the bar on that door and wedge it open for me. Two minutes, tops.
+    Rhys Morgan: Do that and I'll give you 1,400 Mythos tokens for your trouble.
 }
 If Rhys is one of them, I've opened the back stairs to whatever comes up off the shingle, and that door's meant to stay barred in a storm. #speaker:player
 + [I'll unbar the fire door and wedge it for you. #kind:say]
     ~ v_sq_rhys_yes = true
-    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
+    ~ v_sq_rhys_no = false
+    ~ pq_v_rhys_taken = true
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #quest_ask:v_rhys #unlock_task:v_favour_rhys
 + [No. That door stays barred in this weather. #kind:say]
     ~ v_sq_rhys_no = true
-    Rhys Morgan: Fair enough. Bring it down anyway if it turns up.
+    Rhys Morgan: Fair enough. Offer's there if you change your mind.
 - -> hub.checks(false)
-
-// The hand-in choice: his favour first if it was never answered, a nudge if the door is still barred, else the hand-in.
-=== hand_in ===
-{
-- pq_v_rhys_lost:
-    -> keep_it
-- not v_sq_rhys_yes and not v_sq_rhys_no:
-    -> favour_ask
-- v_sq_rhys_yes and not v_sq_rhys_done:
-    -> not_done
-}
--> quest_give
-
-// The door not wedged: he takes the thing without it, and then there is nothing for the player. A chat reopened
-// here says the nudge again while it is true, and goes back to the hub once the door is wedged.
-=== not_done ===
-{v_sq_rhys_done: -> hub}
-Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
-+ [I'm not doing that door. Take it anyway. #kind:say]
-    // A chat closed on this choice can reopen after the deed, which must not become a no.
-    {not v_sq_rhys_done:
-        ~ v_sq_rhys_yes = false
-        ~ v_sq_rhys_no = true
-    }
-    -> quest_give
-+ [Not yet. #kind:say]
-    -> hub.checks(false)
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The tool and then the thanks, the same whatever his role; a reveal follows, or his innocent words (and, if the
 // door still stands open, his barring it again). "kept" means he wasn't handed it.
 === quest_give ===
-Rhys Morgan: No way, is that it? #quest:v_rhys
+Rhys Morgan: You've done it? #quest:v_rhys
 {
 - pq_v_rhys_handed:
     -> handed_over
@@ -285,16 +283,11 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
 }
 {not rhys_thanked:
     ~ rhys_thanked = true
-    -> quest_thanks ->
+    Rhys Morgan: Got my shot. Lightning right over the bay. Cheers for that.
 }
 {pq_v_rhys_revealed: -> quest_revealed}
 {not v_sq_rhys_open:
     ~ rhys_told = true
-}
-{v_sq_rhys_done:
-    Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
-- else:
-    Rhys Morgan: No photo, then. This goes zipped in my camera bag, where nobody else can get at it.
 }
 {v_sq_rhys_open:
     ~ v_sq_rhys_fixed = true
@@ -307,26 +300,15 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
 // "accused": a fight was started with him, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
 {pq_v_rhys_refused == "accused": -> keep_it}
+-> try_again
+
+= try_again
 Narrator: That didn't go through. Try again in a moment.
 -> hub.checks(false)
 
 === keep_it ===
 Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 -> hub.checks(false)
-
-=== quest_thanks ===
-{
-- pq_v_rhys_wants == "int_bottles": Rhys Morgan: Oh, nice, the ship in a bottle, cheers.
-- pq_v_rhys_wants == "int_lighthouses": Rhys Morgan: Ha, the lighthouse model, that's brilliant, ta.
-- pq_v_rhys_wants == "int_charts": Rhys Morgan: Oh, the chart of the bay, yeah, that's the one, cheers.
-- pq_v_rhys_wants == "int_finds": Rhys Morgan: No way, the seabed pot, amazing.
-- pq_v_rhys_wants == "int_diving": Rhys Morgan: The diving helmet, wow, cheers for lugging that.
-- pq_v_rhys_wants == "key_bells": Rhys Morgan: Oh, you found the chapel bell, that's really good of you.
-- pq_v_rhys_wants == "key_towns": Rhys Morgan: The drowned village map, nice one, thanks.
-- pq_v_rhys_wants == "int_songs": Rhys Morgan: Ha, the concertina, brilliant, cheers.
-- else: Rhys Morgan: Cheers, that's brilliant.
-}
-->->
 
 // The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
 // line and its tags are delivered, and a chat closed on the line does not give it twice.
@@ -345,16 +327,16 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 === reward_again ===
 ~ back = 0
 ~ rhys_reward_told = true
-Rhys Morgan: Oh, I meant to give you something for finding it.
+Rhys Morgan: Oh, I meant to pay you for that door.
 -> hub.topics
 
-// Where the thing he asked for was last seen (the relics never move).
+// Where the thing he asked for was last seen (the keepsakes never move).
 === relic_where ===
 {
-- pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Try the lobby. That's where I last saw it.
-- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: Try the lounge. That's where I last saw it.
-- pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Try the laundry. That's where I last saw it.
-- pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Try the back office. That's where I last saw it.
+- fav_v_rhys_wants == "key_bells" or fav_v_rhys_wants == "key_towns": Rhys Morgan: Try the lobby. That's where I last saw it.
+- fav_v_rhys_wants == "int_charts" or fav_v_rhys_wants == "int_finds": Rhys Morgan: Try the lounge. That's where I last saw it.
+- fav_v_rhys_wants == "int_lighthouses" or fav_v_rhys_wants == "int_diving": Rhys Morgan: Try the laundry. That's where I last saw it.
+- fav_v_rhys_wants == "int_bottles" or fav_v_rhys_wants == "int_songs": Rhys Morgan: Try the back office. That's where I last saw it.
 }
 ->->
 
@@ -408,14 +390,8 @@ Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, 
 Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let Father Dagon's people in.
 ->->
 
-// His speech after a hand-in that reveals him, about the favour the player did or refused (favours, LINES_eh02 2).
+// His speech after a hand-in that reveals him, about the quest the player has just done.
 === quest_speech ===
-{v_sq_rhys_no:
-    Rhys Morgan: You wouldn't do the door. No bother, I'll lift that bar myself at two. #delivery: cheerful
-    Rhys Morgan: They come up off the shingle at two, and I'll be at the top of the stairs to let them in.
-- else:
-    Rhys Morgan: Lovely light on it in that doorway. Set in an open door, it tells them the way in is theirs. #delivery: cheerful
-    Rhys Morgan: They come up off the shingle at two, and the back stairs are open for them. You saw to that.
-}
+Rhys Morgan: Lovely open door, that. They come up off the shingle at two, and you've let them in. #delivery: cheerful
 Rhys Morgan: I'd stay in your room tonight.
 ->->
