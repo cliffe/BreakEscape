@@ -602,7 +602,7 @@ v_facts['ml_joan_rings'] = { 'subject' => 'joan', 'source' => 'post_ml_joan_rule
 v_mail_subject = { 'dev' => 'Chart corrections', 'conor' => 'Firmware notes', 'luis' => 'Stores invoice',
                    'beatrix' => 'Harbour photos', 'joan' => 'Parts list' }
 v_mail_replies = {
-  'dev' => "Dev: Thanks. Your form wants my ticket dates again. They're on the crew list in the captain's key cabinet, not in my head.",
+  'dev' => "Dev: Thanks. If it's my ticket dates you're after, they're on the crew list in the captain's key cabinet, not in my head.",
   'conor' => "Conor: Cheers. Whoever's on watch can load them on the scanner PC. Its login's on the radio-room desk.",
   'luis' => "Luis: Got it, thanks. I'll check it on the galley tablet. The password's on the note beside it.",
   'beatrix' => "Beatrix: Lovely, thank you! Kit fixed my cabin door earlier. He has a key for every lock aboard.",
@@ -620,7 +620,7 @@ v_mail_refusals = {
               'attachmentPlausible' => { 'fail' => "Luis: An invoice I can't open in a spreadsheet? There's nothing here I can check." } },
   'beatrix' => { 'senderTrust' => { 'fail' => "Beatrix: I'm sorry, I don't think we've met. I don't open things from strangers." },
                  'pretextRelevant' => { 'fail' => "Beatrix: I don't understand this one, I'm afraid. I'll leave it alone." } },
-  'joan' => { 'senderTrust' => { 'fail' => "Joan: I rang whoever this says it's from. They'd sent me nothing. Stay away from my engine." },
+  'joan' => { 'senderTrust' => { 'fail' => "Joan: I ring whoever a mail says it's from, every time. I only trust what's said to my face. This stays shut." },
               'pretextRelevant' => { 'fail' => "Joan: This means nothing to me. I've an engine to mind." } }
 }
 v_tc_text = {
@@ -975,6 +975,11 @@ v_case = {
       t['requiredFactors'] << 'attachmentPlausible'
     end
     t['urgency'] = { 'gates' => true, 'advisoryMax' => 'low' } if s == 'dev' # the careful one: a rush puts him off
+    if s == 'joan' # she rings the sender; a second mail gets its own short answer
+      t['replies']['onMiss'] = { 'habit' => 'ring',
+                                 'line' => [v_mail_refusals['joan']['senderTrust']['fail'],
+                                            "Joan: Another one? Same answer. If it isn't said to my face, I don't open it."] }
+    end
     t
   end,
   'mailClient' => {

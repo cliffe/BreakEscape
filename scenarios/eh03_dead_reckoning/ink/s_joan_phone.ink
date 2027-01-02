@@ -76,7 +76,7 @@ Joan Kettering: Good. Keep it that way and we'll get on fine.
 = warm
 + [Could you talk me through the engine PC from there? #kind:ask]
     #exit_conversation
-    Joan Kettering: No. I like to see who I'm dealing with, and I can't see you. Same for everyone. Come down to engine control and ask me.
+    Joan Kettering: No. I like to see who I'm dealing with, and I can't see you. Same for everyone. Come down to engine control and ask me. The door wants a keycard.
     -> DONE
 + {s_phone_joan_years and not c_years} [Twenty years on one engine? I'd love to hear about her. #kind:say]
     -> years

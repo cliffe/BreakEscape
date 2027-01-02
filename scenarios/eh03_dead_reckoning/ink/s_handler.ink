@@ -91,7 +91,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === scanner_hint ===
 ~ hx_scanner_n += 1
 { hx_scanner_n:
-- 1: The scanner has its own login. Engineers write those down near the kit.
+- 1: The scanner's in the radio room, off the bridge. It has its own login, and engineers write those down near the kit.
 - else: Look along the edge of the radio-room desk. The captain's comms sheet in her cabin has it too.
 }
 -> hub
