@@ -422,7 +422,9 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
 // The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
 const DOOR_SET = 'lth_door_finishes';
 const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
-const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust'];
+const withDoors = (ids) => [...ids, DOOR_SET].sort();
+const keysOf = (ids) => art.filesForSets(ids).map(f => f.key).sort();
+const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_machine', 'm04_critical_failure', 'm05_insider_trading', 'm06_follow_the_money', 'm07_architects_gambit', 'm08_the_mole', 'm09_digital_archaeology', 'm10_full_disclosure'];
 
 for (const [m, { sets: roomSets, rooms, type }] of Object.entries(SWITCHED)) {
     const sets = MATCHED_DOORS.includes(m) ? [...roomSets, DOOR_SET] : roomSets;
@@ -449,11 +451,11 @@ test('m04_critical_failure: asks for its nine angled-wall sheets, by its room ty
     assert.equal(want.length, 15);   // nine sheets, then the operations office's six clutter images
     // the bootstrap carries room types, so a game saved before the sheets existed asks for them too
     for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual(art.artSetsForScenario(view), ['m04_side_walls']);
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(['m04_side_walls']));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(['m04_side_walls'])));
     }
     // chosen scenario-wide, so a room build asks for nothing more
-    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
     // each map draws its room layer from a sheet the set loads, under the tileset's name
     for (const type of new Set(Object.values(sc.rooms).map((r) => r.type))) {
         const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
@@ -468,10 +470,10 @@ test('m07_architects_gambit: asks for the painted control room set by its room t
     const sc = rendered.m07_architects_gambit;
     const want = setFiles('m07_scada');
     for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual(art.artSetsForScenario(view), ['m07_scada']);
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(['m07_scada']));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(['m07_scada'])));
     }
-    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
     // every held picture the map draws is a file of the set, under the key the engine asks for
     const map = JSON.parse(readFileSync(join(assets, 'rooms', 'room_pnw_scada.json'), 'utf8'));
     const held = [];
@@ -490,10 +492,10 @@ test('m08_the_mole: asks for its three painted room sets by room type, and nothi
     const ids = ['m07_hq_ops', 'm08_intel', 'm08_interview'];
     const want = ids.flatMap((id) => setFiles(id)).sort();
     for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual([...art.artSetsForScenario(view)].sort(), ids);
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(ids));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(ids)));
     }
-    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
     // every held picture each map draws is a file of the sets, under the key the engine asks for
     for (const [type, floor] of [['room_hq_ops', 'camp_e_ops_floor'], ['room_hq_intel', 'camp_g_intel_floor'], ['room_hq_interview', 'camp_l_interview_floor']]) {
         const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
@@ -508,6 +510,18 @@ test('m08_the_mole: asks for its three painted room sets by room type, and nothi
 });
 
 for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure' && x !== 'm07_architects_gambit' && x !== 'm08_the_mole')) {
+    if (MATCHED_DOORS.includes(m)) {
+        test(`${m}: asks for the matched doors and no other held art`, { skip }, () => {
+            const sc = rendered[m];
+            assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
+            for (const view of [bootstrapOf(sc), sc]) {
+                assert.deepEqual(art.artSetsForScenario(view), [DOOR_SET]);
+                assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf([DOOR_SET]));
+            }
+            for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], `${m} room ${id}`);
+        });
+        continue;
+    }
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
