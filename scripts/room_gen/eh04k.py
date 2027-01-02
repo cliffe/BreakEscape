@@ -16,6 +16,7 @@ import math
 import os
 import random
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -23,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from base_sheet import plate, shade  # noqa: E402
 import eh03b  # noqa: E402
+import map_guard  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ASSETS = os.path.join(ROOT, "public", "break_escape", "assets")
@@ -170,8 +172,14 @@ def inner_rows():
     return out
 
 
+MAP = Path(ROOMS) / (NAME + ".json")
+
+
 def build_map():
-    m = json.load(open(os.path.join(ROOMS, "room_eh04g_run_deck.json")))
+    """(the map's text, the prop pictures, the deck rows); writes nothing."""
+    base = Path(ROOMS) / "room_eh04g_run_deck.json"
+    map_guard.refuse_painted(base, "objects/eh04k_props", NAME)
+    m = json.load(open(base))
     t = next(t for t in m["tilesets"] if t["name"].startswith("room_"))
     t.update(name=NAME, image=f"../art_holding/eh04k/{NAME}.png")
     for l in m["layers"]:
@@ -181,8 +189,6 @@ def build_map():
                 for t in m["tilesets"])
     keys = list(POSTS)
     pics = {k: Image.open(POSTS[k][0]).convert("RGBA") for k in keys}
-    for k, im in pics.items():
-        im.save(os.path.join(OBJ, f"eh04k_{k}.png"))
     m["tilesets"].append({
         "columns": 0, "firstgid": first, "grid": {"height": 1, "orientation": "orthogonal", "width": 1},
         "margin": 0, "name": "objects/eh04k_props", "spacing": 0, "tilecount": len(keys),
@@ -209,20 +215,29 @@ def build_map():
                       "x": float(x), "y": float(y), "width": float(w), "height": float(h)}
                      for i, (x, y, w, h) in enumerate(rects)]
     m["nextobjectid"] = 1400
-    with open(os.path.join(ROOMS, NAME + ".json"), "w") as f:
-        json.dump(m, f, separators=(",", ":"))
-    return rows
+    return json.dumps(m, separators=(",", ":")), pics, rows
 
 
 def main(argv):
+    overwrite, argv = map_guard.take_flag(argv)
     os.makedirs(SRC, exist_ok=True)
     os.makedirs(OBJ, exist_ok=True)
     if "plain" in argv:
         plain().save(os.path.join(SRC, "run_deck_plain.png"))
+    # Check the map before painting anything: a kept map keeps its sheet and props, on a sheet-only run too
+    built = None
+    if "map" in argv or ("sheet" in argv and MAP.exists()):
+        built = build_map()
+        if map_guard.kept(NAME, {MAP: built[0]}, overwrite):
+            map_guard.exit_if_left([NAME])
     if "sheet" in argv:
         sheet()
     if "map" in argv:
-        for r in build_map():
+        text, pics, rows = built
+        for k, im in pics.items():
+            im.save(os.path.join(OBJ, f"eh04k_{k}.png"))
+        MAP.write_text(text)
+        for r in rows:
             print(r)
 
 
