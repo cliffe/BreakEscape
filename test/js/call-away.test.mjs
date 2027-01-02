@@ -741,3 +741,65 @@ test('email: delivering the same busy mail twice adds one copy', () => {
     assert.equal(h.busyMails().length, 1);
     assert.equal(h.mail.state.jobs.length, 0);
 });
+
+const HELD = { state: 'busy', why: 'desk-phone' };
+const vias = (h, kind = 'busy') => h.lines.filter(l => l.name.startsWith(`call_away_${kind}:`)).map(l => l.via);
+const mailIds = (h) => h.busyMails().map(m => m.id).sort();
+/** Make the requests in order while they can't go yet: 'phone', or a send id for an email. */
+function queue(requests) {
+    const h = mailSetup();
+    h.world.set('hana', HELD);
+    for (const r of requests) {
+        if (r === 'phone') h.sys.request('hana', { via: 'phone' });
+        else { h.send(r); h.reply(r); h.deliver(); }
+    }
+    return h;
+}
+
+test('a request joining a waiting one: busy answers each email, and the event once per phone or talk', () => {
+    for (const [requests, events, mails] of [
+        [['phone', 's1'], ['phone'], ['busy_s1']],
+        [['s1', 's2'], ['email'], ['busy_s1', 'busy_s2']],
+        [['s1', 'phone'], ['email', 'phone'], ['busy_s1']],
+        [['phone', 'phone', 's1'], ['phone'], ['busy_s1']]
+    ]) {
+        const h = queue(requests);
+        assert.equal(h.lines.length, 0);
+        h.wait(1000);
+        h.wait(WAIT_MS);
+        h.deliver();
+        h.deliver();
+        assert.deepEqual(vias(h), events, String(requests));
+        assert.deepEqual(mailIds(h), mails, String(requests));
+    }
+});
+
+test('a request joining a waiting one: nothing more is said when they go', () => {
+    const h = queue(['phone', 's1']);
+    h.world.delete('hana');
+    h.wait(1000);
+    h.walk();
+    h.wait(1000);
+    h.deliver();
+    assert.deepEqual(h.sets, [['hana', 0]]);
+    assert.equal(h.lines.length, 0);
+    assert.equal(h.busyMails().length, 0);
+    assert.deepEqual(h.names(), ['call_away_started:hana']);
+    // The trip then fails on the way: the email that joined still hears back
+    h.dispatcher.emit('npc_job_failed:hana', { npcId: 'hana', need: 'called_away' });
+    h.deliver();
+    assert.deepEqual(vias(h), ['phone']);
+    assert.deepEqual(mailIds(h), ['busy_s1']);
+});
+
+test('a request joining a waiting one: knocked out sends no mail, and a joined phone call still hears', () => {
+    for (const [requests, events] of [[['phone', 's1'], ['phone']], [['s1', 'phone'], ['email', 'phone']]]) {
+        const h = queue(requests);
+        h.world.set('hana', { state: 'ko', why: null });
+        h.wait(1000);
+        h.deliver();
+        h.deliver();
+        assert.deepEqual(vias(h, 'silent'), events, String(requests));
+        assert.equal(h.busyMails().length, 0);
+    }
+});

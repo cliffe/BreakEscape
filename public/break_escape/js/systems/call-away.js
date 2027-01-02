@@ -9,7 +9,9 @@
  * Somebody who can't go at this moment (mid-call, off screen) is waited for: every tick asks again and
  * they go, or are answered, as soon as that changes. After 20 s they are answered busy. Time the
  * player spends talking to them doesn't count, so a talk never times out. Times are on the needs
- * system's clock, which stops with the world (hidden tab, VM).
+ * system's clock, which stops with the world (hidden tab, VM). A request made while one is
+ * waiting joins it: if they go, nothing more is said; if not, each waiting email gets its own mail and
+ * the event is raised under the first via and under any other phone or talk via that joined.
  *
  * Raised by the event `call_away:<npcId>` (a mapping's emitEvent; data may carry `via`) or by
  * window.callAway.request(npcId, { via, msgId }). Events out, all with { npcId, via, reason }:
@@ -41,6 +43,11 @@ export const BUSY_MAIL_MS = 4000;
 
 /** The id of the "can't come" mail answering one send, so each send gets at most one. */
 export const busyMailId = (msgId) => `busy_${msgId}`;
+
+/** The vias to raise an answer under: the first request's, then any other that isn't an email. */
+function answerVias(via, joined) {
+    return new Set([via, ...joined.map((r) => r.via).filter((v) => v !== 'email')]);
+}
 
 /** World states of somebody who can't answer. */
 const NO_ANSWER = new Set(['ko', 'gone', 'hostile']);
@@ -81,7 +88,7 @@ function onTheJob(needs) {
 
 export class CallAwaySystem {
     constructor() {
-        this.trips = new Map();   // npcId -> { phase: 'waiting'|'going'|'away', since, via, msgId, started, idleSince, waited, lastAt }
+        this.trips = new Map();   // npcId -> { phase: 'waiting'|'going'|'away', since, via, msgId, joined, started, idleSince, waited, lastAt }
         this.env = null;
         this.now = 0;
         this._warned = new Set();
@@ -171,10 +178,19 @@ export class CallAwaySystem {
         this.env?.dispatcher?.emit?.(`call_away_${what}:${npcId}`, { npcId, via, reason, ...extra });
     }
 
-    /** A busy answer, and for an emailed request the mail that says so. */
-    _busy(npcId, via, reason, msgId) {
-        this._emit('busy', npcId, via, reason);
-        if (via === 'email') this._mailBusy(msgId);
+    /**
+     * A busy answer, and for each emailed request the mail that says so. `joined` are the requests
+     * that arrived while this one waited: their mails go back too, and a phone or talk among them
+     * gets the event under its own via.
+     */
+    _busy(npcId, via, reason, msgId, joined = []) {
+        for (const v of answerVias(via, joined)) this._emit('busy', npcId, v, reason);
+        for (const r of [{ via, msgId }, ...joined]) if (r.via === 'email') this._mailBusy(r.msgId);
+    }
+
+    /** No answer: never a mail, whoever asked. */
+    _silent(npcId, via, joined = []) {
+        for (const v of answerVias(via, joined)) this._emit('silent', npcId, v, 'no_answer');
     }
 
     /** The sent record of a landed marked ask and its target, else null. */
@@ -222,27 +238,30 @@ export class CallAwaySystem {
     /** Ask somebody to leave their desk. Returns decide()'s answer. */
     request(npcId, { via = 'event', msgId = null } = {}) {
         const trip = this.trips.get(npcId) || null;
-        // Already waiting: that one's outcome is on its way
-        if (trip?.phase === 'waiting') return 'retry';
+        // Already waiting: join it, and get the same answer
+        if (trip?.phase === 'waiting') {
+            (trip.joined ||= []).push({ via: via || 'event', msgId });
+            return 'retry';
+        }
         const action = this._decide(npcId, trip);
         this._act(action, npcId, { via: via || 'event', msgId });
         return action;
     }
 
-    _act(action, npcId, { via, msgId }) {
+    _act(action, npcId, { via, msgId, joined = [] }) {
         const now = this._clock();
         if (action === 'start') {
             // 'started' waits until they really leave: the needs system may still park the need
-            this.trips.set(npcId, { phase: 'going', since: now, via, msgId, started: false, idleSince: null });
+            this.trips.set(npcId, { phase: 'going', since: now, via, msgId, started: false, idleSince: null, joined });
             this.env.needs()?.control?.(npcId, { set: { [CALL_NEED]: 0 } });
         } else if (action === 'retry') {
             this.trips.set(npcId, { phase: 'waiting', since: now, via, msgId, waited: 0, lastAt: now });
         } else if (action === 'busy') {
-            this._busy(npcId, via, 'busy', msgId);
+            this._busy(npcId, via, 'busy', msgId, joined);
         } else if (action === 'silent') {
-            this._emit('silent', npcId, via, 'no_answer');
+            this._silent(npcId, via, joined);
         } else if (action === 'away') {
-            this._busy(npcId, via, 'already_away', msgId);
+            this._busy(npcId, via, 'already_away', msgId, joined);
         } else {
             this._warnOnce(`ignore:${npcId}`, `${npcId} can't be called away (needs.called_away and needsHome)`);
         }
@@ -280,13 +299,13 @@ export class CallAwaySystem {
         this.reset(npcId, kind);
         if (arrived) return;
         if (kind === 'silent') {
-            if (!trip.started) this._emit('silent', npcId, trip.via, 'no_answer');
+            if (!trip.started) this._silent(npcId, trip.via, trip.joined);
             return;
         }
         // Away from the desk isn't enough: they may have been out already, and never said they were off
         const reason = trip.started && left ? 'turned_back' : 'no_route';
         console.warn(`[call-away] ${npcId}: trip stopped (${reason})`);
-        this._busy(npcId, trip.via, reason, trip.msgId);
+        this._busy(npcId, trip.via, reason, trip.msgId, trip.joined);
     }
 
     _arrived(needs) {
@@ -312,7 +331,7 @@ export class CallAwaySystem {
         const s = this._needs(npcId);
         if (!s) {   // forgotten by the needs system: nothing left to watch
             this.trips.delete(npcId);
-            if (!trip.started) this._busy(npcId, trip.via, 'no_route', trip.msgId);
+            if (!trip.started) this._busy(npcId, trip.via, 'no_route', trip.msgId, trip.joined);
             return;
         }
         if (s.scriptSuspended || s.holdPending) { this._interrupted(npcId, 'busy'); return; }
