@@ -867,7 +867,7 @@ v_mail_people = [
 v_mail_addr = { 'samira' => 'haddadtours@quaysidemail.example', 'grace' => 'g.adeyemi@estuaryscience.example',
                 'colin' => 'c.thwaite@holdernessanglers.example', 'rhys' => 'rhys@rhysmorganphoto.example',
                 'lorna' => 'lorna@innsmouthguesthouse.example' }
-# Nine templates, shared by all three. The two decoy pretexts and the pushy ask are what a careful reader spots.
+# Ten templates; each target offers its own sets of them. The two decoy pretexts and the pushy ask are what a careful reader spots.
 v_mail_templates = {
   'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>',
                     'slots' => [{ 'id' => 'sender_name', 'type' => 'name', 'about' => 'sender' }, { 'id' => 'sender_address', 'type' => 'address' }] },
@@ -881,12 +881,13 @@ v_mail_templates = {
   'pre_prize' => { 'part' => 'pretext', 'text' => "You've won a £50 voucher in our autumn draw!", 'urgency' => 'low', 'slots' => [] },
   'ask_signin' => { 'part' => 'ask', 'text' => 'Sign in with your usual details to see it.', 'urgency' => 'low', 'slots' => [] },
   'ask_hurry' => { 'part' => 'ask', 'text' => 'Sign in within the hour, or it will be cancelled.', 'urgency' => 'high', 'slots' => [] },
-  'ask_read' => { 'part' => 'ask', 'text' => 'Have a look when you get a minute.', 'urgency' => 'low', 'slots' => [] }
+  'ask_read' => { 'part' => 'ask', 'text' => 'Have a look when you get a minute.', 'urgency' => 'low', 'slots' => [] },
+  'ask_rush' => { 'part' => 'ask', 'text' => 'Deal with this within the hour, or it will be cancelled.', 'urgency' => 'high', 'slots' => [] }
 }
 v_mail_sets = { 'from' => ['from_named'], 'greeting' => %w[greet_hello greet_morning],
                 'pretext' => %w[pre_change pre_put_up pre_invoice pre_prize], 'ask' => %w[ask_signin ask_hurry] }
-# Plain-mail targets: no sign-in page, so the ask is a plain read. Samira's and Grace's sets stay as they are.
-v_plain_sets = v_mail_sets.merge('ask' => %w[ask_read ask_hurry])
+# Plain-mail targets: no sign-in page, so neither ask mentions signing in. Samira's and Grace's sets stay as they are.
+v_plain_sets = v_mail_sets.merge('ask' => %w[ask_read ask_rush])
 v_mail_targets = [
   { 'id' => 'samira_mail_phish', 'address' => v_mail_addr['samira'], 'displayName' => 'Samira Haddad',
     'subjects' => [{ 'id' => 's_coach', 'text' => "Thursday's coach", 'topic' => 'coach' },
