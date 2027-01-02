@@ -27,7 +27,7 @@ module BreakEscape
                      cultists gate gates tiers holdDebriefUntil shot].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText handOver relic].freeze # personal quests (S4): the rest stays on the server
+    PUBLIC_QUEST_KEYS = %w[kind title want unlockFact room item stepLabels closedBy closedText handOver relic].freeze # personal quests (S4): the rest stays on the server
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
@@ -156,6 +156,8 @@ module BreakEscape
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
         known = TopicClues.on?(scenario_data) ? topic_known_keys : []
         view['known'] = known if known.any? # topics with nothing left to ask about (topic_ask.rb)
+        influence = influence_public_view
+        view['influence'] = influence if influence
         picks = TopicClues.on?(scenario_data) ? topic_records_picks.select { |_pc, cell| earned.include?(cell) } : {}
         view['recordsPicks'] = picks if picks.any? # H7b R1: staff desks already copied from (held cells only)
         # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
@@ -317,7 +319,15 @@ module BreakEscape
         view['debrief'] = config['debrief'].slice(*PUBLIC_DEBRIEF_KEYS).deep_dup
       end
       if config['favours'].is_a?(Hash)
-        view['favours'] = config['favours'].transform_values { |f| f.is_a?(Hash) ? f.slice(*PUBLIC_FAVOUR_KEYS).deep_dup : {} }
+        view['favours'] = config['favours'].transform_values do |f|
+          next {} unless f.is_a?(Hash)
+          next f.slice(*PUBLIC_FAVOUR_KEYS).deep_dup unless f['kind'] == 'favour'
+
+          pub = f.slice(*PUBLIC_FAVOUR_KEYS, 'kind', 'title', 'want', 'room').deep_dup
+          labels = Array(f['steps']).first(2).map { |st| st.is_a?(Hash) && st['label'].is_a?(String) ? st['label'] : '' }
+          pub['stepLabels'] = labels if labels.any?(&:present?)
+          pub
+        end
       end
       if config['quests'].is_a?(Hash)
         view['quests'] = config['quests'].transform_values do |q|
@@ -997,6 +1007,9 @@ module BreakEscape
 
     # POST deduction/favour { suspect } (§5.14 "Favours").
     def do_deduction_favour!(params)
+      # A `kind: 'favour'` favour (influence) is open in a quests case too
+      return do_topic_favour!(params) if favour_of(params['suspect'].to_s)
+
       return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
@@ -1051,6 +1064,11 @@ module BreakEscape
       deduction_suspect_cells(suspect).select do |c|
         Array(facts.dig(c, 'deduction', 'routes')).any? { |r| r.is_a?(Hash) && r['via'] == 'favour' && r['id'] == suspect }
       end
+    end
+
+    # What a quest hand-in pays: with influence, every clue about that suspect, whatever their routes or role.
+    def deduction_quest_cells(suspect)
+      influence_on? ? deduction_suspect_cells(suspect) : deduction_favour_cells(suspect)
     end
 
     # Every cell about one suspect (a knocked-out suspect's search earns them all, BE0's ruling).
@@ -1359,13 +1377,23 @@ module BreakEscape
 
         shut = routes.map { |r| deduction_route_closed?(r) }
         quiet << id if shut.any?
-        closed << id if shut.all?
+        closed << id if shut.all? && !deduction_quest_still_pays?(facts.dig(id, 'deduction', 'suspect'))
         next if shut.all? || shut.none?
 
         lines = routes.each_with_index.filter_map { |r, i| deduction_route_closed_text(r) if shut[i] }.uniq
         text[id] = deduction_join_closed_texts(lines) if lines.any?
       end
       { quiet: quiet.sort, closed: closed.sort, text: text.sort.to_h }
+    end
+
+    # With influence a quest pays every clue about its suspect, so none is gone for good while the quest can still be
+    # handed in.
+    def deduction_quest_still_pays?(suspect)
+      return false unless influence_on?
+
+      quest = deduction_quests[suspect]
+      quest.is_a?(Hash) && !deduction_quests_handed.include?(suspect) && !deduction_accusations.key?(suspect) &&
+        !deduction_quest_closed_by_story?(quest)
     end
 
     QUIET_TEXT_MAX_LINES = 2

@@ -705,12 +705,11 @@ module BreakEscape
     # Every knock-out counts as settled at go below, however recent the fight: the case freezes here, so there is no
     # lost fight left to race. Returns the members settled, or nil when the case cannot be graded.
     def deduction_settle_down_at_go_below!
-      # nothing is recorded for influence: these people were never shown to the player (CONTRACT 11.2)
-      without_influence do
-        deduction_accusations.keys.sort.select do |s|
-          a = deduction_accusations[s]
-          a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && apply_settle!(s)
-        end
+      # influence stops here: these people are never shown to the player (CONTRACT 11.2)
+      freeze_influence!
+      deduction_accusations.keys.sort.select do |s|
+        a = deduction_accusations[s]
+        a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && apply_settle!(s)
       end
     rescue BreakEscape::DeductionCase::InvalidCase => e
       Rails.logger.warn "[deduction] go below settle refused: #{e.message}"

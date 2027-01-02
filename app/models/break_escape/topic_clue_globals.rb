@@ -65,6 +65,7 @@ module BreakEscape
       out['tc_breakins'] = rec['breakIns'].is_a?(Hash) ? rec['breakIns'].size : 0
       out['tc_asked'] = rec['asked'].is_a?(Hash) ? rec['asked'].size : 0
       out.merge!(influence_ink_values)
+      out.merge!(favour_ink_values)
       out
     end
 

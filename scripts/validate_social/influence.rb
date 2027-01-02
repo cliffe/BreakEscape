@@ -1,0 +1,360 @@
+# frozen_string_literal: true
+
+# Influence, favours and quests (CONTRACT §7 and §11). Everything here is opt-in: a mission gets these checks only
+# when social.deduction.topicClues.influence exists. The one exception is the shape of deduction.favours, where
+# `kind` tells the two meanings of an entry apart (§11.5), so a wrong mix is reported with or without influence.
+#
+# Called from ValidateSocial::Deduction.check with its Data object.
+module ValidateSocial
+  module Influence
+    D = ValidateSocial::Deduction
+
+    KEYS = %w[start startByRole cost find favour falseAccusation events].freeze
+    # event kind => the sign `by` must have
+    EVENT_KINDS = { 'moment' => 1, 'lapse' => -1, 'caught' => -1 }.freeze
+    WHEN_KEYS = %w[talk fact global].freeze
+    STEP_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked cell global].freeze
+    # Things a favour never carries: a favour makes nobody angry, moves no tide and confirms no clue
+    FAVOUR_FORBIDDEN_KEYS = %w[onReveal onBackfire clue unlockFact].freeze
+    FAVOUR_FORBIDDEN_ACTIONS = %w[doom_add grant_fact grant_facts].freeze
+    TAG_RE = /#\s*(moment|favour_ask|favour)(?![\w-])(?:\s*:\s*([\w-]+))?/
+
+    def self.on?(json)
+      tc = json.is_a?(Hash) ? json.dig('social', 'deduction') : nil
+      tc = tc['topicClues'] if tc.is_a?(Hash)
+      tc.is_a?(Hash) && tc.key?('influence')
+    end
+
+    # The names the server writes for influence: inf_<suspect>, and fav_<suspect>_* for each favour
+    def self.server_globals(json)
+      return [] unless on?(json)
+
+      ded = json['social']['deduction']
+      favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
+      Array(ded['suspects']).grep(String).map { |s| "inf_#{s}" } +
+        favours.select { |_, f| f.is_a?(Hash) && f['kind'] == 'favour' }.keys.flat_map do |s|
+          %w[taken wants ready done].map { |k| "fav_#{s}_#{k}" }
+        end
+    end
+
+    def self.check(d)
+      on = on?(d.json)
+      issues = favour_shapes(d, on)
+      return issues unless on
+
+      inf = d.ded['topicClues']['influence']
+      unless inf.is_a?(Hash)
+        return issues << D.err('INF1: topicClues.influence is an object ({"start": 1, "cost": {...}, "events": {...}})')
+      end
+
+      issues.concat(block(d, inf))
+      issues.concat(events(d, inf))
+      issues.concat(quests(d))
+      issues.concat(favours(d))
+      issues.concat(favour_routes(d))
+      issues.concat(tasks(d))
+      issues.concat(ink_tags(d, inf))
+      issues.concat(left_overs(d, inf))
+    end
+
+    # §11.5: an entry with `kind` is a small request; without it, today's evidence-case errand
+    def self.favour_shapes(d, on)
+      entries = d.hash_at('favours').reject { |k, _| k.start_with?('_') }
+      kinded, plain = entries.partition { |_, v| v.is_a?(Hash) && v.key?('kind') }
+      return [] if kinded.empty? && !on
+
+      issues = []
+      if kinded.any? && plain.any?
+        issues << D.err("INF2: deduction.favours mixes entries with \"kind\" (#{kinded.map(&:first).join(', ')}) and " \
+                        "without (#{plain.map(&:first).join(', ')}); one case uses one shape")
+      end
+      if !on && kinded.any?
+        issues << D.err("INF2: favours '#{kinded.map(&:first).join("', '")}' have \"kind\" but there is no " \
+                        'topicClues.influence block; add it, or drop "kind"')
+      elsif on && plain.any?
+        issues << D.err("INF2: favours '#{plain.map(&:first).join("', '")}' have no \"kind\"; with " \
+                        'topicClues.influence every favours entry is "kind": "favour"')
+      end
+      issues
+    end
+
+    def self.block(d, inf)
+      issues = []
+      unknown = inf.keys.reject { |k| k.start_with?('_') } - KEYS
+      issues << D.err("INF1: topicClues.influence has unknown keys: #{unknown.join(', ')}") unless unknown.empty?
+      %w[start find favour falseAccusation].each do |k|
+        issues << D.err("INF1: influence.#{k} is a whole number") if inf.key?(k) && !inf[k].is_a?(Integer)
+      end
+      %w[start find favour].each do |k|
+        issues << D.err("INF1: influence.#{k} is 0 or more") if inf[k].is_a?(Integer) && inf[k].negative?
+      end
+      if inf['falseAccusation'].is_a?(Integer) && inf['falseAccusation'].positive?
+        issues << D.err('INF1: influence.falseAccusation is 0 or less; a wrong accusation costs influence')
+      end
+      issues.concat(costs(inf['cost'])) if inf.key?('cost')
+      issues.concat(start_by_role(d, inf['startByRole'])) if inf.key?('startByRole')
+      issues
+    end
+
+    def self.costs(cost)
+      ok = cost.is_a?(Hash) && (cost.keys - %w[other self]).all? { |k| k.start_with?('_') } &&
+           cost.slice('other', 'self').values.all? { |v| v.is_a?(Integer) && !v.negative? }
+      ok ? [] : [D.err('INF1: influence.cost is {"other": n, "self": n}, each a whole number of 0 or more')]
+    end
+
+    def self.start_by_role(d, by_role)
+      unless by_role.is_a?(Hash) && by_role.reject { |k, _| k.start_with?('_') }.values.all?(Integer)
+        return [D.err('INF1: influence.startByRole is an object of role id => whole number')]
+      end
+
+      roles = Array(d.json['playerRoles']).filter_map { |r| r.is_a?(Hash) ? r['id'] : r }
+      unknown = by_role.keys.reject { |k| k.start_with?('_') } - roles
+      return [] if unknown.empty?
+
+      [D.err("INF1: influence.startByRole names '#{unknown.join("', '")}', not a role in playerRoles")]
+    end
+
+    def self.events(d, inf)
+      events = inf['events'] || {}
+      return [D.err('INF3: influence.events is an object of suspect => list of events')] unless events.is_a?(Hash)
+
+      issues = []
+      seen = Set.new
+      events.each do |s, list|
+        next if s.start_with?('_')
+
+        issues << D.err("INF3: influence.events names '#{s}', which is not a suspect") unless d.suspects.include?(s)
+        next issues << D.err("INF3: influence.events '#{s}' is a list") unless list.is_a?(Array)
+
+        list.each { |e| issues.concat(event(d, s, e, seen)) }
+      end
+      d.suspects.each do |s|
+        next if Array(events[s]).any? { |e| e.is_a?(Hash) && e['kind'] == 'moment' }
+
+        issues << D.warn_("INF3: suspect '#{s}' has no \"moment\" event; nothing said or done wins them over")
+      end
+      issues
+    end
+
+    def self.event(d, suspect, entry, seen)
+      return [D.err("INF3: influence.events '#{suspect}' entries are objects")] unless entry.is_a?(Hash)
+
+      id = entry['id']
+      return [D.err("INF3: an event of '#{suspect}' has no \"id\"")] unless D.text?(id)
+
+      at = "INF3: event '#{id}'"
+      issues = []
+      issues << D.err("#{at} is listed twice; event ids are unique across suspects") unless seen.add?(id)
+      sign = EVENT_KINDS[entry['kind']]
+      issues << D.err("#{at} has kind '#{entry['kind']}'; use #{EVENT_KINDS.keys.join(', ')}") unless sign
+      by = entry['by']
+      if !by.is_a?(Integer) || by.zero? || (sign && (by <=> 0) != sign)
+        want = { 1 => 'above 0', -1 => 'below 0' }.fetch(sign, 'other than 0')
+        issues << D.err("#{at} needs \"by\" as a whole number #{want}")
+      end
+      issues.concat(event_when(d, at, entry['when']))
+    end
+
+    def self.event_when(d, at, cond)
+      keys = cond.is_a?(Hash) ? cond.keys.reject { |k| k.start_with?('_') } : []
+      unless keys.size == 1 && WHEN_KEYS.include?(keys.first)
+        return [D.err("#{at} needs one \"when\": {\"talk\": true}, {\"fact\": \"id\"} or {\"global\": \"name\"}")]
+      end
+
+      value = cond[keys.first]
+      case keys.first
+      when 'talk' then value == true ? [] : [D.err("#{at}: \"talk\" is true")]
+      when 'fact'
+        d.intel_facts.key?(value) ? [] : [D.err("#{at} waits for fact '#{value}', which is not an intel fact")]
+      else
+        game_var?(d, value) ? [] : [D.err("#{at} waits for '#{value}', which is not declared in globalVariables")]
+      end
+    end
+
+    def self.game_var?(d, name)
+      d.declared?(name) || D.server_written_globals(d).include?(name)
+    end
+
+    # ---- Quests: one per suspect, both endings, one or two steps, no keepsake ---------------------------------
+    def self.quests(d)
+      quests = d.hash_at('quests').reject { |k, _| k.start_with?('_') }
+      issues = (d.suspects - quests.keys).map do |s|
+        D.err("INF4: suspect '#{s}' has no quest; with influence every suspect has exactly one")
+      end
+      quests.each do |s, q|
+        at = "INF4: quests '#{s}'"
+        next issues << D.err("#{at} is an object") unless q.is_a?(Hash)
+
+        issues << D.err("#{at} is not a suspect; only suspects have quests") unless d.suspects.include?(s)
+        issues << D.err("#{at} needs \"kind\": \"quest\"") unless q['kind'] == 'quest'
+        issues << D.err("#{at} has \"relic\"; a keepsake is a favour, never a quest") if q['relic']
+        issues.concat(steps(d, at, q['steps']))
+        issues.concat(endings(at, s, q))
+      end
+      issues
+    end
+
+    def self.steps(d, where, steps)
+      return [D.err("#{where} needs one or two \"steps\"")] unless steps.is_a?(Array) && (1..2).cover?(steps.size)
+
+      steps.flat_map { |st| st.is_a?(Hash) ? [st] + Array(st['or']) : [st] }.flat_map do |st|
+        next [D.err("#{where}: each step is an object with a \"kind\"")] unless st.is_a?(Hash)
+        next [D.err("#{where}: step kind '#{st['kind']}' is unknown")] unless STEP_KINDS.include?(st['kind'])
+        next [] unless st['kind'] == 'global'
+        next [] if D.text?(st['id']) && game_var?(d, st['id'])
+
+        [D.err("#{where}: a \"global\" step names a variable in globalVariables as its \"id\" (got '#{st['id']}')")]
+      end
+    end
+
+    def self.endings(where, suspect, quest)
+      issues = []
+      villain = D.flat_actions(Array(quest['onReveal']))
+      unless villain.any? { |a| a['type'] == 'quest_reveal' && a['npc'] == suspect }
+        issues << D.err("#{where} has no ending for a guilty #{suspect}: onReveal needs " \
+                        "{\"type\": \"quest_reveal\", \"npc\": \"#{suspect}\"}")
+      end
+      if D.flat_actions(Array(quest['reward'])).none? { |a| a['type'] != 'doom_add' }
+        issues << D.err("#{where} has no thank-you ending: \"reward\" needs something the player gets")
+      end
+      issues
+    end
+
+    # ---- Favours: small, no villain ending, a way to finish, no shared gift ------------------------------------
+    def self.favour_entries(d)
+      d.hash_at('favours').select { |k, v| !k.start_with?('_') && v.is_a?(Hash) && v.key?('kind') }
+    end
+
+    def self.favours(d)
+      issues = []
+      gifts = {}
+      favour_entries(d).each do |s, f|
+        at = "INF5: favours '#{s}'"
+        issues << D.err("#{at} is not a suspect; a small request from anyone else is a task with no entry here") \
+          unless d.suspects.include?(s)
+        issues << D.err("#{at} has kind '#{f['kind']}'; use \"favour\"") unless f['kind'] == 'favour'
+        issues.concat(favour_forbidden(at, f))
+        issues.concat(favour_finish(d, at, f))
+        gift_keys(f).each do |gift|
+          other = gifts[gift]
+          issues << D.err("#{at} gives the same #{gift} as favours '#{other}'") if other && other != s
+          gifts[gift] ||= s
+        end
+      end
+      unless (2..3).cover?(favour_entries(d).size)
+        issues << D.warn_("INF5: #{favour_entries(d).size} favours; two or three is about right")
+      end
+      issues
+    end
+
+    def self.favour_forbidden(where, favour)
+      issues = FAVOUR_FORBIDDEN_KEYS.select { |k| favour.key?(k) }.map do |k|
+        D.err("#{where} has \"#{k}\"; a favour has no villain ending, no backfire and no clue")
+      end
+      D.flat_actions(Array(favour['reward'])).each do |a|
+        intel = a['type'] == 'set_global' && a['key'].to_s.start_with?('se_intel_')
+        next unless intel || FAVOUR_FORBIDDEN_ACTIONS.include?(a['type'])
+
+        issues << D.err("#{where} reward has #{intel ? "set_global #{a['key']}" : a['type']}; " \
+                        'a favour never moves the tide or confirms a clue')
+      end
+      issues
+    end
+
+    def self.favour_finish(d, where, favour)
+      return [] if favour['relic'] == true || D.text?(favour['item'])
+      return steps(d, where, favour['steps']) if favour.key?('steps')
+
+      [D.err("#{where} has no way to finish; give it \"relic\": true, one or two \"steps\", or an \"item\"")]
+    end
+
+    def self.gift_keys(favour)
+      D.flat_actions(Array(favour['reward'])).filter_map do |a|
+        case a['type']
+        when 'give_item' then a['item'].is_a?(Hash) && "item '#{a['item']['id'] || a['item']['type']}'"
+        when 'set_global' then "variable '#{a['key']}'"
+        when 'unlock_door' then "door '#{a['room_id']}'"
+        end
+      end.uniq
+    end
+
+    # A {"via": "favour"} route earns nothing here: the server confirms no clue for a favour (§11.6)
+    def self.favour_routes(d)
+      d.cells.flat_map do |fact, cell|
+        Array(cell['routes']).grep(Hash).select { |r| r['via'] == 'favour' }.map do
+          D.err("INF5: fact '#{fact}' has a \"favour\" route; with influence a favour confirms no clue, " \
+                'so give it a route by asking, finding or hacking')
+        end
+      end
+    end
+
+    # ---- Tasks: "kind" and "suspect" tie a task to its quest or favour ----------------------------------------
+    def self.tasks(d)
+      tasks = Array(d.json['objectives']).grep(Hash).flat_map { |a| Array(a['tasks']).grep(Hash) }
+      entries = { 'quest' => d.hash_at('quests').reject { |k, _| k.start_with?('_') }, 'favour' => favour_entries(d) }
+      issues = tasks.flat_map { |t| task(d, t, entries) }
+      entries.each do |kind, list|
+        list.each_key do |s|
+          next if tasks.any? { |t| t['kind'] == kind && t['suspect'] == s }
+
+          issues << D.err("INF6: #{kind}s '#{s}' has no task with \"kind\": \"#{kind}\" and \"suspect\": \"#{s}\"")
+        end
+      end
+      issues
+    end
+
+    def self.task(d, task, entries)
+      kind = task['kind']
+      suspect = task['suspect']
+      at = "INF6: task '#{task['taskId']}'"
+      return suspect ? [D.err("#{at} names suspect '#{suspect}' but has no \"kind\"")] : [] if kind.nil?
+      return [D.err("#{at} has kind '#{kind}'; use \"quest\" or \"favour\"")] unless entries.key?(kind)
+      # §11.7: a small request from somebody who is not a suspect is a favour task on its own
+      return kind == 'quest' ? [D.err("#{at} is a quest task with no \"suspect\"")] : [] if suspect.nil?
+      return [D.err("#{at} names '#{suspect}', which is not a suspect")] unless d.suspects.include?(suspect)
+      return [] if entries[kind].key?(suspect)
+
+      [D.err("#{at} is a #{kind} task for '#{suspect}', who has no #{kind}")]
+    end
+
+    # ---- Ink: #moment:<event id>, #favour_ask[:<suspect>], #favour[:<suspect>] --------------------------------
+    def self.ink_tags(d, inf)
+      talk = (inf['events'].is_a?(Hash) ? inf['events'].values : []).grep(Array).flatten.grep(Hash)
+                 .select { |e| e['when'].is_a?(Hash) && e['when']['talk'] == true }.map { |e| e['id'] }
+      favours = favour_entries(d).keys
+      d.npcs.flat_map { |n| npc_tags(d, n, talk, favours) }.uniq
+    end
+
+    def self.npc_tags(d, npc, talk, favours)
+      src = ValidateSocial.ink_source_path(d.ctx.repo_root, npc['storyPath'])
+      return [] unless src && File.exist?(src)
+
+      ValidateSocial.ink_files(src).flat_map do |file|
+        ValidateSocial.ink_lines(file).flat_map do |line, i|
+          line.scan(TAG_RE).filter_map do |tag, arg|
+            at = "INF7: #{File.basename(file)}:#{i + 1}"
+            if tag == 'moment'
+              D.err("#{at} #moment:#{arg} names no event with \"when\": {\"talk\": true}") unless talk.include?(arg)
+            elsif !favours.include?(arg || npc['id'])
+              D.err("#{at} ##{tag} is for '#{arg || npc['id']}', who has no favour in deduction.favours")
+            end
+          end
+        end
+      end
+    end
+
+    # Settings that influence replaces
+    def self.left_overs(d, inf)
+      tc = d.ded['topicClues']
+      return [] unless inf.is_a?(Hash)
+
+      issues = %w[askCap askCost].select { |k| tc.key?(k) }.map do |k|
+        D.warn_("INF8: topicClues.#{k} is ignored with influence; remove it")
+      end
+      if tc.key?('openers') && D.ink_texts(d).none? { |t| t.include?('tc_open_') }
+        issues << D.warn_('INF8: topicClues.openers is ignored with influence and no story reads tc_open_; remove it')
+      end
+      issues
+    end
+  end
+end
