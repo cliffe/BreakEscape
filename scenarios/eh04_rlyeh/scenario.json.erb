@@ -1884,7 +1884,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
           "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done", "background": "assets/art_holding/eh04c/room_eh04g_open_deck.png" },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done", "background": "assets/backgrounds/rooms/eh04_open_deck_blended.png" },
           "eventMappings": [
             { "eventPattern": "conversation_closed:handler_here", "onceOnly": true,
               "condition": "globalVars.r_briefing_done === true && !globalVars.r_key_shown",

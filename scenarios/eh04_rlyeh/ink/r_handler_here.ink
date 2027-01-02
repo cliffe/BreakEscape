@@ -16,7 +16,7 @@ VAR r_call_answered = false
 === opening ===
 // Kits: r_call_answered lifts the hold on fights once this chat closes (t_r_hold_on_here_close), even closed early.
 ~ r_call_answered = true
-Background[assets/art_holding/eh04c/room_eh04g_open_deck.png]:
+Background[assets/backgrounds/rooms/eh04_open_deck_blended.png]:
 Narrator[none]: SAFETYNET had you aboard the Orme, a cargo ship, when she ran aground in the night.
 Background[assets/art_holding/eh04g/room_eh04g_basin.png]:
 Narrator[none]: Not on a reef. On a city, which the day before had been on the sea floor.
