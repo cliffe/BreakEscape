@@ -48,7 +48,7 @@ Use a new game. Steps 1 to 4 as above, then switch the network view to **Console
 | `sudo -l` | the rule `(root) NOPASSWD: /opt/deskbook/bin/dbctl *`, then "(Something here looks out of place. It is on the list for this machine now.)" |
 | `exit` | back to the `msf` prompt |
 | `vulns` | the local finding, unconfirmed |
-| `use exploit/multi/local/setup_mistake_admin` then `check` | the finding confirmed |
+| Pick the local misconfiguration attack with `use`, then `check` | the finding confirmed |
 | `run` | a session as Desk administrator; `sessions` lists it |
 | `sessions -i <n>` (the new one), `records` | the Front desk records window; pick as in step 8 |
 
