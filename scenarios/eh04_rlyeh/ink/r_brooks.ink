@@ -175,8 +175,7 @@ Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room 
 // The fuse box works before she asks. Reset already: she never asks for it, and names the reward and where the
 // keepsake goes, as she would have.
 === already_done ===
-Aaliyah Brooks: And you've already reset the engine fuse. Ta! #unlock_task:r_favour_brooks
-Aaliyah Brooks: Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.
+Aaliyah Brooks: The power's back, so you've already reset the engine fuse. Ta! Just bring me the keepsake and I'll keep it on the engine controller. #unlock_task:r_favour_brooks
 Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room first-aid kit.
 -> hub.topics
 

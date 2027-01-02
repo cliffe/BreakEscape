@@ -195,6 +195,13 @@ module BreakEscape
         assert_equal s, task['lostWhenKO']
         assert_equal({ "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' },
                      task['lostWhenGlobal'])
+        # The job half done: the row names only the keepsake. Handed over, it reads as it did at first.
+        # Shorter flag first, as the saved game's key order has it.
+        titles = task['titleWhenGlobal']
+        assert_equal [ "pq_#{s}_handed", "#{s}_doing_done" ], titles.keys.sort_by { |k| [ k.length, k ] }
+        assert_equal task['title'], titles["pq_#{s}_handed"]
+        assert_match(/, now the keepsake\z/, titles["#{s}_doing_done"])
+        assert_operator titles["#{s}_doing_done"].length, :<=, 40
         assert_equal false, task['endingCheck'], "#{s}: an open favour never holds the ending"
 
         ink = File.read(PATH.dirname.join('ink', "r_#{s}.ink"))
