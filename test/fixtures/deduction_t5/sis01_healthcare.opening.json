@@ -66,107 +66,107 @@
               "style": "subtitle"
             },
             {
-              "text": "Strong calls: 0 of 7",
+              "text": "Priya's debrief questions answered well: 0 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 0"
             },
             {
-              "text": "Strong calls: 1 of 7",
+              "text": "Priya's debrief questions answered well: 1 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 1"
             },
             {
-              "text": "Strong calls: 2 of 7",
+              "text": "Priya's debrief questions answered well: 2 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 2"
             },
             {
-              "text": "Strong calls: 3 of 7",
+              "text": "Priya's debrief questions answered well: 3 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 3"
             },
             {
-              "text": "Strong calls: 4 of 7",
+              "text": "Priya's debrief questions answered well: 4 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 4"
             },
             {
-              "text": "Strong calls: 5 of 7",
+              "text": "Priya's debrief questions answered well: 5 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 5"
             },
             {
-              "text": "Strong calls: 6 of 7",
+              "text": "Priya's debrief questions answered well: 6 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 6"
             },
             {
-              "text": "Strong calls: 7 of 7",
+              "text": "Priya's debrief questions answered well: 7 of 7",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 7"
             },
             {
-              "text": "Strong calls: 0 of 6",
+              "text": "Priya's debrief questions answered well: 0 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 0"
             },
             {
-              "text": "Strong calls: 1 of 6",
+              "text": "Priya's debrief questions answered well: 1 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 1"
             },
             {
-              "text": "Strong calls: 2 of 6",
+              "text": "Priya's debrief questions answered well: 2 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 2"
             },
             {
-              "text": "Strong calls: 3 of 6",
+              "text": "Priya's debrief questions answered well: 3 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 3"
             },
             {
-              "text": "Strong calls: 4 of 6",
+              "text": "Priya's debrief questions answered well: 4 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 4"
             },
             {
-              "text": "Strong calls: 5 of 6",
+              "text": "Priya's debrief questions answered well: 5 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 5"
             },
             {
-              "text": "Strong calls: 6 of 6",
+              "text": "Priya's debrief questions answered well: 6 of 6",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 6"
             },
             {
-              "text": "Strong calls: 0 of 5",
+              "text": "Priya's debrief questions answered well: 0 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 0"
             },
             {
-              "text": "Strong calls: 1 of 5",
+              "text": "Priya's debrief questions answered well: 1 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 1"
             },
             {
-              "text": "Strong calls: 2 of 5",
+              "text": "Priya's debrief questions answered well: 2 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 2"
             },
             {
-              "text": "Strong calls: 3 of 5",
+              "text": "Priya's debrief questions answered well: 3 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 3"
             },
             {
-              "text": "Strong calls: 4 of 5",
+              "text": "Priya's debrief questions answered well: 4 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 4"
             },
             {
-              "text": "Strong calls: 5 of 5",
+              "text": "Priya's debrief questions answered well: 5 of 5",
               "style": "entry",
               "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 5"
             },
@@ -677,7 +677,7 @@
           {
             "type": "hint",
             "title": "NAS scan finished",
-            "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console."
+            "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice on the backup laptop."
           }
         ],
         "delayMs": 90000,
@@ -862,7 +862,7 @@
         "tasks": [
           {
             "type": "manual",
-            "title": "Choose a restore source at the backup console (Major Incident Room)",
+            "title": "Choose a restore source on the backup laptop, left end of the incident room table",
             "status": "active",
             "taskId": "initiate_backup",
             "titleWhenGlobal": {
