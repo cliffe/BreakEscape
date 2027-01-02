@@ -2810,13 +2810,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
 
     "server_hallway": {
-      "type": "room_qdc_server_hall",
+      "type": "room_qdc_server_hall_art",
       "chatBackground": "assets/backgrounds/rooms/m05_server_hallway_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 60,
         "ambient": "#b4b6c6",
         "darkAmbient": "#121828",
-        "atmosphere": { "dropShadows": { "skip": ["tool-trolley", "aes_tool_trolley"] } },
+        "atmosphere": { "dropShadows": { "skip": ["aes_clipboard", "camp_o_coats", "camp_o_straps"] } },
         "flicker": true,
         "variants": [
           { "condition": "globalVars.torres_identified === true", "mode": "on" }
