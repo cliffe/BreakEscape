@@ -13,8 +13,11 @@
   {"answer":{"pq_brooks_handed":true}},
   {"talk":"brooks","reload":"page","picks":["Here's the old chart of these waters."]},
   {"says":["Here, my PIN cracker."]},
-  {"tags":{"complete_task:r_favour_brooks":1}},
+  {"tags":{"complete_task:r_favour_brooks":1,"give_item:pin-cracker:brooks_pin_cracker":1,"give_item:first_aid_kit:brooks_first_aid":0}},
   {"expect":{"pq_brooks_handed":true}},
   {"talk":"brooks","reload":"page"},
-  {"notOffered":["Here's the old chart of these waters.","I'll reset the fuse for you."]}
+  {"notOffered":["Here's the old chart of these waters.","I'll reset the fuse for you.","Weren't you giving me something?"]},
+  {"talk":"brooks"},
+  {"notSays":["Here, my PIN cracker."]},
+  {"tags":{"complete_task:r_favour_brooks":1,"give_item:pin-cracker:brooks_pin_cracker":1,"give_item:first_aid_kit:brooks_first_aid":0}}
 ] }
