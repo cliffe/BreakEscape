@@ -163,7 +163,7 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":196,
+                 "x":194,
                  "y":46
                 }, 
                 {
@@ -176,7 +176,7 @@
                  "visible":true,
                  "width":16,
                  "x":218,
-                 "y":46
+                 "y":52
                 }, 
                 {
                  "gid":826,
@@ -188,7 +188,7 @@
                  "visible":true,
                  "width":30,
                  "x":238,
-                 "y":44
+                 "y":52
                 }, 
                 {
                  "gid":1123,
@@ -235,7 +235,7 @@
                  "type":"",
                  "visible":true,
                  "width":16,
-                 "x":14,
+                 "x":11,
                  "y":140
                 }, 
                 {
@@ -344,8 +344,8 @@
                  "type":"",
                  "visible":true,
                  "width":39,
-                 "x":61,
-                 "y":29
+                 "x":214,
+                 "y":26
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -473,8 +473,8 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":250,
-                 "y":211.4
+                 "x":246,
+                 "y":219
                 }],
          "opacity":1,
          "type":"objectgroup",
