@@ -1,5 +1,5 @@
 // Lorna Petrie: hotel manager, on the lobby desk; lives in (staff_room).
-// Same words whoever is dealt. Quest (no favour): #quest_ask:v_lorna sets pq_v_lorna_taken; the player minds the
+// Same words whoever is dealt. Quest (no favour): the yes sets pq_v_lorna_taken; the player minds the
 // desk and deals with the lifeboat's call (v_sq_lorna_done), then #quest:v_lorna hands it in.
 // Her first meeting tells the player that room 12's bolt sticks and the housekeeper has the master key:
 // v_lorna_bolt_told, which the housekeeper's good pretext needs.
@@ -267,7 +267,7 @@ If Lorna's one of them, I'm telling the lifeboat not to look, on the one night p
 ~ v_sq_lorna_yes = true
 ~ v_sq_lorna_no = false
 ~ pq_v_lorna_taken = true
-Lorna Petrie: Thank you. Shout if anyone wants me. #quest_ask:v_lorna #unlock_task:v_favour_lorna
+Lorna Petrie: Thank you. Shout if anyone wants me. #unlock_task:v_favour_lorna
 -> phone ->
 -> call_or_after
 

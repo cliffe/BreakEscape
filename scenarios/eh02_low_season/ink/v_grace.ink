@@ -210,7 +210,7 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
     ~ v_sq_grace_yes = true
     ~ v_sq_grace_no = false
     ~ pq_v_grace_taken = true
-    Grace Adeyemi: Thank you. She's at the desk most of the night. #quest_ask:v_grace #unlock_task:v_favour_grace
+    Grace Adeyemi: Thank you. She's at the desk most of the night. #unlock_task:v_favour_grace
 + [No. That list stays with Lorna. #kind:say]
     ~ v_sq_grace_no = true
     Grace Adeyemi: As you like. Tell me if you change your mind.

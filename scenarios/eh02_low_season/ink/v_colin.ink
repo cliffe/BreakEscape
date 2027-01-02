@@ -1,6 +1,6 @@
 // Colin Thwaite: angler, a regular. Lounge, by the bar; room 18.
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest: send Zadok home from the slipway watch (#quest_ask:v_colin, then #quest:v_colin).
+// Quest: send Zadok home from the slipway watch (the ink sets pq_v_colin_taken, then #quest:v_colin).
 // Favour: the keepsake dealt to him (#favour_ask:v_colin, then #favour:v_colin), for a cheese sandwich.
 
 // Topic clues: opener and story mark, written by the server
@@ -294,7 +294,7 @@ If Colin's one of them, I've sent the only man watching the slipway home through
 ~ v_sq_colin_yes = true
 ~ v_sq_colin_no = false
 ~ pq_v_colin_taken = true
-Colin Thwaite: Good. He's in the kitchen, by the window. #quest_ask:v_colin #unlock_task:v_favour_colin
+Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
 -> hub.topics
 
 // Going back to him hands the quest in. If the storm sent Zadok home, the step still counts. The #quest tag stays on

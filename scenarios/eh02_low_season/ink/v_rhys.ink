@@ -254,7 +254,7 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
     ~ v_sq_rhys_yes = true
     ~ v_sq_rhys_no = false
     ~ pq_v_rhys_taken = true
-    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #quest_ask:v_rhys #unlock_task:v_favour_rhys
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
 + [No. That door stays barred in this weather. #kind:say]
     ~ v_sq_rhys_no = true
     Rhys Morgan: Fair enough. Offer's there if you change your mind.
