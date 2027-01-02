@@ -27,16 +27,23 @@ const LIFE_FIELDS = ['needs', 'needsHome', 'needsKnownRooms', 'needsMinHomeS', '
 // Held people (needsRooms) are timed against the sources inside the held room only (Lorna: the tray).
 const PLAN_P = {
     v_lorna: { caffeine: 6.67, hunger: 13.33 },
-    v_samira: { thirst: 7.5, social: 10, warmth: 9.3, web: 15, rest: 15, hunger: 21.7 },
+    v_samira: { thirst: 7.5, social: 10, warmth: 9.3, rest: 15, hunger: 21.7 },
     v_rhys: { fresh_air: 8.6, rest: 15 },
     v_grace: { samples: 15, thirst: 10, fresh_air: 15, rest: 15, hunger: 21.7 },
-    v_colin: { warmth: 13, social: 15, thirst: 15, fresh_air: 20, web: 10, rest: 15, hunger: 21.7 },
+    v_colin: { warmth: 13, social: 15, thirst: 15, fresh_air: 20, rest: 15, hunger: 21.7 },
     v_housekeeper: { rooms: 5, laundry: 12, caffeine: 12, rest: 15, hunger: 21.7 },
     v_zadok: { warmth: 13, thirst: 15, hunger: 21.7 },
 };
-const POST_NEEDS = ['desk', 'letters', 'kit', 'analysis', 'catch_book'];
+const POST_NEEDS = ['kit', 'catch_book'];
+// No PC the player signs in to, reads or fits a keylogger to is anybody's post or need source, so none is ever
+// "in use" (an owner present, or an NPC on a `use` job, closes the sign-in screen and the keylogger fitting).
+// Samira, Grace and Lorna keep a fixed post where they stand in the base; their post needs and `web` are gone.
+const PLAYER_PCS = ['samira_mail', 'grace_laptop', 'guest_pc', 'reception_pc', 'booking_pc', 'rhys_camera', 'colin_finder'];
+const FIXED_POSTS = { v_lorna: { room: 'lobby', x: 7, y: 4 }, v_samira: { room: 'lounge', x: 4, y: 4 },
+                      v_grace: { room: 'lounge', x: 12, y: 4 } };
+const GONE = { v_lorna: ['desk'], v_samira: ['letters', 'web'], v_grace: ['analysis'], v_colin: ['web'] };
 // The one-room holds, and the needs each held person must NOT have (their source is outside the room).
-const HELD = { v_lorna: { room: 'lobby', device: 'lorna_phone', dropped: ['bookings', 'rest', 'thirst'] },
+const HELD = { v_lorna: { room: 'lobby', device: 'lorna_phone', dropped: ['bookings', 'rest', 'thirst', 'desk'] },
                v_rhys: { room: 'lounge', device: 'rhys_tablet', dropped: ['hunger', 'thirst'] } };
 const TRAY = 'lobby_tea_tray';
 const TRAY_RESTORES = 40;
@@ -165,6 +172,30 @@ function checkNoTell(renders) {
     }
 }
 
+function checkPcs(sc) {
+    const objs = objectsOf(sc);
+    const pcIds = objs.filter(({ o }) => o.type === 'pc').map(({ o }) => o.id);
+    for (const id of PLAYER_PCS) assert.ok(pcIds.includes(id), `${id} is a PC in the scenario`);
+    for (const { o } of objs) {
+        if (o.type !== 'pc' && !PLAYER_PCS.includes(o.id)) continue;
+        assert.equal(o.affordance, undefined, `${o.id}: a PC has no affordance`);
+        assert.equal(o.owner, undefined, `${o.id}: a PC has no owner`);
+        assert.ok(!o.workstation, `${o.id}: a PC is no workstation`);
+    }
+    for (const n of npcsOf(sc)) {
+        if (typeof n.needsHome === 'string') assert.ok(!pcIds.includes(n.needsHome), `${n.id}: post ${n.needsHome} is not a PC`);
+    }
+    for (const [id, post] of Object.entries(FIXED_POSTS)) {
+        const n = person(sc, id);
+        assert.deepEqual(n.needsHome, post, `${id} keeps a fixed post where the base puts them`);
+        assert.equal(n.position.x, post.x, `${id}: the post is the spawn (x)`);
+        assert.equal(n.position.y, post.y, `${id}: the post is the spawn (y)`);
+    }
+    for (const [id, needs] of Object.entries(GONE)) {
+        for (const need of needs) assert.equal(person(sc, id).needs[need], undefined, `${id} has no ${need} need`);
+    }
+}
+
 const renders = [];
 for (let i = 0; i < 3; i += 1) {
     const r = renderScenario('eh02_low_season');
@@ -194,8 +225,24 @@ test('eh02 office life: trip intervals match plan C, stops 30 s or more, guest s
     delete person(broken6, 'v_lorna').needsRooms;
     assert.throws(() => checkTimings(broken6), 'Lorna no longer held to the lobby fails');
     const broken7 = clone(sc);
-    objectsOf(broken7).find(({ o }) => o.id === 'guest_pc').o.affordance.satisfies = ['online'];
+    objectsOf(broken7).find(({ o }) => o.id === 'guest_pc').o.affordance = { satisfies: ['online'], restores: 60, useSeconds: 45 };
     assert.throws(() => checkTimings(broken7), 'the guests\' PC meeting online (so Lorna could skip her phone) fails');
+});
+
+test('eh02 office life: no PC the player uses is anyone\'s post or need source; fixed posts at the base spawn', () => {
+    checkPcs(sc);
+    const broken = clone(sc);
+    objectsOf(broken).find(({ o }) => o.id === 'samira_mail').o.owner = 'v_samira';
+    assert.throws(() => checkPcs(broken), 'an owned guest PC fails');
+    const broken2 = clone(sc);
+    objectsOf(broken2).find(({ o }) => o.id === 'guest_pc').o.affordance = { satisfies: ['web'], restores: 60, useSeconds: 45 };
+    assert.throws(() => checkPcs(broken2), 'the guests\' PC as a need source fails');
+    const broken3 = clone(sc);
+    person(broken3, 'v_grace').needsHome = 'grace_laptop';
+    assert.throws(() => checkPcs(broken3), 'Grace posted at her laptop fails');
+    const broken4 = clone(sc);
+    person(broken4, 'v_samira').needs.letters = { decayPerMin: 8, urgentAt: 35, initial: 100 };
+    assert.throws(() => checkPcs(broken4), 'Samira with her letters need back fails');
 });
 
 test('eh02 office life: thirst, hunger and caffeine each have a source in the start room', () => {
@@ -225,6 +272,6 @@ test('eh02 office life: movement is never a tell (same in every deal, no story g
     person(broken[2], 'v_grace').needs.hunger.initial = 10;
     assert.throws(() => checkNoTell(broken), 'needs that change with the deal fail');
     const broken2 = renders.map(clone);
-    for (const b of broken2) person(b, 'v_colin').needs.web.offWhen = 'pq_last_bell';
+    for (const b of broken2) person(b, 'v_colin').needs.thirst.offWhen = 'pq_last_bell';
     assert.throws(() => checkNoTell(broken2), 'a routine reading a pq_ global fails');
 });

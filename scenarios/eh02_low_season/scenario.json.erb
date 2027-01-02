@@ -228,29 +228,30 @@ v_favour_rows = lambda do |g|
   rows + hints
 end
 # Office life (plan sections A and C): posts, needs and the rooms each person knows holds a source.
-# Every need: urgentAt 35; stops are set on the objects (all 30 s or more). Post needs (desk, letters, kit,
-# analysis, catch_book) are met at the person's own post. The guest set (rest, hunger) is the same for all four
+# Every need: urgentAt 35; stops are set on the objects (all 30 s or more). Post needs (kit, catch_book) are met at
+# the person's own post. The guest set (rest, hunger) is the same for all four
 # guests apart from `initial`, staggered in a fixed id order. Nothing here reads a dealt value, a role or a global.
 v_need = ->(decay, initial) { { 'decayPerMin' => decay, 'urgentAt' => 35, 'initial' => initial } }
 v_guest_set = ->(initial) { { 'rest' => v_need.call(4, initial), 'hunger' => v_need.call(3, initial) } }
 # Lorna and Rhys are held to one room for the rogue AP (v_online: needsRooms), so each keeps only the needs met in
 # that room: Lorna in the lobby (the tea tray; no bookings or rest), Rhys in the lounge (no hunger, thirst or guests' PC).
 v_life = {
-  'lorna' => { 'needsHome' => 'reception_pc',
-               'needs' => { 'desk' => v_need.call(8, 100), 'caffeine' => v_need.call(6, 80), 'hunger' => v_need.call(3, 95) } },
-  'samira' => { 'needsHome' => 'samira_mail',
-                'needs' => { 'letters' => v_need.call(8, 100), 'thirst' => v_need.call(8, 80), 'social' => v_need.call(6, 70),
-                             'warmth' => v_need.call(7, 90), 'web' => v_need.call(4, 85) }.merge(v_guest_set.call(95)) },
+  # No PC the player signs in to, reads or fits a keylogger to is anyone's post or need source (it would show as "in
+  # use"): Lorna, Samira and Grace keep a fixed post where they stand in the base, and nobody goes to the guests' PC.
+  'lorna' => { 'needsHome' => { 'room' => 'lobby', 'x' => 7, 'y' => 4 },
+               'needs' => { 'caffeine' => v_need.call(6, 80), 'hunger' => v_need.call(3, 95) } },
+  'samira' => { 'needsHome' => { 'room' => 'lounge', 'x' => 4, 'y' => 4 },
+                'needs' => { 'thirst' => v_need.call(8, 80), 'social' => v_need.call(6, 70),
+                             'warmth' => v_need.call(7, 90) }.merge(v_guest_set.call(95)) },
   'rhys' => { 'needsHome' => 'rhys_table',
               'needs' => { 'kit' => v_need.call(8, 100), 'fresh_air' => v_need.call(7, 75) }
                 .merge(v_guest_set.call(85).slice('rest')) },
-  'grace' => { 'needsHome' => 'grace_laptop',
-               'needs' => { 'analysis' => v_need.call(6, 100), 'samples' => v_need.call(4, 80), 'thirst' => v_need.call(6, 70),
+  'grace' => { 'needsHome' => { 'room' => 'lounge', 'x' => 12, 'y' => 4 },
+               'needs' => { 'samples' => v_need.call(4, 80), 'thirst' => v_need.call(6, 70),
                             'fresh_air' => v_need.call(4, 90) }.merge(v_guest_set.call(75)) },
   'colin' => { 'needsHome' => 'colin_chair',
                'needs' => { 'catch_book' => v_need.call(6, 100), 'warmth' => v_need.call(5, 75), 'social' => v_need.call(4, 90),
-                            'thirst' => v_need.call(4, 80), 'fresh_air' => v_need.call(3, 95),
-                            'web' => v_need.call(6, 70) }.merge(v_guest_set.call(65)) },
+                            'thirst' => v_need.call(4, 80), 'fresh_air' => v_need.call(3, 95) }.merge(v_guest_set.call(65)) },
   # Her post stays on landing_2 by rooms 16 and 17, where the door hints send the player; the trolley is next door.
   'housekeeper' => { 'needsHome' => { 'room' => 'landing_2', 'x' => 3, 'y' => 3, 'facing' => 'south' },
                      'needs' => { 'rooms' => v_need.call(12, 90), 'laundry' => v_need.call(5, 90), 'caffeine' => v_need.call(5, 70),
@@ -1582,16 +1583,14 @@ v_objs = {
       'wifiOpen' => true, 'wifiSignal' => 4,
       'observations' => "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." },
     # Office life (OB2): Lorna's front-desk PC claims the map's PC on the reception desk. Same password as the office PC.
-    # No owner or workstation yet (they come with her needs, next slice); no keylogger parts (slice 2).
+    # No owner, workstation or affordance: the player can open it, so nobody is ever "using" it. No keylogger parts.
     v_box.call('pc', 'reception_pc', 'Reception computer', 'pc10', 0, 0,
                'The front-desk computer. It wants a password.',
                [{ 'type' => 'notes', 'id' => 'reception_screen', 'name' => 'Front desk notes', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'A note pinned open on the front-desk computer.',
                   'text' => "FRONT DESK, TONIGHT\nBar shuts at eleven. Breakfast seven till nine.\nRing the laundry firm about the towels.\nMilk order: twelve pints." }],
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual']))
-      .merge('position' => 'as-type:pc',
-             'affordance' => { 'satisfies' => ['desk'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
-                               'useFrom' => { 'dx' => 0.9, 'dy' => 2.0 }, 'seat' => 'stand' }),
+      .merge('position' => 'as-type:pc'),
     # The guests' shared computer, on a small table at the end of the waiting chairs, with a third waiting chair facing it.
     # Each guest who uses it signs in with their own account. The engine shows a PC's own files to every account (a
     # profile would also show on that guest's other machines), so the three guests' files sit on the shared desktop.
@@ -1611,10 +1610,9 @@ v_objs = {
                   'noticeStyle' => 'paper', 'observations' => 'A letter in the print queue on the lobby computer.',
                   'text' => "Dear all,\nThank you for joining the coast tour. The coach leaves after breakfast, and the museum visit moves to the afternoon.\nWarm wishes,\nYour tour leader" }],
                { 'lockType' => 'login', 'access' => { 'people' => %w[v_rhys v_colin v_samira] } })
-      .merge('position' => { 'x' => 3.85, 'y' => 8.0, 'elevation' => 16 },
-             # 'web', not 'online': Lorna, held in the lobby, must still go online only on her own phone (the rogue AP catch).
-             'affordance' => { 'shared' => true, 'satisfies' => ['web'], 'restores' => 60,
-                               'useSeconds' => 45, 'capacity' => 1, 'useFrom' => { 'dx' => 1.35, 'dy' => 0 }, 'seat' => 'stay' }),
+      # No affordance: nobody's routine uses it, so it is never "in use" when the player signs in (and Lorna, held in
+      # the lobby, goes online only on her own phone: the rogue AP catch).
+      .merge('position' => { 'x' => 3.85, 'y' => 8.0, 'elevation' => 16 }),
     v_at.call({ 'type' => 'eh_lodge_side_table', 'id' => 'lobby_tea_table', 'name' => 'Small table', 'takeable' => false,
                 'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 6.02, 8.0),
     v_at.call({ 'type' => 'mugs_tray1', 'id' => 'lobby_tea_tray', 'name' => 'Tea tray', 'takeable' => false, 'sprite' => 'mugs_tray1',
@@ -1714,9 +1712,7 @@ v_objs = {
                  { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
                    'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
-               ], 'windows').merge('codeFoundIn' => ['luggage_tag'], 'workstation' => true, 'owner' => 'v_samira',
-                        'affordance' => { 'satisfies' => ['letters'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
-                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
+               ], 'windows').merge('codeFoundIn' => ['luggage_tag'])),
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 14.75, 2.3, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
                [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true, 'codeFoundIn' => ['bag_lid'],
@@ -1746,9 +1742,7 @@ v_objs = {
                                                 'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
-               ]).merge('codeFoundIn' => ['case_label'], 'workstation' => true, 'owner' => 'v_grace',
-                        'affordance' => { 'satisfies' => ['analysis'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
-                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
+               ]).merge('codeFoundIn' => ['case_label'])),
     # Relics (review C1): the glass-fronted bookcase, open to anyone.
     v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 17.2, 2.0,
                'A bookcase with glass doors. More sea things than books. The doors are not locked.',
@@ -1811,8 +1805,10 @@ v_objs = {
         { 'global' => 'v_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
       ] },
     # Office life (OB2): somewhere for each of the four guests, all off the door columns (x 1-2 and 18-19) and clear of
-    # the approaches to the PCs, phone, chest, tackle box and camera. Seats: Samira at the guest PC, Grace at her laptop,
-    # Rhys at his table (chair already there), Colin in his armchair, two on the sofa; the radiator and window stand.
+    # the approaches to the PCs, phone, chest, tackle box and camera. No PC the player signs in to, reads or fits a
+    # keylogger to has an affordance, so none is ever "in use": Samira and Grace keep a fixed post where they stand in
+    # the base. Seats: Rhys at his table (chair already there), Colin in his armchair, two on the sofa; the radiator and
+    # window stand.
     v_at.call({ 'type' => 'eh_lodge_round_table', 'id' => 'rhys_table', 'name' => 'Small round table', 'takeable' => false,
                 'sprite' => 'eh_lodge_round_table',
                 'observations' => 'A small round table. Lens cloths and spare batteries are spread across it.',
