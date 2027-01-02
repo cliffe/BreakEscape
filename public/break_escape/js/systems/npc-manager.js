@@ -5519,6 +5519,7 @@ export default class NPCManager {
     const stopSince = this._tendTimedStop(now);
 
     window.mailScheduler?.tick?.(now); // mail replies and timed mail (mail-scheduler.js)
+    window.callAway?.tick?.(now);     // people called away from their desks (call-away.js)
     const holdState = this._readHoldState(now);   // every tick, so _idleSince never goes stale
     this._releaseGlobalHolds(now, holdState);
 

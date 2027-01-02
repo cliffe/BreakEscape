@@ -2656,6 +2656,8 @@ export async function create() {
                 return presetsReady.then(() => import('../systems/npc-needs.js')).then(needs => {
                     needs.installNpcNeeds();
                     console.log('✅ NPC needs system initialised');
+                    // Calling someone away from their desk (call_away:<npcId>): works through the needs system
+                    import('../systems/call-away.js').then(m => m.installCallAway()).catch(e => console.warn('call-away failed to load', e));
                     // Rooms built before the needs system came up: seat their NPCs now, in this task, not at the first tick
                     for (const rid of Object.keys(window.rooms || {})) window.seating?.settleRoomNPCs?.(rid);
                     // Access slice 9.2 (5.4): the report queue, and the frustration the server holds.
