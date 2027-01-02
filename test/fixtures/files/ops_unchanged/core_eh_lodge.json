@@ -3127,7 +3127,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 4-1-3-2. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 2-5-4-5. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -13514,7 +13514,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "saltbrook"
+              "password": "anchorstar"
             },
             "captureProof": [
               {
@@ -14016,7 +14016,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "saltbrook",
+            "requires": "anchorstar",
             "contents": [
               {
                 "type": "notes",
@@ -14143,7 +14143,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: saltbrook"
+                "text": "PC: anchorstar"
               },
               {
                 "type": "notes",
@@ -14218,7 +14218,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: saltbrook"
+            "text": "S. Doyle. PC: anchorstar"
           },
           {
             "type": "ops_log_terminal",
@@ -28688,7 +28688,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28707,7 +28707,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28815,7 +28815,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28834,7 +28834,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28943,7 +28943,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28962,7 +28962,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltbrook",
+        "password": "anchorstar",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -52204,7 +52204,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: saltbrook",
+                    "text": "PC: anchorstar",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -52279,7 +52279,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: saltbrook",
+                "text": "S. Doyle. PC: anchorstar",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
