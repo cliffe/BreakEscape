@@ -128,8 +128,6 @@
     "fav_gil_done": false,
     "gil_ko": false,
     "demo_kettle_asked": false,
-    "demo_cake_owed": false,
-    "demo_biscuits_owed": false,
     "demo_thanked_nell": false,
     "demo_thanked_gil": false,
     "deduction_favour_nell": false,
@@ -525,17 +523,6 @@
               "name": "Nell's phone",
               "owner": "nell",
               "takeable": true
-            },
-            {
-              "type": "inf_seed_cake",
-              "id": "inf_seed_cake",
-              "name": "Slice of seed cake",
-              "sprite": "cake1",
-              "takeable": true,
-              "observations": "Nell baked it this morning.",
-              "giveRequires": {
-                "serverGlobal": "fav_nell_done"
-              }
             }
           ]
         },
@@ -563,20 +550,7 @@
               "targetKnot": "reveal_replay"
             }
           ],
-          "globalVarOnKO": "gil_ko",
-          "itemsHeld": [
-            {
-              "type": "inf_biscuits",
-              "id": "inf_biscuits",
-              "name": "Tin of ginger biscuits",
-              "sprite": "biscuit_tin1",
-              "takeable": true,
-              "observations": "A dented tin, half full.",
-              "giveRequires": {
-                "serverGlobal": "fav_gil_done"
-              }
-            }
-          ]
+          "globalVarOnKO": "gil_ko"
         },
         {
           "id": "office",
@@ -1510,9 +1484,15 @@
           "relic": true,
           "reward": [
             {
-              "type": "set_global",
-              "key": "demo_cake_owed",
-              "value": true
+              "type": "give_item",
+              "item": {
+                "type": "inf_seed_cake",
+                "id": "inf_seed_cake",
+                "name": "Slice of seed cake",
+                "sprite": "cake1",
+                "takeable": true,
+                "observations": "Nell baked it this morning."
+              }
             }
           ]
         },
@@ -1530,9 +1510,15 @@
           ],
           "reward": [
             {
-              "type": "set_global",
-              "key": "demo_biscuits_owed",
-              "value": true
+              "type": "give_item",
+              "item": {
+                "type": "inf_biscuits",
+                "id": "inf_biscuits",
+                "name": "Tin of ginger biscuits",
+                "sprite": "biscuit_tin1",
+                "takeable": true,
+                "observations": "A dented tin, half full."
+              }
             }
           ]
         }

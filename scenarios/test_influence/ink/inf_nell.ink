@@ -111,7 +111,7 @@ Try the lost property cabinet.
 Let's have a look. #favour:nell
 { fav_nell_refused == "":
     #complete_task:f_nell
-    You found it. Here's your cake, and don't tell Gil. #give_item:inf_seed_cake
+    You found it. Here's your cake, and don't tell Gil.
 - else:
     That isn't it, love.
 }

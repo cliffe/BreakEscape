@@ -5214,8 +5214,8 @@ module ValidateSocial
       quest_taken(d, quests.reject { |_, v| v.is_a?(Hash) && v['relic'] == true })
     end
 
-    # With influence the server sets pq_<q>_taken on #quest_ask; the bare tag names the speaker, so only the giver's
-    # own ink may use it
+    # With influence the server sets pq_<q>_taken on #quest_ask, for a keepsake (relic) quest only; the bare tag names
+    # the speaker, so only the giver's own ink may use it
     def self.quest_asked?(texts, quest, giver)
       bare = giver ? '|(?!\\s*:)' : ''
       texts.match?(/#\s*quest_ask(?![\w-])(?:\s*:\s*#{Regexp.escape(quest)}(?![\w-])#{bare})/)
@@ -5226,7 +5226,7 @@ module ValidateSocial
       all_texts = ink_texts(d).join("\n")
       globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
       influence = ValidateSocial::Influence.on?(d.json)
-      quests.each_key do |q|
+      quests.each do |q, quest|
         g = "pq_#{q}_taken"
         issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
         # The giver is the NPC the quest id names: its own story must set the global, not another giver's
@@ -5236,7 +5236,7 @@ module ValidateSocial
         texts = giver ? npc_ink_texts(d, giver).join("\n") : all_texts
         where = giver ? "#{q}'s own ink" : 'ink'
         issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/) ||
-                                                                                            (influence && quest_asked?(texts, q, giver))
+                                                                                            (influence && quest.is_a?(Hash) && quest['relic'] == true && quest_asked?(texts, q, giver))
       end
       issues
     end

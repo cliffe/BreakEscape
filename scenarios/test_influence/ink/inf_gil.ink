@@ -77,7 +77,7 @@ Ask Nell if I can have the kettle. There's a tin of ginger biscuits in it for yo
 That'll do me. #favour:gil
 { fav_gil_refused == "":
     #complete_task:f_gil
-    Here. Biscuits, as promised. #give_item:inf_biscuits
+    Here. Biscuits, as promised.
 - else:
     Ask her first.
 }
