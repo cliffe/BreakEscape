@@ -509,14 +509,19 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this.previewToggle = h('button', { type: 'button', class: 'lpb-preview-toggle', 'aria-expanded': 'false', text: 'Show preview' });
         this.addEventListener(this.previewToggle, 'click', (e) => {
             e.preventDefault?.();
-            const open = this.root.classList.toggle('lpb-preview-open');
-            this.previewToggle.setAttribute('aria-expanded', String(open));
-            this.previewToggle.textContent = open ? 'Hide preview' : 'Show preview';
+            this._setPreviewOpen(!this.root.classList.contains('lpb-preview-open'));
         });
 
         const body = h('div', { class: 'lpb-body' }, this.previewPane, this.panel);
         this.root = h('div', { class: 'lpb-root', tabindex: '-1' }, head, this.stepStrip, this.previewToggle, body, this.live);
         this.gameContainer.appendChild(this.root);
+    }
+
+    /** Short screens show the preview or the choices, not both (CSS); elsewhere the class does nothing. */
+    _setPreviewOpen(open) {
+        this.root.classList.toggle('lpb-preview-open', open);
+        this.previewToggle.setAttribute('aria-expanded', String(open));
+        this.previewToggle.textContent = open ? 'Hide preview' : 'Show preview';
     }
 
     // ── rendering ───────────────────────────────────────────────────────────
@@ -945,7 +950,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         const bar = h('div', { class: 'lpb-actions' });
         const scoreBtn = h('button', { type: 'button', class: 'lpb-score-btn minigame-button', 'data-focus': 'score',
             text: this.everScored ? 'Score again' : 'Score' });
-        this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this.score(); });
+        this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this._setPreviewOpen(false); this.score(); });
         bar.appendChild(scoreBtn);
 
         // Attach appears only with a current (non-stale) Score (07 §3, §4).
@@ -953,7 +958,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
             const canReach = this.scored.meetsThreshold === true;
             const attach = h('button', { type: 'button', class: 'lpb-attach-btn minigame-button', 'data-focus': 'attach',
                 text: canReach ? pageString(this.pageDef, 'attachLabel') : pageString(this.pageDef, 'attachAnywayLabel') });
-            this.addEventListener(attach, 'click', (e) => { e.preventDefault?.(); this.attach(); });
+            this.addEventListener(attach, 'click', (e) => { e.preventDefault?.(); this._setPreviewOpen(false); this.attach(); });
             bar.appendChild(attach);
         }
 

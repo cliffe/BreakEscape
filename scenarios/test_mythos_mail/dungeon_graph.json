@@ -1,0 +1,213 @@
+{
+  "scenario": "test_mythos_mail",
+  "start_room": "mm_shop",
+  "nodes": [
+    {
+      "id": "lock_mm_agnes_pc",
+      "label": "Agnes's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_mm_idris_pc",
+      "label": "Idris's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_mm_agnes",
+      "label": "Agnes Whitcombe sign-in<br/>(a.whitcombe)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "mm_office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_mm_idris",
+      "label": "Idris Bello sign-in<br/>(i.bello)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "mm_works",
+      "label": "Print room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "device_mm_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "mm_shop",
+      "label": "Front shop",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "jack_mm_wall_jack",
+      "label": "Wall network port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Office network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_mm_agnes_pc_desk_share_open_guest",
+      "label": "Agnes's PC<br/>Desk sharing :3390<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_mm_idris_pc_desk_share_open_guest",
+      "label": "Idris's PC<br/>Desk sharing :3390<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "tech_open_share",
+      "label": "Open desk share",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_mm_card_share",
+      "label": "Technique card: open desk shares",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "mm_office",
+      "to": "lock_mm_agnes_pc",
+      "soft": false
+    },
+    {
+      "from": "mm_works",
+      "to": "lock_mm_idris_pc",
+      "soft": false
+    },
+    {
+      "from": "mm_office",
+      "to": "signin_mm_agnes",
+      "soft": false
+    },
+    {
+      "from": "signin_mm_agnes",
+      "to": "lock_mm_agnes_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_mm_agnes",
+      "to": "lock_mm_idris_pc",
+      "soft": false
+    },
+    {
+      "from": "mm_works",
+      "to": "signin_mm_idris",
+      "soft": false
+    },
+    {
+      "from": "signin_mm_idris",
+      "to": "lock_mm_agnes_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_mm_idris",
+      "to": "lock_mm_idris_pc",
+      "soft": false
+    },
+    {
+      "from": "mm_shop",
+      "to": "device_mm_dropbox",
+      "soft": false
+    },
+    {
+      "from": "mm_shop",
+      "to": "jack_mm_wall_jack",
+      "soft": false
+    },
+    {
+      "from": "device_mm_dropbox",
+      "to": "jack_mm_wall_jack",
+      "soft": false
+    },
+    {
+      "from": "jack_mm_wall_jack",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_mm_agnes_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_mm_idris_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_mm_agnes_pc_desk_share_open_guest",
+      "soft": false,
+      "label": "desk_share"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_mm_idris_pc_desk_share_open_guest",
+      "soft": false,
+      "label": "desk_share"
+    },
+    {
+      "from": "mm_shop",
+      "to": "mm_office",
+      "soft": false
+    },
+    {
+      "from": "mm_office",
+      "to": "mm_works",
+      "soft": false
+    },
+    {
+      "from": "cred_src_mm_card_share",
+      "to": "tech_open_share",
+      "soft": false
+    },
+    {
+      "from": "tech_open_share",
+      "to": "weak_mm_agnes_pc_desk_share_open_guest",
+      "soft": false
+    },
+    {
+      "from": "tech_open_share",
+      "to": "weak_mm_idris_pc_desk_share_open_guest",
+      "soft": false
+    },
+    {
+      "from": "weak_mm_agnes_pc_desk_share_open_guest",
+      "to": "lock_mm_agnes_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_mm_idris_pc_desk_share_open_guest",
+      "to": "lock_mm_idris_pc",
+      "soft": false,
+      "label": "grants session"
+    }
+  ]
+}
