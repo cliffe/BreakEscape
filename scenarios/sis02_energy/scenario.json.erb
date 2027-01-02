@@ -1202,7 +1202,7 @@ require 'base64'
               // SL2: "Isolate the Attacker" opens here, once the session is found, not on the
               // first message to Marcus.
               "eventPattern": "global_variable_changed:jump_server_confirmed",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.sis_tamper_confirmed !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "The Ellison account? He left over a year ago. And the engineering workstation can reach the safety controller. Have a look at that SIS panel." }
             },
