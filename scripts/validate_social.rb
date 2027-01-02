@@ -164,12 +164,14 @@ module ValidateSocial
 
     files = npc_records(ctx.json).filter_map { |n| ink_source_path(ctx.repo_root.to_s, n['storyPath']) }
                                  .flat_map { |src| ink_files(src) }.uniq
+    # #favour and #favour_ask hand over and wait in the same way, in an influence mission
+    tag = Influence.on?(ctx.json) ? /#\s*(quest|favour_ask|favour)(?!\w)/ : /#\s*(quest)(?!\w)/
     files.flat_map do |file|
       ink_lines(file).filter_map do |line, i|
         line = line.sub(%r{(\A|\s)//.*}, '')
-        next unless line =~ /#\s*quest(?!\w)/ && spoken_text(line).empty?
+        next unless (found = line.match(tag)) && spoken_text(line).empty?
 
-        "❌ ERROR: INK: #{File.basename(file)} line #{i + 1}: the #quest tag is on a line with no text of its own, so " \
+        "❌ ERROR: INK: #{File.basename(file)} line #{i + 1}: the ##{found[1]} tag is on a line with no text of its own, so " \
           'the line after it is read before the hand-in happens: put the tag at the end of the spoken line'
       end
     end

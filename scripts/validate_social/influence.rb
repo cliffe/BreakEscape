@@ -25,6 +25,18 @@ module ValidateSocial
       tc.is_a?(Hash) && tc.key?('influence')
     end
 
+    # The names the server writes for influence: inf_<suspect>, and fav_<suspect>_* for each favour
+    def self.server_globals(json)
+      return [] unless on?(json)
+
+      ded = json['social']['deduction']
+      favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
+      Array(ded['suspects']).grep(String).map { |s| "inf_#{s}" } +
+        favours.select { |_, f| f.is_a?(Hash) && f['kind'] == 'favour' }.keys.flat_map do |s|
+          %w[taken wants ready done].map { |k| "fav_#{s}_#{k}" }
+        end
+    end
+
     def self.check(d)
       on = on?(d.json)
       issues = favour_shapes(d, on)
