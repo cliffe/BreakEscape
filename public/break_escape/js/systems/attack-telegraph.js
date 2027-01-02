@@ -28,12 +28,22 @@ export function telegraphColour(elapsed) {
   return PULSE_COLOURS[Math.floor(Math.max(0, elapsed) / PULSE_MS) % PULSE_COLOURS.length];
 }
 
+const MARK_TALL = 24; // world px, the outlined "!"
+
 export class AttackTelegraphSystem {
   constructor(scene) {
     this.scene = scene;
     this.activeTelegraphs = new Map();
 
     console.log('✅ Attack telegraph system initialized');
+  }
+
+  /** The "!"'s centre: over the fighter's head, and out from under the bars at the top of a phone's screen. */
+  markY(sprite) {
+    const y = sprite.y - 50 - overheadLift(sprite);
+    const top = y - MARK_TALL / 2;
+    const clear = window.fightMarkTop?.(this.scene, sprite.x, top, MARK_TALL / 2, MARK_TALL, sprite.y) ?? top;
+    return y + (clear - top);
   }
 
   /**
@@ -53,7 +63,7 @@ export class AttackTelegraphSystem {
     this.hide(npcId);
 
     // Create visual indicator - exclamation mark above NPC
-    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50 - overheadLift(npcSprite), '!', {
+    const indicator = pixelText(this.scene, npcSprite.x, this.markY(npcSprite), '!', {
       scale: markScale(), outline: true, color: PULSE_COLOURS[0], origin: [0.5, 0.5], depth: fightMarkDepth()
     });
 
@@ -140,7 +150,7 @@ export class AttackTelegraphSystem {
           if (left != null && left <= win) telegraph.cue = true;
         }
         setPixelColour(telegraph.indicator, telegraph.cue ? CUE_COLOUR : telegraphColour(Date.now() - telegraph.startTime));
-        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50 - overheadLift(telegraph.npcSprite));
+        placePixelText(telegraph.indicator, telegraph.npcSprite.x, this.markY(telegraph.npcSprite));
       }
       if (telegraph.dangerCircle) {
         telegraph.dangerCircle.setPosition(

@@ -310,7 +310,9 @@ export class NPCGuardLook {
     const s = mark.sprite;
     const k = mark.scale || 1; // a swollen shield keeps its foot where it was, clear of the health bar
     const x = Math.round(s.x - (mark.w * k) / 2);
-    const y = Math.round(s.y - MARK_LIFT - overheadLift(s) + mark.h / 2 - mark.h * k);
+    const over = Math.round(s.y - MARK_LIFT - overheadLift(s) + mark.h / 2 - mark.h * k);
+    // Out from under the bars at the top of a phone's screen
+    const y = this.win?.fightMarkTop?.(this.scene, s.x, over, mark.w * k, mark.h * k, s.y) ?? over;
     mark.g.setPosition?.(x, y);
     // The "!" of a wind-up takes the same spot; a shield never sits on it
     const telegraph = this.win?.attackTelegraph?.isActive?.(npcId) === true;

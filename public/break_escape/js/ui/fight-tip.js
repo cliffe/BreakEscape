@@ -2,25 +2,39 @@
  * The boss fight tip (hostile.fightTip, npc-behavior.js _maybeShowFightTip), placed so it does not cover the
  * fight: centred just above the item tray at desktop sizes, directly under the boss's health bar at phone
  * sizes (body.hud-compact), no wider than its words. If every spot covers the boss, the ring or the player as
- * the fight starts, it takes the usual spot and is see-through. Looks: #fight-tip in css/hud.css.
+ * the fight starts, it takes the usual spot and is see-through. The spot at the top starts below the objective
+ * banner, the top buttons and a tide bar lying across the screen. Looks: #fight-tip in css/hud.css.
  */
 
 export const FIGHT_TIP_MS = 6000;
 export const FIGHT_TIP_SEE_THROUGH = 0.75;
 const GAP = 8;
+const MARK_ROOM = 45; // world px over a hostile's frame that a guard's shield or the "!" takes
 
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Pure: the top for a box (left, top, width, height) moved down until it is clear of every rect in `bars`.
+ */
+export function topClearOf(box, bars, gap = 4) {
+    let top = box.top;
+    for (const b of [...bars].sort((p, q) => p.top - q.top)) {
+        if (overlaps({ left: box.left, right: box.left + box.width, top, bottom: top + box.height }, b)) top = b.bottom + gap;
+    }
+    return top;
+}
 
 /**
  * Where the tip goes, in screen px. Rects are {left, top, right, bottom}.
  * @returns {{left:number,top:number,seeThrough:boolean}}
  */
-export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, covered = [] }) {
+export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [] }) {
     const { width: w, height: h } = size;
     const centre = (viewport.width - w) / 2;
     const underBar = bossBar
         ? { left: (bossBar.left + bossBar.right - w) / 2, top: bossBar.bottom + 4 }
         : { left: centre, top: GAP };
+    underBar.top = topClearOf({ ...underBar, width: w, height: h }, topBars);
     const overTray = { left: centre, top: (itemBar ? itemBar.top : viewport.height) - GAP - h };
     const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, Math.max(0, max))));
     const spots = (phone ? [underBar, overTray] : [overTray, underBar])
@@ -36,6 +50,35 @@ function shownRect(id) {
     if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return null;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 ? r : null;
+}
+
+const TOP_BARS = ['objectives-panel', 'toggle-buttons-container', 'hud-menu-button', 'doom-bar', 'boss-bar'];
+
+/** Screen boxes of what lies across the top of the screen. A bar standing on end down the side is not one of them. */
+function topBarRects() {
+    return TOP_BARS.map(shownRect).filter(r => r && r.height < window.innerHeight * 0.3);
+}
+
+const BARS_FRESH_MS = 250; // the bars are measured at most this often while a mark is up
+let bars = { at: -Infinity, rects: [] };
+
+/**
+ * The y for a fight mark (world px: its centre x, its top y and its size) that keeps it out from under the bars at
+ * the top of the screen. The same y when no bar covers it, and for a fighter who is off the top of the screen.
+ */
+export function fightMarkTop(scene, x, y, width, height, fighterY) {
+    try {
+        const view = scene.cameras.main.worldView;
+        if (!(view.height > 0) || fighterY < view.y) return y;
+        const now = performance.now();
+        if (now - bars.at > BARS_FRESH_MS) bars = { at: now, rects: topBarRects() };
+        if (!bars.rects.length) return y;
+        const c = scene.game.canvas.getBoundingClientRect();
+        const kx = c.width / view.width, ky = c.height / view.height;
+        const box = { left: c.left + (x - width / 2 - view.x) * kx, top: c.top + (y - view.y) * ky, width: width * kx, height: height * ky };
+        const top = topClearOf(box, bars.rects);
+        return top === box.top ? y : Math.round(view.y + (top - c.top) / ky);
+    } catch (e) { return y; }
 }
 
 /** Screen boxes of the player, the hostiles that are up, and each one's area-attack ring. */
@@ -57,6 +100,8 @@ function fightBoxes() {
         for (const s of Object.values(window.rooms || {}).flatMap(r => r.npcSprites || [])) {
             if (s.visible === false || !hs?.isNPCHostile?.(s.npcId) || hs.isNPCKO?.(s.npcId)) continue;
             figure(s);
+            const f = s.getBounds();
+            boxes.push(box(f.x + f.width * 0.3, f.y - MARK_ROOM, f.width * 0.4, MARK_ROOM));
             const radius = window.npcBehaviorManager?.getBehavior?.(s.npcId)?.config?.hostile?.areaAttack?.radius * 32;
             const at = s.body?.center;
             if (radius > 0 && at) boxes.push(box(at.x - radius, at.y - radius, radius * 2, radius * 2));
@@ -99,6 +144,7 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
             size: { width: size.width, height: size.height },
             itemBar: shownRect('inventory-container'),
             bossBar: shownRect('boss-bar'),
+            topBars: topBarRects(),
             covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean)
         });
         // left/top are multiplied by the element's zoom
@@ -109,4 +155,7 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
     }, 100);
 }
 
-if (typeof window !== 'undefined') window.showFightTip = showFightTip;
+if (typeof window !== 'undefined') {
+    window.showFightTip = showFightTip;
+    window.fightMarkTop = fightMarkTop; // npc-guard-look.js and attack-telegraph.js
+}
