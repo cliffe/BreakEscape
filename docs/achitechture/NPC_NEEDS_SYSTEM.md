@@ -1357,6 +1357,7 @@ If what the player puts down to draw people away can be seen by nobody where it 
 ```
 
 - The first reply is sent before they know whether they can go, so the marked ask's `replies.byChoice` line must not promise to come.
+- The send-result banner reads "It landed. They believed you."; a `sentLine` still replaces it.
 - A marked ask needs no link. A link attached anyway is judged as usual.
 - A send that lands sets no `outcome.setGlobal`, foothold or landed count, and the composer's result is `called_away`. The trip starts when their reply is due, with `via` `email`. An unopened or refused send starts nothing.
 - If they can't go (any `call_away_busy` reason), they email `replies.busy` back, once per send. Write one line that fits every reason, including already being out (there is no separate "already away" mail). Knocked out, gone or hostile: no second mail.

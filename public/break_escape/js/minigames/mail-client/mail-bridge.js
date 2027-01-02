@@ -691,9 +691,10 @@ export function dataOnlyText(target, result, social = null, sentTemplateId = nul
  * a host with no entry, or no hostId, falls through unchanged.
  *   "sentLinesByHost": { "lookalike": { "landed": "...", "missed": "The page never reached him." } }
  */
-export function sentResultLine(target, result, sentTemplateId = null, hostId = null) {
+export function sentResultLine(target, result, sentTemplateId = null, hostId = null, calledAway = false) {
     const landed = !!(result && result.landed);
-    const def = landed ? 'It landed. They acted on it.' : 'It did not land.';
+    // A call-away ask has only been believed: whether they go isn't known yet
+    const def = landed ? `It landed. They ${calledAway ? 'believed you' : 'acted on it'}.` : 'It did not land.';
     const pick = (v) => {
         if (isStr(v)) return landed ? v : null;                 // a bare string overrides the landing banner only
         if (isObject(v)) { const s = landed ? v.landed : v.missed; return isStr(s) ? s : null; }
@@ -866,13 +867,13 @@ function calmPressureRow(f, result) {
  * client) the reply-to note. A failed send offers "Edit & resend"; a landed send
  * offers "Done" instead (01 §3; `onEdit` dismisses the panel in both cases).
  */
-export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null, hostId = null, missHabit = null } = {}) {
+export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null, hostId = null, missHabit = null, calledAway = false } = {}) {
     const panel = cl('div', 'mail-checklist');
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
 
     const banner = cl('p', `mail-checklist-banner ${result.landed ? 'landed' : 'not-landed'}`);
-    banner.textContent = sentResultLine(target, result, sentTemplateId, hostId);
+    banner.textContent = sentResultLine(target, result, sentTemplateId, hostId, calledAway);
     panel.appendChild(banner);
 
     const list = cl('ul', 'mail-checklist-rows');

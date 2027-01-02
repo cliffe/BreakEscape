@@ -1327,6 +1327,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             showReplyPending,
             // SE-A: an "ignore" person's miss says plainly that no reply comes and why.
             missHabit: sendInfo.missHabit || null,
+            calledAway: sendInfo.gameResult?.outcome === 'called_away',
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: replyChoiceIdOf(sendInfo.target, sendInfo.record || this.lastComposed, this.social?.templates,

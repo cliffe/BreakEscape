@@ -559,3 +559,45 @@ test('a landed marked ask sets no global, no foothold and no landed metric; the 
     assert.ok(scheduler.state.mailboxes.guest.messages.some((m) => /before Friday/.test(m.body)), 'they still reply');
     assert.equal(window.gameState.globalVariables.phish_hampshire_landed, false);
 });
+
+const bannerOf = (host) => host.querySelector('.mail-checklist-banner').textContent;
+
+test('the banner for a landed marked ask says they believed you; an authored sentLine wins; others are unchanged', () => {
+    const send = (setup) => {
+        clock = 0;
+        const { scene, host, social: sc } = openClient();
+        setup(sc);
+        scene._handleComposeSend(message());
+        return bannerOf(host);
+    };
+    const mark = (sc) => { sc.templates.ask_review_cv.callAway = true; };
+    assert.equal(send(mark), 'It landed. They believed you.');
+    assert.equal(send(() => {}), 'It landed. They acted on it.');
+    assert.equal(send((sc) => {
+        mark(sc);
+        sc.phishTargets[0].replies.byChoice = { ask_review_cv: { landed: 'Let me see.', sentLine: 'They are reading it.' } };
+    }), 'They are reading it.');
+});
+
+test('the banner for a landed marked ask is the same when the checklist is rebuilt after a reload', () => {
+    clock = 0;
+    const first = openClient();
+    first.social.templates.ask_review_cv.callAway = true;
+    first.scene.params.checklistTiming = 'withReply';
+    first.scene._handleComposeSend(message());
+    first.scene.cleanup();
+    const host = document.getElementById('host');
+    host.textContent = '';
+    const reopened = new MailClientMinigame(host, {
+        social: first.social, mailClient: first.social.mailClient, accountIds: ['guest'],
+        checklistTiming: 'withReply', scheduler: first.scheduler,
+        mailState: first.scheduler.state, globals: window.gameState.globalVariables
+    });
+    window.MinigameFramework = { currentMinigame: reopened, endMinigame() {} };
+    reopened.init();
+    reopened.start();
+    clock = 15000;
+    first.scheduler.tick(clock);
+    assert.equal(bannerOf(host), 'It landed. They believed you.');
+    reopened.cleanup();
+});
