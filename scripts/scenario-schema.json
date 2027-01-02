@@ -4119,6 +4119,7 @@
       "properties": {
         "part": {"type": "string", "enum": ["from", "greeting", "pretext", "ask"]},
         "text": {"type": "string"},
+        "callAway": {"type": "boolean", "description": "An ask that calls the person away from their desk (systems/call-away.js). Judged without a link; a landing starts the trip and never counts as the person won. Ask part only; the target needs inRoom, and that person needs needs.called_away and needsHome."},
         "optionLabel": {"type": "string", "description": "batch-12 item 9: the dropdown label for this template, when it should differ from the body text (so a short choice reads in the chooser while the body stays full prose, and the label text never leaks into the sent body — E13 B3 fix notes). Default: the filled body preview."},
         "meterHint": {"type": "string", "description": "batch-12 item 11: the red-flag meter's hint line while this template is chosen; '' drops it. For a hidden-line brief, where 'fewer flags means harder to spot' says nothing (E13 F-6). A template that carries hiddenText drops the default hint even without this. An explicit target meterHint still wins."},
         "hiddenText": {"type": "string", "description": "batch-6 (E13 F-3): a line planted for a reader that is not the recipient (an AI assistant). Stored apart from the body and concealed behind the mail reader's 'Show hidden text' reveal, never shown in the visible body. Slots fill as in text. Absent: no hidden line"},
