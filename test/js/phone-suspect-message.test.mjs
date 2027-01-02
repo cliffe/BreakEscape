@@ -34,7 +34,7 @@ const noop = () => {};
 globalThis.__stubs = { ringView, flashMod };
 const header = `
 const S = globalThis.__stubs;
-const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } = S.ringView;
+const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, fightingText, angryText, angryForGoodText, isOnScreen } = S.ringView;
 const { startSightFlash, FLASH_MS } = S.flashMod;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } }
 class InkEngine {}

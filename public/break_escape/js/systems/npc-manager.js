@@ -901,6 +901,9 @@ export default class NPCManager {
       }
       if (folded.length) this._phoneNeedsWhole.add(npcId);
     }
+    // Ringing again and again without an answer is one line, not a column of them
+    const last = history[history.length - 1];
+    if (callEvent === 'no_answer' && last?.type === 'call' && last.callEvent === 'no_answer' && last.text === text) return last;
     history.push(row);
     // The thread is open on screen: draw the row now and count it as seen
     const open = typeof window !== 'undefined' ? window.MinigameFramework?.currentMinigame : null;
