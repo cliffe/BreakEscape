@@ -221,7 +221,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     { lorna_done():
         Lorna Petrie: Yes. Off you go.
     - else:
-        Lorna Petrie: I'm about if you need me.
+        Lorna Petrie: Desk's here if you need it.
     }
     -> hub
 
