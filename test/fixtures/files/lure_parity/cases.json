@@ -73,6 +73,13 @@
       "text": "Sign in on the host's page.",
       "slots": [],
       "urgency": "low"
+    },
+    "ask_visit": {
+      "part": "ask",
+      "text": "Please come to the server room.",
+      "slots": [],
+      "urgency": "low",
+      "callAway": true
     }
   },
   "targets": {
@@ -179,6 +186,72 @@
         "setGlobal": {
           "lure_forum_landed": true
         }
+      }
+    },
+    "judged": {
+      "id": "lure_judged",
+      "address": "webmaster@club.example",
+      "displayName": "Ravi",
+      "role": "Webmaster",
+      "subjects": [
+        {
+          "id": "subj_renewal",
+          "text": "Hosting renewal",
+          "topic": "forum",
+          "requiresTemplate": "pre_hosting"
+        },
+        {
+          "id": "subj_prize",
+          "text": "You have won",
+          "topic": "general",
+          "requiresTemplate": "pre_prize"
+        },
+        {
+          "id": "subj_note",
+          "text": "A note",
+          "topic": "general"
+        }
+      ],
+      "interests": {
+        "topics": [
+          "forum"
+        ]
+      },
+      "primedFor": {
+        "distinctiveValues": [
+          "forum_hosting"
+        ],
+        "minDistinct": 1,
+        "trusts": [
+          "*"
+        ]
+      },
+      "requiredFactors": [
+        "pretextRelevant"
+      ],
+      "advisoryFactors": [],
+      "replies": {
+        "landed": "ok",
+        "missed": "no"
+      },
+      "outcome": {
+        "setGlobal": {
+          "lure_judged_landed": true
+        }
+      },
+      "serverJudge": true
+    },
+    "desk": {
+      "id": "lure_desk",
+      "address": "desk@club.example",
+      "inRoom": "desk_person",
+      "templateSets": {
+        "ask": [
+          "ask_visit"
+        ]
+      },
+      "replies": {
+        "busy": "Sorry, I can't manage that just now."
       }
     }
   },
@@ -464,6 +537,42 @@
       },
       "landed": null,
       "unsupported": true
+    },
+    {
+      "name": "serverJudge target lands beside a marked ask on another target",
+      "target": "judged",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        }
+      },
+      "landed": true
+    },
+    {
+      "name": "serverJudge target misses beside a marked ask on another target",
+      "target": "judged",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "some_other_plan"
+        }
+      },
+      "landed": false
     }
   ],
   "shapes": [
