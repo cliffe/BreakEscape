@@ -131,7 +131,9 @@ module BreakEscape
       assert all[at, rows.size] == rows, 'cue rows are not together'
       assert all[at + rows.size] == remark_row, 'the early remark does not follow the cue rows'
       # The open screen's rows came later (RF3 R2), so they follow; every row before the cue rows is older
-      assert all[(at + rows.size + 1)..].all? { |m| OPEN_SCREEN_EVENTS.any? { |e| m['eventPattern'].start_with?(e) } },
+      # The quest reveal's reopen row is newer than both, so it is the last row of all
+      assert all.last['eventPattern'] == 'quest_reveal:solheim', 'the quest reveal row is not last'
+      assert all[(at + rows.size + 1)...-1].all? { |m| OPEN_SCREEN_EVENTS.any? { |e| m['eventPattern'].start_with?(e) } },
              'a row other than the open screen follows the cue rows'
       last_needs = all.rindex { |m| m.key?('needs') }
       assert at > last_needs, 'cue rows sit before a needs row'
