@@ -518,14 +518,14 @@ def main():
     caged_lamp()
     readout()
     readout_side()
-    door_panel()
+    # door_panel() retired: its PNG is PixelLab art now (owner notes, 2 Jan)
     load_board()
     bakelite_panel()
-    slit_window()
+    # slit_window() retired: its PNG is PixelLab art now (owner notes, 2 Jan)
     plotting_board()
     wall_ladder()
     sealed_hatch()
-    keypad_plate()
+    # keypad_plate() retired: its PNG is PixelLab art now (owner notes, 2 Jan)
     service_door()
     field_screen()
     breaching_case()
@@ -1006,7 +1006,7 @@ def field_screen_curve():
 
 def round4():
     steel_bench()
-    steel_chair()
+    # steel_chair() retired: its PNG is PixelLab art now (owner notes, 2 Jan)
     field_screen_curve()
 
 
