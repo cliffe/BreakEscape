@@ -320,7 +320,7 @@ If Colin's one of them, I've sent the only man watching the slipway home through
 ~ v_sq_colin_yes = true
 ~ v_sq_colin_no = false
 ~ pq_v_colin_taken = true
-Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
+Colin Thwaite: Good. He's in the kitchen, by the window. #set_global:pq_v_colin_taken:true #unlock_task:v_favour_colin
 -> hub.topics
 
 // Going back to him hands the quest in. If the storm sent Zadok home, the step still counts. The #quest tag stays on

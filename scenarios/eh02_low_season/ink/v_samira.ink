@@ -316,7 +316,7 @@ If Samira's one of them, her coach party follow her down to the water at two, an
     ~ v_sq_samira_yes = true
     ~ v_sq_samira_no = false
     ~ pq_v_samira_taken = true
-    Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
+    Samira Haddad: You're a star. She's usually on the second landing with her trolley. #set_global:pq_v_samira_taken:true #unlock_task:v_favour_samira
 + [No. I won't lie to her in Lorna's name. #kind:say]
     ~ v_sq_samira_no = true
     Samira Haddad: Suit yourself, love. Ask me again if you change your mind.
