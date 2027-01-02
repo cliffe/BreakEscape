@@ -600,8 +600,8 @@ const findingN = (n, over = {}) => ({ ...FINDING, id: `${PC}.this_machine.m${n}`
 const held = (look) => look.filter(l => l.shape !== 'settings').map((l, i) => findingN(i + 1));
 const ROUND = ['sudo', 'cron', 'perms'];
 
-async function openItems(system, look, { findings = held(look), paths = CASES[system].paths, looked = ROUND } = {}) {
-    const h = await open({ body: itemBody(system, paths, findings), look: look.length ? look : null, looked });
+async function openItems(system, look, { findings = held(look), paths = CASES[system].paths, looked = ROUND, params = {} } = {}) {
+    const h = await open({ body: itemBody(system, paths, findings), look: look.length ? look : null, looked, params });
     h.li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
     h.items = (line) => [...h.li().querySelectorAll(`[data-look-line="${line}"] + ul [data-look-item]`)];
     h.item = (text) => [...h.li().querySelectorAll('[data-look-item]')].find(e => e.querySelector('.network-look-text').textContent.includes(text));
@@ -759,4 +759,140 @@ test('with one of two mistakes fixed, the other still pairs with its own finding
     h.press(h.li().querySelector(`[data-look-item="${plan[0].key}"]`));
     await wait(800);
     assert.deepEqual(h.confirms, [findingN(2).id]);
+});
+
+// A PC whose two timed jobs are both wrong: the Test on each one's job line
+const jobItem = (h, job) => h.items('cron').find(e => e.querySelector('.network-look-text').textContent.includes(job.script));
+const rowOnServer = (h) => h.body.footholds[0].hosts[0];
+
+test('Look round answers in another order than the page held: each item still confirms its own finding', async () => {
+    // One find already here from a single look: the second job's
+    const h = await openItems('linux', [jobLook(ROTA), jobLook(NIGHT)], { findings: [findingN(2)], looked: ['cron'] });
+    const look = fakeLook(h, { findings: [findingN(1), findingN(2)] });
+    // The refetch after the look does not get through, so the page has only the answer to order them by
+    window.networkLinks.view = async () => ({ ok: false, reason: 'error' });
+    await press(h);
+    assert.equal(look.calls.length, 1);
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(1).id]);
+    h.press(jobItem(h, NIGHT));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(1).id, findingN(2).id]);
+});
+
+test('a mistake the story fixes untested: the other keeps its pairing, the fixed one sends nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA), jobLook(NIGHT)]);
+    // The server's row marks the first fixed; the look list the session came with still holds both
+    rowOnServer(h).localFindings = [findingN(1, { status: 'confirmed', fixed: true, kindHidden: false }), findingN(2)];
+    await h.scene.refetch({ sync: false });
+    assert.equal(h.row().localFindings[0].fixed, true);
+    h.press(jobItem(h, NIGHT));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    assert.equal(h.scene.notice, 'No reply came back. Nothing finished.');
+    assert.equal(jobItem(h, ROTA).querySelector('.network-look-fine'), null);
+});
+
+test('a job and its script are one finding: Test on both before the answer sends one Confirm', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const answer = window.ApiClient.networkConfirm;
+    let release;
+    const out = new Promise(r => { release = r; });
+    let calls = 0;
+    window.ApiClient.networkConfirm = async (f, p) => { calls++; await out; return answer(f, p); };
+    const both = h.scene.lookPlan(PC, h.row()).filter(i => i.planted);
+    assert.deepEqual(both.map(i => [i.line, i.findingId]), [['cron', findingN(1).id], ['perms', findingN(1).id]]);
+    const el = (i) => h.li().querySelector(`[data-look-item="${i.key}"]`);
+    for (const i of both) h.press(el(i));
+    await wait(100);
+    assert.equal(calls, 1);
+    release();
+    await wait(800);
+    assert.equal(calls, 1);
+    assert.deepEqual(both.map(i => el(i).dataset.state), ['done', 'done']);
+    assert.notEqual(h.scene.notice, 'No reply came back. Nothing finished.');
+});
+
+// ---- The administrator lists no rule ----
+
+const ADMIN = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+const sudoLine = (h) => h.li().querySelector('[data-look-line="sudo"]').textContent;
+const RULE_CASES = { planted: [...LOOK, jobLook(ROTA)], clean: [jobLook(ROTA)] };
+const noRule = (h, name) => {
+    assert.equal(h.li().querySelector('[data-look-line="sudo"] + ul'), null, name);
+    assert.equal(h.li().querySelector('[data-look-item^="sudo:"]'), null, name);
+    return sudoLine(h);
+};
+/** An administrator's session as the server gives it: on the row and on the page's session. */
+async function openAdmin(look) {
+    const h = await openItems('linux', look);
+    rowOnServer(h).session = { ...ADMIN };
+    h.sessions.noteTechniqueSession(PC, { ...ADMIN, look, looked: ROUND });
+    await h.scene.refetch({ sync: false });
+    h.scene.redraw();
+    return h;
+}
+
+test('an administrator\'s session lists no rule, and the line reads the same with or without one', async () => {
+    const lines = [];
+    for (const [name, look] of Object.entries(RULE_CASES)) {
+        const h = await openAdmin(look);
+        assert.equal(h.row().session.access, 'admin');
+        lines.push(noRule(h, name));
+    }
+    assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
+});
+
+/** Run the job's find in the Friendly view or the Console; only the Friendly view's server row says admin after. */
+async function stepUp(look, skin) {
+    const id = findingN(look.length).id; // the job's finding
+    const h = await openItems('linux', look, { params: { skin: 'gui' } });
+    Object.assign(h.body.footholds[0], { techniques: h.body.techniques, networks: [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }] });
+    await h.scene.refetch({ sync: false });
+    assert.equal(!!h.li().querySelector('[data-look-item="sudo:0"]'), look.some(l => l.shape === 'sudo_rule'));
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    window.ApiClient.networkTechnique = async () => {
+        if (skin === 'gui') rowOnServer(h).session = { ...ADMIN };
+        return { success: true, grant: 'session', session: { ...ADMIN, look, looked: ROUND } };
+    };
+    if (skin === 'cli') { assert.equal(h.scene.pressSkin('cli'), true); await settle(12); }
+    const use = (skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers()).find(o => o.action === 'use' && o.ids.findingId === id);
+    assert.ok(use, `${skin}: the Run is offered`);
+    if (skin === 'cli') await h.scene.renderer._send(use, 'run'); else await h.scene.dispatch(use);
+    await settle(12);
+    if (skin === 'cli') {
+        assert.equal(rowOnServer(h).session.access, undefined);
+        assert.equal(h.scene.pressSkin('gui'), true);
+        await settle(12);
+    }
+    h.scene.redraw();
+    assert.equal(h.sessions.get(PC).access, 'admin');
+    return h;
+}
+
+for (const [skin, where] of [['gui', 'the Friendly view'], ['cli', 'the Console, its row not yet saying so']]) {
+    test(`a step up in this page from ${where} takes the rule off the list`, async () => {
+        const lines = [];
+        for (const [name, look] of Object.entries(RULE_CASES)) lines.push(noRule(await stepUp(look, skin), name));
+        assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
+    });
+}
+
+test('after a reload an administrator still has no rule listed', async () => {
+    const lines = [];
+    for (const [name, look] of Object.entries(RULE_CASES)) {
+        const body = clone((await openAdmin(look)).body);
+        const h = await open({ body, look, looked: ROUND });
+        h.sessions.noteTechniqueSession(PC, { ...ADMIN, look, looked: ROUND });
+        h.li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+        h.scene.redraw();
+        assert.equal(h.row().session.access, 'admin');
+        lines.push(noRule(h, name));
+    }
+    assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
 });
