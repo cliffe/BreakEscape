@@ -397,6 +397,9 @@ export function preload() {
     this.load.image('room_zds_office_floor', 'tiles/rooms/room_zds_office_floor.png'); // m03: carpet with a small worn kilim (Danny's office)
     this.load.image('room_zds_hall_exec', 'tiles/rooms/room_zds_hall_exec.png'); // m03: carpet with a burgundy runner (executive corridor)
     this.load.image('room_aes_carpet', 'tiles/rooms/room_aes_carpet.png'); // m04 Albion Energy Storage: blue-grey carpet, kitchenette vinyl
+    this.load.image('room_aes_hall1_grime', 'tiles/grime/room_aes_hall1_grime.png'); // grime layer (lth_rooms/tools/grime.py)
+    this.load.image('room_aes_hall2_grime', 'tiles/grime/room_aes_hall2_grime.png'); // grime layer (lth_rooms/tools/grime.py)
+    this.load.image('room_aes_dock_grime', 'tiles/grime/room_aes_dock_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_hce_lobby', 'tiles/rooms/room_hce_lobby.png'); // m06 HashChain Exchange: marble, hex-chain inlay
     this.load.image('room_hce_hall', 'tiles/rooms/room_hce_hall.png'); // m06 HashChain Exchange: marble (checkpoint)
     this.load.image('room_hce_trading', 'tiles/rooms/room_hce_trading.png'); // m06 HashChain Exchange: blue-grey carpet, aisle
