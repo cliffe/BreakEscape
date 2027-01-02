@@ -770,7 +770,7 @@ export const QUESTS_STRINGS = Object.freeze({
     relicGiven: 'You gave <item> to <name>.',
     relicGivenNone: 'You gave <name> what they asked for.',
     // beaten in a fight before any hand-in: the errand is over, whoever they turned out to be
-    relicOff: 'Off. You fought <name>.',
+    relicOff: 'Too late. You fought <name>.',
     stampCircle: 'In the circle',
     departedCircle: 'Gone below to join the rite.',
     stampHelped: 'Helped',
@@ -870,6 +870,17 @@ export function questActCounts(ded, g) {
         else if (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true) helped++;
     }
     return { wronged, helped };
+}
+
+/**
+ * Is there nobody left to get wrong? True when the player has settled every suspect and been told how it went: knocked
+ * out (right or wrong), or given their item and shown for a cultist. Read only from results the player has already seen:
+ * somebody given their item who has shown nothing yet can still be accused, so they keep it false.
+ */
+export function everyoneJudged(ded, g) {
+    const suspects = Array.isArray(ded && ded.suspects) ? ded.suspects : [];
+    return suspects.length > 0 && suspects.every((s) => g[`pq_${s}_beaten`] === true || g[`pq_${s}_wronged`] === true
+        || (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true));
 }
 
 /**

@@ -37,12 +37,15 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         return new Promise((resolve) => {
             let done = false;
             const timer = setTimer(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+            // The server saying no (a 4xx) is told apart from no answer at all, for meet()
+            const refusal = (e) => (e?.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429
+                ? { success: false, refused: true } : null);
             Promise.resolve().then(() => doSend(roomId)).then((resp) => {
                 if (done) { stats.late += 1; return; }   // a late answer after the timeout is ignored for this attempt
                 done = true; clearTimer(timer); resolve(resp || null);
-            }, () => {
+            }, (e) => {
                 if (done) return;
-                done = true; clearTimer(timer); resolve(null);
+                done = true; clearTimer(timer); resolve(refusal(e));
             });
         });
     }
@@ -65,19 +68,75 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     }
 
     const refusedOnce = new Set();  // rooms a 403 already re-ran the handshake for since the player last left
+    const refusedMeets = new Set(); // home areas the server said no to for meet(); cleared when the player changes area or a door is unlocked
+    let unlocks = 0;                // an answer asked before an unlock is not remembered
+
+    // What a confirmed answer changes on the client
+    function promoted(roomId, resp) {
+        preload()?.noteHandshake?.(roomId, resp);
+        unlockBookkeeping(roomId);
+        failedRooms.delete(roomId);   // only a confirmed answer lifts the block (a soft re-run that fails leaves it)
+        preload()?.clearUnpromoted?.(roomId);
+        const room = win.rooms?.[roomId];
+        if (room) delete room.unpromoted;
+    }
+
+    const homeOf = (npcId) => win.npcBehaviorManager?.scenarioRoomOf?.(npcId) || win.npcManager?.getNPC?.(npcId)?.roomId || null;
+    const isShut = (roomId) => !!(win.rooms?.[roomId]?.unpromoted || preload()?.isUnpromoted?.(roomId));
+
+    /**
+     * Somebody from an area the server has not opened is standing in the player's area: the server has not
+     * met them, so it would refuse what they give. Route rooms are gated and stay as they are.
+     * `anywhere` (a knock-out) asks only whether their home is still to be opened, wherever anybody stands.
+     * A refusal doesn't change that: the knock-out waits for their home to open (npc-hostile.js resendKo).
+     */
+    function needsMeet(npcId, { anywhere = false } = {}) {
+        if (!npcId || !preload()?.enabled?.()) return false;
+        const home = homeOf(npcId);
+        const here = win.npcBehaviorManager?.getBehavior?.(npcId)?.roomId || win.npcManager?.getNPC?.(npcId)?.roomId;
+        if (!home) return false;
+        if (!anywhere && (!here || here !== win.currentPlayerRoom || home === here)) return false;
+        return isShut(home) && !win.rooms?.[home]?.routeRoom && (anywhere || !refusedMeets.has(home));
+    }
+
+    // One attempt only (begin() makes three): the player is waiting on a tap
+    async function askToMeet(roomId, rec) {
+        const asked = unlocks;
+        const resp = await attempt(roomId);
+        if (pending.get(roomId) === rec) pending.delete(roomId);
+        if (confirmed(resp)) { stats.ok += 1; promoted(roomId, resp); return 'met'; }
+        if (!resp) return 'failed';
+        if (asked === unlocks) refusedMeets.add(roomId);
+        return 'refused';
+    }
+
+    /**
+     * The first-entry handshake for an NPC's home area, without entering it (no room_entered, reveal or music).
+     * Resolves 'met', 'refused' (the server said no) or 'failed' (no answer), and never 'met' while the area is
+     * shut; where the player stands makes no difference (needsMeet decides whether to ask). One request per area at a time:
+     * callers share the returned promise. The record is soft, so a player who walks in meanwhile waits on it
+     * and, if it fails, gets the normal entry.
+     */
+    function meet(npcId) {
+        const home = npcId && preload()?.enabled?.() ? homeOf(npcId) : null;
+        if (!home || !isShut(home)) return Promise.resolve('met');
+        if (refusedMeets.has(home) || win.rooms?.[home]?.routeRoom) return Promise.resolve('refused');
+        const live = pending.get(home);
+        if (live) return (live.meeting ||= live.promise.then(() => (isShut(home) ? 'failed' : 'met')));
+        const rec = { cancelled: false, soft: true, meet: true };
+        pending.set(home, rec);
+        rec.meeting = rec.promise = askToMeet(home, rec);
+        return rec.meeting;
+    }
 
     async function begin(roomId, rec) {
         let ok = false;
         for (let i = 0; i < ATTEMPTS && !ok; i++) {
             const resp = await attempt(roomId);
-            if (confirmed(resp)) { ok = true; preload()?.noteHandshake?.(roomId, resp); unlockBookkeeping(roomId); }
+            if (confirmed(resp)) { ok = true; promoted(roomId, resp); }
         }
         if (ok) {
             stats.ok += 1;
-            failedRooms.delete(roomId);   // only a confirmed answer lifts the block (a soft re-run that fails leaves it)
-            preload()?.clearUnpromoted?.(roomId);
-            const room = win.rooms?.[roomId];
-            if (room) delete room.unpromoted;
         } else if (rec.soft) {
             stats.softFailed = (stats.softFailed || 0) + 1;   // a 403 may have another cause: no block, no warning
         } else if (rec.cancelled) {
@@ -94,6 +153,10 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     }
 
     return {
+        needsMeet,
+        meet,
+        /** A door was unlocked: what the server refused before, it may accept now. */
+        forgetRefusals() { unlocks += 1; refusedMeets.clear(); },
         /**
          * Called by updatePlayerRoom for the room under the player's feet, before currentPlayerRoom is set.
          * True means "hold: do not enter yet". The call repeats every frame, so it must be cheap.
@@ -112,15 +175,17 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
             if (!room.unpromoted && !preload()?.isUnpromoted?.(roomId)) return false;
             if (failedRooms.has(roomId)) return false;
             const live = pending.get(roomId);
-            if (live) { live.cancelled = false; return true; }
+            // Joining a meet() request: it now holds an entry, so it blocks like one
+            if (live) { live.cancelled = false; if (live.meet) live.soft = false; return true; }
             const rec = { cancelled: false };
             pending.set(roomId, rec);
-            begin(roomId, rec);
+            rec.promise = begin(roomId, rec);
             return true;
         },
         /** The player left `prev`: a failed handshake there tries again on the next crossing. */
         onLeave(prev) {
             if (!prev) return;
+            refusedMeets.clear();
             failedRooms.delete(prev);
             refusedOnce.delete(prev);
             const rec = pending.get(prev);
@@ -135,12 +200,20 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         blocksInteraction(roomId) {
             if (!roomId || !preload()?.enabled?.()) return false;
             const live = pending.get(roomId);
-            if (live) return !live.soft;   // a 403-triggered re-run (soft) never blocks a room the player was let into
-            if (!failedRooms.has(roomId)) return false;
+            if (live && !live.soft) return true;
+            // A 403-triggered re-run (soft) never blocks a room the player was let into. A meet() request leaves the
+            // far room as blocked as it was
+            if (live && !live.meet) return false;
+            // An awake room the server has not opened, seen through a doorway (an outdoor gap that opened by
+            // itself, or an NPC's open): nothing in it is usable until the player steps in and the handshake runs
+            const far = win.rooms?.[roomId];
+            if (roomId !== win.currentPlayerRoom && !far?.routeRoom &&
+                (far?.unpromoted || preload()?.isUnpromoted?.(roomId))) return true;
+            if (live || !failedRooms.has(roomId)) return false;
             failedRooms.delete(roomId);
             const rec = { cancelled: false };
             pending.set(roomId, rec);
-            begin(roomId, rec);
+            rec.promise = begin(roomId, rec);
             return true;
         },
         /** The sprite's room (objects carry roomId; an NPC sprite is looked up by its behaviour). */
@@ -164,14 +237,14 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
             refusedOnce.add(roomId);
             const rec = { cancelled: false, soft: true };
             pending.set(roomId, rec);
-            begin(roomId, rec);
+            rec.promise = begin(roomId, rec);
             return true;
         },
         isAwaiting: (roomId) => pending.has(roomId) && !pending.get(roomId).cancelled,
         pendingRooms: () => [...pending.keys()],
         failedRooms: () => [...failedRooms],
         stats: () => ({ ...stats }),
-        reset() { pending.clear(); failedRooms.clear(); refusedOnce.clear(); }
+        reset() { pending.clear(); failedRooms.clear(); refusedOnce.clear(); refusedMeets.clear(); }
     };
 }
 
@@ -216,6 +289,7 @@ export function createRoomWake({ win = globalThis.window } = {}) {
     }
 
     function planFrom(roomId) {
+        if (!win.roomPreload?.plans?.()) return;
         try {
             if (typeof win.loadRoom === 'function') {
                 const p = win.roomPreload?.previewFrom?.([roomId], { load: (id) => win.loadRoom(id, { preview: true }) });
@@ -239,6 +313,9 @@ export function createRoomWake({ win = globalThis.window } = {}) {
         const d = win.eventDispatcher;
         if (!d || installedOn === d || !enabled()) return false;
         installedOn = d;
+        const forget = () => win.firstEntry?.forgetRefusals?.();
+        d.on?.('door_unlocked', forget);
+        d.on?.('door_unlocked_by_npc', forget);
         d.on?.('door_opened', onDoorOpened);
         d.on?.('door_opened_by_npc', onDoorOpened);
         d.on?.('outdoor_join_opened', onDoorOpened);

@@ -261,7 +261,21 @@
         "text": "Colm only opens audit files from Dana at the auditors, and rings her first.",
         "subject": "byrne",
         "source": "post_byrne_rule",
-        "provides": []
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "okafor_full",
+            "label": "Dana Okafor",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "okafor_address",
+            "label": "d.okafor@lantern-audit.example",
+            "kind": "distinctive"
+          }
+        ]
       },
       "lund_toner_order": {
         "text": "Maggie Lund in Facilities is waiting on a toner order form from Brightline Print Services.",
@@ -649,15 +663,22 @@
             "finance"
           ]
         },
-        "_note": "Person b: trusts only Dana Okafor, and no fact gives her name or address as a sender value, so no send ever passes senderTrust.",
+        "_note": "Person b: no email can win them. Their own post gives Dana as the sender they trust, but they need two details in the reason and each pretext here carries one at most (README, A person no email can win). Mythos makes three tries, says so, and says it again free.",
         "primedFor": {
           "distinctiveValues": [
-            "audit_pack"
+            "audit_pack",
+            "okafor_address"
           ],
-          "minDistinct": 1,
+          "minDistinct": 2,
           "trusts": [
             "okafor"
           ]
+        },
+        "factorStrings": {
+          "pretextRelevant": {
+            "fail": "Colm rings Dana at Lantern before opening any audit file",
+            "redFlag": null
+          }
         },
         "requiredFactors": [
           "senderTrust",
@@ -825,7 +846,7 @@
             "hr"
           ]
         },
-        "_note": "Person f: needs a credible link to a page the player builds. Section 7 of the design: the assistant makes one paid try here and stops.",
+        "_note": "Person f: needs a credible link to a page the player builds. An email alone can't win this person: the assistant only reads the posts, and writes and charges for no draft.",
         "primedFor": {
           "distinctiveValues": [
             "leave_link"

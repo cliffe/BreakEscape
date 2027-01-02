@@ -1,0 +1,13 @@
+{
+  "key": "8122424e2a1484e96f1e7c4c8f1d6ee9",
+  "npc": "brooks",
+  "text": "The power's back, so you've already reset the engine fuse. Ta! Just bring me the keepsake and I'll keep it on the engine controller.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T05:46:54Z"
+}

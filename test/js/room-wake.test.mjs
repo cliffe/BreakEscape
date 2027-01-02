@@ -29,7 +29,7 @@ function world() {
         roomOwnsPoint: () => true,
         npcManager: { npcs: new Map(), getNPC(id) { return this.npcs.get(id); } },
         gameScenario: {},
-        roomPreload: { enabled: () => true, clearDormant() {}, bumpReach() {}, isUnpromoted: () => false, clearUnpromoted() {} },
+        roomPreload: { enabled: () => true, plans: () => true, clearDormant() {}, bumpReach() {}, isUnpromoted: () => false, clearUnpromoted() {} },
         eventDispatcher: { on(n, f) { (handlers[n] ||= []).push(f); }, emit(n, d) { for (const f of handlers[n] || []) f(d); } }
     };
     const d = createRoomDormancy({ win });
@@ -108,7 +108,7 @@ function entryWorld({ send, routeRoom = false, unpromoted = true } = {}) {
     const win = {
         rooms: { x: { unpromoted, routeRoom, map: {} } },
         roomDormancy: { isDormant: () => false, wake() {} },
-        roomPreload: { enabled: () => true, isUnpromoted: () => unpromoted, clearUnpromoted: (id) => cleared.push(id), noteHandshake() {} }
+        roomPreload: { enabled: () => true, isUnpromoted: (id) => id === 'x' && unpromoted, clearUnpromoted: (id) => cleared.push(id), noteHandshake() {} }
     };
     const fe = createFirstEntry({ win, send, setT: m.setT, clearT: m.clearT, timeoutMs: 4000 });
     return { fe, m, win, cleared };
@@ -244,6 +244,7 @@ test('M1: a gate event from a dormant side wakes nothing, and with preload off n
 test('m1: interactions in a room wait for the answer; the fast path is never blocked', async () => {
     let resolve;
     const { fe, win } = entryWorld({ send: () => new Promise((r) => { resolve = r; }) });
+    win.currentPlayerRoom = 'x';   // standing in it (an unentered, unpromoted room is blocked on its own)
     assert.equal(fe.blocksInteraction('x'), false, 'nothing pending: not blocked');
     fe.holdEntry('x');
     await flush();
@@ -271,6 +272,7 @@ test('m1: after a total failure the room stays blocked, and the next click retri
     const calls = [];
     let ok = false;
     const { fe, m, win } = entryWorld({ send: (id) => { calls.push(id); return ok ? Promise.resolve({ success: true }) : new Promise(() => {}); } });
+    win.currentPlayerRoom = 'x';   // let in after the failure
     fe.holdEntry('x');
     await flush();
     for (let i = 0; i < 3; i++) { m.fire(i); await flush(); }
@@ -391,6 +393,17 @@ test('afterLoad plans nothing while preload is off or for a dormant room', () =>
     assert.equal(n, 0);
 });
 
+test('planFrom skips without plans (a mission that only previews outdoor doorways)', () => {
+    const { win, wake } = world();
+    let n = 0;
+    win.roomPreload.previewFrom = () => { n += 1; return Promise.resolve(); };
+    win.roomPreload.plans = () => false;
+    win.loadRoom = () => {};
+    wake.afterLoad('a');
+    wake.afterWake('a');
+    assert.equal(n, 0);
+});
+
 // The fix lives in the call site: rooms.js must call afterLoad once a room built the normal way is
 // revealed (outside the preview branch), or the tests above pass while the plan never grows (AFTERLOAD_R6 m3).
 test('loadRoomOnce calls roomWake.afterLoad for a room built the normal way', () => {
@@ -402,4 +415,176 @@ test('loadRoomOnce calls roomWake.afterLoad for a room built the normal way', ()
     assert.ok(call > 0, 'loadRoomOnce no longer calls roomWake.afterLoad');
     const unpromoted = body.indexOf('window.rooms[roomId].unpromoted = true');
     assert.ok(unpromoted > 0 && call > unpromoted, 'afterLoad must run after the normal-load reveal, not inside the preview branch');
+});
+
+test('an awake room the server has not opened, seen through a doorway, is not usable until he steps in', () => {
+    const { win } = world();
+    const fe = createFirstEntry({ win });
+    win.rooms.b.unpromoted = true;
+    win.currentPlayerRoom = 'a';
+    assert.equal(fe.blocksInteraction('b'), true);
+    assert.equal(fe.blocksSprite({ roomId: 'b' }), true, 'an object there');
+    assert.equal(fe.blocksInteraction('a'), false);
+    win.currentPlayerRoom = 'b';
+    assert.equal(fe.blocksInteraction('b'), false, 'in it with nothing pending: the handshake path decides');
+    win.currentPlayerRoom = 'a';
+    delete win.rooms.b.unpromoted;
+    win.roomPreload.isUnpromoted = (id) => id === 'b';
+    assert.equal(fe.blocksInteraction('b'), true, 'the preload flag counts too');
+    win.rooms.b.routeRoom = true;
+    assert.equal(fe.blocksInteraction('b'), false, 'a route room is never blocked');
+});
+
+test('somebody who has walked over to the player can be talked to', () => {
+    const { win } = world();
+    const fe = createFirstEntry({ win });
+    win.rooms.b.unpromoted = true;
+    win.currentPlayerRoom = 'a';
+    // The real NPCBehavior.updateCurrentRoom: the recorded room follows the walker
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/npc-behavior.js', import.meta.url), 'utf8');
+    const start = src.indexOf('\n    updateCurrentRoom() {');
+    const method = src.slice(start, src.indexOf('\n    }\n', start) + 6);
+    const { updateCurrentRoom } = new Function('window', `return { ${method} };`)(win);
+    let at = { x: 150, y: 10 };
+    const behavior = {
+        npcId: 'n', roomId: 'b', updateCurrentRoom, npcBodyPos: () => at,
+        pathfindingManager: { roomBounds: new Map(['a', 'b'].map((id, i) => [id, { worldX: i * 100, worldY: 0, mapWidth: 3, mapHeight: 3 }])) }
+    };
+    win.roomOwnsPoint = null;
+    win.npcBehaviorManager = { getBehavior: () => behavior };
+    behavior.updateCurrentRoom();
+    assert.equal(fe.blocksSprite({ npcId: 'n' }), true, 'still beyond the doorway');
+    at = { x: 20, y: 10 };
+    behavior.updateCurrentRoom();
+    assert.equal(behavior.roomId, 'a');
+    assert.equal(fe.blocksSprite({ npcId: 'n' }), false);
+});
+
+// Somebody from `x` (not opened) standing with the player in `y`
+function meetWorld(opts) {
+    const w = entryWorld(opts);
+    const at = { home: 'x', here: 'y' };
+    const was = w.win.roomPreload.isUnpromoted;
+    w.win.roomPreload.isUnpromoted = (id) => !w.cleared.includes(id) && was(id);
+    w.win.currentPlayerRoom = 'y';
+    w.win.npcManager = { getNPC: () => ({ roomId: at.home }) };
+    w.win.npcBehaviorManager = { scenarioRoomOf: () => at.home, getBehavior: () => ({ roomId: at.here }) };
+    return { ...w, at };
+}
+
+test('needsMeet: only somebody from an unopened area who is in the player\'s area', () => {
+    const w = meetWorld({});
+    assert.equal(w.fe.needsMeet('n'), true);
+    w.at.here = 'x';
+    assert.equal(w.fe.needsMeet('n'), false, 'in their own area');
+    w.at.here = 'z';
+    assert.equal(w.fe.needsMeet('n'), false, 'not in the player\'s area');
+    w.win.currentPlayerRoom = 'x'; w.at.here = 'x';
+    assert.equal(w.fe.needsMeet('n'), false, 'player and person both at home');
+    assert.equal(meetWorld({ unpromoted: false }).fe.needsMeet('n'), false, 'home already opened');
+    assert.equal(meetWorld({ routeRoom: true }).fe.needsMeet('n'), false, 'route room');
+    const off = meetWorld({});
+    off.win.roomPreload.enabled = () => false;
+    assert.equal(off.fe.needsMeet('n'), false, 'setting off');
+});
+
+test('meet: one request for many callers; met opens the home and nothing is entered or revealed', async () => {
+    const calls = [], seen = [];
+    let resolve;
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    w.win.eventDispatcher = { emit: (n) => seen.push(n) };
+    w.win.revealRoom = () => seen.push('revealRoom');
+    const a = w.fe.meet('n'), b = w.fe.meet('n');
+    assert.equal(a, b);
+    await flush();
+    assert.equal(w.fe.blocksInteraction('x'), true, 'the far room stays blocked during the wait');
+    resolve({ success: true });
+    assert.equal(await a, 'met');
+    assert.deepEqual(calls, ['x']);
+    assert.deepEqual(w.cleared, ['x']);
+    assert.equal(w.win.rooms.x.unpromoted, undefined);
+    assert.equal(w.win.currentPlayerRoom, 'y');
+    assert.deepEqual(seen, [], 'no room_entered, no revealRoom');
+});
+
+test('meet: a refusal is not asked again until the player changes area', async () => {
+    for (const send of [async () => { throw Object.assign(new Error('no'), { status: 422 }); }, async () => ({ success: false })]) {
+        const w = meetWorld({ send });
+        assert.equal(await w.fe.meet('n'), 'refused');
+        assert.equal(w.fe.needsMeet('n'), false);
+        assert.equal(w.win.rooms.x.unpromoted, true);
+        w.fe.onLeave('z');
+        assert.equal(w.fe.needsMeet('n'), true);
+    }
+});
+
+test('meet: a network error or no answer fails, one attempt, and the next call tries again', async () => {
+    let n = 0;
+    const w = meetWorld({ send: () => { n += 1; if (n === 1) return Promise.reject(new TypeError('net')); if (n === 2) return new Promise(() => {}); return Promise.resolve({ success: true }); } });
+    assert.equal(await w.fe.meet('n'), 'failed');
+    const second = w.fe.meet('n');
+    await flush();
+    w.m.fire(w.m.timers.length - 1);
+    assert.equal(await second, 'failed');
+    assert.equal(n, 2);
+    assert.deepEqual(w.fe.failedRooms(), []);
+    assert.equal(await w.fe.meet('n'), 'met');
+});
+
+test('meet: walking into the home area during the wait holds on the same request', async () => {
+    let resolve; const calls = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    const p = w.fe.meet('n');
+    await flush();
+    assert.equal(w.fe.holdEntry('x'), true);
+    assert.equal(w.fe.blocksInteraction('x'), true);
+    resolve({ success: true });
+    assert.equal(await p, 'met');
+    assert.equal(w.fe.holdEntry('x'), false, 'released');
+    assert.deepEqual(calls, ['x']);
+});
+
+test('meet: if it fails after the player walked in, the normal entry runs', async () => {
+    let n = 0;
+    const w = meetWorld({ send: () => { n += 1; return n === 1 ? new Promise(() => {}) : Promise.resolve({ success: true }); } });
+    const p = w.fe.meet('n');
+    await flush();
+    assert.equal(w.fe.holdEntry('x'), true);
+    w.m.fire(0);
+    assert.equal(await p, 'failed');
+    assert.equal(w.fe.holdEntry('x'), true);
+    await flush();
+    assert.equal(n, 2);
+    assert.equal(w.fe.holdEntry('x'), false);
+});
+
+test('meet: joins an entry already being asked for', async () => {
+    let resolve; const calls = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    w.fe.holdEntry('x');
+    const p = w.fe.meet('n');
+    await flush();
+    resolve({ success: true });
+    assert.equal(await p, 'met');
+    assert.deepEqual(calls, ['x']);
+});
+
+test('meet: never met while the home area is shut, wherever the player stands', async () => {
+    const calls = [], noted = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return Promise.resolve({ success: true }); } });
+    w.win.roomPreload.noteHandshake = (id) => noted.push(id);
+    w.win.currentPlayerRoom = 'z';
+    assert.equal(w.fe.needsMeet('n'), false);
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), true);
+    assert.equal(await w.fe.meet('n'), 'met');
+    assert.deepEqual(calls, ['x'], 'asked, not assumed');
+    assert.deepEqual(noted, ['x']);
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), false);
+});
+
+test('needsMeet: after a refusal a talk is not asked about again, but a knock-out still is', async () => {
+    const w = meetWorld({ send: () => Promise.resolve({ success: false, status: 403 }) });
+    assert.equal(await w.fe.meet('n'), 'refused');
+    assert.equal(w.fe.needsMeet('n'), false, 'the talk opens as it would without loading ahead');
+    assert.equal(w.fe.needsMeet('n', { anywhere: true }), true, 'the knock-out is kept until their home opens');
 });

@@ -73,7 +73,7 @@ export function progressText(row) {
     return `Worked on ${n} ${n === 1 ? 'machine' : 'machines'}. ${knackLeftText(left)}.`;
 }
 
-// A mission with no questions answers 404: asked once, then left alone
+// A mission with no questions answers `available: false` (a 404 from older servers): asked once, then left alone
 let unavailableFor = null;
 const gameKey = (w) => String(w.breakEscapeConfig?.gameId ?? 'local');
 
@@ -82,6 +82,7 @@ export async function openQuestions(w = win()) {
     if (unavailableFor === gameKey(w)) return [];
     try {
         const res = await ApiClient.get('/technique_deductions');
+        if (res?.available === false) { unavailableFor = gameKey(w); return []; }
         const list = Array.isArray(res?.deductions) ? res.deductions : [];
         return list.filter((q) => q && text(q.id) && !q.solved && Array.isArray(q.options));
     } catch (e) {

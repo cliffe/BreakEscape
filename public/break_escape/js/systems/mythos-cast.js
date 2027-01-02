@@ -37,18 +37,25 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     notDevice: 'Nothing there for {name} to talk to.',
-    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    notNow: "Not now: {name} can't be used in the middle of this.",
     already: 'Already in. Nothing spent.',
     // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
     noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
+    // Held as an ordinary user, no tested mistake (api.mythosStepUp's 'needsTest'): the same words on a clean PC
+    needsTest: "Already in as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent.",
+    mailEmptyNeedsTest: "Nothing unread on {machine}. To go further I need a vulnerability you've tested there. Nothing spent.",
     // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
     mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
+    // The same words as the run's (mythos.js nothingListening)
+    nothingListening: "Nothing on {machine} is listening, so there's nothing for me to attack from here. No tokens spent.",
     notYet: 'Not yet: {need} Nothing spent.',
     notYetBare: 'Not yet. Nothing spent.',
-    attacked: 'Not now: someone is attacking you. Deal with them, then cast {name}.',
+    attacked: 'Not now: someone is attacking you. Deal with them, then use {name}.',
     noAnswer: 'No answer from the network yet. Try again.',
-    unplugged: "I can't talk to it: it isn't on the network yet."
+    unplugged: "I can't talk to it: it isn't on the network yet.",
+    // The player's own press put it away with no cast under way (a second press that did nothing looked broken)
+    off: '{name} is off.'
 });
 export const line = (key, name, vars = {}) => Object.entries({ ...vars, name })
     .reduce((text, [k, v]) => text.split(`{${k}}`).join(v), MYTHOS_ROOM_LINES[key]);
@@ -165,8 +172,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             return;
         }
         // These come as the device opens: a warning is not held until its screen closes. The longest stays longer
-        const opening = key === 'already' || key === 'mailEmpty' || key === 'noAttack';
-        w.gameAlert?.(text, opening ? 'warning' : 'info', name, key === 'noAttack' ? 8000 : 4000);
+        const long = key === 'noAttack' || key === 'needsTest' || key === 'mailEmptyNeedsTest';
+        const opening = long || key === 'already' || key === 'mailEmpty';
+        w.gameAlert?.(text, opening ? 'warning' : 'info', name, long ? 8000 : 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -262,7 +270,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)))
             || (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: held(obj) }) > 0);
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
-        if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
+        if (armed && canPeople()) for (const n of allPeople()) { const g = personGlance(n); if (g && !g.quiet) want.add(n); }
         // Locks of the room the player is in: brackets, so they differ in shape from the door highlight
         const locks = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
         for (const o of locks) want.add(o);
@@ -336,6 +344,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         || w.pcSessions?.has?.(hostIdOf(obj)) === true)
         && api.mythosStepUp?.(hostIdOf(obj)) !== true;
     const noAttack = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack';
+    // No tested mistake there (the same on a clean PC): the words say what Mythos needs from the player
+    const needsTest = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'needsTest';
+    const emptyKey = (obj) => (needsTest(obj) ? 'mailEmptyNeedsTest' : 'mailEmpty');
 
     // ---- mail on a machine the player holds ----
 
@@ -353,8 +364,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     function heldTap(obj, go) {
         if (noAttack(obj)) { go(); return true; }
         if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
-        if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
-        else say('already');
+        if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say(emptyKey(obj), { machine: machineName(obj) });
+        else say(needsTest(obj) ? 'needsTest' : 'already');
         handle.disarm();
         return false;
     }
@@ -371,7 +382,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             return true;
         }
         if (api.mythosMailDevice?.(hostId) !== true) return false;
-        say('mailEmpty', { machine: machineName(obj) });
+        say(emptyKey(obj), { machine: machineName(obj) });
         w.handleObjectInteraction?.(obj);
         return true;
     }
@@ -426,11 +437,11 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             // Already broken into: unread mail is offered first (not where a step up is priced: that stays)
             if (reach.session && (reach.hand || !reach.price) && await heldMail(obj, hostId)) return;
             // Else the device opens as it usually would
-            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : 'already'); w.handleObjectInteraction(obj); return; }
+            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : reach.needsTest || (reach.hand && needsTest(obj)) ? 'needsTest' : 'already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
                 if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });
-                else say('taken', { machine: obj.scenarioData?.name || 'that machine' });
+                else say(reach.empty ? 'nothingListening' : 'taken', { machine: obj.scenarioData?.name || 'that machine' });
                 return;
             }
             // A run that costs tokens asks once, with its most and the balance; a no leaves Mythos
@@ -535,7 +546,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 if (reach?.reason === 'already_landed' && typeof api.mythosPersonMail === 'function'
                     && (await api.mythosPersonMail(npc.npcId)) !== 'none') return;
                 if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.();
-                sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
+                // Never cut on a phone: these end in what was sent or what to do next
+                sayText(reach?.text, { whole: ['no_tokens', 'needs_more', 'given_up'].includes(reach?.reason) });
                 return;
             }
             if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;
@@ -567,7 +579,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             dropPending(true);
             changed();
         },
-        toggle() { if (armed) handle.disarm(); else handle.arm(); },
+        toggle() {
+            if (!armed) { handle.arm(); return; }
+            // Said only for the player's own press with no cast or hint under way
+            const quiet = !!casting || hinting;
+            handle.disarm();
+            if (!quiet) say('off');
+        },
         /** A new tap: a walk to cast is over (game.js, beside the other pending taps). */
         newTap() { dropPending(false); armedTap = armed; },
         /**
@@ -618,7 +636,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          */
         tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
             if (!armed) return false;
-            const persons = npcs.filter(n => onNpc(n) && calm(n));
+            let persons = npcs.filter(n => onNpc(n) && calm(n));
+            // The ordinary tap talks to a person in reach whose frame holds the tap off their drawn pixels
+            // (game.js, the in-reach gather). A sitting or posed figure leaves more of its frame bare, often over
+            // the seat or the machine they use, so the same person is cast at here (no object drawn at the tap)
+            const inReach = typeof tap.personInReach === 'function' ? tap.personInReach : null;
+            const onObject = typeof tap.onPixels === 'function'
+                && objects.some(o => o.interactable && !o.isSwivelChair && !isSeat(o) && tap.onPixels(o));
+            if (!persons.length && inReach && !onObject) persons = npcs.filter(n => calm(n) && inReach(n));
             // Locked doors of the player's room under the tap, on their own pixels (only where hints are on)
             const room = w.rooms?.[w.currentPlayerRoom];
             const doors = canHint() && typeof tap.onPixels === 'function' && Array.isArray(room?.doorSprites)

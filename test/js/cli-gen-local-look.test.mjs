@@ -504,3 +504,70 @@ for (const system of SYSTEMS) {
         }
     });
 }
+
+// ---------------------------------------------------------------------------------------------
+// lookItems: what the Panels list, the same things the Console holds and prints
+// ---------------------------------------------------------------------------------------------
+
+/** No mistake, each kind alone, and all of them at once. */
+const mistakeSets = (system) => [[], ...kindsOf(system).filter(k => PLANTED[system][k]).map(k => [PLANTED[system][k]]),
+    kindsOf(system).map(k => PLANTED[system][k]).filter(Boolean)];
+const itemsOf = (system, id, paths, looks) => LL.lookItems({ system, seed: FS.hostSeed(rowFor(system, id)), admin: false,
+    look: looks, lookPaths: paths });
+
+for (const system of SYSTEMS) {
+    test(`${system}: lookItems holds the jobs, programs, settings files and rules the Console's machine holds`, () => {
+        const paths = missionOf(system);
+        for (const id of SEEDS.slice(0, 12)) {
+            for (const looks of mistakeSets(system)) {
+                const pc = pcOf(system, id, paths, looks);
+                const fs = FS.fsFor(pc.row, null, pc.opts);
+                const t = fs.look;
+                const got = itemsOf(system, id, paths, looks);
+                assert.deepEqual(got.jobs.map(j => `${j.key} | ${j.line}`).sort(), t.jobs.map(j => `${j.key} | ${j.line}`).sort(), id);
+                assert.deepEqual(got.programs.map(p => p.path).sort(),
+                    [...new Set([...t.admin].filter(([node]) => !node.dir).map(([, path]) => path))].sort(), id);
+                assert.deepEqual(got.settings.map(c => c.file).sort(), [...t.configs.values()].sort(), id);
+                assert.deepEqual(got.rules.map(r => r.rule), looks.filter(l => l.shape === 'sudo_rule').map(l => l.rule), id);
+                // A settings file of its own mistake carries no lines: the server sends them
+                for (const c of got.settings) assert.equal('lines' in c, !c.planted, `${id} ${c.file}`);
+            }
+        }
+    });
+
+    test(`${system}: lookItems lists jobs in the order the Console prints them, with the rights it prints`, () => {
+        const paths = missionOf(system);
+        for (const id of SEEDS.slice(0, 12)) {
+            for (const looks of mistakeSets(system)) {
+                const pc = pcOf(system, id, paths, looks, [...LL.VIAS]);
+                const out = (line) => textOf(runOn(pc, line));
+                const got = itemsOf(system, id, paths, looks);
+                const screen = out(system === 'windows' ? 'schtasks' : 'cat /etc/cron.d/*');
+                const at = got.jobs.map(j => screen.indexOf(j.line));
+                assert.ok(at.every(n => n >= 0), `${id}: ${screen}`);
+                assert.deepEqual(at, [...at].sort((a, b) => a - b), `${id}: ${screen}`);
+                for (const p of got.programs) {
+                    if (system === 'windows') assert.ok(out(`icacls ${p.path}`).includes(p.rights), `${id} ${p.path}: ${p.rights}`);
+                    else {
+                        const [mode, owner, group] = p.rights.split(' ');
+                        assert.match(out(`ls -l ${p.path}`), new RegExp(`^${mode}\\s+1\\s+${owner}\\s+${group}\\s`), `${id} ${p.path}`);
+                    }
+                }
+            }
+        }
+    });
+
+    test(`${system}: lookItems gives the same answer on a rebuild; a clean PC and a faulty one list the same paths`, () => {
+        const paths = missionOf(system);
+        const copy = (v) => JSON.parse(JSON.stringify(v));
+        const named = (g) => ({ jobs: g.jobs.map(j => j.key), programs: g.programs.map(p => p.path), settings: g.settings.map(c => c.file) });
+        for (const id of SEEDS) {
+            const clean = itemsOf(system, id, paths, []);
+            for (const looks of mistakeSets(system)) {
+                const got = itemsOf(system, id, paths, looks);
+                assert.deepEqual(itemsOf(system, id, copy(paths), copy(looks)), got, id);
+                assert.deepEqual(named(got), named(clean), id);
+            }
+        }
+    });
+}

@@ -166,7 +166,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 - lorna_done():
     Lorna Petrie: What now?
 - pq_v_lorna_lost:
-    Lorna Petrie: Stay that side of the desk. What is it?
+    Lorna Petrie: Yes? What is it?
 - v_sq_grace_fixed and not lorna_list_fixed_said:
     ~ lorna_list_fixed_said = true
     ~ lorna_list_said = true
@@ -175,13 +175,13 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     ~ lorna_list_said = true
     Lorna Petrie: Did that water list get to Grace? She said she needed it tonight.
 - pq_v_lorna_handed:
-    Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
+    Lorna Petrie: {&You're back. Need something?|Need anything from me?|Yes?}
 - pq_v_lorna_ready:
     Lorna Petrie: You've found it, haven't you? Let's see.
 - pq_v_lorna_wants != "":
     Lorna Petrie: Has it turned up yet?
 - else:
-    Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
+    Lorna Petrie: {&You're back. Need something?|Need anything from me?|Yes?}
 }
 ->->
 
@@ -497,7 +497,7 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === keep_it ===
-Lorna Petrie: Not after that. Keep it, and stay that side of the desk.
+Lorna Petrie: Not after that. Keep it, and keep away from me.
 -> hub.topics
 
 // The hand-in chat was cut before her innocent words: anything owed, the phone scene (if it never started) and those
@@ -542,7 +542,7 @@ Lorna Petrie: You can have the desk. It won't stop anything now. #exit_conversat
 ~ back = 0
 ~ lorna_wronged_seen = true
 Lorna Petrie: I run a hotel. That's all I do.
-Lorna Petrie: Get away from my desk. #exit_conversation
+Lorna Petrie: Leave my desk alone. #exit_conversation
 -> END
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
@@ -567,7 +567,7 @@ Lorna Petrie: Yes. I booked them all in, and I signed for every crate of that wa
 - v_sq_lorna_call == "truth":
     Lorna Petrie: You told them to keep watching. Let them. By the time they launch, it's done.
 - v_sq_lorna_call == "hedge":
-    Lorna Petrie: They'll ring back at the squall, and there'll be nobody on this desk to answer.
+    Lorna Petrie: They'll ring back at the squall, and there'll be nobody on the desk to answer.
 - v_sq_lorna_call == "ring":
     Lorna Petrie: The phone rang and nobody answered. They'll take that as a quiet night.
 }

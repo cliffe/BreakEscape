@@ -77,7 +77,7 @@ VAR joan_nudged = false
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
 { joan_fought(): -> hub }
-Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it.
+Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it. #set_global:s_phone_joan_dials:true
 -> hub
 
 === hub ===
@@ -175,7 +175,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     -> hand_in
 + {pq_joan_ready && pq_joan_wants == "int_charts" && joan_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan] -> mark_talk
+* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan #needs_reason:needs_mark] -> mark_talk
 * {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -207,7 +207,7 @@ Joan Kettering: Aye, it's mine, and it's off the books. Their engine program won
 === job ===
 ~ joan_job_heard = true
 Joan Kettering: Fuel, oil, cooling water, and me checking all three. The bridge asks for revs, and I decide how she gives them.
-Joan Kettering: Twenty years on this engine. I know every noise she makes.
+Joan Kettering: Twenty years on this engine. I know every noise she makes. #set_global:s_phone_joan_years:true
 -> hub.topics
 
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
@@ -230,14 +230,14 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === joan_where ===
 {
-- pq_joan_wants == "key_bells": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "key_towns": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "int_diving": Joan Kettering: Look on the open deck. That's where I last saw it.
-- pq_joan_wants == "int_finds": Joan Kettering: Try the radio room. That's where I last saw it.
-- pq_joan_wants == "int_songs": Joan Kettering: Try the mess. That's where I last saw it.
-- pq_joan_wants == "int_bottles": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "int_lighthouses": Joan Kettering: Try the radio room. That's where I last saw it.
-- pq_joan_wants == "int_charts": Joan Kettering: Try the bridge. That's where I last saw it.
+- pq_joan_wants == "key_bells": Joan Kettering: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "key_towns": Joan Kettering: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_diving": Joan Kettering: Try the gear chest on the open deck. That's where I last saw it.
+- pq_joan_wants == "int_finds": Joan Kettering: Try the spares locker in the radio room. That's where I last saw it.
+- pq_joan_wants == "int_songs": Joan Kettering: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_joan_wants == "int_bottles": Joan Kettering: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_lighthouses": Joan Kettering: Try the spares locker in the radio room. That's where I last saw it.
+- pq_joan_wants == "int_charts": Joan Kettering: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
@@ -339,7 +339,7 @@ Joan Kettering: Let's have a look. #quest:joan
 === joan_gift ===
 ~ joan_gift_taken = true
 { s_role_technician:
-    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
+    Joan Kettering: You've a keylogger already, so have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 - else:
     Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 }

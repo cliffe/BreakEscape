@@ -141,6 +141,8 @@ const FAMILIES = {
 // test/js/seating.test.mjs pins every table.
 const SWIVEL_SEATS = {
     'chair-exec-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
+    // recoloured from the exec frames (tools/recolour_exec_chair.py)
+    'chair-duty-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
     'chair-oak-rotate':        { family: 'oak32',    order: 'cw',  start: 'south' },
     'chair-darkgray-1-rotate': { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-1-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
@@ -163,6 +165,8 @@ const STATIC_SEATS = {
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
     visitor_chair_back1: { facing: 'north', seat: [13, 22] },
     hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
+    // the painted intel room's recolour of it (art set m08_intel): same 20x35 shape, same seat
+    hq_intel_chair_n9: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
     m10_steel_chair1: { facing: 'south', seat: [8, 13] },
@@ -193,7 +197,10 @@ const STATIC_SEATS = {
     // the ships' mess (eh03, eh04): backless benches either side of a table, three places each, 38 px apart.
     // _an is north of the table (sitter faces south, legs under it); _as south of it (faces north, back to the room)
     eh03e_mess_bench_an: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
-    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
+    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] },
+    // the same benches at eh03's second table
+    eh03e_mess_bench_bn: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
+    eh03e_mess_bench_bs: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed
@@ -2225,7 +2232,8 @@ export function seatNPC(behavior, chair, opts = {}) {
     b.immovable = true;
     const block = seat.kind === 'swivel' && chair.body?.width ? seatedBlock(chair.body) : STATIC_SEATED_BLOCK;
     b.setSize?.(block.w, block.h, false);
-    if (chair.body) { chair.body.setVelocity(0, 0); chair.body.immovable = true; stopGlide(chair); }
+    // A sofa on the map's tables layer has a static body, which has no setVelocity
+    if (chair.body) { chair.body.setVelocity?.(0, 0); chair.body.immovable = true; stopGlide(chair); }
     // A needs NPC back at its post takes the place nearest its stand cell, not nearest the feet it
     // arrived on; if that place is taken the nearest free one is still the fallback
     const placeIdx = takePlace(chair, seat, behavior.npcId, opts.standAt || standFeet);
@@ -2291,7 +2299,8 @@ export function unseatNPC(behavior, opts = {}) {
     behavior._seatTried = !(opts.instant && needsStop);
     if (opts.instant && needsStop) resetNeedsSeatGate(behavior);
     releasePlace(chair, seat, placeIdx);
-    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = saved.chairImmovable;
+    // A fixed chair is always immovable: a sitter seated at room load saved it before rooms.js set that
+    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = isFixed(chair) || saved.chairImmovable;
     // Only a knocked-out NPC stays where it sat. A hostile one still steps to its stand spot: left on
     // the seat centre it stood 31 px off its post for good (inside the 32 px home-return gate)
     const halt = isKO(behavior);
@@ -2658,7 +2667,7 @@ export function updateSeatedNPC(behavior, playerPos) {
 // alone. Any needs move (coffee, going home) gets it up: goToAndStay unseats.
 // Atlases without seated frames always stand.
 
-const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
+export const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
 const BENCH_REACH = 128;    // px along the targeted bench to its other places
 const FIXED_WALK_RANGE = 96;  // px: a free fixed chair this near the post is walked to (it can't be fetched)
 const POST_SNAP = 48;       // px (1.5 tiles): at its post, an NPC this close to its home cell looks from there
@@ -2810,7 +2819,7 @@ export function homeFacingPoint(feet, facing) {
 }
 
 /** The point an NPC at this object faces: back along useFrom when given (square to the desk). */
-function facePointFor(obj, feet) {
+export function facePointFor(obj, feet) {
     if (!obj) return null;
     const uf = obj.affordance?.useFrom;
     if (uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy) && (uf.dx || uf.dy)) {
@@ -2820,7 +2829,7 @@ function facePointFor(obj, feet) {
 }
 
 /** Facing a static chair allows: within 67 degrees of the way to the object. */
-function staticFacesToward(seat, from, to) {
+export function staticFacesToward(seat, from, to) {
     return staticFacingAngle(seat, from, to) <= 67;
 }
 

@@ -250,6 +250,15 @@
 .mail-checklist-hint { margin: 6px 0 0; padding: 6px 8px; font-size: 16px; color: var(--ui-text, #e6ecf5); border-left: 3px solid var(--ui-accent, #ffcc44); background: rgba(255, 204, 68, 0.08); }
 .mail-checklist-edit,
 .mail-checklist-done { align-self: flex-start; margin-top: 8px; }
+/* The result scrolls in its own box and the button stands under it, never over it (mail-client-minigame.js
+   _fitChecklist). The box takes only the height it needs, so on a tall screen the button follows the text. */
+.mail-checklist > .mail-checklist-body { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mail-checklist-scroll { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.mail-checklist-scroll > * { flex-shrink: 0; }
+.mail-checklist > :is(.mail-checklist-edit, .mail-checklist-done) { flex: none; }
+/* "More below" has its own row between the text and the button, so it covers neither */
+.mail-checklist--scrolls .mail-checklist-scroll { margin-bottom: 24px; }
+.mail-checklist-scroll > .mail-more { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; margin: 0; box-sizing: border-box; }
 
 /* Contacts panel */
 .mail-contacts-panel {
@@ -1009,20 +1018,12 @@
 /* Short screens: the header leaves less height, so the result is set tighter and each panel's
    button stays at its foot. Focus on the button then never scrolls the top of the result away. */
 @media (max-height: 500px) {
-    .mail-client .mail-checklist { gap: 2px; padding: 6px 12px; }
-    .mail-client .mail-checklist > * { flex-shrink: 0; }
+    .mail-client .mail-checklist { gap: 2px; padding: 6px 12px; overflow: hidden; }
+    .mail-client .mail-checklist-scroll { gap: 2px; }
     .mail-client .mail-checklist-rows { gap: 2px; }
     .mail-client .mail-check-row { line-height: 20px; }
     .mail-client .mail-checklist-edit,
-    .mail-client .mail-checklist-done { position: sticky; bottom: 0; margin-top: 4px; }
-    /* The pinned button carries a solid bar the width of the panel, so text scrolls under it, never through it.
-       At the end of the scroll it sits after the last line and covers nothing. */
-    .mail-client .mail-checklist-edit,
-    .mail-client .mail-checklist-done {
-        background-color: #10152a;
-        box-shadow: 0 0 0 100vmax #10152a;
-        clip-path: inset(-6px -100vmax -8px -100vmax);
-    }
+    .mail-client .mail-checklist-done { margin-top: 4px; }
     .mail-client .mail-create-bar { position: sticky; bottom: -8px; padding: 4px 0; background-color: #10152a;
         background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1))); }
     /* The addresses sit side by side, so none starts out hidden under the buttons. */
@@ -1038,7 +1039,7 @@
    on .mail-client (unused without a strip), so the narrow and short rules below can change them. The strip
    is tall enough for its line and the four parts of the email; longer parts scroll. */
 .mail-client {
-    --mail-mythos-h: 176px;
+    --mail-mythos-h: 216px;
     --mail-mythos-edge: 16px;
 }
 .mail-client.mail-client--mythos {
@@ -1071,6 +1072,7 @@
 .mail-client .ob-mythos .ob-mythos-line { grid-area: line; max-height: 100px; overflow-y: auto; }
 .mail-client .ob-mythos .ob-mythos-tokens { grid-area: tokens; }
 .mail-client .ob-mythos .ob-mythos-buttons { grid-area: buttons; }
+.mail-client .ob-mythos .ob-mythos-more { grid-area: parts; align-self: end; justify-self: end; z-index: 1; }
 .mail-client .ob-mythos .ob-mythos-parts { grid-area: parts; align-self: stretch; min-height: 0; overflow-y: auto; }
 .mail-client .ob-mythos .ob-mythos-buttons button {
     min-height: 44px;
@@ -1097,16 +1099,19 @@
     .mail-client { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
     .mail-client .ob-mythos { padding: 4px 8px; gap: 2px 8px; }
     .mail-client .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 72px; }
+    /* The top row keeps one height (three lines) as the line changes, so the parts below do not jump. */
+    .mail-client:not(.mail-client--phone) .ob-mythos { grid-template-rows: 54px minmax(0, 1fr); }
+    .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-line { max-height: 54px; }
     .mail-client .ob-mythos .ob-mythos-parts-title,
     .mail-client .ob-mythos .ob-mythos-part { line-height: 18px; }
     .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-parts-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; }
-    /* The send verdict's button sits beside the text here, not over its last lines. */
-    .mail-client.mail-client--mythos .mail-checklist > * { margin-right: 168px; }
-    .mail-client.mail-client--mythos .mail-checklist-edit,
-    .mail-client.mail-client--mythos .mail-checklist-done {
-        order: -1; align-self: flex-end; position: sticky; top: 0; bottom: auto;
-        margin: 0 0 -46px; box-shadow: none; clip-path: none;
-    }
+}
+/* A short frame that is wide enough: Done sits beside the verdict, so the text keeps the height.
+   Not in the 390px phone frame: the text would be left a narrow column there. */
+@media (min-width: 600px) and (max-height: 500px) {
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist { flex-direction: row; align-items: stretch; gap: 8px; }
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist > .mail-checklist-body { flex: 1 1 0; min-width: 0; }
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist > :is(.mail-checklist-edit, .mail-checklist-done) { align-self: flex-start; margin: 0; }
 }
 /* The same under the phone layout, whatever the window's width. */
 .mail-client.mail-client--phone { --mail-mythos-h: 232px; --mail-mythos-edge: 8px; }
@@ -1119,6 +1124,92 @@
 }
 .mail-client.mail-client--phone .ob-mythos .ob-mythos-tokens { font-size: 16px; white-space: normal; }
 .mail-client.mail-client--phone .ob-mythos .ob-mythos-buttons button { min-width: 76px; }
+/* The strip's height comes from the screen now, not from the layout it opened in: on any screen up to 500px
+   high (a phone on its side, upright-phone layout or not) it is 140px, or a turn from upright kept 232px of 390. */
+@media (max-height: 500px) {
+    .mail-client.mail-client--mythos { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
+    .mail-client.mail-client--mythos .ob-mythos { padding: 4px 8px; gap: 2px 8px; }
+    /* At most three lines of the line, so the buttons' rows and some parts keep their room */
+    .mail-client.mail-client--mythos .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 54px; }
+}
+/* "More below" has a row of its own under the parts, so it covers none of their text. */
+.mail-client .ob-mythos .ob-mythos-more { grid-area: auto; grid-column: 1 / -1; justify-self: end; }
+/* The run is over and the strip is open (.ob-mythos--over, not folded): the finished line is shown whole, and
+   the strip scrolls as one, line and parts together. */
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) {
+    overflow-x: hidden;
+    overflow-y: auto;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+.mail-client.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-line { max-height: none; overflow: visible; }
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-parts { overflow: visible; }
+/* Scrolled, the mark is a row held at the strip's foot (its own backing, no text showing beside it); --cut
+   leaves that row free under the last part. */
+.mail-client .ob-mythos.ob-mythos--over.ob-mythos--cut:not(.ob-mythos--folded) { padding-bottom: 0; }
+.mail-client .ob-mythos.ob-mythos--over.ob-mythos--cut:not(.ob-mythos--folded) .ob-mythos-parts { padding-bottom: 20px; }
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-more {
+    grid-row: 1 / -1;
+    position: sticky;
+    bottom: 0;
+    align-self: end;
+    z-index: 1;
+}
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-more::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 100vw;
+    background: var(--ui-panel, #1b2133);
+}
+
+/* Folded (mythos-people.js buildStrip, after the run on a short screen): one row of name, the line cut to one
+   line, tokens and Details; the parts are one press away. The line keeps its whole text for screen readers. */
+.mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 56px; }
+.mail-client .ob-mythos.ob-mythos--folded {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "who line tokens buttons";
+    align-items: center;
+}
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-line {
+    max-height: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-parts,
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-more { display: none; }
+/* Narrow (and the phone frame): name and tokens beside Details, the cut line under them. It folds only on short
+   screens, so only they need this. */
+@media (max-width: 767px) and (max-height: 500px) {
+    .mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 84px; }
+    .mail-client .ob-mythos.ob-mythos--folded {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto;
+        grid-template-areas: "who buttons" "tokens buttons" "line line";
+    }
+}
+.mail-client.mail-client--phone.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 84px; }
+.mail-client.mail-client--phone .ob-mythos.ob-mythos--folded {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "who buttons" "tokens buttons" "line line";
+}
+
+/* While the run is on, on a short screen: the folded line may take two lines, and the composer's Back and
+   Send bar (with its "More below") make way for the form. Stop is the way out. */
+.mail-client .ob-mythos.ob-mythos--folded.ob-mythos--running .ob-mythos-line {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    white-space: normal; line-height: 18px; max-height: 36px;
+}
+.mail-client.mail-client--mythos-running .mail-composer .mail-compose-foot,
+.mail-client.mail-client--mythos-running .mail-composer .mail-compose-send-bar,
+.mail-client.mail-client--mythos-running .mail-composer .mail-more--tab { display: none; }
+@media (max-width: 767px) and (max-height: 500px) {
+    .mail-client.mail-client--mythos.mail-client--mythos-folded.mail-client--mythos-running { --mail-mythos-h: 104px; }
+}
+.mail-client.mail-client--phone.mail-client--mythos.mail-client--mythos-folded.mail-client--mythos-running { --mail-mythos-h: 104px; }
 
 /* A message Mythos read and the player has not: a note on its row, and a button in place of the body. */
 .mail-row-mythos { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }

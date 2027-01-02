@@ -92,8 +92,8 @@ module BreakEscape
       NetworkModel.hosts_on_all(@data).find { |h| h[:id] == pc_id } || flunk("no host #{pc_id}")
     end
 
-    def access_point
-      network = host('bridge_pc')[:network]
+    def access_point(pc_id = 'bridge_pc')
+      network = host(pc_id)[:network]
       AccessIdentities.room_objects(@data).find do |e|
         e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], @data['rooms'][e[:room]]) == network
       end || flunk('no access point')
@@ -167,9 +167,9 @@ module BreakEscape
 
     # ---- the laptop ---------------------------------------------------------------------------------------------
 
-    def reach_findings!(game, pc_id)
+    def reach_findings!(game, pc_id, box: access_point)
       game.reload
-      assert_equal :ok, game.join_network!(access_point[:object]['id'])[:status], 'join'
+      assert_equal :ok, game.join_network!(box[:object]['id'])[:status], 'join'
       network = host(pc_id)[:network]
       foothold = game.wifi_foothold_id(network)
       game.scan_network!(foothold, network)
@@ -374,7 +374,29 @@ module BreakEscape
           Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
         end
       end
-      assert_equal [RECORDER, WATCH, TABLET, SURVEY].sort, hackable.sort
+      assert_equal ([RECORDER, WATCH, TABLET, SURVEY] + LOGGER.keys).sort, hackable.sort
+    end
+
+    # ---- the camp's mast logger ---------------------------------------------------------------------------------
+
+    LOGGER = { 'mast_logger.admin.maker_login' => 'default_logins',
+               'mast_logger.admin.old_admin' => 'missing_updates' }.freeze
+
+    test 'the mast logger opens from the camp Wi-Fi by either technique, and still does after one mistake' do
+      box = access_point('mast_logger')
+      LOGGER.each do |finding, technique|
+        fitting = card(technique, finding)
+        [0, 1].each do |mistakes|
+          game = new_game(holding: [fitting])
+          walk_to!(game, box[:room])
+          foothold = reach_findings!(game, 'mast_logger', box: box)
+          confirm!(game, foothold, finding)
+          wrong_cards(finding).first(mistakes).each { |c| assert_wrong(game, foothold, finding, c) }
+          body = use_card(game, foothold, finding, fitting)
+          assert_equal true, body['success'], "#{finding} after #{mistakes} mistakes: #{body['reason']}"
+          assert_session(game, 'mast_logger', "#{finding} after #{mistakes} mistakes")
+        end
+      end
     end
 
     test 'the survey laptop opens by its fitting technique, and still does after one mistake' do

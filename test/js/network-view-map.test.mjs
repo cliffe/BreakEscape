@@ -102,7 +102,7 @@ test('the Run bar: disabled until an attack is picked, then names it and its wea
     assert.equal(run().disabled, true);
     await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(run().disabled, false);
-    assert.match(root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent, /^Phishing note on Web gateway \(f1\)$/);
+    assert.equal(root(h).querySelector("[data-techniques] .nv-runbar-pick").textContent, "Phishing note on Web gateway");
     h.end();
 });
 
@@ -347,11 +347,13 @@ test('a pick on another finding moves the pick, and Run acts on the finding the 
     await click(h, '[data-finding="f10"] [data-more]');
     await click(h, '[data-finding="f10"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(root(h).querySelector(PHISH).getAttribute('aria-pressed'), 'false');
-    assert.match(bar(), /\(f10\)$/);
+    assert.equal(bar(), "Phishing note on Web gateway two");
+    assert.equal(root(h).querySelector("[data-finding=\"f10\"]").dataset.selected, "true");
     await click(h, '[data-choose="web"]');
     assert.equal(root(h).querySelector('[data-techniques] [data-action="use"]').disabled, true, 'the pick is not this machine\'s');
     await click(h, '[data-choose="web01"]');
-    assert.match(bar(), /\(f10\)$/);
+    assert.equal(bar(), "Phishing note on Web gateway two");
+    assert.equal(root(h).querySelector("[data-finding=\"f10\"]").dataset.selected, "true");
     await click(h, '[data-techniques] [data-action="use"]');
     assert.deepEqual(h.calls.filter(c => c[0] === 'technique').map(c => c[2].findingId), ['web01.web.old_banner']);
     h.end();
@@ -436,9 +438,54 @@ test('CSS: on an upright phone the panel head, with Back in it, is shown and sta
     assert.match(CSS, /\.nv-target \.nv-panel-head \{\s*display: flex;\s*position: sticky;\s*top: 0;/);
 });
 
-test('CSS: on touch screens the weak spot name and the landscape machine buttons are 44px', () => {
-    assert.match(CSS, /button\.network-finding-alias \{\s*min-height: 44px;\s*min-width: 44px;/);
+test('CSS: the Console name of a finding (f1) is not shown on the map screen', () => {
+    assert.match(CSS, /\.nv-target \.network-finding-head \.network-finding-alias \{\s*display: none;/);
+    assert.equal(CSS.match(/network-finding-alias/g).length, 1, 'nothing shows it again');
+});
+
+test('CSS: on touch screens the landscape machine buttons are 44px', () => {
     assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 8px;/);
+});
+
+test('a vulnerability a Test found: no jump when it is all in view, or when another machine was chosen', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-choose="web01"]');
+    const renderer = h.view().renderer;
+    const el = root(h).querySelector('[data-finding="f10"]');
+    const id = h.view().view.hosts?.flatMap(r => r.findings || []).find(f => f.alias === 'f10')?.id ?? 'web01.web.old_banner';
+    const rect = (top, height) => () => ({ top, bottom: top + height, height });
+    const box = root(h).querySelector('.nv-target');
+    box.getBoundingClientRect = rect(100, 300);
+    root(h).querySelector('[data-techniques]').getBoundingClientRect = rect(350, 50);
+    for (const [top, chosen, moves] of [[150, true, false], [300, true, true], [90, true, true], [300, false, false]]) {
+        if (!chosen) await click(h, '[data-choose="web"]');
+        root(h).querySelector('[data-techniques]') && (root(h).querySelector('[data-techniques]').getBoundingClientRect = rect(350, 50));
+        box.scrollTop = 40;
+        el.getBoundingClientRect = rect(top, 100);
+        assert.equal(renderer.showFinding(id), moves, `${top} ${chosen}`);
+        assert.equal(box.scrollTop, moves ? 40 + top - 100 - 4 : 40);
+    }
+    h.end();
+});
+
+test('two vulnerabilities on one machine take the same attack: the Run bar says in words which one Run is for', async () => {
+    const fx = loadFixture('techniques');
+    for (const b of [fx.footholds[0], ...fx.footholds[0].networks]) {
+        for (const r of b.hosts || []) if (r.id === 'web') r.findings.push({ ...structuredClone(r.findings[0]), id: 'web.web.second', alias: 'f2', summary: 'Another thing <b>here</b>.' });
+    }
+    const h = await mount(fx);
+    const bar = () => root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent;
+    await click(h, '[data-choose="web"]');
+    for (const [alias, words] of [['f1', 'Summary for f1.'], ['f2', 'Another thing <b>here</b>.']]) {
+        const more = root(h).querySelector(`[data-finding="${alias}"] [data-more]`);
+        if (more) await click(h, `[data-finding="${alias}"] [data-more]`);
+        await click(h, `[data-finding="${alias}"] [data-technique="phish"] [data-action="select-technique"]`);
+        assert.equal(bar(), `Phishing note on Web gateway: ${words}`);
+        const pressed = [...root(h).querySelectorAll('.nv-panel [data-action="select-technique"][aria-pressed="true"], .nv-target [data-action="select-technique"][aria-pressed="true"]')];
+        assert.equal(new Set(pressed).size, 1, 'one pressed attack');
+        assert.ok(pressed[0].closest(`[data-finding="${alias}"]`), 'under the picked vulnerability');
+    }
+    h.end();
 });
 
 test('a win box too tall for the room keeps its Open button clear of the Run bar', async () => {
@@ -780,4 +827,27 @@ test('a compromised machine is marked Compromised, and Admin once its session is
             h.end();
         }
     }
+});
+
+test('the machine open on the map is open again after a desktop or a sign-in, and not after the view was closed', async () => {
+    const pcs = () => [EMPTY_PC, OTHER_PC];
+    for (const [reason, kept] of [['handover', 'full'], ['close', 'bare']]) {
+        const h = await bareView(pcs());
+        assert.equal(h.view().renderer.chosen, 'bare', 'the first listed, to start with');
+        await click(h, '[data-choose="full"]');
+        assert.equal(h.view().renderer.chosen, 'full');
+        h.view().exitReason = reason;
+        h.end();
+        const back = await bareView(pcs());
+        assert.equal(back.view().renderer.chosen, kept, reason);
+        back.end();
+    }
+    // A machine no longer listed is not held on to
+    const h = await bareView(pcs());
+    await click(h, '[data-choose="full"]');
+    h.view().exitReason = 'handover';
+    h.end();
+    const back = await bareView([EMPTY_PC]);
+    assert.equal(back.view().renderer.chosen, 'bare');
+    back.end();
 });

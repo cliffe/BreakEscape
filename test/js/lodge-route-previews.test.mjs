@@ -86,8 +86,10 @@ test('every object that grants a non-cell fact has routeFacts it really grants, 
 
 test('the non-cell facts the audit knows about (the PIN dates, the address, the lure pretexts)', () => {
     const got = new Map([...routeObjects].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
+    // lodge_gwen_*: the public post about Gwen's lift-home emails, one for every guest in every deal.
     assert.deepEqual(Object.fromEntries(got), {
-        lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_mark_ded_l_menon', 'lodge_oduya_date'],
+        lodge_catalogue_pc: ['lodge_gwen_hargreaves', 'lodge_gwen_menon', 'lodge_gwen_oduya', 'lodge_gwen_quayle', 'lodge_gwen_wrona',
+            'lodge_hargreaves_date', 'lodge_mark_ded_l_menon', 'lodge_oduya_date'],
         lodge_siobhan_pc: ['oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
         lodge_oduya_phone: ['lodge_oduya_trade'],

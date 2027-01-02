@@ -141,11 +141,11 @@ Open your casebook. The three rules are at the top.
 {
 - hx_rooms_n == 1:
     Housekeeping has a key to every room. Find the housekeeper.
-    For their computers and gadgets, use your laptop. Join the hotel Wi-Fi first, at the box on the landing by the lobby.
+    For their computers and gadgets, use your laptop. Join the hotel Wi-Fi first, at the box in reception or the one on the landing.
 - tc_breakins > 0: You've opened one. The rest work the same way: a key or a code near where they sleep, or your laptop.
 - else:
     Each guest keeps one thing locked: a bag, a box or a device. Keys and codes end up near where people sleep.
-    The devices are on the hotel Wi-Fi. Your laptop picks it up near the box on the landing.
+    The devices are on the hotel Wi-Fi. Your laptop picks it up near the box in reception, or the one on the landing.
 }
 -> hub
 

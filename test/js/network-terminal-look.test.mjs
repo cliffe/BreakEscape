@@ -23,7 +23,7 @@ const copyFolder = (rel) => {
 };
 copyFolder('minigames/network-view');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js',
+    'utils/container-read.js', 'minigames/container/container-item-image.js', 'utils/read-action.js',
     'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'minigames/ops-cracker/ops-cracker-model.js']) copy(f);
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer } = await load('network-view-terminal.js');

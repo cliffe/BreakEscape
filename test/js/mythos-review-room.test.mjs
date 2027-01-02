@@ -82,7 +82,7 @@ test('a refused tap says why', () => {
     t.w.playerInCombat = () => true;
     t.cast.arm();
     t.tap(t.pc);
-    assert.deepEqual(t.s.lines, ['Not now: someone is attacking you. Deal with them, then cast Mythos.']);
+    assert.deepEqual(t.s.lines, ['Not now: someone is attacking you. Deal with them, then use Mythos.']);
     assert.equal(t.s.reached.length, 0);
 });
 

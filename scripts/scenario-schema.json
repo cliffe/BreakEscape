@@ -95,7 +95,7 @@
     "outdoorLoadAhead": {
       "type": "boolean",
       "default": false,
-      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+      "description": "Outdoor areas load ahead of the player: through open joins one step further, and through plain doorways between outdoor areas the area beyond loads in the background; a gap doorway then opens by itself."
     },
     "runWhilePreviewed": {
       "type": "boolean",
@@ -339,7 +339,7 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
-        "learnHint": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "One sentence shown in the friendly network view after a hint says an attack the player doesn't have yet would fit a confirmed vulnerability, for a mission where more can be learnt. Plain text; it must not name the attack or where it is learnt." },
+        "learnHint": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "One sentence shown in the friendly network view after a hint says an attack the player doesn't have yet would fit a confirmed vulnerability, for a mission where more can be learnt. Plain text; one sentence that may name the room to look in, but not the attack." },
         "hailMary": { "type": "boolean", "description": "Reserved for the full console's own Hail Mary command, which is not available yet: setting it does nothing. The button in the network view comes from networkView.assistant. Off by default." },
         "assistant": {
           "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
@@ -1302,13 +1302,14 @@
         },
         "callouts": {
           "type": "object",
-          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, run_up (a Full ahead run-up starts), hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
           "properties": {
             "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "lookout_port": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "lookout_starboard": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "foghorn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "run_up": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
@@ -9388,6 +9389,7 @@
         "linkStoreIn": { "x-serverOnly": true, "type": "string", "description": "Networks 13.4: the holder the link item is filed in (storeIn). Withheld from every object payload; it arrives on the link item." },
         "panelOf": { "type": "string", "description": "Pentest B1: this jack is a patch-panel port, reached only through the panel object with this id in the same room. It gets no sprite and no position." },
         "panelPorts": { "type": "array", "description": "Pentest B1: this object is a patch panel. Each entry is a port; an entry with no jack is an unpatched port.", "items": { "type": "object", "required": ["port"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 24 }, "label": { "type": "string", "maxLength": 3 }, "desk": { "type": "string" }, "jack": { "type": "string", "description": "Id of a top-level networkJack in the same room." } } } },
+        "refuseBeforeConfirm": { "type": "boolean", "description": "On a panelPorts object: a port with portSecurity refuses as soon as it is chosen, before any plug-in question." },
         "onePerType": { "type": "boolean", "description": "A tool the player needs only one of: picking it up while holding any item of the same type adds nothing (Already in inventory)." },
         "rogueDevice": { "type": "boolean", "description": "Networks 3.3: a takeable item with an id that can be planted in a jack. Not droppable." },
         "wifiAp": { "type": "boolean", "description": "Slice 9.3b (Wi-Fi, 5.3): true marks this object a Wi-Fi access point on its network (which must define a wifi block). Its click is the join flow; it is not a sign-in host, a jack or a lock." },

@@ -26,7 +26,7 @@ globalThis.window = {
     gameScenario: { rooms: { far: {} } },
     breakEscapeConfig: { gameId: 1 },
     eventDispatcher: { emit() {}, on() {} },
-    roomPreload: { enabled: () => enabled, noteHandshake: (id, r) => noted.push([id, r]) },
+    roomPreload: { enabled: () => enabled, plans: () => enabled, noteHandshake: (id, r) => noted.push([id, r]) },
     ApiClient: { unlock: async (...a) => { posts.push(a); return answer; } }
 };
 globalThis.window.APIClient = globalThis.window.ApiClient;

@@ -32,6 +32,7 @@ SHEETS = {
     "chair-white-1-rotate": "white32",
     "chair-white-2-rotate": "white32",
     "chair-exec-rotate": "exec",
+    "chair-duty-rotate": "exec",
 }
 # bodies set in rooms.js STATIC_SWIVEL_PROPS (rotation-frame px); others take the generic box
 BODIES = {

@@ -32,15 +32,16 @@ const AVOID = ['engine_room', 'basin', 'square', 'lab_hut', 'door_steps', 'run_d
 const OWN_ROOM = { captain: 'captain_cabin', pilar: 'brig' };
 const BRIDGE_PEOPLE = ['solheim', 'ito']; // the only ones with reload rows: their room loads with the game
 
-// decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit.
+// decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit, and
+// rest for solheim, so her long sit-down in the mess comes round while the player is about.
 const rate = (id, need) => ({
-    tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [3, 35, 12],
+    tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [id === 'solheim' ? 6 : 3, 35, 12],
     warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12], online: [25, 40, 12]
 }[need]);
 // home: room, x, y of the feet; the NPC's own position (spawn) is one tile above, unless spawn says otherwise.
 // levels: starting levels. online: the two who sign in to the crew Wi-Fi.
 const PEOPLE = {
-    solheim: { home: ['bridge', 4.95, 3.7], levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
+    solheim: { home: ['bridge', 4.95, 3.7], minHomeS: 45, levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
     ito: { home: ['bridge', 7.4, 5.5], levels: { tea: 72, fresh_air: 84, rest: 80 } },
     brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80, online: 73 } },
     // Marcus starts three tiles east of his laptop, so the player sees him walk to it.
@@ -116,10 +117,16 @@ const RULES = {
         },
         break: (s) => { npcsOf(s).bell.n.needs.tea.decayPerMin += 1; }
     },
-    'rest is identical over those who have it': {
+    'rest is identical over those who have it (solheim\'s rate aside)': {
         check(s) {
             const have = WALKERS.filter((id) => npcsOf(s)[id].n.needs?.rest);
-            return have.filter((id) => !same(npcsOf(s)[id].n.needs.rest, npcsOf(s)[have[0]].n.needs.rest)).map((id) => `${id} rest block`);
+            // Her rate is pinned by the rates rule above; everything else in her block must match the others'.
+            const block = (id) => { const { decayPerMin, ...b } = npcsOf(s)[id].n.needs.rest; return id === 'solheim' ? b : { decayPerMin, ...b }; };
+            const others = have.filter((id) => id !== 'solheim');
+            const out = others.filter((id) => !same(block(id), block(others[0]))).map((id) => `${id} rest block`);
+            const { decayPerMin, ...common } = block(others[0]);
+            if (have.includes('solheim') && !same(block('solheim'), common)) out.push('solheim rest block');
+            return out;
         },
         break: (s) => { npcsOf(s).kit.n.needs.rest.urgentAt += 1; }
     },

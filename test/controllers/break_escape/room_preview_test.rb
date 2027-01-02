@@ -261,5 +261,97 @@ module BreakEscape
       assert_response :success
       assert_equal [], Array(game.reload.player_state['encounteredNPCs'])
     end
+
+    test 'outdoor doorway: the next outdoor area answers as a preview and writes nothing' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      preview(game, 'slip')
+      assert_response :success
+      body = JSON.parse(response.body)
+      assert_equal true, body['preview']
+      assert_equal false, body['promoted']
+      assert_includes JSON.generate(body['room']), '"sam"'
+      assert_equal before, snapshot(game)
+      assert_equal [], Array(game.player_state['encounteredNPCs'])
+      refute_includes game.player_state['unlockedRooms'], 'slip'
+    end
+
+    test 'outdoor doorway: locked, indoor and two-doorways-away rooms are forbidden' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      %w[shed store stairs].each do |room|
+        preview(game, room)
+        assert_response :forbidden, room
+      end
+      assert_equal before, snapshot(game)
+    end
+
+    test 'outdoor doorway: forbidden without the setting' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor(opt_in: false))
+      preview(game, 'slip')
+      assert_response :forbidden
+    end
+
+    test 'outdoor doorway: answers exactly what the roomPreload preview answers, with no locked contents' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      preview(game, 'slip')
+      assert_response :success
+      doorway = JSON.parse(response.body)
+      safe = doorway.dig('room', 'objects').find { |o| o['id'] == 'slip_safe' }
+      refute safe.key?('contents'), 'locked contents never ship'
+      refute safe.key?('requires')
+      refute_includes response.body, 'SLIP_TEXT_SECRET'
+
+      scenario = RoomPreviewScenario.outdoor(opt_in: false).merge('roomPreload' => true)
+      preloading = build(unlocked: %w[quay], scenario: scenario)
+      preview(preloading, 'slip')
+      assert_response :success
+      assert_equal JSON.parse(response.body), doorway
+    end
+
+    test 'outdoor doorway: promoted is true for a target already unlocked' do
+      game = build(unlocked: %w[quay slip], scenario: RoomPreviewScenario.outdoor)
+      preview(game, 'slip')
+      assert_response :success
+      assert_equal true, JSON.parse(response.body)['promoted']
+    end
+
+    test 'outdoor doorway: a refusal in a run of previews writes nothing' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      { 'slip' => :success, 'stairs' => :forbidden }.to_a.push(['slip', :success]).each do |room, status|
+        preview(game, room)
+        assert_response status, room
+      end
+      assert_equal before, snapshot(game)
+    end
+
+    test 'outdoor doorway: the setting opens no plain GET' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      get room_game_url(game, room_id: 'slip'), as: :json
+      assert_response :forbidden
+    end
+
+    # Somebody from an unopened area walks out to the player (systems/room-wake.js meet): the give is
+    # refused until the client sends the home area's first-entry handshake
+    test 'outdoor walk-out: a give is refused, then accepted after the home area handshake' do
+      scenario = RoomPreviewScenario.outdoor
+      note = { 'type' => 'notes', 'id' => 'sam_note', 'name' => 'Sam Note', 'takeable' => true }
+      scenario['rooms']['slip']['npcs'][0]['itemsHeld'] = [note]
+      game = build(unlocked: %w[quay], scenario: scenario)
+      give = { action_type: 'add', item: note, source_npc_id: 'sam' }
+
+      post inventory_game_url(game), params: give, as: :json
+      refute JSON.parse(response.body)['success'], response.body
+      assert_equal [], Array(game.reload.player_state['encounteredNPCs'])
+
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'slip', method: 'unlocked' }, as: :json
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['encounteredNPCs'], 'sam'
+
+      post inventory_game_url(game), params: give, as: :json
+      assert_response :success, response.body
+      assert_equal true, JSON.parse(response.body)['success']
+    end
   end
 end

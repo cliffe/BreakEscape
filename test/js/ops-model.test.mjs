@@ -288,10 +288,10 @@ test('wrong_class names what the attack is for and what the scan found, else say
 
 test('wrong_family names the variant the attack is for and what the scan found, else says it plainly', () => {
     const say = (view) => M.refusalLine({ reason: 'wrong_family' }, view, 'c|x');
-    const next = 'Pick an attack made for this variant.';
+    const next = 'Pick an attack made for this mistake.';
     const families = [{ id: 'a', name: 'Shared accounts' }];
     assert.equal(say(refusalView({ class: 'weak_auth' }, families, SHARE)),
-        `This finding is real. This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
+        `This finding is real. This attack is for “Shared accounts”. The one on Brackley ShareServe is a different mistake of the same kind. ${next}`);
     for (const view of [refusalView({}, [], SHARE), refusalView({}, families, null), null]) {
         assert.equal(say(view), `This finding is real. ${M.REFUSAL_TEXT.wrong_family} ${next}`);
     }

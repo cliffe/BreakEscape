@@ -1,0 +1,13 @@
+{
+  "key": "231e434c627898c4e53a0279966fa117",
+  "npc": "luis",
+  "text": "Everything comes out of the cold store behind the galley.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:17:53Z"
+}

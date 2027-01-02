@@ -76,6 +76,16 @@ function fakeLook(h, { findings = [], keyringChanged = false, status = null, hol
 }
 
 const press = (h) => h.scene.dispatch({ action: 'look-round', target: PC });
+/** A PC's look state less its items (the things listed to compare). */
+const bare = (st) => { const { items, ...rest } = st || {}; return rest; };
+/** Test on the "This machine" item with this key, as the Panels button sends it. */
+const testItem = (h, item) => h.scene.dispatch({ action: 'look-test', target: PC, ids: { item } });
+/** As after a Test whose answer left the finding to be tested again: drawn, with its offers. */
+function reveal(h, id = FID) {
+    h.scene.lookShown.add(id);
+    h.scene.view = h.scene.foldLocal(h.scene.view);
+    h.scene.redraw();
+}
 // The last view's refetch timer would keep node running
 test.after(() => window.MinigameFramework?.endMinigame?.(false, null));
 
@@ -125,10 +135,13 @@ test('a look sends all four, is busy while out, ignores a second press, then sho
     look.release();
     await first;
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [] });
+    // Held, but not drawn and not offered until its own item is tested: the rule is listed with Test like any item
+    assert.deepEqual(h.row().findings, []);
+    assert.deepEqual(h.row().localFindings, [FINDING]);
+    assert.deepEqual(h.handed().view.looks[PC].items.filter(i => i.line === 'sudo'), [{ line: 'sudo', key: 'sudo:0', state: 'open', rule: LOOK[0].rule }]);
     assert.deepEqual(h.sessions.localOf(PC).looked, ALL);
-    assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), [FID]);
+    assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), []);
     assert.equal(h.calls.filter(c => c[0] === 'network').length, 1);
     assert.equal(h.refreshes, 0);
     // All four done: a further press sends nothing
@@ -145,7 +158,7 @@ test('a look-round button inside the row reaches the request through the Panels 
     button.click();
     await settle(12);
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [], unread: [] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: [], unread: [] });
 });
 
 test('keyringChanged refreshes the keyring once', async () => {
@@ -180,11 +193,16 @@ test('after a reload the looks and finds come back from the saved session data',
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL });
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [] });
+    // An untested find stays out of sight after a reload too; a settled one comes back drawn
+    assert.deepEqual(h.row().findings, []);
+    const done = serverBody();
+    done.footholds[0].hosts[0].localFindings = [{ ...FINDING, status: 'confirmed' }];
+    const again = await open({ body: done, look: LOOK, looked: ALL });
+    assert.deepEqual(again.row().findings, [{ ...FINDING, status: 'confirmed' }]);
 });
 
-test('Run on a local finding tests then runs it with `pc` and no foothold, and notes the session', async () => {
+test('Test on its item sends the confirm with `pc`; then Run runs it with no foothold, and notes the session', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL });
@@ -199,6 +217,8 @@ test('Run on a local finding tests then runs it with `pc` and no foothold, and n
         calls.push(['technique', foothold, params]);
         return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL } };
     };
+    assert.equal(h.scene.currentOffers().some(o => o.ids?.findingId === FID), false);
+    await testItem(h, 'sudo:0');
     const use = h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID);
     assert.ok(use);
     await h.scene.dispatch(use);
@@ -212,14 +232,14 @@ test('Run on a local finding tests then runs it with `pc` and no foothold, and n
     assert.deepEqual(h.sessions.localOf(PC), { look: LOOK, looked: ALL });
 });
 
-test('a confirm answer is drawn at once and survives a redraw before the refetch', async () => {
+test('a Test answer is drawn once the wait is over and survives a redraw before the refetch', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
-    const h = await open({ body });
+    const h = await open({ body, look: LOOK, looked: ALL });
     window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
     window.ApiClient.network = async () => { throw new Error('down'); };
     window.networkLinks.view = async () => ({ ok: false, reason: 'error' });
-    await h.scene.perform(h.scene.currentOffers().find(o => o.action === 'confirm'));
+    await testItem(h, 'sudo:0');
     h.scene.redraw();
     assert.equal(h.row().findings[0].status, 'confirmed');
     assert.equal(h.row().localFindings[0].status, 'confirmed');
@@ -229,6 +249,7 @@ test('a hint on a local finding asks the look route, repeating only looks alread
     const body = serverBody({ hints: 'ask' });
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, looked: ['sudo'] });
+    reveal(h);
     const calls = [];
     window.ApiClient.networkLook = async (pc, via, opts) => {
         calls.push([pc, via, opts]);
@@ -245,6 +266,7 @@ test('the scene hands the console no local finding and no offer on one, and comm
     body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL, params: { skin: 'gui' } });
+    reveal(h);
     const seen = h.scene.terminalView();
     for (const o of h.scene.currentOffers().filter(x => x.ids?.findingId === FID)) {
         assert.doesNotThrow(() => commandFor(o, seen), o.action);
@@ -293,8 +315,10 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
     await settle(12);
     assert.deepEqual(look.calls, [[PC, ALL]]);
     assert.equal(lines().length, 4);
-    assert.ok(lines()[0].includes(LOOK[0].rule), lines()[0]);
-    assert.ok(li().querySelector('[data-finding="f3"]'));
+    // The rule is listed under its line with Test; the find shows only once that Test is answered
+    const rule = li().querySelector('[data-look-line="sudo"] + ul [data-look-item]');
+    assert.equal(rule.querySelector('.network-look-text').textContent, LOOK[0].rule);
+    assert.equal(li().querySelector('[data-finding="f3"]'), null);
     const calls = [];
     const confirmed = { ...FINDING, status: 'confirmed', kindHidden: undefined };
     const admin = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL };
@@ -308,6 +332,12 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
         h.body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
         return { success: true, grant: 'session', session: admin };
     };
+    rule.querySelector('[data-action="look-test"]').click();
+    await new Promise(r => setTimeout(r, 750));
+    await settle(12);
+    assert.deepEqual(calls, ['confirm']);
+    assert.ok(li().querySelector('[data-finding="f3"]'));
+    assert.equal(li().querySelector('[data-look-item="sudo:0"] [data-action]'), null, 'the tested item has no button left');
     await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
     await settle(12);
     assert.deepEqual(calls, ['confirm', 'technique']);
@@ -319,16 +349,17 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
     const again = await open({ body: clone(h.body), look: LOOK, looked: ALL });
     const row = again.scene.container.querySelector(`li[data-host-id="${PC}"]`);
     assert.equal(row.querySelectorAll('[data-look-line]').length, 4);
-    assert.ok(row.querySelector('[data-look-line]').textContent.includes(LOOK[0].rule));
+    // An administrator's session has no rule to list, as in the Console
+    assert.equal(row.querySelector('[data-look-item="sudo:0"]'), null);
     assert.ok(row.querySelector('[data-finding="f3"]'));
 });
 
-test('a find from a single look shows at once, without the four lines', async () => {
+test('a find from a single look is not drawn until tested; Look round is still there', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ['sudo'] });
     const li = h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
-    assert.ok(li.querySelector('[data-finding="f3"]'));
+    assert.equal(li.querySelector('[data-finding="f3"]'), null);
     assert.equal(li.querySelectorAll('[data-look-line]').length, 0);
     assert.ok(li.querySelector('[data-action="look-round"]'));
 });
@@ -368,6 +399,8 @@ test('one local find: the Friendly view and the Console agree, before use, after
             ? shown(h.scene.renderer.view, h.scene.renderer.offers)
             : shown(h.scene.view, h.scene.currentOffers()));
         await press(h);
+        // Panels draw the find once it is tested (the Console lists it from the look itself)
+        if (skin === 'gui') reveal(h);
         if (skin === 'cli') { if (h.scene.mounted !== 'cli') assert.equal(h.scene.pressSkin('cli'), true, `mounted ${h.scene.mounted} ${h.scene.status}`); await settle(); }
         const found = read();
         const offers = skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers();
@@ -412,7 +445,8 @@ test('Look round is offered and works on a claimed session, whose row carries no
     const look = fakeLook(h, { findings: [FINDING] });
     await press(h);
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(h.row().localFindings, [FINDING]);
+    assert.deepEqual(h.row().findings, []);
 });
 
 // A PC with a find on it, as the open view holds it: on the list, with a Test and a Run
@@ -420,6 +454,7 @@ const withFind = async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
     const h = await open({ body, look: LOOK, looked: ALL });
+    reveal(h);
     h.finds = () => (h.row().findings || []).filter(f => f.local).map(f => f.id);
     h.findOffers = () => h.scene.currentOffers().filter(o => o.ids?.findingId === FID || o.target === FID).map(o => o.action);
     assert.deepEqual(h.finds(), [FID]);
@@ -495,7 +530,7 @@ test('with a planted settings path, Look round leaves the file; Read the file po
     assert.deepEqual(await act(h, 'read-settings'), { sent: false });
     await act(h, 'look-round');
     assert.deepEqual(look.calls, [['sudo', 'cron', 'perms']]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [FILE] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [FILE] });
     assert.deepEqual(h.row().findings ?? [], []);
     look.hold = true;
     const out = act(h, 'read-settings');
@@ -510,7 +545,7 @@ test('with a planted settings path, Look round leaves the file; Read the file po
     await out;
     assert.deepEqual(shown, [[PC, true]], 'what the file held is scrolled into view');
     assert.deepEqual(look.calls[1], ['config']);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
     assert.deepEqual(h.row().findings, [found]);
 });
 
@@ -523,7 +558,7 @@ test('an unread settings file draws the same on a PC with a mistake and a clean 
     };
     const clean = await seen(null);
     assert.deepEqual(await seen([SETTINGS]), clean);
-    assert.match(clean[0], /read-settings/);
+    assert.match(clean[0], /data-action="look-test"[^>]*>Read the file</);
 });
 
 test('with no planted settings path for the system, Look round still posts all four', async () => {
@@ -532,4 +567,605 @@ test('with no planted settings path for the system, Look round still posts all f
     await act(h, 'look-round');
     assert.deepEqual(look.calls, [ALL]);
     assert.deepEqual(h.handed().view.looks[PC].unread, []);
+});
+
+// ---------------------------------------------------------------------------------------------
+// "This machine" items: the player finds the mistake by comparing, then testing it
+// ---------------------------------------------------------------------------------------------
+
+const ROTA = { script: '/opt/rota/sync.sh', file: '/etc/cron.d/rota' };
+const NIGHT = { script: '/opt/night/pack.sh', file: '/etc/cron.d/night' };
+const jobLook = (j) => ({ via: 'cron', shape: 'root_job', file: j.file, job: `*/5 * * * * root ${j.script}`, script: j.script, mode: '-rwxrwxrwx root root' });
+const WIN_JOB = { script: 'C:\\Rota\\sync.cmd', file: 'unused' };
+const WIN_JOB_LOOK = { via: 'cron', shape: 'root_job', file: 'unused', job: 'C:\\Rota\\sync.cmd (hourly)', script: WIN_JOB.script, mode: '-rwxrwxr-x root frontdesk' };
+const WIN_SVC_LOOK = { via: 'perms', shape: 'service_perms', service: 'BookingSync (runs as LocalSystem)', path: 'C:\\Deskbook\\Sync\\sync.exe', acl: 'BUILTIN\\Users:(OI)(CI)(M)' };
+const DESK_INI = 'C:\\ProgramData\\Deskbook\\deskbook.ini';
+const WIN_SETTINGS = { via: 'config', shape: 'settings', file: DESK_INI };
+
+/** The mission's planted paths (the same on every PC) and the mistakes one PC of each system may have. */
+const CASES = {
+    linux: {
+        paths: { linux: { jobs: [ROTA, NIGHT], settings: [FILE] } },
+        faults: { 'a job': [jobLook(ROTA)], 'a settings file': [SETTINGS] }
+    },
+    windows: {
+        paths: { windows: { jobs: [WIN_JOB], services: [{ path: WIN_SVC_LOOK.path, service: WIN_SVC_LOOK.service }], settings: [DESK_INI] } },
+        faults: { 'a task': [WIN_JOB_LOOK], 'a service': [WIN_SVC_LOOK], 'a settings file': [WIN_SETTINGS] }
+    }
+};
+const itemBody = (system, paths, findings = []) => serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01', system,
+    session: { ...SESSION }, lookPaths: paths, ...(findings.length ? { localFindings: clone(findings) } : {}) }] });
+const findingN = (n, over = {}) => ({ ...FINDING, id: `${PC}.this_machine.m${n}`, alias: `f${n}`, ...over });
+/** The mistakes of a look list that the server holds an untested finding for before "Read the file". */
+const held = (look) => look.filter(l => l.shape !== 'settings').map((l, i) => findingN(i + 1));
+const ROUND = ['sudo', 'cron', 'perms'];
+
+async function openItems(system, look, { findings = held(look), paths = CASES[system].paths, looked = ROUND, params = {} } = {}) {
+    const h = await open({ body: itemBody(system, paths, findings), look: look.length ? look : null, looked, params });
+    h.li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    h.items = (line) => [...h.li().querySelectorAll(`[data-look-line="${line}"] + ul [data-look-item]`)];
+    h.item = (text) => [...h.li().querySelectorAll('[data-look-item]')].find(e => e.querySelector('.network-look-text').textContent.includes(text));
+    h.press = (el) => el.querySelector('[data-action="look-test"]').click();
+    h.confirms = [];
+    window.ApiClient.networkConfirm = async (foothold, p) => {
+        h.confirms.push(p.findingId);
+        const row = h.body.footholds[0].hosts[0];
+        row.localFindings = row.localFindings.map(f => (f.id === p.findingId ? { ...f, status: 'confirmed', kindHidden: false } : f));
+        return { success: true, finding: clone(row.localFindings.find(f => f.id === p.findingId)) };
+    };
+    return h;
+}
+/** The whole PC row as drawn, with only the items' own words (the job line, paths and rights) taken out. */
+function shape(h) {
+    const copy = h.li().cloneNode(true);
+    copy.querySelectorAll('.network-look-text').forEach(e => { e.textContent = ''; });
+    return copy.outerHTML.replace(/nv-panel-title-\d+/g, 'nv-panel-title');
+}
+const wait = async (ms) => { await new Promise(r => setTimeout(r, ms)); await settle(12); };
+
+for (const [system, { faults }] of Object.entries(CASES)) {
+    for (const [what, look] of Object.entries(faults)) {
+        test(`${system}: before any Test, a PC with ${what} wrong draws the same row as a clean one`, async () => {
+            const clean = await openItems(system, []);
+            const words = (h) => [...h.li().querySelectorAll('[data-look-item] .network-look-text')].map(e => e.textContent);
+            const cleanShape = shape(clean);
+            const cleanWords = words(clean);
+            const faulty = await openItems(system, look);
+            assert.equal(shape(faulty), cleanShape);
+            assert.ok(cleanWords.length >= 4, cleanWords.join(' | '));
+            assert.equal(faulty.li().querySelector('[data-finding]'), null);
+            // A mistake in a job or program is there to be seen in the words alone
+            if (look[0].shape !== 'settings') assert.notDeepEqual(words(faulty), cleanWords);
+        });
+    }
+
+    test(`${system}: the items are the same, in the same order, after a reload`, async () => {
+        const look = Object.values(faults).flat();
+        const words = (h) => [...h.li().querySelectorAll('[data-look-item]')].map(e => [e.dataset.lookItem, e.querySelector('.network-look-text').textContent]);
+        const first = words(await openItems(system, look));
+        assert.ok(first.length >= 4, JSON.stringify(first));
+        assert.deepEqual(words(await openItems(system, clone(look))), first);
+    });
+
+    test(`${system}: Test on a harmless item sends nothing, waits, then says why it is fine`, async () => {
+        const look = Object.values(faults)[0];
+        const h = await openItems(system, look);
+        const fine = { cron: 'Only admin can change this script, so an ordinary account can\'t use the job.', perms: 'Only admin can change this program.' };
+        for (const line of ['cron', 'perms']) {
+            const plan = h.scene.lookPlan(PC, h.row()).find(i => i.line === line && !i.planted);
+            const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+            const before = h.calls.length;
+            h.press(el());
+            await settle(12);
+            assert.equal(el().dataset.state, 'busy');
+            assert.equal(el().querySelector('button').disabled, true);
+            await wait(450);
+            assert.equal(el().dataset.state, 'busy', 'still waiting before 700 ms');
+            await wait(350);
+            assert.equal(el().dataset.state, 'fine');
+            assert.equal(el().querySelector('button'), null);
+            assert.equal(el().querySelector('.network-look-fine').textContent, fine[line]);
+            assert.deepEqual(h.confirms, []);
+            assert.equal(h.calls.length, before);
+            assert.equal(h.li().querySelector('[data-finding]'), null);
+        }
+    });
+
+    test(`${system}: Test on the real item sends the confirm, and the row shows only after the same wait`, async () => {
+        const look = Object.values(faults)[0];
+        const h = await openItems(system, look);
+        const id = findingN(1).id;
+        const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+        assert.equal(plan.findingId, id);
+        const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+        // The word on an item's button is the word on a finding's
+        assert.equal(el().querySelector('button').textContent, 'Test');
+        h.press(el());
+        await wait(100);
+        assert.deepEqual(h.confirms, [id]);
+        assert.equal(el().dataset.state, 'busy');
+        assert.equal(h.li().querySelector('[data-finding]'), null, 'answered, but not drawn yet');
+        h.scene.redraw();
+        assert.equal(h.li().querySelector('[data-finding]'), null, 'nor by a redraw');
+        await wait(700);
+        assert.ok(h.li().querySelector('[data-finding="f1"]'));
+        assert.equal(el().dataset.state, 'done');
+        assert.equal(el().querySelector('[data-action]'), null);
+    });
+}
+
+for (const [how, answer] of [['throws', async () => { throw Object.assign(new Error('no'), { status: 500, body: {} }); }],
+    ['says no', async () => ({ success: false, reason: 'x' })]]) {
+    test(`a confirm that ${how} shows no row, and the item can be tested again`, async () => {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        const before = shape(h);
+        const calls = [];
+        window.ApiClient.networkConfirm = async (f, p) => { calls.push(p.findingId); return answer(); };
+        const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+        h.press(h.li().querySelector(`[data-look-item="${plan.key}"]`));
+        await wait(800);
+        assert.deepEqual(calls, [findingN(1).id]);
+        assert.equal(h.li().querySelector('[data-finding]'), null);
+        assert.equal(h.li().querySelector(`[data-look-item="${plan.key}"]`).dataset.state, 'open');
+        assert.equal(h.li().querySelector('.network-look-fine'), null);
+        assert.equal(h.scene.lookShown.size, 0);
+        assert.equal(h.scene.lookHeld.size, 0);
+        // Nothing new in the row but what the answer itself said
+        assert.equal(shape(h).includes('data-finding'), false);
+        assert.equal((shape(h).match(/data-state="open"/g) || []).length, (before.match(/data-state="open"/g) || []).length);
+    });
+}
+
+test('when the find list and the look list differ in number, nothing is confirmed and no item is called fine', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)], { findings: [] });
+    const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+    assert.equal(plan.findingId, null);
+    const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+    h.press(el());
+    await wait(800);
+    assert.deepEqual(h.confirms, []);
+    assert.equal(el().dataset.state, 'open');
+    assert.equal(el().querySelector('.network-look-fine'), null);
+    assert.equal(h.scene.notice, 'No reply came back. Nothing finished.');
+});
+
+test('two mistakes on one PC: each item confirms its own finding, and shows only its own row', async () => {
+    for (const [system, look] of [['linux', [jobLook(ROTA), jobLook(NIGHT)]], ['windows', [WIN_SVC_LOOK, WIN_JOB_LOOK]]]) {
+        const h = await openItems(system, look);
+        const path = (l) => l.script ?? l.path;
+        const line = system === 'linux' ? ['cron', 'cron'] : ['perms', 'cron'];
+        const pick = (n) => h.scene.lookPlan(PC, h.row()).find(i => i.planted && i.line === line[n] && (i.job ?? i.path).includes(path(look[n])));
+        const first = pick(1);
+        assert.equal(first.findingId, findingN(2).id, system);
+        h.press(h.li().querySelector(`[data-look-item="${first.key}"]`));
+        await wait(800);
+        assert.deepEqual(h.confirms, [findingN(2).id], system);
+        assert.deepEqual([...h.li().querySelectorAll('[data-finding]')].map(e => e.dataset.finding), ['f2'], system);
+        h.press(h.li().querySelector(`[data-look-item="${pick(0).key}"]`));
+        await wait(800);
+        assert.deepEqual(h.confirms, [findingN(2).id, findingN(1).id], system);
+        assert.equal(h.li().querySelectorAll('[data-finding]').length, 2, system);
+    }
+});
+
+test('with one of two mistakes fixed, the other still pairs with its own finding', async () => {
+    // The server's look list drops the fixed one; the finding stays in the list, marked fixed
+    const fixed = findingN(1, { status: 'confirmed', fixed: true, kindHidden: false });
+    const h = await openItems('linux', [jobLook(NIGHT)], { findings: [fixed, findingN(2)] });
+    const plan = h.scene.lookPlan(PC, h.row()).filter(i => i.planted);
+    // The job and the script it runs: both are the mistake still there
+    assert.deepEqual(plan.map(i => [i.line, i.findingId]), [['cron', findingN(2).id], ['perms', findingN(2).id]]);
+    assert.deepEqual([...h.li().querySelectorAll('[data-finding]')].map(e => e.dataset.finding), ['f1']);
+    h.press(h.li().querySelector(`[data-look-item="${plan[0].key}"]`));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+});
+
+// A PC whose two timed jobs are both wrong: the Test on each one's job line
+const jobItem = (h, job) => h.items('cron').find(e => e.querySelector('.network-look-text').textContent.includes(job.script));
+const rowOnServer = (h) => h.body.footholds[0].hosts[0];
+
+test('Look round answers in another order than the page held: each item still confirms its own finding', async () => {
+    // One find already here from a single look: the second job's
+    const h = await openItems('linux', [jobLook(ROTA), jobLook(NIGHT)], { findings: [findingN(2)], looked: ['cron'] });
+    const look = fakeLook(h, { findings: [findingN(1), findingN(2)] });
+    // The refetch after the look does not get through, so the page has only the answer to order them by
+    window.networkLinks.view = async () => ({ ok: false, reason: 'error' });
+    await press(h);
+    assert.equal(look.calls.length, 1);
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(1).id]);
+    h.press(jobItem(h, NIGHT));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(1).id, findingN(2).id]);
+});
+
+test('a mistake the story fixes untested: the other keeps its pairing, the fixed one sends nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA), jobLook(NIGHT)]);
+    // The server's row marks the first fixed; the look list the session came with still holds both
+    rowOnServer(h).localFindings = [findingN(1, { status: 'confirmed', fixed: true, kindHidden: false }), findingN(2)];
+    await h.scene.refetch({ sync: false });
+    assert.equal(h.row().localFindings[0].fixed, true);
+    h.press(jobItem(h, NIGHT));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    assert.equal(h.scene.notice, 'No reply came back. Nothing finished.');
+    assert.equal(jobItem(h, ROTA).querySelector('.network-look-fine'), null);
+});
+
+test('a job and its script are one finding: Test on both before the answer sends one Confirm', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const answer = window.ApiClient.networkConfirm;
+    let release;
+    const out = new Promise(r => { release = r; });
+    let calls = 0;
+    window.ApiClient.networkConfirm = async (f, p) => { calls++; await out; return answer(f, p); };
+    const both = h.scene.lookPlan(PC, h.row()).filter(i => i.planted);
+    assert.deepEqual(both.map(i => [i.line, i.findingId]), [['cron', findingN(1).id], ['perms', findingN(1).id]]);
+    const el = (i) => h.li().querySelector(`[data-look-item="${i.key}"]`);
+    for (const i of both) h.press(el(i));
+    await wait(100);
+    assert.equal(calls, 1);
+    release();
+    await wait(800);
+    assert.equal(calls, 1);
+    assert.deepEqual(both.map(i => el(i).dataset.state), ['done', 'done']);
+    assert.notEqual(h.scene.notice, 'No reply came back. Nothing finished.');
+});
+
+// ---- The administrator lists no rule ----
+
+const ADMIN = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+const sudoLine = (h) => h.li().querySelector('[data-look-line="sudo"]').textContent;
+const RULE_CASES = { planted: [...LOOK, jobLook(ROTA)], clean: [jobLook(ROTA)] };
+const noRule = (h, name) => {
+    assert.equal(h.li().querySelector('[data-look-line="sudo"] + ul'), null, name);
+    assert.equal(h.li().querySelector('[data-look-item^="sudo:"]'), null, name);
+    return sudoLine(h);
+};
+/** An administrator's session as the server gives it: on the row and on the page's session. */
+async function openAdmin(look) {
+    const h = await openItems('linux', look);
+    rowOnServer(h).session = { ...ADMIN };
+    h.sessions.noteTechniqueSession(PC, { ...ADMIN, look, looked: ROUND });
+    await h.scene.refetch({ sync: false });
+    h.scene.redraw();
+    return h;
+}
+
+test('an administrator\'s session lists no rule, and the line reads the same with or without one', async () => {
+    const lines = [];
+    for (const [name, look] of Object.entries(RULE_CASES)) {
+        const h = await openAdmin(look);
+        assert.equal(h.row().session.access, 'admin');
+        lines.push(noRule(h, name));
+    }
+    assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
+});
+
+/** Run the job's find in the Friendly view or the Console; only the Friendly view's server row says admin after. */
+async function stepUp(look, skin) {
+    const id = findingN(look.length).id; // the job's finding
+    const h = await openItems('linux', look, { params: { skin: 'gui' } });
+    Object.assign(h.body.footholds[0], { techniques: h.body.techniques, networks: [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }] });
+    await h.scene.refetch({ sync: false });
+    assert.equal(!!h.li().querySelector('[data-look-item="sudo:0"]'), look.some(l => l.shape === 'sudo_rule'));
+    h.press(jobItem(h, ROTA));
+    await wait(800);
+    window.ApiClient.networkTechnique = async () => {
+        if (skin === 'gui') rowOnServer(h).session = { ...ADMIN };
+        return { success: true, grant: 'session', session: { ...ADMIN, look, looked: ROUND } };
+    };
+    if (skin === 'cli') { assert.equal(h.scene.pressSkin('cli'), true); await settle(12); }
+    const use = (skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers()).find(o => o.action === 'use' && o.ids.findingId === id);
+    assert.ok(use, `${skin}: the Run is offered`);
+    if (skin === 'cli') await h.scene.renderer._send(use, 'run'); else await h.scene.dispatch(use);
+    await settle(12);
+    if (skin === 'cli') {
+        assert.equal(rowOnServer(h).session.access, undefined);
+        assert.equal(h.scene.pressSkin('gui'), true);
+        await settle(12);
+    }
+    h.scene.redraw();
+    assert.equal(h.sessions.get(PC).access, 'admin');
+    return h;
+}
+
+for (const [skin, where] of [['gui', 'the Friendly view'], ['cli', 'the Console, its row not yet saying so']]) {
+    test(`a step up in this page from ${where} takes the rule off the list`, async () => {
+        const lines = [];
+        for (const [name, look] of Object.entries(RULE_CASES)) lines.push(noRule(await stepUp(look, skin), name));
+        assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
+    });
+}
+
+test('after a reload an administrator still has no rule listed', async () => {
+    const lines = [];
+    for (const [name, look] of Object.entries(RULE_CASES)) {
+        const body = clone((await openAdmin(look)).body);
+        const h = await open({ body, look, looked: ROUND });
+        h.sessions.noteTechniqueSession(PC, { ...ADMIN, look, looked: ROUND });
+        h.li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+        h.scene.redraw();
+        assert.equal(h.row().session.access, 'admin');
+        lines.push(noRule(h, name));
+    }
+    assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
+});
+
+// ---- A reload after the story fixed a mistake nobody had tested: the server lists one fewer, and the held row does not say why ----
+
+for (const [which, fixed, live] of [['first', NIGHT, ROTA], ['second', ROTA, NIGHT]]) {
+    test(`reload with the ${which} mistake fixed and untested: Test on the other still finds it`, async () => {
+        const goneId = findingN(which === 'first' ? 1 : 2).id;
+        const liveId = findingN(which === 'first' ? 2 : 1).id;
+        const h = await openItems('linux', [jobLook(live)], { findings: [findingN(1), findingN(2)] });
+        window.ApiClient.networkConfirm = async (f, p) => {
+            const id = typeof p === 'string' ? p : p?.finding_id ?? p?.findingId ?? f;
+            h.confirms.push(id);
+            const at = rowOnServer(h).localFindings.findIndex(x => x.id === id);
+            const row = { ...rowOnServer(h).localFindings[at], status: 'confirmed', kindHidden: undefined, ...(id === goneId ? { fixed: true } : {}) };
+            rowOnServer(h).localFindings[at] = row;
+            return { success: true, finding: clone(row) };
+        };
+        assert.equal(h.li().querySelectorAll('[data-finding]').length, 0);
+        h.press(jobItem(h, live));
+        await wait(900);
+        assert.ok(h.confirms.includes(liveId), h.confirms.join());
+        assert.equal(new Set(h.confirms).size, h.confirms.length, 'each is sent once');
+        // The held order says the first could be either; once a live one is found, no other is tested
+        assert.deepEqual(h.confirms, which === 'first' ? [goneId, liveId] : [liveId]);
+        assert.equal(jobItem(h, live).dataset.state, 'done');
+        assert.notEqual(h.scene.notice, 'No reply came back. Nothing finished.');
+        assert.equal(h.row().localFindings.find(f => f.id === liveId).status, 'confirmed');
+        // The mended job is an ordinary one now: it is still listed, and its Test says it is fine
+        const sent = h.confirms.length;
+        h.press(jobItem(h, fixed));
+        await wait(900);
+        assert.ok(jobItem(h, fixed).querySelector('.network-look-fine'));
+        assert.equal(h.confirms.length, sent);
+    });
+}
+
+test('Look round brings its list into view once it is drawn; a failed look moves nothing', async () => {
+    for (const fail of [false, true]) {
+        const h = await openItems('linux', [jobLook(ROTA)], { looked: [] });
+        const shown = [];
+        const real = h.scene.renderer.showLooked.bind(h.scene.renderer);
+        h.scene.renderer.showLooked = (id) => { shown.push([id, !!h.scene.renderer.lookedElement(id)]); return real(id); };
+        window.ApiClient.networkLook = async () => (fail ? { success: false } : { success: true, looked: ['sudo', 'cron', 'perms', 'config'], findings: [] });
+        h.li().querySelector('[data-action="look-round"]').click();
+        await wait(50);
+        assert.deepEqual(shown, fail ? [] : [[PC, true]]);
+    }
+});
+
+test('a Test that finds something brings that vulnerability into view; a harmless one moves nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const shown = [];
+    const real = h.scene.renderer.showFinding.bind(h.scene.renderer);
+    h.scene.renderer.showFinding = (id) => { shown.push([id, !!h.li().querySelector('[data-finding]')]); return real(id); };
+    h.press(jobItem(h, NIGHT));
+    await wait(900);
+    assert.deepEqual(shown, []);
+    h.press(jobItem(h, ROTA));
+    await wait(900);
+    assert.deepEqual(shown, [[h.confirms[0], true]], 'once, after it is drawn');
+});
+
+test('a redraw gives focus back without moving the panel, and keeps its place once the words are in', async () => {
+    const proto = window.HTMLElement.prototype;
+    const realFocus = proto.focus;
+    const asked = [];
+    const h = await openItems('linux', [jobLook(ROTA)], { looked: [] });
+    window.ApiClient.networkLook = async () => ({ success: true, looked: ['sudo', 'cron', 'perms', 'config'], findings: [] });
+    proto.focus = function (opts) { if (this.dataset?.action) asked.push([this.dataset.action, opts?.preventScroll]); return realFocus.call(this, opts); };
+    try {
+        const btn = h.li().querySelector('[data-action="look-round"]');
+        realFocus.call(btn);
+        btn.click();
+        await wait(50);
+        h.scene.renderer.restoreFocus({ id: PC, action: 'look-test', sub: jobItem(h, NIGHT).dataset.lookItem, card: null });
+        assert.ok(asked.length, 'focus was given back');
+        assert.deepEqual(asked.filter(([, still]) => still !== true), []);
+    } finally { proto.focus = realFocus; }
+    // The place is put back after the item's words, which change the height above it
+    const map = h.scene.renderer;
+    let words = null;
+    const box = () => map.game.querySelector('.nv-target');
+    box().scrollTop = 55;
+    const desc = Object.getOwnPropertyDescriptor(window.Element.prototype, 'scrollTop');
+    Object.defineProperty(window.Element.prototype, 'scrollTop', { ...desc, set(v) {
+        if (this.classList.contains('nv-target')) words ??= this.querySelector('.network-look-text')?.textContent ?? '';
+        desc.set.call(this, v);
+    } });
+    try { h.press(jobItem(h, NIGHT)); } finally { Object.defineProperty(window.Element.prototype, 'scrollTop', desc); }
+    assert.match(words, /\S/, 'the words were in when the scroll was put back');
+    assert.equal(box().scrollTop, 55);
+});
+
+test('after a Test its focus goes on to the next control, and to the vulnerability when one is found', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const keyed = (li) => { const b = li.querySelector('[data-action="look-test"]'); b.focus(); b.click(); };
+    const before = jobItem(h, NIGHT);
+    const key = before.dataset.lookItem;
+    keyed(before);
+    await wait(900);
+    const at = document.activeElement;
+    assert.ok(h.li().contains(at) && at.dataset.action, 'not dropped on the page');
+    const item = h.scene.renderer.lookItemElement(PC, key);
+    assert.ok(item.compareDocumentPosition(at) & 4, 'the one after it');
+    // What is asked by Enter stays one Test: the next is not pressed
+    assert.equal(h.confirms.length, 0);
+    keyed(jobItem(h, ROTA));
+    await wait(900);
+    assert.ok(document.activeElement.closest('[data-finding]'), document.activeElement.outerHTML.slice(0, 120));
+    // Focus put elsewhere while the Test is out is left there
+    const other = await openItems('linux', [jobLook(ROTA)]);
+    keyed(jobItem(other, NIGHT));
+    const box = document.body.appendChild(document.createElement('input'));
+    box.focus();
+    await wait(900);
+    assert.equal(document.activeElement, box);
+    box.remove();
+    // Back is drawn again with the answer, which drops its focus: the list does not take it
+    const gone = await openItems('linux', [jobLook(ROTA)]);
+    keyed(jobItem(gone, NIGHT));
+    gone.scene.container.querySelector('[data-back]').focus();
+    await wait(900);
+    assert.equal(document.activeElement.closest('[data-look-item], [data-finding]'), null);
+});
+
+test('after a find by keyboard, a control the styles hide is passed over, and with no attack card the nearest one is used', async () => {
+    const proto = window.HTMLElement.prototype;
+    const realFocus = proto.focus;
+    for (const card of [true, false]) {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        if (!card) {
+            h.body.techniques = {};
+            h.body.footholds[0].techniques = {};
+            await h.scene.refetch({ sync: false });
+            h.scene.redraw();
+        }
+        // In a browser the finding's own pick button is display:none here, and focus() on it does nothing
+        proto.focus = function (o) { if (this.dataset?.action !== 'select-finding') realFocus.call(this, o); };
+        try {
+            const b = jobItem(h, ROTA).querySelector('[data-action="look-test"]');
+            b.focus();
+            b.click();
+            await wait(900);
+        } finally { proto.focus = realFocus; }
+        const at = document.activeElement;
+        assert.ok(h.li().contains(at) && at.dataset.action, `card ${card}`);
+        assert.equal(!!at.closest('[data-finding]'), card);
+    }
+});
+
+test('after Read on a settings file the focus moves on too, and a refused one keeps it', async () => {
+    for (const [look, ok, keys] of [[[SETTINGS], true, true], [[SETTINGS], true, false], [[], true, true], [[SETTINGS], false, true]]) {
+        const h = await openItems('linux', look);
+        const item = [...h.li().querySelectorAll('[data-look-line="config"] + ul [data-look-item]')].find(e => e.textContent.includes(FILE));
+        const key = item.dataset.lookItem;
+        const found = ok && look.length ? [{ ...findingN(9), via: 'config', status: 'confirmed', kindHidden: false }] : [];
+        window.ApiClient.networkLook = async () => {
+            if (!ok) return { success: false };
+            const row = h.body.footholds[0].hosts[0];
+            row.localFindings = [...(row.localFindings || []), ...found];
+            return { success: true, looked: ALL, findings: clone(row.localFindings) };
+        };
+        const reads = [];
+        h.scene.renderer.showRead = (id) => { reads.push(id); };
+        h.scene.renderer.byKeyboard = () => keys;
+        const b = item.querySelector('[data-action="look-test"]');
+        b.focus();
+        b.click();
+        await wait(900);
+        assert.equal(reads.length, !ok ? 0 : keys ? 2 : 1, 'a tap scrolls once');
+        const at = document.activeElement;
+        assert.ok(h.li().contains(at) && at.dataset.action, `${look.length} ${ok}: ${at.outerHTML.slice(0, 90)}`);
+        if (!ok) assert.equal(at.closest('[data-look-item]')?.dataset.lookItem, key);
+        if (found.length) assert.ok(at.closest('[data-finding]'), 'on what the file held');
+    }
+});
+
+test('by keyboard the control with the focus is brought back into view, when what was found still fits whole', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const map = h.scene.renderer;
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    const key = jobItem(h, ROTA).dataset.lookItem;
+    // [the focused control's top, the bottom of what was found, how far back]
+    for (const [top, bottom, by] of [[36, 228, 54], [36, 270, 0], [120, 228, 0]]) {
+        const box = map.game.querySelector('.nv-target');
+        box.scrollTop = 200;
+        jobItem(h, NIGHT).querySelector('[data-action="look-test"]').focus();
+        proto.getBoundingClientRect = function () {
+            const r = this.matches('.nv-target') ? [86, 314] : this === document.activeElement ? [top, top + 46]
+                : this.matches('[data-look-item]') ? [90, bottom] : [314, 314];
+            return { top: r[0], bottom: r[1], height: r[1] - r[0], left: 0, right: 0, width: 0 };
+        };
+        try { map.showPlace(PC, key, null); } finally { proto.getBoundingClientRect = real; }
+        assert.equal(box.scrollTop, 200 - by, `${top} ${bottom}`);
+    }
+    // Asked for after a find by keyboard, never after a tap
+    for (const keys of [true, false]) {
+        const o = await openItems('linux', [jobLook(ROTA)]);
+        const asked = [];
+        o.scene.renderer.byKeyboard = () => keys;
+        o.scene.renderer.showPlace = (...a) => { asked.push(a); };
+        const b = jobItem(o, ROTA).querySelector('[data-action="look-test"]');
+        b.focus();
+        b.click();
+        await wait(900);
+        assert.equal(asked.length, keys ? 1 : 0);
+    }
+});
+
+test('only a harmless answer asks for its place: a refused or failed Test moves nothing', async () => {
+    for (const [answer, which, times] of [[null, NIGHT, 1], [{ success: false, error: 'no' }, ROTA, 0], ['throw', ROTA, 0]]) {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        if (answer) window.ApiClient.networkConfirm = async () => { if (answer === 'throw') throw new Error('offline'); return answer; };
+        const shown = [];
+        h.scene.renderer.showAnswer = (...a) => { shown.push(a); };
+        h.press(jobItem(h, which));
+        await wait(900);
+        assert.equal(shown.length, times, JSON.stringify(answer));
+    }
+});
+
+test('a harmless answer cut off below is brought up by just that much; one in view moves nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    for (const [bottom, by] of [[290, 0], [330, 34]]) {
+        const box = h.scene.renderer.game.querySelector('.nv-target');
+        box.scrollTop = 10;
+        proto.getBoundingClientRect = function () {
+            const r = this.matches('.nv-target') ? [100, 300] : this.matches('[data-look-item]') ? [250, bottom] : [0, 0];
+            return { top: r[0], bottom: r[1], height: r[1] - r[0], left: 0, right: 0, width: 0 };
+        };
+        try { h.scene.renderer.showAnswer(PC, jobItem(h, NIGHT).dataset.lookItem); } finally { proto.getBoundingClientRect = real; }
+        assert.equal(box.scrollTop, 10 + by);
+    }
+});
+
+test('two live mistakes and a third fixed untested: one press of Test finds one, and each line finds its own', async () => {
+    const THIRD = { script: '/opt/third/third.sh', file: '/etc/cron.d/third' };
+    for (const gone of [1, 3]) {
+        const ids = [1, 2, 3].map(n => findingN(n).id);
+        const jobs = [NIGHT, ROTA, THIRD];
+        const live = jobs.filter((_, i) => i !== gone - 1);
+        const h = await openItems('linux', live.map(j => jobLook(j)), { findings: [findingN(1), findingN(2), findingN(3)] });
+        window.ApiClient.networkConfirm = async (f, p) => {
+            const id = typeof p === 'string' ? p : p?.finding_id ?? p?.findingId ?? f;
+            h.confirms.push(id);
+            const at = rowOnServer(h).localFindings.findIndex(x => x.id === id);
+            const row = { ...rowOnServer(h).localFindings[at], status: 'confirmed', kindHidden: undefined, ...(id === ids[gone - 1] ? { fixed: true } : {}) };
+            rowOnServer(h).localFindings[at] = row;
+            return { success: true, finding: clone(row) };
+        };
+        const liveSent = () => h.confirms.filter(id => id !== ids[gone - 1]);
+        h.press(jobItem(h, live[0]));
+        await wait(900);
+        assert.deepEqual(liveSent(), [ids[jobs.indexOf(live[0])]], 'only its own');
+        h.press(jobItem(h, live[1]));
+        await wait(900);
+        assert.deepEqual(liveSent(), live.map(j => ids[jobs.indexOf(j)]));
+        assert.deepEqual(live.map(j => jobItem(h, j).dataset.state), ['done', 'done']);
+    }
+});
+
+test('a mistake tested before a reload, and a later one fixed untested: its line is done, and no other is tested for it', async () => {
+    const h = await openItems('linux', [jobLook(NIGHT), jobLook(ROTA)],
+        { findings: [findingN(1, { status: 'confirmed', kindHidden: false }), findingN(2), findingN(3)] });
+    assert.equal(jobItem(h, NIGHT).dataset.state, 'done');
+    assert.equal(jobItem(h, ROTA).dataset.state, 'open');
+    h.press(jobItem(h, ROTA));
+    await wait(900);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    assert.equal(jobItem(h, ROTA).dataset.state, 'done');
 });

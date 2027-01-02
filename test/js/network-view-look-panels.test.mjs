@@ -164,30 +164,62 @@ test('the stylesheet: 2px borders, no rounded corners', () => {
     assert.ok(!/border-radius:\s*[1-9]/.test(part));
 });
 
-test('an unread settings file: its paths and Read the file; busy while reading; none once read', () => {
-    const unread = ['/etc/desk/desk.conf', '/etc/other/other.conf'];
-    const read = () => li().querySelector('[data-action="read-settings"]');
-    draw(viewWith({ looks: { done: true, busy: false, entries: [], unread } }));
-    assert.equal(lines()[3].textContent, `Settings files: ${unread.join('; ')}`);
-    assert.equal(read().textContent, 'Read the file');
-    assert.equal(lines()[3].nextElementSibling, read());
-    assert.equal(read().className, button().className);
+test('settings files: each listed with its own Read the file; only the pressed one busy; a read clean file says so', () => {
+    const files = [{ line: 'config', key: 'config:0', file: '/etc/desk/desk.conf', state: 'open' },
+        { line: 'config', key: 'config:1', file: '/etc/other/other.conf', state: 'open' }];
+    const reads = () => [...li().querySelectorAll('[data-look-item] [data-action="look-test"]')];
+    draw(viewWith({ looks: { ...done(), unread: ['/etc/desk/desk.conf'], items: files } }));
+    assert.equal(lines()[3].textContent, 'Settings files:');
+    assert.deepEqual([...li().querySelectorAll('.network-look-text')].map(e => e.textContent), files.map(f => f.file));
+    assert.deepEqual(reads().map(b => b.textContent), ['Read the file', 'Read the file']);
     const sent = [];
     const send = renderer._send;
-    renderer._send = (offer) => sent.push([offer.action, offer.target]);
-    read().click();
+    renderer._send = (offer) => sent.push([offer.action, offer.target, offer.ids.item]);
+    reads()[1].click();
     renderer._send = send;
-    assert.deepEqual(sent, [['read-settings', ID]]);
-    draw(viewWith({ looks: { done: true, busy: false, entries: [], unread, reading: true } }));
-    assert.equal(read().textContent, 'Reading the file...');
-    assert.equal(read().disabled, true);
-    draw(viewWith({ looks: { ...done(), unread: [] } }));
-    assert.equal(read(), null);
+    assert.deepEqual(sent, [['look-test', ID, 'config:1']]);
+    draw(viewWith({ looks: { ...done(), unread: [], items: [{ ...files[0], state: 'busy' }, files[1]] } }));
+    assert.deepEqual(reads().map(b => [b.textContent, b.disabled]), [['Reading the file...', true], ['Read the file', false]]);
+    draw(viewWith({ looks: { ...done(), unread: [], items: [{ ...files[0], state: 'read', lines: ['# desk', 'workers = 2'] }, files[1]] } }));
+    const first = li().querySelector('[data-look-item="config:0"]');
+    assert.equal(first.querySelector('.network-look-file').textContent, '# desk\nworkers = 2');
+    assert.equal(first.querySelector('.network-look-fine').textContent, 'There is no password in this settings file.');
+    assert.equal(first.querySelector('[data-action]'), null);
     // A find made from the Console, before the round: as before, with no button
     draw(viewWith({ looks: { done: false, busy: false, entries: [], unread: [] },
         row: { findings: [finding({ status: 'confirmed', lines: ['password = tulip'] })] } }));
-    assert.equal(read(), null);
+    assert.equal(reads().length, 0);
     assert.ok(li().querySelector('.network-finding-file'));
+});
+
+test('items: one per line entry with Test, drawn alike; a tested harmless one says why it is fine; hostile words stay text', () => {
+    const items = [
+        { line: 'cron', key: 'cron:0', state: 'open', job: '5 7 * * * root /opt/a/run.sh' },
+        { line: 'cron', key: 'cron:1', state: 'fine', job: HOSTILE },
+        { line: 'perms', key: 'perms:0', state: 'busy', path: '/opt/a/run.sh', rights: '-rwxr-xr-x root root' },
+        { line: 'perms', key: 'perms:1', state: 'done', path: HOSTILE, rights: HOSTILE }
+    ];
+    draw(viewWith({ looks: { ...done(), items } }));
+    const el = (k) => li().querySelector(`[data-look-item="${k}"]`);
+    assert.deepEqual(lines().map(p => p.textContent), ['Admin rules for this account: none', 'Timed jobs run as admin:', 'Programs run as admin:', 'Settings files: none with a password']);
+    assert.equal(el('cron:0').querySelector('[data-action="look-test"]').textContent, 'Test');
+    assert.equal(el('cron:1').querySelector('[data-action]'), null);
+    assert.equal(el('cron:1').querySelector('.network-look-fine').textContent, 'Only admin can change this script, so an ordinary account can\'t use the job.');
+    assert.equal(el('cron:1').querySelector('.network-look-text').textContent, HOSTILE);
+    assert.equal(el('perms:0').querySelector('button').disabled, true);
+    assert.equal(el('perms:0').querySelector('button').textContent, 'Confirming...');
+    assert.equal(el('perms:1').querySelector('[data-action], .network-look-fine'), null);
+    assert.equal(el('perms:1').querySelector('.network-look-text').textContent, `${HOSTILE} ${HOSTILE}`);
+    assert.equal(li().querySelectorAll('.network-local img, .network-local b').length, 0);
+    // Nothing on an item names a finding
+    assert.ok(![...li().querySelectorAll('[data-look-item], [data-look-item] *')].some(e => [...e.attributes].some(a => /finding|alias/.test(a.name))));
+});
+
+test('the stylesheet: item buttons 44px high on touch, long paths wrap', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-view-minigame.css', import.meta.url), 'utf8');
+    const part = css.slice(css.indexOf('/* "Look round"'), css.indexOf('/* Ops (S3): the Techniques panel'));
+    assert.match(part, /@media \(pointer: coarse\)\s*\{\s*\.network-look-test \{ min-height: 44px; \}/);
+    assert.match(part, /\.network-look-text \{[^}]*overflow-wrap: anywhere/);
 });
 
 test('after Read the file the panel shows what it held, or the settings line of a clean machine', () => {

@@ -1,0 +1,13 @@
+{
+  "key": "5b0efcc3402173de03f2a31ac9b0adbb",
+  "npc": "v_rhys",
+  "text": "Back again? Pull up a chair.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:27:41Z"
+}
