@@ -955,9 +955,9 @@ v_mail_targets = [
     'templateSets' => v_mail_sets,
     'expectedLink' => { 'brandId' => 'quayside', 'realDomain' => 'quaysidemail.example' },
     'factorStrings' => {
-      'senderTrust' => { 'fail' => "Samira: Who's this from, love? I don't know the name." },
-      'pretextRelevant' => { 'fail' => "Samira: No idea what this is about. I've a coach party to run." },
-      'linkCredible' => { 'fail' => "Samira: That sign-in page looks off to me. I'll leave it, thanks." }
+      'senderTrust' => { 'fail' => "Who's this from, love? I don't know the name." },
+      'pretextRelevant' => { 'fail' => "No idea what this is about. There's a coach party to run." },
+      'linkCredible' => { 'fail' => "That sign-in page looks off to me. I'll leave it, thanks." }
     },
     'replies' => {
       'landed' => "Samira: Oh, thanks, love. Signing in now. If they've moved lunch again, Doreen will riot.",
@@ -976,9 +976,9 @@ v_mail_targets = [
     'templateSets' => v_mail_sets,
     'expectedLink' => { 'brandId' => 'esg_portal', 'realDomain' => 'estuaryscience.example' },
     'factorStrings' => {
-      'senderTrust' => { 'fail' => "Grace: I don't know you. I only open lab mail from people I work with." },
-      'pretextRelevant' => { 'fail' => "Grace: I don't know what this refers to. I'm not expecting anything like it." },
-      'linkCredible' => { 'fail' => "Grace: That portal page doesn't look right. I'm not signing in there." }
+      'senderTrust' => { 'fail' => "I don't know you. I only open lab mail from people I work with." },
+      'pretextRelevant' => { 'fail' => "No clue what this refers to. Nothing like it is due." },
+      'linkCredible' => { 'fail' => "That portal page doesn't look right. I'm not signing in there." }
     },
     'replies' => {
       'landed' => "Grace: Thanks, Ruth. Signing in now to check it.",
@@ -1011,9 +1011,9 @@ v_mail_targets = [
     'requiredFactors' => %w[senderTrust pretextRelevant],
     'templateSets' => v_plain_sets,
     'factorStrings' => {
-      'senderTrust' => { 'fail' => "Rhys: Who's this? I don't work for people I haven't heard of." },
-      'pretextRelevant' => { 'fail' => "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it." },
-      'urgencyCalibrated' => { 'fail' => "Rhys: Within the hour? Nobody I work for talks like that." }
+      'senderTrust' => { 'fail' => "Who's this? I don't work for people I haven't heard of." },
+      'pretextRelevant' => { 'fail' => "Not sure what this is about. One thing is due this week, and this isn't it." },
+      'urgencyCalibrated' => { 'fail' => "Within the hour? Nobody I work for talks like that." }
     },
     'urgency' => { 'gates' => true, 'advisoryMax' => 'low' },
     'replies' => { 'landed' => "Rhys: At last, cheers. I'll check it against what I've written inside the lid of my camera bag in 16." },
@@ -1026,9 +1026,9 @@ v_mail_targets = [
     'requiredFactors' => %w[senderTrust pretextRelevant],
     'templateSets' => v_plain_sets,
     'factorStrings' => {
-      'senderTrust' => { 'fail' => "Lorna: I don't know this sender. Hotel business comes from our own suppliers." },
-      'pretextRelevant' => { 'fail' => "Lorna: I don't know what this refers to. If it's a booking, ring the desk." },
-      'urgencyCalibrated' => { 'fail' => "Lorna: Our suppliers don't rush me like that. I'll leave it." }
+      'senderTrust' => { 'fail' => "I don't know this sender. Hotel business comes from our own suppliers." },
+      'pretextRelevant' => { 'fail' => "No clue what this refers to. If it's a booking, ring the desk." },
+      'urgencyCalibrated' => { 'fail' => "Our suppliers don't rush me like that. I'll leave it." }
     },
     'urgency' => { 'gates' => true, 'advisoryMax' => 'low' },
     'replies' => { 'landed' => "Lorna: Thanks, I'll put the update on after close. If your engineer needs to leave kit, the spare staff locker key's on the office board." },
