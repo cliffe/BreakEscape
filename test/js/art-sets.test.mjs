@@ -422,7 +422,7 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
 // The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
 const DOOR_SET = 'lth_door_finishes';
 const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
-const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust'];
+const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_machine', 'm04_critical_failure', 'm05_insider_trading', 'm06_follow_the_money', 'm07_architects_gambit', 'm08_the_mole', 'm09_digital_archaeology', 'm10_full_disclosure'];
 
 for (const [m, { sets: roomSets, rooms, type }] of Object.entries(SWITCHED)) {
     const sets = MATCHED_DOORS.includes(m) ? [...roomSets, DOOR_SET] : roomSets;
