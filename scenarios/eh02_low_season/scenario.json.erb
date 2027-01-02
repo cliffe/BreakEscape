@@ -616,6 +616,9 @@ v_reveal = {
     "v_seen_<%= g %>_p": false,
 <%# Influence and favours: written by the server, only read by the ink. %>
     "inf_v_<%= g %>": 1,
+<%# Con and rapport (contract section 12): true only while the exchange is on offer and not yet used. %>
+    "con_v_<%= g %>": false,
+    "rap_v_<%= g %>": false,
     "pq_v_<%= g %>_taken": false,
 <% if %w[samira rhys colin].include?(g) %>    "deduction_favour_v_<%= g %>": false,
     "fav_v_<%= g %>_taken": false,
@@ -1189,6 +1192,10 @@ v_tc_clues = v_tc_text.to_h do |id, (text, said, said_self, x)|
   [id, h]
 end
 v_loc_ids = %w[key_tide loc_below loc_high loc_hall loc_quarters]
+# Con and rapport (contract section 12): each suspect's rapport reads from one of their own Harbour Life posts.
+# Fact ids, checked with feed_fact_read?. None is a clue the player should work out (Grace's hl_g5 is left out).
+v_rapport_posts = { 'samira' => ['hl_samira_firm'], 'rhys' => ['hl_rhys_brief'], 'grace' => ['hl_grace_walks'],
+                    'colin' => ['hl_colin_catch'], 'lorna' => ['hl_lorna_system'] }
 v_tc = {
   'cultists' => { 'min' => 1, 'max' => 3 },
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
@@ -1253,10 +1260,15 @@ v_tc = {
     'find' => 1,
     'favour' => 2,
     'falseAccusation' => -1,
+    # Con and rapport (contract section 12): the con is on offer to the Con Artist from the start, and to anyone else
+    # once their influence with that person has reached 2. Each is +1, once, and doesn't use up the good moment.
+    'con' => { 'roles' => ['con_artist'], 'level' => 2 },
     'events' => v_g.to_h do |g|
       list = [{ 'id' => "v_#{g}_moment", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
               { 'id' => "v_#{g}_lapse", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
       list << { 'id' => "v_#{g}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => "v_#{g}_caught" } } if %w[rhys lorna].include?(g)
+      list << { 'id' => "v_#{g}_con", 'kind' => 'con', 'by' => 1, 'when' => { 'talk' => true } }
+      list << { 'id' => "v_#{g}_rapport", 'kind' => 'rapport', 'by' => 1, 'when' => { 'talk' => true }, 'posts' => v_rapport_posts.fetch(g) }
       ["v_#{g}", list]
     end
   },
