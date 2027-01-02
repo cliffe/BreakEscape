@@ -178,13 +178,12 @@ def sprites():
     save(src("balloon").point([min(255, v * 5 // 4 + 8) for v in range(256)] * 3 + list(range(256))), "camp_e_balloon")
     save(glass(44, 32), "camp_e_glass_w")
     save(glass(48, 26), "camp_e_glass_e")
-    save(doughnuts(), "camp_e_doughnuts")
+    # camp_e_doughnuts.png and camp_e_printout_b.png are hand-drawn: not saved from here
     save(cup((150, 100, 70)), "camp_e_cup_a")
     save(cup((86, 120, 180), (44, 48, 66)), "camp_e_cup_b")
     save(stickies(3), "camp_e_stickies_a")
     save(stickies(11), "camp_e_stickies_b")
     save(printout(2), "camp_e_printout_a")
-    save(printout(9, 17, 11), "camp_e_printout_b")
     save(bin_full(), "camp_e_bin")
     for key, name in (("camp_e_headphones", "office-misc-headphones"), ("camp_e_plant", "wilted_plant1"),
                       ("camp_e_cables", "cable_tangle1"), ("camp_e_tray", "m01_paper_tray1")):
