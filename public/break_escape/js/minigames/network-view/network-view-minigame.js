@@ -102,7 +102,7 @@ import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistant
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
 import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
-import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
+import { resetLocal, noteGone, NO_SESSION_TEXT, lookOf, adminAt } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor, sessionNowNeeded } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
@@ -310,6 +310,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.lookShown = new Set();
         this.lookHeld = new Set();
         this.lookConfirming = new Set();
+        // The Confirm now out for a finding (two items can be the same mistake), and the last pairing of each item
+        this.lookOut = new Map();
+        this.lookPairs = new Map();
         this.lookBusy = new Set();
         this.readingItem = new Map();
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
@@ -893,7 +896,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `entries` holds no settings entry, so the two still draw the same.
      */
     lookState(pcId, row = this.allRows().find(r => r.id === pcId)) {
-        const held = window.pcSessions?.localOf?.(pcId) || {};
+        const held = this.lookHeldAt(pcId, row);
         const looked = new Set([...(held.looked || []), ...(this.looked.get(pcId) || [])]);
         const done = roundVias(row).every(v => looked.has(v));
         const unread = done && !looked.has('config') ? settingsPaths(row) : [];
@@ -911,21 +914,33 @@ export class NetworkViewMinigame extends MinigameScene {
         return (typeof f?.status === 'string' && f.status !== 'unconfirmed') || !!this.lookShown?.has(f?.id);
     }
 
+    /** What is known of a PC's own things: pcSessions' copy, with the `look` the Console reads (this page's answers first). */
+    lookHeldAt(pcId, row) {
+        return { ...(window.pcSessions?.localOf?.(pcId) || {}), look: lookOf(row ?? { id: pcId }) };
+    }
+
     /**
      * Every item of a looked-round PC with what the scene alone knows: `{ line, key, planted, findingId, ... }` by line
      * (lookItems, as the Console has them). A planted item is paired with the PC's held finding by order: both lists
-     * come from the same server list, fixed ones and settings files left out; when the counts differ nothing is paired.
+     * come from the same server list, fixed ones and settings files left out; when the counts differ (the
+     * story fixed a mistake still untested) an item keeps the pairing it had, or has none.
      */
-    lookPlan(pcId, row, held = window.pcSessions?.localOf?.(pcId) || {}) {
-        const got = lookItems({ system: systemFor(row), seed: hostSeed(row), admin: row?.session?.access === 'admin', look: held.look, lookPaths: row?.lookPaths });
+    lookPlan(pcId, row, held = this.lookHeldAt(pcId, row)) {
+        const got = lookItems({ system: systemFor(row), seed: hostSeed(row), admin: adminAt(row), look: held.look, lookPaths: row?.lookPaths });
         const looks = cleanLooks(held.look);
         const others = looks.filter(l => l.shape !== 'settings');
         const found = (Array.isArray(row?.localFindings) ? row.localFindings : []).filter(f => f?.local && typeof f.id === 'string' && !Array.isArray(f.lines) && !isFixed(f));
-        const paired = (entry) => (found.length === others.length && Number.isInteger(entry) ? found[entry]?.id ?? null : null);
+        const nameOf = (entry) => `${pcId}\n${JSON.stringify(others[entry])}`;
+        if (found.length === others.length) found.forEach((f, i) => this.lookPairs.set(nameOf(i), f.id));
+        const paired = (entry) => {
+            const id = Number.isInteger(entry) ? this.lookPairs.get(nameOf(entry)) : null;
+            return id && found.some(f => f.id === id) ? id : null;
+        };
         const mine = new Set(looks.filter(l => l.shape === 'settings').map(l => l.file));
         const served = settingsPaths(row);
         const out = [];
-        got.rules.forEach((r, i) => out.push({ line: 'sudo', key: `sudo:${i}`, rule: r.rule, planted: true, findingId: paired(r.entry) }));
+        // The Console shows no rule in an administrator's session
+        if (!adminAt(row)) got.rules.forEach((r, i) => out.push({ line: 'sudo', key: `sudo:${i}`, rule: r.rule, planted: true, findingId: paired(r.entry) }));
         got.jobs.forEach((j, i) => out.push({ line: 'cron', key: `cron:${i}`, job: j.line, planted: j.planted, findingId: j.planted ? paired(j.entry) : null }));
         got.programs.forEach((p, i) => out.push({ line: 'perms', key: `perms:${i}`, path: p.path, rights: p.rights, planted: p.planted, findingId: p.planted ? paired(p.entry) : null }));
         // A settings file the server reads (the mission's planted paths, on every PC alike) or one read here
@@ -983,15 +998,18 @@ export class NetworkViewMinigame extends MinigameScene {
                 failed = true;
             } else {
                 const id = item.findingId;
-                this.lookHeld.add(id);
-                this.lookConfirming.add(id);
                 const offer = { action: 'confirm', target: id, ids: { findingId: id }, label: CONTROLS.confirm.label, title: CONTROLS.confirm.title, command: null };
-                try {
-                    [out] = await Promise.all([this.perform(offer), hold]);
-                } finally {
-                    this.lookHeld.delete(id);
-                    this.lookConfirming.delete(id);
+                // A job and its script can be one mistake: the second Test waits on the first one's answer
+                if (!this.lookOut.has(id)) {
+                    this.lookHeld.add(id);
+                    this.lookConfirming.add(id);
+                    this.lookOut.set(id, Promise.all([this.perform(offer), hold]).finally(() => {
+                        this.lookHeld.delete(id);
+                        this.lookConfirming.delete(id);
+                        this.lookOut.delete(id);
+                    }));
                 }
+                [[out]] = await Promise.all([this.lookOut.get(id), hold]);
                 if (out?.sent && out.answer && out.answer.success !== false) this.lookShown.add(id);
                 else if (!out?.sent) failed = true;
             }
@@ -1016,14 +1034,15 @@ export class NetworkViewMinigame extends MinigameScene {
             })));
     }
 
-    /** Hold these local findings on their PC's row (by id, replacing), and draw them from there. */
-    noteLocal(hostId, findings) {
+    /** Hold these local findings on their PC's row (by id, replacing), and draw them from there. A `whole` list gives the order too. */
+    noteLocal(hostId, findings, { whole = false } = {}) {
         const incoming = (Array.isArray(findings) ? findings : []).filter(f => f?.local && typeof f.id === 'string');
         if (!incoming.length) return;
         const ids = new Set(incoming.map(f => f.id));
         this.view = keepKinds(this.foldLocal(mapRows(this.view, row => {
             if (row?.id !== hostId) return row;
             const held = Array.isArray(row.localFindings) ? row.localFindings : [];
+            if (whole) return { ...row, localFindings: [...incoming.map(f => ({ ...f })), ...held.filter(f => !ids.has(f.id))] };
             const merged = held.map(f => (ids.has(f.id) ? { ...incoming.find(g => g.id === f.id) } : f));
             for (const f of incoming) if (!held.some(g => g.id === f.id)) merged.push({ ...f });
             return { ...row, localFindings: merged };
@@ -1093,7 +1112,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this._opsEpoch++;
             this.looked.set(pcId, answer.looked);
             window.pcSessions?.noteLooked?.(pcId, answer.looked);
-            this.noteLocal(pcId, answer.findings);
+            this.noteLocal(pcId, answer.findings, { whole: true });
             // A look that read an administrator's password (the settings file) adds to the keyring
             if (answer.keyringChanged === true) {
                 try { Promise.resolve(window.keyring?.refresh?.()).catch(() => {}); } catch (e) { console.warn('[network-view] keyring refresh threw', e); }

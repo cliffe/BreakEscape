@@ -108,10 +108,11 @@ const LOOK_LINES = Object.freeze([
     { via: 'perms', label: 'Programs run as admin', none: 'none this account can change', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
     { via: 'config', label: 'Settings files', none: 'none with a password', value: (e) => said(e.file) }
 ]);
-// What a tested harmless item shows under it (and a read settings file with no password): what was seen, and why it is fine
+// What a tested harmless item shows under it (and a read settings file with no password): what was seen, and why it is
+// fine. True in an administrator's session too, and of a tool an admin rule names
 const LOOK_ITEM_FINE = Object.freeze({
-    cron: 'Only admin can change this script, so you can\'t use the job.',
-    perms: 'Only admin can change this program, so you can\'t use it.',
+    cron: 'Only admin can change this script, so an ordinary account can\'t use the job.',
+    perms: 'Only admin can change this program.',
     config: 'There is no password in this settings file.'
 });
 /** An item's words as the player compares them: the job line, the program with its rights, the rule, the file. */
