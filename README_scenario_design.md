@@ -5882,21 +5882,19 @@ An errand needs two `steps` (DL62). A relic errand may have none.
 
 ### Quests, favours and influence (topic-clue cases)
 
-**Being built (2 January 2027), not on main yet.** This describes the agreed design; check it against the code before relying on it.
-
 | Word | Meaning |
 |---|---|
 | **Quest** | A suspect's main job. Every suspect has exactly one. It could really help the cult, and they have an honest reason. Two endings, all of their clues, moves the tide. |
-| **Favour** | A small one-time help. Only some suspects have one (two or three per mission). Raises influence, gives a small gift, nothing else. |
+| **Favour** | A small one-time help. Two or three suspects per mission. Raises influence, gives a small gift, nothing else. |
 | **Influence** | A small whole number per suspect, kept by the server and spent on asking them for clues. |
 
 This influence is not the `social.characters` bar ([Influence](#influence-socialcharacters-and-socialinfluencedisplay)). A mission that has both shows that one as **Mood**, and spending influence never touches it.
 
-Everything here is opt-in: without `topicClues.influence` a mission, and its saved copies, behave as before.
+It is switched on by `social.deduction.topicClues.influence`. Without that block, quests and favours behave by the older rules.
 
 #### Influence numbers
 
-These are defaults the owner may change. This is the one place they are listed.
+Defaults the owner may change. This is the one place they are listed.
 
 | What | Value | Set in |
 |---|---|---|
@@ -5904,17 +5902,33 @@ These are defaults the owner may change. This is the one place they are listed.
 | A clue about somebody else, about themselves | costs 1, 2 | `influence.cost.other`, `.self` |
 | First clue about them that the player finds (search, break-in, web, hack; not told, not a quest, favour or the opening clue) | +1 | `influence.find` |
 | A good moment in talk | +1 | the event's `by` |
+| A con | +1 | the event's `by` |
+| Level that opens the con to every other role | 2 | `influence.con.level` |
+| Rapport from their post | +1 | the event's `by` |
 | Their favour | +2 | `influence.favour` |
-| Rude to them, or caught | -1 each | the event's `by` |
-| A false accusation: everybody else, once per innocent person, when it is settled | -1 | `influence.falseAccusation` |
+| Rude to them, or caught in their things | -1 each | the event's `by` |
+| A false accusation: everybody else, once per innocent person, when the player is shown they were innocent | -1 | `influence.falseAccusation` |
 | Quest finished: cultist, honest | tide +20, -8 | `doom` sources `quest_cultist`, `quest_honest` |
 | Asking | no tide | leave `askCost` out |
 
-Influence never goes below 0. One moment, one lapse and one catch count per person, so nothing can be ground out. Hearing an answer again, a refusal and talk with no clue in it are free.
+- Influence never goes below 0. Nothing closes: every way of raising it stays open.
+- Each kind of event (moment, lapse, caught, con, rapport) counts once per person, so nothing can be ground out. A find and a favour count once too.
+- Asking again, a refusal, and talk with no clue in it are free. Nothing is spent when there isn't enough, or when the person has nothing left to tell.
+- A quest and a favour cost nothing to start.
+
+**Talking alone must not solve a case.** Deal each mission 200 times with the real dealing and answering code, with a near-perfect player and quests left out. Compare:
+
+| Playing | All five suspects settled |
+|---|---|
+| Talking only, moments and con included, any role | about 3 games in 100 at most (expect 0, and 0 to 2 for the Con Artist) |
+| Searching well (4 clues on each person), then 1 question each | most games (75 to 92 in 100 in the four Eldritch Hacker missions as simulated) |
+| Talking only, but with one post read by everyone, or three favours as well | higher, up to about 50. This is research and jobs, and is allowed |
+
+Every role must be able to finish without raising influence.
 
 #### Data
 
-A made-up example: Ash has a quest, Bram a quest and a favour (Bram's quest is left out here).
+The demo is `scenarios/test_influence`. This is its suspect Nell, cut down. The demo has no `startByRole` or `con.roles`; a mission needs both for the Con Artist to start at 2 and always have the con.
 
 ```json
 "social": { "deduction": {
@@ -5926,49 +5940,124 @@ A made-up example: Ash has a quest, Bram a quest and a favour (Bram's quest is l
       "find": 1,
       "favour": 2,
       "falseAccusation": -1,
+      "con": { "roles": ["con_artist"], "level": 2 },
       "events": {
-        "ash": [
-          { "id": "ash_backed",  "kind": "moment", "by": 1,  "when": { "talk": true } },
-          { "id": "ash_snapped", "kind": "lapse",  "by": -1, "when": { "talk": true } },
-          { "id": "ash_caught",  "kind": "caught", "by": -1, "when": { "global": "ash_caught_you" } }
+        "nell": [
+          { "id": "nell_moment",  "kind": "moment",  "by": 1,  "when": { "talk": true } },
+          { "id": "nell_lapse",   "kind": "lapse",   "by": -1, "when": { "talk": true } },
+          { "id": "nell_con",     "kind": "con",     "by": 1,  "when": { "talk": true } },
+          { "id": "nell_rapport", "kind": "rapport", "by": 1,  "when": { "talk": true }, "posts": ["nell_cat"] }
         ]
       }
     }
   },
   "quests": {
-    "ash": { "kind": "quest", "title": "The harbour lamp", "want": "Ash wants the signal lamp working.", "room": "boathouse",
-             "steps": [ { "kind": "global", "id": "lamp_mended", "label": "Mend the lamp" } ],
-             "reward":   [ { "type": "doom_add", "source": "quest_honest" } ],
-             "onReveal": [ { "type": "quest_reveal", "npc": "ash" },
-                           { "type": "doom_add", "source": "quest_cultist" } ] }
+    "nell": { "kind": "quest", "title": "Nell's hymn book", "want": "Nell wants the old hymn book from the hall crate.",
+              "room": "inf_hall", "item": "inf_hymn_book",
+              "steps": [ { "kind": "held", "id": "inf_hymn_book", "label": "Take the hymn book from the crate" } ],
+              "reward":   [ { "type": "doom_add", "source": "quest_honest" } ],
+              "onReveal": [ { "type": "quest_reveal", "npc": "nell" },
+                            { "type": "doom_add", "source": "quest_cultist" } ],
+              "countsToGate": true }
   },
   "favours": {
-    "bram": { "kind": "favour", "title": "Bram's fuse", "want": "The radio's dead.", "room": "radio_hut",
-              "steps": [ { "kind": "global", "id": "fuse_reset", "label": "Reset the fuse" } ],
-              "reward": [ { "type": "give_item", "...": "a small gift" } ] }
+    "nell": { "kind": "favour", "title": "Nell's lost keepsake",
+              "want": "Find what Nell lost and bring it back. She will give you a slice of seed cake.",
+              "room": "inf_hall", "relic": true,
+              "reward": [ { "type": "give_item", "item": { "type": "inf_seed_cake", "id": "inf_seed_cake",
+                            "name": "Slice of seed cake", "sprite": "cake1", "takeable": true } } ] }
   }
 } }
 ```
 
-`reward` also holds whatever the thank-you does, and `onReveal` whatever the villain speech does, as for any quest.
+The post that `posts` names is on Nell's own `feed`, with that `fact`:
 
-- **`startByRole`** keys are the mission's own role ids.
-- **`events.<suspect>[]`**: a unique `id`, a `kind` (`moment`, `lapse`, `caught`), `by`, and one `when`: `{ "talk": true }` (the ink reports it), `{ "fact": "<fact id>" }` (the server already holds it) or `{ "global": "<name>" }` (that variable turns true). Several may be listed for one kind; only the first to happen counts. Each must be open to guilty and innocent alike, with the same words.
-- **With `influence`**, `askCap`, `openers` and `askCost` are ignored when asking, and the validator asks for them to be removed (`openers` may stay if the story reads `tc_open_*`).
-- **Quest**: finishing it pays all of that person's clues, both endings, so the clues' `routes` don't decide it. No `relic`. An `item` is allowed and is handed over. One or two `steps`; the step kind `global` means a named game variable is true, and the older kinds still work. Refusing gets no ending, reward or clues from that quest, and it stays open unless `closedBy` closes it. A tool as the reward works as in "A tool as the thank-you".
-- **Favour**: `"relic": true` (they want the keepsake dealt to them, from `topicClues.relics` and `relicIndex`), or one or two `steps`, or an `item`. It gives `influence.favour` and its `reward`: no clue, no tide, no `onReveal`, no `onBackfire`, no `unlockFact` on a cell. Gifts are small and all different within a mission.
-- **Tasks** for a quest or favour carry `"kind": "quest"` or `"kind": "favour"`, and `"suspect": "<id>"`.
+```json
+"feed": { "site": "hallclub", "person": "nell", "posts": [
+  { "id": "nell_cat_post", "text": "Pickle the cat is nine today.", "fact": "nell_cat", "date": "Monday" } ] }
+```
+
+Her tasks, and the mapping on Nell that reopens the villain speech after a reload:
+
+```json
+{ "taskId": "q_nell", "title": "Quest: bring Nell the hymn book", "type": "manual", "status": "locked",
+  "kind": "quest", "suspect": "nell" },
+{ "taskId": "f_nell", "title": "Favour: find Nell's lost keepsake, for a slice of seed cake", "type": "manual",
+  "status": "locked", "kind": "favour", "suspect": "nell" }
+
+"eventMappings": [ { "eventPattern": "quest_reveal:nell", "onceOnly": true,
+                     "conversationMode": "person-chat", "targetKnot": "reveal_replay" } ]
+```
+
+**Influence block**
+
+- `startByRole` keys and `con.roles` are the mission's own role ids.
+- `events.<suspect>[]`: a unique `id`, a `kind` (`moment`, `lapse`, `caught`, `con`, `rapport`), `by` (above 0 for moment, con and rapport; below 0 for lapse and caught), and one `when`:
+  - `{ "talk": true }`: the ink reports it with `#moment:<id>`.
+  - `{ "global": "<name>" }`: that game variable turns true.
+  - `{ "fact": "<fact id>" }` (not for con or rapport): the server already holds that fact. Not a fact that only an opener or story mark can earn.
+- A good moment and a con are the same words and reaction whatever the person's guilt. An exchange that could be both gets one tag.
+- **con**: offered to `con.roles` from the start. Any other role gets it once their influence with that person has ever reached `con.level`; spending doesn't take it away. An offered con always works.
+- **rapport**: offered to every role once the player has read one of `posts`. Each is the `fact` of a post on that person's own feed, and that fact id is on nobody else's feed. The choice shows it comes from the post.
+- With `influence`, `askCap`, `openers` and `askCost` are ignored when asking: leave them out (`openers` may stay if the story reads `tc_open_*`).
+
+**Quest**
+
+- Finishing it pays all of that person's clues, both endings, so the clues' `routes` don't decide it. No `relic`. An `item` is allowed and is handed over.
+- `reward` is the thank-you (a list, even if empty), ending with a `doom_add` from `quest_honest`. `onReveal` is the villain ending: it needs `quest_reveal` for that person, and a `doom_add` from `quest_cultist`.
+- One or two `steps`. Step kind `global` means a named game variable is true; the older kinds still work. Make at least one step something the server checks itself (an item held, a flag, a break-in), not only a browser variable.
+- A step's `"or"` is **one object** (`"or": { "kind": "held", "id": "..." }`), never a list.
+- Refusing gets no ending, reward or clues from that quest. It stays open unless `closedBy` closes it. A tool as the reward works as in "A tool as the thank-you".
+- A quest from somebody who is not a suspect has no `kind`, and its task is `"kind": "favour"` with no `suspect`.
+
+**Favour**
+
+- Finished by `"relic": true` (they want the keepsake dealt to them, from `topicClues.relics` and `relicIndex`), or one or two `steps`, or an `item`.
+- Gives `influence.favour` and its `reward`: no clue, no tide, no `onReveal`, no `onBackfire`, no `clue` or `unlockFact` on the entry, no `{"via": "favour"}` route. Every clue needs a route that is neither the favour nor the quest.
+- The person says what it gives before the player agrees, and so does the task. Gifts are small and all different within a mission.
 
 #### Ink
 
 | Tag | Does | Then readable |
 |---|---|---|
+| `#ask_about` | The Ask about choice. Ink never charges influence. | `inf_<s>` |
 | `#favour_ask:<s>` | They say what they want. Waited for. | `fav_<s>_taken`, `fav_<s>_wants` (the keepsake's clue id), `fav_<s>_refused` ("" or a reason) |
 | `#favour:<s>` | The favour is handed in. Waited for. | `fav_<s>_done`, `fav_<s>_refused` |
-| `#moment:<event id>` | Reports a moment or lapse. Not waited for. | `inf_<s>` |
-| `#kind:quest`, `#kind:favour` | The icon on a choice | |
+| `#quest:<s>` | The quest is handed in. Waited for. | `pq_<s>_handed`, `_revealed`, `_refused` |
+| `#quest_ask` | **Keepsake (`relic`) quests only.** For any other quest the ink sets `#set_global:pq_<s>_taken:true` when the player agrees. | |
+| `#moment:<event id>` | Reports a moment, lapse, con or rapport. Not waited for. | `inf_<s>` |
+| `#kind:quest`, `#kind:favour`, `#kind:con`, `#kind:rapport` | The icon on a choice | |
 
-The server writes `inf_<s>`, `fav_<s>_taken`, `_wants`, `_ready` (keepsake in the bag, or steps done) and `_done`; ink only reads them. `tc_open_<s>` is true while `inf_<s>` is 1 or more. Declare each one you read in `globalVariables` and in the ink, as with `pq_*`. Quests keep the existing tags and `pq_<s>_*` variables. Asking stays the same `#ask_about` choice, and ink never charges influence itself.
+The server writes `inf_<s>`, `con_<s>`, `rap_<s>` and `fav_<s>_taken`, `_wants`, `_ready`, `_done`; ink only reads them. Declare each one you read in `globalVariables` and in the ink, as with `pq_*`. Gate the con and rapport choices on `con_<s>` and `rap_<s>`: true only while on offer and unused. `tc_open_<s>` only means "has at least 1 influence now", so never read it as friendship: for a warmer line, read something set once that stays (`fav_<s>_done`, a variable your ink sets).
+
+From the demo's `inf_nell.ink`:
+
+```ink
++ [Ask about... #kind:ask #ask_about] -> hub
++ {not pq_nell_handed} [Can I help with anything? #kind:quest] -> quest
++ {not fav_nell_done && fav_nell_wants == ""} [Lost anything lately? #kind:favour] -> favour
+* [How long have you done the teas?] -> moment
+* [Bit late for you, isn't it?] -> lapse
+* {con_nell} [I'm making the volunteer list. Can I check your hours? #kind:con] -> con
+* {rap_nell} [I saw your post. Is Pickle really nine? #kind:rapport] -> rapport
+
+=== quest ===
+My mum's hymn book is in the hall crate... Would you fetch it? #set_global:pq_nell_taken:true #unlock_task:q_nell
+-> hub
+
+=== favour ===
+I have, as it happens. #favour_ask:nell
+{ fav_nell_wants == "": Ask me another time. -> hub }
+#unlock_task:f_nell
+Bring it back and there's a slice of seed cake in it for you.
+-> hub
+
+=== con ===
+Course you can. Put me down for Tuesdays and Sundays. #moment:nell_con
+-> hub
+```
+
+The demo also has the hand-in, the thank-you and the villain speech (`reveal`, `reveal_replay`).
 
 #### What the player sees
 
@@ -5976,9 +6065,11 @@ The server writes `inf_<s>`, `fav_<s>_taken`, `_wants`, `_ready` (keepsake in th
 
 #### Server and validator
 
-Influence is kept in the saved game's case record, written only by the server, and a spend is saved with the answer, so a reload can't refund it. There is no database change. Moments are reported by the browser, so each counts once, from the written list. An ask with too little influence spends nothing, and so does one where the person has nothing left to tell.
+Influence is kept in the saved game's case record, written only by the server, and a spend is saved with the answer, so a reload can't refund it. A moment is reported by the browser and counts once, from the written list. The server itself checks that a con or rapport is on offer. People the ending settles by itself change no number.
 
-For a mission with `influence`, **errors** are: a quest, favour or task without `kind`, or the two differing; a suspect without exactly one quest; a quest without both endings; a quest with `relic`; a favour with `onReveal`, `onBackfire`, a tide action or a clue; a favour with no way to finish it; two favours with the same gift; an event with an unknown suspect, a repeated id, no single `when`, a `by` of the wrong sign, or a fact or variable that doesn't exist; `#moment`, `#favour` or `#favour_ask` naming something that doesn't exist. **Warnings**: fewer than two or more than three favours; a suspect with no `moment`; `askCap` or `askCost` left in.
+For a mission with `influence`, **errors** are: a quest, favour or task without `kind`, or the two differing; a suspect without exactly one quest; a quest missing `quest_reveal` or a `reward` list, or with `relic`; no `steps` or more than two, or an `"or"` that isn't one object; a favour with anything it mustn't carry, or no way to finish; two favours with the same item, variable or door; a `{"via": "favour"}` route; an event with an unknown suspect, a repeated id, no single `when`, a `by` of the wrong sign, or a fact or variable that doesn't exist; a rapport without `posts`, with a post that isn't that person's or is also on another feed; a con or rapport with `when.fact`; an unknown role or `con.level` below 1; `#moment`, `#favour` or `#favour_ask` naming something that doesn't exist; `#quest_ask` on a quest that isn't `relic`. A `favours` list that mixes entries with and without `kind` is an error in any mission.
+
+**Warnings**: fewer than two or more than three favours; a suspect with no `moment`, or with neither con nor rapport; a talk con or rapport whose tag no ink sends, or whose `con_<s>` / `rap_<s>` no ink reads; a quest whose every step only the browser can tick; `askCap`, `askCost` or an unread `openers` left in. The validator doesn't ask for both a con and a rapport on each suspect: the design does.
 
 Design rules and a checklist for a new mission: `.claude/skills/mission-approach-variety/references/side-quests.md`.
 
