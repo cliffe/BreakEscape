@@ -3494,7 +3494,7 @@
           ],
           "capture": {
             "address": "haddadtours@quaysidemail.example",
-            "secret": "anchor39",
+            "secret": "winch26",
             "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
           },
           "strings": {
@@ -3620,7 +3620,7 @@
           ],
           "capture": {
             "address": "g.adeyemi@estuaryscience.example",
-            "secret": "winch97",
+            "secret": "bollard25",
             "note": "Grace typed her laptop sign-in into your copy of her group's portal."
           },
           "strings": {
@@ -3749,6 +3749,33 @@
             "spriteVisemes": "assets/characters/lorna_petrie_visemes.png",
             "storyPath": "scenarios/eh02_low_season/ink/v_lorna.json",
             "currentKnot": "start",
+            "needsHome": {
+              "room": "lobby",
+              "x": 7,
+              "y": 4
+            },
+            "needs": {
+              "caffeine": {
+                "decayPerMin": 6,
+                "urgentAt": 35,
+                "initial": 80
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 95
+              },
+              "online": {
+                "decayPerMin": 45,
+                "urgentAt": 40,
+                "initial": 52
+              }
+            },
+            "needsMinHomeS": 40,
+            "needsRooms": [
+              "lobby"
+            ],
+            "needsDeferMin": 0.5,
             "behavior": {
               "hostile": {
                 "chaseSpeed": 90,
@@ -3757,17 +3784,6 @@
                 "leash": true,
                 "maxHP": 100,
                 "wakeHoldGlobal": "v_fight_hold"
-              }
-            },
-            "needsRooms": [
-              "lobby"
-            ],
-            "needsDeferMin": 0.5,
-            "needs": {
-              "online": {
-                "decayPerMin": 45,
-                "urgentAt": 40,
-                "initial": 52
               }
             },
             "eventMappings": [
@@ -3849,7 +3865,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "mussel02",
+                  "secret": "foghorn44",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -4785,6 +4801,151 @@
             "wifiOpen": true,
             "wifiSignal": 4,
             "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it."
+          },
+          {
+            "type": "pc",
+            "id": "reception_pc",
+            "name": "Reception computer",
+            "takeable": false,
+            "sprite": "pc10",
+            "locked": true,
+            "observations": "The front-desk computer. It wants a password.",
+            "lockType": "password",
+            "requires": "foghorn44",
+            "codeFoundIn": [
+              "camera_manual"
+            ],
+            "contents": [
+              {
+                "type": "notes",
+                "id": "reception_screen",
+                "name": "Front desk notes",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "observations": "A note pinned open on the front-desk computer.",
+                "text": "FRONT DESK, TONIGHT\nBar shuts at eleven. Breakfast seven till nine.\nRing the laundry firm about the towels.\nMilk order: twelve pints."
+              }
+            ],
+            "position": "as-type:pc"
+          },
+          {
+            "type": "eh_lodge_side_table",
+            "id": "lobby_pc_table",
+            "name": "Small table",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "eh_lodge_side_table",
+            "position": {
+              "x": 3.85,
+              "y": 8.0
+            }
+          },
+          {
+            "type": "chair-waiting-left-1",
+            "id": "lobby_pc_chair",
+            "name": "Chair",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "chair-waiting-left-1",
+            "position": {
+              "x": 4.95,
+              "y": 7.9
+            }
+          },
+          {
+            "type": "pc",
+            "id": "guest_pc",
+            "name": "Lobby computer",
+            "takeable": false,
+            "sprite": "pc6",
+            "locked": true,
+            "observations": "The lobby computer, for guests. Each guest signs in with their own account.",
+            "lockType": "login",
+            "access": {
+              "people": [
+                "v_rhys",
+                "v_colin",
+                "v_samira"
+              ]
+            },
+            "contents": [
+              {
+                "type": "notes",
+                "id": "guest_pc_pitch",
+                "name": "Draft: Innsmouth out of season",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "observations": "A draft email on the lobby computer.",
+                "text": "To the picture desk:\nInnsmouth out of season. Empty seafront, boarded windows, gulls.\nThe light goes early here. I may need another day."
+              },
+              {
+                "type": "notes",
+                "id": "guest_pc_tides",
+                "name": "Tides and weather page",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "observations": "A page left open on the lobby computer.",
+                "text": "Tide tables in one tab, the shipping forecast in another.\nTyped at the bottom: the cod get smaller every year."
+              },
+              {
+                "type": "notes",
+                "id": "guest_pc_letter",
+                "name": "Letter waiting to print",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "observations": "A letter in the print queue on the lobby computer.",
+                "text": "Dear all,\nThank you for joining the coast tour. The coach leaves after breakfast, and the museum visit moves to the afternoon.\nWarm wishes,\nYour tour leader"
+              }
+            ],
+            "position": {
+              "x": 3.85,
+              "y": 8.0,
+              "elevation": 16
+            }
+          },
+          {
+            "type": "eh_lodge_side_table",
+            "id": "lobby_tea_table",
+            "name": "Small table",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "eh_lodge_side_table",
+            "position": {
+              "x": 6.02,
+              "y": 8.0
+            }
+          },
+          {
+            "type": "mugs_tray1",
+            "id": "lobby_tea_tray",
+            "name": "Tea tray",
+            "takeable": false,
+            "sprite": "mugs_tray1",
+            "observations": "A tea tray with mugs and a few biscuits.",
+            "affordance": {
+              "satisfies": [
+                "thirst",
+                "hunger",
+                "caffeine"
+              ],
+              "restores": 40,
+              "useSeconds": 40,
+              "capacity": 2,
+              "useFrom": {
+                "dx": 0,
+                "dy": -1.0
+              },
+              "seat": "stand"
+            },
+            "position": {
+              "x": 6.21,
+              "y": 8.2,
+              "elevation": 24
+            }
           }
         ]
       },
@@ -4814,7 +4975,7 @@
             "role": "reception",
             "creds": {
               "username": "frontdesk",
-              "password": "foghorn36"
+              "password": "limpet70"
             }
           },
           {
@@ -4826,7 +4987,7 @@
             "role": "it",
             "creds": {
               "username": "bookadmin",
-              "password": "halyard58-kipper68",
+              "password": "halyard97-lantern33",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -4845,7 +5006,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "mussel02",
+            "requires": "foghorn44",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -5035,7 +5196,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is mussel02. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn44. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -5070,7 +5231,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "An index card in a plastic sleeve, filed at the front.",
-                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: foghorn36\nOne at a time on the bookings, please."
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: limpet70\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5280,7 +5441,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "anchor39"
+              "password": "winch26"
             },
             "staff": false,
             "itemsHeld": [
@@ -5348,16 +5509,39 @@
             "spriteVisemes": "assets/characters/samira_haddad_visemes.png",
             "storyPath": "scenarios/eh02_low_season/ink/v_samira.json",
             "currentKnot": "start",
-            "behavior": {
-              "hostile": {
-                "chaseSpeed": 90,
-                "attackDamage": 4,
-                "pauseToAttack": true,
-                "leash": true,
-                "maxHP": 100,
-                "wakeHoldGlobal": "v_fight_hold"
+            "needsHome": {
+              "room": "lounge",
+              "x": 4,
+              "y": 4
+            },
+            "needs": {
+              "thirst": {
+                "decayPerMin": 8,
+                "urgentAt": 35,
+                "initial": 80
+              },
+              "social": {
+                "decayPerMin": 6,
+                "urgentAt": 35,
+                "initial": 70
+              },
+              "warmth": {
+                "decayPerMin": 7,
+                "urgentAt": 35,
+                "initial": 90
+              },
+              "rest": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 95
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 95
               }
             },
+            "needsMinHomeS": 40,
             "captureProof": [
               {
                 "planted": "v_role_logger_a",
@@ -5372,6 +5556,16 @@
                 "on": "samira_mail_bug"
               }
             ],
+            "behavior": {
+              "hostile": {
+                "chaseSpeed": 90,
+                "attackDamage": 4,
+                "pauseToAttack": true,
+                "leash": true,
+                "maxHP": 100,
+                "wakeHoldGlobal": "v_fight_hold"
+              }
+            },
             "eventMappings": [
               {
                 "eventPattern": "npc_ko:v_samira",
@@ -5539,6 +5733,23 @@
                     "message": "That's what Samira asked for. Take it back to them."
                   }
                 ]
+              },
+              {
+                "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                "condition": "value === true",
+                "onceOnly": true,
+                "fireOnlyWhenLoaded": true,
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "room_entered:lounge",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
               }
             ]
           },
@@ -5557,7 +5768,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "lantern79"
+              "password": "anchor34"
             },
             "staff": false,
             "itemsHeld": [
@@ -5582,6 +5793,34 @@
             "spriteVisemes": "assets/characters/rhys_morgan_visemes.png",
             "storyPath": "scenarios/eh02_low_season/ink/v_rhys.json",
             "currentKnot": "start",
+            "needsHome": "rhys_table",
+            "needs": {
+              "kit": {
+                "decayPerMin": 8,
+                "urgentAt": 35,
+                "initial": 100
+              },
+              "fresh_air": {
+                "decayPerMin": 7,
+                "urgentAt": 35,
+                "initial": 75
+              },
+              "rest": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 85
+              },
+              "online": {
+                "decayPerMin": 45,
+                "urgentAt": 40,
+                "initial": 56
+              }
+            },
+            "needsMinHomeS": 40,
+            "needsRooms": [
+              "lounge"
+            ],
+            "needsDeferMin": 0.5,
             "behavior": {
               "hostile": {
                 "chaseSpeed": 90,
@@ -5590,17 +5829,6 @@
                 "leash": true,
                 "maxHP": 100,
                 "wakeHoldGlobal": "v_fight_hold"
-              }
-            },
-            "needsRooms": [
-              "lounge"
-            ],
-            "needsDeferMin": 0.5,
-            "needs": {
-              "online": {
-                "decayPerMin": 45,
-                "urgentAt": 40,
-                "initial": 56
               }
             },
             "eventMappings": [
@@ -5749,7 +5977,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "winch97"
+              "password": "bollard25"
             },
             "staff": false,
             "itemsHeld": [
@@ -5783,6 +6011,39 @@
             "spriteVisemes": "assets/characters/grace_adeyemi_visemes.png",
             "storyPath": "scenarios/eh02_low_season/ink/v_grace.json",
             "currentKnot": "start",
+            "needsHome": {
+              "room": "lounge",
+              "x": 12,
+              "y": 4
+            },
+            "needs": {
+              "samples": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 80
+              },
+              "thirst": {
+                "decayPerMin": 6,
+                "urgentAt": 35,
+                "initial": 70
+              },
+              "fresh_air": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 90
+              },
+              "rest": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 75
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 75
+              }
+            },
+            "needsMinHomeS": 40,
             "behavior": {
               "hostile": {
                 "chaseSpeed": 90,
@@ -5867,6 +6128,23 @@
                     "message": "That's what Grace asked for. She also asked you to get the water list from Lorna."
                   }
                 ]
+              },
+              {
+                "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                "condition": "value === true",
+                "onceOnly": true,
+                "fireOnlyWhenLoaded": true,
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "room_entered:lounge",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
               }
             ]
           },
@@ -5885,7 +6163,7 @@
             },
             "creds": {
               "username": "colin",
-              "password": "capstan66"
+              "password": "kipper67"
             },
             "staff": false,
             "itemsHeld": [
@@ -5919,6 +6197,45 @@
             "spriteVisemes": "assets/characters/colin_thwaite_visemes.png",
             "storyPath": "scenarios/eh02_low_season/ink/v_colin.json",
             "currentKnot": "start",
+            "needsHome": "colin_chair",
+            "needs": {
+              "catch_book": {
+                "decayPerMin": 6,
+                "urgentAt": 35,
+                "initial": 100
+              },
+              "warmth": {
+                "decayPerMin": 5,
+                "urgentAt": 35,
+                "initial": 75
+              },
+              "social": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 90
+              },
+              "thirst": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 80
+              },
+              "fresh_air": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 95
+              },
+              "rest": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 65
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 65
+              }
+            },
+            "needsMinHomeS": 40,
             "behavior": {
               "hostile": {
                 "chaseSpeed": 90,
@@ -6083,6 +6400,23 @@
                     "message": "That's what Colin asked for. Take it back to them."
                   }
                 ]
+              },
+              {
+                "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                "condition": "value === true",
+                "onceOnly": true,
+                "fireOnlyWhenLoaded": true,
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "room_entered:lounge",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
               }
             ]
           }
@@ -6726,6 +7060,142 @@
                 "text": "Nobody is going online any more, so this copy can't catch anyone now."
               }
             ]
+          },
+          {
+            "type": "eh_lodge_round_table",
+            "id": "rhys_table",
+            "name": "Small round table",
+            "takeable": false,
+            "sprite": "eh_lodge_round_table",
+            "observations": "A small round table. Lens cloths and spare batteries are spread across it.",
+            "affordance": {
+              "satisfies": [
+                "kit"
+              ],
+              "restores": 60,
+              "useSeconds": 90,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 1.2,
+                "dy": 0
+              },
+              "seat": "stay"
+            },
+            "position": {
+              "x": 6.2,
+              "y": 6.6
+            }
+          },
+          {
+            "type": "club_chair_w1",
+            "id": "rhys_table_chair",
+            "name": "Armchair",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "club_chair_w1",
+            "position": {
+              "x": 7.3,
+              "y": 6.3
+            }
+          },
+          {
+            "type": "club_chair_w1",
+            "id": "colin_chair",
+            "name": "Armchair",
+            "takeable": false,
+            "sprite": "club_chair_w1",
+            "observations": "A deep armchair by the tackle box, the cushion worn flat.",
+            "affordance": {
+              "satisfies": [
+                "catch_book",
+                "rest"
+              ],
+              "restores": 60,
+              "useSeconds": 90,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 0,
+                "dy": 0.1
+              },
+              "seat": "stay"
+            },
+            "position": {
+              "x": 15.7,
+              "y": 5.6
+            }
+          },
+          {
+            "type": "notes",
+            "id": "sofa_book",
+            "name": "Book on the sofa",
+            "takeable": false,
+            "sprite": "book1",
+            "observations": "A paperback left face down on the sofa arm. Sea stories.",
+            "affordance": {
+              "satisfies": [
+                "rest",
+                "social"
+              ],
+              "restores": 60,
+              "useSeconds": 60,
+              "capacity": 2,
+              "useFrom": {
+                "dx": -1.25,
+                "dy": 0.1
+              },
+              "seat": "stay"
+            },
+            "position": {
+              "x": 9.55,
+              "y": 2.55
+            }
+          },
+          {
+            "type": "uni_radiator1",
+            "id": "lounge_radiator",
+            "name": "Radiator",
+            "takeable": false,
+            "sprite": "uni_radiator1",
+            "observations": "An old radiator under the back wall, just about warm.",
+            "affordance": {
+              "satisfies": [
+                "warmth"
+              ],
+              "restores": 70,
+              "useSeconds": 60,
+              "capacity": 2,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.1
+              },
+              "seat": "stand"
+            },
+            "position": {
+              "x": 11.0,
+              "y": 1.55
+            }
+          },
+          {
+            "type": "window_blinds1",
+            "id": "lounge_window",
+            "name": "Window",
+            "takeable": false,
+            "sprite": "window_blinds1",
+            "observations": "A window onto the dark harbour. It opens a crack.",
+            "affordance": {
+              "satisfies": [
+                "fresh_air"
+              ],
+              "restores": 60,
+              "useSeconds": 30,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.25
+              },
+              "seat": "stand"
+            },
+            "position": "as-type:window_blinds"
           }
         ]
       },
@@ -6786,6 +7256,25 @@
               "language": "en-GB"
             },
             "nonCombatant": true,
+            "needsHome": "zadok_seat",
+            "needs": {
+              "warmth": {
+                "decayPerMin": 5,
+                "urgentAt": 35,
+                "initial": 85
+              },
+              "thirst": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 75
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 95
+              }
+            },
+            "needsMinHomeS": 40,
             "eventMappings": [
               {
                 "eventPattern": "global_variable_changed:pq_last_bell",
@@ -6826,6 +7315,23 @@
                 "eventPattern": "room_entered:kitchen",
                 "condition": "globalVars.v_sq_colin_fixed === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true",
                 "setVisible": true
+              },
+              {
+                "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                "condition": "value === true",
+                "onceOnly": true,
+                "fireOnlyWhenLoaded": true,
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "room_entered:kitchen",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
               }
             ]
           }
@@ -6916,7 +7422,116 @@
               "x": 6.8,
               "y": 7.4
             },
-            "emptyText": "Bottles of Harbour Spring water, the caps all sealed."
+            "emptyText": "Bottles of Harbour Spring water, the caps all sealed.",
+            "affordance": {
+              "satisfies": [
+                "samples"
+              ],
+              "restores": 60,
+              "useSeconds": 60,
+              "capacity": 1,
+              "useFrom": {
+                "dx": -1,
+                "dy": 0
+              },
+              "seat": "stand"
+            }
+          },
+          {
+            "type": "kettle1",
+            "id": "kitchen_kettle",
+            "name": "Kettle",
+            "takeable": false,
+            "sprite": "kettle1",
+            "observations": "The kitchen kettle, with a tray of mugs beside it.",
+            "affordance": {
+              "satisfies": [
+                "thirst",
+                "caffeine"
+              ],
+              "restores": 60,
+              "useSeconds": 40,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 0.2,
+                "dy": 1.5
+              },
+              "seat": "stand"
+            },
+            "position": "as-type:kettle"
+          },
+          {
+            "type": "qdc_fridge1",
+            "id": "kitchen_fridge",
+            "name": "Fridge",
+            "takeable": false,
+            "sprite": "qdc_fridge1",
+            "observations": "The kitchen fridge. Milk, cheese, and a plate of sandwiches under film.",
+            "affordance": {
+              "satisfies": [
+                "hunger"
+              ],
+              "restores": 80,
+              "useSeconds": 60,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.5
+              },
+              "seat": "stand"
+            },
+            "position": {
+              "x": 5.0,
+              "y": 0.5
+            }
+          },
+          {
+            "type": "uni_radiator1",
+            "id": "kitchen_radiator",
+            "name": "Radiator",
+            "takeable": false,
+            "sprite": "uni_radiator1",
+            "observations": "An old radiator, ticking as it warms up.",
+            "affordance": {
+              "satisfies": [
+                "warmth"
+              ],
+              "restores": 70,
+              "useSeconds": 60,
+              "capacity": 2,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.2
+              },
+              "seat": "stand"
+            },
+            "position": "as-type:uni_radiator"
+          },
+          {
+            "type": "notes",
+            "id": "kitchen_stool",
+            "name": "Kitchen stool",
+            "takeable": false,
+            "sprite": "eh_lodge_stool",
+            "observations": "A spare stool by the table.",
+            "affordance": {
+              "satisfies": [
+                "rest",
+                "social"
+              ],
+              "restores": 60,
+              "useSeconds": 60,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 0,
+                "dy": 0.3
+              },
+              "seat": "stay"
+            },
+            "position": {
+              "x": 6.0,
+              "y": 3.5
+            }
           },
           {
             "type": "notes",
@@ -7134,6 +7749,56 @@
               "x": 7.6,
               "y": 2.2
             }
+          },
+          {
+            "type": "dishwasher1",
+            "id": "laundry_washer",
+            "name": "Washing machine",
+            "takeable": false,
+            "sprite": "dishwasher1",
+            "observations": "A washing machine, halfway through a load of towels.",
+            "affordance": {
+              "satisfies": [
+                "laundry"
+              ],
+              "restores": 60,
+              "useSeconds": 60,
+              "capacity": 1,
+              "useFrom": {
+                "dx": 1.0,
+                "dy": 0
+              },
+              "seat": "stand"
+            },
+            "position": {
+              "x": 2.2,
+              "y": 3.9
+            }
+          },
+          {
+            "type": "linen_cart1",
+            "id": "laundry_linen",
+            "name": "Linen cart",
+            "takeable": false,
+            "sprite": "linen_cart1",
+            "observations": "Clean sheets and towels, folded and stacked.",
+            "affordance": {
+              "satisfies": [
+                "laundry"
+              ],
+              "restores": 60,
+              "useSeconds": 45,
+              "capacity": 1,
+              "useFrom": {
+                "dx": -1.2,
+                "dy": 0
+              },
+              "seat": "stand"
+            },
+            "position": {
+              "x": 5.8,
+              "y": 3.9
+            }
           }
         ]
       },
@@ -7269,6 +7934,19 @@
               "y": 3
             },
             "locked": false,
+            "affordance": {
+              "satisfies": [
+                "rooms"
+              ],
+              "restores": 60,
+              "useSeconds": 40,
+              "capacity": 1,
+              "useFrom": {
+                "dx": -1,
+                "dy": 0
+              },
+              "seat": "stand"
+            },
             "observations": "The housekeeper's trolley. The drawer is not locked.",
             "contents": [
               {
@@ -7444,25 +8122,45 @@
                 "observations": "Where the sign-ins you catch are kept. Open it to read them."
               }
             ],
-            "behavior": {
-              "patrol": {
-                "enabled": true,
-                "speed": 40,
-                "waypointMode": "sequential",
-                "waypoints": [
-                  {
-                    "x": 2,
-                    "y": 3,
-                    "dwellTime": 4000
-                  },
-                  {
-                    "x": 7,
-                    "y": 3,
-                    "dwellTime": 4000
-                  }
-                ]
+            "needsHome": {
+              "room": "landing_2",
+              "x": 3,
+              "y": 3,
+              "facing": "south"
+            },
+            "needs": {
+              "rooms": {
+                "decayPerMin": 12,
+                "urgentAt": 35,
+                "initial": 90
+              },
+              "laundry": {
+                "decayPerMin": 5,
+                "urgentAt": 35,
+                "initial": 90
+              },
+              "caffeine": {
+                "decayPerMin": 5,
+                "urgentAt": 35,
+                "initial": 70
+              },
+              "rest": {
+                "decayPerMin": 4,
+                "urgentAt": 35,
+                "initial": 85
+              },
+              "hunger": {
+                "decayPerMin": 3,
+                "urgentAt": 35,
+                "initial": 95
               }
             },
+            "needsKnownRooms": {
+              "landing_1": [
+                "rooms"
+              ]
+            },
+            "needsMinHomeS": 40,
             "eventMappings": [
               {
                 "eventPattern": "global_variable_changed:doom_threshold_rain",
@@ -7521,6 +8219,23 @@
                 "delayMs": 1500,
                 "condition": "globalVars.v_sq_rhys_fixed === true && globalVars.v_sq_rhys_open !== true",
                 "bark": "Fire door's barred again. Good."
+              },
+              {
+                "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                "condition": "value === true",
+                "onceOnly": true,
+                "fireOnlyWhenLoaded": true,
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "room_entered:landing_2",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.v_ap_nobody_left === true",
+                "needs": "suspend_at_post"
               }
             ]
           }
@@ -7842,7 +8557,7 @@
           ]
         },
         "wardedMessage": "A good lock. Picks won't work on it.",
-        "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+        "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
         "connections": {
           "south": "landing_1"
         },
@@ -7883,7 +8598,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: anchor39",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch26",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -7937,6 +8652,18 @@
               "x": 7.4,
               "y": 1.25
             }
+          },
+          {
+            "type": "eh_lodge_coat_rack",
+            "id": "room_15_coats",
+            "name": "Coat stand",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "eh_lodge_coat_rack",
+            "position": {
+              "x": 6.6,
+              "y": 1.0
+            }
           }
         ]
       },
@@ -7964,7 +8691,7 @@
           ]
         },
         "wardedMessage": "A good lock. Picks won't work on it.",
-        "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+        "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
         "connections": {
           "south": "landing_2"
         },
@@ -8072,7 +8799,7 @@
           ]
         },
         "wardedMessage": "A good lock. Picks won't work on it.",
-        "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+        "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
         "connections": {
           "north": "landing_2"
         },
@@ -8123,7 +8850,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): winch97",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard25",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -8177,6 +8904,18 @@
               "x": 5.75,
               "y": 1.6
             }
+          },
+          {
+            "type": "eh_lodge_coat_rack",
+            "id": "room_17_coats",
+            "name": "Coat stand",
+            "takeable": false,
+            "interactable": false,
+            "sprite": "eh_lodge_coat_rack",
+            "position": {
+              "x": 7.2,
+              "y": 1.0
+            }
           }
         ]
       },
@@ -8204,7 +8943,7 @@
           ]
         },
         "wardedMessage": "A good lock. Picks won't work on it.",
-        "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+        "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
         "connections": {
           "north": "landing_3"
         },
@@ -9390,13 +10129,32 @@
       }
     },
     {
+      "id": "signin_wifi_hotel_wifi_guest_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "guest_pc",
+        "username": "rhys",
+        "password": "anchor34",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_guest_pc",
+      "method": "GET",
+      "path": "container/guest_pc",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
       "id": "signin_wifi_hotel_wifi_booking_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "foghorn36",
+        "password": "limpet70",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9415,7 +10173,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "anchor39",
+        "password": "winch26",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9434,7 +10192,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "winch97",
+        "password": "bollard25",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9453,7 +10211,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "lantern79",
+        "password": "anchor34",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9472,7 +10230,7 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "capstan66",
+        "password": "kipper67",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9509,13 +10267,32 @@
       }
     },
     {
+      "id": "signin_wifi_hotel_wifi_guest_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "guest_pc",
+        "username": "rhys",
+        "password": "anchor34",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_guest_pc",
+      "method": "GET",
+      "path": "container/guest_pc",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
       "id": "signin_wifi_hotel_wifi_booking_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "foghorn36",
+        "password": "limpet70",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9534,7 +10311,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "anchor39",
+        "password": "winch26",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9553,7 +10330,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "winch97",
+        "password": "bollard25",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9572,7 +10349,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "lantern79",
+        "password": "anchor34",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9591,7 +10368,7 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "capstan66",
+        "password": "kipper67",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10166,7 +10943,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -10194,7 +10971,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -10222,7 +10999,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -10250,7 +11027,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -13246,10 +14023,20 @@
               {
                 "id": "v_lorna",
                 "needs": {
+                  "hunger": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
                   "online": {
                     "initial": 52,
                     "urgentAt": 40,
                     "decayPerMin": 45
+                  },
+                  "caffeine": {
+                    "initial": 80,
+                    "urgentAt": 35,
+                    "decayPerMin": 6
                   }
                 },
                 "voice": {
@@ -13303,6 +14090,11 @@
                     "observations": "A page torn from a hotel notepad."
                   }
                 ],
+                "needsHome": {
+                  "x": 7,
+                  "y": 4,
+                  "room": "lobby"
+                },
                 "storyPath": "scenarios/eh02_low_season/ink/v_lorna.json",
                 "needsRooms": [
                   "lobby"
@@ -13548,6 +14340,7 @@
                   }
                 ],
                 "needsDeferMin": 0.5,
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/lorna_petrie_visemes.png"
               },
               {
@@ -14330,6 +15123,125 @@
                 "wifiSignal": 4,
                 "wallMounted": true,
                 "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it."
+              },
+              {
+                "id": "reception_pc",
+                "name": "Reception computer",
+                "type": "pc",
+                "locked": true,
+                "sprite": "pc10",
+                "lockType": "password",
+                "position": "as-type:pc",
+                "takeable": false,
+                "observations": "The front-desk computer. It wants a password.",
+                "hasContents": true
+              },
+              {
+                "id": "lobby_pc_table",
+                "name": "Small table",
+                "type": "eh_lodge_side_table",
+                "sprite": "eh_lodge_side_table",
+                "position": {
+                  "x": 3.85,
+                  "y": 8.0
+                },
+                "takeable": false,
+                "interactable": false
+              },
+              {
+                "id": "lobby_pc_chair",
+                "name": "Chair",
+                "type": "chair-waiting-left-1",
+                "sprite": "chair-waiting-left-1",
+                "position": {
+                  "x": 4.95,
+                  "y": 7.9
+                },
+                "takeable": false,
+                "interactable": false
+              },
+              {
+                "id": "guest_pc",
+                "name": "Lobby computer",
+                "type": "pc",
+                "access": {
+                  "people": [
+                    "v_rhys",
+                    "v_colin",
+                    "v_samira"
+                  ]
+                },
+                "locked": true,
+                "sprite": "pc6",
+                "lockType": "login",
+                "position": {
+                  "x": 3.85,
+                  "y": 8.0,
+                  "elevation": 16
+                },
+                "takeable": false,
+                "observations": "The lobby computer, for guests. Each guest signs in with their own account.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "samira",
+                    "displayName": "Samira Haddad",
+                    "portrait": "assets/characters/samira_haddad_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "rhys",
+                    "displayName": "Rhys Morgan",
+                    "portrait": "assets/characters/rhys_morgan_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "colin",
+                    "displayName": "Colin Thwaite",
+                    "portrait": "assets/characters/colin_thwaite_talk.png",
+                    "avatar": null
+                  }
+                ]
+              },
+              {
+                "id": "lobby_tea_table",
+                "name": "Small table",
+                "type": "eh_lodge_side_table",
+                "sprite": "eh_lodge_side_table",
+                "position": {
+                  "x": 6.02,
+                  "y": 8.0
+                },
+                "takeable": false,
+                "interactable": false
+              },
+              {
+                "id": "lobby_tea_tray",
+                "name": "Tea tray",
+                "type": "mugs_tray1",
+                "sprite": "mugs_tray1",
+                "position": {
+                  "x": 6.21,
+                  "y": 8.2,
+                  "elevation": 24
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": -1.0
+                  },
+                  "capacity": 2,
+                  "restores": 40,
+                  "satisfies": [
+                    "thirst",
+                    "hunger",
+                    "caffeine"
+                  ],
+                  "useSeconds": 40
+                },
+                "observations": "A tea tray with mugs and a few biscuits."
               }
             ],
             "lighting": {
@@ -14486,7 +15398,7 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is mussel02. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn44. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -14523,7 +15435,7 @@
                   {
                     "id": "relief_login",
                     "name": "Index card in a sleeve",
-                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: foghorn36\nOne at a time on the bookings, please.",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: limpet70\nOne at a time on the bookings, please.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -14646,6 +15558,33 @@
             "npcs": [
               {
                 "id": "v_samira",
+                "needs": {
+                  "rest": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "hunger": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "social": {
+                    "initial": 70,
+                    "urgentAt": 35,
+                    "decayPerMin": 6
+                  },
+                  "thirst": {
+                    "initial": 80,
+                    "urgentAt": 35,
+                    "decayPerMin": 8
+                  },
+                  "warmth": {
+                    "initial": 90,
+                    "urgentAt": 35,
+                    "decayPerMin": 7
+                  }
+                },
                 "staff": false,
                 "voice": {
                   "name": "Gacrux",
@@ -14722,6 +15661,11 @@
                     "observations": "Half a birthday cake."
                   }
                 ],
+                "needsHome": {
+                  "x": 4,
+                  "y": 4,
+                  "room": "lounge"
+                },
                 "storyPath": "scenarios/eh02_low_season/ink/v_samira.json",
                 "currentKnot": "start",
                 "displayName": "Samira Haddad",
@@ -14907,17 +15851,50 @@
                       "v_sq_samira_hinted": true
                     },
                     "eventPattern": "global_variable_changed:pq_v_samira_ready"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "room_entered:lounge"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "game_loaded"
                   }
                 ],
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/samira_haddad_visemes.png"
               },
               {
                 "id": "v_rhys",
                 "needs": {
+                  "kit": {
+                    "initial": 100,
+                    "urgentAt": 35,
+                    "decayPerMin": 8
+                  },
+                  "rest": {
+                    "initial": 85,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
                   "online": {
                     "initial": 56,
                     "urgentAt": 40,
                     "decayPerMin": 45
+                  },
+                  "fresh_air": {
+                    "initial": 75,
+                    "urgentAt": 35,
+                    "decayPerMin": 7
                   }
                 },
                 "staff": false,
@@ -14957,6 +15934,7 @@
                     "observations": "A file of 1,400 Mythos tokens."
                   }
                 ],
+                "needsHome": "rhys_table",
                 "storyPath": "scenarios/eh02_low_season/ink/v_rhys.json",
                 "needsRooms": [
                   "lounge"
@@ -15095,10 +16073,38 @@
                   }
                 ],
                 "needsDeferMin": 0.5,
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/rhys_morgan_visemes.png"
               },
               {
                 "id": "v_grace",
+                "needs": {
+                  "rest": {
+                    "initial": 75,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "hunger": {
+                    "initial": 75,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "thirst": {
+                    "initial": 70,
+                    "urgentAt": 35,
+                    "decayPerMin": 6
+                  },
+                  "samples": {
+                    "initial": 80,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "fresh_air": {
+                    "initial": 90,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  }
+                },
                 "staff": false,
                 "voice": {
                   "name": "Erinome",
@@ -15143,6 +16149,11 @@
                     "observations": "A small first aid kit."
                   }
                 ],
+                "needsHome": {
+                  "x": 12,
+                  "y": 4,
+                  "room": "lounge"
+                },
                 "storyPath": "scenarios/eh02_low_season/ink/v_grace.json",
                 "currentKnot": "start",
                 "displayName": "Grace Adeyemi",
@@ -15221,12 +16232,67 @@
                       "v_sq_grace_hinted": true
                     },
                     "eventPattern": "global_variable_changed:pq_v_grace_ready"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "room_entered:lounge"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "game_loaded"
                   }
                 ],
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/grace_adeyemi_visemes.png"
               },
               {
                 "id": "v_colin",
+                "needs": {
+                  "rest": {
+                    "initial": 65,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "hunger": {
+                    "initial": 65,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "social": {
+                    "initial": 90,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "thirst": {
+                    "initial": 80,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "warmth": {
+                    "initial": 75,
+                    "urgentAt": 35,
+                    "decayPerMin": 5
+                  },
+                  "fresh_air": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "catch_book": {
+                    "initial": 100,
+                    "urgentAt": 35,
+                    "decayPerMin": 6
+                  }
+                },
                 "staff": false,
                 "voice": {
                   "name": "Umbriel",
@@ -15271,6 +16337,7 @@
                     "observations": "A flat steel flask of brandy."
                   }
                 ],
+                "needsHome": "colin_chair",
                 "storyPath": "scenarios/eh02_low_season/ink/v_colin.json",
                 "currentKnot": "start",
                 "displayName": "Colin Thwaite",
@@ -15429,8 +16496,26 @@
                       "v_sq_colin_hinted": true
                     },
                     "eventPattern": "global_variable_changed:pq_v_colin_ready"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "room_entered:lounge"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "game_loaded"
                   }
                 ],
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/colin_thwaite_visemes.png"
               }
             ],
@@ -15869,6 +16954,142 @@
                 "interactable": true,
                 "observations": "Your pocket rogue AP, tucked out of sight. Scan, copy a network and pick a sign-in page.",
                 "referenced": true
+              },
+              {
+                "id": "rhys_table",
+                "name": "Small round table",
+                "type": "eh_lodge_round_table",
+                "sprite": "eh_lodge_round_table",
+                "position": {
+                  "x": 6.2,
+                  "y": 6.6
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stay",
+                  "useFrom": {
+                    "dx": 1.2,
+                    "dy": 0
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "kit"
+                  ],
+                  "useSeconds": 90
+                },
+                "observations": "A small round table. Lens cloths and spare batteries are spread across it."
+              },
+              {
+                "id": "rhys_table_chair",
+                "name": "Armchair",
+                "type": "club_chair_w1",
+                "sprite": "club_chair_w1",
+                "position": {
+                  "x": 7.3,
+                  "y": 6.3
+                },
+                "takeable": false,
+                "interactable": false
+              },
+              {
+                "id": "colin_chair",
+                "name": "Armchair",
+                "type": "club_chair_w1",
+                "sprite": "club_chair_w1",
+                "position": {
+                  "x": 15.7,
+                  "y": 5.6
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stay",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 0.1
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "catch_book",
+                    "rest"
+                  ],
+                  "useSeconds": 90
+                },
+                "observations": "A deep armchair by the tackle box, the cushion worn flat."
+              },
+              {
+                "id": "sofa_book",
+                "name": "Book on the sofa",
+                "type": "notes",
+                "sprite": "book1",
+                "position": {
+                  "x": 9.55,
+                  "y": 2.55
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stay",
+                  "useFrom": {
+                    "dx": -1.25,
+                    "dy": 0.1
+                  },
+                  "capacity": 2,
+                  "restores": 60,
+                  "satisfies": [
+                    "rest",
+                    "social"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "A paperback left face down on the sofa arm. Sea stories."
+              },
+              {
+                "id": "lounge_radiator",
+                "name": "Radiator",
+                "type": "uni_radiator1",
+                "sprite": "uni_radiator1",
+                "position": {
+                  "x": 11.0,
+                  "y": 1.55
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.1
+                  },
+                  "capacity": 2,
+                  "restores": 70,
+                  "satisfies": [
+                    "warmth"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "An old radiator under the back wall, just about warm."
+              },
+              {
+                "id": "lounge_window",
+                "name": "Window",
+                "type": "window_blinds1",
+                "sprite": "window_blinds1",
+                "position": "as-type:window_blinds",
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.25
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "fresh_air"
+                  ],
+                  "useSeconds": 30
+                },
+                "observations": "A window onto the dark harbour. It opens a crack."
               }
             ],
             "lighting": {
@@ -15956,6 +17177,23 @@
             "npcs": [
               {
                 "id": "v_zadok",
+                "needs": {
+                  "hunger": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "thirst": {
+                    "initial": 75,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "warmth": {
+                    "initial": 85,
+                    "urgentAt": 35,
+                    "decayPerMin": 5
+                  }
+                },
                 "voice": {
                   "name": "Algenib",
                   "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
@@ -15966,6 +17204,7 @@
                   "x": 7,
                   "y": 4.5
                 },
+                "needsHome": "zadok_seat",
                 "storyPath": "scenarios/eh02_low_season/ink/v_zadok.json",
                 "currentKnot": "start",
                 "displayName": "Zadok Allen",
@@ -16011,8 +17250,26 @@
                     "condition": "globalVars.v_sq_colin_fixed === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true",
                     "setVisible": true,
                     "eventPattern": "room_entered:kitchen"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "room_entered:kitchen"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "game_loaded"
                   }
                 ],
+                "needsMinHomeS": 40,
                 "spriteVisemes": "assets/characters/alf_rudd_visemes.png"
               }
             ],
@@ -16084,7 +17341,116 @@
                 },
                 "takeable": false,
                 "emptyText": "Bottles of Harbour Spring water, the caps all sealed.",
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": -1,
+                    "dy": 0
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "samples"
+                  ],
+                  "useSeconds": 60
+                },
                 "observations": "Crates of bottled water, delivered this week."
+              },
+              {
+                "id": "kitchen_kettle",
+                "name": "Kettle",
+                "type": "kettle1",
+                "sprite": "kettle1",
+                "position": "as-type:kettle",
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0.2,
+                    "dy": 1.5
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "thirst",
+                    "caffeine"
+                  ],
+                  "useSeconds": 40
+                },
+                "observations": "The kitchen kettle, with a tray of mugs beside it."
+              },
+              {
+                "id": "kitchen_fridge",
+                "name": "Fridge",
+                "type": "qdc_fridge1",
+                "sprite": "qdc_fridge1",
+                "position": {
+                  "x": 5.0,
+                  "y": 0.5
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.5
+                  },
+                  "capacity": 1,
+                  "restores": 80,
+                  "satisfies": [
+                    "hunger"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "The kitchen fridge. Milk, cheese, and a plate of sandwiches under film."
+              },
+              {
+                "id": "kitchen_radiator",
+                "name": "Radiator",
+                "type": "uni_radiator1",
+                "sprite": "uni_radiator1",
+                "position": "as-type:uni_radiator",
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.2
+                  },
+                  "capacity": 2,
+                  "restores": 70,
+                  "satisfies": [
+                    "warmth"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "An old radiator, ticking as it warms up."
+              },
+              {
+                "id": "kitchen_stool",
+                "name": "Kitchen stool",
+                "type": "notes",
+                "sprite": "eh_lodge_stool",
+                "position": {
+                  "x": 6.0,
+                  "y": 3.5
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stay",
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 0.3
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "rest",
+                    "social"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "A spare stool by the table."
               },
               {
                 "id": "zadok_seat",
@@ -16297,6 +17663,56 @@
                 "observations": "A staff locker with Lorna's name on a strip of tape. It takes a small key.",
                 "hasContents": true,
                 "referenced": true
+              },
+              {
+                "id": "laundry_washer",
+                "name": "Washing machine",
+                "type": "dishwasher1",
+                "sprite": "dishwasher1",
+                "position": {
+                  "x": 2.2,
+                  "y": 3.9
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": 1.0,
+                    "dy": 0
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "laundry"
+                  ],
+                  "useSeconds": 60
+                },
+                "observations": "A washing machine, halfway through a load of towels."
+              },
+              {
+                "id": "laundry_linen",
+                "name": "Linen cart",
+                "type": "linen_cart1",
+                "sprite": "linen_cart1",
+                "position": {
+                  "x": 5.8,
+                  "y": 3.9
+                },
+                "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": -1.2,
+                    "dy": 0
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "laundry"
+                  ],
+                  "useSeconds": 45
+                },
+                "observations": "Clean sheets and towels, folded and stacked."
               }
             ],
             "lighting": {
@@ -16464,6 +17880,19 @@
                   "y": 3
                 },
                 "takeable": false,
+                "affordance": {
+                  "seat": "stand",
+                  "useFrom": {
+                    "dx": -1,
+                    "dy": 0
+                  },
+                  "capacity": 1,
+                  "restores": 60,
+                  "satisfies": [
+                    "rooms"
+                  ],
+                  "useSeconds": 40
+                },
                 "observations": "The housekeeper's trolley. The drawer is not locked."
               },
               {
@@ -16546,31 +17975,39 @@
             "npcs": [
               {
                 "id": "v_housekeeper",
+                "needs": {
+                  "rest": {
+                    "initial": 85,
+                    "urgentAt": 35,
+                    "decayPerMin": 4
+                  },
+                  "rooms": {
+                    "initial": 90,
+                    "urgentAt": 35,
+                    "decayPerMin": 12
+                  },
+                  "hunger": {
+                    "initial": 95,
+                    "urgentAt": 35,
+                    "decayPerMin": 3
+                  },
+                  "laundry": {
+                    "initial": 90,
+                    "urgentAt": 35,
+                    "decayPerMin": 5
+                  },
+                  "caffeine": {
+                    "initial": 70,
+                    "urgentAt": 35,
+                    "decayPerMin": 5
+                  }
+                },
                 "voice": {
                   "name": "Sulafat",
                   "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
                   "language": "en-GB"
                 },
                 "npcType": "person",
-                "behavior": {
-                  "patrol": {
-                    "speed": 40,
-                    "enabled": true,
-                    "waypoints": [
-                      {
-                        "x": 2,
-                        "y": 3,
-                        "dwellTime": 4000
-                      },
-                      {
-                        "x": 7,
-                        "y": 3,
-                        "dwellTime": 4000
-                      }
-                    ],
-                    "waypointMode": "sequential"
-                  }
-                },
                 "position": {
                   "x": 3,
                   "y": 3
@@ -16611,6 +18048,12 @@
                     "observations": "Where the sign-ins you catch are kept. Open it to read them."
                   }
                 ],
+                "needsHome": {
+                  "x": 3,
+                  "y": 3,
+                  "room": "landing_2",
+                  "facing": "south"
+                },
                 "storyPath": "scenarios/eh02_low_season/ink/v_housekeeper.json",
                 "currentKnot": "start",
                 "displayName": "Housekeeper",
@@ -16674,9 +18117,32 @@
                     "onceOnly": true,
                     "condition": "globalVars.v_sq_rhys_fixed === true && globalVars.v_sq_rhys_open !== true",
                     "eventPattern": "room_entered:landing_2"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "onceOnly": true,
+                    "condition": "value === true",
+                    "eventPattern": "global_variable_changed:v_ap_nobody_left",
+                    "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "room_entered:landing_2"
+                  },
+                  {
+                    "needs": "suspend_at_post",
+                    "condition": "globalVars.v_ap_nobody_left === true",
+                    "eventPattern": "game_loaded"
                   }
                 ],
-                "spriteVisemes": "assets/characters/housekeeper_visemes.png"
+                "needsMinHomeS": 40,
+                "spriteVisemes": "assets/characters/housekeeper_visemes.png",
+                "needsKnownRooms": {
+                  "landing_1": [
+                    "rooms"
+                  ]
+                }
               }
             ],
             "type": "room_lw_hall",
@@ -17091,7 +18557,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: anchor39",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch26",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -17150,6 +18616,18 @@
                 },
                 "takeable": false,
                 "interactable": false
+              },
+              {
+                "id": "room_15_coats",
+                "name": "Coat stand",
+                "type": "eh_lodge_coat_rack",
+                "sprite": "eh_lodge_coat_rack",
+                "position": {
+                  "x": 6.6,
+                  "y": 1.0
+                },
+                "takeable": false,
+                "interactable": false
               }
             ],
             "lighting": {
@@ -17165,7 +18643,7 @@
             "lockType": "key",
             "pickable": false,
             "door_sign": "15 (Samira Haddad)",
-            "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+            "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
             "connections": {
               "south": "landing_1"
             },
@@ -17280,7 +18758,7 @@
             "lockType": "key",
             "pickable": false,
             "door_sign": "16 (Rhys Morgan)",
-            "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+            "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
             "connections": {
               "south": "landing_2"
             },
@@ -17347,7 +18825,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): winch97",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard25",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -17406,6 +18884,18 @@
                 },
                 "takeable": false,
                 "interactable": false
+              },
+              {
+                "id": "room_17_coats",
+                "name": "Coat stand",
+                "type": "eh_lodge_coat_rack",
+                "sprite": "eh_lodge_coat_rack",
+                "position": {
+                  "x": 7.2,
+                  "y": 1.0
+                },
+                "takeable": false,
+                "interactable": false
               }
             ],
             "lighting": {
@@ -17421,7 +18911,7 @@
             "lockType": "key",
             "pickable": false,
             "door_sign": "17 (Grace Adeyemi)",
-            "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+            "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
             "connections": {
               "north": "landing_2"
             },
@@ -17540,7 +19030,7 @@
             "lockType": "key",
             "pickable": false,
             "door_sign": "18 (Colin Thwaite)",
-            "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+            "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
             "connections": {
               "north": "landing_3"
             },
@@ -17968,6 +19458,22 @@
           "rev": "06f67e",
           "entries": [],
           "captures": {}
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_guest_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_guest_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: guest_pc",
+          "reason": "no_session"
         }
       },
       {
@@ -18706,6 +20212,22 @@
           "rev": "06f67e",
           "entries": [],
           "captures": {}
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_guest_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_guest_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: guest_pc",
+          "reason": "no_session"
         }
       },
       {
@@ -19512,7 +21034,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -19540,7 +21062,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -19568,7 +21090,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
@@ -19596,7 +21118,7 @@
                 63,
                 48
               ],
-              "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+              "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
               "pickable": false,
               "wardedMessage": "A good lock. Picks won't work on it.",
               "lighting": {
