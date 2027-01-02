@@ -1,13 +1,15 @@
 // Luis Ferreira: cook, in the mess. Warm, and thinks in meals.
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest (#quest_ask:luis, #quest:luis): tip a pail of spoilt fish over the stern rail (the pail on the open deck sets
+// Quest (#quest:luis): tip a pail of spoilt fish over the stern rail (the pail on the open deck sets
 // s_fav_luis_done), then tell him. He pays Mythos tokens when s_favour_mythos is on, else a sponge cake, for every role.
 // Favour (#favour_ask:luis, #favour:luis): a keepsake for a sponge cake.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_luis = false
 
-// Quest taken, and the favour's keepsake: written by the server (fav_luis_refused by this story)
+// The favour's keepsake: written by the server (fav_luis_refused by this story)
+// He has asked (this story); agreeing to the quest sets pq_luis_taken.
+VAR luis_asked = false
 VAR pq_luis_taken = false
 VAR pq_luis_handed = false
 VAR fav_luis_taken = false
@@ -63,7 +65,7 @@ VAR s_fav_luis_fixed = false
 
 // Quest asked, job not done, and neither yes nor no yet.
 === function luis_undecided() ===
-~ return pq_luis_taken and not s_fav_luis_done and not s_fav_luis_agreed and not s_fav_luis_refused
+~ return luis_asked and not s_fav_luis_done and not s_fav_luis_agreed and not s_fav_luis_refused
 
 === function luis_done() ===
 ~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
@@ -123,7 +125,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it. #set_globa
 - luis_cold():
     Luis Ferreira: Say what you need.
 // Pail tipped, not yet reported: said once, and on each return, so no old "go and do it" line is left last.
-- s_fav_luis_done and pq_luis_taken and luis_quest_open() and (returning or not luis_noticed):
+- s_fav_luis_done and luis_asked and luis_quest_open() and (returning or not luis_noticed):
     ~ luis_noticed = true
     Luis Ferreira: You have been out at the rail. Come, tell me.
 - returning and s_down_beatrix:
@@ -141,24 +143,24 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it. #set_globa
 + {pq_luis_handed and s_fav_luis_done and not luis_gift_taken and not pq_luis_beaten and not pq_luis_wronged} [You were about to say? #kind:help]
     -> luis_gift ->
     -> topics
-+ {luis_quest_open() and not pq_luis_taken} [Anything need doing? #kind:quest]
++ {luis_quest_open() and not luis_asked} [Anything need doing? #kind:quest]
+    ~ luis_asked = true
     {
     - s_down_beatrix:
-        Luis Ferreira: Now? All right. #quest_ask:luis
+        Luis Ferreira: Now? All right.
     - else:
-        Luis Ferreira: Ah, since you ask. #quest_ask:luis
+        Luis Ferreira: Ah, since you ask.
     }
-    { pq_luis_taken: -> doing_ask }
-    -> topics
+    -> doing_ask
 // A chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {luis_quest_open() and luis_undecided()} [I'll tip the pail for you. #kind:quest] -> luis_yes
 + {luis_quest_open() and luis_undecided()} [I'll leave the pail alone. #kind:say] -> luis_no
 // A no can be taken back.
-+ {luis_quest_open() and pq_luis_taken and s_fav_luis_refused and not s_fav_luis_done} [I'll tip the pail after all. #kind:quest]
++ {luis_quest_open() and luis_asked and s_fav_luis_refused and not s_fav_luis_done} [I'll tip the pail after all. #kind:quest]
     #set_global:s_fav_luis_refused:false
     ~ s_fav_luis_refused = false
     -> luis_yes
-+ {luis_quest_open() and pq_luis_taken and s_fav_luis_done} [The pail's empty. #kind:quest] -> hand_over
++ {luis_quest_open() and luis_asked and s_fav_luis_done} [The pail's empty. #kind:quest] -> hand_over
 + {luis_gift_open() and not fav_luis_taken} [Could I do you a favour? #kind:favour]
     Luis Ferreira: You could. Find me something I would like, and I will cut you a sponge cake. #favour_ask:luis
     {
@@ -277,6 +279,8 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 === luis_yes ===
 #set_global:s_fav_luis_agreed:true
 ~ s_fav_luis_agreed = true
+#set_global:pq_luis_taken:true
+~ pq_luis_taken = true
 Luis Ferreira: Thank you, my friend. All of it, mind. #unlock_task:s_favour_luis
 -> hub.topics
 
@@ -290,6 +294,8 @@ Luis Ferreira: Then it sits there and smells.
 === hand_over ===
 #set_global:s_fav_luis_agreed:true
 ~ s_fav_luis_agreed = true
+#set_global:pq_luis_taken:true
+~ pq_luis_taken = true
 Luis Ferreira: Is it done? #quest:luis
 {
 - pq_luis_handed:

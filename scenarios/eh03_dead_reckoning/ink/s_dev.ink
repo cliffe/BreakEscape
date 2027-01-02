@@ -1,12 +1,14 @@
 // Dev Raman: second officer, on the bridge. Dry, exact, trusts the stars over the screens.
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest (#quest_ask:dev, #quest:dev): set his course on the autopilot (s_fav_dev_done), then tell him. He gives the PIN
+// Quest (#quest:dev): set his course on the autopilot (s_fav_dev_done), then tell him. He gives the PIN
 // cracker (Examiner: his hip flask). He has no favour.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_dev = false
 
 // Server and engine globals
+// He has put the job to the player. pq_dev_taken is set only when the player agrees (or reports it done).
+VAR dev_asked = false
 VAR pq_dev_taken = false
 VAR pq_dev_handed = false
 VAR pq_dev_revealed = false
@@ -46,7 +48,7 @@ VAR s_role_examiner = false
 
 // Quest asked, job not done, and neither yes nor no yet.
 === function dev_undecided() ===
-~ return pq_dev_taken and not s_fav_dev_done and not s_fav_dev_agreed and not s_fav_dev_refused
+~ return dev_asked and not s_fav_dev_done and not s_fav_dev_agreed and not s_fav_dev_refused
 
 === function dev_done() ===
 ~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
@@ -100,7 +102,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 - dev_cold():
     Dev Raman: What do you want?
 // Course set, not yet reported: said once, and on each return, so no old "go and set it" line is left last.
-- s_fav_dev_done and pq_dev_taken and dev_quest_open() and (returning or not dev_noticed):
+- s_fav_dev_done and dev_asked and dev_quest_open() and (returning or not dev_noticed):
     ~ dev_noticed = true
     Dev Raman: She's come round two degrees. Well? Tell me.
 - returning:
@@ -109,7 +111,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 -> topics
 
 // Short menu: Ask about (the engine builds its menu and answers), then the quest, then the job question, then goodbye.
-// #quest_ask and #quest wait for the server, so each sits at the end of a spoken line. The words and the tool are the
+// #quest waits for the server, so it sits at the end of a spoken line. The words and the tool are the
 // same whatever his role.
 = topics
 + {not dev_done()} [Ask about... #kind:ask #ask_about] -> hub
@@ -117,19 +119,19 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 + {pq_dev_handed and s_fav_dev_done and not dev_gift_taken and not pq_dev_beaten and not pq_dev_wronged} [You were saying? #kind:help]
     -> dev_gift ->
     -> topics
-+ {dev_quest_open() and not pq_dev_taken} [Anything need doing? #kind:quest]
-    Dev Raman: There is something, as it happens. #quest_ask:dev
-    { pq_dev_taken: -> doing_ask }
-    -> topics
++ {dev_quest_open() and not dev_asked} [Anything need doing? #kind:quest]
+    ~ dev_asked = true
+    Dev Raman: There is something, as it happens.
+    -> doing_ask
 // A chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {dev_quest_open() and dev_undecided()} [I'll set your course. #kind:quest] -> dev_yes
 + {dev_quest_open() and dev_undecided()} [I'd rather not touch the course. #kind:say] -> dev_no
 // A no can be taken back.
-+ {dev_quest_open() and pq_dev_taken and s_fav_dev_refused and not s_fav_dev_done} [I'll set your course after all. #kind:quest]
++ {dev_quest_open() and dev_asked and s_fav_dev_refused and not s_fav_dev_done} [I'll set your course after all. #kind:quest]
     #set_global:s_fav_dev_refused:false
     ~ s_fav_dev_refused = false
     -> dev_yes
-+ {dev_quest_open() and pq_dev_taken and s_fav_dev_done} [I've set your course. #kind:quest] -> hand_over
++ {dev_quest_open() and dev_asked and s_fav_dev_done} [I've set your course. #kind:quest] -> hand_over
 * {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev #needs_reason:needs_mark] -> mark_talk
 * {not dev_done() and not dev_job_heard} [What does a second officer actually do? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
@@ -182,6 +184,8 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 === dev_yes ===
 #set_global:s_fav_dev_agreed:true
 ~ s_fav_dev_agreed = true
+#set_global:pq_dev_taken:true
+~ pq_dev_taken = true
 Dev Raman: Thank you. It's on the autopilot's Course page. #unlock_task:s_favour_dev
 -> hub.topics
 
@@ -195,6 +199,8 @@ Dev Raman: As you wish. The long way round it is.
 === hand_over ===
 #set_global:s_fav_dev_agreed:true
 ~ s_fav_dev_agreed = true
+#set_global:pq_dev_taken:true
+~ pq_dev_taken = true
 Dev Raman: Is it set? #quest:dev
 {
 - pq_dev_handed:

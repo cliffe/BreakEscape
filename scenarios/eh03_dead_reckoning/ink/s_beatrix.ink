@@ -1,13 +1,15 @@
 // Beatrix Lund: the one passenger, in the mess. Older, kind, calls people "dear".
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest (#quest_ask:beatrix, #quest:beatrix): post her photo with the little map from her own tablet in the mess (its
+// Quest (#quest:beatrix): post her photo with the little map from her own tablet in the mess (its
 // post button sets s_fav_beatrix_done), then tell her. She pays the small pick set, or a boxed pizza for the examiner,
 // who starts with picks. Favour (#favour_ask:beatrix, #favour:beatrix): a keepsake for a pizza.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_beatrix = false
 
-// Quest taken, and the favour's keepsake: written by the server (fav_beatrix_refused by this story)
+// The favour's keepsake: written by the server (fav_beatrix_refused by this story)
+// She has asked (this story); agreeing to the quest sets pq_beatrix_taken.
+VAR beatrix_asked = false
 VAR pq_beatrix_taken = false
 VAR pq_beatrix_handed = false
 VAR fav_beatrix_taken = false
@@ -66,7 +68,7 @@ VAR s_fav_beatrix_fixed = false
 
 // Quest asked, job not done, and neither yes nor no yet.
 === function beatrix_undecided() ===
-~ return pq_beatrix_taken and not s_fav_beatrix_done and not s_fav_beatrix_agreed and not s_fav_beatrix_refused
+~ return beatrix_asked and not s_fav_beatrix_done and not s_fav_beatrix_agreed and not s_fav_beatrix_refused
 
 // The quest is on offer: not settled, not fought, not handed, and the finale not started.
 === function beatrix_quest_open() ===
@@ -126,7 +128,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 - beatrix_cold():
     Beatrix Lund: Well?
 // Photo posted, not yet reported: said once, and on each return, so no old "go and do it" line is left last.
-- s_fav_beatrix_done and pq_beatrix_taken and beatrix_quest_open() and (returning or not beatrix_noticed):
+- s_fav_beatrix_done and beatrix_asked and beatrix_quest_open() and (returning or not beatrix_noticed):
     ~ beatrix_noticed = true
     Beatrix Lund: My tablet's been buzzing, dear. Come and tell me.
 - returning and s_down_luis:
@@ -144,24 +146,24 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 + {pq_beatrix_handed and s_fav_beatrix_done and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
     -> beatrix_gift ->
     -> topics
-+ {beatrix_quest_open() and not pq_beatrix_taken} [Anything need doing? #kind:quest]
++ {beatrix_quest_open() and not beatrix_asked} [Anything need doing? #kind:quest]
+    ~ beatrix_asked = true
     {
     - s_down_luis:
-        Beatrix Lund: Now? Very well, dear. #quest_ask:beatrix
+        Beatrix Lund: Now? Very well, dear.
     - else:
-        Beatrix Lund: How kind of you to ask, dear. #quest_ask:beatrix
+        Beatrix Lund: How kind of you to ask, dear.
     }
-    { pq_beatrix_taken: -> doing_ask }
-    -> topics
+    -> doing_ask
 // A chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {beatrix_quest_open() and beatrix_undecided()} [I'll post it for you. #kind:quest] -> beatrix_yes
 + {beatrix_quest_open() and beatrix_undecided()} [I'd rather not post where the ship is. #kind:say] -> beatrix_no
 // A no can be taken back.
-+ {beatrix_quest_open() and pq_beatrix_taken and s_fav_beatrix_refused and not s_fav_beatrix_done} [I'll post it after all. #kind:quest]
++ {beatrix_quest_open() and beatrix_asked and s_fav_beatrix_refused and not s_fav_beatrix_done} [I'll post it after all. #kind:quest]
     #set_global:s_fav_beatrix_refused:false
     ~ s_fav_beatrix_refused = false
     -> beatrix_yes
-+ {beatrix_quest_open() and pq_beatrix_taken and s_fav_beatrix_done} [Your photo's gone up. #kind:quest] -> hand_over
++ {beatrix_quest_open() and beatrix_asked and s_fav_beatrix_done} [Your photo's gone up. #kind:quest] -> hand_over
 + {beatrix_gift_open() and not fav_beatrix_taken} [Could I do you a favour? #kind:favour]
     Beatrix Lund: You could, dear. Find me a little something I'd like, and my pizza from the galley is yours. #favour_ask:beatrix
     {
@@ -291,6 +293,8 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 === beatrix_yes ===
 #set_global:s_fav_beatrix_agreed:true
 ~ s_fav_beatrix_agreed = true
+#set_global:pq_beatrix_taken:true
+~ pq_beatrix_taken = true
 Beatrix Lund: Thank you, dear. My tablet's on the mess table. It's the button under the photo. #unlock_task:s_favour_beatrix
 -> hub.topics
 
@@ -304,6 +308,8 @@ Beatrix Lund: Oh. Never mind, dear.
 === hand_over ===
 #set_global:s_fav_beatrix_agreed:true
 ~ s_fav_beatrix_agreed = true
+#set_global:pq_beatrix_taken:true
+~ pq_beatrix_taken = true
 Beatrix Lund: Has it really gone? #quest:beatrix
 {
 - pq_beatrix_handed:

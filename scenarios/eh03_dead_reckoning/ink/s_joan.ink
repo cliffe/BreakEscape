@@ -1,12 +1,14 @@
 // Joan Kettering: chief engineer, in engine control. Blunt, and it is always "my engine".
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest (#quest_ask:joan, #quest:joan): take the governor off on the engine PC (s_fav_joan_done), then tell her. She
+// Quest (#quest:joan): take the governor off on the engine PC (s_fav_joan_done), then tell her. She
 // gives the keylogger (Hacker: first-aid kit). Favour (#favour_ask:joan, #favour:joan): a keepsake for a first-aid kit.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_joan = false
 
-// Quest taken, and the favour's keepsake: written by the server (fav_joan_refused by this story)
+// The favour's keepsake: written by the server (fav_joan_refused by this story)
+// They have put the job to the player. pq_joan_taken is set only when the player agrees (or reports it done).
+VAR joan_asked = false
 VAR pq_joan_taken = false
 VAR fav_joan_taken = false
 VAR fav_joan_wants = ""
@@ -57,7 +59,7 @@ VAR s_role_technician = false
 
 // Quest asked, job not done, and neither yes nor no yet.
 === function joan_undecided() ===
-~ return pq_joan_taken and not s_fav_joan_done and not s_fav_joan_agreed and not s_fav_joan_refused
+~ return joan_asked and not s_fav_joan_done and not s_fav_joan_agreed and not s_fav_joan_refused
 
 === function joan_done() ===
 ~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
@@ -115,7 +117,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 - joan_cold():
     Joan Kettering: What?
 // Governor off, not yet reported: said once, and on each return, so no old "go and do it" line is left last.
-- s_fav_joan_done and pq_joan_taken and joan_quest_open() and (returning or not joan_noticed):
+- s_fav_joan_done and joan_asked and joan_quest_open() and (returning or not joan_noticed):
     ~ joan_noticed = true
     Joan Kettering: I can hear her running flat out. Well? Tell me.
 - returning:
@@ -124,7 +126,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 -> topics
 
 // Short menu: Ask about (the engine builds its menu and answers), then the quest, the favour (ask, then one hand-over
-// per keepsake), the job question and goodbye. #quest_ask, #quest, #favour_ask and #favour wait for the server, so each
+// per keepsake), the job question and goodbye. #quest, #favour_ask and #favour wait for the server, so each
 // sits at the end of a spoken line. The words are the same whatever her role.
 = topics
 + {not joan_done()} [Ask about... #kind:ask #ask_about] -> hub
@@ -132,19 +134,19 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 + {pq_joan_handed and s_fav_joan_done and not joan_gift_taken and not pq_joan_beaten and not pq_joan_wronged} [You had something for me? #kind:help]
     -> joan_gift ->
     -> topics
-+ {joan_quest_open() and not pq_joan_taken} [Anything need doing? #kind:quest]
-    Joan Kettering: Since you ask, yes. #quest_ask:joan
-    { pq_joan_taken: -> doing_ask }
-    -> topics
++ {joan_quest_open() and not joan_asked} [Anything need doing? #kind:quest]
+    ~ joan_asked = true
+    Joan Kettering: Since you ask, yes.
+    -> doing_ask
 // A chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {joan_quest_open() and joan_undecided()} [I'll take the governor off. #kind:quest] -> joan_yes
 + {joan_quest_open() and joan_undecided()} [I won't touch the governor. #kind:say] -> joan_no
 // A no can be taken back.
-+ {joan_quest_open() and pq_joan_taken and s_fav_joan_refused and not s_fav_joan_done} [I'll take the governor off after all. #kind:quest]
++ {joan_quest_open() and joan_asked and s_fav_joan_refused and not s_fav_joan_done} [I'll take the governor off after all. #kind:quest]
     #set_global:s_fav_joan_refused:false
     ~ s_fav_joan_refused = false
     -> joan_yes
-+ {joan_quest_open() and pq_joan_taken and s_fav_joan_done} [Your governor's off. #kind:quest] -> hand_over
++ {joan_quest_open() and joan_asked and s_fav_joan_done} [Your governor's off. #kind:quest] -> hand_over
 + {joan_gift_open() and not fav_joan_taken} [Could I do you a favour? #kind:favour]
     Joan Kettering: You could. Find me something I'd like, and the engine room's first-aid kit is yours. #favour_ask:joan
     {
@@ -254,6 +256,8 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 === joan_yes ===
 #set_global:s_fav_joan_agreed:true
 ~ s_fav_joan_agreed = true
+#set_global:pq_joan_taken:true
+~ pq_joan_taken = true
 Joan Kettering: Good. I'll be down at the shaft. #unlock_task:s_favour_joan
 -> hub.topics
 
@@ -267,6 +271,8 @@ Joan Kettering: Your call.
 === hand_over ===
 #set_global:s_fav_joan_agreed:true
 ~ s_fav_joan_agreed = true
+#set_global:pq_joan_taken:true
+~ pq_joan_taken = true
 Joan Kettering: Let's hear it. #quest:joan
 {
 - pq_joan_handed:

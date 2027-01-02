@@ -1,12 +1,14 @@
 // Conor Devlin: electrical officer, in the radio room. Cheeky, quick, says "Cheers".
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
-// Quest (#quest_ask:conor, #quest:conor): move the radio off the distress channel on the scanner PC (s_fav_conor_done),
+// Quest (#quest:conor): move the radio off the distress channel on the scanner PC (s_fav_conor_done),
 // then tell him. He gives the prints kit (Examiner, Private Eye: his Wi-Fi test box, the same box as the Hacker's pocket
 // rogue AP). He has no favour.
 
 // Topic clues: story mark, written by the server
 VAR tc_mark_conor = false
 
+// He has put the job to the player. pq_conor_taken is set only when the player agrees (or reports it done).
+VAR conor_asked = false
 VAR pq_conor_taken = false
 VAR pq_conor_handed = false
 // Kits: these roles start with a print kit, so his thank-you is the Wi-Fi test box
@@ -52,7 +54,7 @@ VAR s_fav_conor_fixed = false
 
 // Quest asked, job not done, and neither yes nor no yet.
 === function conor_undecided() ===
-~ return pq_conor_taken and not s_fav_conor_done and not s_fav_conor_agreed and not s_fav_conor_refused
+~ return conor_asked and not s_fav_conor_done and not s_fav_conor_agreed and not s_fav_conor_refused
 
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
@@ -106,7 +108,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 - conor_cold():
     Conor Devlin: Yeah?
 // Set moved, not yet reported: said once, and on each return, so no old "go and do it" line is left last.
-- s_fav_conor_done and pq_conor_taken and conor_quest_open() and (returning or not conor_noticed):
+- s_fav_conor_done and conor_asked and conor_quest_open() and (returning or not conor_noticed):
     ~ conor_noticed = true
     Conor Devlin: Heard the set go quiet. Come on, then, tell us.
 - returning:
@@ -122,19 +124,19 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 + {pq_conor_handed and s_fav_conor_done and not conor_gift_taken and not pq_conor_beaten and not pq_conor_wronged} [Was there something else? #kind:help]
     -> conor_gift ->
     -> topics
-+ {conor_quest_open() and not pq_conor_taken} [Anything need doing? #kind:quest]
-    Conor Devlin: Funny you should ask. #quest_ask:conor
-    { pq_conor_taken: -> doing_ask }
-    -> topics
++ {conor_quest_open() and not conor_asked} [Anything need doing? #kind:quest]
+    ~ conor_asked = true
+    Conor Devlin: Funny you should ask.
+    -> doing_ask
 // A chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {conor_quest_open() and conor_undecided()} [I'll move the set for you. #kind:quest] -> conor_yes
 + {conor_quest_open() and conor_undecided()} [I'll leave the radio where it is. #kind:say] -> conor_no
 // A no can be taken back.
-+ {conor_quest_open() and pq_conor_taken and s_fav_conor_refused and not s_fav_conor_done} [I'll move the set after all. #kind:quest]
++ {conor_quest_open() and conor_asked and s_fav_conor_refused and not s_fav_conor_done} [I'll move the set after all. #kind:quest]
     #set_global:s_fav_conor_refused:false
     ~ s_fav_conor_refused = false
     -> conor_yes
-+ {conor_quest_open() and pq_conor_taken and s_fav_conor_done} [The set's off sixteen. #kind:quest] -> hand_over
++ {conor_quest_open() and conor_asked and s_fav_conor_done} [The set's off sixteen. #kind:quest] -> hand_over
 * {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor #needs_reason:needs_mark] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 // Start screens: the Con Artist only. Held back while an unclaimed gift is on offer, so the hub stays at six.
@@ -195,6 +197,8 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 === conor_yes ===
 #set_global:s_fav_conor_agreed:true
 ~ s_fav_conor_agreed = true
+#set_global:pq_conor_taken:true
+~ pq_conor_taken = true
 Conor Devlin: Grand. It's the Channel switch on the scanner PC. #unlock_task:s_favour_conor
 -> hub.topics
 
@@ -208,6 +212,8 @@ Conor Devlin: Fair enough. Sixteen it stays.
 === hand_over ===
 #set_global:s_fav_conor_agreed:true
 ~ s_fav_conor_agreed = true
+#set_global:pq_conor_taken:true
+~ pq_conor_taken = true
 Conor Devlin: All done, is it? #quest:conor
 {
 - pq_conor_handed:
