@@ -51,6 +51,8 @@ const M04_SCADA = { screen: [{ area: [[97, 210, 16, 17], [[116, 210], [136, 210]
     [158, 210, 17, 17], [180, 210, 37, 17], [220, 210, 16, 17], [[238, 210], [258, 210], [258, 219], [241, 219], [241, 227], [238, 227]],
     [261, 210, 13, 9], [276, 210, 23, 17]], strength: 0.6 }, { area: [[220, 183, 38, 22], [261, 183, 38, 22]], strength: 0.6 }] };
 const M04_BATTERY_HALL_VENT = { mist: { area: [150, 40, 250, 260], alpha: 0.12, dir: -1, colour: '#b89a88' }, flicker: { area: [318, 154, 82, 132], at: [385, 220], radius: 60, strength: 0.35 } };
+// The check-in kiosk's slanted screen, left of the desk (the desk monitors are off at night)
+const M04_MAIN_ENTRANCE = { screen: { area: [[27, 206], [38, 205], [47, 228], [37, 230]], strength: 0.5 } };
 const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
 const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
 // Five screens above, nine below (the two behind the pink desk monitor cut short)
@@ -99,6 +101,8 @@ export const CHAT_FX = {
     'm04_scada_control_room_blended.png': M04_SCADA,
     'm04_battery_hall_2_vent.png': M04_BATTERY_HALL_VENT,
     'm04_battery_hall_2_vent_blended.png': M04_BATTERY_HALL_VENT,
+    'm04_main_entrance.png': M04_MAIN_ENTRANCE,
+    'm04_main_entrance_blended.png': M04_MAIN_ENTRANCE,
     'm06_hq_night.png': M06_HQ_NIGHT,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,

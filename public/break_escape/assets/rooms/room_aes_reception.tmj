@@ -544,6 +544,54 @@
      "width": 51,
      "x": 96.0,
      "y": 222.0
+    },
+    {
+     "gid": 866,
+     "height": 26,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 94,
+     "y": 54
+    },
+    {
+     "gid": 123,
+     "height": 19,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 13,
+     "x": 83.0,
+     "y": 112.0
+    },
+    {
+     "gid": 863,
+     "height": 31,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 38,
+     "x": 156,
+     "y": 250
+    },
+    {
+     "gid": 819,
+     "height": 29,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 268,
+     "y": 146
     }
    ],
    "opacity": 1,
@@ -603,7 +651,20 @@
    "draworder": "topdown",
    "id": 12,
    "name": "table_items",
-   "objects": [],
+   "objects": [
+    {
+     "gid": 180,
+     "height": 16,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 11,
+     "x": 196,
+     "y": 90
+    }
+   ],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -669,6 +730,17 @@
      "width": 23,
      "x": 42.0,
      "y": 130.0
+    },
+    {
+     "height": 8,
+     "id": 27,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 34,
+     "x": 158,
+     "y": 242
     }
    ],
    "opacity": 1,
@@ -679,7 +751,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 23,
+ "nextobjectid": 30,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3112,7 +3184,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 320,
+   "tilecount": 321,
    "tileheight": 60,
    "tiles": [
     {
@@ -5034,6 +5106,12 @@
      "image": "../objects/aes_office_chair1.png",
      "imageheight": 54,
      "imagewidth": 33
+    },
+    {
+     "id": 330,
+     "image": "../objects/lodge_gb_umbrella1.png",
+     "imageheight": 30,
+     "imagewidth": 10
     }
    ],
    "tilewidth": 60
