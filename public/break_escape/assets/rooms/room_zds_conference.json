@@ -163,7 +163,7 @@
                  "visible":true,
                  "width":32,
                  "x":36,
-                 "y":214
+                 "y":196
                 }, 
                 {
                  "gid":1023,
@@ -319,7 +319,7 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":36,
+                 "x":32,
                  "y":300
                 }],
          "opacity":1,
