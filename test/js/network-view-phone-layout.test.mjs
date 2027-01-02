@@ -25,7 +25,7 @@ test.after(() => browser.close());
 
 /** The held machine "web" chosen, with unread mail. `attacks`: false leaves the mail button alone in the bar. */
 /** `framed`: inside the laptop (its bar over the window). `bare`: a machine with no services. `sweep`: Find machines offered. */
-async function open(w, h, { attacks, fresh = false, framed = false, bare = false, sweep = false }) {
+async function open(w, h, { attacks, fresh = false, framed = false, bare = false, sweep = false, choose = true }) {
     const body = JSON.parse(JSON.stringify(fixture));
     body.techniques = { a1: { name: 'Attack 1', summary: '', itemId: 'card_1' } };
     delete body.techniqueHints;
@@ -98,7 +98,7 @@ async function open(w, h, { attacks, fresh = false, framed = false, bare = false
     });
     await page.evaluate(() => { window.view.mailbox = { mailWaiting: () => 2, mythosBusy: () => false }; window.view.redraw(); });
     await page.waitForTimeout(100);
-    await page.click('[data-choose="web"]');
+    if (choose) await page.click('[data-choose="web"]');
     await page.waitForTimeout(400);
     page.errors = errors;
     return page;
@@ -231,6 +231,29 @@ test('the page order follows a change of size, both ways, and keeps the focus', 
     assert.deepEqual(page.errors, []);
     await page.close();
 });
+// Sideways the panel shows beside the map before any machine is pressed
+for (const use of [true, false]) {
+    test(`turned upright, a panel ${use ? 'the player has used stays on screen' : 'not used yet gives way to the map'}`, async () => {
+        const page = await open(844, 390, { attacks: false, choose: false });
+        const host = await page.evaluate(() => document.querySelector('.nv-panel-chosen').dataset.panelHost);
+        // A press that draws nothing again: the edge of the panel, on no button
+        if (use) await page.click('.nv-panel-chosen', { position: { x: 3, y: 3 } });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(400);
+        const shown = () => page.evaluate(() => {
+            const r = document.querySelector('.nv-target').getBoundingClientRect();
+            return { panel: r.left < innerWidth / 2 && r.right > 0, host: document.querySelector('.nv-panel-chosen').dataset.panelHost };
+        });
+        assert.deepEqual(await shown(), { panel: use, host });
+        if (use) {
+            await page.click('.nv-back');
+            await page.waitForTimeout(400);
+            assert.deepEqual(await shown(), { panel: false, host }, 'Back to map still goes back');
+        }
+        assert.deepEqual(page.errors, []);
+        await page.close();
+    });
+}
 test('844x390: Tab goes from Open to "Look round", then to the services', async () => {
     const page = await open(844, 390, { attacks: 'stepup' });
     await page.focus('.nv-target [data-action="open"]');

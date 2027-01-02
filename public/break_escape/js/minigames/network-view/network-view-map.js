@@ -362,6 +362,13 @@ export class MapRenderer extends PanelsRenderer {
             this.back();
             return;
         }
+        // Side by side the panel shows without being chosen: using it keeps it on screen if the phone is turned upright
+        const used = t?.closest?.('[data-panel-host]');
+        if (used && !this.panelOpen && used.dataset.panelHost === this.chosen && game.contains(used)) {
+            this.panelOpen = true;
+            const layout = game.querySelector?.('.nv-layout');
+            if (layout) layout.dataset.panelOpen = 'true';
+        }
         const shut = t?.closest?.('[data-assistant-help-close]');
         if (shut && game.contains(shut)) {
             e.preventDefault?.();
