@@ -50,6 +50,7 @@ module ValidateSocial
       tc = ded['topicClues']
       quests = ded['quests'].is_a?(Hash) ? ded['quests'] : {}
       marked = quests.select { |_, q| q.is_a?(Hash) && q.key?('relic') }
+      marked = marked.merge(favour_keepsakes(ctx.json, ded))
       tc_keys = tc.is_a?(Hash) && (tc.key?('relics') || tc.key?('relicIndex'))
       return [] if marked.empty? && !tc_keys
 
@@ -70,8 +71,33 @@ module ValidateSocial
       d.ded['topicClues'].is_a?(Hash) ? d.ded['topicClues'] : {}
     end
 
+    # With influence the keepsake is asked for by a favour, not a quest. A favour entry is listed beside the quests as
+    # "<suspect> (favour)", since one suspect has both; owner and handed_global turn that name back.
+    FAVOUR_MARK = ' (favour)'
+
+    def self.favour_keepsakes(json, ded)
+      return {} unless ValidateSocial::Influence.on?(json) && ded['favours'].is_a?(Hash)
+
+      ded['favours'].select { |_, f| f.is_a?(Hash) && f['kind'] == 'favour' && f.key?('relic') }
+                    .transform_keys { |s| "#{s}#{FAVOUR_MARK}" }
+    end
+
+    def self.favour?(q)
+      q.end_with?(FAVOUR_MARK)
+    end
+
+    def self.owner(q)
+      q.delete_suffix(FAVOUR_MARK)
+    end
+
+    # The global the hand-in sets: pq_<s>_handed for a quest, fav_<s>_done for a favour
+    def self.handed_global(q)
+      favour?(q) ? "fav_#{owner(q)}_done" : "pq_#{q}_handed"
+    end
+
     def self.quests(d)
-      d.ded['quests'].is_a?(Hash) ? d.ded['quests'].select { |_, q| q.is_a?(Hash) } : {}
+      list = d.ded['quests'].is_a?(Hash) ? d.ded['quests'].select { |_, q| q.is_a?(Hash) } : {}
+      list.merge(favour_keepsakes(d.json, d.ded))
     end
 
     def self.relic_quests(d)
@@ -122,7 +148,7 @@ module ValidateSocial
         next unless q['relic'] == true
 
         issues << err("#{at}: a relic quest needs social.deduction.topicClues (the relic matches a dealt interest)") unless on
-        issues << err("#{at}: a relic quest belongs to a suspect; '#{s}' is not in social.deduction.suspects") unless d.suspects.include?(s)
+        issues << err("#{at}: a relic quest belongs to a suspect; '#{owner(s)}' is not in social.deduction.suspects") unless d.suspects.include?(owner(s))
         issues << err("#{at}: a relic quest has no `item`; the server picks the wanted relic from topicClues.relics") if q.key?('item')
       end
       return issues unless on
@@ -304,8 +330,12 @@ module ValidateSocial
       issues = []
       clues = interests_clues(d)
       idx = relic_index(d)
-      relic_quests(d).each_key do |s|
-        at = "RQ3: relic quest '#{s}'"
+      relic_quests(d).each_key do |q|
+        s = owner(q)
+        favour = favour?(q)
+        tag = favour ? 'favour_ask' : 'quest_ask'
+        wants = favour ? "fav_#{s}_wants" : "pq_#{s}_wants"
+        at = "RQ3: relic quest '#{q}'"
         n = npc(d, s)
         if n.nil?
           issues << err("#{at}: no NPC has the id '#{s}', so nobody can ask for the relic")
@@ -315,8 +345,8 @@ module ValidateSocial
             issues << err("#{at}: NPC '#{s}' has no ink story the validator can read (storyPath)")
           else
             ink = texts.join("\n")
-            issues << err("#{at}: the ink has no #quest_ask tag; the request is made by #quest_ask (or #quest_ask:#{s})") unless ink.match?(/#\s*quest_ask(?![\w-])(?:\s*:\s*#{Regexp.escape(s)}\b|(?!\s*:))/)
-            issues << err("#{at}: the ink does not declare VAR pq_#{s}_wants = \"\" (the server sets it to the wanted clue id)") unless ink.match?(/^\s*VAR\s+pq_#{Regexp.escape(s)}_wants\s*=/)
+            issues << err("#{at}: the ink has no ##{tag} tag; the request is made by ##{tag} (or ##{tag}:#{s})") unless ink.match?(/#\s*#{tag}(?![\w-])(?:\s*:\s*#{Regexp.escape(s)}\b|(?!\s*:))/)
+            issues << err("#{at}: the ink does not declare VAR #{wants} = \"\" (the server sets it to the wanted clue id)") unless ink.match?(/^\s*VAR\s+#{Regexp.escape(wants)}\s*=/)
             clues.each do |c|
               next if ink.match?(/(?<![\w-])#{Regexp.escape(c)}(?![\w-])/)
 
@@ -324,6 +354,8 @@ module ValidateSocial
             end
           end
         end
+        next if favour # a favour confirms no clue, so its keepsake needs no route
+
         cell = "tc_#{s}_interests_#{idx}"
         routes = Array((d.cells[cell] || {})['routes']).grep(Hash)
         unless routes.any? { |r| r['via'] == 'favour' && r['id'] == s }
@@ -362,16 +394,16 @@ module ValidateSocial
             end
           end
         end
-        n = npc(d, q)
-        texts = ink_of(d, q)
+        n = npc(d, owner(q))
+        texts = ink_of(d, owner(q))
         if n && texts.any?
           Array(n['itemsHeld']).grep(Hash).each do |item|
             next unless gated_on_hand_in?(def_, q, item) && ROUTES.hands_over?(n, item, story_texts: ->(_) { texts })
 
-            list << Gift.new(q, :item, item, "ink #give_item '#{item['id'] || item['type']}' in #{q}'s story")
+            list << Gift.new(q, :item, item, "ink #give_item '#{item['id'] || item['type']}' in #{owner(q)}'s story")
           end
           ink_unlocks(texts, q).select(&:last).map(&:first).uniq.each do |room|
-            list << Gift.new(q, :unlock, room, "ink #unlock_door:#{room} in #{q}'s story")
+            list << Gift.new(q, :unlock, room, "ink #unlock_door:#{room} in #{owner(q)}'s story")
           end
         end
         [q, list]
@@ -382,7 +414,7 @@ module ValidateSocial
     def self.hand_in_globals(def_, q)
       keys = %w[reward onReveal].flat_map { |k| Array(def_[k]).grep(Hash) }
                                 .select { |a| a['type'] == 'set_global' && a['value'] == true }.map { |a| a['key'].to_s }
-      ["pq_#{q}_handed", *keys]
+      [handed_global(q), *keys]
     end
 
     # An itemsHeld entry the server gives only after the hand-in: its giveRequires names one of the hand-in's globals
@@ -403,7 +435,7 @@ module ValidateSocial
     # [room, gated] for each #unlock_door in the giver's ink; gated when a block still open at the tag is
     # {pq_<q>_handed: ...} and the tag is not in that block's else branch
     def self.ink_unlocks(texts, q)
-      handed = /\A\{\s*pq_#{Regexp.escape(q)}_handed(\s*==\s*true)?\s*:/
+      handed = /\A\{\s*#{Regexp.escape(handed_global(q))}(\s*==\s*true)?\s*:/
       texts.flat_map do |t|
         t.to_enum(:scan, UNLOCK_DOOR_TAG).map do
           m = Regexp.last_match
@@ -425,14 +457,14 @@ module ValidateSocial
 
     # Rooms each giver's ink opens freely (an ungated #unlock_door): open once the giver is reached
     def self.met_unlocks(d)
-      d.memo[:relic_met_unlocks] ||= quests(d).keys.to_h { |q| [q, ink_unlocks(ink_of(d, q), q).reject(&:last).map(&:first)] }
+      d.memo[:relic_met_unlocks] ||= quests(d).keys.to_h { |q| [q, ink_unlocks(ink_of(d, owner(q)), q).reject(&:last).map(&:first)] }
     end
 
     # object_ids of givers' itemsHeld entries that only the hand-in brings: gated on it, or the same tool as a reward or
     # onReveal give_item (the server lets that give through the giver's itemsHeld)
     def self.held_back(d)
       d.memo[:relic_held_back] ||= quests(d).each_with_object(Set.new) do |(q, def_), out|
-        n = npc(d, q)
+        n = npc(d, owner(q))
         next unless n
 
         given = %w[reward onReveal].flat_map { |k| Array(def_[k]).grep(Hash) }
@@ -563,7 +595,7 @@ module ValidateSocial
       Array(def_['steps']).grep(Hash).each_with_index do |s, i|
         list << ["step #{i + 1} (#{s['kind']} '#{s['id']}')", ->(st) { step_reached?(s, st) }]
       end
-      home = ValidateSocial.rooms(d.json).find { |_, r| D.room_npc_list(r).any? { |n| n['id'] == q } }&.first
+      home = ValidateSocial.rooms(d.json).find { |_, r| D.room_npc_list(r).any? { |n| n['id'] == owner(q) } }&.first
       list << ["the giver's room '#{home}'", ->(st) { st[:rooms].include?(home) }] if home
       list
     end
@@ -600,10 +632,11 @@ module ValidateSocial
     # start item or an entry in a met NPC's itemsHeld. So the tool goes in the giver's itemsHeld behind
     # giveRequires pq_<q>_handed and the ink gives it after #quest. Ungated there, it can be taken before the hand-in.
     def self.rq4_gives(d, q, def_)
-      n = npc(d, q)
+      giver = owner(q)
+      n = npc(d, giver)
       held = n ? Array(n['itemsHeld']).grep(Hash) : []
       start = Array(d.json['startItemsInInventory']).grep(Hash)
-      fix = "put it in #{q}'s itemsHeld with \"giveRequires\": { \"serverGlobal\": \"pq_#{q}_handed\" } and give it in the ink after #quest"
+      fix = "put it in #{giver}'s itemsHeld with \"giveRequires\": { \"serverGlobal\": \"#{handed_global(q)}\" } and give it in the ink after ##{favour?(q) ? 'favour' : 'quest'}"
       %w[reward onReveal].flat_map do |key|
         Array(def_[key]).grep(Hash).select { |a| a['type'] == 'give_item' && a['item'].is_a?(Hash) }.filter_map do |a|
           id = a['item']['id']
@@ -611,9 +644,9 @@ module ValidateSocial
 
           entry = id && held.find { |i| i['id'] == id }
           if entry.nil?
-            err("RQ4: quest '#{q}': #{key} give_item '#{id || a['item']['type']}' is in no itemsHeld of #{q}, so the server refuses it; #{fix}")
+            err("RQ4: quest '#{q}': #{key} give_item '#{id || a['item']['type']}' is in no itemsHeld of #{giver}, so the server refuses it; #{fix}")
           elsif !gated_on_hand_in?(def_, q, entry)
-            err("RQ4: quest '#{q}': '#{id}' can be taken before the hand-in (#{q}'s itemsHeld has no giveRequires on pq_#{q}_handed); #{fix}")
+            err("RQ4: quest '#{q}': '#{id}' can be taken before the hand-in (#{giver}'s itemsHeld has no giveRequires on #{handed_global(q)}); #{fix}")
           end
         end
       end
@@ -621,9 +654,9 @@ module ValidateSocial
 
     # BE0: warn when the only source of a PIN or password guarding a relic is that quest's own gift
     def self.rq4_codes(d, q)
-      giver_ink = ink_of(d, q).join("\n")
+      giver_ink = ink_of(d, owner(q)).join("\n")
       reward = JSON.generate(quests(d)[q]['reward'] || [])
-      other_ink = d.npcs.reject { |n| n['id'] == q }.flat_map { |n| ink_of(d, n['id']) }.join("\n")
+      other_ink = d.npcs.reject { |n| n['id'] == owner(q) }.flat_map { |n| ink_of(d, n['id']) }.join("\n")
       scenario = JSON.generate(d.json)
       issues = []
       relic_ids(d).each_key do |id|
