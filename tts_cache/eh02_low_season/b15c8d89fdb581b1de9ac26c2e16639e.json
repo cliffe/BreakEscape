@@ -1,0 +1,13 @@
+{
+  "key": "b15c8d89fdb581b1de9ac26c2e16639e",
+  "npc": "v_lorna",
+  "text": "They'll ring back at the squall, and there'll be nobody on the desk to answer.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T02:27:29Z"
+}
