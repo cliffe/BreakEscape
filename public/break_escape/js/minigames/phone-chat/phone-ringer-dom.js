@@ -78,7 +78,16 @@ export function installPhoneRinger(win = window) {
         const el = doc.getElementById(id);
         return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
     });
-    const sceneActive = () => !!nm()?.scriptedConversationActive?.();
+    /**
+     * A scripted voiced call the player has ended, its phone still open (the contact list, or a thread opened
+     * from it). NPCManager still counts the scene until that phone closes, so scripted scenes, held texts and
+     * the Mission Brief go on waiting for it. Only calls stop waiting: the phone is the player's own by then.
+     */
+    const scriptedCallOver = () => {
+        const m = openMinigame();
+        return m?.scriptedCallOver === true && nm()?._scriptedCall?.minigame === m && !queuedBeats();
+    };
+    const sceneActive = () => !!nm()?.scriptedConversationActive?.() && !scriptedCallOver();
     const queuedBeats = () => (nm()?._scriptedCallQueue?.length || 0) > 0;
     const knockedOut = () => !!win.playerIsKnockedOut?.();
     /** The tutorial manager, or null if it is missing or throws. */

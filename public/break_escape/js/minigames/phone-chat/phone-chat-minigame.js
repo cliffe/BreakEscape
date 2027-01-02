@@ -4074,6 +4074,10 @@ export class PhoneChatMinigame extends MinigameScene {
         // thread, not a call (it drew ON CALL over the next contact's messages, and would have voiced them)
         if (this.ui.isCallMode) {
             this.params.voiced = false;
+            // The ended call's own position: reopening its contact must not play the call again
+            delete this.params.resume;
+            delete this.params.resumeKnot;
+            this.scriptedCallOver = true;   // calls in and out work on this phone again (phone-ringer-dom.js sceneActive)
             this.ui.leaveCallMode?.();
             this._registerWithRinger();   // skipped when it opened as a call: a call now rings inside it
         }
