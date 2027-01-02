@@ -136,6 +136,17 @@ test('the reply: missWeakPage beats the onMiss line and missed; the checklist li
     assert.equal(dataOnlyText(byChoice, judge(byChoice, record(50)), social, 'pretext_link'), 'BY', 'byChoice still wins');
 });
 
+test('a padlock worth 0 points says it makes no difference; a page that scores it, or words the row itself, keeps its line', () => {
+    const row = (page, padlock = true) => scorePage(page, { brand: 'kestrel_rota', purpose: 'p_rota', domainId: 'd_rota_look', fields: [], padlock }, { id: 'ivy_mail', firstName: 'Ivy' }).factors.find((f) => f.id === 'padlock');
+    assert.equal(pageDef.points.padlock, 0);
+    assert.match(row(pageDef).line, /makes no difference/);
+    assert.equal(row(pageDef).result, 'pass');
+    assert.equal(row(pageDef).points, 0);
+    assert.doesNotMatch(row(pageDef, false).line, /makes no difference/);
+    assert.doesNotMatch(row({ ...pageDef, points: { padlock: 10 } }).line, /makes no difference/);
+    assert.equal(row({ ...pageDef, strings: { ...pageDef.strings, padlockPass: 'OWN' } }).line, 'OWN');
+});
+
 for (const habit of ['ask', 'ring', 'question', 'report']) {
     test(`${habit}: a near page gets missWeakPage and the miss global`, () => {
         const t = { ...IVY(), replies: { ...IVY().replies, onMiss: { habit, line: 'ONMISS', setGlobal: 'sr_ivy_missed' } } };

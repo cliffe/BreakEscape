@@ -1,2 +1,3 @@
 [note|You now hold a session on Second floor printer as Sam.]
+[note|Already worked here.]
 [note|Type open 10.221.42.123 to use it.]

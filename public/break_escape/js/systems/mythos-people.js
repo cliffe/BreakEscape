@@ -1314,6 +1314,16 @@ async function mailRun(run, state) {
         sent = true;
         state.sent = true;
         settleDrafts();
+        // After a send too, the line says where the player's own draft is. If they send anything themselves
+        // while Mythos waits for the reply, it says nothing of the draft: that may be the one they sent.
+        const afterSend = client.params.onSend;
+        let sentInWait = false;
+        const watchSend = (...a) => { sentInWait = true; return typeof afterSend === 'function' ? afterSend(...a) : undefined; };
+        client.params.onSend = watchSend;
+        const withOwn = (text) => {
+            if (client.params?.onSend === watchSend) client.params.onSend = afterSend;
+            return `${text}${hadOwn && !ownSent() && !sentInWait ? ` ${backLine}` : ''}`;
+        };
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. Waiting for ${possessive(name)} reply.`);
@@ -1328,15 +1338,15 @@ async function mailRun(run, state) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             replyWait = false;
-            if (!landed) { end('sent', `Sent. ${possessive(name)} reply will be in the inbox.`); return; }
+            if (!landed) { end('sent', withOwn(`Sent. ${possessive(name)} reply will be in the inbox.`)); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
             const g = globalsNow();
             const keys = Object.keys(want);
-            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${possessive(name)} reply is in the inbox.`); return; }
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', withOwn(`Sent. ${possessive(name)} reply is in the inbox.`)); return; }
         }
-        end('sent', learning(parts, result));
+        end('sent', withOwn(learning(parts, result)));
     }
 
     function learning(parts, r) {

@@ -40,7 +40,7 @@ const CARD = { local_misconfig: { itemId: 'card_local_misconfig', name: 'Local m
 const NO_TRY = "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.";
 
 /** The server's copy: the front desk PC, held as an ordinary user, nothing found on it yet. */
-function server({ cards = true, mistake = true, remote = true } = {}) {
+function server({ cards = true, mistake = true, remote = true, explained = true } = {}) {
     const row = { id: PC, kind: 'pc', name: 'Front desk PC', host: 'FD-DESK-01', sprite: 'pc_desktop', headless: false,
         system: 'linux', remoteSignIn: remote, ...(remote ? { session: { ...SESSION, remote: false } } : {}) };
     const body = {
@@ -60,8 +60,12 @@ function server({ cards = true, mistake = true, remote = true } = {}) {
         networkConfirm: async (id, params) => {
             s.confirms.push(params);
             const f = row.localFindings.find(x => x.id === params.findingId);
-            Object.assign(f, { status: 'confirmed', kindHidden: false, class: 'misconfig', family: 'sudo_rule', severity: 'high',
-                summary: 'The rule lets this account give dbctl any instruction, as admin.' });
+            // The server's own row (ops_local_look_test.rb): with a written explanation the kind counts as shown, without one it stays back
+            Object.assign(f, { status: 'confirmed', severity: 'high' }, explained
+                ? { class: 'misconfig', family: { id: 'sudo_rule', name: 'Sudo rule' }, kindShown: true,
+                    summary: 'The rule lets this account give dbctl any instruction, as admin.' }
+                : { summary: 'Something here really is wrong.' });
+            if (explained) delete f.kindHidden;
             return { success: true, finding: clone(f) };
         },
         networkTechnique: async (id, params) => {
@@ -266,6 +270,7 @@ const OTHER = { default_login: { itemId: 'card_default_login', name: 'Default lo
 
 test('(d) only cards for another kind held: refused free once the Test has shown the kind, over the PC window', async () => {
     const s = server();
+    s.body.techniqueHints = 'ask';
     s.body.techniques = clone(OTHER);
     const p = await page(s);
     await lookRound(p);
@@ -280,6 +285,29 @@ test('(d) only cards for another kind held: refused free once the Test has shown
     assert.deepEqual(p.said, [NO_TRY, `[opened ${PC}]`]);
     assert.deepEqual(types, ['warning'], 'a warning shows over the PC window, an info waits for it to close');
     assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+});
+
+test('(d) a card of the same class but another family: refused free too once the Test has shown the kind', async () => {
+    const s = server();
+    s.body.techniqueHints = 'ask';
+    s.body.techniques = { root_only: { itemId: 'card_root_only', name: 'Root job', worksOn: { class: 'misconfig' },
+        families: [{ id: 'root_job', name: 'Root job' }] } };
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    assert.equal(hailButton(p), null);
+    await p.castInRoom();
+    assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+});
+
+test('(d) tested, but with no written explanation: the kind is still hidden, so a try is still offered', async () => {
+    const s = server({ explained: false });
+    s.body.techniqueHints = 'ask';
+    s.body.techniques = clone(OTHER);
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    assert.ok(hailButton(p));
 });
 
 test('(d) the right card among others: only that one is run', async () => {

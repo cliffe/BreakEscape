@@ -14,7 +14,7 @@
 import {
     findFinding, findingSummary, rowServices, severityWord, falseReason, findingNeeds, needLine,
     isFixed, FIXED_TEXT, statusWord, sessionWho, useResultText, refusalLine, refusalText,
-    rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
+    rowFindings, findingClassWord, isHostRow, techniqueList, workedOn, WORKED_HERE_TEXT
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
 import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, accessWords, sessionForNeed, isStepUp } from '../terminal-grammar.js';
@@ -139,7 +139,7 @@ const INFO_LABELS = Object.freeze({
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    SELECT_FIRST_TEXT, TARGET_UNSET_TEXT, TARGET_SESSION_UNSET_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NO_MATCH_YET_TEXT, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
+    `${WORKED_HERE_TEXT}.`, SELECT_FIRST_TEXT, TARGET_UNSET_TEXT, TARGET_SESSION_UNSET_TEXT, NO_MODULES_TEXT, SEARCH_ALL_NOTE, NO_MATCH_YET_TEXT, NOTHING_HELD_TEXT, GLOBAL_TITLE, ...GLOBAL_HEAD, ...GLOBAL_OPTIONS.flat(), SELECT_NOTE_TEXT,
     SEARCH_TITLE, SEARCH_HINT_TEXT, ...Object.values(RANK_WORDS), OPTIONS_TITLE_TEXT, OPTIONS_HINT_TEXT, INFO_HINT_TEXT, LICENSE_TEXT, ...Object.values(INFO_HEADS),
     JOBS_TITLE, NO_JOBS_TEXT, ...VERSION_LINES, MORE_ONE_TEXT, MORE_MANY_TEXT, NO_SESSIONS_TEXT, SESSIONS_TITLE, ...Object.values(SESSION_TYPES), SESSION_INFO_TEXT, SESSION_KEPT_NOTE, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
@@ -834,8 +834,10 @@ function useSuccess(offer, answer, view, mode, env) {
     const heldSession = answer.session && typeof answer.session === 'object' ? answer.session : aim?.row?.session;
     const alreadyAdmin = local && answer.already === true && answer.grant === 'session' && heldSession?.access === 'admin'
         ? [bracketed(slots(STEP_ALREADY_TEXT, { n: number, who: adminWho(aim.row, heldSession), host: machineWord(view, aim.row) }))] : null;
+    // The server answers `already` only for an attack that fits and has won here before (the line above says so for admin)
+    const again = answer.already === true && !alreadyAdmin ? [note(`${WORKED_HERE_TEXT}.`)] : [];
     // A framework run prints in full every time; a plain repeat reads the same sentence
-    if (!aim || (answer.already === true && !framework)) return [...held, ...(alreadyAdmin || []), last, ...openNote];
+    if (!aim || (answer.already === true && !framework)) return [...held, ...(alreadyAdmin || []), last, ...again, ...openNote];
     const values = { ...aim.values, session: number };
     const user = answer.session && typeof answer.session === 'object' ? (answer.session.username || '') : '';
     // The account the attack signed in as (USERNAME) stays the one named; an attack with none names the one it got
@@ -850,7 +852,7 @@ function useSuccess(offer, answer, view, mode, env) {
         else if (!isAuxiliary(aim.m.module)) lines.push(bracketed(EXPLOIT_END_TEXT));
         lines.push(...auxEnd(aim.m.module));
     }
-    lines.push(last);
+    lines.push(last, ...again);
     const next = Object.prototype.hasOwnProperty.call(SUCCESS_NEXT, answer.grant) ? SUCCESS_NEXT[answer.grant] : '';
     // Name the command that works on the session just opened, not a general "open it"
     if (answer.grant === 'session') lines.push(...openNote);

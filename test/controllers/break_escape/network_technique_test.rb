@@ -267,6 +267,20 @@ module BreakEscape
       assert_equal 2, rows('technique_used').first['n']
     end
 
+    test 'a card that does not fit is refused after the finding was used, and the one that fits still repeats' do
+      techniques_game(cards: %w[card_factory card_listing])
+      wrong = 'card_listing'
+      before = ops_technique(OFFICE, NOS::SPOOL, wrong)
+      assert_equal false, before['success'], before.to_s
+      assert_equal true, ops_technique(OFFICE, NOS::SPOOL, 'card_factory')['success']
+      used = ops_state.slice('opsUsed', 'opsUsedWith')
+      after = ops_technique(OFFICE, NOS::SPOOL, wrong)
+      assert_response :unprocessable_entity
+      assert_equal before, after
+      assert_equal used, ops_state.slice('opsUsed', 'opsUsedWith')
+      assert_equal true, ops_technique(OFFICE, NOS::SPOOL, 'card_factory')['already']
+    end
+
     test 'the keyring proof holds only through the server-owned opsUsed, not a sync body' do
       techniques_game
       put game_path('sync_state'), params: { globalVariables: { opsUsed: [NOS::SPOOL] }, opsUsed: [NOS::SPOOL] }, as: :json
