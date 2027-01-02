@@ -803,3 +803,25 @@ test('a request joining a waiting one: knocked out sends no mail, and a joined p
         assert.equal(h.busyMails().length, 0);
     }
 });
+
+test('email: a finished chaser of a marked send asks nothing', () => {
+    const h = mailSetup();
+    h.send('s1');
+    h.mail.addJob({ kind: 'text', targetId: 'hana_mail', accountId: 'box', msgId: 's1', text: 'Well?', chaser: true }, 0);
+    h.deliver();
+    assert.equal(h.mail.state.jobs.length, 0, 'the chaser went');
+    assert.equal(h.sys.stateFor('hana'), null);
+    assert.deepEqual(h.sets, []);
+});
+
+test('email: a reply replayed while the busy mail is still on its way raises nothing', () => {
+    const h = mailSetup();
+    h.world.set('hana', { state: 'busy', why: 'scripted' });
+    h.send('s1');
+    h.reply('s1');
+    h.deliver();                 // busy mail queued, due in BUSY_MAIL_MS
+    h.reply('s1');               // due at once, so it finishes first
+    h.mail.tick(h.mail.now());
+    assert.equal(h.busyMails().length, 0, 'the busy mail is still pending');
+    assert.equal(h.lines.length, 1);
+});

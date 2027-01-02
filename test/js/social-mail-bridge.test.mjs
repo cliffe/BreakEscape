@@ -601,3 +601,23 @@ test('the banner for a landed marked ask is the same when the checklist is rebui
     assert.equal(bannerOf(host), 'It landed. They believed you.');
     reopened.cleanup();
 });
+
+test('a marked ask with a link attached captures nothing and records no foothold', () => {
+    const sc = social();
+    sc.landingPages = [{ id: 'payroll_login', capture: { address: 'a@b.example', secret: 'x', note: 'Captured.' } }];
+    sc.templates.ask_review_cv.callAway = true;
+    const target = sc.phishTargets[0];
+    target.requiredFactors = ['senderTrust'];
+    target.advisoryFactors = [];
+    target.primedFor = { trusts: ['*'] };
+    target.foothold = { host: 'hr-pc' };
+    const { scene } = bareScene(sc);
+    scene.config.payloadKit = [{ id: 'kit_payroll_page', kind: 'link', landingPageId: 'payroll_login' }];
+    scene.globals = { se_landing_pages: { payroll_login: { pageId: 'payroll_login', targetId: target.id, built: true, meetsThreshold: true, victim: null } } };
+    window.gameState.globalVariables = { ...scene.globals };
+    const info = bridge.performSend(scene, message({ attachment: null, attachmentKind: null, link: 'kit_payroll_page' }));
+    assert.equal(info.result.landed, true);
+    assert.equal(info.gameResult.outcome, 'called_away');
+    assert.equal(window.gameState.globalVariables.se_captures, undefined);
+    assert.equal(window.gameState.globalVariables.se_landing_pages.payroll_login.victim, null);
+});
