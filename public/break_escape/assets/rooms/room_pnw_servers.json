@@ -345,18 +345,6 @@
                  "width":14,
                  "x":14,
                  "y":206
-                }, 
-                {
-                 "gid":867,
-                 "height":55,
-                 "id":43,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":30,
-                 "x":96,
-                 "y":300
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -604,17 +592,6 @@
                  "width":33,
                  "x":112,
                  "y":190
-                }, 
-                {
-                 "height":10,
-                 "id":44,
-                 "name":"collision",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":26,
-                 "x":98,
-                 "y":290
                 }],
          "opacity":1,
          "type":"objectgroup",
