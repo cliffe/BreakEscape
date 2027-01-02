@@ -651,6 +651,66 @@
      "width": 16,
      "x": 292.0,
      "y": 140.0
+    },
+    {
+     "gid": 1123,
+     "height": 25,
+     "id": 41,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 257,
+     "y": 54
+    },
+    {
+     "gid": 1131,
+     "height": 14,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 72,
+     "y": 258
+    },
+    {
+     "gid": 1132,
+     "height": 14,
+     "id": 44,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 89,
+     "y": 258
+    },
+    {
+     "gid": 1071,
+     "height": 24,
+     "id": 45,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 268,
+     "y": 168
+    },
+    {
+     "gid": 1084,
+     "height": 21,
+     "id": 47,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23,
+     "x": 236,
+     "y": 124
     }
    ],
    "opacity": 1,
@@ -875,6 +935,39 @@
      "width": 22,
      "x": 252.0,
      "y": 290.0
+    },
+    {
+     "height": 6,
+     "id": 43,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 65,
+     "y": 252
+    },
+    {
+     "height": 7,
+     "id": 46,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 269,
+     "y": 161
+    },
+    {
+     "height": 6,
+     "id": 48,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 237,
+     "y": 118
     }
    ],
    "opacity": 1,
@@ -885,7 +978,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 41,
+ "nextobjectid": 49,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3318,7 +3411,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 320,
+   "tilecount": 322,
    "tileheight": 60,
    "tiles": [
     {
@@ -5240,6 +5333,18 @@
      "image": "../objects/aes_office_chair1.png",
      "imageheight": 54,
      "imagewidth": 33
+    },
+    {
+     "id": 330,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 331,
+     "image": "../objects/m09_box_open1.png",
+     "imageheight": 14,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

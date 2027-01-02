@@ -66,6 +66,8 @@ const M04_PLANT_ROOM_ARMED = { screen: M04_PLANT_LAPTOP, flicker: lamp(202, 196,
 const M04_PLANT_ROOM_ARMED_LEFT = { screen: M04_PLANT_LAPTOP_LEFT, flicker: lamp(338, 198, 30, { strength: 0.4 }) };
 // The workshop's jump-server monitor, its lower right corner behind the chair (the second monitor is off)
 const M04_ENGINEERING_WORKSHOP = { screen: { area: [[180, 187], [210, 187], [210, 198], [198, 198], [198, 205], [180, 205]], strength: 0.5 } };
+// The loading dock's ceiling tube (the room's light is a faulty fluorescent in game too): a soft flicker over the tube and its cone
+const M04_LOADING_DOCK = { flicker: { area: [130, 18, 140, 100], at: [200, 30], radius: 80, strength: 0.35 } };
 const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
 const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
 // Five screens above, nine below (the two behind the pink desk monitor cut short)
@@ -128,6 +130,8 @@ export const CHAT_FX = {
     'm04_plant_room_armed_left_blended.png': M04_PLANT_ROOM_ARMED_LEFT,
     'm04_engineering_workshop.png': M04_ENGINEERING_WORKSHOP,
     'm04_engineering_workshop_blended.png': M04_ENGINEERING_WORKSHOP,
+    'm04_loading_dock.png': M04_LOADING_DOCK,
+    'm04_loading_dock_blended.png': M04_LOADING_DOCK,
     'm06_hq_night.png': M06_HQ_NIGHT,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,
