@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Influence, favours and quests (CONTRACT §7 and §11). Everything here is opt-in: a mission gets these checks only
-# when social.deduction.topicClues.influence exists.
+# when social.deduction.topicClues.influence exists. The one exception is the shape of deduction.favours, where
+# `kind` tells the two meanings of an entry apart (§11.5), so a wrong mix is reported with or without influence.
 #
 # Called from ValidateSocial::Deduction.check with its Data object.
 module ValidateSocial
@@ -39,9 +40,10 @@ module ValidateSocial
     end
 
     def self.check(d)
-      return [] unless on?(d.json)
+      on = on?(d.json)
+      issues = favour_shapes(d, on)
+      return issues unless on
 
-      issues = favour_shapes(d)
       inf = d.ded['topicClues']['influence']
       unless inf.is_a?(Hash)
         return issues << D.err('INF1: topicClues.influence is an object ({"start": 1, "cost": {...}, "events": {...}})')
@@ -59,15 +61,20 @@ module ValidateSocial
     end
 
     # §11.5: an entry with `kind` is a small request; without it, today's evidence-case errand
-    def self.favour_shapes(d)
+    def self.favour_shapes(d, on)
       entries = d.hash_at('favours').reject { |k, _| k.start_with?('_') }
       kinded, plain = entries.partition { |_, v| v.is_a?(Hash) && v.key?('kind') }
+      return [] if kinded.empty? && !on
+
       issues = []
       if kinded.any? && plain.any?
         issues << D.err("INF2: deduction.favours mixes entries with \"kind\" (#{kinded.map(&:first).join(', ')}) and " \
                         "without (#{plain.map(&:first).join(', ')}); one case uses one shape")
       end
-      if plain.any?
+      if !on && kinded.any?
+        issues << D.err("INF2: favours '#{kinded.map(&:first).join("', '")}' have \"kind\" but there is no " \
+                        'topicClues.influence block; add it, or drop "kind"')
+      elsif on && plain.any?
         issues << D.err("INF2: favours '#{plain.map(&:first).join("', '")}' have no \"kind\"; with " \
                         'topicClues.influence every favours entry is "kind": "favour"')
       end
@@ -176,8 +183,23 @@ module ValidateSocial
       own = d.npcs.select { |n| n['id'] == suspect }
              .flat_map { |n| BreakEscape::AccessWork.feed_posts(n) }
              .filter_map { |p| p['fact'].to_s.delete_prefix('se_intel_') if p['fact'] }
-      posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
+      issues = posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
         D.err("#{where}: '#{f}' is not the \"fact\" of a post on #{suspect}'s own feed")
+      end
+      issues + shared_posts(d, suspect, where, posts)
+    end
+
+    # The server matches a read post by its fact id, whoever's feed it is on
+    def self.shared_posts(d, suspect, where, posts)
+      others = d.npcs.reject { |n| n['id'] == suspect }
+      posts.flat_map do |f|
+        id = f.to_s.delete_prefix('se_intel_')
+        who = others.select do |n|
+          BreakEscape::AccessWork.feed_posts(n).any? { |p| p['fact'].to_s.delete_prefix('se_intel_') == id }
+        end
+        who.map { |n| n['id'] }.uniq.map do |npc|
+          D.err("#{where}: '#{f}' is also posted by '#{npc}'; rapport would open from their post")
+        end
       end
     end
 
@@ -295,7 +317,12 @@ module ValidateSocial
     def self.steps(d, where, steps)
       return [D.err("#{where} needs one or two \"steps\"")] unless steps.is_a?(Array) && (1..2).cover?(steps.size)
 
-      steps.flat_map { |st| st.is_a?(Hash) ? [st] + Array(st['or']) : [st] }.flat_map do |st|
+      # The server reads "or" only when it is one object; a list there would be silently ignored
+      lists = steps.grep(Hash).reject { |st| st['or'].nil? || st['or'].is_a?(Hash) }.map do
+        D.err("#{where}: a step's \"or\" is one object with a \"kind\"; the server ignores anything else")
+      end
+      ways = steps.flat_map { |st| st.is_a?(Hash) ? [st, *[st['or']].grep(Hash)] : [st] }
+      lists + ways.flat_map do |st|
         next [D.err("#{where}: each step is an object with a \"kind\"")] unless st.is_a?(Hash)
         next [D.err("#{where}: step kind '#{st['kind']}' is unknown")] unless STEP_KINDS.include?(st['kind'])
         next [] unless st['kind'] == 'global'
