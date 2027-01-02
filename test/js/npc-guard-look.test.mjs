@@ -406,7 +406,7 @@ test('wiring: without guard events (a phase beat) the old blocked feedback stays
 
 // ---- the real engine ---------------------------------------------------------
 
-test('real engine: crosses into a guarded fighter clink, then break with the cracked shield, and nothing is left after a KO', () => {
+test('real engine (Story, where strain breaks a guard): crosses into a guarded fighter clink, then break with the cracked shield, and nothing is left after a KO', () => {
   setup();
   const sc = scene;
   const combat = new NPCCombat(sc);
@@ -419,7 +419,7 @@ test('real engine: crosses into a guarded fighter clink, then break with the cra
   Object.assign(globalThis, {
     eventDispatcher: dispatcher, npcGuardLook: look, npcCombat: combat, player: { x: 110, y: 100, lastDirection: 'left', body: null },
     playerHealth: { damage() {}, isKO: () => false, getHP: () => 100, getMaxHP: () => 100 }, playerCombat: {}, rooms: {},
-    npcHostileSystem: { getState: () => state, isNPCKO: () => hp <= 0, fightDifficulty: () => 'standard', damageNPC: (id, d) => { hp -= d; return true; } },
+    npcHostileSystem: { getState: () => state, isNPCKO: () => hp <= 0, fightDifficulty: () => 'story', damageNPC: (id, d) => { hp -= d; return true; } },
     npcBehaviorManager: { getBehavior: () => ({ direction: 'down', isMoving: false, sprite: sp, config: { hostile: { fightStyle: 'guarded' } } }) },
     npcManager: { getNPC: () => ({ displayName: 'N' }) }, npcAreaAttacks: null, attackTelegraph: null,
     damageNumbers: { show() {} }, screenEffects: { shakeNPCHit: () => { shakes++; } }, gameScenario: {}
@@ -491,12 +491,10 @@ function realFight(difficulty = 'standard') {
 }
 const red = () => mark()?.g.rects.some((r) => r.c === L.COLOURS.owed) === true;
 
-test('real engine: grey until punched into, then red through the drop until the counter starts', () => {
+test('real engine: red from the rise, left alone, through the drop until the counter starts', () => {
   const w = realFight();
   scene.tick(16);
-  assert.equal(red(), false);
-  w.punch();
-  assert.equal(red(), true, 'at once');
+  assert.equal(red(), true, 'red as it rises, with no punch into it');
   scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs + 100); // dropped, out of reach: only the look's frame update runs
   assert.equal(w.combat.reactiveGuardUntil.has('n'), false);
   assert.equal(red(), true);
@@ -520,12 +518,16 @@ test('real engine: red goes when the counter is forgotten, and on a break', () =
   assert.equal(mark().kind, 'broken');
 });
 
-test('real engine: the grey shield goes the moment the guard drops, also while the fighter chases', () => {
-  let w = realFight();
-  scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs - 16);
+test('real engine: a grey (Story) shield goes the moment the guard drops; a red one stays for its counter; walking drops either', () => {
+  let w = realFight('story');
+  scene.tick(COMBAT_CONFIG.npcGuard.light.holdMs - 16);
   assert.ok(mark());
   scene.tick(32); // nothing calls attemptAttack
   assert.notEqual(mark()?.kind, 'guard', 'time'); // the open mark takes its place
+  w = realFight();
+  scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs + 16);
+  assert.equal(w.combat.reactiveGuardUntil.has('n'), false, 'dropped');
+  assert.equal(red(), true, 'Normal: the red shield stays until its counter');
   w = realFight();
   w.punch();
   w.moving = true;

@@ -17,6 +17,10 @@ const fs = await import(engineModuleUrl('systems/fight-styles.js'));
 const cfg = COMBAT_CONFIG.npc;
 // What gets through a covered-up guard on Normal
 const through = (damage) => Math.round(damage * COMBAT_CONFIG.npcGuard.standard.guardDamageScale);
+// Strain breaks a guard only on the Light row (never red); it covers up on the afterHits-th cold jab, which is absorbed
+const LIGHT = COMBAT_CONFIG.npcGuard.light;
+const throughLight = (damage) => Math.round(damage * LIGHT.guardDamageScale);
+const raiseLight = () => { for (let i = 0; i < LIGHT.afterHits; i++) hit('jab'); assert.equal(combat.reactiveGuardActive('n'), true, 'covered up'); };
 
 function makeScene() {
   const scene = { time: { now: 0 }, timers: [] };
@@ -197,8 +201,10 @@ test('the guard drops after 700 ms, or once the player stops punching, or when t
   assert.equal(combat.reactiveGuardActive('n'), false, 'punched into, it drops the idle limit after the last punch');
   setup();
   hit('jab'); hit('jab');
-  for (let i = 0; i < 8; i++) { scene.tick(250); hit('jab', 0); pc.applyDamage({ id: 'n', sprite }, 0, 'jab'); }
+  for (let i = 0; i < 10; i++) { scene.tick(250); hit('jab', 0); pc.applyDamage({ id: 'n', sprite }, 0, 'jab'); }
+  assert.ok(2500 > row.holdMaxMs);
   assert.equal(combat.reactiveGuardActive('n'), false, 'the holdMaxMs cap ends it however long the player punches');
+  assert.equal(combat.eventsFor('n').guardBreaks, 0, 'the cap, not strain: a red guard never breaks under strain');
   setup();
   hit('jab'); hit('jab');
   combat.performAttack('n', sprite, state);
@@ -298,9 +304,9 @@ test('no reactive guard while a ring winds up', () => {
   assert.equal(combat.eventsFor('n').guardsRaised, 0);
 });
 
-test('guard strain: the absorbed trigger jab (10) plus a cross (40) 500 ms later breaks a reactive guard at 30', () => {
-  setup({ hostile: { guardBreakAt: 30 } }); // a fighter's own break point (the npcGuard rows use 70 and 80)
-  hit('jab'); hit('jab'); // raises, trigger jab adds 10
+test('guard strain (Light): the absorbed trigger jab (10) plus a cross (40) 500 ms later breaks a reactive guard at 30', () => {
+  setup({ npcGuard: 'light', hostile: { guardBreakAt: 30 } }); // a fighter's own break point (the npcGuard rows use 30, 70 and 80)
+  raiseLight(); // the trigger jab adds 10
   assert.equal(combat.strainValue('n'), 10);
   scene.tick(500);
   const before = hp;
@@ -310,19 +316,23 @@ test('guard strain: the absorbed trigger jab (10) plus a cross (40) 500 ms later
   assert.equal(combat.isStaggered('n'), true);
   assert.equal(combat.reactiveGuardActive('n'), false);
   assert.equal(combat.isGuarding('n'), false);
-  assert.ok(through(25) < 25);
-  assert.equal(before - hp, through(25), 'the break punch itself is guarded: guardDamageScale of 25, rounded');
+  assert.ok(throughLight(25) < 25);
+  assert.equal(before - hp, throughLight(25), 'the break punch itself is guarded: guardDamageScale of 25, rounded');
   assert.deepEqual(tints.slice(-1), [0x9a9a9a], 'a grey flash');
   assert.equal(numbers.slice(-1)[0][1], 'blocked');
 });
 
-test('a cross alone breaks a reactive guard; two jabs alone do not, and the next punch does double damage', () => {
-  setup({ hostile: { guardBreakAt: 30 } });
-  hit('jab'); hit('jab'); scene.tick(100); hit('jab'); // 10 + 10 = 20 of 30 on the guard
+test('Light: a cross alone breaks a reactive guard; two jabs alone do not, and the next punch does double damage. Normal: red, no break', () => {
+  setup({ npcGuard: 'light', hostile: { guardBreakAt: 30 } });
+  raiseLight(); scene.tick(100); hit('jab'); // 10 + 10 = 20 of 30 on the guard
   assert.equal(combat.eventsFor('n').guardBreaks, 0);
   assert.equal(combat.strainValue('n'), 30 - 10, 'trigger jab, plus one into the guard: 20');
   setup({ hostile: { guardBreakAt: 30 } });
-  hit('jab'); hit('jab'); // 10
+  hit('jab'); hit('jab'); scene.tick(100); hit('cross'); // 50 >= 30, but red on Normal
+  assert.equal(combat.eventsFor('n').guardBreaks, 0, 'Normal: strain never breaks a red guard');
+  assert.equal(combat.shieldRedAt.has('n'), true);
+  setup({ npcGuard: 'light', hostile: { guardBreakAt: 30 } });
+  raiseLight(); // 10
   scene.tick(100);
   hit('cross'); // 50 >= 30
   assert.equal(combat.eventsFor('n').guardBreaks, 1);
@@ -336,9 +346,9 @@ test('a cross alone breaks a reactive guard; two jabs alone do not, and the next
   assert.equal(b2 - hp, 10, 'only the next one');
 });
 
-test('a guard break calls off a pending counter and starts an 800 ms stagger that is not extended', () => {
-  setup({ hostile: { guardBreakAt: 30 } });
-  hit('jab'); hit('jab');
+test('a guard break (Light) starts an 800 ms stagger that is not extended', () => {
+  setup({ npcGuard: 'light', hostile: { guardBreakAt: 30 } });
+  raiseLight();
   combat.guardIntake('n', 'cross');
   assert.equal(combat.isStaggered('n'), true);
   const until = combat.staggeredUntil.get('n');
@@ -537,8 +547,8 @@ test('a revolver round (info.exact) goes through a guard untouched and spends no
   setup({ style: 'guarded' });
   pc.applyDamage({ id: 'n', sprite }, 20, 'cross', { exact: true });
   assert.equal(hp, 1000 - 20, 'the guarded 0.2 scale does not apply');
-  setup({ hostile: { guardBreakAt: 30 } });
-  hit('jab'); hit('jab'); scene.tick(100); hit('cross');           // breaks the guard: the next punch is doubled
+  setup({ npcGuard: 'light', hostile: { guardBreakAt: 30 } });
+  raiseLight(); scene.tick(100); hit('cross');                     // breaks the guard: the next punch is doubled
   assert.equal(combat.eventsFor('n').guardBreaks, 1);
   scene.tick(100);
   let before = hp;

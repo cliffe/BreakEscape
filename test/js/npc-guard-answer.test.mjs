@@ -202,15 +202,23 @@ test('a press on red after the grace holds the guard: the counter comes, and no 
   }
 });
 
-test('a held guard does not break under strain either; an unheld one does', () => {
+test('a red guard never breaks under strain, held or not, and its counter still comes; Light (never red) breaks to strain', () => {
   for (const difficulty of DIALS) {
     for (const hold of [false, true]) {
       const redAt = toRed({ difficulty });
       if (hold) { until(redAt + 250); combat.notePress(clock); }
       for (let i = 0; i < 3; i++) combat.guardIntake(N, 'cross', { pressedAt: 0 });
-      assert.equal(breaks(), hold ? 0 : 1, `${difficulty} held ${hold}`);
+      assert.equal(breaks(), 0, `${difficulty} held ${hold}`);
+      toBang();
+      assert.ok(counter(), `${difficulty} held ${hold}: the counter follows`);
     }
   }
+  setup({ difficulty: 'story' });
+  for (let i = 0; i < G.light.afterHits; i++) pc.applyDamage({ id: N, sprite: foe }, 10, 'jab');
+  assert.equal(combat.reactiveGuardActive(N), true, 'covered up');
+  assert.equal(combat.shieldRedAt.has(N), false, 'Light: never red');
+  for (let i = 0; i < 3; i++) combat.guardIntake(N, 'cross', { pressedAt: 0 });
+  assert.equal(breaks(), 1, 'Light: strain breaks it');
 });
 
 test('the hold is for that guard only: the next one starts clean', () => {
@@ -293,9 +301,19 @@ test('in 60 s, mashing costs at least 1.4 times the health of reacting, and reac
   }
 });
 
-test('a guard dropped with no counter leaves the fighter open for a while: no swing, no cover-up, and it shows', () => {
+test('Light: a guard dropped (it owes no counter) leaves the fighter open for a while; Normal and Tough drop into the counter instead', () => {
   for (const rate of [20, 60, 144]) {
-    for (const [difficulty, ms] of [['story', 700], ['standard', 400], ['hard', 350]]) {
+    for (const difficulty of DIALS) {
+      setup({ difficulty, rate });
+      const events = [];
+      window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
+      for (let i = 0; i < G[difficulty].afterHits; i++) pc.applyDamage({ id: N, sprite: foe }, 10, 'jab');
+      while (combat.reactiveGuardUntil.has(N)) step();
+      const drop = events.find(([n]) => n === 'npc_guard_dropped')[1];
+      assert.deepEqual([drop.counter, drop.openMs], [true, 0], `${difficulty} ${rate}: a counter, no open beat`);
+      assert.equal(combat.isOpenAfterDrop(N), false);
+    }
+    for (const [difficulty, ms] of [['story', G.light.openAfterDropMs]]) {
       setup({ difficulty, rate });
       const events = [];
       window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
