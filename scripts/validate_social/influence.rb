@@ -192,12 +192,17 @@ module ValidateSocial
       issues + shared_posts(d, suspect, where, posts)
     end
 
-    # The facts on profile pages that are the suspect's: the server's owner rule (topic_case_pack_owners)
+    # The facts on profile pages that are the suspect's, by the server's owner rule (topic_case_pack_owners), from
+    # posts the browser lets the player tap (osint-model.js visiblePages and NOT_SELECTABLE)
+    UNTAPPABLE_KINDS = %w[h heading link image list].freeze
+
     def self.profile_facts(json, suspect)
-      sites = json.dig('social', 'osint', 'sites')
-      profiles = Array(sites).grep(Hash).flat_map { |s| Array(s['profiles']).grep(Hash) }
+      sites = Array(json.dig('social', 'osint', 'sites')).grep(Hash).select { |s| s['type'] == 'social' }
+      profiles = sites.flat_map { |s| Array(s['profiles']).grep(Hash) }.select { |pr| pr['person'].is_a?(String) }
       profiles.flat_map do |pr|
         (Array(pr['blocks']) + Array(pr['posts'])).grep(Hash).filter_map do |b|
+          next unless b['id'] && !UNTAPPABLE_KINDS.include?(b['kind'])
+
           who = b['author'].to_s.empty? ? pr['person'] : b['author']
           b['fact'].to_s.delete_prefix('se_intel_') if who == suspect && b['fact']
         end
@@ -209,12 +214,12 @@ module ValidateSocial
       return [] unless role_ids(d).include?(CON_ARTIST)
 
       issues = []
-      unless inf['startByRole']
-        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence has no \"startByRole\", " \
+      unless inf['startByRole'].is_a?(Hash) && inf['startByRole'].key?(CON_ARTIST)
+        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence.startByRole has no '#{CON_ARTIST}' entry, " \
                           'so the Con Artist starts no better off than anyone else')
       end
-      unless inf['con'].is_a?(Hash) && inf['con']['roles']
-        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence.con has no \"roles\", " \
+      unless inf['con'].is_a?(Hash) && Array(inf['con']['roles']).include?(CON_ARTIST)
+        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence.con.roles does not list it, " \
                           'so the Con Artist has no con on offer from the start')
       end
       issues

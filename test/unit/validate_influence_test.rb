@@ -200,8 +200,9 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   end
 
   test 'a rapport post on the suspect\'s profile page counts; one on somebody else\'s page does not' do
-    page = lambda do |json, person, block|
-      json['social']['osint'] = { 'sites' => [{ 'profiles' => [{ 'person' => person, 'posts' => [block] }] }] }
+    page = lambda do |json, person, block, type = 'social'|
+      profile = { 'person' => person, 'posts' => [{ 'id' => 'b1' }.merge(block)] }
+      json['social']['osint'] = { 'sites' => [{ 'type' => type, 'profiles' => [profile] }] }
       influence(json)['events']['bo'][1]['posts'] = ['prof']
     end
     wrong = /'prof' is not the "fact" of a post on bo's own feed or profile page/
@@ -210,16 +211,35 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_empty run_check { |j| page.call(j, 'ann', { 'fact' => 'prof', 'author' => 'bo' }) }
     assert_issue(wrong) { |j| page.call(j, 'ann', { 'fact' => 'prof' }) }
     assert_issue(wrong) { |j| page.call(j, 'bo', { 'fact' => 'prof', 'author' => 'ann' }) }
+    # never tappable: not a social site, no person, no block id, page furniture
+    assert_issue(wrong) { |j| page.call(j, 'bo', { 'fact' => 'prof' }, 'company-site') }
+    assert_issue(wrong) { |j| page.call(j, nil, { 'fact' => 'prof', 'author' => 'bo' }) }
+    assert_issue(wrong) { |j| page.call(j, 'bo', { 'fact' => 'prof', 'id' => nil }) }
+    %w[h heading link image list].each do |kind|
+      assert_issue(wrong) { |j| page.call(j, 'bo', { 'fact' => 'prof', 'kind' => kind }) }
+    end
   end
 
   test 'a con artist with no startByRole or con roles is warned once for each' do
-    with_role = ->(j) { j['playerRoles'] << { 'id' => 'con_artist' } }
+    with_role = lambda do |j|
+      j['playerRoles'] << { 'id' => 'con_artist' }
+      influence(j)['startByRole']['con_artist'] = 2
+      influence(j)['con']['roles'] = %w[con_artist]
+    end
     assert_empty run_check { |j| with_role.call(j) }.grep(/INF10/)
-    assert_issue(/no "startByRole"/, level: '⚠️') do |j|
+    assert_issue(/startByRole has no 'con_artist'/, level: '⚠️') do |j|
+      with_role.call(j)
+      influence(j)['startByRole'] = {}
+    end
+    assert_issue(/con\.roles does not list it/, level: '⚠️') do |j|
+      with_role.call(j)
+      influence(j)['con']['roles'] = []
+    end
+    assert_issue(/startByRole has no/, level: '⚠️') do |j|
       with_role.call(j)
       influence(j).delete('startByRole')
     end
-    assert_issue(/influence\.con has no "roles"/, level: '⚠️') do |j|
+    assert_issue(/con\.roles does not list it/, level: '⚠️') do |j|
       with_role.call(j)
       influence(j).delete('con')
     end

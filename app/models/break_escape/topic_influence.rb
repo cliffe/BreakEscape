@@ -411,9 +411,11 @@ module BreakEscape
     # `raised` and `last` with it. Its own key: an ask answer's `influence` is a different shape. Without influence
     # nothing is added.
     def add_influence_to_sync_answer!(body)
-      prefixes = ['inf_', *OFFER_GLOBALS.values.map { |p| "#{p}_" }]
-      return unless server_write_record[:globals].any? { |name| name.to_s.start_with?(*prefixes) }
       return unless has_attribute?(:scenario_data) && influence_on?
+
+      prefixes = ['inf', *OFFER_GLOBALS.values]
+      names = deduction_suspects.flat_map { |s| prefixes.map { |p| "#{p}_#{s}" } }
+      return unless server_write_record[:globals].any? { |name| names.include?(name.to_s) }
 
       body[:influenceView] = influence_public_view
     end

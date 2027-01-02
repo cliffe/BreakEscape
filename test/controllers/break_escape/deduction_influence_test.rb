@@ -650,6 +650,21 @@ module BreakEscape
       end
     end
 
+    test 'rapport: a withheld clue on a profile post opens it on the sync that follows the claim' do
+      cell = 'tc_s1_location_0'
+      data = profile_post_scenario(post_fact: cell)
+      data['social']['intelFacts'][cell]['deduction']['routes'] << { 'via' => 'osint', 'id' => 's1_post_1',
+                                                                    'place' => 'Their page' }
+      game = make_game(data: data)
+      claim = post_for(game, deduction_fact_game_url(game), { fact: cell, via: 'osint', id: 's1_post_1' })
+      assert_equal true, claim['granted'], claim.inspect
+      assert_nil global(game, 'rap_s1'), 'the claim alone does not open it'
+
+      body = read_post(game, "se_intel_#{cell}")
+      assert_equal true, body.dig('serverGlobals', 'rap_s1'), body.inspect
+      assert_equal 'open', body.dig('influenceView', 'people', 's1', 'raised', 'rapport'), body.inspect
+    end
+
     test 'a favour gift is a declared grant and stays in the bag after a sync' do
       data = favour_scenario
       gift = { 'type' => 'key', 'id' => 'favour_gift', 'name' => 'Small key', 'key_id' => 'favour_gift_lock' }

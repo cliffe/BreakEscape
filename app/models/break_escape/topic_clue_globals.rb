@@ -104,11 +104,6 @@ module BreakEscape
       owners.uniq
     end
 
-    # A post may list its fact with or without the global's prefix.
-    def bare_fact(fact)
-      fact.to_s.delete_prefix(BreakEscape::EarnedFacts::FEED_FACT_PREFIX)
-    end
-
     # Whether this game's stored globals already hold the engine-set values (a topic-clue case after its deal). Reads
     # player_state only, so the narrow sync row can ask it before loading scenario_data.
     def topic_clue_globals_stored?
@@ -125,6 +120,13 @@ module BreakEscape
       changed = values.reject { |k, v| globals.key?(k) && globals[k] == v }
       write_server_globals!(changed) if changed.any?
       changed.keys
+    end
+
+    private
+
+    # A post may list its fact with or without the global's prefix.
+    def bare_fact(fact)
+      fact.to_s.delete_prefix(BreakEscape::EarnedFacts::FEED_FACT_PREFIX)
     end
   end
 end

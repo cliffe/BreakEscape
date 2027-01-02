@@ -24,7 +24,7 @@ const RT = await load('systems/deduction-runtime.js');
 
 const person = (have, last = null) => ({ have, raised: { find: false, moment: false, favour: 'none' }, last });
 
-function setup() {
+function setup({ post = async () => ({}) } = {}) {
     const dispatcher = new Dispatcher();
     const scenario = {
         social: {
@@ -41,9 +41,11 @@ function setup() {
         eventDispatcher: dispatcher,
         npcConversationStateManager: { isGlobalVariable: () => true, broadcastGlobalVariableChange() {} }
     });
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: { post: async () => ({}) } });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: { post } });
     const sync = new StateSync();
     sync.writeGlobal = writeGlobal;
+    window.stateSync = sync;
+    sync.sync = async () => {};
     const events = [];
     dispatcher.on('clue_influence_changed', (e) => events.push([e, rt.influenceOf(e.suspect)]));
     return { rt, sync, events, scenario };
@@ -75,5 +77,21 @@ test('an older answer that lands late changes neither the number nor the marks, 
     assert.equal(t.rt.influenceOf('a').have, 3);
     assert.deepEqual(t.rt.influenceOf('a').raised, raised);
     assert.equal(t.scenario.social.deduction.topicClues.influence.people.a.last, 'favour');
+    t.rt.uninstall();
+});
+
+test('an ask refused for influence corrects the stale number quietly, and it stays corrected', async () => {
+    const replies = [{ asked: false, reason: 'influence', need: 1, have: 0 }, { asked: false, reason: 'closed' }];
+    const t = setup({ post: async () => replies.shift() });
+    const refused = await t.rt.ask({ speaker: 'a', about: 'b', topic: 'location', channel: 'person' });
+    assert.deepEqual(refused, { ok: false, reason: 'influence', need: 1, have: 0 });
+    assert.equal(t.rt.influenceOf('a').have, 0);
+    assert.equal(window.gameState.globalVariables.inf_a, 0);
+    assert.equal(t.sync.confirmed.globalVariables.inf_a, '0', 'held as the server\'s value, so never sent back');
+
+    await t.rt.ask({ speaker: 'a', about: 'b', topic: 'location', channel: 'person' });
+    assert.equal(t.rt.influenceOf('a').have, 0);
+    assert.equal(t.rt.influenceOf('b').have, 2);
+    assert.deepEqual(t.events, []);
     t.rt.uninstall();
 });

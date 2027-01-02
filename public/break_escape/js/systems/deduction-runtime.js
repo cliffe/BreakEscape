@@ -312,6 +312,12 @@ export function installDeductionRuntime({
                 window.stateSync?.applyServerWrites?.(answer, clientTs);
             }
             if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned({ live: loadIsSettled }); clearDeducedSeen(); }
+            // Refused for influence: our number was stale. Take the server's, written as its own inf_ value, with no notice.
+            if (answer?.asked === false && answer.reason === 'influence' && Number.isInteger(answer.have) && body?.speaker) {
+                const name = `inf_${body.speaker}`;
+                window.stateSync?.applyServerWrites?.({ serverGlobals: { [name]: answer.have } }, clientTs);
+                noteInfluence(body.speaker, readG(name), { quiet: true });
+            }
         } finally {
             holdInfluence = false;
         }

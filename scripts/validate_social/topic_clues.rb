@@ -407,7 +407,7 @@ module ValidateSocial
           (Array(pr['blocks']) + Array(pr['posts'])).grep(Hash).map { |b| [b, b['author'].to_s.empty? ? pr['person'] : b['author']] }
         end
         blocks += Array(site['pages']).grep(Hash).flat_map { |pg| Array(pg['blocks']).grep(Hash).map { |b| [b, b['author']] } }
-        blocks.any? { |b, who| b['fact'] == fid && who == suspect }
+        blocks.any? { |b, who| b['fact'].to_s.delete_prefix('se_intel_') == fid.to_s.delete_prefix('se_intel_') && who == suspect }
       end
     end
 
