@@ -75,7 +75,53 @@ module ValidateNpcNeeds
   # Break and mend (NPC_NEEDS_SYSTEM 5.13): affordance.breakable. The object has an id, the engine's
   # <id>_spoiled global is declared false, there is a spoil label, menders are NPCs the needs loop
   # runs ("never" alone), seconds is 1 to 60 and each needsItem is some item in the mission.
+  # mend.by "maintenance" (reserved): see check_maintenance.
+  MAINTENANCE = 'maintenance'
+
+  def self.maintained?(obj)
+    aff = obj.data['affordance']
+    b = aff['breakable'] if aff.is_a?(Hash)
+    b.is_a?(Hash) && b['mend'].is_a?(Hash) && list(b['mend']['by']).include?(MAINTENANCE)
+  end
+
+  # Room NPCs with the maintenance need: the menders of a "maintenance" object
+  def self.maintenance_staff(npcs)
+    npcs.select { |_r, n| n['npcType'] != 'phone' && n['needs'].is_a?(Hash) && n['needs'][MAINTENANCE].is_a?(Hash) }
+  end
+
+  # Mission-wide: the word is no NPC id; an ordinary need of that name is allowed (a note); a
+  # mender's need takes no maxUnmetMin and should not turn urgent early with nothing to meet it.
+  def self.check_maintenance(npcs, objs, issues)
+    if npcs.any? { |_r, n| n['id'] == MAINTENANCE }
+      issues << "❌ ERROR: NPC id 'maintenance' is a reserved word in mend.by; give this person another id."
+    end
+    staff = maintenance_staff(npcs)
+    return if staff.empty?
+
+    if objs.none? { |o| maintained?(o) }
+      issues << "ℹ️ NPC needs: #{staff.map { |_r, n| n['id'] }.join(', ')} has a 'maintenance' need, but no object has mend.by 'maintenance'; it is an ordinary need here."
+      return
+    end
+    satisfied = objs.any? { |o| o.data['affordance'].is_a?(Hash) && list(o.data['affordance']['satisfies']).include?(MAINTENANCE) }
+    staff.each do |_r, n|
+      need = n['needs'][MAINTENANCE]
+      where = "NPC '#{n['id']}' need 'maintenance'"
+      if need.key?('maxUnmetMin')
+        issues << "❌ ERROR: #{where} must not set maxUnmetMin; nothing need meet it, so it would starve them."
+      end
+      decay, urgent = need.values_at('decayPerMin', 'urgentAt')
+      initial = need.key?('initial') ? need['initial'] : 100
+      next if satisfied || ![decay, urgent, initial].all?(Numeric) || !decay.positive?
+
+      t1 = [(initial - urgent) / decay.to_f, 0].max
+      if t1 < 120
+        issues << "⚠️ WARNING: #{where} turns urgent after #{t1.round} min with no object to satisfy it, and they keep giving up on it; make (initial - urgentAt) / decayPerMin at least 120."
+      end
+    end
+  end
+
   def self.check_breakable(json, npcs, objs, issues)
+    check_maintenance(npcs, objs, issues)
     globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
     by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
     items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
@@ -118,7 +164,30 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{where} mend.seconds must be a number from 1 to 60."
       end
       check_menders(json, where, o, mend, by_id, objs, issues)
+      check_report(json, where, o, npcs, issues) if maintained?(o)
     end
+  end
+
+  # A "maintenance" object waits for <id>_reported: declared false, somebody with the need to send,
+  # and some way to report it (a finder, or a write of the global; ink is not read here).
+  def self.check_report(json, where, obj, npcs, issues)
+    if list(obj.data.dig('affordance', 'breakable', 'mend', 'by')).any? { |x| x != MAINTENANCE && x != 'player' }
+      issues << "❌ ERROR: #{where} mend.by 'maintenance' can only be combined with 'player'."
+    end
+    if maintenance_staff(npcs).empty?
+      issues << "❌ ERROR: #{where} mend.by is 'maintenance', but no room NPC has a 'maintenance' need, so nobody comes."
+    end
+    return if obj.id.to_s.empty?
+
+    global = "#{obj.id}_reported"
+    if !json['globalVariables'].is_a?(Hash) || json['globalVariables'][global] != false
+      issues << "❌ ERROR: #{where} needs '#{global}' declared false in globalVariables."
+    end
+    satisfies = list(obj.data['affordance']['satisfies'])
+    finder = npcs.any? { |_r, n| n['needs'].is_a?(Hash) && (n['needs'].keys & satisfies).any? }
+    return if finder || global_set_somewhere?(json, global)
+
+    issues << "⚠️ WARNING: #{where}: nobody has a need it satisfies and nothing sets '#{global}' (ink is not checked), so a spoiling may never be reported."
   end
 
   def self.check_menders(json, where, obj, mend, by_id, objs, issues)
@@ -132,7 +201,8 @@ module ValidateNpcNeeds
     if who.include?('player') && mend['label'].to_s.strip.empty?
       issues << "⚠️ WARNING: #{where} mend.by includes 'player' but has no mend.label; the player is offered no way to mend it."
     end
-    (who - %w[player never]).each do |id|
+    staff = who.include?(MAINTENANCE) ? maintenance_staff(by_id.values).map { |_r, n| n['id'] } : []
+    ((who - ['player', 'never', MAINTENANCE]) | staff).each do |id|
       npc_room, npc = by_id[id]
       if npc.nil?
         issues << "❌ ERROR: #{where} mend.by names unknown NPC '#{id}'."
@@ -1781,6 +1851,8 @@ module ValidateNpcNeeds
       # social_media is met by a phone (sub-slice C), so no object need satisfy it; an NPC with
       # "phone": false still needs one (plan 10, review R1 m6)
       next if targets.empty? && name == 'social_media' && npc['phone'] != false
+      # A mender's need is what makes them one; nothing has to meet it
+      next if targets.empty? && name == MAINTENANCE && objs.any? { |o| maintained?(o) }
       if targets.empty?
         issues << "❌ ERROR: #{where} need '#{name}' has no object whose affordance.satisfies it; the NPC could never act on it."
         next
