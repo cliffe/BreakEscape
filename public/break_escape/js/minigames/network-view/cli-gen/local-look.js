@@ -16,13 +16,13 @@ const MAX_TEXT = 200;
 // As NetworkModel::LOOK_PATHS_MAX: the two must agree, or a path past the smaller one shows on the faulty PC alone
 const MAX_PATHS = 24;
 
-// What the Console says when the harmless things of a kind are on the screen: why they are fine
+// What the Console says when the harmless things of a kind are on the screen: what was seen, never a verdict
 export const LOOK_FINE = Object.freeze({
-    sudo: '(This account has no admin rules, which is how it should be.)',
-    cron: '(The timed jobs shown here are set up properly: only admin can change the scripts they run.)',
-    perms: '(The programs shown here that run as admin are set up properly: only admin can change them.)',
-    permsNone: '(This account can\'t change any program that runs as admin, which is how it should be.)',
-    config: '(This settings file is set up properly: there is no password in it.)'
+    sudo: '(This account has no admin rules.)',
+    cron: '(Only admin can change the scripts these timed jobs run.)',
+    perms: '(Only admin can change the programs shown here that run as admin.)',
+    permsNone: '(This account can\'t change any program that runs as admin.)',
+    config: '(There is no password in this settings file.)'
 });
 
 // Half of a mistake is on the screen: what is left to ask. The first is said of every timed job alike, sound or not;
