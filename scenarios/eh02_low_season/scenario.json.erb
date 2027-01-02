@@ -2286,7 +2286,9 @@ end
               "bark": "Who's had that fire door open? The back stairs are freezing." },
             { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.v_sq_rhys_fixed === true && globalVars.v_sq_rhys_open !== true",
-              "bark": "Fire door's barred again. Good." }
+              "bark": "Fire door's barred again. Good." },
+            <%# Office life: from the last bell, and at the finale, her errands stop and she goes back to her post. Appended last. %>
+            <%= v_online_stop.call('landing_2').map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": [
