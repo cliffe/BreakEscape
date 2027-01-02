@@ -2521,7 +2521,7 @@ function _applyTheme(opts) {
     // A scene theme hides all of this, so it rewrites none of it (the normal visualiser can still be opened)
     if (t && !_themeDef.scene) _applyOverlayText(t);
     const h1 = _overlay.querySelector('.bv-title-block h1');
-    if (h1) h1.textContent = creditsHeader(_headerText, t?.heading);
+    if (h1) h1.textContent = creditsHeader(_headerText, t?.heading, !!_view || (!!opts.byPlayer && !opts.credits?.length && !_missionOver));
     const status = _statusValEl();
     if (status) status.textContent = creditsStatus(_statusText, t?.status);
     // The credits screen keeps its STATUS readable: the blink is for the live visualiser, and
@@ -2960,10 +2960,11 @@ function _init() {
 // overlay in that case; this listener only covers a victory playlist that no
 // credits are attached to.
 let _autoOpenSuppressed = false;
+let _playerPicking = false; // the player is choosing a playlist in the music menu: not an ending
 
 window.addEventListener('musiccontroller:playlistchange', e => {
     if (e.detail?.playlist === 'victory' && !_autoOpenSuppressed) {
-        BondVisualiser.open();
+        BondVisualiser.open({ byPlayer: _playerPicking });
     }
 });
 
@@ -2988,6 +2989,7 @@ export const BondVisualiser = {
      * @param {boolean}  [opts.autoStop]     - stop music after current track ends; visualiser stays open
      * @param {boolean}  [opts.disableClose] - hide × button and block Esc (forced/cutscene mode)
      * @param {boolean}  [opts.missionOver]  - the mission has concluded: × becomes EXIT MISSION and nothing closes it
+     * @param {boolean}  [opts.byPlayer]     - the player opened it mid-mission: NOW PLAYING in place of the default header
      * @param {string}   [opts.headerText]   - header in place of MISSION COMPLETE // AUDIO INTEL; kept by later opens without credits
      * @param {string}   [opts.statusText]   - STATUS row value in place of MONITORING; same rules as headerText
      * @param {string}   [opts.threatTone]   - "red", "green" or "cyan": the colour of threatText (known words pick their own)
@@ -3023,6 +3025,11 @@ export const BondVisualiser = {
      * @param {boolean} suppressed
      */
     setAutoOpenSuppressed(suppressed) { _autoOpenSuppressed = !!suppressed; },
+    /** Run fn (a playlist switch from the music menu): if it opens this screen, the heading is NOW PLAYING. */
+    asPlayerPick(fn) {
+        _playerPicking = true;
+        try { fn(); } finally { _playerPicking = false; }
+    },
 };
 
 // Expose globally for non-module contexts (e.g. scenario scripts, Ink)
