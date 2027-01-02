@@ -2224,7 +2224,8 @@ export function seatNPC(behavior, chair, opts = {}) {
     b.immovable = true;
     const block = seat.kind === 'swivel' && chair.body?.width ? seatedBlock(chair.body) : STATIC_SEATED_BLOCK;
     b.setSize?.(block.w, block.h, false);
-    if (chair.body) { chair.body.setVelocity(0, 0); chair.body.immovable = true; stopGlide(chair); }
+    // A sofa on the map's tables layer has a static body, which has no setVelocity
+    if (chair.body) { chair.body.setVelocity?.(0, 0); chair.body.immovable = true; stopGlide(chair); }
     // A needs NPC back at its post takes the place nearest its stand cell, not nearest the feet it
     // arrived on; if that place is taken the nearest free one is still the fallback
     const placeIdx = takePlace(chair, seat, behavior.npcId, opts.standAt || standFeet);
