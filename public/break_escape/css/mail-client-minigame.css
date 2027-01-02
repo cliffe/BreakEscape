@@ -1245,7 +1245,7 @@
     }
     /* The toolbar keeps the whole width, so the window's X stays in its corner */
     .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)) .mail-toolbar {
-        margin-right: calc(4px - var(--mail-mythos-side));
+        margin-right: calc(-10px - var(--mail-mythos-side));
     }
     /* With a form or the verdict open over the mail, no tab shows half out from under it: the X stays */
     .mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)):has(.mail-composer:not([hidden]), .mail-checklist:not([hidden]), .mail-contacts-panel:not([hidden]), .mail-create-panel:not([hidden])) .mail-toolbar > :not(.se-overlay-close) {

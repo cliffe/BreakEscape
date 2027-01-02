@@ -328,6 +328,7 @@ test('844x390: after a stopped run the form keeps its height beside the strip', 
     await page.mouse.click(m.form.left + 40, m.form.top + 12);
     await page.waitForTimeout(200);
     const after = await read();
+    assert.ok(Math.abs(after.x.right - m.x.right) < 1, JSON.stringify([m.x, after.x])); // the X stays put when the strip folds
     assert.ok(after.folded && after.form.bottom <= after.strip.top + 1 && after.strip.bottom - after.strip.top <= 60, JSON.stringify(after));
     assert.deepEqual(page.errors, []);
     await page.close();
@@ -344,10 +345,14 @@ for (const [w, h] of [[390, 844], [844, 390]]) {
         const read = () => page.evaluate(() => {
             const more = window.mg().root.querySelector('.ob-mythos-more');
             const after = getComputedStyle(more, '::after');
-            return { hidden: more.hidden, image: after.backgroundImage, height: parseFloat(after.height) };
+            const box = more.getBoundingClientRect();
+            const strip = window.mg().root.querySelector('[data-mythos-strip]').getBoundingClientRect();
+            return { hidden: more.hidden, image: after.backgroundImage, height: parseFloat(after.height), place: after.position,
+                // The fade's own foot sits on the mark's top edge (bottom: 100% of the mark), and it starts inside the strip
+                gap: parseFloat(after.bottom) - more.clientHeight, room: box.top - parseFloat(after.height) - strip.top };
         });
         const top = await read();
-        assert.ok(!top.hidden && top.image.includes('gradient') && top.height >= 16, JSON.stringify(top));
+        assert.ok(!top.hidden && top.image.includes('gradient') && top.height >= 16 && top.place === 'absolute' && Math.abs(top.gap) <= 1 && top.room >= 0, JSON.stringify(top));
         await page.evaluate(() => { const s = window.mg().root.querySelector('[data-mythos-strip]'); s.scrollTop = s.scrollHeight; });
         await page.waitForTimeout(200);
         assert.equal((await read()).hidden, true);

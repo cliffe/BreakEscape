@@ -154,6 +154,35 @@ for (const [w, h] of PHONES) {
             await page.close();
         });
     }
+    test(`${w}x${h}: a machine that is off says why and whose session is kept, one line under the other beside its picture`, async () => {
+        const page = await open(w, h, { attacks: false });
+        if (w < 600) await page.click('.nv-back');
+        const m = await page.evaluate(() => {
+            const li = document.createElement('li');
+            li.className = 'nv-node nv-node-down';
+            li.innerHTML = '<span class="nv-node-btn"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span class="nv-node-text">'
+                + '<span class="nv-node-name">Front-desk PC</span><span class="nv-node-sub">SCANNED-INBOX-FS01</span>'
+                + '<span class="network-row-off">Switched off at the wall.</span><span class="network-row-kept">Session kept: Agnes Whitcombe</span></span></span>';
+            document.querySelector('.nv-map .nv-nodes').appendChild(li);
+            const r = (q) => { const b = li.querySelector(q).getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; };
+            return { pic: r('.nv-pic'), sub: r('.nv-node-sub'), off: r('.network-row-off'), kept: r('.network-row-kept') };
+        });
+        assert.ok(m.off.top >= m.sub.bottom - 1 && m.kept.top >= m.off.bottom - 1, JSON.stringify(m));
+        assert.ok(m.kept.left >= m.pic.right && m.kept.right - m.kept.left > 100, JSON.stringify(m));
+        await page.close();
+    });
+    test(`${w}x${h}: "Look round" stays under Open, above the services, once it has found something`, async () => {
+        const page = await open(w, h, { attacks: false });
+        const m = await page.evaluate(() => {
+            const local = document.querySelector('.nv-target .network-local');
+            const top = () => local.querySelector('[data-action="look-round"]').getBoundingClientRect().top;
+            const before = top();
+            local.appendChild(document.createElement('div')).textContent = 'This machine: looked over.';
+            return { before, after: top(), local: local.getBoundingClientRect().bottom, services: document.querySelector('.nv-target .network-service-tiles').getBoundingClientRect().top };
+        });
+        assert.ok(Math.abs(m.after - m.before) < 1 && m.local <= m.services + 1, JSON.stringify(m));
+        await page.close();
+    });
 }
 
 // The help is taller than its box on a sideways phone: an arrow says so until the end, and the X stays put.
