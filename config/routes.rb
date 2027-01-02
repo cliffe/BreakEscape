@@ -49,6 +49,8 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
       post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
+      post 'deduction/moment', to: 'games#deduction_moment', as: 'deduction_moment'  # Influence: a moment or lapse in conversation
+      post 'deduction/favour_ask', to: 'games#deduction_favour_ask', as: 'deduction_favour_ask'  # Influence: a favour is asked
       post 'deduction/quest_ask', to: 'games#deduction_quest_ask', as: 'deduction_quest_ask' # A relic quest's request (relic quests)
       post 'deduction/quest', to: 'games#deduction_quest', as: 'deduction_quest'      # A personal quest's hand-in (PQ S4)
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)

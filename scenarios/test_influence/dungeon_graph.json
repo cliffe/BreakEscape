@@ -1,0 +1,82 @@
+{
+  "scenario": "test_influence",
+  "start_room": "inf_hall",
+  "nodes": [
+    {
+      "id": "grant_inf_seed_cake",
+      "label": "Slice of seed cake<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "inf_hall",
+      "label": "Parish hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "grant_inf_biscuits",
+      "label": "Tin of ginger biscuits<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "log_door_log",
+      "label": "Door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_camera_stills",
+      "label": "Quay camera stills<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_inf_door_terminal",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_inf_stills_terminal",
+      "label": "Camera stills<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "inf_hall",
+      "to": "grant_inf_seed_cake",
+      "soft": true
+    },
+    {
+      "from": "inf_hall",
+      "to": "grant_inf_biscuits",
+      "soft": true
+    },
+    {
+      "from": "inf_hall",
+      "to": "reader_inf_door_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_inf_door_terminal",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "inf_hall",
+      "to": "reader_inf_stills_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_camera_stills",
+      "to": "reader_inf_stills_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

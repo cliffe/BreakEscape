@@ -14,7 +14,7 @@
  *   import('../ui/doom-bar-ui.js').then((m) => m.installDoomBarUI()).catch(() => {});
  */
 
-import { isCompactViewport, measureHud } from './hud-lanes.js';
+import { isCompactViewport, dockTopOf } from './hud-lanes.js';
 import { readout, ariaValueText } from '../systems/doom-model.js';
 import { fillDoom } from '../systems/doom-strings.js';
 
@@ -493,7 +493,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const objEl = q('.objectives-panel');
     const objectives = compact && objEl && !objEl.classList.contains('collapsed') ? null : rectOf(objEl, W);
     let dockTop = vh;
-    try { dockTop = measureHud(D, W).dockTop; } catch (e) { /* the dock is unknown */ }
+    // The bag opens on the left, so it only shortens the rail where the two would overlap
+    try { dockTop = dockTopOf(D, vh, (anchor ? anchor.r : vw - 14 * z) - capW * z - 8 * z); } catch (e) { /* the dock is unknown */ }
     const plan = planLayout({ vw, vh, z, sq, capW, compact, anchor, objectives, timer, dockTop });
     const form = plan.layout === 'V' ? 'rail' : (plan.layout.startsWith('strip') ? 'strip' : 'h');
     bar.classList.toggle('doom-bar--rail', form === 'rail');
@@ -538,7 +539,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   const watch = () => {
     if (!ro) return;
     for (const s of ['#music-widget-btn-anchor', '#scenario-timer-display', '.objectives-panel', '#inventory-container',
-      '#player-hud-buttons', '#combat-buttons', '#health-ui-container']) {
+      '#player-hud-buttons', '#combat-buttons', '#health-ui-container', '#bag-panel']) {
       const el = q(s);
       if (el && !watched.has(el)) { watched.add(el); ro.observe(el); }
     }

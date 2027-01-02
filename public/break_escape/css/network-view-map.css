@@ -1308,7 +1308,12 @@
     padding: 8px;
     border: 2px solid #b26bff;
     border-radius: 0;
-    background: #1d2a36;
+    /* "More below": a stepped arrow at the foot of the X's column, where no words are. The block over it
+       scrolls with the words, so it covers the arrow only at their end (or when all of them fit) */
+    background:
+        linear-gradient(#1d2a36 0 0) right 16px bottom 4px / 24px 12px no-repeat local,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%239ee6ff' d='M0 0h24v4h-4v4h-4v4H8V8H4V4H0z'/%3E%3C/svg%3E") right 16px bottom 4px / 24px 12px no-repeat scroll,
+        #1d2a36;
     box-shadow: none;
 }
 
@@ -1328,6 +1333,8 @@
 }
 
 .nv-hail-about-close {
+    position: sticky;
+    top: 0;
     width: 44px;
     height: 44px;
     min-width: 44px;
@@ -1348,6 +1355,118 @@
     .nv-runbar .nv-hail-about-box {
         max-height: min(14em, 30vh);
         padding: 4px;
+    }
+}
+
+/* Phones: a machine's second line runs under its badge too, so a long name (SCANNED-INBOX-FS01) stays on one
+   line. ("Look round" sits straight under Open at these sizes: lookFirst in network-view-map.js, same query) */
+@media (max-width: 600px) and (min-height: 500.02px), (orientation: landscape) and (max-height: 460px) {
+    .nv-node-btn:has(> .nv-node-text) {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        grid-auto-flow: row dense;
+        column-gap: 8px;
+        row-gap: 0;
+    }
+
+    .nv-node-btn > .nv-node-text {
+        display: contents;
+    }
+
+    .nv-node-btn > .nv-pic,
+    .nv-node-btn > .nv-owned {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+
+    .nv-node-btn .nv-node-name {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .nv-node-btn > .nv-badge {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    /* Every line under the name: what it is, why it is off, a session kept */
+    .nv-node-btn > .nv-node-text > :not(.nv-node-name) {
+        grid-column: 2 / -1;
+    }
+
+    /* A long name goes onto a second line, not off the map's edge */
+    .nv-node-btn > .nv-node-text > .network-row-kept {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Short landscape: less above and round the panel, so "Look round" shows whole over "Read its mail"; and the
+   network's name beside Find machines, so the map shows more than one machine */
+@media (orientation: landscape) and (max-height: 460px) {
+    .network-view.nv-layout {
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    /* Open, then Look round, close under it */
+    .nv-target .network-row-host {
+        padding-top: 0;
+        padding-bottom: 0;
+        row-gap: 2px;
+    }
+
+    .nv-panel {
+        gap: 0;
+        padding-top: 2px;
+    }
+
+    .nv-next {
+        padding-top: 0;
+        padding-bottom: 0;
+        line-height: 18px;
+    }
+
+    .nv-runbar {
+        margin-top: 0;
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .nv-net {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 4px 8px;
+    }
+
+    .nv-net > .nv-net-title {
+        flex: 1 1 6em;
+        min-width: 0;
+    }
+
+    .nv-net > .nv-nodes,
+    .nv-net > .nv-net-empty {
+        flex: 1 0 100%;
+        box-sizing: border-box;
+    }
+
+    .nv-nodes {
+        gap: 4px;
+    }
+}
+
+/* Upright phones: the bar's words close up, so a signed-in machine's "Look round" shows above them */
+@media (max-width: 600px) and (min-height: 500.02px) {
+    .nv-runbar {
+        gap: 2px 8px;
+        line-height: 18px;
+    }
+
+    .nv-panel {
+        gap: 4px;
+    }
+
+    .nv-target .nv-panel-head {
+        padding: 0;
     }
 }
 

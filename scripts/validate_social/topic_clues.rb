@@ -33,7 +33,7 @@ module ValidateSocial
     TOPICS = TC::TOPICS
     KNOWN_KEYS = %w[tiles clues readers opening openers storyMarks breakIns contacts places askCost askCap breakInCost
                     chat rules cultists objectTexts postTexts dealt relics relicIndex
-                    questConfirm score earlyCatch staffRecords].freeze
+                    questConfirm score earlyCatch staffRecords influence].freeze
     TEXT_MAX = 60
     X_MAX = 40
     WORDS_MAX = 40
@@ -358,10 +358,11 @@ module ValidateSocial
 
     # Whether a route the server itself runs or checks gives the plain fact: an NPC's own ink tag, a server-run action
     # list, a flag reward, an item's revealsFacts (not one given by a timer or triggerOnInteract), a post on a phone feed.
-    def self.server_grants?(d, fid)
+    # `listed: false` for a plain fact that is no opener or story mark: the server ignores its ink tag and grant actions.
+    def self.server_grants?(d, fid, listed: true)
       tag = /#\s*grant_fact\s*:\s*#{Regexp.escape(fid)}(?![A-Za-z0-9_])/
-      return true if d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
-      return true if grant_action?([d.json.dig('social', 'deduction'), d.json['doom']], fid)
+      return true if listed && d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
+      return true if listed && grant_action?([d.json.dig('social', 'deduction'), d.json['doom']], fid)
 
       rewards = []
       ValidateSocial::Deduction.each_hash(d.json) { |h| rewards << h['flagRewards'] if h.key?('flagRewards') }
@@ -437,6 +438,7 @@ module ValidateSocial
       facts = c.d.intel_facts
       c.suspects.each do |s|
         list = openers[s]
+        next if list.nil? && c.tc.key?('influence') # influence replaces openers
         next issues << err("TC9: topicClues.openers has no list for '#{s}'; the player could never ask them") unless list.is_a?(Array) && !list.empty?
 
         list.each do |f|
@@ -485,7 +487,8 @@ module ValidateSocial
 
     def self.tc11(c)
       issues = []
-      issues << err('TC11: set askCost, askCap or both; questions must cost threat or be capped') unless c.tc.key?('askCost') || c.tc.key?('askCap')
+      issues << err('TC11: set askCost, askCap or both; questions must cost threat or be capped') unless c.tc.key?('askCost') || c.tc.key?('askCap') ||
+                                                                                                      c.tc.key?('influence')
       if c.tc.key?('askCap')
         cap = c.tc['askCap']
         issues << err('TC11: topicClues.askCap must be { perSpeaker: a whole number of at least 1 }') unless cap.is_a?(Hash) && cap['perSpeaker'].is_a?(Integer) && cap['perSpeaker'] >= 1
@@ -802,9 +805,11 @@ module ValidateSocial
     def self.tc16(c)
       issues = []
       broken = c.hash('breakIns').keys.to_set
+      # with influence a favour confirms no clue, so it is not a second way in
+      talk = c.tc.key?('influence') ? %w[npc favour] : %w[npc]
       c.cell_ids.each do |cell|
         next unless c.d.cells.key?(cell)
-        next if c.d.routes_of(cell).any? { |r| r['via'] != 'npc' } || broken.include?(CELL_RE.match(cell)[1])
+        next if c.d.routes_of(cell).any? { |r| !talk.include?(r['via']) } || broken.include?(CELL_RE.match(cell)[1])
 
         issues << err("TC16: cell '#{cell}' can only be earned by talking; give it a find, a read, OSINT, an errand or a break-in")
       end
@@ -834,11 +839,14 @@ module ValidateSocial
 
     WAITING_TAG_ALONE = /\A\s*#\s*(quest_ask|quest|verdict|report_in)(?![\w-])/
 
+    INFLUENCE_WAITING_TAG_ALONE = /\A\s*#\s*(quest_ask|quest|favour_ask|favour|verdict|report_in)(?![\w-])/
+
     # Ink reads a tag on a line of its own together with the line below it, so that line would be chosen before the
     # server had answered.
     def self.ink_waiting_tag_issues(c)
       found = Set.new
-      each_ink_line(c) { |f, l| found << [File.basename(f), Regexp.last_match(1)] if l =~ WAITING_TAG_ALONE }
+      alone = c.tc.key?('influence') ? INFLUENCE_WAITING_TAG_ALONE : WAITING_TAG_ALONE
+      each_ink_line(c) { |f, l| found << [File.basename(f), Regexp.last_match(1)] if l =~ alone }
       found.sort.map do |file, tag|
         err("TC26: ink #{file} has ##{tag} on a line of its own; put it at the end of a spoken line, or the line below " \
             'is chosen before the server answers')
@@ -947,6 +955,12 @@ module ValidateSocial
         [s, q['relic'] == true ? relic_ids : [q['item']].grep(String).reject(&:empty?)]
       end
       plain = quests.select { |_, q| q.is_a?(Hash) && q['relic'] != true }.keys
+      if c.tc.key?('influence')
+        ValidateSocial::Influence.favour_entries(c.d).each do |s, f|
+          wants["#{s} (favour)"] = f['relic'] == true ? relic_ids : [f['item']].grep(String).reject(&:empty?)
+          plain << "#{s} (favour)" unless f['relic'] == true
+        end
+      end
       wants.keys.combination(2).filter_map do |a, b|
         next unless plain.include?(a) || plain.include?(b)
 

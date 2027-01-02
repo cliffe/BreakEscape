@@ -89,6 +89,7 @@ module BreakEscape
       end
 
       origins[id] = clean
+      note_influence_find!(id, clean['how']) # influence: a find of the player's own (no-op without it)
       true
     end
 
