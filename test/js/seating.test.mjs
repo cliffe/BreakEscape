@@ -2849,6 +2849,27 @@ test('the mess benches: facing and three places per texture, 32 px or more apart
     }
 });
 
+// eh03 ship chairs (ART1 D): the crew sat nowhere because these props were not seats. The workbenches
+// (radio, engine) and the stools that carry mugs and bottles stay furniture.
+test('the ship chairs: facing and seat point per texture; benches and laden stools are not seats', () => {
+    const cases = {
+        eh03h_parka_chair: ['north', 29, 46], eh03a_radio_chair: ['south', 28, 42],
+        eh03a_captain_armchair: ['south', 28, 42], eh04g_captain_armchair: ['south', 28, 42],
+        eh03a_captain_chair: ['south', 20, 39]
+    };
+    for (const [key, [facing, w, h]] of Object.entries(cases)) {
+        const spec = seatSpec({ texture: { key } });
+        assert.equal(spec?.facing, facing, key);
+        const [x, y] = spec.seat;
+        assert.ok(x > 0 && x < w && y > 0 && y < h, `${key} seat ${x},${y} on the chair`);
+        assert.equal(isStaticSeatTexture(key), true, key);
+        assert.equal(seatSpec({ texture: { key }, isSwivelChair: true, originalTexture: key }), null, key);
+    }
+    for (const key of ['eh03a_radio_bench', 'eh03c_engine_bench', 'eh03e_mess_stool', 'eh03a_captain_sickstool']) {
+        assert.equal(isStaticSeatTexture(key), false, key);
+    }
+});
+
 function messRig(feetX, feetY, bench, target, need) {
     const rig = labSeatRig(feetX);
     rig.sprite.y = feetY;
