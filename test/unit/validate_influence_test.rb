@@ -281,11 +281,27 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   test 'the older checks: #quest_ask sets pq_<s>_taken with influence, and not without' do
     json = clean
     json['globalVariables'] = { 'pq_ann_taken' => false }
-    quests = { 'ann' => {} }
+    quests = { 'ann' => { 'relic' => true } }
     ink('ann', "Well? #quest_ask\n")
     assert_equal [], DED.quest_taken(data(json), quests)
+    assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), { 'ann' => {} }).join)
     json['social']['deduction']['topicClues'].delete('influence')
     assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), quests).join)
+  end
+
+  test '#quest_ask on a quest that is not a keepsake quest is an error' do
+    ink('ann', "Well? #quest_ask\n{con_ann: Go on. #moment:con_ann}\n")
+    assert_issue(/INF7: ann\.ink:1 #quest_ask is only for a keepsake.*pq_ann_taken/)
+    ink('bo', "Ask Ann. #quest_ask:ann\n{rap_bo: Go on. #moment:rap_bo}\n")
+    assert_issue(/INF7: bo\.ink:1 #quest_ask.*'ann'/)
+  end
+
+  test '#quest_ask on a keepsake quest, or a quest set by its variable, is not flagged' do
+    ink('ann', "Well? #quest_ask\n")
+    issues = run_check { |_, ded| ded['quests']['ann']['relic'] = true }
+    assert_empty issues.grep(/#quest_ask/)
+    ink('ann', "Well? #set_global:pq_ann_taken:true\n")
+    assert_empty run_check.grep(/#quest_ask/)
   end
 
   # ---- old cases, unchanged ---------------------------------------------------------------------------------------
