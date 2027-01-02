@@ -631,6 +631,7 @@ module ValidateSocial
     # The browser runs a reward or onReveal give_item with no giver attached, and the server takes such an add only for a
     # start item or an entry in a met NPC's itemsHeld. So the tool goes in the giver's itemsHeld behind
     # giveRequires pq_<q>_handed and the ink gives it after #quest. Ungated there, it can be taken before the hand-in.
+    # An influence favour ("kind": "favour") needs no itemsHeld entry: the server takes its reward's give_item.
     def self.rq4_gives(d, q, def_)
       giver = owner(q)
       n = npc(d, giver)
@@ -643,6 +644,8 @@ module ValidateSocial
           next if id && start.any? { |i| i['id'] == id }
 
           entry = id && held.find { |i| i['id'] == id }
+          next if entry.nil? && favour?(q)
+
           if entry.nil?
             err("RQ4: quest '#{q}': #{key} give_item '#{id || a['item']['type']}' is in no itemsHeld of #{giver}, so the server refuses it; #{fix}")
           elsif !gated_on_hand_in?(def_, q, entry)

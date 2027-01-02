@@ -263,6 +263,9 @@ function writeDetailsOpen(open) {
 /** A press on a new win's Open button is ignored for this long (a double press on Run). */
 export const WIN_PRESS_MS = 600;
 
+/** The phone sizes of network-view-map.css: keep the two the same. */
+const PHONE_QUERY = '(max-width: 600px) and (min-height: 500.02px), (orientation: landscape) and (max-height: 460px)';
+
 export class MapRenderer extends PanelsRenderer {
     constructor(kinds) {
         super(kinds);
@@ -302,6 +305,9 @@ export class MapRenderer extends PanelsRenderer {
         root.classList?.add('nv-game');
         this.live = this.buildLive('nv-said');
         // A held Enter repeats: the second would land on the Stop that has just taken the focus
+        // A phone puts "Look round" straight under Open: drawn again when a turn of the phone changes that
+        this._phone = root?.ownerDocument?.defaultView?.matchMedia?.(PHONE_QUERY) || null;
+        if (this._phone?.addEventListener) this._on(this._phone, 'change', () => this.redraw());
         this._on(root, 'keydown', (e) => { if (e.repeat && e.target?.closest?.('[data-hail]')) e.preventDefault?.(); });
         // Passive: watching the map move never slows the scrolling
         const moved = (e) => { if (e.target?.closest?.('.nv-map')) this.mapMovedAt = Date.now(); };
@@ -319,6 +325,10 @@ export class MapRenderer extends PanelsRenderer {
         this.scrollRoot = root;
         root.addEventListener('scroll', this.mapScrolled, { capture: true, passive: true });
         this.buildDetails();
+    }
+
+    lookFirst() {
+        return this._phone?.matches === true;
     }
 
     unmount() {
@@ -356,6 +366,13 @@ export class MapRenderer extends PanelsRenderer {
             e.preventDefault?.();
             this.back();
             return;
+        }
+        // On a sideways phone the panel shows without being chosen: using it keeps it on screen if the phone is turned upright
+        const used = t?.closest?.('[data-panel-host]');
+        if (used && this._phone?.matches && !this.panelOpen && used.dataset.panelHost === this.chosen && game.contains(used)) {
+            this.panelOpen = true;
+            const layout = game.querySelector?.('.nv-layout');
+            if (layout) layout.dataset.panelOpen = 'true';
         }
         const shut = t?.closest?.('[data-assistant-help-close]');
         if (shut && game.contains(shut)) {

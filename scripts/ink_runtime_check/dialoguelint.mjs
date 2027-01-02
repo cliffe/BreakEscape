@@ -20,6 +20,9 @@ import { createHash } from 'node:crypto';
 // test/js/choice-kinds.test.mjs keeps the two lists equal). Not imported: public/ has no package type,
 // so Node would warn on every lint run.
 export const CHOICE_KIND_NAMES = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
+// Influence missions' kinds (quests, favours, con, rapport). Known to the lint here; their icons are added to
+// choice-kinds.js by the browser side, which then moves these names into both lists.
+export const INFLUENCE_CHOICE_KINDS = ['quest', 'favour', 'con', 'rapport'];
 
 export const CAPS = { person: 30, phone: 25, text: 30, choice: 15 };
 
@@ -845,7 +848,7 @@ export function structureFindings(text, { channel = 'person', names = [], home =
     const kinds = [...inside.matchAll(/#\s*kind\s*:\s*([^#\]]*)/gi)].map(m => m[1].trim().toLowerCase());
     const shown = cleanInkText(L.t.replace(/#\s*kind\s*:[^#\]]*/gi, ''));
     for (const k of kinds) {
-      if (!CHOICE_KIND_NAMES.includes(k)) {
+      if (!CHOICE_KIND_NAMES.includes(k) && !INFLUENCE_CHOICE_KINDS.includes(k)) {
         F.push({ level: 'warn', rule: 'unknown-choice-kind', line: L.n, text: shown,
           note: `"#kind:${k}" is not a choice kind, so no icon shows; use one of ${CHOICE_KIND_NAMES.join(', ')}` });
       }

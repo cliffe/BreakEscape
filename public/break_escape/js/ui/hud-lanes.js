@@ -864,8 +864,8 @@ function zoomOf(el) {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 
-/** The dock's top edge (screen px): the highest of its members in the lower half, or vh without any. */
-function dockTopOf(doc, vh) {
+/** The dock's top edge (screen px): the highest of its members in the lower half, or vh without any. `clearOf`: a screen x; an open bag wholly left of it is beside the asker and doesn't count. */
+export function dockTopOf(doc, vh, clearOf = null) {
   let dockTop = vh;
   for (const sel of DOCK) {
     const r = shownRect(doc.querySelector(sel));
@@ -873,6 +873,7 @@ function dockTopOf(doc, vh) {
     // speech and captions pass over them, or the lane is too short to show a word (P131)
     if (sel === '#health-ui-container' && vh < 320) continue;
     // The bag rises from the tray and may reach above half height: it counts wherever its top is
+    if (sel === BAG_PANEL && r && clearOf !== null && r.right <= clearOf) continue;
     if (r && (r.top > vh / 2 || sel === BAG_PANEL)) dockTop = Math.min(dockTop, r.top);
   }
   return dockTop;

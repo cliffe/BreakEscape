@@ -14,9 +14,9 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
 
   setup do
     @dir = Dir.mktmpdir('influence')
-    ink('ann', "-> DONE\n")
-    ink('bo', "-> DONE\n")
-    ink('cy', "-> DONE\n")
+    offer_ink('ann', 'con')
+    offer_ink('bo', 'rap')
+    offer_ink('cy', 'con')
   end
 
   teardown { FileUtils.remove_entry(@dir) }
@@ -25,8 +25,13 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     File.write(File.join(@dir, "#{id}.ink"), text)
   end
 
+  # the gated con or rapport choice the clean case's events need
+  def offer_ink(suspect, prefix)
+    ink(suspect, "{#{prefix}_#{suspect}: Go on. #moment:#{prefix}_#{suspect}}\n")
+  end
+
   def quest(suspect)
-    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }],
+    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }, { 'kind' => 'held', 'id' => 'thing' }],
       'reward' => [{ 'type' => 'set_global', 'key' => "#{suspect}_thanks", 'value' => true }],
       'onReveal' => [{ 'type' => 'quest_reveal', 'npc' => suspect }] }
   end
@@ -41,9 +46,19 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     tasks = suspects.map { |s| { 'taskId' => "q_#{s}", 'kind' => 'quest', 'suspect' => s } } +
             %w[ann bo].map { |s| { 'taskId' => "f_#{s}", 'kind' => 'favour', 'suspect' => s } }
     events = suspects.to_h { |s| [s, [{ 'id' => "warm_#{s}", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } }]] }
+    offered = lambda do |s, kind, prefix|
+      events[s] << { 'id' => "#{prefix}_#{s}", 'kind' => kind, 'by' => 1, 'when' => { 'talk' => true } }
+    end
+    offered.call('ann', 'con', 'con')
+    offered.call('bo', 'rapport', 'rap')
+    offered.call('cy', 'con', 'con')
+    events['bo'].last['posts'] = ['p_bo']
+    npcs = suspects.map do |s|
+      { 'id' => s, 'storyPath' => "#{s}.ink", 'feed' => { 'posts' => [{ 'id' => "post_#{s}", 'fact' => "p_#{s}" }] } }
+    end
     {
       'playerRoles' => [{ 'id' => 'local' }],
-      'rooms' => { 'hall' => { 'npcs' => suspects.map { |s| { 'id' => s, 'storyPath' => "#{s}.ink" } } } },
+      'rooms' => { 'hall' => { 'npcs' => npcs } },
       'objectives' => [{ 'tasks' => tasks + [{ 'taskId' => 'errand', 'kind' => 'favour' }] }],
       'social' => {
         'intelFacts' => { 'f1' => { 'deduction' => { 'suspect' => 'ann', 'routes' => [{ 'via' => 'object', 'id' => 'o' }] } } },
@@ -51,7 +66,8 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
           'suspects' => suspects,
           'topicClues' => { 'influence' => { 'start' => 1, 'startByRole' => { 'local' => 2 },
                                              'cost' => { 'other' => 1, 'self' => 2 }, 'find' => 1, 'favour' => 2,
-                                             'falseAccusation' => -1, 'events' => events } },
+                                             'falseAccusation' => -1, 'con' => { 'roles' => ['local'], 'level' => 2 },
+                                             'events' => events } },
           'quests' => suspects.to_h { |s| [s, quest(s)] },
           'favours' => { 'ann' => favour('torch'), 'bo' => favour('map') }
         }
@@ -134,7 +150,53 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/step kind 'dance'/) { |_, d| ann.call(d)['steps'] = [{ 'kind' => 'dance' }] }
     assert_issue(/"global" step names a variable/) { |_, d| ann.call(d)['steps'] = [{ 'kind' => 'global', 'id' => 'nope' }] }
     assert_issue(/no ending for a guilty ann/) { |_, d| ann.call(d)['onReveal'] = [] }
-    assert_issue(/no thank-you ending/) { |_, d| ann.call(d)['reward'] = [{ 'type' => 'doom_add' }] }
+    assert_issue(/no thank-you ending/) { |_, d| ann.call(d).delete('reward') }
+    assert_equal [], run_check { |_, d| ann.call(d)['reward'] = [] }
+  end
+
+  test 'a quest whose every step is only a browser variable is warned about, never refused' do
+    ann = ->(d) { d['quests']['ann'] }
+    flag = { 'kind' => 'global', 'id' => 'g' }
+    [[flag], [flag, { 'kind' => 'talked', 'id' => 'g' }],
+     [{ 'kind' => 'held', 'id' => 'thing', 'or' => flag }]].each do |steps|
+      issues = run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/)
+      assert_equal 1, issues.size, issues.join("\n")
+      assert_match(/INF4: quests 'ann': every step can be ticked/, issues.first)
+      refute_includes issues.first, '❌'
+    end
+    [[flag, { 'kind' => 'held', 'id' => 'thing' }], [{ 'kind' => 'unlocked', 'id' => 'o' }],
+     [{ 'kind' => 'global', 'id' => 'deduction_solved' }]].each do |steps|
+      assert_empty run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/), steps.inspect
+    end
+  end
+
+  test 'a step "or" is one object, as the server reads it, and what is inside is checked' do
+    ann = ->(d) { d['quests']['ann'] }
+    held = { 'kind' => 'held', 'id' => 'thing' }
+    good = run_check { |_, d| ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'unlocked', 'id' => 'o' })] }
+    assert_empty good.grep(/quests 'ann'/), good.join("\n")
+    assert_issue(/step kind 'dance' is unknown/) { |_, d| ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'dance' })] }
+    assert_issue(/"global" step names a variable/) do |_, d|
+      ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'global', 'id' => 'nope' })]
+    end
+    [[held], 'held'].each do |bad|
+      assert_issue(/"or" is one object/) { |_, d| ann.call(d)['steps'] = [held.merge('or' => bad)] }
+    end
+  end
+
+  test 'the older checks: a "global" in a step "or" needs influence too' do
+    json = clean
+    json['social']['deduction']['topicClues'].delete('influence')
+    step = { 'kind' => 'held', 'id' => 'thing', 'or' => { 'kind' => 'global', 'id' => 'g' } }
+    json['social']['deduction']['quests'] = { 'ann' => { 'steps' => [step, step] } }
+    assert_match(/DL62: quest 'ann' has a "global" step/, DED.dl62(data(json)).join)
+  end
+
+  test 'a rapport post whose fact another feed also posts is an error; another fact there is not' do
+    other = ->(json, fact) { json['rooms']['hall']['npcs'][0]['feed']['posts'] << { 'id' => 'copy', 'fact' => fact } }
+    assert_issue(/'p_bo' is also posted by 'ann'; rapport would open from their post/) { |json| other.call(json, 'p_bo') }
+    assert_issue(/also posted by 'ann'/) { |json| other.call(json, 'se_intel_p_bo') }
+    assert_empty run_check { |json| other.call(json, 'p_else') }.grep(/also posted/)
   end
 
   # ---- favours ----------------------------------------------------------------------------------------------------
@@ -184,7 +246,7 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   # ---- ink and left-overs -----------------------------------------------------------------------------------------
 
   test 'ink tags name real things' do
-    ink('ann', "Hello. #moment:warm_ann\nPlease. #favour_ask\nThanks. #favour:bo\n")
+    ink('ann', "{con_ann: Go. #moment:con_ann}\nHello. #moment:warm_ann\nPlease. #favour_ask\nThanks. #favour:bo\n")
     assert_equal [], run_check
 
     ink('ann', "Hello. #moment:nope\n")
@@ -193,8 +255,8 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     ink('ann', "Please. #favour_ask:cy\n")
     assert_issue(/#favour_ask is for 'cy'/)
 
-    ink('ann', "-> DONE\n")
-    ink('cy', "Done. #favour\n")
+    offer_ink('ann', 'con')
+    ink('cy', "{con_cy: Go. #moment:con_cy}\nDone. #favour\n")
     assert_issue(/#favour is for 'cy'/)
   end
 
@@ -203,8 +265,33 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/askCost is ignored/, level: '⚠️') { |_, _, tc| tc['askCost'] = 1 }
     assert_issue(/openers is ignored/, level: '⚠️') { |_, _, tc| tc['openers'] = {} }
 
-    ink('ann', "{tc_open_ann: Yes.}\n")
+    ink('ann', "{tc_open_ann: Yes.}\n{con_ann: Go. #moment:con_ann}\n")
     assert_equal [], run_check { |_, _, tc| tc['openers'] = {} }
+  end
+
+  # ---- con and rapport (§12) --------------------------------------------------------------------------------------
+
+  test 'con settings' do
+    assert_issue(/influence\.con is \{/) { |j| influence(j)['con'] = [] }
+    assert_issue(/con\.level is a whole number of 1 or more/) { |j| influence(j)['con'] = { 'level' => 0 } }
+    assert_issue(/con\.roles is a list/) { |j| influence(j)['con'] = { 'roles' => 'local' } }
+    assert_issue(/'spy', not a role/) { |j| influence(j)['con'] = { 'roles' => ['spy'] } }
+  end
+
+  test 'con and rapport events' do
+    con = ->(j) { influence(j)['events']['ann'][1] }
+    rapport = ->(j) { influence(j)['events']['bo'][1] }
+    assert_issue(/'cy' has neither/, level: '⚠️') { |j| influence(j)['events']['cy'].pop }
+    assert_issue(/rapport event 'rap_bo' needs "posts"/) { |j| rapport.call(j).delete('posts') }
+    assert_issue(/'gone' is not the "fact" of a post on bo's/) { |j| rapport.call(j)['posts'] = ['gone'] }
+    assert_issue(/'p_cy' is not the "fact" of a post on bo's/) { |j| rapport.call(j)['posts'] = ['p_cy'] }
+    assert_issue(/con event 'con_ann' waits for a fact/) { |j| con.call(j)['when'] = { 'fact' => 'f1' } }
+    assert_issue(/rapport event 'rap_bo' waits for a fact/) { |j| rapport.call(j)['when'] = { 'fact' => 'f1' } }
+
+    ink('ann', "{con_ann: Trust me.}\n")
+    assert_issue(/no ink sends #moment:con_ann/, level: '⚠️')
+    ink('ann', "VAR con_ann = false\nTrust me. #moment:con_ann\n")
+    assert_issue(/no ink reads con_ann/, level: '⚠️')
   end
 
   # ---- the older checks -------------------------------------------------------------------------------------------
@@ -227,6 +314,76 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_includes names, 'inf_cy'
     assert_includes names, 'fav_ann_done'
     assert_not_includes names, 'deduction_favour_ann_wants'
+  end
+
+  test 'the older checks: a favour reward may really give an item; a stake list still may not' do
+    gift = [{ 'type' => 'give_item', 'item' => { 'type' => 'torch', 'name' => 'Torch' } }]
+    d = data(clean)
+    assert_no_match(/give_item/, DED.dl14_list(d, 'favours.ann.reward', gift).join)
+    assert_match(/holds give_item/, DED.dl14_list(d, 'stakes.onWrong', gift).join)
+  end
+
+  test 'the older checks: #quest_ask sets pq_<s>_taken with influence, and not without' do
+    json = clean
+    json['globalVariables'] = { 'pq_ann_taken' => false }
+    quests = { 'ann' => { 'relic' => true } }
+    ink('ann', "Well? #quest_ask\n")
+    assert_equal [], DED.quest_taken(data(json), quests)
+    assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), { 'ann' => {} }).join)
+    json['social']['deduction']['topicClues'].delete('influence')
+    assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), quests).join)
+  end
+
+  test 'a quest for somebody who is not a suspect, with no kind, is left to the older rules' do
+    issues = run_check do |_, ded|
+      ded['quests']['steward'] = { 'title' => 'The keys', 'want' => 'Bring them back.', 'item' => 'keys' }
+    end
+    # the clean case already has a "favour" task with no suspect, the one such a quest takes
+    assert_empty issues.grep(/steward|INF4|INF6/)
+  end
+
+  test 'a "kind": "quest" entry for somebody who is not a suspect is an error, and asks for no quest task' do
+    issues = run_check { |_, ded| ded['quests']['steward'] = quest('steward') }
+    assert_equal 1, issues.grep(/steward/).size, issues.join("\n")
+    assert_match(/INF4: quests 'steward' is not a suspect/, issues.grep(/steward/).first)
+  end
+
+  # ann's moment waits for a plain fact that her own ink grants
+  def waits_for_plain_fact
+    ink('ann', "Yes. #grant_fact:p1\n{con_ann: Go on. #moment:con_ann}\n")
+    run_check do |json, ded, tc|
+      json['social']['intelFacts']['p1'] = { 'label' => 'A plain fact' }
+      ded['topicClues']['influence']['events']['ann'][0]['when'] = { 'fact' => 'p1' }
+      yield json, tc if block_given?
+    end.grep(/'p1'/)
+  end
+
+  test 'an event waiting for a plain fact that only talk gives is an error unless it is an opener or story mark' do
+    assert_match(/INF3: event 'warm_ann' waits for fact 'p1', which the player can never earn/, waits_for_plain_fact.join)
+  end
+
+  test 'a listed plain fact, or one with a source the server always counts, can be waited for' do
+    assert_empty(waits_for_plain_fact { |_, tc| tc['openers'] = { 'ann' => ['p1'] } })
+    assert_empty(waits_for_plain_fact { |_, tc| tc['storyMarks'] = { 'ann' => 'p1' } })
+    assert_empty(waits_for_plain_fact { |json, _| json['rooms']['hall']['objects'] = [{ 'revealsFacts' => ['p1'] }] })
+    assert_empty(waits_for_plain_fact do |json, _|
+      json['rooms']['hall']['objects'] = [{ 'flagRewards' => [{ 'type' => 'grant_fact', 'fact' => 'p1' }] }]
+    end)
+  end
+
+  test '#quest_ask on a quest that is not a keepsake quest is an error' do
+    ink('ann', "Well? #quest_ask\n{con_ann: Go on. #moment:con_ann}\n")
+    assert_issue(/INF7: ann\.ink:1 #quest_ask is only for a keepsake.*pq_ann_taken/)
+    ink('bo', "Ask Ann. #quest_ask:ann\n{rap_bo: Go on. #moment:rap_bo}\n")
+    assert_issue(/INF7: bo\.ink:1 #quest_ask.*'ann'/)
+  end
+
+  test '#quest_ask on a keepsake quest, or a quest set by its variable, is not flagged' do
+    ink('ann', "Well? #quest_ask\n")
+    issues = run_check { |_, ded| ded['quests']['ann']['relic'] = true }
+    assert_empty issues.grep(/#quest_ask/)
+    ink('ann', "Well? #set_global:pq_ann_taken:true\n")
+    assert_empty run_check.grep(/#quest_ask/)
   end
 
   # ---- old cases, unchanged ---------------------------------------------------------------------------------------

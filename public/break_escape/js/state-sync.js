@@ -506,6 +506,13 @@ export class StateSync {
           console.warn(`State sync: could not apply the server's ${name}:`, e?.message || e);
         }
       }
+      // A sync's influence block goes into the cached case before inf_* is announced, so the one
+      // clue_influence_changed has its `why` (deduction-runtime.js).
+      if (answer.influenceView && typeof window !== 'undefined') {
+        try { window.deductionRuntime?.applyInfluenceView?.(answer.influenceView); } catch (e) {
+          console.warn("State sync: could not apply the server's influence view:", e?.message || e);
+        }
+      }
       // A key a listener has since changed is skipped: that write announced itself.
       for (const { event, data } of events) {
         if (!Object.is(window.gameState?.globalVariables?.[data.name], data.value)) continue;

@@ -70,6 +70,7 @@
     }
   ],
   "globalVariables": {
+    "se_intel_nell_cat": false,
     "se_intel_tc_nell_location_0": false,
     "se_intel_tc_nell_interests_0": false,
     "se_intel_tc_nell_interests_1": false,
@@ -106,6 +107,8 @@
     "fav_nell_wants": "",
     "fav_nell_ready": false,
     "fav_nell_done": false,
+    "con_nell": false,
+    "rap_nell": false,
     "nell_ko": false,
     "deduction_verdict_gil": "",
     "deduction_outcome_gil": "",
@@ -125,8 +128,6 @@
     "fav_gil_done": false,
     "gil_ko": false,
     "demo_kettle_asked": false,
-    "demo_cake_owed": false,
-    "demo_biscuits_owed": false,
     "demo_thanked_nell": false,
     "demo_thanked_gil": false,
     "deduction_favour_nell": false,
@@ -482,6 +483,26 @@
           "spriteSheet": "anjali_rao",
           "storyPath": "scenarios/test_influence/ink/inf_nell.json",
           "currentKnot": "start",
+          "needsDeferMin": 0.5,
+          "needs": {
+            "social_media": {
+              "decayPerMin": 60,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "feed": {
+            "site": "hallclub",
+            "person": "nell",
+            "posts": [
+              {
+                "id": "nell_cat_post",
+                "text": "Pickle the cat is nine today. He had the cream off the top of the milk.",
+                "fact": "nell_cat",
+                "date": "Monday"
+              }
+            ]
+          },
           "behavior": {
             "facePlayer": true,
             "hostile": {}
@@ -497,15 +518,11 @@
           "globalVarOnKO": "nell_ko",
           "itemsHeld": [
             {
-              "type": "inf_seed_cake",
-              "id": "inf_seed_cake",
-              "name": "Slice of seed cake",
-              "sprite": "cake1",
-              "takeable": true,
-              "observations": "Nell baked it this morning.",
-              "giveRequires": {
-                "serverGlobal": "fav_nell_done"
-              }
+              "type": "phone_friendface",
+              "id": "nell_phone",
+              "name": "Nell's phone",
+              "owner": "nell",
+              "takeable": true
             }
           ]
         },
@@ -533,20 +550,7 @@
               "targetKnot": "reveal_replay"
             }
           ],
-          "globalVarOnKO": "gil_ko",
-          "itemsHeld": [
-            {
-              "type": "inf_biscuits",
-              "id": "inf_biscuits",
-              "name": "Tin of ginger biscuits",
-              "sprite": "biscuit_tin1",
-              "takeable": true,
-              "observations": "A dented tin, half full.",
-              "giveRequires": {
-                "serverGlobal": "fav_gil_done"
-              }
-            }
-          ]
+          "globalVarOnKO": "gil_ko"
         },
         {
           "id": "office",
@@ -588,6 +592,12 @@
       }
     ],
     "intelFacts": {
+      "nell_cat": {
+        "label": "Nell: has a cat",
+        "text": "Nell has a cat called Pickle, who is nine.",
+        "subject": "nell",
+        "source": "nell_cat_post"
+      },
       "tc_nell_location_0": {
         "subject": "nell",
         "deduction": {
@@ -951,6 +961,9 @@
         "questConfirm": "vouch",
         "influence": {
           "start": 1,
+          "con": {
+            "level": 2
+          },
           "cost": {
             "other": 1,
             "self": 2
@@ -975,6 +988,25 @@
                 "when": {
                   "talk": true
                 }
+              },
+              {
+                "id": "nell_con",
+                "kind": "con",
+                "by": 1,
+                "when": {
+                  "talk": true
+                }
+              },
+              {
+                "id": "nell_rapport",
+                "kind": "rapport",
+                "by": 1,
+                "when": {
+                  "talk": true
+                },
+                "posts": [
+                  "nell_cat"
+                ]
               }
             ],
             "gil": [
@@ -1452,9 +1484,15 @@
           "relic": true,
           "reward": [
             {
-              "type": "set_global",
-              "key": "demo_cake_owed",
-              "value": true
+              "type": "give_item",
+              "item": {
+                "type": "inf_seed_cake",
+                "id": "inf_seed_cake",
+                "name": "Slice of seed cake",
+                "sprite": "cake1",
+                "takeable": true,
+                "observations": "Nell baked it this morning."
+              }
             }
           ]
         },
@@ -1472,9 +1510,15 @@
           ],
           "reward": [
             {
-              "type": "set_global",
-              "key": "demo_biscuits_owed",
-              "value": true
+              "type": "give_item",
+              "item": {
+                "type": "inf_biscuits",
+                "id": "inf_biscuits",
+                "name": "Tin of ginger biscuits",
+                "sprite": "biscuit_tin1",
+                "takeable": true,
+                "observations": "A dented tin, half full."
+              }
             }
           ]
         }

@@ -20,7 +20,7 @@ Any three of the water, the bells, drowned towns and the wave tattoo.
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
-| Puzzle graph nodes / edges | 5 / 4 |
+| Puzzle graph nodes / edges | 7 / 6 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -77,20 +77,24 @@ flowchart TD
   node_start(("▶"))
   node_start --> inf_hall
 
+  grant_inf_seed_cake{"Slice of seed cake<br/>(granted)"}
   inf_hall("Parish hall")
+  grant_inf_biscuits{"Tin of ginger biscuits<br/>(granted)"}
   log_door_log[("Door log<br/>badge_swipe")]
   log_camera_stills[("Quay camera stills<br/>camera")]
   reader_inf_door_terminal{"Door log<br/>(log reader)"}
   reader_inf_stills_terminal{"Camera stills<br/>(log reader)"}
 
+  inf_hall -.-> grant_inf_seed_cake
+  inf_hall -.-> grant_inf_biscuits
   inf_hall --> reader_inf_door_terminal
   log_door_log -.- reader_inf_door_terminal
   inf_hall --> reader_inf_stills_terminal
   log_camera_stills -.- reader_inf_stills_terminal
 
+  class grant_inf_seed_cake,grant_inf_biscuits,reader_inf_door_terminal,reader_inf_stills_terminal item
   class inf_hall room
   class log_door_log,log_camera_stills note
-  class reader_inf_door_terminal,reader_inf_stills_terminal item
   class node_start start
 ```
 
@@ -149,7 +153,9 @@ flowchart TD
   node_start(("▶"))
   node_start --> inf_hall
 
+  grant_inf_seed_cake{"Slice of seed cake<br/>(granted)"}
   inf_hall("Parish hall")
+  grant_inf_biscuits{"Tin of ginger biscuits<br/>(granted)"}
   log_door_log[("Door log<br/>badge_swipe")]
   log_camera_stills[("Quay camera stills<br/>camera")]
   reader_inf_door_terminal{"Door log<br/>(log reader)"}
@@ -157,14 +163,16 @@ flowchart TD
   aim_helping{{"Helping out"}}
   aim_night_over{{"After the call"}}
 
+  inf_hall -.-> grant_inf_seed_cake
+  inf_hall -.-> grant_inf_biscuits
   inf_hall --> reader_inf_door_terminal
   log_door_log -.- reader_inf_door_terminal
   inf_hall --> reader_inf_stills_terminal
   log_camera_stills -.- reader_inf_stills_terminal
 
+  class grant_inf_seed_cake,grant_inf_biscuits,reader_inf_door_terminal,reader_inf_stills_terminal item
   class inf_hall room
   class log_door_log,log_camera_stills note
-  class reader_inf_door_terminal,reader_inf_stills_terminal item
   class aim_helping,aim_night_over aim
   class node_start start
 ```
@@ -246,10 +254,11 @@ flowchart TD
   rc_gil_bag_17{"Gil's bag"}
   rc_nell_shelf_18{"Bookshelf"}
   rc_npc_nell_19("Nell")
-  rc_inf_seed_cake_20{"Slice of seed cake"}
+  rc_nell_phone_20{"Nell's phone"}
   rc_npc_gil_21("Gil")
-  rc_inf_biscuits_22{"Tin of ginger biscuits"}
-  rc_npc_the_office_23("The Office")
+  rc_npc_the_office_22("The Office")
+  rc_grant_inf_seed_cake_23{"Slice of seed cake<br/>(granted)"}
+  rc_grant_inf_biscuits_24{"Tin of ginger biscuits<br/>(granted)"}
 
   inf_hall --> rc_inf_desk_file_1
   inf_hall --> rc_inf_door_terminal_2
@@ -270,14 +279,15 @@ flowchart TD
   inf_hall --> rc_gil_bag_17
   inf_hall --> rc_nell_shelf_18
   inf_hall --> rc_npc_nell_19
-  rc_npc_nell_19 --> rc_inf_seed_cake_20
+  rc_npc_nell_19 --> rc_nell_phone_20
   inf_hall --> rc_npc_gil_21
-  rc_npc_gil_21 --> rc_inf_biscuits_22
-  inf_hall --> rc_npc_the_office_23
+  inf_hall --> rc_npc_the_office_22
+  inf_hall -.-> rc_grant_inf_seed_cake_23
+  inf_hall -.-> rc_grant_inf_biscuits_24
 
   class inf_hall room
-  class rc_inf_desk_file_1,rc_inf_door_terminal_2,rc_inf_stills_terminal_3,rc_relic_bell_5,rc_relic_village_6,rc_relic_mask_7,rc_relic_songbook_8,rc_relic_pot_9,rc_relic_bottle_ship_10,rc_relic_lighthouse_photo_11,rc_relic_chart_12,rc_inf_hymn_book_14,rc_inf_tide_table_15,rc_nell_bag_16,rc_gil_bag_17,rc_nell_shelf_18,rc_inf_seed_cake_20,rc_inf_biscuits_22 item
+  class rc_inf_desk_file_1,rc_inf_door_terminal_2,rc_inf_stills_terminal_3,rc_relic_bell_5,rc_relic_village_6,rc_relic_mask_7,rc_relic_songbook_8,rc_relic_pot_9,rc_relic_bottle_ship_10,rc_relic_lighthouse_photo_11,rc_relic_chart_12,rc_inf_hymn_book_14,rc_inf_tide_table_15,rc_nell_bag_16,rc_gil_bag_17,rc_nell_shelf_18,rc_nell_phone_20,rc_grant_inf_seed_cake_23,rc_grant_inf_biscuits_24 item
   class rc_inf_cabinet_4,rc_inf_crate_13 container
-  class rc_npc_nell_19,rc_npc_gil_21,rc_npc_the_office_23 npc
+  class rc_npc_nell_19,rc_npc_gil_21,rc_npc_the_office_22 npc
   class node_start start
 ```

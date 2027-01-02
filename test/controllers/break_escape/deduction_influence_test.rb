@@ -149,6 +149,25 @@ module BreakEscape
       assert_equal 1, game.player_state.dig('globalVariables', 'inf_s1')
     end
 
+    test 'a sync that changes a number answers with the public block; one that changes none does not' do
+      game = make_game
+      put sync_state_game_url(game), params: { globalVariables: { 'caught_by_s2' => true } }, as: :json
+      assert_response :success
+      body = response.parsed_body
+      assert_equal 0, body.dig('serverGlobals', 'inf_s2')
+      assert_equal game.reload.influence_public_view, body['influenceView']
+      assert_equal 'caught', body.dig('influenceView', 'people', 's2', 'last')
+
+      put sync_state_game_url(game), params: { globalVariables: { 'caught_by_s2' => true } }, as: :json
+      assert_response :success
+      refute response.parsed_body.key?('influenceView')
+
+      old = make_game(data: scenario(with_influence: false))
+      put sync_state_game_url(old), params: { globalVariables: { 'caught_by_s2' => true, 'inf_s1' => 5 } }, as: :json
+      assert_response :success
+      assert_equal({ 'success' => true }, response.parsed_body)
+    end
+
     def knocked_out_innocent
       game = make_game(data: favour_scenario)
       innocent = %w[s1 s2 s3 s4 s5].find { |x| !game.send(:deduction_guilty?, x) }
@@ -196,6 +215,21 @@ module BreakEscape
       assert_nil view.dig('people', 's1', 'last')
       moment(game, 's1_warm')
       assert_equal 'moment', game.reload.influence_public_view.dig('people', 's1', 'last')
+    end
+
+    test 'a one-step influence quest has one step before and after it is ticked; an empty list is not complete' do
+      data = favour_scenario
+      game = make_game(data: data)
+      assert_equal [false], game.deduction_quest_steps('s2')
+      refute game.deduction_quest_steps_done?('s2', data['social']['deduction']['quests']['s2'], false)
+      sync_global(game, 'bell_rung')
+      assert_equal [true], game.reload.deduction_quest_steps('s2')
+
+      data = favour_scenario
+      data['social']['deduction']['quests']['s2']['steps'] = []
+      game = make_game(data: data)
+      assert_equal [false, false], game.deduction_quest_steps('s2')
+      refute game.deduction_quest_steps_done?('s2', data['social']['deduction']['quests']['s2'], false)
     end
 
     test 'without influence a quest still needs two steps' do
@@ -400,6 +434,201 @@ module BreakEscape
         [asked.keys.sort, asked['heard'].first.keys.sort - ['place'], refused.keys.sort, done.keys.sort, done['facts']]
       end
       assert_equal 1, shapes.uniq.size, shapes.uniq.inspect
+    end
+
+    # ------------------------------------------------------------------ CONTRACT section 12: con and rapport
+
+    def con_rapport_scenario(con_roles: ['con_artist'], level: 2, post_fact: 's1_post')
+      data = scenario
+      cfg = data['social']['deduction']['topicClues']['influence']
+      cfg['con'] = { 'roles' => con_roles, 'level' => level }
+      cfg['events'] = SUSPECTS.to_h do |x|
+        [x, [{ 'id' => "#{x}_warm", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
+             { 'id' => "#{x}_con", 'kind' => 'con', 'by' => 1, 'when' => { 'talk' => true } },
+             { 'id' => "#{x}_rapport", 'kind' => 'rapport', 'by' => 1, 'when' => { 'talk' => true },
+               'posts' => [post_fact] }]]
+      end
+      data['rooms']['lobby']['npcs'][0].merge!(
+        'needs' => { 'social_media' => { 'decayPerMin' => 60, 'urgentAt' => 40, 'initial' => 50 } },
+        'feed' => { 'posts' => [{ 'id' => 's1_post_1', 'text' => 'Rain again.', 'fact' => 's1_post' }] })
+      data
+    end
+
+    def global(game, name)
+      game.reload.player_state.dig('globalVariables', name)
+    end
+
+    def raised(game, suspect, kind)
+      game.reload.influence_public_view.dig('people', suspect, 'raised', kind)
+    end
+
+    def serve_post(game)
+      reply = post_for(game, feed_post_game_url(game), { npc_id: 's1' })
+      assert reply['post'], reply.inspect
+      reply
+    end
+
+    def read_post(game, name = 'se_intel_s1_post')
+      sync_global(game, name)
+      response.parsed_body
+    end
+
+    def pick(game, role)
+      game.reload.player_state['playerRole'] = role
+      game.save!
+    end
+
+    test 'con: offered to a listed role from the start, never to another until the level is reached' do
+      game = make_game(data: con_rapport_scenario)
+      assert_nil global(game, 'con_s1'), 'missing means false'
+      assert_equal 'locked', raised(game, 's1', 'con')
+      refused = moment(game, 's1_con')
+      assert_equal %w[case counted], refused.keys.sort
+      assert_equal false, refused['counted']
+      assert_empty game.reload.influence_rows
+
+      pick(game, 'con_artist')
+      assert_equal true, global(game, 'con_s1')
+      assert_equal 'open', raised(game, 's1', 'con')
+      assert_equal true, moment(game, 's1_con')['counted']
+      assert_equal false, moment(game, 's1_con')['counted']
+      assert_equal 3, have(game, 's1')
+      assert_equal false, global(game, 'con_s1')
+      assert_equal 'done', raised(game, 's1', 'con')
+      assert_equal 'con', game.influence_public_view.dig('people', 's1', 'last')
+      assert_equal true, moment(game, 's1_warm')['counted'], 'a con leaves the good moment'
+    end
+
+    test 'con: a level once reached survives a spend and a reload' do
+      game = make_game(data: con_rapport_scenario)
+      reply = moment(game, 's1_warm')
+      assert_equal 'open', reply.dig('case', 'influence', 'people', 's1', 'raised', 'con')
+      assert_equal true, global(game, 'con_s1')
+      assert_equal true, ask(game, 's1', 's3', 'location')['asked']
+      assert_equal true, ask(game, 's1', 's4', 'location')['asked']
+      assert_equal 0, have(game, 's1')
+      assert_equal true, global(game, 'con_s1')
+      assert_equal 'open', raised(game, 's1', 'con')
+      assert_equal true, moment(game, 's1_con')['counted']
+      assert_equal 1, have(game, 's1')
+    end
+
+    test 'con: the level is checked at each step of the ledger, the start included' do
+      game = make_game(data: con_rapport_scenario)
+      down_then_up = [{ 's' => 's1', 'id' => 'ask:a', 'd' => -1 }, { 's' => 's1', 'id' => 'find', 'd' => 1 }]
+      game.player_state['deduction']['influence'] = down_then_up
+      refute game.influence_reached?('s1', 2)
+      game.player_state['deduction']['influence'] = down_then_up.reverse
+      assert game.influence_reached?('s1', 2)
+
+      from_start = make_game(data: con_rapport_scenario(con_roles: [], level: 1))
+      assert_equal true, global(from_start, 'con_s1')
+    end
+
+    test 'rapport: a served and read post, in either order, and the answer that reads it carries rap_' do
+      game = make_game(data: con_rapport_scenario)
+      assert_equal false, moment(game, 's1_rapport')['counted']
+      read_post(game)
+      assert_nil global(game, 'rap_s1'), 'a read of a post never served counts for nothing'
+      assert_equal 'locked', raised(game, 's1', 'rapport')
+
+      served_first = make_game(data: con_rapport_scenario)
+      serve_post(served_first)
+      assert_nil global(served_first, 'rap_s1'), 'served is not read'
+      assert_equal false, moment(served_first, 's1_rapport')['counted']
+      body = read_post(served_first, 'se_feed_read_s1_post')
+      assert_equal true, body.dig('serverGlobals', 'rap_s1'), body.inspect
+      assert_equal 'open', raised(served_first, 's1', 'rapport')
+
+      assert_equal true, serve_post(game).dig('serverGlobals', 'rap_s1'), 'read before the serve'
+
+      ask(served_first, 's1', 's3', 'location')
+      assert_equal true, global(served_first, 'rap_s1'), 'survives a spend and a reload'
+      assert_equal true, moment(served_first, 's1_rapport')['counted']
+      assert_equal false, moment(served_first, 's1_rapport')['counted']
+      assert_equal false, global(served_first, 'rap_s1')
+      assert_equal 'done', raised(served_first, 's1', 'rapport')
+      assert_equal 1, have(served_first, 's1')
+    end
+
+    test 'con and rapport: a sync writes neither flag and a forged role opens nothing' do
+      game = make_game(data: con_rapport_scenario)
+      put sync_state_game_url(game), as: :json, params: {
+        playerRole: 'con_artist', globalVariables: { 'con_s1' => true, 'rap_s1' => true, 'player_role' => 'con_artist' }
+      }
+      assert_response :success
+      assert_nil global(game, 'con_s1')
+      assert_nil global(game, 'rap_s1')
+      assert_equal false, moment(game, 's1_con')['counted']
+      assert_equal false, moment(game, 's1_rapport')['counted']
+      assert_empty game.reload.influence_rows
+      assert_equal %w[con_s1 rap_s1], %w[con_s1 rap_s1] & game.client_unwritable_global_names
+    end
+
+    test 'con and rapport: a variable counts only while on offer, and a fact never does' do
+      data = con_rapport_scenario
+      events = data['social']['deduction']['topicClues']['influence']['events']
+      events['s1'] = [{ 'id' => 's1_con', 'kind' => 'con', 'by' => 1, 'when' => { 'global' => 'caught_by_s2' } }]
+      events['s2'] = [{ 'id' => 's2_con', 'kind' => 'con', 'by' => 1, 'when' => { 'fact' => 'tc_s1_interests_0' } }]
+      game = make_game(data: data)
+      sync_global(game, 'caught_by_s2')
+      assert_empty game.reload.influence_rows
+      moment(game, 's1_con', status: :unprocessable_entity)
+      pick(game, 'con_artist')
+      assert_equal [%w[s1 con]], game.reload.influence_rows.map { |r| r.values_at('s', 'id') }
+    end
+
+    test 'con and rapport answer and show the same for the guilty and the innocent' do
+      game = make_game(data: con_rapport_scenario)
+      assert_equal [false, true], SUSPECTS.map { |x| !!game.send(:deduction_guilty?, x) }.uniq.sort_by(&:to_s)
+      shapes = lambda do
+        SUSPECTS.drop(1).map do |x|
+          replies = [moment(game, "#{x}_con"), moment(game, "#{x}_rapport"), moment(game, "#{x}_con")]
+          game.reload
+          [replies.map { |r| [r.keys.sort, r['counted']] }, game.influence_public_view.dig('people', x),
+           game.player_state['globalVariables'].values_at("con_#{x}", "rap_#{x}", "inf_#{x}")]
+        end
+      end
+      before = shapes.call
+      assert_equal 1, before.uniq.size, before.inspect
+      pick(game, 'con_artist')
+      after = shapes.call
+      assert_equal 1, after.uniq.size, after.inspect
+    end
+
+    test 'after the case is closed or settled by itself nothing is on offer' do
+      closers = [->(g) { g.player_state['deduction']['closed'] = true },
+                 ->(g) { g.freeze_influence! }]
+      closers.each do |close|
+        game = make_game(data: con_rapport_scenario(con_roles: [], level: 1))
+        assert_equal true, global(game, 'con_s1')
+        close.call(game.reload)
+        game.save!
+        assert_equal SUSPECTS.map { false }, SUSPECTS.map { |x| global(game, "con_#{x}") }
+        assert_equal ['locked'], SUSPECTS.map { |x| raised(game, x, 'con') }.uniq
+        assert_equal false, moment(game, 's1_con')['counted']
+        assert_empty game.reload.influence_rows
+      end
+    end
+
+    test 'a favour gift is a declared grant and stays in the bag after a sync' do
+      data = favour_scenario
+      gift = { 'type' => 'key', 'id' => 'favour_gift', 'name' => 'Small key', 'key_id' => 'favour_gift_lock' }
+      data['social']['deduction']['favours']['s1']['reward'] = [{ 'type' => 'give_item', 'item' => gift }]
+      game = make_game(data: data)
+      post_for(game, deduction_favour_ask_game_url(game), { suspect: 's1' })
+      sync_global(game, 'lamp_lit')
+      done = post_for(game, deduction_favour_game_url(game), { suspect: 's1' })
+      given = done['effects'].flat_map { |e| e['actions'] }.find { |a| a['type'] == 'give_item' }
+      assert given, done.inspect
+
+      added = post_for(game, inventory_game_url(game), { action_type: 'add', item: given['item'] })
+      assert_equal true, added['success'], added.inspect
+      sync_global(game, 'lamp_lit')
+      assert(game.reload.player_state['inventory'].any? { |i| i.to_json.include?('favour_gift') })
+
+      data['social']['deduction']['favours']['s1'].delete('kind')
+      assert_empty BreakEscape::DeclaredGrants.for(data)
     end
 
     test 'an innocent accusation lowers everybody else once' do
