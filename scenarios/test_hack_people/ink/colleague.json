@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":["^Morning. I'm in the middle of something, sorry. Email's best.","\n",{"->":"hub"},null],"hub":[["ev","str","^Email it is, then.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","^Thanks.","\n","#","^exit_conversation","/#",{"->":"hub"},null]}],null]}],"listDefs":{}}

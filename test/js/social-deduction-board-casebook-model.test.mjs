@@ -359,3 +359,43 @@ test('mood: a wronged or beaten member shows no mood label, in the words model a
     assert.equal(okafor(build(FA, [], { globals: { ...base, pq_ded_a_okafor_beaten: true } })).mood, null, 'beaten: no mood either');
     assert.equal(okafor(build(FA, [], { globals: { ...base, pq_ded_a_okafor_revealed: true } })).mood.id, 'friendly', 'revealed alone keeps it');
 });
+
+test('a hearsay source that is no person reads "Mythos", on the casebook and in the debrief, never the raw id', () => {
+    const S = { hearsayHeard: 'Heard from <source>', hearsayLie: '<text> That was wrong.', mythosName: 'Mythos', hearsayPencil: 'Unconfirmed' };
+    const ded = { suspects: ['s'], clues: { c: { slot: 'x' } } };
+    const intel = { mythos_x: { text: 'A model said so.', hearsay: { suspect: 's', clue: 'c', source: 'mythos' } } };
+    const ctx = { clues: ded.clues, cells: {} };
+    const [item] = M.hearsayView(ded, intel, S, {}, new Set(['mythos_x']), ctx).s;
+    assert.equal(item.sourceName, 'Mythos');
+    assert.equal(item.heard, 'Heard from Mythos');
+    // the debrief's wrong-hearsay list
+    const d = debriefB({ se_intel_mythos_x: true }, (soc) => {
+        const held = soc.deduction.clues;
+        const truth = FX.B.intelFacts.b_okoro_grievance;
+        const slot = held[truth.clue || truth.deduction.clue].slot;
+        const other = Object.keys(held).find((c) => held[c].slot === slot && c !== (truth.clue || truth.deduction.clue));
+        soc.intelFacts.mythos_x = { label: 'Note', text: 'A model said so.', hearsay: { suspect: 'ded_b_okoro', clue: other, slot, source: 'mythos' } };
+    });
+    assert.deepEqual(d.lies.filter((l) => l.fact === 'mythos_x').map((l) => l.sourceName), ['Mythos']);
+});
+
+// Review F1: a Mythos note on a clue another of the suspect's cells already gave must not ink before its own cell is held
+test('a Mythos note is pencil until its own cell is held, right or wrong alike; then it settles', () => {
+    const S = { hearsayHeard: 'Heard from <source>', mythosName: 'Mythos', hearsayPencil: 'Unconfirmed', hearsayInked: 'Confirmed', hearsayStruck: 'Wrong' };
+    const ded = { suspects: ['s'], slots: [{ id: 'carry' }], clues: { book: { slot: 'carry' }, brolly: { slot: 'carry' } },
+        skeleton: { c2: { suspect: 's', slot: 'carry' }, c3: { suspect: 's', slot: 'carry' } } };
+    const view = (clue, held) => {
+        const intel = { c2: { deduction: { suspect: 's', clue: 'book' } }, c3: { deduction: { suspect: 's', clue: 'book' } },
+            mythos_c3: { text: 'Note.', hearsay: { suspect: 's', clue, slot: 'carry', source: 'mythos' } } };
+        const set = new Set([...held, 'mythos_c3']);
+        return M.hearsayView(ded, intel, S, {}, set, D.buildContext(set, ded, intel)).s[0];
+    };
+    const strip = ({ clue, label, ...rest }) => rest;
+    const right = view('book', ['c2']);
+    assert.equal(right.state, 'pencil');
+    assert.deepEqual(strip(right), strip(view('brolly', ['c2'])));
+    assert.equal(view('book', ['c2', 'c3']).state, 'inked');
+    assert.equal(view('brolly', ['c2', 'c3']).state, 'struck');
+    assert.equal(D.mythosUnchecked({ source: 'mythos', fact: 'mythos_c3' }, new Set(['c2'])), true);
+    assert.equal(D.mythosUnchecked({ source: 'someone', fact: 'x' }, new Set()), false);
+});

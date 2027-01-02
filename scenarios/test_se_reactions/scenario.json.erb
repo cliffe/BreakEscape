@@ -384,6 +384,16 @@
                   "fact": "jo_bay"
                 }
               ]
+            },
+            {
+              "person": "kamal",
+              "handle": "@kamal_r",
+              "posts": [
+                {
+                  "id": "post_rang",
+                  "text": "Got an email saying I'd lose a delivery slot if I didn't sign by noon. I rang them first. It wasn't theirs. If you want something from me in a hurry, expect a call first."
+                }
+              ]
             }
           ]
         }
@@ -397,11 +407,13 @@
           {
             "id": "sender_name",
             "type": "name",
-            "about": "sender"
+            "about": "sender",
+            "stuck": "This is the sender's name, the first thing they read. Find a staff board post passing on news from a team or firm. Add it to your notes to get what that sender is called."
           },
           {
             "id": "sender_address",
-            "type": "address"
+            "type": "address",
+            "stuck": "This is the address behind the name. A staff board post passing on a team or firm's news also gives the address they write from. Add it to your notes."
           }
         ]
       },
@@ -417,7 +429,8 @@
         "slots": [
           {
             "id": "document",
-            "type": "document"
+            "type": "document",
+            "stuck": "Someone on the staff board says which form is coming round. Add the post to your notes."
           }
         ]
       },
@@ -440,7 +453,8 @@
         "slots": [
           {
             "id": "document",
-            "type": "document"
+            "type": "document",
+            "stuck": "Someone on the staff board is waiting for a link. Add the post to your notes."
           }
         ]
       },
@@ -457,11 +471,13 @@
         "slots": [
           {
             "id": "document",
-            "type": "document"
+            "type": "document",
+            "stuck": "Someone on the staff board says which form is coming round. Add the post to your notes."
           },
           {
             "id": "bay",
-            "type": "place"
+            "type": "place",
+            "stuck": "A post on the staff board says where Jo parks. Add it to your notes."
           }
         ]
       },
@@ -856,7 +872,7 @@
           "landed": "Ivy: Got it, signing in to the rota now.",
           "missNoPage": "Ivy: There's no link in this. Where's the rota?",
           "missWrongAddress": "Ivy: That isn't the rota site's address.",
-          "missWeakPage": "Ivy: I clicked the link, but the sign-in page looked a bit off, so I closed it before typing anything. I'll wait for the proper one.",
+          "missWeakPage": "Ivy: I clicked the link, but it wasn't quite our usual sign-in page, so I closed it before typing anything. I'll wait for the proper one.",
           "onMiss": {
             "habit": "ask",
             "setGlobal": "sr_ivy_missed",
@@ -936,7 +952,8 @@
         },
         "urgency": {
           "_note": "SE-C: Jo is always rushed. A push before noon stands in for one missing detail (the bay).",
-          "rushed": true
+          "rushed": true,
+          "clue": "Jo's staff board post (post_bay): three vans out, two drivers off sick and the permit form still not done."
         }
       },
       {
@@ -1005,7 +1022,8 @@
         "urgency": {
           "_note": "SE-C: Kamal is careful. A push past medium makes him check first.",
           "advisoryMax": "medium",
-          "gates": true
+          "gates": true,
+          "clue": "Kamal's staff board post (post_rang): Kamal rang to check a hurried email, and expects to call first."
         },
         "factorStrings": {
           "urgencyCalibrated": {
@@ -1198,7 +1216,7 @@
         "strings": {
           "purposePass": "The page offers what Ivy is waiting for: her shifts.",
           "purposePartial": "The page is for the rota, but not for the thing Ivy is waiting on.",
-          "purposeFail": "Nothing on this page matches what Ivy expects from the rota.",
+          "purposeFail": "It is the right service, but not the page Ivy is waiting for: she wants her shifts.",
           "defDomainTier2": "The address adds a letter to the rota site's real one. Check the part before .example.",
           "defDomainTier3": "This is the rota site's real address."
         }

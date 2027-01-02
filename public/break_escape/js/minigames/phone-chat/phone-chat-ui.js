@@ -511,16 +511,19 @@ export default class PhoneChatUI {
 
     /**
      * Item L: a stub-only thread whose contact can be rung gets one UI row above the stub,
-     * "Call to talk". UI text, not NPC speech: built with textContent, never in thread history.
+     * "Call to talk": a button for the same call as the header's. UI text, not NPC speech: built
+     * with textContent, never in thread history.
      */
     syncCallHint() {
         const box = this.elements?.choicesContainer;
         if (!box) return;
         box.querySelector?.('.phone-call-hint')?.remove();
         if (!this._homeStubMenu || !this._callState || this.isCallMode) return;
-        const hint = document.createElement('div');
+        const hint = document.createElement('button');
+        hint.type = 'button';
         hint.className = 'phone-call-hint';
-        hint.setAttribute('role', 'note');
+        if (this._callState.ariaLabel) hint.setAttribute('aria-label', `${this._callState.ariaLabel} to talk`);
+        hint.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this._callPress?.(); });
         const glyph = document.createElement('span');
         glyph.className = 'phone-call-hint-glyph';
         glyph.setAttribute('aria-hidden', 'true');

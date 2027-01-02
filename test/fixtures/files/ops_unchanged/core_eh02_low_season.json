@@ -370,9 +370,52 @@
             },
             "minigameData": {
               "siteIds": [
-                "v_case_pack"
+                "v_case_pack",
+                "harbour_life"
               ],
               "start": "~tools"
+            }
+          },
+          {
+            "id": "agency_mail",
+            "type": "notes",
+            "name": "Mail",
+            "takeable": false,
+            "observations": "The agency's mail account.",
+            "laptopApp": {
+              "kind": "mail"
+            },
+            "minigameData": {
+              "accountIds": [
+                "agency"
+              ],
+              "defaultAccount": "agency"
+            }
+          },
+          {
+            "id": "app_page_samira",
+            "type": "notes",
+            "name": "Page builder: Samira's webmail",
+            "takeable": false,
+            "laptopApp": {
+              "kind": "page-builder"
+            },
+            "minigameData": {
+              "landingPageId": "samira_tour_login",
+              "targetId": "samira_mail_phish"
+            }
+          },
+          {
+            "id": "app_page_grace",
+            "type": "notes",
+            "name": "Page builder: Grace's lab portal",
+            "takeable": false,
+            "laptopApp": {
+              "kind": "page-builder"
+            },
+            "minigameData": {
+              "landingPageId": "grace_results_login",
+              "targetId": "grace_laptop_phish"
             }
           }
         ]
@@ -626,7 +669,19 @@
       "v_ap_clone_guest": false,
       "v_rhys_caught": false,
       "v_lorna_caught": false,
-      "v_ap_nobody_left": false
+      "v_ap_nobody_left": false,
+      "se_intel_hl_samira_coach": false,
+      "se_intel_hl_colin_catch": false,
+      "se_intel_hl_lorna_bookings": false,
+      "se_intel_hl_grace_lab": false,
+      "v_hl_feed_seen": false,
+      "phish_samira_mail_phish_attempts": 0,
+      "phish_grace_laptop_phish_attempts": 0,
+      "phish_colin_mail_attempts": 0,
+      "se_intel_hl_samira_firm": false,
+      "v_phish_samira_landed": false,
+      "v_phish_grace_landed": false,
+      "v_phish_colin_landed": false
     },
     "exportGlobals": [
       "village_grade",
@@ -686,6 +741,31 @@
           "id": "v_lorna",
           "name": "Lorna Petrie",
           "role": "Hotel manager"
+        },
+        {
+          "id": "pennine",
+          "kind": "sender",
+          "address": "bookings@penninecoaches.example",
+          "forms": {
+            "full": "Pennine Coaches"
+          }
+        },
+        {
+          "id": "kendal",
+          "kind": "outside",
+          "address": "r.kendal@estuaryscience.example",
+          "forms": {
+            "first": "Ruth",
+            "full": "Dr Ruth Kendal"
+          }
+        },
+        {
+          "id": "harbourmaster",
+          "kind": "outside",
+          "address": "office@innsmouthharbour.example",
+          "forms": {
+            "full": "Innsmouth Harbourmaster"
+          }
         }
       ],
       "intelFacts": {
@@ -708,6 +788,88 @@
         "v_mark_lorna": {
           "subject": "v_lorna",
           "label": "Ask Lorna about the water"
+        },
+        "hl_samira_coach": {
+          "subject": "v_samira",
+          "source": "hl_s1",
+          "label": "Samira's coach times",
+          "text": "Samira's party leaves at 9.15 on Thursday, lunch in Whitby.",
+          "provides": [
+            {
+              "type": "document",
+              "value": "thursday_times",
+              "label": "Thursday's coach times",
+              "kind": "distinctive"
+            }
+          ]
+        },
+        "hl_colin_catch": {
+          "subject": "v_colin",
+          "source": "hl_c1",
+          "label": "Colin's prize cod",
+          "text": "Colin won Sunday's club match with a 9lb 4oz cod.",
+          "provides": [
+            {
+              "type": "document",
+              "value": "sunday_match",
+              "label": "Sunday's match result",
+              "kind": "distinctive"
+            }
+          ]
+        },
+        "hl_lorna_bookings": {
+          "subject": "v_lorna",
+          "source": "hl_c3",
+          "label": "The hotel's booking mix-up",
+          "text": "The hotel's new booking system lost Colin's room on his first night."
+        },
+        "hl_grace_lab": {
+          "subject": "v_grace",
+          "source": "grace_letter",
+          "label": "Dr Ruth Kendal's name and email",
+          "text": "Grace works in the Estuary Science Group at Hull, under Dr Ruth Kendal.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "kendal_full",
+              "label": "Dr Ruth Kendal",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "kendal_address",
+              "label": "r.kendal@estuaryscience.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "spectrometer_booking",
+              "label": "the spectrometer booking",
+              "kind": "distinctive"
+            }
+          ]
+        },
+        "hl_samira_firm": {
+          "subject": "v_samira",
+          "source": "hl_s4",
+          "label": "Samira's coach firm",
+          "text": "Samira gets mail about Thursday from Pennine Coaches.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "pennine_full",
+              "label": "Pennine Coaches",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "pennine_address",
+              "label": "bookings@penninecoaches.example",
+              "kind": "distinctive"
+            }
+          ]
         },
         "tc_v_samira_location_0": {
           "subject": "v_samira",
@@ -1109,6 +1271,69 @@
                     "kind": "post",
                     "text": "",
                     "fact": "tc_v_lorna_interests_0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "harbour_life",
+            "name": "Harbour Life",
+            "url": "https://harbourlife.example/",
+            "type": "social",
+            "profiles": [
+              {
+                "person": "v_samira",
+                "name": "Haddad Coach Tours",
+                "handle": "@haddadtours",
+                "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
+                "posts": [
+                  {
+                    "id": "hl_s1",
+                    "date": "Sat",
+                    "fact": "hl_samira_coach",
+                    "text": "Coast trip, coach times: we leave the hotel at 9.15 sharp on Thursday, lunch stop in Whitby, home by six. Bring a brolly."
+                  },
+                  {
+                    "id": "hl_s2",
+                    "date": "Fri",
+                    "text": "Doreen turned eighty-one today. Half a cake left, and she's already asking about next year's trip."
+                  },
+                  {
+                    "id": "hl_s3",
+                    "date": "Mon",
+                    "text": "Booked for the spring: four days in the Lakes. Names to me by the end of the month, please."
+                  },
+                  {
+                    "id": "hl_s4",
+                    "date": "Tue",
+                    "fact": "hl_samira_firm",
+                    "text": "Third email this week from Pennine Coaches about Thursday. They do fuss. At least it's Dave driving again."
+                  }
+                ]
+              },
+              {
+                "person": "v_colin",
+                "name": "Holderness Sea Anglers",
+                "handle": "@holdernessanglers",
+                "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
+                "posts": [
+                  {
+                    "id": "hl_c1",
+                    "date": "Sun",
+                    "fact": "hl_colin_catch",
+                    "text": "Sunday match: first place to Colin T. with a 9lb 4oz cod off the harbour wall. Drinks are on him, he says."
+                  },
+                  {
+                    "id": "hl_c2",
+                    "date": "Sat",
+                    "text": "AGM moved to the 14th. Subs stay at £20. Bring your own mug."
+                  },
+                  {
+                    "id": "hl_c3",
+                    "date": "Mon",
+                    "fact": "hl_lorna_bookings",
+                    "text": "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast."
                   }
                 ]
               }
@@ -2187,6 +2412,7 @@
           "questNotInOrder": "<name> isn't a cultist, and trusts you now.",
           "askNoOpener": "You need a Certain clue about <name> first, or a search of their things.",
           "logPickFound": "Where <name> was: <found>.",
+          "needsClue": "Not yet. Look through rooms, papers and PCs for something about them first.",
           "notesHow": "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
         },
         "boardView": "icons",
@@ -2372,7 +2598,643 @@
             }
           }
         }
-      }
+      },
+      "templates": {
+        "from_named": {
+          "part": "from",
+          "text": "{sender_name} <{sender_address}>",
+          "slots": [
+            {
+              "id": "sender_name",
+              "type": "name",
+              "about": "sender"
+            },
+            {
+              "id": "sender_address",
+              "type": "address"
+            }
+          ]
+        },
+        "greet_hello": {
+          "part": "greeting",
+          "text": "Hello,",
+          "slots": []
+        },
+        "greet_morning": {
+          "part": "greeting",
+          "text": "Morning,",
+          "slots": []
+        },
+        "pre_change": {
+          "part": "pretext",
+          "text": "There's been a change to {document}.",
+          "urgency": "low",
+          "slots": [
+            {
+              "id": "document",
+              "type": "document"
+            }
+          ]
+        },
+        "pre_put_up": {
+          "part": "pretext",
+          "text": "I've put {document} where you can see it.",
+          "urgency": "low",
+          "slots": [
+            {
+              "id": "document",
+              "type": "document"
+            }
+          ]
+        },
+        "pre_invoice": {
+          "part": "pretext",
+          "text": "Last month's invoice is still unpaid. Please pay it by Friday.",
+          "urgency": "low",
+          "slots": []
+        },
+        "pre_prize": {
+          "part": "pretext",
+          "text": "You've won a £50 voucher in our autumn draw!",
+          "urgency": "low",
+          "slots": []
+        },
+        "ask_signin": {
+          "part": "ask",
+          "text": "Sign in with your usual details to see it.",
+          "urgency": "low",
+          "slots": []
+        },
+        "ask_hurry": {
+          "part": "ask",
+          "text": "Sign in within the hour, or it will be cancelled.",
+          "urgency": "high",
+          "slots": []
+        }
+      },
+      "phishTargets": [
+        {
+          "id": "samira_mail_phish",
+          "address": "haddadtours@quaysidemail.example",
+          "displayName": "Samira Haddad",
+          "subjects": [
+            {
+              "id": "s_coach",
+              "text": "Thursday's coach",
+              "topic": "coach"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "coach"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "thursday_times"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "pennine"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant",
+            "linkCredible"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_hello",
+              "greet_morning"
+            ],
+            "pretext": [
+              "pre_change",
+              "pre_put_up",
+              "pre_invoice",
+              "pre_prize"
+            ],
+            "ask": [
+              "ask_signin",
+              "ask_hurry"
+            ]
+          },
+          "expectedLink": {
+            "brandId": "quayside",
+            "realDomain": "quaysidemail.example"
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Samira: Who's this from, love? I don't know the name."
+            },
+            "pretextRelevant": {
+              "fail": "Samira: No idea what this is about. I've a coach party to run."
+            },
+            "linkCredible": {
+              "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+            }
+          },
+          "replies": {
+            "landed": "Samira: Oh, thanks, love. Signing in now. If they've moved lunch again, Doreen will riot.",
+            "missNoPage": "Samira: There's no link in here, love. Where am I meant to look?",
+            "missWrongService": "Samira: That's not my webmail. I'm not typing my password into any old thing.",
+            "missWrongAddress": "Samira: That web address is a bit off. I'll wait for the proper one.",
+            "missWrongPerson": "Samira: That page is for some science lot, love. Nothing to do with me."
+          },
+          "outcome": {
+            "setGlobal": {
+              "v_phish_samira_landed": true
+            }
+          }
+        },
+        {
+          "id": "grace_laptop_phish",
+          "address": "g.adeyemi@estuaryscience.example",
+          "displayName": "Grace Adeyemi",
+          "subjects": [
+            {
+              "id": "s_booking",
+              "text": "Spectrometer booking",
+              "topic": "lab"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "lab"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "spectrometer_booking"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "kendal"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant",
+            "linkCredible"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_hello",
+              "greet_morning"
+            ],
+            "pretext": [
+              "pre_change",
+              "pre_put_up",
+              "pre_invoice",
+              "pre_prize"
+            ],
+            "ask": [
+              "ask_signin",
+              "ask_hurry"
+            ]
+          },
+          "expectedLink": {
+            "brandId": "esg_portal",
+            "realDomain": "estuaryscience.example"
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+            },
+            "pretextRelevant": {
+              "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+            },
+            "linkCredible": {
+              "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+            }
+          },
+          "replies": {
+            "landed": "Grace: Thanks, Ruth. Signing in now to check it.",
+            "missNoPage": "Grace: You say it's on the portal, but there's no link.",
+            "missWrongService": "Grace: That isn't our group's portal. I'm not signing in there.",
+            "missWrongAddress": "Grace: That isn't the portal's address. Check it before you send things.",
+            "missWrongPerson": "Grace: That's a webmail page for someone else. I think you've sent this to the wrong person."
+          },
+          "outcome": {
+            "setGlobal": {
+              "v_phish_grace_landed": true
+            }
+          }
+        },
+        {
+          "id": "colin_mail",
+          "address": "c.thwaite@holdernessanglers.example",
+          "displayName": "Colin Thwaite",
+          "subjects": [
+            {
+              "id": "s_match",
+              "text": "Sunday's match",
+              "topic": "club"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "club"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "sunday_match"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "harbourmaster"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_hello",
+              "greet_morning"
+            ],
+            "pretext": [
+              "pre_change",
+              "pre_put_up",
+              "pre_invoice",
+              "pre_prize"
+            ],
+            "ask": [
+              "ask_signin",
+              "ask_hurry"
+            ]
+          },
+          "replies": {
+            "landed": "Colin: Right you are.",
+            "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+          },
+          "outcome": {
+            "setGlobal": {
+              "v_phish_colin_landed": true
+            }
+          }
+        }
+      ],
+      "mailClient": {
+        "mailboxes": [
+          {
+            "id": "agency"
+          }
+        ],
+        "accounts": [
+          {
+            "id": "agency",
+            "address": "field@agency-relay.example",
+            "displayName": "Agency relay",
+            "kind": "given",
+            "person": null,
+            "mailbox": "agency",
+            "spoofsFrom": true
+          }
+        ],
+        "contacts": [
+          {
+            "id": "c_samira",
+            "person": "v_samira",
+            "name": "Samira Haddad",
+            "addresses": [
+              "haddadtours@quaysidemail.example"
+            ],
+            "role": "Tour leader, Haddad Coach Tours",
+            "targetId": "samira_mail_phish"
+          },
+          {
+            "id": "c_grace",
+            "person": "v_grace",
+            "name": "Grace Adeyemi",
+            "addresses": [
+              "g.adeyemi@estuaryscience.example"
+            ],
+            "role": "Water scientist",
+            "targetId": "grace_laptop_phish"
+          },
+          {
+            "id": "c_colin",
+            "person": "v_colin",
+            "name": "Colin Thwaite",
+            "addresses": [
+              "c.thwaite@holdernessanglers.example"
+            ],
+            "role": "Secretary, Holderness Sea Anglers",
+            "targetId": "colin_mail"
+          }
+        ],
+        "payloadKit": [
+          {
+            "id": "kit_samira_page",
+            "label": "webmail sign-in page",
+            "kind": "link",
+            "landingPageId": "samira_tour_login"
+          },
+          {
+            "id": "kit_grace_page",
+            "label": "lab portal sign-in page",
+            "kind": "link",
+            "landingPageId": "grace_results_login"
+          }
+        ],
+        "checklistTiming": "onSend",
+        "bodyMode": "templates",
+        "seededMessages": [
+          {
+            "id": "handler_mail_1",
+            "mailbox": "agency",
+            "from": {
+              "name": "The Handler",
+              "address": "handler@agency-relay.example"
+            },
+            "to": "field@agency-relay.example",
+            "folder": "inbox",
+            "subject": "This account",
+            "unread": true,
+            "body": "Mail from this account shows whatever sender name you give it.\nPeople in this town answer anything about their own work.\nTry not to enjoy it."
+          }
+        ]
+      },
+      "landingPages": [
+        {
+          "id": "samira_tour_login",
+          "title": "Quayside Webmail sign-in",
+          "profile": "student",
+          "linkText": "quaysidemail.example/signin",
+          "targets": {
+            "samira_mail_phish": {
+              "linkThreshold": 60,
+              "minDomainTier": 2
+            }
+          },
+          "brands": [
+            {
+              "id": "quayside",
+              "name": "Quayside Webmail",
+              "look": "generic",
+              "realDomain": "quaysidemail.example",
+              "realFields": [
+                "email",
+                "password"
+              ],
+              "decoyWords": [
+                "quayside-mail"
+              ],
+              "domains": [
+                {
+                  "id": "d_qs_close",
+                  "domain": "quaysidemai1.example",
+                  "trick": "homoglyph",
+                  "tier": 3
+                },
+                {
+                  "id": "d_qs_look",
+                  "domain": "quayside-mail.example",
+                  "trick": "subdomain",
+                  "tier": 2
+                },
+                {
+                  "id": "d_qs_typo",
+                  "domain": "quaysidemal.example",
+                  "trick": "typo",
+                  "tier": 1
+                }
+              ]
+            },
+            {
+              "id": "harbourline",
+              "name": "Harbourline Mail",
+              "look": "generic",
+              "realDomain": "harbourlinemail.example",
+              "realFields": [
+                "email",
+                "password"
+              ],
+              "decoyWords": [
+                "harbourline-mail"
+              ],
+              "domains": [
+                {
+                  "id": "d_hl_look",
+                  "domain": "harbourline-mail.example",
+                  "trick": "subdomain",
+                  "tier": 2
+                }
+              ]
+            }
+          ],
+          "pretext": {
+            "brandId": "quayside",
+            "purposeId": "p_coach",
+            "facts": [
+              "hl_samira_coach",
+              "hl_samira_firm"
+            ]
+          },
+          "purposes": [
+            {
+              "id": "p_coach",
+              "label": "Read the coach firm's message about Thursday"
+            },
+            {
+              "id": "p_signin",
+              "label": "Your session has ended. Sign in again"
+            },
+            {
+              "id": "p_parcel",
+              "label": "A parcel is waiting for you"
+            }
+          ],
+          "wordings": [
+            {
+              "id": "w_own",
+              "match": true,
+              "text": "Quayside Webmail. You have a new message about a booking. Sign in to read it."
+            },
+            {
+              "id": "w_plain",
+              "text": "Please sign in to continue."
+            },
+            {
+              "id": "w_slips",
+              "slips": true,
+              "text": "Youre mailbox is nearly ful. Sign in now to stop loosing messages."
+            }
+          ],
+          "fields": [
+            "email",
+            "password",
+            "one_time_code",
+            "card_number"
+          ],
+          "capture": {
+            "address": "haddadtours@quaysidemail.example",
+            "secret": "ballast13",
+            "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
+          },
+          "strings": {
+            "purposePass": "✓ Page: a message about Thursday's coach is what the email promised.",
+            "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the coach news the email promised.",
+            "purposeFail": "x Page: nothing here matches the coach firm's email.",
+            "defDomainTier1": "The address drops a letter from Quayside's real one, quaysidemail.example.",
+            "defDomainTier2": "The address adds a dash to Quayside's real one. Read it letter by letter.",
+            "defDomainTier3": "The address ends in the number 1 where Quayside's real one has an l. Compare every letter."
+          }
+        },
+        {
+          "id": "grace_results_login",
+          "title": "Estuary Science Group portal",
+          "profile": "student",
+          "linkText": "estuaryscience.example/portal",
+          "targets": {
+            "grace_laptop_phish": {
+              "linkThreshold": 60,
+              "minDomainTier": 2
+            }
+          },
+          "brands": [
+            {
+              "id": "esg_portal",
+              "name": "Estuary Science Group",
+              "look": "generic",
+              "realDomain": "estuaryscience.example",
+              "realFields": [
+                "email",
+                "password"
+              ],
+              "decoyWords": [
+                "estuary-science",
+                "estuarysc1ence",
+                "estuarysience"
+              ],
+              "domains": [
+                {
+                  "id": "d_esg_close",
+                  "domain": "estuarysc1ence.example",
+                  "trick": "homoglyph",
+                  "tier": 3
+                },
+                {
+                  "id": "d_esg_look",
+                  "domain": "estuary-science.example",
+                  "trick": "subdomain",
+                  "tier": 2
+                },
+                {
+                  "id": "d_esg_typo",
+                  "domain": "estuarysience.example",
+                  "trick": "typo",
+                  "tier": 1
+                }
+              ]
+            },
+            {
+              "id": "unimail",
+              "name": "University Mail",
+              "look": "generic",
+              "realDomain": "unimail.example",
+              "realFields": [
+                "email",
+                "password"
+              ],
+              "decoyWords": [
+                "uni-mail"
+              ],
+              "domains": [
+                {
+                  "id": "d_uni_look",
+                  "domain": "uni-mail.example",
+                  "trick": "subdomain",
+                  "tier": 2
+                }
+              ]
+            }
+          ],
+          "pretext": {
+            "brandId": "esg_portal",
+            "purposeId": "p_booking",
+            "facts": [
+              "hl_grace_lab"
+            ]
+          },
+          "purposes": [
+            {
+              "id": "p_booking",
+              "label": "Check your spectrometer booking"
+            },
+            {
+              "id": "p_signin",
+              "label": "Sign in to the group portal"
+            },
+            {
+              "id": "p_prize",
+              "label": "Claim your conference prize"
+            }
+          ],
+          "wordings": [
+            {
+              "id": "w_own",
+              "match": true,
+              "text": "Estuary Science Group. Instrument bookings and results for group members. Sign in with your group account."
+            },
+            {
+              "id": "w_plain",
+              "text": "Please sign in to continue."
+            },
+            {
+              "id": "w_slips",
+              "slips": true,
+              "text": "Dear user, you booking are confirm. Login for see detail."
+            }
+          ],
+          "fields": [
+            "email",
+            "password",
+            "one_time_code",
+            "card_number"
+          ],
+          "capture": {
+            "address": "g.adeyemi@estuaryscience.example",
+            "secret": "bollard57",
+            "note": "Grace typed her laptop sign-in into your copy of her group's portal."
+          },
+          "strings": {
+            "purposePass": "✓ Page: the spectrometer booking is what the email promised.",
+            "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the booking the email promised.",
+            "purposeFail": "x Page: nothing here matches Ruth's email.",
+            "defDomainTier1": "The address drops a letter from the group's real one, estuaryscience.example.",
+            "defDomainTier2": "The address adds a dash to the group's real one. Read it letter by letter.",
+            "defDomainTier3": "The address has the number 1 where the group's real one has an i. Compare every letter."
+          }
+        }
+      ]
     },
     "rooms": {
       "lobby": {
@@ -2463,12 +3325,12 @@
                 }
               },
               {
-                "type": "pizza_boxes1",
+                "type": "supper_plate1",
                 "id": "v_reward_supper",
                 "name": "The staff supper",
                 "takeable": true,
                 "healAmount": 25,
-                "observations": "Supper set aside for the staff, still boxed.",
+                "observations": "Staff supper on a plate, kept warm.",
                 "koDrop": true,
                 "giveRequires": {
                   "serverGlobal": "pq_v_lorna_handed"
@@ -2589,7 +3451,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "limpet88",
+                  "secret": "trawler14",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -3262,6 +4124,22 @@
                 "setGlobal": {
                   "v_sq_colin_lost": true
                 }
+              },
+              {
+                "eventPattern": "global_variable_changed:se_osint_state",
+                "condition": "data.value.visited.includes('harbour_life.v_samira') && globalVars.v_hl_feed_seen !== true",
+                "onceOnly": true,
+                "setGlobal": {
+                  "v_hl_feed_seen": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:se_osint_state",
+                "condition": "data.value.visited.includes('harbour_life.v_colin') && globalVars.v_hl_feed_seen !== true",
+                "onceOnly": true,
+                "setGlobal": {
+                  "v_hl_feed_seen": true
+                }
               }
             ]
           },
@@ -3520,7 +4398,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "limpet88",
+            "requires": "trawler14",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -3611,7 +4489,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet88. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is trawler14. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -4128,7 +5006,7 @@
             "staff": false,
             "itemsHeld": [
               {
-                "type": "notes",
+                "type": "mythos_token1",
                 "id": "v_reward_mythos",
                 "name": "1,400 Mythos tokens",
                 "takeable": true,
@@ -4315,7 +5193,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "anchor45"
+              "password": "bollard57"
             },
             "staff": false,
             "itemsHeld": [
@@ -6657,6 +7535,20 @@
                 "noticeStyle": "paper",
                 "observations": "A folded note in Grace's hand.",
                 "text": "Sample chest: 4149"
+              },
+              {
+                "type": "notes",
+                "id": "grace_letter",
+                "name": "Letter from the lab",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": true,
+                "noticeStyle": "paper",
+                "revealsFacts": [
+                  "hl_grace_lab"
+                ],
+                "observations": "A printed letter on the lab group's paper, addressed to Grace.",
+                "text": "Estuary Science Group\n\nGrace,\nThe spectrometer is booked for you from the 20th. Send me your first results before then and we can talk them through.\n\nRuth\nDr Ruth Kendal, group leader\nr.kendal@estuaryscience.example"
               }
             ],
             "position": {
@@ -6671,7 +7563,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor45",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard57",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -7961,7 +8853,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "anchor45",
+        "password": "bollard57",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -8998,6 +9890,69 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "id": "harbour_life",
+                  "url": "https://harbourlife.example/",
+                  "name": "Harbour Life",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
+                      "name": "Haddad Coach Tours",
+                      "posts": [
+                        {
+                          "id": "hl_s1",
+                          "date": "Sat",
+                          "fact": "hl_samira_coach",
+                          "text": "Coast trip, coach times: we leave the hotel at 9.15 sharp on Thursday, lunch stop in Whitby, home by six. Bring a brolly."
+                        },
+                        {
+                          "id": "hl_s2",
+                          "date": "Fri",
+                          "text": "Doreen turned eighty-one today. Half a cake left, and she's already asking about next year's trip."
+                        },
+                        {
+                          "id": "hl_s3",
+                          "date": "Mon",
+                          "text": "Booked for the spring: four days in the Lakes. Names to me by the end of the month, please."
+                        },
+                        {
+                          "id": "hl_s4",
+                          "date": "Tue",
+                          "fact": "hl_samira_firm",
+                          "text": "Third email this week from Pennine Coaches about Thursday. They do fuss. At least it's Dave driving again."
+                        }
+                      ],
+                      "handle": "@haddadtours",
+                      "person": "v_samira"
+                    },
+                    {
+                      "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
+                      "name": "Holderness Sea Anglers",
+                      "posts": [
+                        {
+                          "id": "hl_c1",
+                          "date": "Sun",
+                          "fact": "hl_colin_catch",
+                          "text": "Sunday match: first place to Colin T. with a 9lb 4oz cod off the harbour wall. Drinks are on him, he says."
+                        },
+                        {
+                          "id": "hl_c2",
+                          "date": "Sat",
+                          "text": "AGM moved to the 14th. Subs stay at £20. Bring your own mug."
+                        },
+                        {
+                          "id": "hl_c3",
+                          "date": "Mon",
+                          "fact": "hl_lorna_bookings",
+                          "text": "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast."
+                        }
+                      ],
+                      "handle": "@holdernessanglers",
+                      "person": "v_colin"
+                    }
+                  ]
                 }
               ]
             },
@@ -9041,6 +9996,31 @@
                 "face": {
                   "spriteSheet": "lorna_petrie"
                 }
+              },
+              {
+                "id": "pennine",
+                "kind": "sender",
+                "forms": {
+                  "full": "Pennine Coaches"
+                },
+                "address": "bookings@penninecoaches.example"
+              },
+              {
+                "id": "kendal",
+                "kind": "outside",
+                "forms": {
+                  "full": "Dr Ruth Kendal",
+                  "first": "Ruth"
+                },
+                "address": "r.kendal@estuaryscience.example"
+              },
+              {
+                "id": "harbourmaster",
+                "kind": "outside",
+                "forms": {
+                  "full": "Innsmouth Harbourmaster"
+                },
+                "address": "office@innsmouthharbour.example"
               }
             ],
             "captures": {
@@ -9259,6 +10239,7 @@
               "strings": {
                 "callOpen": "Go to bed in room 12 when you're ready to finish the night.",
                 "notesHow": "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
+                "needsClue": "Not yet. Look through rooms, papers and PCs for something about them first.",
                 "askNoOpener": "You need a Certain clue about <name> first, or a search of their things.",
                 "callWaiting": "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
                 "goBelowNote": "This ends the case.",
@@ -9421,7 +10402,697 @@
               },
               "hearsayClaims": true
             },
-            "intelFacts": {}
+            "templates": {
+              "ask_hurry": {
+                "part": "ask",
+                "text": "Sign in within the hour, or it will be cancelled.",
+                "slots": [],
+                "urgency": "high"
+              },
+              "pre_prize": {
+                "part": "pretext",
+                "text": "You've won a £50 voucher in our autumn draw!",
+                "slots": [],
+                "urgency": "low"
+              },
+              "ask_signin": {
+                "part": "ask",
+                "text": "Sign in with your usual details to see it.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address"
+                  }
+                ]
+              },
+              "pre_change": {
+                "part": "pretext",
+                "text": "There's been a change to {document}.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "pre_put_up": {
+                "part": "pretext",
+                "text": "I've put {document} where you can see it.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "greet_hello": {
+                "part": "greeting",
+                "text": "Hello,",
+                "slots": []
+              },
+              "pre_invoice": {
+                "part": "pretext",
+                "text": "Last month's invoice is still unpaid. Please pay it by Friday.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "greet_morning": {
+                "part": "greeting",
+                "text": "Morning,",
+                "slots": []
+              }
+            },
+            "intelFacts": {
+              "hl_colin_catch": {
+                "text": "Colin won Sunday's club match with a 9lb 4oz cod.",
+                "label": "Colin's prize cod",
+                "source": "hl_c1",
+                "subject": "v_colin",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "Sunday's match result",
+                    "value": "sunday_match"
+                  }
+                ]
+              },
+              "hl_samira_firm": {
+                "text": "Samira gets mail about Thursday from Pennine Coaches.",
+                "label": "Samira's coach firm",
+                "source": "hl_s4",
+                "subject": "v_samira",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Pennine Coaches",
+                    "value": "pennine_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "bookings@penninecoaches.example",
+                    "value": "pennine_address"
+                  }
+                ]
+              },
+              "hl_samira_coach": {
+                "text": "Samira's party leaves at 9.15 on Thursday, lunch in Whitby.",
+                "label": "Samira's coach times",
+                "source": "hl_s1",
+                "subject": "v_samira",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "Thursday's coach times",
+                    "value": "thursday_times"
+                  }
+                ]
+              },
+              "hl_lorna_bookings": {
+                "text": "The hotel's new booking system lost Colin's room on his first night.",
+                "label": "The hotel's booking mix-up",
+                "source": "hl_c3",
+                "subject": "v_lorna"
+              }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "agency",
+                  "kind": "given",
+                  "person": null,
+                  "address": "field@agency-relay.example",
+                  "mailbox": "agency",
+                  "spoofsFrom": true,
+                  "displayName": "Agency relay"
+                }
+              ],
+              "bodyMode": "templates",
+              "contacts": [
+                {
+                  "id": "c_samira",
+                  "name": "Samira Haddad",
+                  "role": "Tour leader, Haddad Coach Tours",
+                  "person": "v_samira",
+                  "targetId": "samira_mail_phish",
+                  "addresses": [
+                    "haddadtours@quaysidemail.example"
+                  ]
+                },
+                {
+                  "id": "c_grace",
+                  "name": "Grace Adeyemi",
+                  "role": "Water scientist",
+                  "person": "v_grace",
+                  "targetId": "grace_laptop_phish",
+                  "addresses": [
+                    "g.adeyemi@estuaryscience.example"
+                  ]
+                },
+                {
+                  "id": "c_colin",
+                  "name": "Colin Thwaite",
+                  "role": "Secretary, Holderness Sea Anglers",
+                  "person": "v_colin",
+                  "targetId": "colin_mail",
+                  "addresses": [
+                    "c.thwaite@holdernessanglers.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "agency"
+                }
+              ],
+              "payloadKit": [
+                {
+                  "id": "kit_samira_page",
+                  "kind": "link",
+                  "label": "webmail sign-in page",
+                  "landingPageId": "samira_tour_login"
+                },
+                {
+                  "id": "kit_grace_page",
+                  "kind": "link",
+                  "label": "lab portal sign-in page",
+                  "landingPageId": "grace_results_login"
+                }
+              ],
+              "seededMessages": [
+                {
+                  "id": "handler_mail_1",
+                  "to": "field@agency-relay.example",
+                  "body": "Mail from this account shows whatever sender name you give it.\nPeople in this town answer anything about their own work.\nTry not to enjoy it.",
+                  "from": {
+                    "name": "The Handler",
+                    "address": "handler@agency-relay.example"
+                  },
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "agency",
+                  "subject": "This account"
+                }
+              ],
+              "checklistTiming": "onSend"
+            },
+            "landingPages": [
+              {
+                "id": "samira_tour_login",
+                "title": "Quayside Webmail sign-in",
+                "brands": [
+                  {
+                    "id": "quayside",
+                    "look": "generic",
+                    "name": "Quayside Webmail",
+                    "domains": [
+                      {
+                        "id": "d_qs_close",
+                        "tier": 3,
+                        "trick": "homoglyph",
+                        "domain": "quaysidemai1.example"
+                      },
+                      {
+                        "id": "d_qs_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "quayside-mail.example"
+                      },
+                      {
+                        "id": "d_qs_typo",
+                        "tier": 1,
+                        "trick": "typo",
+                        "domain": "quaysidemal.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "quayside-mail"
+                    ],
+                    "realDomain": "quaysidemail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  },
+                  {
+                    "id": "harbourline",
+                    "look": "generic",
+                    "name": "Harbourline Mail",
+                    "domains": [
+                      {
+                        "id": "d_hl_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "harbourline-mail.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "harbourline-mail"
+                    ],
+                    "realDomain": "harbourlinemail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  }
+                ],
+                "fields": [
+                  "email",
+                  "password",
+                  "one_time_code",
+                  "card_number"
+                ],
+                "capture": {
+                  "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge.",
+                  "address": "haddadtours@quaysidemail.example"
+                },
+                "pretext": {
+                  "facts": [
+                    "hl_samira_coach",
+                    "hl_samira_firm"
+                  ],
+                  "brandId": "quayside",
+                  "purposeId": "p_coach"
+                },
+                "profile": "student",
+                "strings": {
+                  "purposeFail": "x Page: nothing here matches the coach firm's email.",
+                  "purposePass": "✓ Page: a message about Thursday's coach is what the email promised.",
+                  "defDomainTier1": "The address drops a letter from Quayside's real one, quaysidemail.example.",
+                  "defDomainTier2": "The address adds a dash to Quayside's real one. Read it letter by letter.",
+                  "defDomainTier3": "The address ends in the number 1 where Quayside's real one has an l. Compare every letter.",
+                  "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the coach news the email promised."
+                },
+                "targets": {
+                  "samira_mail_phish": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "quaysidemail.example/signin",
+                "purposes": [
+                  {
+                    "id": "p_coach",
+                    "label": "Read the coach firm's message about Thursday"
+                  },
+                  {
+                    "id": "p_signin",
+                    "label": "Your session has ended. Sign in again"
+                  },
+                  {
+                    "id": "p_parcel",
+                    "label": "A parcel is waiting for you"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_own",
+                    "text": "Quayside Webmail. You have a new message about a booking. Sign in to read it.",
+                    "match": true
+                  },
+                  {
+                    "id": "w_plain",
+                    "text": "Please sign in to continue."
+                  },
+                  {
+                    "id": "w_slips",
+                    "text": "Youre mailbox is nearly ful. Sign in now to stop loosing messages.",
+                    "slips": true
+                  }
+                ]
+              },
+              {
+                "id": "grace_results_login",
+                "title": "Estuary Science Group portal",
+                "brands": [
+                  {
+                    "id": "esg_portal",
+                    "look": "generic",
+                    "name": "Estuary Science Group",
+                    "domains": [
+                      {
+                        "id": "d_esg_close",
+                        "tier": 3,
+                        "trick": "homoglyph",
+                        "domain": "estuarysc1ence.example"
+                      },
+                      {
+                        "id": "d_esg_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "estuary-science.example"
+                      },
+                      {
+                        "id": "d_esg_typo",
+                        "tier": 1,
+                        "trick": "typo",
+                        "domain": "estuarysience.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "estuary-science",
+                      "estuarysc1ence",
+                      "estuarysience"
+                    ],
+                    "realDomain": "estuaryscience.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  },
+                  {
+                    "id": "unimail",
+                    "look": "generic",
+                    "name": "University Mail",
+                    "domains": [
+                      {
+                        "id": "d_uni_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "uni-mail.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "uni-mail"
+                    ],
+                    "realDomain": "unimail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  }
+                ],
+                "fields": [
+                  "email",
+                  "password",
+                  "one_time_code",
+                  "card_number"
+                ],
+                "capture": {
+                  "note": "Grace typed her laptop sign-in into your copy of her group's portal.",
+                  "address": "g.adeyemi@estuaryscience.example"
+                },
+                "pretext": {
+                  "facts": [
+                    "hl_grace_lab"
+                  ],
+                  "brandId": "esg_portal",
+                  "purposeId": "p_booking"
+                },
+                "profile": "student",
+                "strings": {
+                  "purposeFail": "x Page: nothing here matches Ruth's email.",
+                  "purposePass": "✓ Page: the spectrometer booking is what the email promised.",
+                  "defDomainTier1": "The address drops a letter from the group's real one, estuaryscience.example.",
+                  "defDomainTier2": "The address adds a dash to the group's real one. Read it letter by letter.",
+                  "defDomainTier3": "The address has the number 1 where the group's real one has an i. Compare every letter.",
+                  "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the booking the email promised."
+                },
+                "targets": {
+                  "grace_laptop_phish": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "estuaryscience.example/portal",
+                "purposes": [
+                  {
+                    "id": "p_booking",
+                    "label": "Check your spectrometer booking"
+                  },
+                  {
+                    "id": "p_signin",
+                    "label": "Sign in to the group portal"
+                  },
+                  {
+                    "id": "p_prize",
+                    "label": "Claim your conference prize"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_own",
+                    "text": "Estuary Science Group. Instrument bookings and results for group members. Sign in with your group account.",
+                    "match": true
+                  },
+                  {
+                    "id": "w_plain",
+                    "text": "Please sign in to continue."
+                  },
+                  {
+                    "id": "w_slips",
+                    "text": "Dear user, you booking are confirm. Login for see detail.",
+                    "slips": true
+                  }
+                ]
+              }
+            ],
+            "phishTargets": [
+              {
+                "id": "samira_mail_phish",
+                "address": "haddadtours@quaysidemail.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_samira_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Samira: Oh, thanks, love. Signing in now. If they've moved lunch again, Doreen will riot.",
+                  "missNoPage": "Samira: There's no link in here, love. Where am I meant to look?",
+                  "missWrongPerson": "Samira: That page is for some science lot, love. Nothing to do with me.",
+                  "missWrongAddress": "Samira: That web address is a bit off. I'll wait for the proper one.",
+                  "missWrongService": "Samira: That's not my webmail. I'm not typing my password into any old thing."
+                },
+                "subjects": [
+                  {
+                    "id": "s_coach",
+                    "text": "Thursday's coach",
+                    "topic": "coach"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "coach"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "pennine"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "thursday_times"
+                  ]
+                },
+                "displayName": "Samira Haddad",
+                "expectedLink": {
+                  "brandId": "quayside",
+                  "realDomain": "quaysidemail.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Samira: Who's this from, love? I don't know the name."
+                  },
+                  "linkCredible": {
+                    "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Samira: No idea what this is about. I've a coach party to run."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              },
+              {
+                "id": "grace_laptop_phish",
+                "address": "g.adeyemi@estuaryscience.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_grace_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Grace: Thanks, Ruth. Signing in now to check it.",
+                  "missNoPage": "Grace: You say it's on the portal, but there's no link.",
+                  "missWrongPerson": "Grace: That's a webmail page for someone else. I think you've sent this to the wrong person.",
+                  "missWrongAddress": "Grace: That isn't the portal's address. Check it before you send things.",
+                  "missWrongService": "Grace: That isn't our group's portal. I'm not signing in there."
+                },
+                "subjects": [
+                  {
+                    "id": "s_booking",
+                    "text": "Spectrometer booking",
+                    "topic": "lab"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "lab"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kendal"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "spectrometer_booking"
+                  ]
+                },
+                "displayName": "Grace Adeyemi",
+                "expectedLink": {
+                  "brandId": "esg_portal",
+                  "realDomain": "estuaryscience.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+                  },
+                  "linkCredible": {
+                    "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              },
+              {
+                "id": "colin_mail",
+                "address": "c.thwaite@holdernessanglers.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_colin_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Colin: Right you are.",
+                  "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+                },
+                "subjects": [
+                  {
+                    "id": "s_match",
+                    "text": "Sunday's match",
+                    "topic": "club"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "club"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "harbourmaster"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "sunday_match"
+                  ]
+                },
+                "displayName": "Colin Thwaite",
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              }
+            ]
           },
           "endGoal": "Find out which of the five are cultists, then get through the night.",
           "lighting": {
@@ -9986,6 +11657,7 @@
             "v_colin_saw_ko": false,
             "v_grace_saw_ko": false,
             "v_hk_rain_said": false,
+            "v_hl_feed_seen": false,
             "v_lorna_caught": false,
             "v_lorna_saw_ko": false,
             "v_none_stopped": false,
@@ -10109,29 +11781,38 @@
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
+            "v_phish_colin_landed": false,
+            "v_phish_grace_landed": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
+            "se_intel_hl_grace_lab": false,
             "se_intel_v_mark_colin": false,
             "se_intel_v_mark_grace": false,
             "se_intel_v_mark_lorna": false,
             "v_handler_first_wrong": false,
+            "v_phish_samira_landed": false,
             "lap_rhys_camera_warned": false,
             "lap_samira_mail_warned": false,
             "se_intel_v_mark_samira": false,
             "v_samira_mail_captured": false,
             "lap_colin_finder_warned": false,
             "lap_grace_laptop_warned": false,
+            "se_intel_hl_colin_catch": false,
+            "se_intel_hl_samira_firm": false,
             "deduction_outcome_v_rhys": "",
             "deduction_verdict_v_rhys": "",
+            "se_intel_hl_samira_coach": false,
             "deduction_outcome_v_colin": "",
             "deduction_outcome_v_grace": "",
             "deduction_outcome_v_lorna": "",
             "deduction_verdict_v_colin": "",
             "deduction_verdict_v_grace": "",
             "deduction_verdict_v_lorna": "",
+            "phish_colin_mail_attempts": 0,
             "deduction_decidable_v_rhys": false,
             "deduction_outcome_v_samira": "",
             "deduction_verdict_v_samira": "",
+            "se_intel_hl_lorna_bookings": false,
             "deduction_decidable_v_colin": false,
             "deduction_decidable_v_grace": false,
             "deduction_decidable_v_lorna": false,
@@ -10151,6 +11832,7 @@
             "se_intel_tc_v_rhys_belongings_0": false,
             "se_intel_tc_v_rhys_belongings_1": false,
             "se_intel_tc_v_samira_location_0": false,
+            "phish_samira_mail_phish_attempts": 0,
             "se_intel_tc_v_colin_belongings_0": false,
             "se_intel_tc_v_colin_belongings_1": false,
             "se_intel_tc_v_grace_belongings_0": false,
@@ -10159,6 +11841,7 @@
             "se_intel_tc_v_lorna_belongings_1": false,
             "se_intel_tc_v_samira_interests_0": false,
             "se_intel_tc_v_samira_interests_1": false,
+            "phish_grace_laptop_phish_attempts": 0,
             "se_intel_tc_v_samira_belongings_0": false,
             "se_intel_tc_v_samira_belongings_1": false
           },
@@ -10392,8 +12075,51 @@
                   "minigameData": {
                     "start": "~tools",
                     "siteIds": [
-                      "v_case_pack"
+                      "v_case_pack",
+                      "harbour_life"
                     ]
+                  }
+                },
+                {
+                  "id": "agency_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "agency"
+                    ],
+                    "defaultAccount": "agency"
+                  },
+                  "observations": "The agency's mail account."
+                },
+                {
+                  "id": "app_page_samira",
+                  "name": "Page builder: Samira's webmail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "samira_mail_phish",
+                    "landingPageId": "samira_tour_login"
+                  }
+                },
+                {
+                  "id": "app_page_grace",
+                  "name": "Page builder: Grace's lab portal",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "grace_laptop_phish",
+                    "landingPageId": "grace_results_login"
                   }
                 }
               ],
@@ -10498,12 +12224,12 @@
                   {
                     "id": "v_reward_supper",
                     "name": "The staff supper",
-                    "type": "pizza_boxes1",
+                    "type": "supper_plate1",
                     "koDrop": true,
                     "takeable": true,
                     "healAmount": 25,
                     "giveRequires": true,
-                    "observations": "Supper set aside for the staff, still boxed."
+                    "observations": "Staff supper on a plate, kept warm."
                   },
                   {
                     "id": "v_water_list",
@@ -11276,6 +13002,22 @@
                       "v_sq_colin_lost": true
                     },
                     "eventPattern": "global_variable_changed:pq_v_colin_lost"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "data.value.visited.includes('harbour_life.v_samira') && globalVars.v_hl_feed_seen !== true",
+                    "setGlobal": {
+                      "v_hl_feed_seen": true
+                    },
+                    "eventPattern": "global_variable_changed:se_osint_state"
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "data.value.visited.includes('harbour_life.v_colin') && globalVars.v_hl_feed_seen !== true",
+                    "setGlobal": {
+                      "v_hl_feed_seen": true
+                    },
+                    "eventPattern": "global_variable_changed:se_osint_state"
                   }
                 ]
               },
@@ -11637,7 +13379,7 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet88. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is trawler14. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -12085,7 +13827,7 @@
                   {
                     "id": "v_reward_mythos",
                     "name": "1,400 Mythos tokens",
-                    "type": "notes",
+                    "type": "mythos_token1",
                     "koDrop": true,
                     "onPickup": {
                       "addGlobal": {
@@ -14456,6 +16198,21 @@
                     "noticeStyle": "paper",
                     "observations": "A folded note in Grace's hand.",
                     "referenced": true
+                  },
+                  {
+                    "id": "grace_letter",
+                    "name": "Letter from the lab",
+                    "text": "Estuary Science Group\n\nGrace,\nThe spectrometer is booked for you from the 20th. Send me your first results before then and we can talk them through.\n\nRuth\nDr Ruth Kendal, group leader\nr.kendal@estuaryscience.example",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "addToNotes": true,
+                    "noticeStyle": "paper",
+                    "observations": "A printed letter on the lab group's paper, addressed to Grace.",
+                    "revealsFacts": [
+                      "hl_grace_lab"
+                    ],
+                    "referenced": true
                   }
                 ],
                 "position": {
@@ -14468,7 +16225,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor45",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard57",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -14930,8 +16687,51 @@
                   "minigameData": {
                     "start": "~tools",
                     "siteIds": [
-                      "v_case_pack"
+                      "v_case_pack",
+                      "harbour_life"
                     ]
+                  }
+                },
+                {
+                  "id": "agency_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "agency"
+                    ],
+                    "defaultAccount": "agency"
+                  },
+                  "observations": "The agency's mail account."
+                },
+                {
+                  "id": "app_page_samira",
+                  "name": "Page builder: Samira's webmail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "samira_mail_phish",
+                    "landingPageId": "samira_tour_login"
+                  }
+                },
+                {
+                  "id": "app_page_grace",
+                  "name": "Page builder: Grace's lab portal",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "grace_laptop_phish",
+                    "landingPageId": "grace_results_login"
                   }
                 }
               ],
@@ -16213,6 +18013,69 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "id": "harbour_life",
+                  "url": "https://harbourlife.example/",
+                  "name": "Harbour Life",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "bio": "Samira Haddad. Day trips and short breaks from Leeds, all ages welcome.",
+                      "name": "Haddad Coach Tours",
+                      "posts": [
+                        {
+                          "id": "hl_s1",
+                          "date": "Sat",
+                          "fact": "hl_samira_coach",
+                          "text": "Coast trip, coach times: we leave the hotel at 9.15 sharp on Thursday, lunch stop in Whitby, home by six. Bring a brolly."
+                        },
+                        {
+                          "id": "hl_s2",
+                          "date": "Fri",
+                          "text": "Doreen turned eighty-one today. Half a cake left, and she's already asking about next year's trip."
+                        },
+                        {
+                          "id": "hl_s3",
+                          "date": "Mon",
+                          "text": "Booked for the spring: four days in the Lakes. Names to me by the end of the month, please."
+                        },
+                        {
+                          "id": "hl_s4",
+                          "date": "Tue",
+                          "fact": "hl_samira_firm",
+                          "text": "Third email this week from Pennine Coaches about Thursday. They do fuss. At least it's Dave driving again."
+                        }
+                      ],
+                      "handle": "@haddadtours",
+                      "person": "v_samira"
+                    },
+                    {
+                      "bio": "Club reports, match results and the odd tall tale. Colin Thwaite, secretary.",
+                      "name": "Holderness Sea Anglers",
+                      "posts": [
+                        {
+                          "id": "hl_c1",
+                          "date": "Sun",
+                          "fact": "hl_colin_catch",
+                          "text": "Sunday match: first place to Colin T. with a 9lb 4oz cod off the harbour wall. Drinks are on him, he says."
+                        },
+                        {
+                          "id": "hl_c2",
+                          "date": "Sat",
+                          "text": "AGM moved to the 14th. Subs stay at £20. Bring your own mug."
+                        },
+                        {
+                          "id": "hl_c3",
+                          "date": "Mon",
+                          "fact": "hl_lorna_bookings",
+                          "text": "Twentieth autumn at the same hotel. Their new booking system lost my room, so first night on a camp bed. The manager had it sorted by breakfast."
+                        }
+                      ],
+                      "handle": "@holdernessanglers",
+                      "person": "v_colin"
+                    }
+                  ]
                 }
               ]
             },
@@ -16256,6 +18119,31 @@
                 "face": {
                   "spriteSheet": "lorna_petrie"
                 }
+              },
+              {
+                "id": "pennine",
+                "kind": "sender",
+                "forms": {
+                  "full": "Pennine Coaches"
+                },
+                "address": "bookings@penninecoaches.example"
+              },
+              {
+                "id": "kendal",
+                "kind": "outside",
+                "forms": {
+                  "full": "Dr Ruth Kendal",
+                  "first": "Ruth"
+                },
+                "address": "r.kendal@estuaryscience.example"
+              },
+              {
+                "id": "harbourmaster",
+                "kind": "outside",
+                "forms": {
+                  "full": "Innsmouth Harbourmaster"
+                },
+                "address": "office@innsmouthharbour.example"
               }
             ],
             "captures": {
@@ -16474,6 +18362,7 @@
               "strings": {
                 "callOpen": "Go to bed in room 12 when you're ready to finish the night.",
                 "notesHow": "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
+                "needsClue": "Not yet. Look through rooms, papers and PCs for something about them first.",
                 "askNoOpener": "You need a Certain clue about <name> first, or a search of their things.",
                 "callWaiting": "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
                 "goBelowNote": "This ends the case.",
@@ -16636,7 +18525,697 @@
               },
               "hearsayClaims": true
             },
-            "intelFacts": {}
+            "templates": {
+              "ask_hurry": {
+                "part": "ask",
+                "text": "Sign in within the hour, or it will be cancelled.",
+                "slots": [],
+                "urgency": "high"
+              },
+              "pre_prize": {
+                "part": "pretext",
+                "text": "You've won a £50 voucher in our autumn draw!",
+                "slots": [],
+                "urgency": "low"
+              },
+              "ask_signin": {
+                "part": "ask",
+                "text": "Sign in with your usual details to see it.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address"
+                  }
+                ]
+              },
+              "pre_change": {
+                "part": "pretext",
+                "text": "There's been a change to {document}.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "pre_put_up": {
+                "part": "pretext",
+                "text": "I've put {document} where you can see it.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "greet_hello": {
+                "part": "greeting",
+                "text": "Hello,",
+                "slots": []
+              },
+              "pre_invoice": {
+                "part": "pretext",
+                "text": "Last month's invoice is still unpaid. Please pay it by Friday.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "greet_morning": {
+                "part": "greeting",
+                "text": "Morning,",
+                "slots": []
+              }
+            },
+            "intelFacts": {
+              "hl_colin_catch": {
+                "text": "Colin won Sunday's club match with a 9lb 4oz cod.",
+                "label": "Colin's prize cod",
+                "source": "hl_c1",
+                "subject": "v_colin",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "Sunday's match result",
+                    "value": "sunday_match"
+                  }
+                ]
+              },
+              "hl_samira_firm": {
+                "text": "Samira gets mail about Thursday from Pennine Coaches.",
+                "label": "Samira's coach firm",
+                "source": "hl_s4",
+                "subject": "v_samira",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Pennine Coaches",
+                    "value": "pennine_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "bookings@penninecoaches.example",
+                    "value": "pennine_address"
+                  }
+                ]
+              },
+              "hl_samira_coach": {
+                "text": "Samira's party leaves at 9.15 on Thursday, lunch in Whitby.",
+                "label": "Samira's coach times",
+                "source": "hl_s1",
+                "subject": "v_samira",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "Thursday's coach times",
+                    "value": "thursday_times"
+                  }
+                ]
+              },
+              "hl_lorna_bookings": {
+                "text": "The hotel's new booking system lost Colin's room on his first night.",
+                "label": "The hotel's booking mix-up",
+                "source": "hl_c3",
+                "subject": "v_lorna"
+              }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "agency",
+                  "kind": "given",
+                  "person": null,
+                  "address": "field@agency-relay.example",
+                  "mailbox": "agency",
+                  "spoofsFrom": true,
+                  "displayName": "Agency relay"
+                }
+              ],
+              "bodyMode": "templates",
+              "contacts": [
+                {
+                  "id": "c_samira",
+                  "name": "Samira Haddad",
+                  "role": "Tour leader, Haddad Coach Tours",
+                  "person": "v_samira",
+                  "targetId": "samira_mail_phish",
+                  "addresses": [
+                    "haddadtours@quaysidemail.example"
+                  ]
+                },
+                {
+                  "id": "c_grace",
+                  "name": "Grace Adeyemi",
+                  "role": "Water scientist",
+                  "person": "v_grace",
+                  "targetId": "grace_laptop_phish",
+                  "addresses": [
+                    "g.adeyemi@estuaryscience.example"
+                  ]
+                },
+                {
+                  "id": "c_colin",
+                  "name": "Colin Thwaite",
+                  "role": "Secretary, Holderness Sea Anglers",
+                  "person": "v_colin",
+                  "targetId": "colin_mail",
+                  "addresses": [
+                    "c.thwaite@holdernessanglers.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "agency"
+                }
+              ],
+              "payloadKit": [
+                {
+                  "id": "kit_samira_page",
+                  "kind": "link",
+                  "label": "webmail sign-in page",
+                  "landingPageId": "samira_tour_login"
+                },
+                {
+                  "id": "kit_grace_page",
+                  "kind": "link",
+                  "label": "lab portal sign-in page",
+                  "landingPageId": "grace_results_login"
+                }
+              ],
+              "seededMessages": [
+                {
+                  "id": "handler_mail_1",
+                  "to": "field@agency-relay.example",
+                  "body": "Mail from this account shows whatever sender name you give it.\nPeople in this town answer anything about their own work.\nTry not to enjoy it.",
+                  "from": {
+                    "name": "The Handler",
+                    "address": "handler@agency-relay.example"
+                  },
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "agency",
+                  "subject": "This account"
+                }
+              ],
+              "checklistTiming": "onSend"
+            },
+            "landingPages": [
+              {
+                "id": "samira_tour_login",
+                "title": "Quayside Webmail sign-in",
+                "brands": [
+                  {
+                    "id": "quayside",
+                    "look": "generic",
+                    "name": "Quayside Webmail",
+                    "domains": [
+                      {
+                        "id": "d_qs_close",
+                        "tier": 3,
+                        "trick": "homoglyph",
+                        "domain": "quaysidemai1.example"
+                      },
+                      {
+                        "id": "d_qs_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "quayside-mail.example"
+                      },
+                      {
+                        "id": "d_qs_typo",
+                        "tier": 1,
+                        "trick": "typo",
+                        "domain": "quaysidemal.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "quayside-mail"
+                    ],
+                    "realDomain": "quaysidemail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  },
+                  {
+                    "id": "harbourline",
+                    "look": "generic",
+                    "name": "Harbourline Mail",
+                    "domains": [
+                      {
+                        "id": "d_hl_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "harbourline-mail.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "harbourline-mail"
+                    ],
+                    "realDomain": "harbourlinemail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  }
+                ],
+                "fields": [
+                  "email",
+                  "password",
+                  "one_time_code",
+                  "card_number"
+                ],
+                "capture": {
+                  "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge.",
+                  "address": "haddadtours@quaysidemail.example"
+                },
+                "pretext": {
+                  "facts": [
+                    "hl_samira_coach",
+                    "hl_samira_firm"
+                  ],
+                  "brandId": "quayside",
+                  "purposeId": "p_coach"
+                },
+                "profile": "student",
+                "strings": {
+                  "purposeFail": "x Page: nothing here matches the coach firm's email.",
+                  "purposePass": "✓ Page: a message about Thursday's coach is what the email promised.",
+                  "defDomainTier1": "The address drops a letter from Quayside's real one, quaysidemail.example.",
+                  "defDomainTier2": "The address adds a dash to Quayside's real one. Read it letter by letter.",
+                  "defDomainTier3": "The address ends in the number 1 where Quayside's real one has an l. Compare every letter.",
+                  "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the coach news the email promised."
+                },
+                "targets": {
+                  "samira_mail_phish": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "quaysidemail.example/signin",
+                "purposes": [
+                  {
+                    "id": "p_coach",
+                    "label": "Read the coach firm's message about Thursday"
+                  },
+                  {
+                    "id": "p_signin",
+                    "label": "Your session has ended. Sign in again"
+                  },
+                  {
+                    "id": "p_parcel",
+                    "label": "A parcel is waiting for you"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_own",
+                    "text": "Quayside Webmail. You have a new message about a booking. Sign in to read it.",
+                    "match": true
+                  },
+                  {
+                    "id": "w_plain",
+                    "text": "Please sign in to continue."
+                  },
+                  {
+                    "id": "w_slips",
+                    "text": "Youre mailbox is nearly ful. Sign in now to stop loosing messages.",
+                    "slips": true
+                  }
+                ]
+              },
+              {
+                "id": "grace_results_login",
+                "title": "Estuary Science Group portal",
+                "brands": [
+                  {
+                    "id": "esg_portal",
+                    "look": "generic",
+                    "name": "Estuary Science Group",
+                    "domains": [
+                      {
+                        "id": "d_esg_close",
+                        "tier": 3,
+                        "trick": "homoglyph",
+                        "domain": "estuarysc1ence.example"
+                      },
+                      {
+                        "id": "d_esg_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "estuary-science.example"
+                      },
+                      {
+                        "id": "d_esg_typo",
+                        "tier": 1,
+                        "trick": "typo",
+                        "domain": "estuarysience.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "estuary-science",
+                      "estuarysc1ence",
+                      "estuarysience"
+                    ],
+                    "realDomain": "estuaryscience.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  },
+                  {
+                    "id": "unimail",
+                    "look": "generic",
+                    "name": "University Mail",
+                    "domains": [
+                      {
+                        "id": "d_uni_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "uni-mail.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "uni-mail"
+                    ],
+                    "realDomain": "unimail.example",
+                    "realFields": [
+                      "email",
+                      "password"
+                    ]
+                  }
+                ],
+                "fields": [
+                  "email",
+                  "password",
+                  "one_time_code",
+                  "card_number"
+                ],
+                "capture": {
+                  "note": "Grace typed her laptop sign-in into your copy of her group's portal.",
+                  "address": "g.adeyemi@estuaryscience.example"
+                },
+                "pretext": {
+                  "facts": [
+                    "hl_grace_lab"
+                  ],
+                  "brandId": "esg_portal",
+                  "purposeId": "p_booking"
+                },
+                "profile": "student",
+                "strings": {
+                  "purposeFail": "x Page: nothing here matches Ruth's email.",
+                  "purposePass": "✓ Page: the spectrometer booking is what the email promised.",
+                  "defDomainTier1": "The address drops a letter from the group's real one, estuaryscience.example.",
+                  "defDomainTier2": "The address adds a dash to the group's real one. Read it letter by letter.",
+                  "defDomainTier3": "The address has the number 1 where the group's real one has an i. Compare every letter.",
+                  "purposePartial": "~ Page: a plain sign-in is believable, but it isn't the booking the email promised."
+                },
+                "targets": {
+                  "grace_laptop_phish": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "estuaryscience.example/portal",
+                "purposes": [
+                  {
+                    "id": "p_booking",
+                    "label": "Check your spectrometer booking"
+                  },
+                  {
+                    "id": "p_signin",
+                    "label": "Sign in to the group portal"
+                  },
+                  {
+                    "id": "p_prize",
+                    "label": "Claim your conference prize"
+                  }
+                ],
+                "wordings": [
+                  {
+                    "id": "w_own",
+                    "text": "Estuary Science Group. Instrument bookings and results for group members. Sign in with your group account.",
+                    "match": true
+                  },
+                  {
+                    "id": "w_plain",
+                    "text": "Please sign in to continue."
+                  },
+                  {
+                    "id": "w_slips",
+                    "text": "Dear user, you booking are confirm. Login for see detail.",
+                    "slips": true
+                  }
+                ]
+              }
+            ],
+            "phishTargets": [
+              {
+                "id": "samira_mail_phish",
+                "address": "haddadtours@quaysidemail.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_samira_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Samira: Oh, thanks, love. Signing in now. If they've moved lunch again, Doreen will riot.",
+                  "missNoPage": "Samira: There's no link in here, love. Where am I meant to look?",
+                  "missWrongPerson": "Samira: That page is for some science lot, love. Nothing to do with me.",
+                  "missWrongAddress": "Samira: That web address is a bit off. I'll wait for the proper one.",
+                  "missWrongService": "Samira: That's not my webmail. I'm not typing my password into any old thing."
+                },
+                "subjects": [
+                  {
+                    "id": "s_coach",
+                    "text": "Thursday's coach",
+                    "topic": "coach"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "coach"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "pennine"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "thursday_times"
+                  ]
+                },
+                "displayName": "Samira Haddad",
+                "expectedLink": {
+                  "brandId": "quayside",
+                  "realDomain": "quaysidemail.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Samira: Who's this from, love? I don't know the name."
+                  },
+                  "linkCredible": {
+                    "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Samira: No idea what this is about. I've a coach party to run."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              },
+              {
+                "id": "grace_laptop_phish",
+                "address": "g.adeyemi@estuaryscience.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_grace_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Grace: Thanks, Ruth. Signing in now to check it.",
+                  "missNoPage": "Grace: You say it's on the portal, but there's no link.",
+                  "missWrongPerson": "Grace: That's a webmail page for someone else. I think you've sent this to the wrong person.",
+                  "missWrongAddress": "Grace: That isn't the portal's address. Check it before you send things.",
+                  "missWrongService": "Grace: That isn't our group's portal. I'm not signing in there."
+                },
+                "subjects": [
+                  {
+                    "id": "s_booking",
+                    "text": "Spectrometer booking",
+                    "topic": "lab"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "lab"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kendal"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "spectrometer_booking"
+                  ]
+                },
+                "displayName": "Grace Adeyemi",
+                "expectedLink": {
+                  "brandId": "esg_portal",
+                  "realDomain": "estuaryscience.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+                  },
+                  "linkCredible": {
+                    "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              },
+              {
+                "id": "colin_mail",
+                "address": "c.thwaite@holdernessanglers.example",
+                "outcome": {
+                  "setGlobal": {
+                    "v_phish_colin_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Colin: Right you are.",
+                  "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+                },
+                "subjects": [
+                  {
+                    "id": "s_match",
+                    "text": "Sunday's match",
+                    "topic": "club"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "club"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "harbourmaster"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "sunday_match"
+                  ]
+                },
+                "displayName": "Colin Thwaite",
+                "templateSets": {
+                  "ask": [
+                    "ask_signin",
+                    "ask_hurry"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pre_change",
+                    "pre_put_up",
+                    "pre_invoice",
+                    "pre_prize"
+                  ],
+                  "greeting": [
+                    "greet_hello",
+                    "greet_morning"
+                  ]
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              }
+            ]
           },
           "endGoal": "Find out which of the five are cultists, then get through the night.",
           "lighting": {
@@ -17201,6 +19780,7 @@
             "v_colin_saw_ko": false,
             "v_grace_saw_ko": false,
             "v_hk_rain_said": false,
+            "v_hl_feed_seen": false,
             "v_lorna_caught": false,
             "v_lorna_saw_ko": false,
             "v_none_stopped": false,
@@ -17324,29 +19904,38 @@
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
+            "v_phish_colin_landed": false,
+            "v_phish_grace_landed": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
+            "se_intel_hl_grace_lab": false,
             "se_intel_v_mark_colin": false,
             "se_intel_v_mark_grace": false,
             "se_intel_v_mark_lorna": false,
             "v_handler_first_wrong": false,
+            "v_phish_samira_landed": false,
             "lap_rhys_camera_warned": false,
             "lap_samira_mail_warned": false,
             "se_intel_v_mark_samira": false,
             "v_samira_mail_captured": false,
             "lap_colin_finder_warned": false,
             "lap_grace_laptop_warned": false,
+            "se_intel_hl_colin_catch": false,
+            "se_intel_hl_samira_firm": false,
             "deduction_outcome_v_rhys": "",
             "deduction_verdict_v_rhys": "",
+            "se_intel_hl_samira_coach": false,
             "deduction_outcome_v_colin": "",
             "deduction_outcome_v_grace": "",
             "deduction_outcome_v_lorna": "",
             "deduction_verdict_v_colin": "",
             "deduction_verdict_v_grace": "",
             "deduction_verdict_v_lorna": "",
+            "phish_colin_mail_attempts": 0,
             "deduction_decidable_v_rhys": false,
             "deduction_outcome_v_samira": "",
             "deduction_verdict_v_samira": "",
+            "se_intel_hl_lorna_bookings": false,
             "deduction_decidable_v_colin": false,
             "deduction_decidable_v_grace": false,
             "deduction_decidable_v_lorna": false,
@@ -17366,6 +19955,7 @@
             "se_intel_tc_v_rhys_belongings_0": false,
             "se_intel_tc_v_rhys_belongings_1": false,
             "se_intel_tc_v_samira_location_0": false,
+            "phish_samira_mail_phish_attempts": 0,
             "se_intel_tc_v_colin_belongings_0": false,
             "se_intel_tc_v_colin_belongings_1": false,
             "se_intel_tc_v_grace_belongings_0": false,
@@ -17374,6 +19964,7 @@
             "se_intel_tc_v_lorna_belongings_1": false,
             "se_intel_tc_v_samira_interests_0": false,
             "se_intel_tc_v_samira_interests_1": false,
+            "phish_grace_laptop_phish_attempts": 0,
             "se_intel_tc_v_samira_belongings_0": false,
             "se_intel_tc_v_samira_belongings_1": false
           },
@@ -17669,8 +20260,51 @@
                   "minigameData": {
                     "start": "~tools",
                     "siteIds": [
-                      "v_case_pack"
+                      "v_case_pack",
+                      "harbour_life"
                     ]
+                  }
+                },
+                {
+                  "id": "agency_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "agency"
+                    ],
+                    "defaultAccount": "agency"
+                  },
+                  "observations": "The agency's mail account."
+                },
+                {
+                  "id": "app_page_samira",
+                  "name": "Page builder: Samira's webmail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "samira_mail_phish",
+                    "landingPageId": "samira_tour_login"
+                  }
+                },
+                {
+                  "id": "app_page_grace",
+                  "name": "Page builder: Grace's lab portal",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "grace_laptop_phish",
+                    "landingPageId": "grace_results_login"
                   }
                 }
               ],
@@ -17835,8 +20469,51 @@
               "minigameData": {
                 "start": "~tools",
                 "siteIds": [
-                  "v_case_pack"
+                  "v_case_pack",
+                  "harbour_life"
                 ]
+              }
+            },
+            {
+              "id": "agency_mail",
+              "name": "Mail",
+              "type": "notes",
+              "takeable": false,
+              "laptopApp": {
+                "kind": "mail"
+              },
+              "minigameData": {
+                "accountIds": [
+                  "agency"
+                ],
+                "defaultAccount": "agency"
+              },
+              "observations": "The agency's mail account."
+            },
+            {
+              "id": "app_page_samira",
+              "name": "Page builder: Samira's webmail",
+              "type": "notes",
+              "takeable": false,
+              "laptopApp": {
+                "kind": "page-builder"
+              },
+              "minigameData": {
+                "targetId": "samira_mail_phish",
+                "landingPageId": "samira_tour_login"
+              }
+            },
+            {
+              "id": "app_page_grace",
+              "name": "Page builder: Grace's lab portal",
+              "type": "notes",
+              "takeable": false,
+              "laptopApp": {
+                "kind": "page-builder"
+              },
+              "minigameData": {
+                "targetId": "grace_laptop_phish",
+                "landingPageId": "grace_results_login"
               }
             }
           ],
@@ -17958,7 +20635,7 @@
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
-      "roleBaseline": "d1f749dc832de0bce83df854e7892464c89d83abfd74b2cf7f43f560b56b08c9",
+      "roleBaseline": "6f6a1c383cc11ae2b971cbaf4f5152dec18b6199187fae5e9af11156abb779a7",
       "sePhishSends": {},
       "serverClones": {},
       "sharedLogins": [],
