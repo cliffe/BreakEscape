@@ -1,0 +1,13 @@
+{
+  "key": "fd5b4d606863da09908f14d678be6bbd",
+  "npc": "luis",
+  "text": "Thank you for the old chart.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:19:01Z"
+}

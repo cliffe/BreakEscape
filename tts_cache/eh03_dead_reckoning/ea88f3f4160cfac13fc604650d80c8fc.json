@@ -1,0 +1,13 @@
+{
+  "key": "ea88f3f4160cfac13fc604650d80c8fc",
+  "npc": "luis_phone",
+  "text": "Not now. I can't talk.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:16:46Z"
+}
