@@ -111,6 +111,20 @@ v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
   h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
   JSON.generate(h)
 end
+# Ingrid's turn on deck (INGRID_WALK): she knows the open deck has air and a rest, so she opens its door herself even
+# before the player has, and the bridge PC is left alone a while. As she goes she says so, once for air and once for a
+# rest, heard only on the bridge (a line missed is kept for the next trip). Wraps her whole record: these rows go last.
+v_deck_turn = lambda do |json|
+  h = JSON.parse(json).merge('needsKnownRooms' => { 'open_deck' => %w[fresh_air rest] })
+  cue = lambda do |need, line|
+    { 'eventPattern' => 'npc_left_post:solheim', 'condition' => "data.need === '#{need}' && data.targetId.includes('deck')",
+      'onceOnly' => true, 'barkInRoomOnly' => true, 'bark' => line }
+  end
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [cue.call('fresh_air', "Stepping out on deck for some air. Won't be long."),
+                        cue.call('rest', 'Going out on deck to rest my legs. Back shortly.')]
+  JSON.generate(h)
+end
 # A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
 v_steps = lambda do |s, name, sprite, x, y|
   <<~J.strip
@@ -1584,7 +1598,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_deck_turn.call(v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1605,7 +1619,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }))) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
