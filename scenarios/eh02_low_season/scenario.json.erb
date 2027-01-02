@@ -1559,12 +1559,13 @@ v_objs = {
                  ] })
       .merge('position' => { 'x' => 2.19, 'y' => 2.78, 'elevation' => 22 }),
     # In the open by the laptop: three test games missed it in the desk drawer. A flat sheet (notes1, 16x16) lying on
-    # the floor at the front of the laptop's desk, between the tower and the right leg (px 88..103 x 112..127). The desk
-    # top has no gap clear of laptop, lamp and cup for it. Depth 128.5 draws it in front of the desk (122.5).
+    # the floor at the front of the laptop's desk, between the tower and the right leg (px 93..108 x 112..127), 33 px
+    # from the laptop's pin so one tap never opens both (validator: 32 px range). The desk top has no gap clear of
+    # laptop, lamp and cup for it. Depth 128.5 draws it in front of the desk (122.5).
     { 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
       'technique_card' => 'local_misconfig', 'sprite' => 'notes1', 'takeable' => true,
       'observations' => 'A page from a security course. It has slipped off the desk onto the floor.',
-      'position' => { 'x' => 2.75, 'y' => 3.5 } },
+      'position' => { 'x' => 2.92, 'y' => 3.5 } },
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
