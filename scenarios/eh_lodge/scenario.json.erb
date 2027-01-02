@@ -1933,7 +1933,7 @@
               "name": "Robing chest, from Siobhan",
               "takeable": false,
               "readable": true,
-              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
             },
             {
               "type": "ops_log_terminal",
@@ -2655,8 +2655,8 @@
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
           "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.", "plantedSprite": "pi_cluster1",
-          "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
-          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
+          "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
         },
         <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
             stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets
@@ -3951,7 +3951,9 @@
           "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
           "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Till screen", "message": "You're signed in. The pump controls stay off until the till itself is open.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "confirm_action", "condition": "!globalVars.lodge_fav_till_in",
+              "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+              "confirmLabel": "OK", "closeX": true, "onConfirm": [] },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
               "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
               "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
@@ -8381,13 +8383,13 @@ CREDITS
         },
         "ded_l_barman": {
           "title": "Kwame's till",
-          "want": "Get Kwame back into the till's admin screen.",
+          "want": "Get Kwame back into his till: the drawer and the admin screen.",
           "room": "lodge_bar",
           "steps": [
             {
               "kind": "unlocked",
               "id": "lodge_till",
-              "label": "Open the till"
+              "label": "Open the till drawer"
             },
             {
               "kind": "cracked",
