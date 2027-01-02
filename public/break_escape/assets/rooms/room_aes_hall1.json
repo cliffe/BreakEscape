@@ -814,6 +814,42 @@
                  "width":18,
                  "x":642,
                  "y":140
+                }, 
+                {
+                 "gid":879,
+                 "height":26,
+                 "id":84,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":322,
+                 "y":54
+                }, 
+                {
+                 "gid":1031,
+                 "height":19,
+                 "id":85,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":24,
+                 "x":343,
+                 "y":222
+                }, 
+                {
+                 "gid":1069,
+                 "height":24,
+                 "id":86,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":26,
+                 "x":610,
+                 "y":255
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1108,7 +1144,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":84,
+ "nextobjectid":87,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
