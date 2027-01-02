@@ -452,6 +452,13 @@ export const ART_SETS = {
             image('room_aes_hall2_sw', 'tiles/rooms/room_aes_hall2_sw.png'),
             image('room_aes_plant_sw', 'tiles/rooms/room_aes_plant_sw.png'),
             image('room_aes_dock_sw', 'tiles/rooms/room_aes_dock_sw.png'),
+            // the operations office's clutter (room_aes_ops; its painted sheet is built by scripts/room_gen/m04_ops_painted.py)
+            image('camp_d_thermos', 'art_holding/camp_d/objects/camp_d_thermos.png'),
+            image('camp_k_boots', 'art_holding/camp_k/objects/camp_k_boots.png'),
+            image('camp_k_hivis_rack', 'art_holding/camp_k/objects/camp_k_hivis_rack.png'),
+            image('camp_k_mug_blue', 'art_holding/camp_k/objects/camp_k_mug_blue.png'),
+            image('camp_k_mug_red', 'art_holding/camp_k/objects/camp_k_mug_red.png'),
+            image('camp_k_planter_tall', 'art_holding/camp_k/objects/camp_k_planter_tall.png'),
         ],
     },
     eh04k_run_deck: {
