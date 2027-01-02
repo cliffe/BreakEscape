@@ -40,7 +40,7 @@ VAR oduya_call_again = false // Local to this call: this is a later call
 ~ oduya_call_again = oduya_call_rang
 ~ oduya_call_rang = true
 { oduya_call_again:
-    Oduya Books. Hello again. What can I do for you?
+    Oduya Books. Hello again. Still after something old?
 - else:
     Oduya Books, Delphine speaking.
 }

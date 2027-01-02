@@ -14,6 +14,7 @@ VAR pq_ded_l_hargreaves_lost = false // Synced scenario global: the player lost 
 VAR hargreaves_call_said_folklore = false // Contact-local, never reset: she answered it
 VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note was added once
 VAR hargreaves_call_rang = false // Contact-local, never reset: a call got past the greeting before
+VAR hargreaves_call_said_biscuit = false // Contact-local, never reset: the player raised Biscuit on a call
 
 === start ===
 + [(Close.)]
@@ -35,7 +36,7 @@ VAR hargreaves_call_rang = false // Contact-local, never reset: a call got past 
     -> DONE
 }
 {
-- hargreaves_call_rang and lodge_hargreaves_going_private:
+- hargreaves_call_rang and hargreaves_call_said_biscuit:
     Oh. This number again. Mei Lin speaking.
 - hargreaves_call_rang:
     Hello again! Mei Lin speaking.
@@ -60,6 +61,7 @@ VAR hargreaves_call_rang = false // Contact-local, never reset: a call got past 
 + {not lodge_hargreaves_going_private and se_intel_lodge_hargreaves_date} [How's Biscuit? Three today, I hear.]
     // The tag tells the engine at once; the assignment hides the choice for the rest of this call too.
     ~ lodge_hargreaves_going_private = true
+    ~ hargreaves_call_said_biscuit = true
     Sorry, how do you... Oh. Tidings. Anyone can see that, can't they? From a number I don't know, that's a bit odd. #set_global:lodge_hargreaves_going_private:true
     Right. Going private. Still, thank you, I suppose.
     -> menu

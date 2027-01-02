@@ -38,7 +38,7 @@ VAR menon_call_again = false // Local to this call: this is a later call
 ~ menon_call_again = menon_call_rang
 ~ menon_call_rang = true
 { menon_call_again:
-    AV desk, Ravi again. What's broken now?
+    AV desk, Ravi. Oh, you again. What's broken?
 - else:
     AV desk, Ravi. If it's the projector, I know. I'm on it.
 }

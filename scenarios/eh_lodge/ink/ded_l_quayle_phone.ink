@@ -37,7 +37,7 @@ VAR quayle_call_rang = false // Contact-local, never reset: a call got past the 
 - quayle_call_said_office or quayle_call_said_speaker:
     Harriet Quayle. You rang a little while ago. What is it now?
 - quayle_call_rang:
-    Harriet Quayle. Hello again. What can I do for you?
+    Harriet Quayle. Hello again. What is it this time?
 - else:
     Harriet Quayle speaking.
 }

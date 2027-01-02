@@ -64,13 +64,13 @@ for (const fed of [true, false]) {
 
     // A small game: saved globals, the handler's mappings as the engine runs them (onceOnly per page load).
     // Texts wait for a clear screen; skipIfGlobal is read when one would show (flush).
-    function game(saved = {}) {
+    function game(saved = {}, mappings = maps) {
         const G = { ...sc.globalVariables, lodge_evening_started: true, ...saved };
         window.gameState.globalVariables = G;
         const g = { G, texts: [], pending: [] };
         const fired = new Set();
         g.emit = (event, data = {}) => {
-            maps.forEach((m, i) => {
+            mappings.forEach((m, i) => {
                 if (!matches(m.eventPattern, event)) return;
                 if (m.onceOnly && fired.has(i)) return;
                 if (m.condition !== undefined && !safeEvaluateCondition(m.condition, data)) return;
@@ -96,7 +96,9 @@ for (const fed of [true, false]) {
         g.handInnocent = (s) => g.set(`pq_ded_l_${s}_handed`);
         g.handCultist = (s) => { g.set(`pq_ded_l_${s}_handed`); g.set(`pq_ded_l_${s}_revealed`); };
         g.seen = (s) => g.set(`pq_ded_l_${s}_seen`);
-        g.reload = () => game({ ...G }).load();
+        // One server write of several keys: every value is in place before the first change event
+        g.batch = (...keys) => { for (const k of keys) G[k] = true; for (const k of keys) g.emit(`global_variable_changed:${k}`, { name: k, value: true }); };
+        g.reload = () => game({ ...G }, mappings).load();
         g.load = () => { g.emit('game_loaded', {}); return g; };
         return g;
     }
@@ -161,6 +163,30 @@ for (const fed of [true, false]) {
         h.handCultist('quayle'); h.seen('quayle'); h.wrong('oduya');
         assert.deepEqual(h.flush(), []);
         h.wrong('wrona');
+        assert.deepEqual(h.flush(), [LINE]);
+    });
+
+    test(`gone below: a third mistake sends no text, cp_fed ${fed}`, () => {
+        const third = (g) => { g.wrong('quayle'); g.wrong('menon'); g.set('lodge_gone_below'); g.wrong('oduya'); return g; };
+        const g = third(game());
+        assert.deepEqual(g.flush(), []);
+        assert.equal(g.G.lodge_last_mistake_due, false);
+        assert.deepEqual(g.reload().flush(), []);
+        // The case bites: the same rows blind to lodge_gone_below (in memory only) do send it
+        const blind = JSON.parse(JSON.stringify(maps).split('lodge_gone_below').join('lodge_never_set'));
+        assert.deepEqual(third(game({}, blind)).flush(), [LINE]);
+    });
+
+    test(`the third mistake in one write, keys in reverse order: one text, cp_fed ${fed}`, () => {
+        const g = game();
+        g.wrong('quayle'); g.wrong('menon');
+        g.batch('pq_ded_l_wrona_revealed', 'pq_ded_l_wrona_handed');
+        assert.deepEqual(g.flush(), [], 'the reveal chat has not ended');
+        g.seen('wrona');
+        assert.deepEqual(g.flush(), [LINE]);
+        const h = game();
+        h.wrong('quayle'); h.wrong('menon');
+        h.batch('pq_ded_l_oduya_wronged', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_beaten');
         assert.deepEqual(h.flush(), [LINE]);
     });
 

@@ -52,10 +52,10 @@ VAR wrona_call_rang = false // Contact-local, never reset: a call got past the g
     ~ wrona_call_said_guest = true
     // The bridge's addNote does not merge duplicates: the note goes in on the first call only.
     { wrona_call_noted:
-        Then have it face to face. I keep this line free in case the harbour needs me for a ship.
+        Then have it face to face. I keep this line free for the harbour.
     - else:
         ~ wrona_call_noted = true
-        Then have it face to face. I keep this line free in case the harbour needs me for a ship. #add_note:Tomasz Wrona, on the phone\|Keeps his line clear for the harbour. Talks face to face or not at all.
+        Then have it face to face. I keep this line free for the harbour. #add_note:Tomasz Wrona, on the phone\|Keeps his line clear for the harbour. Talks face to face or not at all.
     }
     -> menu
 + [Sorry. I'll leave the line clear.]

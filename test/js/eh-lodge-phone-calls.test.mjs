@@ -209,9 +209,14 @@ test('(v) the call note goes in once, however often the player rings', () => {
 });
 
 // One dial: greeting, the menu it opens on, then each pick in turn and the exit. Returns the state to ring again.
-function dial(p, world, state, picks) {
+function dial(p, world, state, picks, varsOnly = false) {
     const s = withGlobals(p, world);
-    if (state) s.state.LoadJson(state);
+    if (state && varsOnly) {
+        // As a real reload: the ink variables come back, visit and read counts do not.
+        const saved = Object.entries(JSON.parse(state).variablesState);
+        assert.ok(saved.length, `${p}: no saved variables to restore`);
+        for (const [k, v] of saved) s.variablesState[k] = v;
+    } else if (state) s.state.LoadJson(state);
     s.ChoosePathString(PEOPLE[p].knot);
     const log = [];
     run(s, log);
@@ -238,11 +243,15 @@ const REPEAT = {
 test('(vi) a repeat call: new greeting, the answered question gone, a refused one still there', () => {
     for (const [p, { asked, refused }] of Object.entries(REPEAT)) {
         const one = dial(p, {}, null, refused ? [asked, refused] : [asked]);
-        const two = dial(p, {}, one.state, []);
-        assert.notEqual(two.greeting, one.greeting, `${p}: the same greeting on a later call`);
-        assert.ok(!two.menu.some((t) => asked.test(t)), `${p}: the answered question is offered again`);
-        if (refused) assert.ok(two.menu.some((t) => refused.test(t)), `${p}: the refused request is gone`);
-        assert.ok(two.menu.length >= 1 && two.menu.length <= 6, `${p}: ${two.menu.length} choices`);
+        // Once with the whole ink state kept, once with variables only.
+        for (const varsOnly of [false, true]) {
+            const two = dial(p, {}, one.state, [], varsOnly);
+            const how = varsOnly ? ' (variables only)' : '';
+            assert.notEqual(two.greeting, one.greeting, `${p}: the same greeting on a later call${how}`);
+            assert.ok(!two.menu.some((t) => asked.test(t)), `${p}: the answered question is offered again${how}`);
+            if (refused) assert.ok(two.menu.some((t) => refused.test(t)), `${p}: the refused request is gone${how}`);
+            assert.ok(two.menu.length >= 1 && two.menu.length <= 6, `${p}: ${two.menu.length} choices${how}`);
+        }
         // A call that only said goodbye still counts: the next greeting knows them.
         const quick = dial(p, {}, dial(p, {}, null, []).state, []);
         assert.notEqual(quick.greeting, one.greeting, `${p}: the same greeting after a goodbye-only call`);
