@@ -71,6 +71,8 @@ const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 1
 // The workshop: the bench monitor, and a faint haze drifting through the strip light's beams
 const M10_WORKSHOP = { screen: { area: [67, 212, 44, 27], strength: 0.45 }, mist: { area: [140, 60, 140, 170], alpha: 0.1 } };
 const M10_WORKSHOP_LEFT = { screen: { area: [219, 213, 44, 27], strength: 0.45 }, mist: { area: [290, 60, 110, 170], alpha: 0.1 } };
+// The core: the wall screen above the cabinets and the host terminal on the desk
+const M10_CORE = { screen: { area: [[170, 135, 62, 38], [180, 241, 18, 12]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -122,6 +124,8 @@ export const CHAT_FX = {
     'm10_workshop_floor_blended.png': M10_WORKSHOP,
     'm10_workshop_floor_left.png': M10_WORKSHOP_LEFT,
     'm10_workshop_floor_left_blended.png': M10_WORKSHOP_LEFT,
+    'm10_core.png': M10_CORE,
+    'm10_core_blended.png': M10_CORE,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
 };
