@@ -2756,25 +2756,27 @@ test('influence: clue_influence_changed fires on a change in play, not for a loa
     assert.deepEqual(t.events, []);
     assert.equal(t.rt.influenceOf(t.a).have, 3);
     emit(2);
-    assert.deepEqual(t.events, [{ suspect: t.a, from: 3, to: 2, delta: -1 }]);
+    assert.deepEqual(t.events, [{ suspect: t.a, from: 3, to: 2, delta: -1, why: null }]);
     t.dispatcher.emit('global_variable_changed:inf_nobody', { name: 'inf_nobody', value: 4 });
     assert.equal(t.events.length, 1);
     assert.equal(window.gameScenario.social.deduction.topicClues.influence.people[t.a].have, 2);
     t.rt.uninstall?.();
 });
 
-test('influence: an ask that spends updates the view and fires the event; a break-in that raises marks the find', async () => {
+test('influence: an ask that spends updates the view and fires one event; without a case block raised is left alone', async () => {
     const [a, b] = FIX.social.deduction.suspects;
     const t = influenceSetup([
         { asked: true, heard: [], line: 'l', influence: { speaker: a, have: 0, spent: 1 }, serverGlobals: { [`inf_${a}`]: 0 } },
         { found: true, facts: {}, serverGlobals: { [`inf_${b}`]: 3 } }
     ]);
     await t.rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' });
-    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 0, delta: -1 }]);
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 0, delta: -1, why: null }]);
     assert.equal(t.rt.influenceOf(a).have, 0);
     assert.equal(t.rt.influenceOf(a).raised.find, false);
     await t.rt.breakIn(b, 'hair');
-    assert.equal(t.rt.influenceOf(b).raised.find, true);
+    assert.equal(t.rt.influenceOf(b).have, 3);
+    assert.equal(t.rt.influenceOf(b).raised.find, false);
+    assert.equal(t.events.length, 2);
     assert.equal(t.rt.influenceOf(a).raised.find, false);
     t.rt.uninstall?.();
 });
@@ -2786,15 +2788,15 @@ test('influence: a case view carrying the server block replaces what the page wo
     assert.deepEqual(await t.rt.moment('m1'), { ok: true, counted: true });
     assert.deepEqual(t.api.calls[0], { route: 'moment', body: { id: 'm1' } });
     assert.deepEqual(t.rt.influenceOf(a), { have: 4, costSelf: 2, costOther: 1, raised: { find: true, moment: true, favour: 'done' } });
-    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 4, delta: 3 }]);
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 4, delta: 3, why: null }]);
     t.rt.uninstall?.();
 });
 
-test('influence: a counted moment that raises marks it; a failed or empty call is quiet', async () => {
+test('influence: a failed or empty moment call is quiet', async () => {
     const [a] = FIX.social.deduction.suspects;
     const t = influenceSetup([{ counted: true, serverGlobals: { [`inf_${a}`]: 2 } }, new Error('offline')]);
     await t.rt.moment('m1');
-    assert.equal(t.rt.influenceOf(a).raised.moment, true);
+    assert.equal(t.rt.influenceOf(a).have, 2);
     assert.deepEqual(await t.rt.moment('m2'), { ok: false });
     assert.deepEqual(await t.rt.moment(''), { ok: false });
     assert.equal(t.api.calls.length, 2);
@@ -2825,7 +2827,7 @@ test('doFavour in a quests case: posts once, runs the effects, marks the favour 
     assert.deepEqual(t.api.calls.map((c) => c.route), ['favour']);
     assert.equal(t.ran.length, 1);
     assert.equal(t.rt.influenceOf(a).raised.favour, 'done');
-    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 3, delta: 2 }]);
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 3, delta: 2, why: null }]);
     assert.deepEqual(await t.rt.doFavour(a), { ok: true, granted: 0 });
     assert.equal(t.api.calls.length, 1);
     t.rt.uninstall?.();
@@ -2839,5 +2841,56 @@ test('doFavour in a quests case: the server refusal comes back as error', async 
     assert.deepEqual(await t.rt.doFavour(a), { ok: false, error: 'request' });
     assert.deepEqual(await t.rt.doFavour(b), { ok: false, error: 'no favour' });
     assert.equal(t.api.calls.length, 2);
+    t.rt.uninstall?.();
+});
+
+test('influence: one event per answer with the total and the newest id, sent once the view has the new number', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const raised = { find: true, moment: false, favour: 'done' };
+    const block = { cost: { other: 1, self: 2 }, favour: 2, people: { [a]: { have: 4, raised, last: 'favour' } } };
+    // two rows land at once: the global says 4 in one step, and the block names the newest
+    const t = influenceSetup([{ case: serverCase({ favours: [a], influence: block }), facts: {}, effects: [], serverGlobals: { [`inf_${a}`]: 4 } }]);
+    const seen = [];
+    t.dispatcher.on('clue_influence_changed', () => seen.push([t.rt.topicClues().influence.people[a].have, t.rt.influenceOf(a).raised.find]));
+    await t.rt.doFavour(a);
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 4, delta: 3, why: 'favour' }]);
+    assert.deepEqual(seen, [[4, true]]);
+    assert.equal(t.rt.topicClues().influence.favour, 2);
+    assert.equal(t.rt.topicClues().influence.people[a].last, 'favour');
+    t.rt.uninstall?.();
+});
+
+test('influence: an ask spend carries why from the block; too little says need and have and moves nothing', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const block = { cost: { other: 1, self: 2 }, people: { [a]: { have: 0, raised: { find: false, moment: false, favour: 'open' }, last: `ask:${a}/${b}/hair` } } };
+    const t = influenceSetup([
+        { asked: true, heard: [], line: 'l', influence: { speaker: a, have: 0, spent: 1 }, case: serverCase({ influence: block }), serverGlobals: { [`inf_${a}`]: 0 } },
+        { asked: false, reason: 'influence', need: 2, have: 0 }
+    ]);
+    await t.rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' });
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 0, delta: -1, why: `ask:${a}/${b}/hair` }]);
+    assert.deepEqual(await t.rt.ask({ speaker: a, about: a, topic: 'hair', channel: 'person' }), { ok: false, reason: 'influence', need: 2, have: 0 });
+    assert.equal(t.events.length, 1);
+    assert.equal(t.toasts.length, 0);
+    t.rt.uninstall?.();
+});
+
+test('influence: an answer that moves no number sends no event (people settled at go below)', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const block = { cost: { other: 1, self: 2 }, people: { [a]: { have: 1, raised: { find: false, moment: false, favour: 'open' }, last: null } } };
+    const t = influenceSetup([{ counted: false, case: serverCase({ influence: block }) }]);
+    await t.rt.moment('m1');
+    assert.deepEqual(t.events, []);
+    t.rt.uninstall?.();
+});
+
+test('favours: an entry without kind is the old errand, even when the case view lists quests', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const t = influenceSetup([{ case: serverCase({ favours: [a] }), facts: {}, effects: [] }]);
+    delete window.gameScenario.social.deduction.favours[a].kind;
+    const out = await t.rt.doFavour(a);
+    assert.equal(out.ok, true);
+    assert.deepEqual(t.api.calls.map((c) => c.route), ['favour']);
+    assert.deepEqual(await t.rt.doFavour(a), { ok: false, reason: 'not offered' }); // the errand's own answer when done
     t.rt.uninstall?.();
 });
