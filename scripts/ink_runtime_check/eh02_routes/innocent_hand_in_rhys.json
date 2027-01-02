@@ -4,7 +4,7 @@
   {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true,"v_sq_rhys_yes":true,"v_sq_rhys_done":true}},
   {"answer":{"pq_v_rhys_handed":true}},
   {"talk":"rhys","picks":["I found your"]},
-  {"tags":{"quest:v_rhys":1,"give_item:notes:v_reward_mythos":1}},
+  {"tags":{"quest:v_rhys":1,"give_item:mythos_token1:v_reward_mythos":1}},
   {"lines":{"*":5}},
   {"note":"the reopen's one status line: the keepsake is in the bag"},
   {"said":["You found it!"]},
