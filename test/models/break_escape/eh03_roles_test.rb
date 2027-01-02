@@ -137,6 +137,14 @@ module BreakEscape
       assert_empty found.map { |item, _| item['id'] }
     end
 
+    # PLAY1: the missing-attack hint sends the player to the radio room, so both cards a finding can ask for lie there.
+    test 'the missing-attack hint names the room that holds both findable technique cards' do
+      ids = data.dig('rooms', 'radio_room', 'objects').map { |o| o['id'] }
+      assert_includes ids, 'card_local_misconfig'
+      assert_includes ids, 'card_missing_updates_found'
+      assert_includes data.dig('networkView', 'learnHint'), 'radio room'
+    end
+
     test 'every role can find Remote exploit:the Hacker starts with it, the rest find it on the Radio Room desk' do
       found = placed.select { |item, _| item['id'] == 'card_missing_updates_found' }
       assert_equal 1, found.size

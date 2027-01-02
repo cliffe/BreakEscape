@@ -59,6 +59,11 @@ module BreakEscape
       CREW.each { |s| assert_equal false, @data['globalVariables']["s_ko_waited_#{s}"] }
     end
 
+    test "a signed log's look caption says it is signed" do
+      variant = @log['observationVariants'].find { |v| v['condition'].include?('pq_last_bell') }
+      assert_includes variant['observations'] || variant['text'] || variant['value'], 'signed'
+    end
+
     test 'down and not settled shows only the wait line, and signing stays open' do
       CREW.each do |s|
         text = one("s_down_#{s}" => true)
