@@ -804,7 +804,8 @@ v_osint = {
             { 'id' => 'hl_g1', 'date' => 'Mon', 'fact' => 'hl_grace_walks',
               'text' => 'Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal.' },
             { 'id' => 'hl_g2', 'date' => 'Sun', 'text' => 'Rock pools at low tide. Counted four kinds of anemone and got one wet boot.' },
-            { 'id' => 'hl_g3', 'date' => 'Fri', 'text' => 'Hotel coffee is a crime. Bringing my own tomorrow.' }
+            { 'id' => 'hl_g3', 'date' => 'Fri', 'text' => 'Hotel coffee is a crime. Bringing my own tomorrow.' },
+            { 'id' => 'hl_g4', 'date' => 'Tue', 'text' => "Still waiting on Ruth's email about my spectrometer booking. I'll sign in to the group portal the minute it lands." }
           ] }
       ] }
   ]
@@ -930,6 +931,7 @@ v_mail_targets = [
     },
     'outcome' => { 'setGlobal' => { 'v_phish_grace_landed' => true } } },
   # Colin trusts only the harbourmaster, and no note gives that sender, so every send is refused. He stays writable.
+  # His refusal says what he is like (he only goes by what he's told face to face), not who sent it.
   { 'id' => 'colin_mail', 'address' => v_mail_addr['colin'], 'displayName' => 'Colin Thwaite',
     'subjects' => [{ 'id' => 's_match', 'text' => "Sunday's match", 'topic' => 'club' },
                    { 'id' => 's_quick', 'text' => 'Quick one', 'topic' => 'general' }],
@@ -939,7 +941,7 @@ v_mail_targets = [
     'templateSets' => v_mail_sets,
     'replies' => {
       'landed' => 'Colin: Right you are.',
-      'missed' => "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+      'missed' => "Colin: I don't go by mail, whoever it's from. If something matters, come and tell me to my face."
     },
     'outcome' => { 'setGlobal' => { 'v_phish_colin_landed' => true } } },
   # Plain mail, same in every game; each catch points at something with another route.
