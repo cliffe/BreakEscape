@@ -214,8 +214,9 @@ module ValidateSocial
         issues << D.err("#{where} has no ending for a guilty #{suspect}: onReveal needs " \
                         "{\"type\": \"quest_reveal\", \"npc\": \"#{suspect}\"}")
       end
-      if D.flat_actions(Array(quest['reward'])).none? { |a| a['type'] != 'doom_add' }
-        issues << D.err("#{where} has no thank-you ending: \"reward\" needs something the player gets")
+      # The server hands over the suspect's clues with every hand-in, so the list needs nothing but the quest's own gift
+      unless quest['reward'].is_a?(Array)
+        issues << D.err("#{where} has no thank-you ending: give it a \"reward\" list (its own gift, or [])")
       end
       issues
     end

@@ -134,7 +134,8 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/step kind 'dance'/) { |_, d| ann.call(d)['steps'] = [{ 'kind' => 'dance' }] }
     assert_issue(/"global" step names a variable/) { |_, d| ann.call(d)['steps'] = [{ 'kind' => 'global', 'id' => 'nope' }] }
     assert_issue(/no ending for a guilty ann/) { |_, d| ann.call(d)['onReveal'] = [] }
-    assert_issue(/no thank-you ending/) { |_, d| ann.call(d)['reward'] = [{ 'type' => 'doom_add' }] }
+    assert_issue(/no thank-you ending/) { |_, d| ann.call(d).delete('reward') }
+    assert_equal [], run_check { |_, d| ann.call(d)['reward'] = [] }
   end
 
   # ---- favours ----------------------------------------------------------------------------------------------------
@@ -227,6 +228,23 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_includes names, 'inf_cy'
     assert_includes names, 'fav_ann_done'
     assert_not_includes names, 'deduction_favour_ann_wants'
+  end
+
+  test 'the older checks: a favour reward may really give an item; a stake list still may not' do
+    gift = [{ 'type' => 'give_item', 'item' => { 'type' => 'torch', 'name' => 'Torch' } }]
+    d = data(clean)
+    assert_no_match(/give_item/, DED.dl14_list(d, 'favours.ann.reward', gift).join)
+    assert_match(/holds give_item/, DED.dl14_list(d, 'stakes.onWrong', gift).join)
+  end
+
+  test 'the older checks: #quest_ask sets pq_<s>_taken with influence, and not without' do
+    json = clean
+    json['globalVariables'] = { 'pq_ann_taken' => false }
+    quests = { 'ann' => {} }
+    ink('ann', "Well? #quest_ask\n")
+    assert_equal [], DED.quest_taken(data(json), quests)
+    json['social']['deduction']['topicClues'].delete('influence')
+    assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), quests).join)
   end
 
   # ---- old cases, unchanged ---------------------------------------------------------------------------------------
