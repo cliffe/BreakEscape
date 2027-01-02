@@ -360,7 +360,7 @@
      "type": "",
      "visible": true,
      "gid": 6000,
-     "x": 213,
+     "x": 237,
      "y": 62,
      "width": 30,
      "height": 25
@@ -372,7 +372,7 @@
      "type": "",
      "visible": true,
      "gid": 6010,
-     "x": 62,
+     "x": 72,
      "y": 128,
      "width": 20,
      "height": 35
@@ -560,7 +560,7 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 64,
+     "x": 74,
      "y": 120,
      "width": 16,
      "height": 8
@@ -7482,8 +7482,8 @@
    "margin": 0,
    "name": "objects/camp_d",
    "spacing": 0,
-   "tilecount": 12,
-   "tileheight": 69,
+   "tilecount": 11,
+   "tileheight": 39,
    "tiles": [
     {
      "id": 0,
@@ -7538,12 +7538,6 @@
      "image": "../art_holding/camp_d/objects/camp_d_noodles.png",
      "imagewidth": 11,
      "imageheight": 13
-    },
-    {
-     "id": 9,
-     "image": "../art_holding/camp_d/objects/camp_d_pipe_cabinet.png",
-     "imagewidth": 52,
-     "imageheight": 69
     },
     {
      "id": 10,
