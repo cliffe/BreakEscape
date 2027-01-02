@@ -168,10 +168,10 @@ Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six
 === mark_talk ===
 Jun Ito: My handset? What's it done?
 + [It joined an open network ashore. That was careless of you. #kind:show]
-- Jun Ito: Careless? I was trying to ring my daughter. #moment:ito_lapse
+    Jun Ito: Careless? I was trying to ring my daughter. #moment:ito_lapse
 + [Whoever runs that network can see what you send. Turn auto-join off. #kind:say]
-- Jun Ito: I hadn't thought of that. Doing it now. Thanks. #moment:ito_moment
--> hub.topics
+    Jun Ito: I hadn't thought of that. Doing it now. Thanks. #moment:ito_moment
+- -> hub.topics
 
 // The hand-in. Thanks and gift are the same whatever the role.
 === hand_in ===
