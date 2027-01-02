@@ -263,7 +263,7 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 
 // Favours v4. Hargreaves's errand shows while she has a yes, he is not back, and she has not had her piece.
 === function kwame_errand_live() ===
-~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_off and not ded_l_hargreaves_down
+~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not lodge_fav_hargreaves_off and not ded_l_hargreaves_down
 
 === function kwame_alarm_tell_shown() ===
 ~ return lodge_fav_alarm_off and not kwame_alarm_told and not kwame_errand_live()
