@@ -1,1 +1,0 @@
-{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":["^Just working.","\n",{"->":"hub"},null],"hub":[["ev","str","^I'll let you get on.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["^ ","#","^exit_conversation","/#","\n","^Cheers.","\n",{"->":"hub"},null]}],null]}],"listDefs":{}}

@@ -44,17 +44,17 @@ test('the fixture: three people who can be called, their screens, the hold and t
 });
 
 test('each choice fires call_away for its person, and each outcome has one line', () => {
-    const cant = new Set();
     for (const [id, short] of PEOPLE) {
         const [ask] = mappings(desk, `global_variable_changed:call_${short}_count`);
         assert.equal(ask.emitEvent, `call_away:${id}`);
         assert.equal(ask.cooldown, 0);
         for (const reason of ['busy', 'no_route', 'turned_back', 'already_away']) {
             const lines = mappings(desk, `call_away_busy:${id}`)
-                .filter(m => safeEvaluateCondition(m.condition, { npcId: id, reason }));
+                .filter(m => safeEvaluateCondition(m.condition, { npcId: id, reason, via: 'call' }));
             assert.equal(lines.length, 1, `${id} ${reason}`);
             assert.equal(lines[0].sendTimedMessage.message.includes('already out'), reason === 'already_away');
-            if (reason !== 'already_away') cant.add(lines[0].sendTimedMessage.message);
+            const who = short[0].toUpperCase() + short.slice(1);
+            assert.equal(lines[0].sendTimedMessage.message, reason === 'already_away' ? `${who} is already out.` : `${who} can't get away just now.`);
         }
         assert.equal(mappings(desk, `call_away_silent:${id}`).length, 1);
         assert.equal(mappings(desk, `call_away_back:${id}`)[0].completeTask, 'watch_the_walk');
@@ -64,7 +64,6 @@ test('each choice fires call_away for its person, and each outcome has one line'
         assert.ok(mappings(n, `call_away_back:${id}`)[0].bark);
         assert.ok([...n.eventMappings, ...desk.eventMappings].every(m => m.cooldown === 0));
     }
-    assert.equal(cant.size, PEOPLE.length, 'one fixed "can\'t get away" line per person');
 });
 
 test('the compiled call desk counts up on each choice and promises no trip', () => {
@@ -75,8 +74,41 @@ test('the compiled call desk counts up on each choice and promises no trip', () 
     for (const [, short] of PEOPLE) {
         const label = `Send ${short[0].toUpperCase()}${short.slice(1)}`;
         story.ChooseChoiceIndex(story.currentChoices.findIndex(c => c.text === label));
-        assert.equal(story.ContinueMaximally().trim(), "I'll pass that on.");
+        assert.equal(story.ContinueMaximally().trim(), "I'll ask.");
         assert.equal(story.variablesState[`call_${short}_count`], 1);
+    }
+});
+
+test('each person can be asked in their own talk; only they answer a chat request, never the call desk', () => {
+    const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+    const holds = (m, data) => !m.condition || safeEvaluateCondition(m.condition, data);
+    for (const [id, short] of PEOPLE) {
+        const n = npc(id);
+        const variable = `chat_${short}_count`;
+        assert.equal(scenario.globalVariables[variable], 0);
+        const story = new Story(readFileSync(join(root, n.storyPath), 'utf8'));
+        story.ChoosePathString(n.currentKnot);
+        story.ContinueMaximally();
+        story.ChooseChoiceIndex(story.currentChoices.findIndex(c => c.text === 'Could you check the server room?'));
+        assert.equal(story.Continue().trim(), "I'll see if I can get away.");
+        assert.ok(story.currentTags.includes('exit_conversation'), `${id}: the talk ends`);
+        assert.equal(story.variablesState[variable], 1);
+
+        const [ask] = mappings(n, `global_variable_changed:${variable}`);
+        assert.deepEqual([ask.emitEvent, ask.emitEventData], [`call_away:${id}`, { via: 'chat' }]);
+        const barks = data => mappings(n, `call_away_busy:${id}`).filter(m => holds(m, data)).map(m => m.bark);
+        assert.deepEqual(barks({ via: 'chat', reason: 'busy' }), ["I can't get away just now."]);
+        assert.deepEqual(barks({ via: 'chat', reason: 'already_away' }), []);
+        assert.deepEqual(barks({ via: 'call', reason: 'busy' }), []);
+        for (const outcome of ['busy', 'silent', 'back']) {
+            const fromDesk = mappings(desk, `call_away_${outcome}:${id}`);
+            assert.deepEqual(fromDesk.filter(m => holds(m, { via: 'chat', reason: 'busy' })), [], `${id} ${outcome}`);
+        }
+        for (const via of ['call', 'chat']) {
+            const done = [...desk.eventMappings, ...n.eventMappings]
+                .filter(m => m.eventPattern === `call_away_back:${id}` && m.completeTask && holds(m, { via }));
+            assert.equal(done.length, 1, `${id} back by ${via}`);
+        }
     }
 });
 

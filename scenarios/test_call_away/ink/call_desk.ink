@@ -10,15 +10,15 @@ Who should go to the server room?
 === hub ===
 + [Send Carol]
     ~ call_carol_count = call_carol_count + 1
-    I'll pass that on.
+    I'll ask.
     -> hub
 + [Send Colin]
     ~ call_colin_count = call_colin_count + 1
-    I'll pass that on.
+    I'll ask.
     -> hub
 + [Send Hana]
     ~ call_hana_count = call_hana_count + 1
-    I'll pass that on.
+    I'll ask.
     -> hub
 + [Close] #exit_conversation
     -> hub

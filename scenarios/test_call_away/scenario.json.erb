@@ -14,7 +14,10 @@
     "call_carol_count": 0,
     "call_colin_count": 0,
     "call_hana_count": 0,
-    "needs_hold_held_hana": true
+    "needs_hold_held_hana": true,
+    "chat_carol_count": 0,
+    "chat_colin_count": 0,
+    "chat_hana_count": 0
   },
   "objectives": [
     {
@@ -95,7 +98,7 @@
             "y": 5
           },
           "spriteSheet": "female_office_worker_v2",
-          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "storyPath": "scenarios/test_call_away/ink/staff_carol.json",
           "currentKnot": "start",
           "spriteTalk": "assets/characters/female_office_worker_talk.png",
           "creds": {
@@ -138,6 +141,27 @@
               "cooldown": 0,
               "bark": "I'm back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "global_variable_changed:chat_carol_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:careless_carol",
+              "emitEventData": {
+                "via": "chat"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "bark": "I can't get away just now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:careless_carol",
+              "cooldown": 0,
+              "condition": "data.via === 'chat'",
+              "completeTask": "watch_the_walk"
             }
           ],
           "awayTiming": {
@@ -153,7 +177,7 @@
             "y": 5
           },
           "spriteSheet": "male_nerd_v2",
-          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "storyPath": "scenarios/test_call_away/ink/staff_colin.json",
           "currentKnot": "start",
           "spriteTalk": "assets/characters/male_nerd_talk.png",
           "creds": {
@@ -196,6 +220,27 @@
               "cooldown": 0,
               "bark": "I'm back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "global_variable_changed:chat_colin_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:careful_colin",
+              "emitEventData": {
+                "via": "chat"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "bark": "I can't get away just now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:careful_colin",
+              "cooldown": 0,
+              "condition": "data.via === 'chat'",
+              "completeTask": "watch_the_walk"
             }
           ],
           "awayTiming": {
@@ -211,7 +256,7 @@
             "y": 5
           },
           "spriteSheet": "female_office_worker",
-          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "storyPath": "scenarios/test_call_away/ink/staff_hana.json",
           "currentKnot": "start",
           "needsHome": {
             "room": "office",
@@ -250,6 +295,27 @@
               "cooldown": 0,
               "bark": "I'm back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "global_variable_changed:chat_hana_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:held_hana",
+              "emitEventData": {
+                "via": "chat"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason !== 'already_away'",
+              "bark": "I can't get away just now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:held_hana",
+              "cooldown": 0,
+              "condition": "data.via === 'chat'",
+              "completeTask": "watch_the_walk"
             }
           ],
           "awayTiming": {
@@ -275,7 +341,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
               "sendTimedMessage": {
                 "message": "Carol can't get away just now.",
                 "delay": 0,
@@ -286,7 +352,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Carol is already out.",
                 "delay": 0,
@@ -302,12 +368,14 @@
                 "delay": 0,
                 "overMinigame": true,
                 "urgent": true
-              }
+              },
+              "condition": "data.via !== 'chat'"
             },
             {
               "eventPattern": "call_away_back:careless_carol",
               "cooldown": 0,
-              "completeTask": "watch_the_walk"
+              "completeTask": "watch_the_walk",
+              "condition": "data.via !== 'chat'"
             },
             {
               "eventPattern": "global_variable_changed:call_colin_count",
@@ -320,9 +388,9 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
               "sendTimedMessage": {
-                "message": "Colin is tied up at the desk.",
+                "message": "Colin can't get away just now.",
                 "delay": 0,
                 "overMinigame": true,
                 "urgent": true
@@ -331,7 +399,7 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Colin is already out.",
                 "delay": 0,
@@ -347,12 +415,14 @@
                 "delay": 0,
                 "overMinigame": true,
                 "urgent": true
-              }
+              },
+              "condition": "data.via !== 'chat'"
             },
             {
               "eventPattern": "call_away_back:careful_colin",
               "cooldown": 0,
-              "completeTask": "watch_the_walk"
+              "completeTask": "watch_the_walk",
+              "condition": "data.via !== 'chat'"
             },
             {
               "eventPattern": "global_variable_changed:call_hana_count",
@@ -365,9 +435,9 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.reason !== 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason !== 'already_away'",
               "sendTimedMessage": {
-                "message": "Hana can't leave the desk right now.",
+                "message": "Hana can't get away just now.",
                 "delay": 0,
                 "overMinigame": true,
                 "urgent": true
@@ -376,7 +446,7 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Hana is already out.",
                 "delay": 0,
@@ -392,12 +462,14 @@
                 "delay": 0,
                 "overMinigame": true,
                 "urgent": true
-              }
+              },
+              "condition": "data.via !== 'chat'"
             },
             {
               "eventPattern": "call_away_back:held_hana",
               "cooldown": 0,
-              "completeTask": "watch_the_walk"
+              "completeTask": "watch_the_walk",
+              "condition": "data.via !== 'chat'"
             }
           ]
         }
