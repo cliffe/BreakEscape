@@ -81,14 +81,34 @@ class Builders(unittest.TestCase):
             self.assertIn("already holds the painting", out)
         self.assertEqual({p.name: p.read_bytes() for p in self.rooms.glob("room_*.*")}, before, outputs)
 
+    def check_art_kept(self, script, args, edited, art):
+        """With `edited` hand-edited, a run leaves the art files (relative to the assets) untouched."""
+        self.assertEqual(self.run_script(script, *args, FLAG)[0], 0)
+        paths = [self.root / ASSETS / a for a in art]
+        for p in paths:
+            p.write_bytes(b"painted by hand")
+        self.edit(edited)
+        code, out = self.run_script(script, *args)
+        self.assertNotEqual(code, 0, out)
+        for p in paths:
+            self.assertEqual(p.read_bytes(), b"painted by hand", p.name)
+        code, out = self.run_script(script, *args, FLAG)
+        self.assertEqual(code, 0, out)
+        for p in paths:
+            self.assertNotEqual(p.read_bytes(), b"painted by hand", p.name)
+
     def test_camp_m(self):
         names = ["room_zds_hall_art.json", "room_zds_hall_art.tmj"]
         self.check_guard("camp_m.py", [], names[-1], names)
+        self.check_art_kept("camp_m.py", [], names[0], [
+            "art_holding/camp_m/room_zds_hall_art.png", "art_holding/camp_m/objects/camp_m_table.png",
+            "art_holding/camp_m/objects/camp_m_crate_hat.png"])
         self.check_painted("camp_m.py", [], "room_zds_hall.tmj", "objects/camp_m", names)
 
     def test_camp_t(self):
         names = ["room_m02_ward_hall_art.json", "room_m02_ward_hall_art.tmj"]
         self.check_guard("camp_t.py", [], names[1], names)
+        self.check_art_kept("camp_t.py", [], names[0], ["art_holding/camp_t/room_m02_ward_hall_art.png"])
         self.check_painted("camp_t.py", [], "room_hospital_hall_ward.json", "objects/camp_t", names)
 
     def test_build_aw_rooms(self):
@@ -122,8 +142,16 @@ class Builders(unittest.TestCase):
                 (hold / rel).parent.mkdir(parents=True, exist_ok=True)
                 Image.new("RGBA", (32, 32), (9, 9, 9, 255)).save(hold / rel)
         (hold / "eh04k/objects").mkdir(parents=True, exist_ok=True)
+        for rel in ("eh04k/src/run_deck_g1.png", "eh04c/room_eh04c_open_deck.png"):
+            if not (hold / rel).exists():
+                (hold / rel).parent.mkdir(parents=True, exist_ok=True)
+                Image.new("RGB", (512, 320), (9, 9, 9)).save(hold / rel)
         name = "room_eh04k_run_deck.json"
         self.check_guard("eh04k.py", ["map"], name, [name])
+        sheet = "art_holding/eh04k/room_eh04k_run_deck.png"
+        self.check_art_kept("eh04k.py", ["map"], name, ["art_holding/eh04k/objects/eh04k_wheel.png"])
+        self.check_art_kept("eh04k.py", ["sheet", "map"], name, [sheet])
+        self.check_art_kept("eh04k.py", ["sheet"], name, [sheet])
         self.check_painted("eh04k.py", ["map"], base.name, "objects/eh04k_props", [name])
 
 

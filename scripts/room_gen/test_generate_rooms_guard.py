@@ -65,6 +65,16 @@ class Guard(unittest.TestCase):
         self.assertEqual(self.read("c.json"), ROOM)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["a.json", "b.tmj", "c.json", "c.tmj"])
 
+    def test_without_tiled_an_exported_json_is_kept_as_unknown(self):
+        (self.dir / "a.tmj").write_text(json.dumps(ROOM))
+        exported = json.dumps(dict(ROOM, added_by_tiled=1))
+        (self.dir / "a.json").write_text(exported)
+        out, code = self.run_generate(["a"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("a: left alone, can't tell whether a.json was hand-edited", out)
+        self.assertNotIn("differs", out)
+        self.assertEqual((self.dir / "a.json").read_text(), exported)
+
     def test_flag_overwrites(self):
         (self.dir / "a.json").write_text('{"hand": "edit"}')
         _, code = self.run_generate(["a"], overwrite=True)

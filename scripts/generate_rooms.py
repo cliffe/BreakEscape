@@ -503,7 +503,7 @@ def build_room(
 def export_json_with_tiled(tmj_path: Path, json_path: Path) -> bool:
     """Export map JSON via Tiled CLI with --embed-tilesets. Returns True on success."""
     if not TILED_BIN.is_file():
-        print(f"  Tiled not found at {TILED_BIN} — writing JSON copy fallback")
+        print(f"  Tiled not found at {TILED_BIN}")
         return False
 
     cmd = [
@@ -532,7 +532,7 @@ def export_json_with_tiled(tmj_path: Path, json_path: Path) -> bool:
             timeout=120,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"  Tiled export failed ({e}) — writing JSON copy fallback")
+        print(f"  Tiled export failed ({e})")
         return False
 
     if result.returncode != 0 or not json_path.is_file():
@@ -564,14 +564,15 @@ def with_map_property(room: dict, name: str, value: str) -> dict:
     return dict(items)
 
 
-def has_hand_edits(room: dict, stem: str) -> bool:
-    """Whether writing this room would change an existing .tmj or .json map."""
+def why_keep(room: dict, stem: str) -> str:
+    """Why the existing .tmj or .json map must not be written over, or "" if it may be."""
+    changed = "the existing map differs from what would be written"
     wanted = json.loads(json.dumps(room))
     if map_guard.differs(ROOMS_DIR / f"{stem}.tmj", wanted):
-        return True
+        return changed
     json_path = ROOMS_DIR / f"{stem}.json"
-    if not json_path.exists():
-        return False
+    if not map_guard.differs(json_path, wanted):  # missing, or the plain copy of the .tmj
+        return ""
     # The .json is Tiled's export of the .tmj, so export to scratch files to see what it would be.
     # They sit beside the maps because Tiled rewrites image paths relative to the file.
     scratch_tmj = ROOMS_DIR / f".{stem}.{os.getpid()}.check.tmj"
@@ -579,10 +580,12 @@ def has_hand_edits(room: dict, stem: str) -> bool:
     try:
         with open(scratch_tmj, "w") as f:
             json.dump(room, f, indent=1)
-        if export_json_with_tiled(scratch_tmj, scratch_json):
-            with open(scratch_json) as f:
-                wanted = json.load(f)
-        return map_guard.differs(json_path, wanted)
+        if not export_json_with_tiled(scratch_tmj, scratch_json):
+            # An earlier Tiled export is not the plain copy, edited or not
+            return f"can't tell whether {json_path.name} was hand-edited without a Tiled export to compare it with"
+        with open(scratch_json) as f:
+            wanted = json.load(f)
+        return changed if map_guard.differs(json_path, wanted) else ""
     finally:
         scratch_tmj.unlink(missing_ok=True)
         scratch_json.unlink(missing_ok=True)
@@ -592,15 +595,16 @@ def write_room(room: dict, stem: str, overwrite: bool = False) -> bool:
     """Write .tmj, then export game-ready .json with Tiled --embed-tilesets.
 
     Returns False, writing neither file, when an existing map differs from what
-    would be written (a hand edit) and overwrite is not set.
+    would be written (a hand edit), or that cannot be told, and overwrite is not set.
     """
     if stem in DESK_BOX_FOOTPRINT_ROOMS:
         room = with_map_property(room, "deskBoxes", "footprint")
     tmj_path = ROOMS_DIR / f"{stem}.tmj"
     json_path = ROOMS_DIR / f"{stem}.json"
 
-    if not overwrite and has_hand_edits(room, stem):
-        map_guard.leave(stem)
+    why = "" if overwrite else why_keep(room, stem)
+    if why:
+        map_guard.leave(stem, why)
         return False
 
     with open(tmj_path, "w") as f:

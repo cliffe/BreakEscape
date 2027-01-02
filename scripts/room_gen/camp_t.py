@@ -273,9 +273,9 @@ def main():
         for x in range(96, sheet.width - 32, 128) if sheet.width > 160 else (80,):
             pool(sheet, x, 120, 54, 34, 1.06)
         sheet = ImageEnhance.Brightness(sheet).enhance(spec["lift"])     # pays back what the props darken
-        sheet.save(OUT / f"{name}.png")
         maps = {ROOMS / f"{name}.{ext}": json.dumps(build(name, spec, ext), indent=1) + "\n" for ext in ("json", "tmj")}
         if map_guard.write_maps(name, maps, overwrite):
+            sheet.save(OUT / f"{name}.png")                              # a kept map keeps its sheet
             print("built", name)
         else:
             left.append(name)

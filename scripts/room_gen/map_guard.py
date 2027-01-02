@@ -6,6 +6,9 @@ builder leaves alone a map that differs from what it would write, unless
   left = [stem for stem, maps in built if not write_maps(stem, maps, overwrite)]
   exit_if_left(left)
 
+A builder that also paints art asks kept() or write_maps() first, and paints only for a map that
+is not kept, so a kept map never ends up on new art.
+
 A builder that repaints a base map also calls refuse_painted(), before it writes anything.
 """
 import json
@@ -29,15 +32,23 @@ def differs(path: Path, wanted) -> bool:
         return True
 
 
-def leave(stem: str):
-    print(f"{stem}: left alone, the existing map differs from what would be written ({FLAG} replaces it)")
+def leave(stem: str, why: str = "the existing map differs from what would be written"):
+    print(f"{stem}: left alone, {why} ({FLAG} replaces it)")
+
+
+def kept(stem: str, maps: dict, overwrite: bool = False) -> bool:
+    """Whether one room's files, {path: text}, are to be left as they are: an existing one differs
+    from its text and overwrite is not set. Says so when it returns True; writes nothing."""
+    if overwrite or not any(differs(path, json.loads(text)) for path, text in maps.items()):
+        return False
+    leave(stem)
+    return True
 
 
 def write_maps(stem: str, maps: dict, overwrite: bool = False) -> bool:
     """Write one room's files, {path: text}. Returns False, writing none of them, when an
     existing one differs from its text and overwrite is not set."""
-    if not overwrite and any(differs(path, json.loads(text)) for path, text in maps.items()):
-        leave(stem)
+    if kept(stem, maps, overwrite):
         return False
     for path, text in maps.items():
         path.write_text(text)

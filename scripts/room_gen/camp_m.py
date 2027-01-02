@@ -34,7 +34,7 @@ def sheet():
 
     shade = Image.new("RGBA", out.size)
     d = ImageDraw.Draw(shade)
-    feet_boxes = [(x, feet, obj_size(k)[0]) for k, x, feet, *depth in ADD if depth]
+    feet_boxes = [(x, feet, size_and_dir(k)[0][0]) for k, x, feet, *depth in ADD if depth]
     for x, feet, w in feet_boxes + [(COOLER[0], COOLER[1], 24), (FIG[0] + 6, FIG[1], 20)]:
         d.ellipse([x - 1, feet - 5, x + w + 1, feet + 3], fill=(24, 36, 60, 55))
     d.rectangle([32, 64, 287, 66], fill=(30, 44, 70, 60))      # where the floor meets the back wall
@@ -46,9 +46,15 @@ def sheet():
     return out
 
 
-def obj_size(name):
-    with Image.open(find(name)[0]) as im:
-        return im.size
+MADE = {}   # composites() pictures, saved only once the map is known not to be kept
+
+
+def size_and_dir(name):
+    if name in MADE:
+        return MADE[name].size, "art_holding/camp_m/objects"
+    p, d = find(name)
+    with Image.open(p) as im:
+        return im.size, d
 
 
 def obj(name):
@@ -56,8 +62,7 @@ def obj(name):
 
 
 def composites():
-    """Small things stood on their surfaces, so nothing floats."""
-    OBJ.mkdir(parents=True, exist_ok=True)
+    """Small things stood on their surfaces, so nothing floats. Fills MADE; writes nothing."""
 
     def on_top(base, items, name, lift):
         b = obj(base)
@@ -68,7 +73,7 @@ def composites():
             box = i.getbbox()
             i = i.crop(box)
             im.alpha_composite(i, (x, lift + feet - i.height))
-        im.save(OBJ / f"{name}.png")
+        MADE[name] = im
 
     # visitor table after a late one: pizza boxes, cans, cups
     on_top("glass_coffee_table1", [("pizza_boxes1", 2, 17), ("energy_cans1", 33, 13), ("coffee_cups1", 22, 14)],
@@ -111,9 +116,7 @@ def build(ext):
     kinds = sorted({a[0] for a in ADD})
     size, tiles = {}, []
     for i, k in enumerate(kinds):
-        p, d = find(k)
-        with Image.open(p) as im:
-            size[k] = im.size
+        size[k], d = size_and_dir(k)
         tiles.append({"id": i, "image": f"../{d}/{k}.png", "imagewidth": size[k][0], "imageheight": size[k][1]})
     m["tilesets"].append({"columns": 0, "firstgid": PROP_GID, "grid": {"height": 1, "orientation": "orthogonal", "width": 1},
                           "margin": 0, "name": "objects/camp_m", "spacing": 0, "tilecount": len(tiles),
@@ -155,9 +158,13 @@ def main():
         map_guard.refuse_painted(ROOMS / f"room_zds_hall.{ext}", "objects/camp_m", KEY)
     composites()
     out = sheet()
-    out.save(OUT / f"{NAME}.png")
     maps = {ROOMS / f"{NAME}.{ext}": json.dumps(build(ext), indent=1) + "\n" for ext in ("json", "tmj")}
     left = [] if map_guard.write_maps(NAME, maps, overwrite) else [NAME]
+    if not left:                                                           # a kept map keeps its art
+        OBJ.mkdir(parents=True, exist_ok=True)
+        for name, im in MADE.items():
+            im.save(OBJ / f"{name}.png")
+        out.save(OUT / f"{NAME}.png")
     old = Image.open(ASSETS / "tiles/rooms/room_zds_hall.png").convert("L")
     for label, box in (("floor", (32, 64, 288, 128)), ("wall", (64, 8, 256, 58))):
         print(label, "mean old", round(ImageStat.Stat(old.crop(box)).mean[0]),

@@ -172,7 +172,11 @@ def inner_rows():
     return out
 
 
-def build_map(overwrite=False):
+MAP = Path(ROOMS) / (NAME + ".json")
+
+
+def build_map():
+    """(the map's text, the prop pictures, the deck rows); writes nothing."""
     base = Path(ROOMS) / "room_eh04g_run_deck.json"
     map_guard.refuse_painted(base, "objects/eh04k_props", NAME)
     m = json.load(open(base))
@@ -185,8 +189,6 @@ def build_map(overwrite=False):
                 for t in m["tilesets"])
     keys = list(POSTS)
     pics = {k: Image.open(POSTS[k][0]).convert("RGBA") for k in keys}
-    for k, im in pics.items():
-        im.save(os.path.join(OBJ, f"eh04k_{k}.png"))
     m["tilesets"].append({
         "columns": 0, "firstgid": first, "grid": {"height": 1, "orientation": "orthogonal", "width": 1},
         "margin": 0, "name": "objects/eh04k_props", "spacing": 0, "tilecount": len(keys),
@@ -213,9 +215,7 @@ def build_map(overwrite=False):
                       "x": float(x), "y": float(y), "width": float(w), "height": float(h)}
                      for i, (x, y, w, h) in enumerate(rects)]
     m["nextobjectid"] = 1400
-    written = map_guard.write_maps(NAME, {Path(ROOMS) / (NAME + ".json"): json.dumps(m, separators=(",", ":"))}, overwrite)
-    map_guard.exit_if_left([] if written else [NAME])
-    return rows
+    return json.dumps(m, separators=(",", ":")), pics, rows
 
 
 def main(argv):
@@ -224,10 +224,20 @@ def main(argv):
     os.makedirs(OBJ, exist_ok=True)
     if "plain" in argv:
         plain().save(os.path.join(SRC, "run_deck_plain.png"))
+    # Check the map before painting anything: a kept map keeps its sheet and props, on a sheet-only run too
+    built = None
+    if "map" in argv or ("sheet" in argv and MAP.exists()):
+        built = build_map()
+        if map_guard.kept(NAME, {MAP: built[0]}, overwrite):
+            map_guard.exit_if_left([NAME])
     if "sheet" in argv:
         sheet()
     if "map" in argv:
-        for r in build_map(overwrite):
+        text, pics, rows = built
+        for k, im in pics.items():
+            im.save(os.path.join(OBJ, f"eh04k_{k}.png"))
+        MAP.write_text(text)
+        for r in rows:
             print(r)
 
 
