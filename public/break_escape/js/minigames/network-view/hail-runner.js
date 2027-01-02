@@ -24,7 +24,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, outLine, withTopUps, priceQuestion, tokensText
 } from './mythos.js';
-import { cardFindings, stepUpFindings, stepUpRuns, stepUpUntested, stepUpLeft, stepUpTest } from './mythos-step-up.js';
+import { cardFindings, stepUpFindings, stepUpRuns, stepUpUntested, stepUpLeft, stepUpTest, stepUpNoAttack } from './mythos-step-up.js';
 
 // Tokens of an assistant with no global to keep them in: this page only, by name
 const MEMORY = new Map();
@@ -71,7 +71,7 @@ function markPaid(settings, hostId) {
 
 // A sign-in (or record) taken from a vulnerability, and a service looked at, are remembered under the
 // paid mark's key (its own suffix each), so a Restart clears them too (ui/session-restart-confirm.js).
-// The server answers success to any card on a used one; the finding row says it was used
+// The server answers success again only to a card that fits a used one; the finding row says it was used
 // (workedWith/workedGrant) only once the view is fetched again, so the got mark covers the time between.
 const gotKey = (settings, hostId, findingId) => `${paidKey(settings, hostId)}:got:${findingId}`;
 function hasGot(settings, hostId, findingId) {
@@ -138,7 +138,8 @@ export function stillUnknown(row, checked = null) {
 /**
  * What is left for the assistant on this machine: the one answer behind the panel's button and line,
  * the room's glow, the tap's reply, the price and the run's opening. `{ state, unknown, open }`:
- *   'session'   a session is held: nothing to buy ("Already in"), whatever else is open there
+ *   'session'   a session is held: nothing to buy ("Already in"), whatever else is open there;
+ *               `noAttack: true` where a mistake the player found there has no attack held for it
  *   'stepup'    a session is held as an ordinary user, and a mistake the player has found there has
  *               an attack held (mythos-step-up.js); `runs` counts the tries
  *   'scan', 'service', 'untested'   something not known yet (stillUnknown, with the looked marks)
@@ -151,7 +152,11 @@ export function stillUnknown(row, checked = null) {
  * No win is needed for 'nothing', and an attack learnt later (a new view) brings the machine back.
  */
 export function whatLeft(settings, view, row, { workedBy = null, kindShown = null } = {}) {
-    if (row?.session) return stepUpLeft(settings, view, row, { workedBy, kindShown }) ?? { state: 'session', unknown: null, open: 0 };
+    if (row?.session) {
+        const opts = { workedBy, kindShown };
+        return stepUpLeft(settings, view, row, opts)
+            ?? { state: 'session', unknown: null, open: 0, ...(settings && stepUpNoAttack(view, row, opts) ? { noAttack: true } : {}) };
+    }
     const unknown = unknownOn(settings, row);
     const ids = settings && row ? openLeftIds(settings, view, row, { workedBy, kindShown }) : [];
     const open = ids.filter(id => rowFindings(row).find(f => f.id === id)?.status === 'confirmed').length;
@@ -515,7 +520,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     // A held machine with a step up on offer: its found mistakes alone (mythos-step-up.js), read from
     // the view that keeps them (the Terminal's view takes them out), masked the same way
     const held = assistant && rowAtStart?.session ? seenMachine(scene.view, rowId, scene.kindShown) : null;
-    const stepping = !!held?.row && whatLeft(assistant, held.view, held.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }).state === 'stepup';
+    const heldLeft = held?.row ? whatLeft(assistant, held.view, held.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }) : null;
+    const stepping = heldLeft?.state === 'stepup';
     const seenNow = () => seenMachine(stepping ? scene.view : scene.terminalView(), rowId, scene.kindShown);
     const runsNow = () => {
         const { view, row } = seenNow();
@@ -531,7 +537,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     const taken = !!before && idle(before.state);
     if (assistant && ((rowAtStart?.session && !stepping) || taken)) {
         const vars = { machine: machineName(rowAtStart), need: before?.need };
-        const said = !taken ? 'already' : before.state === 'waits' ? waitsKey(before.need) : 'taken';
+        // A mistake found there with no attack held for it: said plainly, never which attack would do
+        const said = !taken ? (heldLeft?.noAttack ? 'alreadyNoAttack' : 'already') : before.state === 'waits' ? waitsKey(before.need) : 'taken';
         scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(said, vars) };
         say(scene, said, vars);
         scene.redraw();

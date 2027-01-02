@@ -113,10 +113,18 @@ export const CANONICAL = Object.freeze({
   }),
   urgencyCalibrated: Object.freeze({
     pass: '✓ The pressure was believable',
+    // The email was read as low urgency, so there was no pressure to believe.
+    calm: Object.freeze({ pass: '✓ No pressure to hurry, so nothing to be wary of there' }),
     fail: 'That feels rushed.',
     redFlag: 'Unexpected urgency or pressure to act fast',
-    // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
-    rushed: Object.freeze({ fail: 'The pressure was a warning sign, and it worked: they hurried past it.' })
+    rushed: Object.freeze({
+      // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
+      fail: 'The pressure was a warning sign, and it worked: they hurried past it.',
+      // What the pressure did on a landing: it was not needed because the details were right, or
+      // there was none. Where it stood in for a detail, pretextRelevant.rushed says so.
+      anyway: '✓ You hurried them, but the details were right, so it would have worked anyway',
+      calm: '✓ No hurry needed: the details were enough to convince them'
+    })
   }),
   linkCredible: Object.freeze({
     pass: '✓ The link looked right',
@@ -126,8 +134,9 @@ export const CANONICAL = Object.freeze({
     // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
     wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' }),
     // SE-B: a page in the target's near band (nearThreshold): they opened it, got as far as the
-    // password box, then something put them off. Says they were close, not what to fix.
-    weakPage: Object.freeze({ fail: 'The page nearly had me, but something about it put me off before I typed my password.' })
+    // password box, then something put them off. Sends the player back to compare the page with
+    // the real one; the page's own rows say what differs.
+    weakPage: Object.freeze({ fail: 'The page nearly had me, but it wasn’t quite our usual sign-in page, so I stopped before typing my password.' })
   })
 });
 
@@ -227,7 +236,11 @@ function modeFor(target, id, message, ctx) {
   const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
   const exeAttack = exeAttached && !isStr(message.link);
   // Never gates, unless the person is careful (SE-C urgency.gates): then over their limit fails.
-  if (id === 'urgencyCalibrated') return urgencyGates(target) ? 'required' : (listed ? 'advisory' : null);
+  // A rushed person always gets the row, listed or not, so the verdict can say what pressure did.
+  if (id === 'urgencyCalibrated') {
+    if (urgencyGates(target)) return 'required';
+    return listed || urgencyOpt(target, 'rushed') ? 'advisory' : null;
+  }
   if (id === 'attachmentPlausible') {
     // An attached executable is always judged, with or without a link beside it, so neither a
     // trusted-looking email nor a good link lands one.
@@ -734,6 +747,10 @@ export function evaluateMessage(target, message, ctx) {
       factors.push(e);
     } else if (id === 'urgencyCalibrated') {
       const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode });
+      // A calm email gets its own pass row; a mission's factorStrings pass still wins.
+      if ((urgencyRead || 'low') === 'low' && !isStr(strings(target, id).pass)) {
+        e.passLine = e.line = CANONICAL.urgencyCalibrated.calm.pass;
+      }
       // The red flag must describe wording the player chose. A template may carry its own
       // `urgencyFlag`; the highest-urgency chosen template that has one speaks, so a flag that
       // quotes the pushy ask never shows against a calm ask paired with a pushy pretext.
@@ -778,6 +795,22 @@ export function evaluateMessage(target, message, ctx) {
     // Over their limit, yet the rush carried it: say that it worked on them.
     const over = landed && factors.find((f) => f.id === 'urgencyCalibrated' && !f.pass);
     if (over) over.reply = over.line = CANONICAL.urgencyCalibrated.rushed.fail;
+  }
+
+  // On a landing, a rushed person's urgency row says what the pressure did, and `show` puts the
+  // passing advisory row on the checklist. A mission's own pass string still wins.
+  if (landed && urgencyOpt(target, 'rushed')) {
+    const row = factors.find((f) => f.id === 'urgencyCalibrated' && f.pass);
+    const detailsRight = factors.every((f) => f.id !== 'pretextRelevant' || f.pass);
+    const calm = (urgencyRead || 'low') === 'low';
+    let key = null;
+    // rushedIn: the reason row has already said the rush did it
+    if (!rushedIn && detailsRight && urgencyRead === 'high') key = 'anyway';
+    else if (!rushedIn && detailsRight && calm) key = 'calm';
+    if (row && key) {
+      row.passLine = row.line = pick(strings(target, row.id).pass, CANONICAL.urgencyCalibrated.rushed[key]);
+      row.show = true;
+    }
   }
 
   const tells = [];

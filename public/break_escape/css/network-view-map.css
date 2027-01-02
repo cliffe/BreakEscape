@@ -1100,6 +1100,46 @@
         padding: 2px 8px;
     }
 
+    /* The assistant's Run bar in one row, so the findings above it stay in reach: its words in the first
+       column (they scroll inside two lines' height), then "?", its buttons and Run */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-columns: max-content;
+        grid-auto-flow: column;
+        align-items: center;
+        gap: 0 4px;
+        line-height: 18px;
+    }
+
+    .nv-runbar > .nv-hail-status {
+        grid-area: 1 / 1;
+        max-height: 36px;
+        overflow-y: auto;
+    }
+
+    .nv-runbar > [data-assistant-meter] {
+        grid-area: 2 / 1;
+        min-width: 0;
+    }
+
+    .nv-runbar > .nv-hail-what,
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button {
+        grid-row: 1 / span 2;
+        margin-left: 0;
+        max-width: 112px;
+        white-space: normal;
+    }
+
+    /* The picked attack is marked in the list above: here for screen readers only */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .nv-runbar-pick {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 /* -------------- upright phones: a list, the panel slides over it with Back */

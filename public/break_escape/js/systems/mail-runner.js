@@ -804,6 +804,12 @@ export class MailRunner {
             jobId, kind: 'ink', plain: true, afterSend: true, npcId: parsed.npcId, accountId: acct,
             thread: threadKey, msgId: sentId, knot: ''
         }, delaySeconds * 1000);
+        // A contact in the building is seen reading it (mail-readers.js). Not imported:
+        // test harnesses copy this file's imports by list.
+        if (typeof window !== 'undefined') {
+            try { window.mailReaders?.onSentToContact?.({ contact, msgId: sentId, delayMs: delaySeconds * 1000 }); }
+            catch (e) { console.warn('[MailRunner] mail reader failed', e); }
+        }
         const sentEvent = { npcId: parsed.npcId, contactId: contact ? contact.id : null, accountId: acct, msgId: sentId };
         this._emit('mail_sent', sentEvent);
         this._emit(`mail_sent:${parsed.npcId}`, sentEvent);

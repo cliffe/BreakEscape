@@ -27,6 +27,8 @@ const PARTS = ['from', 'greeting', 'pretext', 'ask'];
 const ATTACHMENT_KINDS = new Set(['spreadsheet', 'document', 'pdf', 'archive', 'image', 'executable']);
 const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
+/** The "More below" strip's height (mail-client-minigame.css .mail-more): 18px line, 4px padding, 2px edge. */
+const MORE_STRIP_PX = 24;
 /** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
 export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
 
@@ -869,9 +871,58 @@ export class MailComposer {
         if (kit && rec && rec.built === true) {
             this.link = kit.id;
             this._linkOff = null;
+            this._announcePage = true;
             this._emitChange();
         }
         if (this.root) this.render();
+    }
+
+    /**
+     * The host, after Attach in a builder opened from the desktop. A restored draft keeps its
+     * recipient and everything typed; a fresh one is addressed to the person the page was made
+     * for. A draft to someone the page is not offered for is left alone, and says so.
+     */
+    attachFromDesktop(kit, targetId, firstName = '') {
+        const contact = this.contacts.find((c) => c && c.targetId === targetId);
+        if (!this._draftRestored && this.target?.id !== targetId && contact) {
+            this.selectContact(contact.id, false);
+            // A 'both' contact goes to the judged form below; an ink-only one needs its replies
+            if (this._inkMode() === 'ink') this._startInk();
+        }
+        if (this.target?.id === targetId && this._inkActive() && this._inkMode() === 'both') this.judgedChosen = true;
+        if (!this._inkActive() && this.linkKitsForTarget().some((k) => k.id === kit.id)) {
+            this.attachLinkIfBuilt(kit.id);
+        } else {
+            this._elsewhere = { kit, targetId, firstName, noContact: !contact };
+            this._announcePage = true;
+            this.render();
+        }
+    }
+
+    /** At the top of the form, so it shows without scrolling: the page attached, or why not. */
+    _renderPageLine(inkForm) {
+        if (typeof this.opts.pageText !== 'function') return;
+        const kit = !inkForm && this.linkKitsForTarget().find((k) => k.id === this.link);
+        let line = '';
+        if (kit) {
+            line = this.opts.pageText(this._pageOf(kit), 'attachedInEmail').replace('{name}', kit.label || kit.id);
+        } else if (this._elsewhere) {
+            const { kit: other, targetId, firstName, noContact } = this._elsewhere;
+            const plainOnly = inkForm && this._inkMode() === 'ink' && this.contact?.targetId === targetId;
+            if (!plainOnly && this.linkKitsForTarget().some((k) => k.id === other.id)) return;
+            const person = this.contacts.find((c) => c && c.targetId === targetId);
+            const first = firstName || String(person?.name || '').split(' ')[0] || 'them';
+            const key = noContact ? 'attachedNoContact' : plainOnly ? 'attachedPlainOnly' : 'attachedOtherPerson';
+            line = this.opts.pageText(this._pageOf(other), key).replaceAll('{firstName}', first);
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            if (noContact && where) line += ` ${where}`;
+        }
+        if (!line) return;
+        const p = el('p', 'mail-compose-attached', line);
+        // Announced once; the form is rebuilt on every pick
+        if (this._announcePage) p.setAttribute('role', 'status');
+        this._announcePage = false;
+        this.root.appendChild(p);
     }
 
     /** MI3: take a saved removal marker ({ off, sig }) from a draft's `link`, option on only. */
@@ -1296,6 +1347,7 @@ export class MailComposer {
         this.root.textContent = '';
         this.root.appendChild(el('h2', 'mail-compose-title', 'New message'));
         const inkForm = this._inkActive();
+        this._renderPageLine(inkForm);
         if (!inkForm) this._renderSendAs();
         if (this.carryNotice && !inkForm) this.root.appendChild(el('p', 'mail-compose-hint mail-compose-carry', this.carryNotice));
         this._renderTo();
@@ -1308,7 +1360,7 @@ export class MailComposer {
         }
         if (this.contact && !this.target) {
             this.root.appendChild(el('p', 'mail-compose-note',
-                'This recipient is not a phishing target: the message is kept in Sent but is not judged and delivers nothing.'));
+                "They won't reply. Your message is kept in Sent."));
         }
         if (this.target) {
             this._renderFrom();
@@ -1602,11 +1654,32 @@ export class MailComposer {
         return own || NO_EVIDENCE_TEXT;
     }
 
+    /**
+     * Scroll the composer so `node` sits above its pinned foot. The foot (or, where the foot is
+     * display:contents, the Send bar) is sticky over the bottom of the scrolling panel, so
+     * scrollIntoView 'nearest' counts a line behind it as already in view and leaves it cut off.
+     * The "More below" strip lies over the panel on the foot's top edge, so its height is kept clear
+     * too, shown or not: it may only appear once the disclosure has opened.
+     */
+    _revealAbovePinned(node) {
+        const box = this.root;
+        if (!box?.getBoundingClientRect || !node?.getBoundingClientRect) return;
+        const foot = box.querySelector?.('.mail-compose-foot');
+        const pinned = foot?.offsetHeight ? foot : box.querySelector?.('.mail-compose-send-bar');
+        const view = box.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        const strip = pinned ? (pinned.querySelector?.('.mail-more')?.offsetHeight || MORE_STRIP_PX) : 0;
+        const over = rect.bottom + 4 + strip - (pinned ? pinned.getBoundingClientRect().top : view.bottom);
+        // Never so far that the top of the line leaves the panel.
+        if (over > 0) box.scrollTop += Math.min(over, Math.max(0, rect.top - view.top));
+    }
+
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
     _stuckPointer(text) {
         const stuck = el('details', 'mail-blank-stuck');
         stuck.append(el('summary', 'mail-blank-stuck-summary', 'Stuck? Show me where to look'),
             el('span', 'mail-blank-stuck-text', text));
+        stuck.addEventListener?.('toggle', () => { if (stuck.open) this._revealAbovePinned(stuck); });
         return stuck;
     }
 
@@ -1658,12 +1731,14 @@ export class MailComposer {
                     if (stuckEl) {
                         stuckEl.open = true;
                         stuckEl.scrollIntoView?.({ block });
+                        this._revealAbovePinned(stuckEl);
                         return;
                     }
                     where.classList.add('mail-blank-nudge');
                     where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
                     btn.after(where);
                     where.scrollIntoView?.({ block });
+                    this._revealAbovePinned(where);
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks

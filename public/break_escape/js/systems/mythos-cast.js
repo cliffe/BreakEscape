@@ -39,6 +39,8 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     notDevice: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     already: 'Already in. Nothing spent.',
+    // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
+    noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
     // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
     mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
@@ -162,8 +164,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             w.gameAlert?.([text, config.more].filter(Boolean).join(' '), 'info', name, 8000, { whole: true });
             return;
         }
-        // 'already' (and 'mailEmpty') comes as the device opens: a warning is not held until its screen closes
-        w.gameAlert?.(text, key === 'already' || key === 'mailEmpty' ? 'warning' : 'info', name, 4000);
+        // These come as the device opens: a warning is not held until its screen closes. The longest stays longer
+        const opening = key === 'already' || key === 'mailEmpty' || key === 'noAttack';
+        w.gameAlert?.(text, opening ? 'warning' : 'info', name, key === 'noAttack' ? 8000 : 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -332,6 +335,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const held = (obj) => (w.pcSessions?.has?.(obj.scenarioData.id) === true
         || w.pcSessions?.has?.(hostIdOf(obj)) === true)
         && api.mythosStepUp?.(hostIdOf(obj)) !== true;
+    const noAttack = (obj) => api.mythosStepUp?.(hostIdOf(obj)) === 'noAttack';
 
     // ---- mail on a machine the player holds ----
 
@@ -343,8 +347,11 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
      * A tap or key at a machine held by hand. Unread mail: Mythos takes it (`go` walks into reach and casts,
      * and the cast offers the mail) and it is true. Else false, and the device opens as today: with a mail
      * program it says nothing is unread, without one today's words.
+     * A found mistake with no attack held for it goes through the cast too: the fetched view may predate a
+     * card picked up since, so the cast asks the server before it says there is none.
      */
     function heldTap(obj, go) {
+        if (noAttack(obj)) { go(); return true; }
         if (mailOn() && askMail(hostIdOf(obj))) { go(); return true; }
         if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
         else say('already');
@@ -390,9 +397,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         try {
             const hostId = hostIdOf(obj);
             // Held by hand (the mail offer walked here): no reach asked, as the player may have no network link
-            const byHand = mailOn() && held(obj);
+            // (not where a found mistake had no attack for it: the server says whether one is held now)
+            const stuck = held(obj) && noAttack(obj);
+            const byHand = mailOn() && held(obj) && !stuck;
             const reaching = Promise.resolve().then(() => (byHand ? { ok: true, session: true, hand: true } : api.mythosReach(hostId)))
-                .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; });
+                .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; })
+                // No answer about a machine the player holds: what the page last knew, and it opens
+                .then((r) => (stuck && !r?.ok && r?.reason !== 'no_tokens' ? { ok: true, session: true, hand: true, noAttack: true } : r));
             takeDown = cry(scene, player, cfg.cry);
             const down = takeDown;
             let up = true;
@@ -415,7 +426,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             // Already broken into: unread mail is offered first (not where a step up is priced: that stays)
             if (reach.session && (reach.hand || !reach.price) && await heldMail(obj, hostId)) return;
             // Else the device opens as it usually would
-            if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
+            if (reach.session && w.handleObjectInteraction) { say(reach.noAttack ? 'noAttack' : 'already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
                 if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });
