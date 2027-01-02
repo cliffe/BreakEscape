@@ -416,28 +416,28 @@
          "name":"table_items",
          "objects":[
                 {
-                 "gid":1027,
-                 "height":15,
+                 "gid":1040,
+                 "height":12,
                  "id":25,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":21,
-                 "x":100,
-                 "y":220
+                 "width":26,
+                 "x":98,
+                 "y":219
                 }, 
                 {
-                 "gid":1040,
-                 "height":8,
+                 "gid":830,
+                 "height":22,
                  "id":26,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":8,
-                 "x":125,
-                 "y":221
+                 "width":20,
+                 "x":128,
+                 "y":222
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -2929,7 +2929,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":231,
+         "tilecount":230,
          "tileheight":64,
          "tiles":[
                 {
@@ -4308,15 +4308,9 @@
                 }, 
                 {
                  "id":239,
-                 "image":"..\/objects\/m01_mug1.png",
-                 "imageheight":8,
-                 "imagewidth":8
-                }, 
-                {
-                 "id":240,
-                 "image":"..\/objects\/qdc_it_notice1.png",
-                 "imageheight":24,
-                 "imagewidth":18
+                 "image":"..\/objects\/m10_tool_roll1.png",
+                 "imageheight":12,
+                 "imagewidth":26
                 }],
          "tilewidth":252
         }],

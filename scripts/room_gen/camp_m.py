@@ -97,7 +97,7 @@ ADD = [
     ("beanbag_teal1", 98, 122, 9),
     ("energy_cans1", 126, 123),
     ("scope_cart1", 176, 126, 10),     # x 176-224: two tiles clear in front of the water cooler (x 231-255)
-    ("cable_tangle1", 150, 124),
+    ("cable_tangle1", 72, 124),
 ]
 
 
