@@ -2229,6 +2229,7 @@ export class ContainerMinigame extends MinigameScene {
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
                 ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
+                <div class="pc-desktop-tools pixel-scroll"></div>
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->
@@ -2238,8 +2239,10 @@ export class ContainerMinigame extends MinigameScene {
             </div>
         `;
         if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
-        this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
-        this.mountRecords(this.gameContainer.querySelector('.pc-desktop')); // H7b R1
+        // One holder for both controls: one row of small buttons on a compact screen (CSS)
+        const tools = this.gameContainer.querySelector('.pc-desktop-tools');
+        this.mountCachedAccounts(tools); // S5b
+        this.mountRecords(tools); // H7b R1
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
     }
@@ -2622,9 +2625,8 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             else if (this.remote) {
-                // With the staff records on it, the desktop is not one to close and leave
-                desktopIcons.firstChild.textContent = this.desktopRecords ? 'No files on this desktop.'
-                    : 'Desktop is empty. Close it and try another machine on the network.';
+                // The same words on every remote PC: different ones would show which has more to look at
+                desktopIcons.firstChild.textContent = 'No files on this desktop.';
                 desktopIcons.firstChild.classList.add('empty-desktop-remote');
             }
             // A note read from the last icon: the desktop itself takes the focus back

@@ -1,4 +1,4 @@
 [prompt|$ ]confirm f1
 [note|[*]] 10.20.0.10:445 - Checking whether f1 is real
 [ok|[+]] 10.20.0.10:445 - f1 is real.
-[note|In this console, check tests the finding itself. It doesn't tell you whether this attack fits it.]
+[note|The storage service is behind its published fixes.]

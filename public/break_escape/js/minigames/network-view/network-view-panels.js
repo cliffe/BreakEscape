@@ -296,9 +296,9 @@ export class PanelsRenderer {
         this._send(this.offerFor(act, row.id));
     }
 
-    /** "Already worked here" beside a card, when the server lists this finding's host under it. */
-    workedHtml(cardId, hostId) {
-        return workedHere(this.view, cardId, hostId) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
+    /** "Already worked here" beside a card, when it is the card that worked on this finding. */
+    workedHtml(cardId, finding) {
+        return workedHere(this.view, cardId, finding, this.scene?.workedBy) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
     }
 
     findingElement(alias) {

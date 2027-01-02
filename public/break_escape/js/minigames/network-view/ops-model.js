@@ -533,10 +533,14 @@ export function masteryLines(view, id) {
     return out;
 }
 
-/** Whether the server lists `hostId` among the machines a held card has worked on. */
-export function workedHere(view, id, hostId) {
-    const machines = view?.techniques?.[id]?.machines;
-    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
+/**
+ * Whether the held card `id` is the one that worked on this finding. Another finding on the same machine says nothing:
+ * the card may have been refused there.
+ */
+export function workedHere(view, id, finding, workedBy = null) {
+    if (finding?.workedWith) return finding.workedWith === id;
+    const name = workedOn(view, finding, workedBy)?.name;
+    return !!name && name === view?.techniques?.[id]?.name;
 }
 
 /** One held card by technique id, or null. */
@@ -750,7 +754,7 @@ export function sessionGrantLine(host, who) {
  */
 export function useResultText(answer, view, hostId = null) {
     if (answer?.grant === 'record') return 'That worked on this machine.';
-    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. Pick it at the sign-in screen.';
+    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');
     const who = answer?.grant === 'session' && answer.session && typeof answer.session === 'object' ? sessionWho(answer.session) : '';
