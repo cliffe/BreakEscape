@@ -763,7 +763,10 @@ export const QUESTS_STRINGS = Object.freeze({
     gate: 'Members who trust you: <n> (<k> opens the way down)',
     gateNone: 'Members who trust you: none yet (<k> opens the way down)',
     stepsDone: 'Both steps done',
+    // a quest with one step, or with three or more
+    stepsAll: 'All done',
     stepsSome: 'One step done',
+    stepsCount: '<done> of <total> steps done',
     stepsNone: 'Not started',
     stepAria: 'Step <i>: <state>',
     stepYes: 'done',

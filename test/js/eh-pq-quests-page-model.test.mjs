@@ -323,3 +323,40 @@ test('a relic errand under a person settled by a fight reads as off, the same fo
         assert.match(row({ ...g, [`pq_${v}_handed`]: true }, {}, { ...cv, quests: [v] }).readyLine, /^You gave the bell to /);
     }
 });
+
+test('a quest with one step has one tick, and is ready when that step is done', () => {
+    const taken = { [`pq_${A}venn_taken`]: true };
+    const row = (steps, g = {}, itemsHeld = ['key']) => page({ ...taken, ...g }, {}, { questSteps: { [`${A}venn`]: steps }, itemsHeld }).rows[0];
+    const open = row([false]);
+    assert.deepEqual(open.ticks, [false]);
+    assert.equal(open.state, 'open');
+    assert.equal(open.progress, Q.stepsNone);
+    const ready = row([true]);
+    assert.deepEqual(ready.ticks, [true]);
+    assert.equal(ready.state, 'ready');
+    assert.equal(ready.progress, Q.stepsAll);
+    assert.equal(ready.readyLine, Q.ready);
+    assert.equal(row([true], {}, []).state, 'open', 'the item still has to be in the bag');
+});
+
+test('two and three steps: ready only when every one is done, and nothing is ready on an empty answer', () => {
+    const taken = { [`pq_${A}venn_taken`]: true };
+    const row = (steps) => page(taken, {}, { questSteps: { [`${A}venn`]: steps }, itemsHeld: ['key'] }).rows[0];
+    assert.deepEqual([row([true, false]).state, row([true, false]).progress], ['open', Q.stepsSome]);
+    assert.deepEqual([row([true, true]).state, row([true, true]).progress], ['ready', Q.stepsDone]);
+    assert.deepEqual(row([true, true, false]).ticks, [true, true, false]);
+    assert.deepEqual([row([true, true, false]).state, row([true, true, false]).progress], ['open', '2 of 3 steps done']);
+    assert.deepEqual([row([true, true, true]).state, row([true, true, true]).progress], ['ready', Q.stepsAll]);
+    assert.equal(row([]).state, 'open');
+    assert.equal(row([]).ticks, null);
+});
+
+test('a one-step quest with a named step lists that one step, and keeps one tick once handed in', () => {
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    social.deduction.quests[`${A}venn`].stepLabels = ['Mend the kettle'];
+    const at = (g, steps) => M.buildDeductionModel(social, { [`pq_${A}venn_taken`]: true, ...g }, {}, { questSteps: { [`${A}venn`]: steps }, itemsHeld: ['key'] }).iconBoard.quests.rows[0];
+    assert.deepEqual(at({}, [false]).stepLabels, ['Mend the kettle']);
+    assert.deepEqual(at({}, []).ticks, [false]);
+    assert.deepEqual(at({ [`pq_${A}venn_done`]: true }, [true]).ticks, [true]);
+});

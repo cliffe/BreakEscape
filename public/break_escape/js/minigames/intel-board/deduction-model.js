@@ -1020,9 +1020,14 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         const who = info[s] || { id: s, name: (people[s] || {}).name || titled || s, role: (people[s] || {}).role || '' };
         // a relic quest has no steps (the server answers []): no ticks, one plain line with the person and the relic
         const relicPlain = q.relic === true && !(Array.isArray(steps[s]) && steps[s].length > 0) && !(Array.isArray(q.stepLabels) && q.stepLabels.length > 0);
-        const t = !relicPlain && Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
+        // one tick for each step the server answers; a quest may have one step or several. An empty answer to a quest that
+        // names its steps (nothing known yet) draws those steps undone.
+        const labelCount = Array.isArray(q.stepLabels) ? q.stepLabels.length : 0;
+        const t = relicPlain || !Array.isArray(steps[s]) ? null
+            : steps[s].length ? steps[s].map((x) => x === true) : labelCount ? Array(labelCount).fill(false) : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
+        const allDone = !!t && done === t.length;
         // the quest's own closedBy global (story-set, e.g. the chance went with a scene): the server refuses that hand-in too
         const closedByStory = typeof q.closedBy === 'string' && q.closedBy !== '' && g[q.closedBy] === true;
         // a burned or accused member's hand-in is refused by the server, so the row reads closed (plan 4.5)
@@ -1033,7 +1038,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         const itemOk = !(typeof q.item === 'string' && q.item) || (Array.isArray(itemsHeld) && itemsHeld.includes(q.item));
         let state = 'open';
         if (handed || stamps.length || shut) state = 'closed';
-        else if (done === 2 && itemOk) state = 'ready';
+        else if (allDone && itemOk) state = 'ready';
         else if (relicPlain && g[`pq_${s}_ready`] === true) state = 'ready';
         const who1 = (who && who.name) || titled || s;
         const relicItem = !relicPlain ? '' : (request && typeof request.item === 'string' && request.item.trim() ? request.item.trim().slice(0, 80)
@@ -1051,7 +1056,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
             ? fillString(g[`pq_${s}_revealed`] === true ? S.questInOrder : S.questNotInOrder, { name: who1, noun: groupNoun(noun) }) : null;
         // a topicClues case: handed in is every step ticked, and named steps carry the only ticks (no second column)
         const named = !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim());
-        const shown = !topicCase ? t : handed ? [true, true] : t;
+        const shown = !topicCase ? t : handed ? Array((t && t.length) || labelCount || 2).fill(true) : t;
         rows.push({
             id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled, kind: q.kind,
             want: topicCase && handed ? '' : relicPlain && relicItem ? fillString(Q.relicWant, { item: relicItem }) : typeof q.want === 'string' ? q.want : '', ticks: settled || relicPlain ? null : shown, sideTicks: !(topicCase && named), state, relic: relicPlain,
@@ -1061,10 +1066,10 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
             lost: shut,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
             stepLabels: !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
-                ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
-            progress: handed ? Q.handed : settled || done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
+                ? q.stepLabels.map((x) => (typeof x === 'string' ? x.trim() : '')) : null,
+            progress: handed ? Q.handed : settled || done === null ? '' : allDone ? (t.length === 2 ? Q.stepsDone : Q.stepsAll) : done === 1 ? Q.stepsSome : done ? fillString(Q.stepsCount, { done, total: t.length }) : Q.stepsNone,
             // a topicClues case: an open errand's want line already names the item, so no "Find <item>" line under it
-            readyLine: relicPlain && relicLine ? (topicCase && relicItem && state === 'open' ? null : relicLine) : state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
+            readyLine: relicPlain && relicLine ? (topicCase && relicItem && state === 'open' ? null : relicLine) : state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && allDone ? bringLine(s) : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] })),
             // handed in, not beaten, and the reveal chat over (`_seen` also takes the member out of the room): say where they went
             departedLine: g[`pq_${s}_revealed`] === true && g[`pq_${s}_seen`] === true && stamps.length === 1 && stamps[0] === 'circle'
