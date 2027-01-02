@@ -14,6 +14,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import map_guard  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "public/break_escape/assets"
 ROOMS = ASSETS / "rooms"
@@ -250,12 +253,17 @@ def check_own(name, spec):
 
 
 def main():
+    overwrite, _ = map_guard.take_flag(sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
     for name, spec in ROOMS_SPEC.items():
         check(name, spec)
         check_own(name, spec)
     if "--check" in sys.argv:
         return
+    for spec in ROOMS_SPEC.values():
+        for ext in ("json", "tmj"):
+            map_guard.refuse_painted(ROOMS / f"{spec['base']}.{ext}", "objects/camp_t", spec["key"])
+    left = []
     for name, spec in ROOMS_SPEC.items():
         m = json.loads((ROOMS / f"{spec['base']}.json").read_text())
         base = base_sheet(m)
@@ -266,9 +274,12 @@ def main():
             pool(sheet, x, 120, 54, 34, 1.06)
         sheet = ImageEnhance.Brightness(sheet).enhance(spec["lift"])     # pays back what the props darken
         sheet.save(OUT / f"{name}.png")
-        for ext in ("json", "tmj"):
-            (ROOMS / f"{name}.{ext}").write_text(json.dumps(build(name, spec, ext), indent=1) + "\n")
-        print("built", name)
+        maps = {ROOMS / f"{name}.{ext}": json.dumps(build(name, spec, ext), indent=1) + "\n" for ext in ("json", "tmj")}
+        if map_guard.write_maps(name, maps, overwrite):
+            print("built", name)
+        else:
+            left.append(name)
+    map_guard.exit_if_left(left)
 
 
 if __name__ == "__main__":

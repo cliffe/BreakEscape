@@ -8,9 +8,13 @@ images, and only move. The bottom 64 px is hidden by a room to the south, so eve
 North doors are x 32-64 and 256-288, east and west doors rows y 64-96, so props stay in x 66-254 (back wall)
 and x 96-224 (front row)."""
 import json
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import map_guard  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parents[2] / "public/break_escape/assets"
 ROOMS = ASSETS / "rooms"
@@ -146,15 +150,19 @@ def build(ext):
 
 
 def main():
+    overwrite, _ = map_guard.take_flag(sys.argv[1:])
+    for ext in ("json", "tmj"):
+        map_guard.refuse_painted(ROOMS / f"room_zds_hall.{ext}", "objects/camp_m", KEY)
     composites()
     out = sheet()
     out.save(OUT / f"{NAME}.png")
-    for ext in ("json", "tmj"):
-        (ROOMS / f"{NAME}.{ext}").write_text(json.dumps(build(ext), indent=1) + "\n")
+    maps = {ROOMS / f"{NAME}.{ext}": json.dumps(build(ext), indent=1) + "\n" for ext in ("json", "tmj")}
+    left = [] if map_guard.write_maps(NAME, maps, overwrite) else [NAME]
     old = Image.open(ASSETS / "tiles/rooms/room_zds_hall.png").convert("L")
     for label, box in (("floor", (32, 64, 288, 128)), ("wall", (64, 8, 256, 58))):
         print(label, "mean old", round(ImageStat.Stat(old.crop(box)).mean[0]),
               "new", round(ImageStat.Stat(out.convert("L").crop(box)).mean[0]))
+    map_guard.exit_if_left(left)
 
 
 if __name__ == "__main__":

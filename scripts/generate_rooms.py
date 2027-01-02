@@ -77,6 +77,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "room_gen"))
+import map_guard  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 ROOMS_DIR = ROOT / "public/break_escape/assets/rooms"
 REF_DIR = Path(__file__).resolve().parent / "room_gen"
@@ -561,21 +564,10 @@ def with_map_property(room: dict, name: str, value: str) -> dict:
     return dict(items)
 
 
-def _map_differs(path: Path, wanted) -> bool:
-    """Whether a map file exists and holds something other than wanted (parsed JSON; unreadable counts)."""
-    if not path.exists():
-        return False
-    try:
-        with open(path) as f:
-            return json.load(f) != wanted
-    except (OSError, ValueError):
-        return True
-
-
 def has_hand_edits(room: dict, stem: str) -> bool:
     """Whether writing this room would change an existing .tmj or .json map."""
     wanted = json.loads(json.dumps(room))
-    if _map_differs(ROOMS_DIR / f"{stem}.tmj", wanted):
+    if map_guard.differs(ROOMS_DIR / f"{stem}.tmj", wanted):
         return True
     json_path = ROOMS_DIR / f"{stem}.json"
     if not json_path.exists():
@@ -590,7 +582,7 @@ def has_hand_edits(room: dict, stem: str) -> bool:
         if export_json_with_tiled(scratch_tmj, scratch_json):
             with open(scratch_json) as f:
                 wanted = json.load(f)
-        return _map_differs(json_path, wanted)
+        return map_guard.differs(json_path, wanted)
     finally:
         scratch_tmj.unlink(missing_ok=True)
         scratch_json.unlink(missing_ok=True)
@@ -608,8 +600,7 @@ def write_room(room: dict, stem: str, overwrite: bool = False) -> bool:
     json_path = ROOMS_DIR / f"{stem}.json"
 
     if not overwrite and has_hand_edits(room, stem):
-        print(f"{stem}: left alone, the existing map differs from what would be written "
-              f"(--overwrite-hand-edits replaces it)")
+        map_guard.leave(stem)
         return False
 
     with open(tmj_path, "w") as f:
@@ -636,8 +627,7 @@ def generate(rooms: dict, overwrite: bool = False):
         validate_room(room, stem)
         if not write_room(room, stem, overwrite):
             left.append(stem)
-    if left:
-        raise SystemExit(f"\n{len(left)} map(s) left alone: {', '.join(left)}")
+    map_guard.exit_if_left(left)
 
 
 # ---------------------------------------------------------------------------
@@ -5092,8 +5082,7 @@ def main():
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
     requested = sys.argv[1:]
-    overwrite = "--overwrite-hand-edits" in requested
-    requested = [r for r in requested if r != "--overwrite-hand-edits"]
+    overwrite, requested = map_guard.take_flag(requested)
     # --check: validate the existing .json maps (incl. hand-maintained ones)
     # without regenerating, e.g.  python3 scripts/generate_rooms.py --check room_hospital_office
     if requested and requested[0] == "--check":

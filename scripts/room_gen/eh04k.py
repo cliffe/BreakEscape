@@ -16,6 +16,7 @@ import math
 import os
 import random
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -23,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from base_sheet import plate, shade  # noqa: E402
 import eh03b  # noqa: E402
+import map_guard  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ASSETS = os.path.join(ROOT, "public", "break_escape", "assets")
@@ -170,8 +172,10 @@ def inner_rows():
     return out
 
 
-def build_map():
-    m = json.load(open(os.path.join(ROOMS, "room_eh04g_run_deck.json")))
+def build_map(overwrite=False):
+    base = Path(ROOMS) / "room_eh04g_run_deck.json"
+    map_guard.refuse_painted(base, "objects/eh04k_props", NAME)
+    m = json.load(open(base))
     t = next(t for t in m["tilesets"] if t["name"].startswith("room_"))
     t.update(name=NAME, image=f"../art_holding/eh04k/{NAME}.png")
     for l in m["layers"]:
@@ -209,12 +213,13 @@ def build_map():
                       "x": float(x), "y": float(y), "width": float(w), "height": float(h)}
                      for i, (x, y, w, h) in enumerate(rects)]
     m["nextobjectid"] = 1400
-    with open(os.path.join(ROOMS, NAME + ".json"), "w") as f:
-        json.dump(m, f, separators=(",", ":"))
+    written = map_guard.write_maps(NAME, {Path(ROOMS) / (NAME + ".json"): json.dumps(m, separators=(",", ":"))}, overwrite)
+    map_guard.exit_if_left([] if written else [NAME])
     return rows
 
 
 def main(argv):
+    overwrite, argv = map_guard.take_flag(argv)
     os.makedirs(SRC, exist_ok=True)
     os.makedirs(OBJ, exist_ok=True)
     if "plain" in argv:
@@ -222,7 +227,7 @@ def main(argv):
     if "sheet" in argv:
         sheet()
     if "map" in argv:
-        for r in build_map():
+        for r in build_map(overwrite):
             print(r)
 
 
