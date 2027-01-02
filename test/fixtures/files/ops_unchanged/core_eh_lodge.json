@@ -4611,7 +4611,7 @@
                 "name": "Robing chest, from Siobhan",
                 "takeable": false,
                 "readable": true,
-                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
               },
               {
                 "type": "ops_log_terminal",
@@ -5654,7 +5654,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "cricket"
+              "password": "pirate"
             },
             "captureProof": [
               {
@@ -6164,8 +6164,8 @@
             "network": "office_lan",
             "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
-            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
+            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
           },
           {
             "type": "pc",
@@ -6470,7 +6470,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "cricket",
+            "requires": "pirate",
             "contents": [
               {
                 "type": "notes",
@@ -6735,7 +6735,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: cricket"
+                "text": "AV laptop: pirate"
               },
               {
                 "type": "notes",
@@ -9257,10 +9257,12 @@
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
               {
-                "type": "hint",
-                "title": "Till screen",
-                "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                "condition": "!globalVars.lodge_fav_till_in"
+                "type": "confirm_action",
+                "condition": "!globalVars.lodge_fav_till_in",
+                "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                "confirmLabel": "OK",
+                "closeX": true,
+                "onConfirm": []
               },
               {
                 "type": "confirm_action",
@@ -13312,7 +13314,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "harboursong"
+              "password": "heatherbrook"
             },
             "captureProof": [
               {
@@ -13811,7 +13813,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "harboursong",
+            "requires": "heatherbrook",
             "contents": [
               {
                 "type": "notes",
@@ -13938,7 +13940,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: harboursong"
+                "text": "PC: heatherbrook"
               },
               {
                 "type": "notes",
@@ -13971,7 +13973,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -14013,7 +14015,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: harboursong"
+            "text": "S. Doyle. PC: heatherbrook"
           },
           {
             "type": "ops_log_terminal",
@@ -18818,13 +18820,13 @@
           },
           "ded_l_barman": {
             "title": "Kwame's till",
-            "want": "Get Kwame back into the till's admin screen.",
+            "want": "Get Kwame back into his till: the drawer and the admin screen.",
             "room": "lodge_bar",
             "steps": [
               {
                 "kind": "unlocked",
                 "id": "lodge_till",
-                "label": "Open the till"
+                "label": "Open the till drawer"
               },
               {
                 "kind": "cracked",
@@ -29294,7 +29296,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29313,7 +29315,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29421,7 +29423,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29440,7 +29442,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29549,7 +29551,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -29568,7 +29570,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "harboursong",
+        "password": "heatherbrook",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -32348,10 +32350,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
@@ -46460,9 +46462,9 @@
                 "takeable": false,
                 "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi.",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
+                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
                 "jackPlanted": false
               },
               {
@@ -49223,10 +49225,12 @@
                 "observations": "The till's admin screen. Cellar pump: ON.",
                 "triggerOnInteract": [
                   {
-                    "type": "hint",
-                    "title": "Till screen",
-                    "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                    "condition": "!globalVars.lodge_fav_till_in"
+                    "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                    "type": "confirm_action",
+                    "closeX": true,
+                    "condition": "!globalVars.lodge_fav_till_in",
+                    "onConfirm": [],
+                    "confirmLabel": "OK"
                   },
                   {
                     "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
@@ -53397,7 +53401,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: harboursong",
+                    "text": "PC: heatherbrook",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -53433,7 +53437,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -53472,7 +53476,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: harboursong",
+                "text": "S. Doyle. PC: heatherbrook",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -55754,7 +55758,7 @@
             {
               "id": "lodge_robing_chest_memo",
               "name": "Robing chest, from Siobhan",
-              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan",
               "type": "text_file",
               "readable": true,
               "takeable": false
@@ -59376,10 +59380,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
