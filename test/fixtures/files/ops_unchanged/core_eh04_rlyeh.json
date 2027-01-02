@@ -10,6 +10,7 @@
     "startRoom": "bridge",
     "startScreens": true,
     "officePresets": true,
+    "outdoorLoadAhead": true,
     "actionIcons": {
       "online": "icon:wifi"
     },
@@ -1715,7 +1716,7 @@
         },
         "pretext_doc": {
           "part": "pretext",
-          "text": "Here is {document} as promised.",
+          "text": "Sending {document}, as promised.",
           "urgency": "low",
           "slots": [
             {
@@ -1733,7 +1734,7 @@
         },
         "ask_click": {
           "part": "ask",
-          "text": "Can you open it and check it?",
+          "text": "Can you open this and take a look?",
           "urgency": "low",
           "slots": []
         }
@@ -1856,10 +1857,10 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+              "fail": "I don't know who this is, so I'm not opening the file."
             },
             "pretextRelevant": {
-              "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+              "fail": "No idea what this is about. I've an engine to dry out."
             }
           },
           "outcome": {
@@ -1868,7 +1869,7 @@
             }
           },
           "replies": {
-            "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
+            "landed": "Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
           }
         },
         {
@@ -1923,10 +1924,10 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+              "fail": "I don't know you. I'm not opening a stranger's file out here."
             },
             "pretextRelevant": {
-              "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+              "fail": "I don't know what this is about, so I've left the file shut."
             }
           },
           "outcome": {
@@ -1935,7 +1936,7 @@
             }
           },
           "replies": {
-            "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
+            "landed": "Found the cable run, thanks. Could I borrow your pick set some time?"
           }
         },
         {
@@ -1990,10 +1991,10 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Jun: Who is this? I don't open mail from people I don't know."
+              "fail": "Who is this? I don't open files from people I don't know."
             },
             "pretextRelevant": {
-              "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+              "fail": "I wasn't expecting this. I'm leaving the file alone."
             }
           },
           "outcome": {
@@ -2002,7 +2003,7 @@
             }
           },
           "replies": {
-            "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+            "landed": "Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
           }
         },
         {
@@ -2057,10 +2058,10 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+              "fail": "I don't know this name, and I don't open files from strangers."
             },
             "pretextRelevant": {
-              "fail": "Hamid: I don't know what this is for. I've left it closed."
+              "fail": "I don't know what this is for. I've left the file closed."
             }
           },
           "outcome": {
@@ -2069,7 +2070,7 @@
             }
           },
           "replies": {
-            "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
+            "landed": "That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
           }
         }
       ],
@@ -3452,7 +3453,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: hawser68",
+                "text": "Bridge PC login: ballast66",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3519,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "hawser68"
+              "password": "ballast66"
             },
             "staff": false,
             "eventMappings": [
@@ -3973,7 +3974,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "1f31c442f3d96dee"
+              "password": "fbf8869958496124"
             }
           },
           {
@@ -3985,7 +3986,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "d08a5cdecdfba641"
+              "password": "2d6590ef9f1ee72a"
             }
           },
           {
@@ -3997,7 +3998,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "b3f8e9637407e5fa"
+              "password": "5c5d81997ee8fbc4"
             }
           },
           {
@@ -5238,7 +5239,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "hawser68",
+            "requires": "ballast66",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5904,7 +5905,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: hawser68"
+                "text": "Bridge PC login: ballast66"
               }
             ]
           }
@@ -6040,7 +6041,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: hawser68\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: ballast66\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6388,7 +6389,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: ballast66"
+                "text": "Survey laptop: reef95"
               },
               {
                 "type": "notes",
@@ -6430,7 +6431,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "ballast66"
+              "password": "reef95"
             },
             "staff": false,
             "eventMappings": [
@@ -7702,7 +7703,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: ballast66",
+                "text": "Survey laptop: reef95",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15797,7 +15798,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "1f31c442f3d96dee",
+        "password": "fbf8869958496124",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15816,7 +15817,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "d08a5cdecdfba641",
+        "password": "2d6590ef9f1ee72a",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15835,7 +15836,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "ballast66",
+        "password": "reef95",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15854,7 +15855,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "b3f8e9637407e5fa",
+        "password": "5c5d81997ee8fbc4",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15897,7 +15898,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "1f31c442f3d96dee",
+        "password": "fbf8869958496124",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15916,7 +15917,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "d08a5cdecdfba641",
+        "password": "2d6590ef9f1ee72a",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15935,7 +15936,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "ballast66",
+        "password": "reef95",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15954,7 +15955,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "b3f8e9637407e5fa",
+        "password": "5c5d81997ee8fbc4",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -22604,7 +22605,7 @@
             "templates": {
               "ask_click": {
                 "part": "ask",
-                "text": "Can you open it and check it?",
+                "text": "Can you open this and take a look?",
                 "slots": [],
                 "urgency": "low"
               },
@@ -22639,7 +22640,7 @@
               },
               "pretext_doc": {
                 "part": "pretext",
-                "text": "Here is {document} as promised.",
+                "text": "Sending {document}, as promised.",
                 "slots": [
                   {
                     "id": "document",
@@ -22966,7 +22967,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
+                  "landed": "Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
                 },
                 "subjects": [
                   {
@@ -23013,10 +23014,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+                    "fail": "I don't know who this is, so I'm not opening the file."
                   },
                   "pretextRelevant": {
-                    "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+                    "fail": "No idea what this is about. I've an engine to dry out."
                   }
                 },
                 "requiredFactors": [
@@ -23033,7 +23034,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
+                  "landed": "Found the cable run, thanks. Could I borrow your pick set some time?"
                 },
                 "subjects": [
                   {
@@ -23080,10 +23081,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+                    "fail": "I don't know you. I'm not opening a stranger's file out here."
                   },
                   "pretextRelevant": {
-                    "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+                    "fail": "I don't know what this is about, so I've left the file shut."
                   }
                 },
                 "requiredFactors": [
@@ -23100,7 +23101,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+                  "landed": "Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
                 },
                 "subjects": [
                   {
@@ -23147,10 +23148,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Jun: Who is this? I don't open mail from people I don't know."
+                    "fail": "Who is this? I don't open files from people I don't know."
                   },
                   "pretextRelevant": {
-                    "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+                    "fail": "I wasn't expecting this. I'm leaving the file alone."
                   }
                 },
                 "requiredFactors": [
@@ -23167,7 +23168,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
+                  "landed": "That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
                 },
                 "subjects": [
                   {
@@ -23214,10 +23215,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+                    "fail": "I don't know this name, and I don't open files from strangers."
                   },
                   "pretextRelevant": {
-                    "fail": "Hamid: I don't know what this is for. I've left it closed."
+                    "fail": "I don't know what this is for. I've left the file closed."
                   }
                 },
                 "requiredFactors": [
@@ -24583,6 +24584,7 @@
             }
           ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
+          "outdoorLoadAhead": true,
           "show_scenario_brief": "on_resume",
           "titleScreenSubtitle": "R'lyeh",
           "characterSprites": [
@@ -42855,7 +42857,7 @@
             "templates": {
               "ask_click": {
                 "part": "ask",
-                "text": "Can you open it and check it?",
+                "text": "Can you open this and take a look?",
                 "slots": [],
                 "urgency": "low"
               },
@@ -42890,7 +42892,7 @@
               },
               "pretext_doc": {
                 "part": "pretext",
-                "text": "Here is {document} as promised.",
+                "text": "Sending {document}, as promised.",
                 "slots": [
                   {
                     "id": "document",
@@ -43217,7 +43219,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
+                  "landed": "Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
                 },
                 "subjects": [
                   {
@@ -43264,10 +43266,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+                    "fail": "I don't know who this is, so I'm not opening the file."
                   },
                   "pretextRelevant": {
-                    "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+                    "fail": "No idea what this is about. I've an engine to dry out."
                   }
                 },
                 "requiredFactors": [
@@ -43284,7 +43286,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
+                  "landed": "Found the cable run, thanks. Could I borrow your pick set some time?"
                 },
                 "subjects": [
                   {
@@ -43331,10 +43333,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+                    "fail": "I don't know you. I'm not opening a stranger's file out here."
                   },
                   "pretextRelevant": {
-                    "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+                    "fail": "I don't know what this is about, so I've left the file shut."
                   }
                 },
                 "requiredFactors": [
@@ -43351,7 +43353,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+                  "landed": "Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
                 },
                 "subjects": [
                   {
@@ -43398,10 +43400,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Jun: Who is this? I don't open mail from people I don't know."
+                    "fail": "Who is this? I don't open files from people I don't know."
                   },
                   "pretextRelevant": {
-                    "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+                    "fail": "I wasn't expecting this. I'm leaving the file alone."
                   }
                 },
                 "requiredFactors": [
@@ -43418,7 +43420,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
+                  "landed": "That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
                 },
                 "subjects": [
                   {
@@ -43465,10 +43467,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+                    "fail": "I don't know this name, and I don't open files from strangers."
                   },
                   "pretextRelevant": {
-                    "fail": "Hamid: I don't know what this is for. I've left it closed."
+                    "fail": "I don't know what this is for. I've left the file closed."
                   }
                 },
                 "requiredFactors": [
@@ -44834,6 +44836,7 @@
             }
           ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
+          "outdoorLoadAhead": true,
           "show_scenario_brief": "on_resume",
           "titleScreenSubtitle": "R'lyeh",
           "characterSprites": [
