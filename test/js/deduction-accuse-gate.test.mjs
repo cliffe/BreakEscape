@@ -426,3 +426,20 @@ test('a mission\'s own accuse text, or a strict case, keeps the first-punch warn
         t.rt.uninstall();
     }
 });
+
+// ---- accusedFight: who fights where they stand (npc-behavior.js _stepAccusedPost) ----------------------
+test('accusedFight is true only for a member with an open accusation, in a running quests case', async () => {
+    const t = setup();
+    assert.equal(t.rt.accusedFight('ded_x'), false, 'not accused yet');
+    confirmWith([true]);
+    assert.equal((await t.rt.startFight('ded_x')).started, true);
+    assert.equal(t.rt.accusedFight('ded_x'), true);
+    assert.equal(t.rt.accusedFight('someone_else'), false);
+    t.rt.uninstall();
+    assert.equal(t.rt.accusedFight('ded_x'), false, 'an uninstalled runtime names nobody');
+    const r = setup({ accuseAnswer: { ok: false } });
+    confirmWith([true]);
+    await r.rt.startFight('ded_x');
+    assert.equal(r.rt.accusedFight('ded_x'), false, 'a refused accusation starts no fight');
+    r.rt.uninstall();
+});

@@ -3382,6 +3382,8 @@ export function installDeductionRuntime({
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
         fightBusy: () => !!fightAsking || fightPending.size > 0,
+        /** True for a quests case's member with an open accusation: accused away from home, they fight where they stand (npc-behavior.js _stepAccusedPost). */
+        accusedFight: (id) => installed && Array.isArray(kase.quests) && kase.finale !== true && openAccusations.has(id),
         runEffects,
         reconcileEarned,
         /** Resolves (never rejects) once the game_loaded chain and every claim queued before it have settled, or 10 s after game_loaded. */
