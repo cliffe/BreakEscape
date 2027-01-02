@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: lantern79",
+                "text": "Bridge PC login: shoal21",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "lantern79"
+              "password": "shoal21"
             },
             "staff": false,
             "eventMappings": [
@@ -3624,19 +3624,19 @@
               },
               {
                 "eventPattern": "npc_left_post:solheim",
-                "condition": "data.need === 'rest' && data.targetId.includes('deck')",
+                "condition": "data.need === 'rest' && data.targetId === 'mess_bench_a'",
                 "cooldown": 0,
                 "overMinigame": true,
                 "barkInRoomOnly": true,
-                "bark": "My knees have had enough. I'll lean on the rail a bit."
+                "bark": "My knees have had enough. I'm going to sit in the mess for a bit."
               },
               {
                 "eventPattern": "npc_left_post:solheim",
-                "condition": "data.need === 'rest' && !data.targetId.includes('deck')",
+                "condition": "data.need === 'rest' && data.targetId !== 'mess_bench_a'",
                 "cooldown": 0,
                 "overMinigame": true,
                 "barkInRoomOnly": true,
-                "bark": "Off to the mess to sit down a minute. Back shortly."
+                "bark": "Off to the mess to sit down. I'll be a few minutes."
               },
               {
                 "eventPattern": "npc_left_post:solheim",
@@ -3724,7 +3724,7 @@
               },
               "rest": {
                 "initial": 80,
-                "decayPerMin": 3,
+                "decayPerMin": 6,
                 "urgentAt": 35,
                 "jitterPct": 12
               },
@@ -3766,7 +3766,9 @@
             ],
             "needsKnownRooms": {
               "open_deck": [
-                "fresh_air",
+                "fresh_air"
+              ],
+              "mess": [
                 "rest"
               ]
             }
@@ -3971,7 +3973,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "18e3868a86e48871"
+              "password": "869437a349efc625"
             }
           },
           {
@@ -3983,7 +3985,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "63eada2fd9d97a66"
+              "password": "ea72b799d6fea91c"
             }
           },
           {
@@ -3995,7 +3997,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "31bc925fcc18ede9"
+              "password": "5b619631236789c1"
             }
           },
           {
@@ -5059,7 +5061,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: fathom13",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: reef05",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5107,6 +5109,7 @@
                 "id": "bridge_door_log",
                 "name": "Door log",
                 "takeable": false,
+                "sprite": "lodge_log_terminal1",
                 "minigameData": {
                   "logSource": "door_log"
                 },
@@ -5204,6 +5207,7 @@
                 "id": "recorder_stills",
                 "name": "Camera stills",
                 "takeable": false,
+                "sprite": "lodge_log_terminal1",
                 "minigameData": {
                   "logSource": "camera_stills"
                 },
@@ -5234,7 +5238,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "lantern79",
+            "requires": "shoal21",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5900,7 +5904,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: lantern79"
+                "text": "Bridge PC login: shoal21"
               }
             ]
           }
@@ -5962,7 +5966,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: fathom13",
+                "text": "Engine controller login: reef05",
                 "observations": "The captain's job note."
               },
               {
@@ -6036,7 +6040,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: lantern79\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: shoal21\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6289,7 +6293,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "fathom13"
+                  "secret": "reef05"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6384,7 +6388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: lantern24"
+                "text": "Survey laptop: fathom59"
               },
               {
                 "type": "notes",
@@ -6426,7 +6430,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "lantern24"
+              "password": "fathom59"
             },
             "staff": false,
             "eventMappings": [
@@ -6826,7 +6830,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 60,
+              "useSeconds": 105,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -6849,7 +6853,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 60,
+              "useSeconds": 105,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -6872,7 +6876,7 @@
                 "rest"
               ],
               "restores": 60,
-              "useSeconds": 60,
+              "useSeconds": 105,
               "capacity": 1,
               "useFrom": {
                 "dx": 0,
@@ -7304,7 +7308,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "fathom13",
+            "requires": "reef05",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7315,6 +7319,7 @@
                 "id": "engine_door_log",
                 "name": "Door log",
                 "takeable": false,
+                "sprite": "lodge_log_terminal1",
                 "minigameData": {
                   "logSource": "door_log"
                 },
@@ -7697,7 +7702,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: lantern24",
+                "text": "Survey laptop: fathom59",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -8155,8 +8160,7 @@
             "interactable": false,
             "affordance": {
               "satisfies": [
-                "fresh_air",
-                "rest"
+                "fresh_air"
               ],
               "restores": 60,
               "useSeconds": 40,
@@ -15773,7 +15777,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "18e3868a86e48871",
+        "password": "869437a349efc625",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15792,7 +15796,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "63eada2fd9d97a66",
+        "password": "ea72b799d6fea91c",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15811,7 +15815,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "lantern24",
+        "password": "fathom59",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15830,7 +15834,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "31bc925fcc18ede9",
+        "password": "5b619631236789c1",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15873,7 +15877,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "18e3868a86e48871",
+        "password": "869437a349efc625",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15892,7 +15896,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "63eada2fd9d97a66",
+        "password": "ea72b799d6fea91c",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15911,7 +15915,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "lantern24",
+        "password": "fathom59",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15930,7 +15934,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "31bc925fcc18ede9",
+        "password": "5b619631236789c1",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -24895,7 +24899,7 @@
                     "initial": 80,
                     "urgentAt": 35,
                     "jitterPct": 12,
-                    "decayPerMin": 3
+                    "decayPerMin": 6
                   },
                   "fresh_air": {
                     "initial": 60,
@@ -25114,17 +25118,17 @@
                     "barkInRoomOnly": true
                   },
                   {
-                    "bark": "My knees have had enough. I'll lean on the rail a bit.",
+                    "bark": "My knees have had enough. I'm going to sit in the mess for a bit.",
                     "cooldown": 0,
-                    "condition": "data.need === 'rest' && data.targetId.includes('deck')",
+                    "condition": "data.need === 'rest' && data.targetId === 'mess_bench_a'",
                     "eventPattern": "npc_left_post:solheim",
                     "overMinigame": true,
                     "barkInRoomOnly": true
                   },
                   {
-                    "bark": "Off to the mess to sit down a minute. Back shortly.",
+                    "bark": "Off to the mess to sit down. I'll be a few minutes.",
                     "cooldown": 0,
-                    "condition": "data.need === 'rest' && !data.targetId.includes('deck')",
+                    "condition": "data.need === 'rest' && data.targetId !== 'mess_bench_a'",
                     "eventPattern": "npc_left_post:solheim",
                     "overMinigame": true,
                     "barkInRoomOnly": true
@@ -25212,9 +25216,11 @@
                   "brig"
                 ],
                 "needsKnownRooms": {
-                  "open_deck": [
-                    "fresh_air",
+                  "mess": [
                     "rest"
+                  ],
+                  "open_deck": [
+                    "fresh_air"
                   ]
                 }
               },
@@ -27887,9 +27893,10 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 60
+                  "useSeconds": 105
                 },
-                "interactable": false
+                "interactable": false,
+                "referenced": true
               },
               {
                 "id": "mess_bench_b",
@@ -27910,7 +27917,7 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 60
+                  "useSeconds": 105
                 },
                 "interactable": false
               },
@@ -27933,7 +27940,7 @@
                   "satisfies": [
                     "rest"
                   ],
-                  "useSeconds": 60
+                  "useSeconds": 105
                 },
                 "interactable": false
               },
@@ -29099,8 +29106,7 @@
                   "capacity": 2,
                   "restores": 60,
                   "satisfies": [
-                    "fresh_air",
-                    "rest"
+                    "fresh_air"
                   ],
                   "useSeconds": 40
                 },
@@ -35688,6 +35694,7 @@
               "id": "recorder_stills",
               "name": "Camera stills",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "camera_stills"
