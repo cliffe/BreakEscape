@@ -453,6 +453,7 @@ const HEADER_RISE = 12;
 // placeTimer scales them by the HUD zoom). 240 holds "72 h left" and a two-line label; below 200 the
 // label would run to three or more lines.
 export const TIMER_NARROW_WIDTHS = [320, 280, 240, 200];
+export const TIMER_LINE_CLASS = 'scenario-timer--line';   // the one-line form for a title bar (css/hud.css)
 
 /**
  * Where the scenario countdown (#scenario-timer-display) goes while a panel is open. Pure; screen px.
@@ -482,7 +483,7 @@ export const TIMER_NARROW_WIDTHS = [320, 280, 240, 200];
  *   maxWidth?:number, width?:number, height?:number}}
  */
 export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], texts = [], controls = [], bars = [],
-  edge = TOAST_SPOT_EDGE, margin = 4, sizeAt = null, narrow = TIMER_NARROW_WIDTHS } = {}) {
+  edge = TOAST_SPOT_EDGE, margin = 4, sizeAt = null, narrow = TIMER_NARROW_WIDTHS, xs = [], lineAt = null } = {}) {
   const w0 = Math.max(0, size?.width || 0);
   const h0 = Math.max(0, size?.height || 0);
   const dflt = { name: 'default', top: Math.round(home?.top ?? 0), left: Math.round(home?.left ?? 0) };
@@ -530,15 +531,56 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], t
       return null;
     };
     return {
+      frameClear: () => tryList(whole, first),
+      // The one-line form in a header's free room: level with its middle, else near its top (a tall header
+      // with a description under the title)
+      line: () => {
+        const list = barList();
+        for (const bar of bars) {
+          if (h > bar.bottom - bar.top + HEADER_RISE + margin) continue;
+          const lefts = [bar.right, ...bar.used.map(u => u.left)].map(x => x - gap - w).filter(l => l >= bar.left).sort((p, q) => q - p);
+          for (const top of [Math.min(bar.top + (bar.bottom - bar.top - h) / 2, bar.bottom + margin - h), bar.top + margin]) {
+            const spot = tryList(list, lefts.map(l => ['line', l, Math.max(0, top)]));
+            if (spot) return spot;
+          }
+        }
+        return null;
+      },
       clear: () => tryList(whole, first) || (withHome ? tryList(near, [['default', dflt.left, dflt.top]]) : null),
       bar: inBar,
-      strip: () => tryList(near, [['top', centre, edge], ['bottom', centre, vh - h - edge]]),
+      // Beside the X at the top before the foot: a conversation's name and choices are at the left
+      strip: () => tryList(near, [['top', centre, edge], ...xs.map(x => ['top', x.left - gap - w, edge]), ['bottom', centre, vh - h - edge]]),
       barEdge: () => (bars.length ? tryList(barList(), [['top', centre, edge]]) : null),
     };
   };
   const wide = rungs(w0, h0, true);
+  // A panel with a title bar and no room round it: the box, or its one-line form, goes in the bar
+  if (lineAt && bars.length) {
+    const inHeader = wide.frameClear() || wide.bar();
+    if (inHeader) return inHeader;
+    // Room beside the window for a narrower box (a small window, not a full screen) still comes first
+    for (const mw of typeof sizeAt === 'function' ? narrow.filter(mw => mw < w0) : []) {
+      const sz = sizeAt(mw);
+      const spot = sz && sz.width > 0 && sz.height > 0 ? rungs(sz.width, sz.height, false).clear() : null;
+      if (spot) return { ...spot, maxWidth: mw, width: sz.width, height: sz.height };
+    }
+    // As one line first, then narrower, where the label and clock wrap
+    for (const mw of [null, ...narrow]) {
+      const sz = lineAt(mw);
+      const spot = sz && sz.width > 0 && sz.height > 0 ? rungs(sz.width, sz.height, false).line() : null;
+      if (spot) return { ...spot, maxWidth: mw, width: sz.width, height: sz.height };
+    }
+  }
   const found = wide.clear() || wide.bar() || wide.strip();
   if (found) return found;
+  // No room for the box and no title bar to take it (a lock screen): the one-line form at the top or foot
+  if (lineAt) {
+    for (const mw of [null, ...narrow]) {
+      const sz = lineAt(mw);
+      const spot = sz && sz.width > 0 && sz.height > 0 ? rungs(sz.width, sz.height, false).strip() : null;
+      if (spot) return { ...spot, name: 'line', maxWidth: mw, width: sz.width, height: sz.height };
+    }
+  }
   // Nothing clears at the CSS width. Narrower, the label wraps and the clock stays whole (sis02's NIS
   // form at 1400x1000: 317 px free each side of the window, a 375 px box): each group again, widest
   // first. Only here, so a timer that places today places the same.
@@ -1164,6 +1206,15 @@ export function measureMinigame(doc, win, cursor = null) {
       // The last message the player can see is the newest (bubbles are in DOM order, oldest first)
       if (texts.length) texts[texts.length - 1].newest = true;
     }
+    // The speaker's name over it: the words' own box, not the block's full width
+    // A lock screen's item strip (its name and description) is read the same way
+    for (const n of mg.querySelectorAll('.person-chat-speaker-name, .lockpicking-item-info h4, .lockpicking-item-info p')) {
+      if (!n.textContent.trim() || !shownRect(n)) continue;
+      const range = doc.createRange?.();
+      range?.selectNodeContents(n);
+      const r = range?.getBoundingClientRect?.() || n.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) reading.push(boxOf(r));
+    }
     // A person-chat conversation: the dialogue line is what the player is reading (an empty one is no box).
     // The caption area scrolls (long line plus choices on a phone), so only the part inside its box counts,
     // as for the thread bubbles above (R1 S1: the unclipped box ran up over the portrait and blocked the lane).
@@ -1486,6 +1537,7 @@ function placeTimer(doc, win, measure, panelOpen) {
   if (!el) { setSheetClockRoom(panel, ''); setBarStrip(doc, false); return null; }
   const home = () => {
     for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents', 'zIndex']) if (el.style[k]) el.style[k] = '';
+    if (el.classList.contains(TIMER_LINE_CLASS)) el.classList.remove(TIMER_LINE_CLASS);
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
@@ -1505,12 +1557,21 @@ function placeTimer(doc, win, measure, panelOpen) {
   // are not blockers.
   const ph = shownRect(doc.querySelector(PHONE_FRAME));
   const z = zoomOf(el);
+  // Compact screens already have their own one-line form docked at the top edge (css/hud.css)
+  const lineAt = isCompactViewport(win.innerWidth, win.innerHeight) ? null : (mw) => {
+    el.classList.add(TIMER_LINE_CLASS);
+    const size = timerSizeAt(el, mw === null ? win.innerWidth : mw * z);
+    el.classList.remove(TIMER_LINE_CLASS);
+    return size;
+  };
   const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls, bars: headerBars(doc, mg.xs),
+    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: [...(mg.texts || []), ...(mg.reading || [])], controls: mg.controls, bars: headerBars(doc, mg.xs), xs: mg.xs, lineAt,
     sizeAt: (mw) => timerSizeAt(el, mw), narrow: TIMER_NARROW_WIDTHS.map(w => w * z) });
   if (spot.name === 'default') return null;
   el.style.transform = 'none';
-  if (spot.maxWidth) setPx(el, 'maxWidth', spot.maxWidth);
+  if (spot.name === 'line') el.classList.add(TIMER_LINE_CLASS);
+  if (spot.maxWidth) setPx(el, 'maxWidth', spot.name === 'line' ? spot.maxWidth * z : spot.maxWidth);
+  else if (spot.name === 'line') setPx(el, 'maxWidth', win.innerWidth);
   setPx(el, 'top', spot.top);
   setPx(el, 'left', spot.left);
   el.setAttribute(TIMER_AWAY_ATTR, spot.name);

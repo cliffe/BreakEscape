@@ -777,6 +777,26 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
 }
 /* The pill on its own second row (ui/hud-lanes.js pillRowTwo): the clock goes 8px under its foot (48px tall or more).
    The doom bar's strip still moves the clock itself (has-doom-top). The class is only set on compact screens. */
+/* Over a panel with a title bar and no room round it (ui/hud-lanes.js placeTimer), wide screens: one line
+   that fits in the bar, plain 2px border. Narrower, the clock wraps under the label. The urgency border
+   colours still apply. !important: scenario-timer.js sets display:block inline. */
+#scenario-timer-display.scenario-timer-container.scenario-timer--line:not([style*="display: none"]) {
+    display: flex !important;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8px;
+    row-gap: 0;
+    padding: 2px 8px;
+    border-image: none;
+    border-width: 2px;
+    box-shadow: none;
+    line-height: 16px;
+}
+#scenario-timer-display.scenario-timer-container.scenario-timer--line .scenario-timer-label { margin: 0; font-size: 8px; }
+#scenario-timer-display.scenario-timer-container.scenario-timer--line .scenario-timer-clock { margin: 0; font-size: 16px; white-space: nowrap; }
+
 body.hud-pill-row2:not(.has-doom-top) #scenario-timer-display {
     top: calc(var(--hud-pill-foot, calc(var(--hud-pill-top, 80px) + 48px)) + 8px);
 }
