@@ -2077,7 +2077,7 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     .pc-monitor .pc-desktop:has(> .records-panel) > .records-panel { grid-area: records; }
     .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-background { grid-area: desk; }
     .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-more { grid-area: more; }
-    .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-taskbar { grid-area: bar; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .pc-taskbar { grid-area: bar; }
     /* The cached list, once opened, needs the full width */
     .pc-monitor .container-minigame.desktop-mode.pc-desktop:has(> .records-panel):has(> .cached-accounts .cached-accounts-list:not([hidden])) {
         grid-template-areas:
