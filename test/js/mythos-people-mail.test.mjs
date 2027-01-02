@@ -95,7 +95,7 @@ const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs, buildS
 const REAL_PACE = { ...PEOPLE_PACE };
 const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
-const { buildMailOptions, subjectsFor } = await imp('systems/mythos-mail-options.js');
+const { buildMailOptions, subjectsFor, noReasonFits } = await imp('systems/mythos-mail-options.js');
 const { mythosPersonReach } = await imp('systems/mythos-run.js');
 const { renderChecklist } = await imp('minigames/mail-client/mail-bridge.js');
 const { OsintBrowserMinigame } = await imp('minigames/osint-browser/osint-browser-minigame.js');
@@ -246,7 +246,7 @@ test('lands and sends once: two tries charged, one send, learning line', async (
     assert.equal(g().phish_ruth_landed, undefined, 'not before the reply');
     scheduler.tick(24 * 3600 * 1000);
     assert.equal(g().phish_ruth_landed, true, 'written once the reply arrives');
-    assert.equal(stripText(), "Sent. It worked because it came from someone Ruth knows, used Ruth's name and named the 10k. The details came from what you found out about her.");
+    assert.equal(stripText(), "Sent. It worked because it came from someone Ruth knows, used Ruth's name and named the 10k. The details came from what was found out about her.");
     assert.equal(new Set(judged.slice(0, 2)).size, 2, 'never the same draft twice');
     assert.equal(strip().querySelector('.ob-mythos-skip').hidden, true, 'no Skip on the mail');
     assert.equal(mg().root.classList.contains('mail-client--mythos'), true);
@@ -309,6 +309,105 @@ test('nothing convincing once opened: the unconvincing line', async () => {
     close();
 });
 
+// Two details needed and one blank to put them in: no email can win Ruth
+const RESISTER = {
+    primedFor: { trusts: ['sam'], distinctiveValues: ['charity_10k', 'office_party'], minDistinct: 2 },
+    factorStrings: { pretextRelevant: { fail: 'she rings Sam before she opens anything', reply: 'I rang Sam. Nice try.' } }
+};
+const GAVE_UP = 'Nothing I could write would get past Ruth. She rings Sam before she opens anything. Nothing sent.';
+
+test('somebody no email can win: three paid tries, the plain line, then free and the same', async () => {
+    setup({ s: { target: RESISTER, events: 2 } });
+    const out = await cast({});
+    assert.equal(out.ended, 'given-up');
+    assert.equal(out.drafts, 3);
+    assert.equal(out.spent, 3 * PEOPLE_COSTS.draft);
+    assert.equal(stripText(), GAVE_UP);
+    const list = strip().querySelector('.ob-mythos-parts').textContent;
+    assert.match(list, /Reason: nothing that would get past Ruth/);
+    assert.match(list, /From: .*Sam Okoro/, 'a sender Ruth does trust is never listed as one she does not');
+    assert.doesNotMatch(list + stripText(), /yet|again|Find out|before this counted/);
+    assert.equal(sentCount(), 0);
+    close();
+    // workOnMail alone knows nothing of the feed: the run is allowed again, and costs nothing
+    const again = await cast();
+    assert.equal(again.ended, 'given-up');
+    assert.equal(again.spent, 0);
+    assert.equal(stripText(), GAVE_UP);
+    reload();
+    assert.equal((await cast()).spent, 0, 'also after a reload');
+    close();
+});
+
+test('once the feed is read too, a second cast is answered before the question, until they post again', async () => {
+    const posts = [{ id: 'p1', text: 'Ten K!' }];
+    setup({ s: { target: RESISTER, posts } });
+    window.inventory = { items: [{ scenarioData: { laptopDesktop: true, contents: [
+        { id: 'b', type: 'osint-browser', laptopApp: { kind: 'osint-browser' } },
+        { id: 'm', type: 'mail', laptopApp: { kind: 'mail' }, minigameData: { accountIds: ['guest'] } }] } }] };
+    window.gameScenario.networkView = { assistant: { name: 'Mythos', tokens: 6400, tokensGlobal: TOKENS, people: true } };
+    window.gameScenario.social.osint.sites[0].profiles[0].npc = 'ruth';
+    assert.equal((await mythosPersonReach('ruth')).ok, true);
+    const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false, feedRead: true };
+    await workOnMail(runFor(), state);
+    assert.equal(state.line, GAVE_UP);
+    close();
+    g()[TOKENS] = 0; // asked before the tokens are looked at
+    const r = await mythosPersonReach('ruth');
+    assert.deepEqual([r.ok, r.reason, r.text], [false, 'given_up', GAVE_UP]);
+    g()[TOKENS] = 6400;
+    posts.push({ id: 'p2', text: 'New job!' });
+    assert.equal((await mythosPersonReach('ruth')).ok, true, 'a new post is worth a look');
+    delete window.inventory;
+});
+
+test('nothing paid, nothing said: with no tokens the resister reads like anybody else', async () => {
+    setup({ tokens: 50, s: { target: RESISTER } });
+    const out = await cast();
+    assert.equal(out.ended, 'tokens');
+    assert.doesNotMatch(stripText(), /get past/);
+    close();
+});
+
+test('noReasonFits: only when every pretext carries too few of the details, and never on a guess', () => {
+    const tpl = (slots, implies) => ({ part: 'pretext', slots, ...(implies ? { implies } : {}) });
+    const facts = { a: { provides: [{ type: 'event', value: 'x' }, { type: 'document', value: 'y' }] } };
+    const t = (o = {}, sets = ['one']) => ({ requiredFactors: ['pretextRelevant'], primedFor: { distinctiveValues: ['x', 'y'], minDistinct: 2 }, templateSets: { pretext: sets }, ...o });
+    const T = { one: tpl([{ id: 'e', type: 'event' }]), two: tpl([{ id: 'e', type: 'event' }, { id: 'd', type: 'document' }]),
+        twins: tpl([{ id: 'e', type: 'event' }, { id: 'f', type: 'event' }]), said: tpl([{ id: 'e', type: 'event' }], [{ value: 'y' }]),
+        addr: tpl([{ id: 'e', type: 'event' }, { id: 'a', type: 'address' }]) };
+    assert.equal(noReasonFits(t(), T, facts), true);
+    assert.equal(noReasonFits(t({}, ['one', 'two']), T, facts), false, 'one pretext carries both');
+    assert.equal(noReasonFits(t({}, ['twins']), T, facts), true, 'two blanks of the wrong kind');
+    assert.equal(noReasonFits(t({}, ['twins']), T, {}), false, 'details no fact here gives are never counted out');
+    assert.equal(noReasonFits(t({}, ['said']), T, facts), false, 'a detail in the wording counts');
+    assert.equal(noReasonFits(t({}, ['addr']), T, facts), false, 'an address may be built');
+    assert.equal(noReasonFits(t({ urgency: { rushed: true } }), T, facts), false, 'rushed: one detail is enough');
+    assert.equal(noReasonFits(t({ primedFor: { distinctiveValues: ['x'] } }), T, facts), false);
+    assert.equal(noReasonFits(t({ requiredFactors: ['senderTrust'] }), T, facts), false);
+    assert.equal(noReasonFits(t({ serverJudge: true }), T, facts), false);
+    assert.equal(noReasonFits(t({ requiredFactors: ['pretextRelevant', 'linkCredible'] }), T, facts), false);
+    assert.equal(noReasonFits(t({}, []), T, facts), false);
+});
+
+test('the parts list marks rows out of sight, only while there are some', () => {
+    const s = buildStrip(document, settings, { onStop() {}, onSkip() {}, withParts: true });
+    const box = s.root.querySelector('.ob-mythos-parts');
+    const more = s.root.querySelector('.ob-mythos-more');
+    let sh = 140;
+    Object.defineProperty(box, 'scrollHeight', { get: () => sh });
+    Object.defineProperty(box, 'clientHeight', { get: () => 100 });
+    assert.equal(more.hidden, true);
+    s.parts('What passed:', [{ label: 'From', text: 'x' }]);
+    assert.equal(more.hidden, false);
+    box.scrollTop = 40;
+    box.dispatchEvent(new window.Event('scroll'));
+    assert.equal(more.hidden, true, 'at the foot');
+    sh = 90; box.scrollTop = 0;
+    s.done();
+    assert.equal(more.hidden, true);
+});
+
 // The help desk is trusted and only the office party convinces: ten tries reach the help desk, the 11th lands
 // Sam is found on try 2; the reason that fits (event 9) is the eleventh reason tried
 test('cap, then cast again carries on without paying twice', async () => {
@@ -317,7 +416,7 @@ test('cap, then cast again carries on without paying twice', async () => {
     const first = await cast();
     assert.equal(first.ended, 'cap');
     assert.equal(first.drafts, PEOPLE_COSTS.maxDrafts);
-    assert.equal(stripText(), "Ten tries used. Sender and greeting found; the reason still isn't right. Cast again to carry on.");
+    assert.equal(stripText(), "Ten tries used. Sender and greeting found; the reason still isn't right. Use Mythos on her again to carry on.");
     close();
     const second = await cast();
     assert.equal(second.ended, 'sent');
@@ -741,7 +840,7 @@ test('no pronouns authored: the learning line says them', async () => {
     delete window.gameScenario.social.people[0].pronouns;
     const out = await cast();
     assert.equal(out.ended, 'sent');
-    assert.match(stripText(), / The details came from what you found out about them\.$/);
+    assert.match(stripText(), / The details came from what was found out about them\.$/);
     close();
 });
 
@@ -2111,7 +2210,7 @@ test('fold CSS: the short screen sets the strip height after the phone rule; fol
     const short = css.indexOf('@media (max-height: 500px) {\n    .mail-client.mail-client--mythos { --mail-mythos-h: 140px;');
     assert.ok(phone > 0 && short > phone, 'a turn to a short screen never keeps the 232px strip');
     assert.match(css, /\.mail-client\.mail-client--mythos\.mail-client--mythos-folded \{ --mail-mythos-h: 56px; \}/);
-    assert.match(css, /\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-parts \{ display: none; \}/);
+    assert.match(css, /\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-parts,\n\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-more \{ display: none; \}/);
     assert.match(css, /white-space: nowrap; text-overflow: ellipsis;/);
     assert.match(css, /\.mail-client\.mail-client--mythos:not\(\.mail-client--phone\) \.mail-checklist > \* \{ margin-right: 168px; \}/);
     assert.doesNotMatch(css, /\.mail-client\.mail-client--mythos \.mail-checklist > \* \{ margin-right/);

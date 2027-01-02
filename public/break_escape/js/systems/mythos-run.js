@@ -440,6 +440,14 @@ export async function mythosPersonReach(npcId) {
     }
     const { feed, mail } = computersFor(found.siteId, contact);
     if (!feed || (contact && !mail)) return say('no_computer', contact ? 'needComputer' : 'needComputerFeed');
+    // Mythos has already given up on them: the same answer again, with no question and nothing spent
+    if (target && contact) {
+        try {
+            const { givenUpLine } = await import('./mythos-people.js');
+            const line = givenUpLine(s, found.profile.person);
+            if (line) return { ok: false, reason: 'given_up', text: line };
+        } catch (e) { console.warn('[mythos] people module failed to load', e); }
+    }
     const left = assistantWallet(s).left();
     if (left < PEOPLE_COSTS.post) {
         const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));

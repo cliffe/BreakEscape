@@ -185,7 +185,7 @@ test('at most maxPosts charged posts a cast; the second cast reads on', async ()
     assert.equal(first.ended, 'cap');
     assert.equal(first.posts, PEOPLE_COSTS.maxPosts);
     assert.equal(first.spent, PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post);
-    assert.match(strip().textContent, /the most for one cast/);
+    assert.match(strip().textContent, /the most in one go\. Use Mythos again to read on\./);
     close();
     const second = await runOnPerson(runFor('sam', 'Sam'));
     assert.equal(second.posts, 4, 'the four left');

@@ -17,7 +17,8 @@
 import { PEOPLE_COSTS, tokensText, pronounWords, possessive } from '../minigames/network-view/mythos.js';
 import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
-import { buildMailOptions } from './mythos-mail-options.js';
+import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
+import { MORE_BELOW_TEXT } from '../utils/more-below.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
 import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
 
@@ -200,17 +201,25 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     let partsBox = null;
     let partsTitle = null;
     let partsList = null;
+    let more = null; // "More below", while rows of the list are out of sight under its foot
+    const syncMore = () => { if (more) more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4; };
     if (withParts) {
         partsBox = el('div', 'ob-mythos-parts');
         partsBox.hidden = true;
         partsTitle = el('p', 'ob-mythos-parts-title', '');
         partsList = el('ul', 'ob-mythos-parts-list');
         partsBox.append(partsTitle, partsList);
-        root.append(partsBox);
+        more = el('span', 'ob-mythos-more', MORE_BELOW_TEXT);
+        more.setAttribute('aria-hidden', 'true');
+        more.hidden = true;
+        root.append(partsBox, more);
+        partsBox.addEventListener('scroll', syncMore, { passive: true });
+        const Watch = doc.defaultView?.ResizeObserver;
+        if (typeof Watch === 'function') new Watch(syncMore).observe(partsBox);
     }
     return {
         root,
-        say(text) { line.textContent = text; },
+        say(text) { line.textContent = text; syncMore(); },
         /** rows: [{ label, text, now }] ("From", "Tom Reid, named in ..."); the row just set is marked. */
         parts(title, rows) {
             if (!partsBox) return;
@@ -238,6 +247,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
                     else partsBox.scrollTop = to;
                 }
             }
+            syncMore();
         },
         money(spent, left) { tokens.textContent = `Spent ${tokensText(spent)}. ${tokensText(left)} left.`; },
         done() {
@@ -246,6 +256,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
             ended = true;
             syncFold();
+            syncMore();
         }
     };
 }
@@ -275,6 +286,8 @@ export async function runOnPerson(run) {
     }
     closeFinishedMail();
     await readFeed(run, state);
+    // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
+    state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
     if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
     return state;
 }
@@ -417,7 +430,7 @@ async function readFeed(run, state) {
             if (mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
             const paid = postReadByMythos(settings, person, id);
             if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
-                end('cap', `Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
+                end('cap', `Read ${postsWord(state.posts)}, the most in one go. Use ${settings.name} again to read on.${noMail}`);
                 return;
             }
             if (!paid && wallet.left() < PEOPLE_COSTS.post) {
@@ -473,6 +486,7 @@ async function readFeed(run, state) {
             ? ` Mythos got nothing from ${postsWord(passed)}: nothing spent on ${them}.`
             : ` ${postsWord(passed)} would not load: nothing spent on ${them}.`;
         const down = gone ? ` ${postsWord(gone)} ${gone === 1 ? 'was' : 'were'} taken down first: nothing spent on ${gone === 1 ? 'it' : 'them'}.` : '';
+        state.passed = passed;
         end('done', `Done: read ${postsWord(state.posts)} on ${possessive(name)} feed.${tail}${down}${noMail}`);
     } finally {
         mg.mythosFold?.(false);
@@ -536,7 +550,8 @@ const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // Marks of tries Mythos has made and been paid for, one JSON per person: { [comboKey]: { keys, verdict } },
-// plus `_sent` (when it sent one) and `_s7` (the one paid try on a person it can't work on). The key starts like
+// plus `_sent` (when it sent one), `_s7` (the one paid try on a person it can't work on) and `_gaveUp`
+// ({ line, posts }: nobody's words would win this person, see givenUpLine). The key starts like
 // hail-runner.js paidKey, so a Restart forgets these too.
 const SENT_MARK_MS = 60000;
 const mailKey = (settings, person) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:mail`;
@@ -551,6 +566,37 @@ function writeMarks(settings, person, marks) {
     const k = mailKey(settings, person);
     MARKS.set(k, { ...marks });
     try { stored()?.setItem(k, JSON.stringify(marks)); } catch (e) { /* this page still knows */ }
+}
+
+// At somebody no email can win (noReasonFits), Mythos makes this many paid tries in all, then says so
+const GIVE_UP_TRIES = 3;
+
+/** The person's posts on show now, each by its id (its text without one). */
+function postsShown(person) {
+    const w = typeof window !== 'undefined' ? window : null;
+    const globals = globalsNow();
+    const out = new Set();
+    for (const site of arr(w?.gameScenario?.social?.osint?.sites)) {
+        if (!isObj(site) || site.type !== 'social') continue;
+        let live = [];
+        try { live = arr(w?.socialFeed?.postsFor?.(site.id, person)); } catch (e) { live = []; }
+        for (const prof of arr(site.profiles)) {
+            if (!isObj(prof) || prof.person !== person || !entryShown(prof, globals)) continue;
+            for (const p of [...arr(prof.posts), ...live]) if (isObj(p) && entryShown(p, globals)) out.add(String(p.id || p.text || ''));
+        }
+    }
+    return [...out];
+}
+
+/**
+ * What Mythos said when it gave up on this person, or '' when it hasn't, when their feed wasn't read to the end,
+ * or when they have posted since. While it holds, another cast says it again, free (mythos-run.js).
+ */
+export function givenUpLine(settings, person) {
+    if (!settings || typeof person !== 'string' || !person) return '';
+    const m = readMarks(settings, person)._gaveUp;
+    if (!isObj(m) || typeof m.line !== 'string' || !m.line || !Array.isArray(m.posts)) return '';
+    return postsShown(person).every((id) => m.posts.includes(id)) ? m.line : '';
 }
 
 const pronounsOf = (person) => pronounWords(person?.pronouns);
@@ -938,13 +984,14 @@ async function mailRun(run, state) {
     const good = {};
     const failed = new Set(); // the steps a try has been shown failing on
     const judged = new Set(); // the steps that were in a draft judged this run
+    let gaveUp = false; // stopped for good: nothing Mythos could write would win them
     let listed = false; // the list shows once Mythos has worked out what it could try
     const end = (ended, line) => {
         state.ended = ended;
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? failedText(st)
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st)
                     : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
         }
         strip.done();
@@ -1077,7 +1124,9 @@ async function mailRun(run, state) {
 
     const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
         .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
-    plan = createMailPlan(options, { known, maxTries: PEOPLE_COSTS.maxDrafts });
+    // Somebody no email can win: a few tries over every cast, whose lines show what Mythos ran into, then it stops
+    const hopeless = noReasonFits(target, social.templates, intel);
+    plan = createMailPlan(options, { known, maxTries: hopeless ? Math.max(0, GIVE_UP_TRIES - known.length) : PEOPLE_COSTS.maxDrafts });
     listed = true;
     // What earlier casts' tries showed passing counts too
     const optOf = (st, key) => arr(options[st]).find((o) => o && o.key === key) || null;
@@ -1103,7 +1152,7 @@ async function mailRun(run, state) {
             const found = settled.map((s) => STEP_WORD[s]);
             const next = STEP_WORD[STEPS[Math.min(settled.length, 3)]];
             const mid = found.length ? `${upper(andList(found))} found; the ${next} still isn't right.` : `The ${next} still isn't right.`;
-            return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Cast again to carry on.`;
+            return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Use ${settings.name} on ${P.them} again to carry on.`;
         }
         // Nothing left: the part that failed and where to look, the same words for everyone, then the
         // person's own authored answer to it (the lesson). Never whether anything would work, never the clue.
@@ -1119,6 +1168,13 @@ async function mailRun(run, state) {
         const said = f && isObj(target.factorStrings?.[f.id]) && typeof f.reply === 'string' && f.reply ? ` ${name}: "${f.reply}"` : '';
         return `${look}${said} Nothing sent.`;
     };
+    // The end of it for somebody no email can win: the mission's own words for why, or their answer to a reason
+    const giveUpLine = () => {
+        const own = isObj(target.factorStrings?.pretextRelevant) ? target.factorStrings.pretextRelevant : {};
+        const str = (v) => (typeof v === 'string' ? v.trim() : '');
+        const why = str(own.fail) ? ` ${upper(str(own.fail)).replace(/([^.!?"'])$/, '$1.')}` : str(own.reply) ? ` ${name}: "${str(own.reply)}"` : '';
+        return `Nothing I could write would get past ${name}.${why} Nothing sent.`;
+    };
     show(`Writing to ${name}.`);
     let prev = null;
     const failsOn = {}; // by step: how many tries failed on it (the quick pace starts at PEOPLE_PACE.quickFrom)
@@ -1128,6 +1184,14 @@ async function mailRun(run, state) {
         if (over()) { end(byHand() ? 'by-hand' : stopped || moved ? 'stopped' : 'closed', stoppedLine()); return; }
         if (client.composeOpen && client.composer) plan.page(pageNow());
         const step = plan.next();
+        // Only after a paid try: an unpaid stop must not tell who can't be won
+        if (step.kind === 'stop' && hopeless && known.length + state.drafts > 0) {
+            gaveUp = true;
+            const line = giveUpLine();
+            writeMarks(settings, person, { ...readMarks(settings, person), _gaveUp: state.feedRead ? { line, posts: postsShown(person) } : null });
+            end('given-up', line);
+            return;
+        }
         if (step.kind === 'stop') {
             const fresh = !plan.tries && known.length && step.why !== 'cap';
             const why = step.subjectFault ? 'unopened-subject' : step.why;
@@ -1164,6 +1228,7 @@ async function mailRun(run, state) {
         state.drafts += 1;
         for (const st of STEPS) if (step.parts[st]) judged.add(st);
         plan.record(step.parts, v);
+        if (v.sender === 'strong') good.sender = step.parts.sender;
         if (v.landed) for (const st of STEPS) good[st] = step.parts[st];
         for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
         if (!v.landed) {
@@ -1199,6 +1264,13 @@ async function mailRun(run, state) {
             if (over()) return true;
         }
         return true;
+    }
+
+    // The list's words once Mythos has given up: nothing here hints that a better one exists
+    function gaveUpText(st) {
+        if (st === 'pretext') return `nothing that would get past ${name}`;
+        if (st === 'sender' && failed.has(st)) return `not someone ${name} trusts`;
+        return judged.has(st) ? 'made no difference' : 'not tried';
     }
 
     // The list's words for a step a try has been shown failing on
@@ -1369,7 +1441,7 @@ async function mailRun(run, state) {
         const values = STEPS.flatMap((s) => Object.values(isObj(parts[s]?.slots) ? parts[s].slots : {}));
         const sources = [...new Set(values)].filter(aboutValue).map((v) => sourceForValue(v)?.text || null);
         const known = [...new Set(sources.filter(Boolean))];
-        if (!known.length) return `The details came from what you found out about ${P.them}.`;
+        if (!known.length) return `The details came from what was found out about ${P.them}.`;
         const rest = sources.includes(null) ? " Mythos can't say where you learnt the rest." : '';
         return `The details came from ${andList(known)}.${rest}`;
     }

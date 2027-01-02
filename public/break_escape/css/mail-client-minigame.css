@@ -1038,7 +1038,7 @@
    on .mail-client (unused without a strip), so the narrow and short rules below can change them. The strip
    is tall enough for its line and the four parts of the email; longer parts scroll. */
 .mail-client {
-    --mail-mythos-h: 176px;
+    --mail-mythos-h: 216px;
     --mail-mythos-edge: 16px;
 }
 .mail-client.mail-client--mythos {
@@ -1071,6 +1071,7 @@
 .mail-client .ob-mythos .ob-mythos-line { grid-area: line; max-height: 100px; overflow-y: auto; }
 .mail-client .ob-mythos .ob-mythos-tokens { grid-area: tokens; }
 .mail-client .ob-mythos .ob-mythos-buttons { grid-area: buttons; }
+.mail-client .ob-mythos .ob-mythos-more { grid-area: parts; align-self: end; justify-self: end; z-index: 1; }
 .mail-client .ob-mythos .ob-mythos-parts { grid-area: parts; align-self: stretch; min-height: 0; overflow-y: auto; }
 .mail-client .ob-mythos .ob-mythos-buttons button {
     min-height: 44px;
@@ -1143,7 +1144,8 @@
 .mail-client .ob-mythos.ob-mythos--folded .ob-mythos-line {
     max-height: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-parts { display: none; }
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-parts,
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-more { display: none; }
 /* Narrow (and the phone frame): name and tokens beside Details, the cut line under them. It folds only on short
    screens, so only they need this. */
 @media (max-width: 767px) and (max-height: 500px) {
