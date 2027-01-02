@@ -3,15 +3,17 @@
 // Pays only what her room chat already gives (hargreaves_talk_joining: the library's restricted shelf).
 // The researched line unsettles her, as in the room, and sets lodge_hargreaves_going_private, the global her room
 // rapport already sets; the room then says a stranger rang. Once private, neither Biscuit choice shows again.
-// Every choice sticky; a topic hides for the rest of that call only.
+// Sticky choices behind flags (a reload keeps variables, not read counts): the answered folklore question stays
+// gone on later calls. A later call gets its own greeting.
 VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: her Tidings post was noted
 VAR lodge_hargreaves_going_private = false // Synced scenario global: she said she'll make her page private
 VAR ded_l_hargreaves_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global: fought (read only together with _beaten)
 VAR pq_ded_l_hargreaves_lost = false // Synced scenario global: the player lost a fight with them
-VAR hargreaves_call_said_folklore = false // Local to this call: reset on every dial
+VAR hargreaves_call_said_folklore = false // Contact-local, never reset: she answered it
 VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note was added once
+VAR hargreaves_call_rang = false // Contact-local, never reset: a call got past the greeting before
 
 === start ===
 + [(Close.)]
@@ -20,7 +22,6 @@ VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note
 
 === hargreaves_call ===
 // lint: call-knot
-~ hargreaves_call_said_folklore = false
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
 { pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_lost:
@@ -33,7 +34,15 @@ VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note
     #exit_conversation
     -> DONE
 }
-Hello? Sorry, I don't know this number. Mei Lin speaking.
+{
+- hargreaves_call_rang and lodge_hargreaves_going_private:
+    Oh. This number again. Mei Lin speaking.
+- hargreaves_call_rang:
+    Hello again! Mei Lin speaking.
+- else:
+    Hello? Sorry, I don't know this number. Mei Lin speaking.
+}
+~ hargreaves_call_rang = true
 -> menu
 
 = menu
