@@ -19,7 +19,7 @@ module ValidateSocial
     # Things a favour never carries: a favour makes nobody angry, moves no tide and confirms no clue
     FAVOUR_FORBIDDEN_KEYS = %w[onReveal onBackfire clue unlockFact].freeze
     FAVOUR_FORBIDDEN_ACTIONS = %w[doom_add grant_fact grant_facts].freeze
-    TAG_RE = /#\s*(moment|favour_ask|favour)(?![\w-])(?:\s*:\s*([\w-]+))?/
+    TAG_RE = /#\s*(moment|favour_ask|favour|quest_ask)(?![\w-])(?:\s*:\s*([\w-]+))?/
 
     def self.on?(json)
       tc = json.is_a?(Hash) ? json.dig('social', 'deduction') : nil
@@ -392,7 +392,7 @@ module ValidateSocial
       [D.err("#{at} is a #{kind} task for '#{suspect}', who has no #{kind}")]
     end
 
-    # ---- Ink: #moment:<event id>, #favour_ask[:<suspect>], #favour[:<suspect>] --------------------------------
+    # ---- Ink: #moment:<event id>, #favour_ask[:<suspect>], #favour[:<suspect>], #quest_ask[:<quest>] ---------
     def self.ink_tags(d, inf)
       talk = (inf['events'].is_a?(Hash) ? inf['events'].values : []).grep(Array).flatten.grep(Hash)
                  .select { |e| e['when'].is_a?(Hash) && e['when']['talk'] == true }.map { |e| e['id'] }
@@ -408,7 +408,9 @@ module ValidateSocial
         ValidateSocial.ink_lines(file).flat_map do |line, i|
           line.scan(TAG_RE).filter_map do |tag, arg|
             at = "INF7: #{File.basename(file)}:#{i + 1}"
-            if tag == 'moment'
+            if tag == 'quest_ask'
+              quest_ask(d, at, arg || npc['id'])
+            elsif tag == 'moment'
               D.err("#{at} #moment:#{arg} names no event with \"when\": {\"talk\": true}") unless talk.include?(arg)
             elsif !favours.include?(arg || npc['id'])
               D.err("#{at} ##{tag} is for '#{arg || npc['id']}', who has no favour in deduction.favours")
@@ -416,6 +418,15 @@ module ValidateSocial
           end
         end
       end
+    end
+
+    # §13.1: only a keepsake (relic) quest is taken with #quest_ask
+    def self.quest_ask(d, where, id)
+      quest = d.hash_at('quests')[id]
+      return unless quest.is_a?(Hash) && quest['relic'] != true
+
+      D.err("#{where} #quest_ask is only for a keepsake (relic) quest; for '#{id}' remove it and use " \
+            "#set_global:pq_#{id}_taken:true when the player agrees")
     end
 
     # Settings that influence replaces
