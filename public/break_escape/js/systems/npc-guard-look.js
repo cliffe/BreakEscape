@@ -20,7 +20,7 @@
 
 import { CombatEvents } from '../events/combat-events.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
-import { overheadLift } from '../utils/constants.js';
+import { overheadLift, fightMarkDepth } from '../utils/constants.js';
 
 export const GUARD_TIP_KEY = 'guard_tip_shown';
 export const GUARD_TIP_TEXT = 'Red shield: stop. Hit when you see the !';
@@ -39,7 +39,6 @@ export const HELD_VOLUME = 0.6;
 export const HELD_SCALE = 1.6;      // and the red shield swells until the "!"
 export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
 export const MARK_LIFT = 58;         // over the sprite's centre: the shield's foot clears the top of the health bar (y - 47)
-export const MARK_DEPTH = 900;
 export const SPARK_MS = 90;
 export const MARK_SAFETY_MS = 4000;  // a shield nothing hid goes anyway
 export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, owed: 0xe8302c, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066, open: 0x4fe3ff };
@@ -290,7 +289,7 @@ export class NPCGuardLook {
       g.fillStyle(c.colour, 1);
       g.fillRect(c.x * MARK_CELL, c.y * MARK_CELL, MARK_CELL, MARK_CELL);
     }
-    g.setDepth?.(MARK_DEPTH);
+    g.setDepth?.(fightMarkDepth());
     return g;
   }
 
@@ -311,7 +310,9 @@ export class NPCGuardLook {
     const s = mark.sprite;
     const k = mark.scale || 1; // a swollen shield keeps its foot where it was, clear of the health bar
     const x = Math.round(s.x - (mark.w * k) / 2);
-    const y = Math.round(s.y - MARK_LIFT - overheadLift(s) + mark.h / 2 - mark.h * k);
+    const over = Math.round(s.y - MARK_LIFT - overheadLift(s) + mark.h / 2 - mark.h * k);
+    // Out from under the bars at the top of a phone's screen
+    const y = this.win?.fightMarkTop?.(this.scene, s.x, over, mark.w * k, mark.h * k, s.y) ?? over;
     mark.g.setPosition?.(x, y);
     // The "!" of a wind-up takes the same spot; a shield never sits on it
     const telegraph = this.win?.attackTelegraph?.isActive?.(npcId) === true;

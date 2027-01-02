@@ -15,7 +15,7 @@ const stubs = {
   'utils/pixel-text.js': `export const pixelText = () => ({ destroy() {}, id: 1 });
     export const placePixelText = () => {};
     export const setPixelColour = (o, c) => globalThis.__colours.push(c);`,
-  'utils/constants.js': 'export const overheadLift = () => 0;'
+  'utils/constants.js': 'export const overheadLift = () => 0; export const fightMarkDepth = () => 900;'
 };
 const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js'));
 const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js'));

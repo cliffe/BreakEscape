@@ -156,6 +156,7 @@ end
   "startRoom": "bridge",
   "startScreens": true,
   "officePresets": true,
+  "outdoorLoadAhead": true,
   "actionIcons": { "online": "icon:wifi" },
 <%# Said one line at a time by two people sharing the rail. %>
   "chatter": { "rail": [ "Cold comes straight off that stone.", "Never seen water this flat.", "Those steps go up for ever.", "Can't feel my fingers out here.", "Whole city, and not one gull." ] },
@@ -865,10 +866,10 @@ v_mail_templates = {
   'greet_generic' => { 'part' => 'greeting', 'text' => 'Hi,', 'slots' => [] },
   'greet_named' => { 'part' => 'greeting', 'text' => 'Hi {name},', 'slots' => [
     { 'id' => 'name', 'label' => 'Name', 'type' => 'name', 'about' => 'recipient' }] },
-  'pretext_doc' => { 'part' => 'pretext', 'text' => 'Here is {document} as promised.', 'urgency' => 'low', 'slots' => [
+  'pretext_doc' => { 'part' => 'pretext', 'text' => 'Sending {document}, as promised.', 'urgency' => 'low', 'slots' => [
     { 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
   'pretext_drill' => { 'part' => 'pretext', 'text' => 'Just checking you saw the note about the muster drill.', 'urgency' => 'low', 'slots' => [] },
-  'ask_click' => { 'part' => 'ask', 'text' => 'Can you open it and check it?', 'urgency' => 'low', 'slots' => [] }
+  'ask_click' => { 'part' => 'ask', 'text' => 'Can you open this and take a look?', 'urgency' => 'low', 'slots' => [] }
 }
 v_mail_rows = {
   # s => [trusts, document value, subject, topic, landed reply (the pointer), [refusal: sender, refusal: pretext]]
@@ -876,21 +877,21 @@ v_mail_rows = {
                 ["Anything about my log comes from the captain, to my face. Not by email.",
                  "My log is between me and the captain. She asks me in person."]],
   'brooks' => ['kit', 'spares_list', 'Spares list', 'engine',
-               "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now.",
-               ["Aaliyah: I don't know who this is, so I'm not opening it.",
-                "Aaliyah: No idea what this is about. I've an engine to dry out."]],
+               "Filter's on it, cheers. By the way, the captain has the lifejacket locker key now.",
+               ["I don't know who this is, so I'm not opening the file.",
+                "No idea what this is about. I've an engine to dry out."]],
   'bell' => ['kit', 'deck_plan', 'Deck plan', 'survey',
-             "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?",
-             ["Marcus: I don't know you. I'm not opening a stranger's file out here.",
-              "Marcus: I don't know what this is about, so I'll leave it shut."]],
+             "Found the cable run, thanks. Could I borrow your pick set some time?",
+             ["I don't know you. I'm not opening a stranger's file out here.",
+              "I don't know what this is about, so I've left the file shut."]],
   'ito' => ['clerk', 'weather_schedule', 'Weather schedule', 'radio',
-            "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me.",
-            ["Jun: Who is this? I don't open mail from people I don't know.",
-             "Jun: I wasn't expecting this. I'm leaving it alone."]],
+            "Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me.",
+            ["Who is this? I don't open files from people I don't know.",
+             "I wasn't expecting this. I'm leaving the file alone."]],
   'karimi' => ['pilar', 'figurehead_photos', 'Figurehead photos', 'skerry',
-               "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry.",
-               ["Hamid: I don't know this name, and I don't open things from strangers.",
-                "Hamid: I don't know what this is for. I've left it closed."]]
+               "That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry.",
+               ["I don't know this name, and I don't open files from strangers.",
+                "I don't know what this is for. I've left the file closed."]]
 }
 v_targets = v_mail_rows.map do |s, (trusts, doc, subject, topic, landed, (no_sender, no_pretext))|
   { 'id' => s, 'address' => v_mail[s], 'displayName' => v_full[s].delete_prefix('Dr '),
