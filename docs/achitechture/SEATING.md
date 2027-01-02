@@ -52,7 +52,7 @@ clears the tall backrest.
 |---|---|---|
 | `chair-exec-rotate*`, `chair-darkgray-1`, `chair-grey-1`, `chair-grey-4`, `chair-white-1`, `chair-white-2` (and their `-rotate*` frames) | swivel | all 8 |
 | `hospital_chair_south`, `aw_chair_south_*`, `exec_chair_black1`, `aw_studio_chair_s1` | static | south |
-| `hospital_chair_north`, `hospital_chair_north2`, `aw_chair_north_*`, `exec_chair_back1`, `aw_studio_chair_n1` | static | north |
+| `hospital_chair_north`, `hospital_chair_north2`, `aw_chair_north_*`, `exec_chair_back1`, `visitor_chair_back1`, `aw_studio_chair_n1` | static | north |
 | `chair-waiting-left-1` / `chair-waiting-right-1` | static | west / east |
 | `m10_steel_chair1`, `sofa1` (an armchair), `leather_chair1` | static | south |
 | `club_chair_e1` / `club_chair_w1` | static | east / west |
