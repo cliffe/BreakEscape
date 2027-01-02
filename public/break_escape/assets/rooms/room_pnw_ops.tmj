@@ -606,18 +606,6 @@
      "y": 170.0
     },
     {
-     "gid": 1314,
-     "height": 12,
-     "id": 34,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 12,
-     "x": 277,
-     "y": 44
-    },
-    {
      "gid": 1315,
      "height": 22,
      "id": 35,
@@ -723,30 +711,6 @@
      "width": 19,
      "x": 158.42,
      "y": 278.26
-    },
-    {
-     "gid": 188,
-     "height": 12,
-     "id": 30,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 14,
-     "x": 148.0,
-     "y": 138.0
-    },
-    {
-     "gid": 203,
-     "height": 14,
-     "id": 31,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 17,
-     "x": 80,
-     "y": 216
     },
     {
      "gid": 1313,

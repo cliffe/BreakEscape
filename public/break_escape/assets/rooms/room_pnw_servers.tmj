@@ -630,18 +630,6 @@
      "y": 206.0
     },
     {
-     "gid": 1302,
-     "height": 14,
-     "id": 41,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 16,
-     "x": 258.0,
-     "y": 196.0
-    },
-    {
      "gid": 1031,
      "height": 19,
      "id": 42,
@@ -650,8 +638,8 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 196,
-     "y": 198
+     "x": 66.0,
+     "y": 150.0
     }
    ],
    "opacity": 1,
