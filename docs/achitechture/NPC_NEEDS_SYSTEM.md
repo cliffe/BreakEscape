@@ -1340,7 +1340,7 @@ Write one fixed "can't come" line per person for `busy`, `no_route` and `turned_
 
 **What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`):
 
-- Errors: no `needsHome`; the only source is their own `needsHome`; no source in the home room or one door from it (start room aside, see 5.11); the source's room is missing from `needsKnownRooms`; a screen habit that differs from game to game (use `habits.locksScreen` `never` or `always`); no mapping on `call_away_busy:<npcId>`.
+- Errors: no `needsHome`; the only source is their own `needsHome`; no source in the home room or one door from it (a listed room one door from the start room also passes, 5.11); the source's room is missing from `needsKnownRooms`; a screen habit that differs from game to game (use `habits.locksScreen` `never` or `always`); no mapping on `call_away_busy:<npcId>`.
 - Warnings: the need block differs from the one above; no `awayTiming.warnLeadSeconds`; a stay (`useSeconds`) outside 60 to 90 s; never locks but the PC's policy has `autoLockMin: 0`; no mapping on `call_away_silent:<npcId>`; a magnet that holds people as long as the shortest call-away stay, or longer.
 
 
