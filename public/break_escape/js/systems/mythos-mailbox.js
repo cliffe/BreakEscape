@@ -465,8 +465,8 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         else {
             const x = doc.createElement('button');
             x.type = 'button';
-            x.className = 'minigame-button mythos-mailbox-close';
-            x.textContent = 'X';
+            x.className = 'minigame-close-button mythos-mailbox-close'; // the small square X other windows use
+            x.textContent = '\u00d7';
             x.setAttribute('aria-label', 'Close');
             x.addEventListener('click', (e) => { e.preventDefault?.(); close(); });
             strip.root.querySelector('.ob-mythos-buttons')?.appendChild(x);

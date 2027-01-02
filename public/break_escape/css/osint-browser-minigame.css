@@ -594,6 +594,12 @@
 .mythos-mailbox-box .ob-mythos-who { grid-area: who; }
 .mythos-mailbox-box .ob-mythos-tokens { grid-area: tokens; }
 .mythos-mailbox-box .ob-mythos-buttons { grid-area: buttons; }
+/* The shared window X (.minigame-close-button), in the buttons' place instead of a corner; its unseen reach
+   keeps the target over 44px */
+.mythos-mailbox-box .mythos-mailbox-close {
+    position: relative; top: auto; right: auto; flex: none; margin-left: auto;
+    width: 30px; height: 30px; min-width: 0; min-height: 0; padding: 0;
+}
 .mythos-mailbox-box .ob-mythos-line {
     grid-area: line;
     align-self: center;

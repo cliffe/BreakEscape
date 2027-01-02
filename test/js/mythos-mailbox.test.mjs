@@ -204,7 +204,10 @@ test('a run reads each message, charges on charged, files hearsay, marks every m
     assert.match(document.querySelector('.ob-mythos-tokens').textContent, /Spent 200\. 800 left\./);
     // The box is fixed on the page and offers an X once done
     assert.equal(box().style.position, 'fixed');
-    assert.ok(box().querySelector('.mythos-mailbox-close'));
+    const x = box().querySelector('.mythos-mailbox-close');
+    assert.ok(x.classList.contains('minigame-close-button'), 'the same small X as other windows');
+    assert.ok(!x.classList.contains('minigame-button'));
+    assert.equal(x.getAttribute('aria-label'), 'Close');
     assert.equal(mythosBusy(), false);
 });
 
