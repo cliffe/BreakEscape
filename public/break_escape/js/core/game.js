@@ -1273,6 +1273,11 @@ export function preload() {
     this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
     this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
     this.load.image('eh_lodge_zip_pocket', 'objects/eh_lodge_zip_pocket.png');
+    this.load.image('eh_lodge_brandy', 'objects/eh_lodge_brandy.png');
+    this.load.image('eh_lodge_raffle_card', 'objects/eh_lodge_raffle_card.png');
+    this.load.image('eh_cake_half', 'objects/eh_cake_half.png');
+    this.load.image('eh_pizza_box', 'objects/eh_pizza_box.png');
+    this.load.image('eh_sample_brush', 'objects/eh_sample_brush.png');
     this.load.image('eh_photo_print', 'objects/eh_photo_print.png');
     this.load.image('eh_ship_cloth_bundle', 'objects/eh_ship_cloth_bundle.png');
     this.load.image('eh_ship_fish_finder', 'objects/eh_ship_fish_finder.png');
