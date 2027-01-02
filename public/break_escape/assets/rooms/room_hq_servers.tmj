@@ -592,6 +592,54 @@
      "width": 16,
      "x": 292.0,
      "y": 200.0
+    },
+    {
+     "gid": 1031,
+     "height": 19,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 236,
+     "y": 246
+    },
+    {
+     "gid": 181,
+     "height": 14,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 104,
+     "y": 298
+    },
+    {
+     "gid": 886,
+     "height": 18,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23,
+     "x": 262,
+     "y": 38
+    },
+    {
+     "gid": 1102,
+     "height": 29,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 264,
+     "y": 300
     }
    ],
    "opacity": 1,
@@ -662,6 +710,18 @@
      "width": 26,
      "x": 209.95,
      "y": 270
+    },
+    {
+     "gid": 191,
+     "height": 11,
+     "id": 39,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 240,
+     "y": 282
     }
    ],
    "opacity": 1,
@@ -816,7 +876,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 35,
+ "nextobjectid": 40,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3249,7 +3309,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 494,
+   "tilecount": 495,
    "tileheight": 60,
    "tiles": [
     {
@@ -6215,6 +6275,12 @@
      "image": "../objects/hq_recorder1.png",
      "imageheight": 9,
      "imagewidth": 16
+    },
+    {
+     "id": 504,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
     }
    ],
    "tilewidth": 60

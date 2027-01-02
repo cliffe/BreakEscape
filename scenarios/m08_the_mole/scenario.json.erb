@@ -644,6 +644,13 @@ CREDITS
           "hq_memorial": [ { "color": "#ffd890", "radius": 26, "intensity": 0.35, "effect": null, "offsetY": 4, "above": true } ],
           "hq_badge_reader": [ { "color": "#ff3030", "radius": 6, "intensity": 0.9, "effect": null, "offsetX": -1, "offsetY": 2, "above": true } ],
           "fire_alarm_point": [ { "intensity": 0 } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the counter, the glass table, the
+            scanner arch or the belt, where an oval would float) and a light vignette on the dark floor for
+            Level Red at night. Both follow the player's Atmosphere setting and stay at Reduced. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["reception_counter", "glass_coffee_table", "hq_detector_arch", "hq_xray"] },
+          "vignette": { "strength": 0.2 }
         }
       },
       "door_sign": "SAFETYNET HQ -- The Citadel",
@@ -1934,6 +1941,12 @@ CREDITS
         ],
         "emitters": {
           "exec_laptop": [ { "color": "#9fd4ff", "radius": 22, "intensity": 0.45, "effect": "screen" } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the globe on its stand or the
+            chairs on castors) and a light vignette round the desk lamp's pool on the dark wood. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["floor_globe", "exec_chair_back"] },
+          "vignette": { "strength": 0.2 }
         }
       },
       "door_sign": "Director M. Netherton",
@@ -2531,6 +2544,14 @@ CREDITS
           "hq_rack": [ { "color": "#6dffb0", "radius": 40, "intensity": 0.45, "effect": "blink", "leds": 0.6 } ],
           "suppression_panel": [ { "radius": 18, "intensity": 0.45, "effect": null } ],
           "hq_badge_reader": [ { "color": "#ff3030", "radius": 6, "intensity": 0.9, "effect": null, "offsetX": -1, "offsetY": 2, "above": true } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the desks on legs, the wheeled
+            trolley or the step ladder), a slightly colder grade, and screen light, which shows only while
+            the motion lights are off: then the two terminals tint the face of whoever stands at them. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["zds_desk", "aes_tool_trolley", "aes_ladder"] },
+          "roomGrade": { "saturation": -0.15 },
+          "screenLight": { "reach": 2 }
         }
       },
       "locked": true,
@@ -2619,7 +2640,13 @@ CREDITS
       "lighting": {
         "mode": "motion",
         "ambient": "#bcc0b8",
-        "darkAmbient": "#121828"
+        "darkAmbient": "#121828",
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the desks on legs or the box
+            carts on castors) and a few slow dust motes in the still air of a room nobody visits. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["desk3", "supply_boxes"] },
+          "dust": { "count": 8 }
+        }
       },
       "locked": true,
       "lockType": "password",
@@ -2683,6 +2710,11 @@ CREDITS
         "ambient": "#b4bcca",
         "emitters": {
           "hq_badge_reader": [ { "color": "#ff3030", "radius": 6, "intensity": 0.9, "effect": null, "offsetX": -1, "offsetY": 2, "above": true } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows only (none under the desks on legs or the
+            chairs on castors); the floor is too pale for a vignette and the lab stays plain. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["zds_desk", "exec_chair_black"] }
         }
       },
       "door_sign": "Cryptography Lab",
@@ -2998,7 +3030,14 @@ CREDITS
         { "x": [0.5, 1], "image": "assets/backgrounds/rooms/m08_break_room_blended.png" }
       ],
       "lighting": {
-        "ambient": "#ccc4b8"
+        "ambient": "#ccc4b8",
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the tables on legs or the chairs)
+            and a thin wisp of steam off the kettle only, so nothing drifts over the note on the coffee
+            machine. Steam goes at Reduced and Off. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["desk3", "smalldesk", "hospital_chair"] },
+          "steam": { "props": ["kettle"] }
+        }
       },
       "door_sign": "Break Room",
       "connections": { "east": "cryptography_lab" },

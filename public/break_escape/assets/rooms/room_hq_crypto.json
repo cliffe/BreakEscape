@@ -273,6 +273,54 @@
                  "width":16,
                  "x":292,
                  "y":230
+                }, 
+                {
+                 "gid":1026,
+                 "height":22,
+                 "id":27,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":36,
+                 "y":180
+                }, 
+                {
+                 "gid":1199,
+                 "height":21,
+                 "id":28,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":16,
+                 "x":14,
+                 "y":220
+                }, 
+                {
+                 "gid":121,
+                 "height":21,
+                 "id":29,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":17,
+                 "x":70,
+                 "y":214
+                }, 
+                {
+                 "gid":911,
+                 "height":31,
+                 "id":30,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":44,
+                 "x":44,
+                 "y":54
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -440,7 +488,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":27,
+ "nextobjectid":31,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
