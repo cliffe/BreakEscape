@@ -1499,6 +1499,16 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .clue-popup-card > .clue-popup-x { position: absolute; top: 2px; right: 2px; pointer-events: auto; z-index: 1; }
 /* No spill: the shared X's 14px hit-area band would take taps meant for what sits beside this card */
 .clue-popup-card > .clue-popup-x::after { inset: 0; }
+/* A confirmed clue (CLUE CONFIRMED / NOTE CONFIRMED) and the small popup for a clue met again: an amber heading */
+.clue-popup-confirmed .clue-popup-kind,
+.clue-popup-small .clue-popup-kind { color: #e8c860; }
+/* The small popup: two lines, no headshot, picture or pips; the same skin and X, narrower */
+.clue-popup-card.clue-popup-small {
+    width: min(240px, 100%);
+    min-height: 0;
+    padding: 4px 40px 4px 8px;
+}
+.clue-popup-small .clue-popup-title { font-size: 18px; line-height: 18px; margin: 2px 0 0; }
 .inventory-slot.clue-pulse,
 #inventory-bag-button.clue-pulse,
 #inventory-container.clue-pulse { outline: 2px solid #5fcf69; outline-offset: 2px; }

@@ -118,13 +118,16 @@ test('the Noted toast label: hearsay shows its reported-speech text, a plain fac
     assert.equal(emitted.find(([n, d]) => n === 'intel_collected' && d.id === 'hs_pierce')[1].label, 'Chris says: Melanie is in Finance');
 });
 
-test('a second grant is flip-only: no event, no note, no sync', () => {
+test('a second grant is flip-only: only intel_met_again, no intel_collected, no note, no sync', () => {
     reset();
     grantFact('pierce_role');
     emitted.length = 0; notes.length = 0; syncs = 0;
-    const again = grantFact('pierce_role');
+    const again = grantFact('pierce_role', { objectId: 'desk_note' });
     assert.equal(again.granted, false);
-    assert.deepEqual(emitted, []);
+    assert.deepEqual(emitted, [['intel_met_again', { id: 'pierce_role', source: 'scenario', npcId: null, objectId: 'desk_note', via: null }]]);
+    emitted.length = 0;
+    grantFact('pierce_role', { source: 'deduction_restore' });
+    assert.deepEqual(emitted, [], 'a restore stays silent');
     assert.deepEqual(notes, []);
     assert.equal(syncs, 0);
 });
