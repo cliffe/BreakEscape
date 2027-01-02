@@ -8,6 +8,7 @@ id and position. Four pictures change (three desks, one task chair); the rest is
 all keyed camp_e_* so no scenario object type can claim it. Generated sources (shell, grid picks)
 are in art_holding/camp_e/src."""
 import json
+import sys
 import random
 from pathlib import Path
 
@@ -346,7 +347,17 @@ def build(ext):
     return m
 
 
+def refuse_if_base_painted(base, key):
+    """The live map {base} now IS this painting (m08 took it under its own map name), so a rerun would lay a second
+    painting over the first and overwrite hand edits. Refuse; rebuild the _art map from the saved pre-paint base instead."""
+    for ext in ("json", "tmj"):
+        p = ROOMS / f"{base}.{ext}"
+        if p.exists() and any(t.get("name") == key for t in json.loads(p.read_text()).get("tilesets", [])):
+            sys.exit(f"refusing: {p.name} already draws {key} (it is the painted room now); nothing written")
+
+
 def main():
+    refuse_if_base_painted("room_hq_ops", SHEET_KEY)
     sprites()
     sheet()
     for ext in ("json", "tmj"):

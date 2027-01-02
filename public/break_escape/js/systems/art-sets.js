@@ -361,9 +361,12 @@ export const ART_SETS = {
             image('pnw_desk_return9', 'art_holding/camp_d/objects/pnw_desk_return9.png'),
         ],
     },
+    // m08 uses these three paintings under its own map names: room_hq_ops, room_hq_intel and room_hq_interview
+    // (registered in game.js) now draw the sets' floor sheets and props, so the sets also load by `when`, as m04's do.
     m07_hq_ops: {
-        note: 'SAFETYNET operations floor at night; gallery scenarios/test_art_carry_m07_m08',
+        note: 'SAFETYNET operations floor at night, also drawn by room_hq_ops (m08); gallery scenarios/test_art_carry_m07_m08',
         sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_hq_ops'),
         files: [
             tilemapTiledJSON('room_hq_ops_art', 'rooms/room_hq_ops_art.json'),
             image('camp_e_ops_floor', 'art_holding/camp_e/rooms/room_hq_ops_art.png'),
@@ -390,8 +393,9 @@ export const ART_SETS = {
         ],
     },
     m08_intel: {
-        note: 'm08 intelligence analysis room; gallery scenarios/test_art_carry_m07_m08',
+        note: 'm08 intelligence analysis room, also drawn by room_hq_intel; gallery scenarios/test_art_carry_m07_m08',
         sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_hq_intel'),
         files: [
             tilemapTiledJSON('room_m08_intel_art', 'rooms/room_m08_intel_art.json'),
             image('camp_g_intel_floor', 'art_holding/camp_g/intel/room_m08_intel_art.png'),
@@ -409,8 +413,9 @@ export const ART_SETS = {
         ],
     },
     m08_interview: {
-        note: 'm08 interview room; gallery scenarios/test_art_carry_m07_m08',
+        note: 'm08 interview room, also drawn by room_hq_interview; gallery scenarios/test_art_carry_m07_m08',
         sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_hq_interview'),
         files: [
             tilemapTiledJSON('room_hq_interview_art', 'rooms/room_hq_interview_art.json'),
             image('camp_l_interview_floor', 'art_holding/camp_l/interview/room_hq_interview_art.png'),
