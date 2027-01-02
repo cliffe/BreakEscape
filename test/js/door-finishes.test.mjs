@@ -1,0 +1,61 @@
+// Matched door finishes (door-styles.js lth_*, scripts/make_door_finishes.py): each finish keeps its material on the
+// N/S door, the sloped side and the flat side a sloped side falls back to; the sheets are recolours with the stock
+// frames and alpha; the art set loads them. Run with: node test/js/door-finishes.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readPng } from './helpers/read-png.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+globalThis.window = globalThis;
+const ds = await import(join(root, 'public/break_escape/js/systems/door-styles.js'));
+const tiles = join(root, 'public/break_escape/assets/tiles');
+const FINISHES = ['lth_office', 'lth_steel', 'lth_wood', 'lth_secure'];
+
+test('every finish has an N/S door, a sloped side and a flat fallback in the same finish', () => {
+    const flat = { lth_office: 'door_lth_office_side', lth_steel: 'door_lth_steel_side', lth_wood: 'door_lth_wood_side', lth_secure: 'door_lth_secure_side' };
+    for (const id of FINISHES) {
+        assert.equal(ds.doorParts(id, 'side').kind, 'sloped', id);
+        assert.ok(ds.doorParts(id, 'ns').sheet, id);
+        const fb = ds.flatFallbackStyle({ rooms: { a: { doorStyle: id } } }, id);
+        assert.equal(ds.doorParts(fb, 'side').kind, 'flat', id);
+        assert.equal(ds.doorParts(fb, 'side').sheet, flat[id], id);
+    }
+    // Styles without a flatFallback keep the old rule
+    assert.equal(ds.flatFallbackStyle({ rooms: {} }, 'sd2_grey'), 'default');
+    assert.equal(ds.flatFallbackStyle({ rooms: {} }, undefined), 'default');
+    // In a lodge mission a finish still keeps its own flat side; a lodge style keeps the oak one
+    const lodge = { rooms: { a: { doorStyle: 'eh_lodge_sd2' } } };
+    for (const id of FINISHES) assert.equal(ds.flatFallbackStyle(lodge, id), `${id}_flat`);
+    assert.equal(ds.flatFallbackStyle(lodge, 'eh_lodge_sd2'), 'eh_lodge_side');
+});
+
+test('the finish sheets have the stock sizes and alpha', () => {
+    const pairs = [];
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
+        pairs.push([`door_lth_${f}_ns.png`, 'door_sheet_32.png'], [`door_lth_${f}_side.png`, 'door_side_sheet_32.png']);
+    }
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
+        pairs.push([`door_sd2_leaf_${f}.png`, 'door_sd2_leaf_grey.png'], [`door_sd2_square_${f}.png`, 'door_sd2_square_grey.png']);
+    }
+    for (const [mine, stock] of pairs) {
+        const a = readPng(join(tiles, mine)), b = readPng(join(tiles, stock));
+        assert.equal(a.width, b.width, mine);
+        assert.equal(a.height, b.height, mine);
+        for (let i = 3; i < a.rgba.length; i += 4) {
+            if (a.rgba[i] !== b.rgba[i]) assert.fail(`${mine}: alpha differs from ${stock} at byte ${i}`);
+        }
+    }
+});
+
+test('the finishes are lazy and all load with art set lth_door_finishes', async () => {
+    const { ART_SETS } = await import(join(root, 'public/break_escape/js/systems/art-sets.js'));
+    const set = ART_SETS.lth_door_finishes;
+    assert.ok(set, 'art set exists');
+    for (const [id, st] of Object.entries(ds.DOOR_STYLES)) {
+        if (!id.startsWith('lth_')) continue;
+        assert.equal(st.lazy, true, id);
+        assert.ok(set.doorStyles.includes(id), id);
+    }
+});
