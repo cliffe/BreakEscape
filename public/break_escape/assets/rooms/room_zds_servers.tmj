@@ -616,6 +616,18 @@
      "width": 47,
      "x": 162.0,
      "y": 59.0
+    },
+    {
+     "gid": 877,
+     "height": 28,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 10,
+     "y": 170
     }
    ],
    "opacity": 1,
@@ -687,7 +699,32 @@
    "draworder": "topdown",
    "id": 12,
    "name": "table_items",
-   "objects": [],
+   "objects": [
+    {
+     "gid": 1027,
+     "height": 15,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 100,
+     "y": 220
+    },
+    {
+     "gid": 1040,
+     "height": 8,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 125,
+     "y": 221
+    }
+   ],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -707,7 +744,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 25,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3140,7 +3177,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 229,
+   "tilecount": 231,
    "tileheight": 60,
    "tiles": [
     {
@@ -4516,6 +4553,18 @@
      "image": "../objects/bar_cart1.png",
      "imageheight": 45,
      "imagewidth": 42
+    },
+    {
+     "id": 239,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 240,
+     "image": "../objects/qdc_it_notice1.png",
+     "imageheight": 24,
+     "imagewidth": 18
     }
    ],
    "tilewidth": 60
