@@ -455,6 +455,15 @@ export function personMailStatus(target, { sentMark = false } = {}) {
     return 'open';
 }
 
+/** True for a person no email alone can win: the server's own check, or a page, has to do part of it. */
+export const needsMoreThanWords = (target) => target?.serverJudge === true || !!target?.expectedLink
+    || (Array.isArray(target?.requiredFactors) && target.requiredFactors.includes('linkCredible'));
+
+/** True for a contact who can only be answered with the replies they offer. */
+export async function onlyInk(contact) {
+    try { return (await import('./mail-ink.js')).contactMode(contact, globals()) === 'ink'; } catch (e) { return false; }
+}
+
 export async function mythosPersonReach(npcId) {
     const s = settings();
     const found = typeof npcId === 'string' ? profileOf(npcId) : null;
@@ -487,13 +496,16 @@ export async function mythosPersonReach(npcId) {
     // Nothing new on the feed: without a mail address there is nothing to ask; with one, only tries cost
     const nothingNew = !somethingToRead(found.profile.person, feed.scenarioData?.minigameData?.siteIds);
     if (nothingNew && !contact) return say('nothing_new', 'nothingNew');
+    // An email alone can't win them: Mythos can only read. With nothing to read it says so, free
+    const readOnly = !!contact && needsMoreThanWords(target) && !(await onlyInk(contact));
+    if (readOnly && nothingNew) return say('needs_more', 'needsMore');
     const need = nothingNew ? PEOPLE_COSTS.draft : PEOPLE_COSTS.post;
     const left = assistantWallet(s).left();
     if (left < need) {
         const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(need) }));
         return { ok: false, reason: 'no_tokens', text, left, need };
     }
-    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null, ...(nothingNew ? { nothingNew } : {}) } };
+    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null, ...(nothingNew ? { nothingNew } : {}), ...(readOnly ? { readOnly } : {}) } };
 }
 
 /** The one question before a run at a person: the same words for anyone bar the name and the mail. */
@@ -503,7 +515,7 @@ export async function mythosPersonAsk(reach) {
     if (!s || !reach?.run) return false;
     if (typeof w.gameConfirm !== 'function') return true;
     const them = pronounWords(listOf(social().people).find(x => x.id === reach.run.person)?.pronouns).them;
-    const q = personQuestion({ name: s.name, person: reach.run.name, them, left: assistantWallet(s).left(), mail: !!reach.run.mail, nothingNew: reach.run.nothingNew === true });
+    const q = personQuestion({ name: s.name, person: reach.run.name, them, left: assistantWallet(s).left(), mail: !!reach.run.mail, nothingNew: reach.run.nothingNew === true, readOnly: reach.run.readOnly === true });
     try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
 }
 

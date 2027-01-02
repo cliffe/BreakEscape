@@ -216,6 +216,8 @@ export const MYTHOS_LINES = Object.freeze({
     askPersonMail: "Use {name} on {person}? There's nothing new to read. {draft} tokens a try, {most} at most. You have {left}. It sends the first message that works.",
     // Someone with a feed and no mail contact
     askFeed: "Have {name} read {persons} feed? You have no mail address for {them}, so it can only read. {post} tokens a post, {most} at most. You have {left}.",
+    // Someone an email alone can't win, with posts still to read: it reads, and writes nothing
+    askReadOnly: "{name} can only read about {person}, not write to {them}: an email to {them} needs more than words.\n{post} tokens a post, {most} at most. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "{name} only writes words, and an email to {person} needs more: a page, or a check {name} can't do. You can still do it yourself. Nothing sent.",
@@ -358,12 +360,13 @@ export const peopleMost = (mail, nothingNew = false) => (nothingNew ? 0 : PEOPLE
 /**
  * The one question before a run on a person: `{ text, yes, no }`. The same for everyone apart from
  * their name, their pronoun, `mail`: whether the player has a mail contact for them (without one, the feed
- * only), and `nothingNew`: nothing on the feed left to read.
+ * only), `nothingNew`: nothing on the feed left to read, and `readOnly`: an email alone can't win them
+ * (needsMoreThanWords), so only the posts are paid for.
  */
-export function personQuestion({ name, person, left, mail, nothingNew = false, them = 'them' }) {
+export function personQuestion({ name, person, left, mail, nothingNew = false, readOnly = false, them = 'them' }) {
     const vars = {
-        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail, nothingNew)), them,
+        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail && !readOnly, nothingNew)), them,
         post: tokensText(PEOPLE_COSTS.post), draft: tokensText(PEOPLE_COSTS.draft)
     };
-    return { text: fillLine(!mail ? 'askFeed' : nothingNew ? 'askPersonMail' : 'askPerson', vars), yes: fillLine('askYes', vars), no: fillLine('askNo', vars) };
+    return { text: fillLine(readOnly ? 'askReadOnly' : !mail ? 'askFeed' : nothingNew ? 'askPersonMail' : 'askPerson', vars), yes: fillLine('askYes', vars), no: fillLine('askNo', vars) };
 }

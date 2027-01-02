@@ -623,52 +623,33 @@ test('account switch: the trusted sender is another account; sent from it', asyn
     close();
 });
 
-test('server-judged person: one paid try, then the section 7 line; a recast is free', async () => {
-    setup({ s: { target: { serverJudge: true } } });
-    const out = await cast();
-    assert.equal(out.ended, 'needs-more');
-    assert.equal(out.spent, 100);
-    assert.equal(stripText(), "Mythos only writes words, and an email to Ruth needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.");
-    assert.equal(sentCount(), 0);
-    close();
-    const again = await cast();
-    assert.equal(again.spent, 0, 'the one try is already paid for');
-    close();
-});
+// A person an email alone can't win: Mythos may read their posts, and never drafts to them
+const NEEDS_MORE_LINE = "Mythos only writes words, and an email to Ruth needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.";
+const LINK_TARGET = { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } };
+for (const [what, target] of [['server-judged', { serverJudge: true }], ['link', LINK_TARGET]]) {
+    test(`${what} person: the section 7 line at once, with no draft, no charge and no parts list`, async () => {
+        setup({ s: { target } });
+        judged.length = 0;
+        const out = await cast();
+        assert.equal(out.ended, 'needs-more');
+        assert.equal(out.spent, 0);
+        assert.equal(out.drafts, 0);
+        assert.equal(g()[TOKENS], 6400);
+        assert.equal(stripText(), NEEDS_MORE_LINE);
+        assert.deepEqual(partRows(), []);
+        assert.equal(judged.length, 0);
+        assert.equal(mg().composeOpen, false);
+        assert.equal(scheduler.state.drafts.guest, undefined);
+        assert.equal(sentCount(), 0);
+        close();
+    });
+}
 
-test('section 7, no draft of the player\'s own: Mythos\'s try stays in the composer to carry on by hand', async () => {
-    setup({ s: { target: { serverJudge: true } } });
-    const out = await cast();
-    assert.equal(out.ended, 'needs-more');
-    assert.equal(mg().composeOpen, true);
-    assert.equal(mg().composer.choice.greeting, 'greet_named', 'Mythos\'s greeting on screen');
-    assert.equal(mg().composer.contactId, 'ruth');
-    assert.equal(scheduler.state.drafts.guest?.templates?.greeting, 'greet_named', 'saved, so a reload keeps it');
-    assert.equal(sentCount(), 0);
-    close();
-});
-
-test('section 7, with a draft of the player\'s own: theirs comes back after the paid try', async () => {
-    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
+test('section 7: the player\'s own draft is not touched', async () => {
+    setup({ s: { target: LINK_TARGET } });
     scheduler.setDraft('guest', { ...PLAYER_DRAFT });
-    const out = await cast();
-    assert.equal(out.ended, 'needs-more');
-    assert.equal(out.spent, 100);
+    assert.equal((await cast()).ended, 'needs-more');
     assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT);
-    assert.equal(mg().composeOpen, true);
-    assert.equal(mg().composer.choice.greeting, 'greet_generic', 'the player\'s own draft on screen');
-    assert.equal(sentCount(), 0);
-    close();
-});
-
-test('link person: one paid try, nothing sent', async () => {
-    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
-    judged.length = 0;
-    const out = await cast();
-    assert.equal(out.ended, 'needs-more');
-    assert.equal(out.spent, 100);
-    assert.equal(judged.length, 1);
-    assert.equal(sentCount(), 0);
     close();
 });
 
@@ -1158,6 +1139,28 @@ test('already landed by hand: no question, no charge, no send', async () => {
     assert.equal(g().phish_ruth_landed, true, 'the hand-sent mail landed');
     close();
     await refusedFree();
+});
+
+test('section 7 with unread posts: one post\'s price is enough; they are read, their clues kept, and nothing is drafted', async () => {
+    setup({ tokens: PEOPLE_COSTS.post * POSTS.length, s: { target: { serverJudge: true } } });
+    withProfile();
+    window.gameScenario.social.osint.sites[0].profiles[0].posts = POSTS;
+    // Not found out yet
+    delete g().se_intel_sam_name;
+    delete g().se_intel_ruth_10k;
+    window.startOsintBrowserMinigame = (sprite) => window.MinigameFramework.startMinigame('osint-browser', null,
+        { launcherId: sprite?.scenarioData?.id, siteIds: sprite?.scenarioData?.minigameData?.siteIds });
+    const feed = { objectId: 'laptop_app_osint', scenarioData: { id: 'laptop_app_osint', minigameData: {} } };
+    const out = await runOnPerson({ ...runFor(), feed, readOnly: true });
+    delete window.startOsintBrowserMinigame;
+    assert.equal(out.posts, POSTS.length);
+    assert.equal(out.drafts, 0);
+    assert.equal(g().se_intel_ruth_10k, true);
+    assert.equal(g()[TOKENS], 0, 'the posts only');
+    assert.equal(stripText(), NEEDS_MORE_LINE);
+    assert.deepEqual(partRows(), []);
+    assert.equal(sentCount(), 0);
+    close();
 });
 
 test('Skip on the feed also skips the mail', async () => {
@@ -1765,17 +1768,11 @@ test('18b: guilty or innocent, the same words and the same cost', async () => {
     assert.deepEqual(await run({ outcome: { setGlobal: { phish_ruth_landed: true, ruth_paid_the_cult: true } } }), await run({}));
 });
 
-test('18b: section 7 person: the one paid try ends on the page line when the page is the cause', async () => {
+test('18b: section 7 person: no try, so the page is never judged', async () => {
     setup({ s: { target: { requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant', 'linkCredible'] } } });
     const out = await withPageCause('wrongService', () => cast());
-    assert.equal(out.ended, 'page');
-    assert.equal(out.line, PAGE_LINE);
-    assert.equal(out.drafts, 1);
-    close();
-    // With no cause the section 7 line stays as it was
-    setup({ s: { target: { requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant', 'linkCredible'] } } });
-    const plain = await withPageCause(undefined, () => cast());
-    assert.equal(plain.ended, 'needs-more');
+    assert.equal(out.ended, 'needs-more');
+    assert.equal(out.drafts, 0);
     close();
 });
 
@@ -1827,12 +1824,6 @@ test('parts list: a part in a judged draft that was never judged says so; one in
     setup({ s: { trusts: [], names: ['sam'] } });
     await cast();
     assert.deepEqual(partRows(), ['From: no one Ruth trusts yet', 'Greeting, Reason, Request: the email failed before these counted']);
-    close();
-    // The link fails first (Petrov)
-    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
-    await cast();
-    assert.equal(partRows().some((r) => NOT_COUNTED.test(r)), true, partRows().join(' | '));
-    assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false);
     close();
     // Stopped before the first try: no draft was judged
     setup();
@@ -2132,8 +2123,9 @@ test('learning line: every detail sourced, from one place or two', async () => {
 });
 
 test('the list after a failed sender, with and without the draft staying', async () => {
-    const s = { trusts: [], target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } };
-    for (const [own, want] of [[false, 'From: in the draft, but not someone Ruth trusts'], [true, 'From: no one Ruth trusts yet']]) {
+    const s = { trusts: [], target: { requiredFactors: ['senderTrust'] } };
+    // Nothing passed, so Mythos's draft does not stay either way
+    for (const [own, want] of [[false, 'From: no one Ruth trusts yet'], [true, 'From: no one Ruth trusts yet']]) {
         setup({ s });
         if (own) scheduler.setDraft('guest', { ...PLAYER_DRAFT });
         await cast();
@@ -2143,7 +2135,7 @@ test('the list after a failed sender, with and without the draft staying', async
 });
 
 test('the list after another failed step, with and without the draft staying', async () => {
-    const s = { trusts: ['*'], target: { addressedAs: ['nobody'], requiredFactors: ['senderTrust', 'addressedTo', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } };
+    const s = { trusts: ['*'], target: { addressedAs: ['nobody'], requiredFactors: ['senderTrust', 'addressedTo'] } };
     for (const [own, want] of [[false, "Greeting: in the draft, but it doesn't fit yet"], [true, 'Greeting: none that fit yet']]) {
         setup({ s });
         if (own) scheduler.setDraft('guest', { ...PLAYER_DRAFT });
