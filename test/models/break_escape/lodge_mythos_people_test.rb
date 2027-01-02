@@ -117,7 +117,7 @@ module BreakEscape
       assert !JSON.generate(data['deduction'] || {}).include?('lodge_gwen_'), 'no Gwen fact is in the deduction'
     end
 
-    test 'the five targets have the same shape and four are identical apart from the names' do
+    test 'the five targets have the same shape and four differ only in names and the wording of a yes' do
       GUESTS.each do |s|
         SHAPE.each { |key| assert target(s)[key] == target('menon')[key], "#{s}: same #{key}" }
         assert target(s).dig('primedFor', 'trusts') == ['ded_l_steward'], "#{s}: trusts Gwen"
@@ -125,10 +125,14 @@ module BreakEscape
         assert data.dig('globalVariables', "lodge_mythos_#{s}_landed") == false, "#{s}: landed starts false"
       end
       PERSUADED.each do |s|
-        assert target(s)['replies'] == target('menon')['replies'], "#{s}: same replies"
+        assert target(s).dig('replies', 'missed') == target('menon').dig('replies', 'missed'), "#{s}: same refusal"
+        landed = target(s).dig('replies', 'landed').to_s
+        assert landed.include?('Gwen') && landed.match?(/\bcome\b|\bover\b/), "#{s}: the reply thanks Gwen and says to come over"
         assert target(s).dig('primedFor', 'distinctiveValues') == ["doc_#{s}"], "#{s}: wants the posted document"
         assert target(s).dig('primedFor', 'minDistinct') == 1, "#{s}: one detail is enough"
       end
+      landed = PERSUADED.map { |s| target(s).dig('replies', 'landed') }
+      assert landed.uniq.size == PERSUADED.size, 'each guest answers in their own words'
     end
 
     # judgePretext (phish-rules.js) counts the distinct values in the pretext's slots and its `implies`.
