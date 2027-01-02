@@ -1008,6 +1008,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "rooms": {
     "reception_lobby": {
       "type": "room_hce_lobby",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m06_reception_lobby_blended.png",
       "lighting": {
         "ambient": "#c4b8a6",
@@ -2142,6 +2143,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "security_checkpoint": {
       "type": "room_hce_hall_art",
+      "doorStyle": "lth_steel",
       "chatBackground": [
         { "x": [0, 0.55], "image": "assets/backgrounds/rooms/m06_security_checkpoint_left_blended.png" },
         { "x": [0.55, 1], "image": "assets/backgrounds/rooms/m06_security_checkpoint_blended.png" }
@@ -2240,6 +2242,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "trading_floor": {
       "type": "room_hce_trading",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "x": [0, 0.65], "image": "assets/backgrounds/rooms/m06_trading_floor_left_blended.png" },
         { "x": [0.65, 1], "image": "assets/backgrounds/rooms/m06_trading_floor_blended.png" }
@@ -2641,6 +2644,10 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "server_room": {
       "type": "room_hce_servers_art",
+      "doorStyle": "lth_secure",
+      "doors": [
+        { "connectedRoom": "trading_floor", "direction": "south", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m06_server_room_blended.png",
 <%# Rooms pass (be0/rooms-m06): the painted server room (camp_p). Same size and doors as
     room_hce_servers; its own clutter (boxes, cable drum, toolbox, fan) is in the map.
@@ -2789,6 +2796,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "data_center": {
       "type": "room_hce_vault",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m06_data_center_blended.png",
       "lighting": {
         "mode": "motion",
@@ -2941,6 +2949,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "blockchain_lab": {
       "type": "room_hce_lab",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m06_blockchain_lab_blended.png",
       "lighting": {
         "ambient": "#b0b8c6",
@@ -3045,6 +3054,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "irina_office": {
       "type": "room_hce_office",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m06_irina_office_blended.png",
       "lighting": {
         "mode": "motion",
@@ -3100,6 +3110,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "executive_wing": {
       "type": "room_hce_exec_hall",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m06_executive_wing_blended.png",
       "lighting": {
         "ambient": "#bcb6b0",
@@ -3269,6 +3280,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           bottom half clear; the objects are pinned clear of the door column.
           Room dressing: room_hce_ceo keeps room_ceo's desk and the door lane x 256-288. %>
       "type": "room_hce_ceo",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m06_satoshi_office_blended.png",
       "lighting": {
         "ambient": "#b6aea6",
