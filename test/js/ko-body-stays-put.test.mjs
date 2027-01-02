@@ -27,11 +27,15 @@ test('knocked out with a desk drawn over them: x, y and the saved fall position 
             worldGridBounds: { minX: 0, minY: 0, cols: 40, rows: 40, step: 8 } },
         player: { x: 40, y: 280 }
     };
+    const order = [];
+    window.npcBehaviorManager = { getBehavior: () => ({ _seat: {}, updateDepth: () => order.push('depth') }) };
+    window.seating = { unseatNPC: () => order.push('unseat') };
     const sys = initNPCHostileSystem();
     window.npcHostileSystem = sys;
     sys.setNPCHostile('under_desk', true);
     sys.damageNPC('under_desk', 10_000);
     assert.deepEqual([sprite.x, sprite.y], [148, 110]);
+    assert.deepEqual(order, ['unseat', 'depth'], 'off the chair, then drawn as standing before the items drop');
     const rec = sys.exportHostility().under_desk;
     assert.deepEqual([rec.koX, rec.koY, rec.koRoom], [148, 141, 'lab']);
     delete globalThis.window;

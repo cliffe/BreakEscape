@@ -770,7 +770,10 @@ function damageNPC(npcId, amount) {
       // body stays in the seated pose). isKO is already set, so unseatNPC stops the NPC where it sat.
       try {
         const koBehavior = window.npcBehaviorManager?.getBehavior?.(npcId);
-        if (koBehavior?._seat || koBehavior?._seatMove) window.seating?.unseatNPC?.(koBehavior);
+        if (koBehavior?._seat || koBehavior?._seatMove) {
+          window.seating?.unseatNPC?.(koBehavior);
+          koBehavior.updateDepth?.();   // the seat's depth goes too: the drops are lifted above the body's before the next tick
+        }
       } catch (e) { /* stays seated; the next tick unseats it */ }
       try { state.koFacing = getNPCDirection(npcId, sprite); } catch (e) { /* no facing */ }
       // Where it fell: the room it is physically standing in (not its home room, so
