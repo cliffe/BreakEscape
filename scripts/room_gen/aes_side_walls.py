@@ -51,6 +51,9 @@ BAND_FIRSTGID_END = 801   # objects/hospital_extras starts here in every aes map
 # old east wall is column 9 or 19), so a two-tile floor pattern keeps its phase, and it has no floor markings.
 ROOMS_M04 = {
     'room_aes_reception': ('room_aes_reception_sw', 7, None),
+    # ops' sheet is now ART1's painted concrete one, built by m04_ops_painted.py: converting the old map again
+    # would bring back the carpet sheet, so after a rebuild here run that script too
+    # (with --overwrite-hand-edits)
     'room_aes_ops':       ('room_aes_ops_sw', 3, 3),        # kitchenette vinyl patch is in columns 6-8
     'room_aes_control':   ('room_aes_control_sw', 4, None), # east wall faces Hall 1's west wall: not shared (rows differ)
     'room_aes_workshop':  ('room_aes_workshop_sw', 7, None),

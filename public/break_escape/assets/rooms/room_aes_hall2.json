@@ -549,6 +549,54 @@
                  "width":27,
                  "x":104,
                  "y":200
+                }, 
+                {
+                 "gid":1093,
+                 "height":27,
+                 "id":54,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":20,
+                 "x":422,
+                 "y":56
+                }, 
+                {
+                 "gid":1415,
+                 "height":22,
+                 "id":55,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":24,
+                 "x":548,
+                 "y":56
+                }, 
+                {
+                 "gid":1101,
+                 "height":26,
+                 "id":56,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":415,
+                 "y":86
+                }, 
+                {
+                 "gid":1071,
+                 "height":24,
+                 "id":58,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":17,
+                 "x":588,
+                 "y":198
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -748,6 +796,17 @@
                  "width":23,
                  "x":106,
                  "y":190
+                }, 
+                {
+                 "height":8,
+                 "id":57,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":415,
+                 "y":78
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -756,7 +815,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":54,
+ "nextobjectid":59,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
