@@ -90,6 +90,20 @@ const M03_CONFERENCE = { screen: { area: [[265, 153, 71, 42]], strength: 0.45 } 
 const M06_SERVER_ROOM = { mist: { area: [40, 80, 330, 95], alpha: 0.1 } };
 // m06 data centre: the desk monitor's glass, and a faint haze high in the light shafts (above the wall signs)
 const M06_DATA_CENTER = { screen: { area: [246, 230, 40, 25], strength: 0.5 }, mist: { area: [60, 40, 290, 55], alpha: 0.1, dir: -1 } };
+// The forward post's centre and east views: the lit laptops only (the big monitor on the trestle is off; the
+// west view's one laptop sits where the chat covers it, so that picture stays still)
+const M10_FORWARD_POST_CENTRE = { screen: { area: [[211, 305, 18, 15], [291, 168, 14, 11]], strength: 0.45 } };
+const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 14, 11]], strength: 0.45 } };
+// The workshop: the bench monitor, and a faint haze drifting through the strip light's beams
+const M10_WORKSHOP = { screen: { area: [67, 212, 44, 27], strength: 0.45 }, mist: { area: [140, 60, 140, 170], alpha: 0.1 } };
+const M10_WORKSHOP_LEFT = { screen: { area: [219, 213, 44, 27], strength: 0.45 }, mist: { area: [290, 60, 110, 170], alpha: 0.1 } };
+// The core: the wall screen above the cabinets and the host terminal on the desk
+const M10_CORE = { screen: { area: [[170, 135, 62, 38], [77, 191, 7, 12]], strength: 0.45 } };
+// The security office: the four CCTV monitors on the desk (glass only, the bezels between them left out)
+const M10_SECURITY = { screen: { area: [[241, 187, 27, 19], [272, 187, 25, 19], [241, 214, 27, 18], [272, 214, 25, 18]], strength: 0.4 } };
+// The gallery: a faint haze in the light from the slit windows
+const M10_GALLERY = { mist: { area: [90, 200, 190, 100], alpha: 0.1 } };
+const M10_GALLERY_LEFT = { mist: { area: [180, 200, 190, 100], alpha: 0.1 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 // m05: the data centre's upload terminal (the orange screen on the desk) and the tape library's small display
 const M05_DATA_CENTER = { screen: { area: [[183, 232, 34, 24], [322, 175, 18, 14]], strength: 0.5 } };
@@ -162,6 +176,22 @@ export const CHAT_FX = {
     'sis02_scada_control_room.png': SIS02_SCADA,
     'sis02_scada_control_room_blended.png': SIS02_SCADA,
     'hq4.png': HQ4,
+    'm10_forward_post_centre.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_centre_blended.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_east.png': M10_FORWARD_POST_EAST,
+    'm10_forward_post_east_blended.png': M10_FORWARD_POST_EAST,
+    'm10_workshop_floor.png': M10_WORKSHOP,
+    'm10_workshop_floor_blended.png': M10_WORKSHOP,
+    'm10_workshop_floor_left.png': M10_WORKSHOP_LEFT,
+    'm10_workshop_floor_left_blended.png': M10_WORKSHOP_LEFT,
+    'm10_core.png': M10_CORE,
+    'm10_core_blended.png': M10_CORE,
+    'm10_security_office.png': M10_SECURITY,
+    'm10_security_office_blended.png': M10_SECURITY,
+    'm10_gallery.png': M10_GALLERY,
+    'm10_gallery_blended.png': M10_GALLERY,
+    'm10_gallery_left.png': M10_GALLERY_LEFT,
+    'm10_gallery_left_blended.png': M10_GALLERY_LEFT,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
     'm03_executive_office.png': M03_EXEC_OFFICE,

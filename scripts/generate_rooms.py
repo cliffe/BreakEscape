@@ -5121,6 +5121,8 @@ def main():
         rooms = {k: named[k] for k in requested}
     else:
         rooms = builders
+    if not overwrite:
+        rooms = m10_rooms.guard_hand_edits(requested, rooms)
 
     generate(rooms, overwrite)
 

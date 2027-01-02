@@ -362,8 +362,8 @@
      "type": "",
      "visible": true,
      "width": 51,
-     "x": 158.0,
-     "y": 196.0
+     "x": 158,
+     "y": 180
     },
     {
      "gid": 1423,
@@ -374,8 +374,8 @@
      "type": "",
      "visible": true,
      "width": 51,
-     "x": 213.0,
-     "y": 196.0
+     "x": 213,
+     "y": 180
     },
     {
      "gid": 1034,
@@ -508,6 +508,18 @@
      "width": 16,
      "x": 14.0,
      "y": 200.0
+    },
+    {
+     "gid": 1079,
+     "height": 26,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 36,
+     "y": 304
     }
    ],
    "opacity": 1,
@@ -626,8 +638,8 @@
      "type": "",
      "visible": true,
      "width": 21,
-     "x": 162.0,
-     "y": 173.38
+     "x": 162,
+     "y": 157.38
     },
     {
      "gid": 1031,
@@ -638,8 +650,8 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 184.0,
-     "y": 173.38
+     "x": 184,
+     "y": 157.38
     },
     {
      "gid": 350,
@@ -650,8 +662,8 @@
      "type": "",
      "visible": true,
      "width": 12,
-     "x": 216.0,
-     "y": 172.38
+     "x": 216,
+     "y": 156.38
     },
     {
      "gid": 1058,
@@ -662,8 +674,8 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 236.0,
-     "y": 173.38
+     "x": 236,
+     "y": 157.38
     }
    ],
    "opacity": 1,
@@ -720,6 +732,17 @@
      "width": 23,
      "x": 252.0,
      "y": 220.0
+    },
+    {
+     "height": 10,
+     "id": 28,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 38,
+     "y": 294
     }
    ],
    "opacity": 1,
@@ -730,7 +753,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 27,
+ "nextobjectid": 33,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
