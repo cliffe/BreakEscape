@@ -3940,6 +3940,19 @@ export class NPCBehavior {
             return true;
         }
 
+        // A red guard holds its ground (npc-combat.js holdsGround): out of reach after a push-back or the player stepping
+        // off, it stands facing the player in its guard until the guard drops, then walks in with its counter. A push still
+        // under way, or a wall escape, keeps its velocity, so it is never held inside a wall.
+        if (window.npcCombat?.holdsGround?.(this.npcId)) {
+            if (!this.sprite.knockbackTimer && !this.stuckInWall) this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            this.direction = this.calculateDirection(dx, dy);
+            this.showGuardPose();
+            return true;
+        }
+
         // A cowering fighter keeps its distance and only jabs when caught
         if (style.flees) {
             return this.updateCowerBehavior(dx, dy, distance, style, pathfindingManager);

@@ -760,6 +760,14 @@ export class NPCCombat {
     this.guardHeld.delete(npcId);
   }
 
+  /**
+   * A red guard holds its ground: while its shield is red and the guard is up, the fighter stands (npc-behavior.js) rather
+   * than walk in after a push-back or the player stepping off, which would drop the guard as 'moved' with no counter.
+   */
+  holdsGround(npcId) {
+    return this.shieldRedAt.has(npcId) && this.reactiveGuardUntil.has(npcId) && this.reactiveGuardActive(npcId);
+  }
+
   /** Is this guard holding because the player pressed on red? */
   isGuardHeld(npcId) {
     return this.guardHeld.has(npcId) || this.attacks.get(npcId)?.held === true;
