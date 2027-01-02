@@ -696,6 +696,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "chatBackground": "assets/backgrounds/rooms/m04_main_entrance_blended.png",
       "lighting": {
         "emitters": {
+          "aed_cabinet": { "color": "#5dff8a", "radius": 14, "intensity": 0.4, "effect": null, "above": true },
           "fire_alarm_point": [
             { "condition": "globalVars.attack_prevented === true", "intensity": 0 },
             { "condition": "globalVars.crew_warned === true", "color": "#ff5050", "radius": 26, "intensity": 0.9, "effect": "pulse", "above": true },
@@ -1939,6 +1940,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "operations_office": {
       "type": "room_aes_ops",
       "chatBackground": "assets/backgrounds/rooms/m04_operations_office_blended.png",
+      <%# Room effects (lth_rooms/m04.md): a warm under-cabinet light on the kitchenette counter, and the SCADA
+          screens' cold blue spilling through the shared east doorway. Tile positions hold for the 11-wide repaint. %>
+      "lighting": {
+        "lights": [
+          { "x": 6.6, "y": 2.4, "color": "#ffe2b0", "radius": 40, "intensity": 0.35 },
+          { "x": 10.2, "y": 3.2, "color": "#b8c8ff", "radius": 56, "intensity": 0.35 }
+        ]
+      },
       "dimensions": { "width": 10, "height": 10 },
       "door_sign": "Operations Office",
       "connections": {
@@ -2416,8 +2425,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "type": "room_aes_hall1",
       "chatBackground": "assets/backgrounds/rooms/m04_battery_hall_1_blended.png",
       "lighting": {
-        "ambient": "#b0b8c8",
-        "atmosphere": { "dust": { "count": 10 } },
+        "ambient": "#8e9cb4",
+        "flicker": { "dips": 3, "dipMs": [110, 360], "gapMs": [4000, 12000], "depth": 0.4 },
+        "atmosphere": { "dust": { "count": 6 }, "roomGrade": { "saturation": -0.22, "contrast": 0.05 } },
+        "fog": { "color": "#9fb8c4", "alpha": 0.14, "speed": 3, "rects": [ [1, 7.5, 12, 2], [10, 3, 4, 5] ] },
         "emitters": {
           "rack_status_panel": { "color": "#5dff8a", "radius": 20, "intensity": 0.8, "above": true },
           "hydrogen_detector": [
@@ -2782,8 +2793,13 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         { "image": "assets/backgrounds/rooms/m04_battery_hall_2_blended.png" }
       ],
       "lighting": {
-        "ambient": "#b0b8c8",
-        "atmosphere": { "dust": { "count": 10 } },
+        "ambient": "#c6b49e",
+        "atmosphere": { "dust": { "count": 20 }, "roomGrade": { "saturation": 0.08, "contrast": 0.08 } },
+        "glow": [
+          { "x": 16.3, "y": 3.6, "color": "#ff9a3c", "radius": 96, "intensity": 0.22, "effect": "breathe" },
+          { "x": 16.2, "y": 5.5, "color": "#ff8a2a", "radius": 72, "intensity": 0.2, "effect": "breathe" },
+          { "x": 17.4, "y": 7.0, "color": "#ff7a24", "radius": 48, "intensity": 0.18, "effect": "breathe" }
+        ],
         "emitters": {
           "batrack": [
             { "condition": "globalVars.attack_prevented === true && globalVars.racks_vented === true", "ledColor": "#ffb02e", "ledAlpha": 0.8, "color": "#ffb02e", "radius": 30, "intensity": 0.15, "effect": null },
@@ -3408,6 +3424,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "lighting": {
         "mode": "motion",
         "flicker": true,
+        "ambient": "#a2aabb",
+        "atmosphere": { "dust": { "count": 14 }, "roomGrade": { "saturation": -0.08, "contrast": 0.07 } },
+        "lights": [ { "x": 5, "y": 2.4, "color": "#cfe0ff", "radius": 120, "intensity": 0.45 } ],
+        "fog": { "color": "#b8c4d4", "alpha": 0.1, "speed": 5, "rects": [ [3, 2, 4, 2] ] },
         "emitters": {
           "aes_beacon": [
             { "condition": "globalVars.attack_prevented === true", "intensity": 0 },

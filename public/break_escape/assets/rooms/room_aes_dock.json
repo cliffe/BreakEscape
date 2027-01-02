@@ -45,6 +45,27 @@
          "y":0
         }, 
         {
+         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 2000, 2001, 0, 0, 0, 2002, 0, 0,
+            0, 2003, 2004, 2005, 0, 0, 0, 2006, 2007, 0,
+            0, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 0,
+            0, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 0,
+            0, 2024, 2025, 0, 2026, 2027, 2028, 2029, 2030, 0,
+            0, 0, 2031, 0, 2032, 2033, 0, 2034, 2035, 0,
+            0, 2036, 2037, 2038, 2039, 2040, 2041, 2042, 2043, 0,
+            0, 2044, 2045, 2046, 2047, 2048, 2049, 2050, 2051, 0,
+            0, 2052, 2053, 2054, 2055, 2056, 2057, 2058, 2059, 0],
+         "height":10,
+         "id":14,
+         "name":"grime",
+         "opacity":1,
+         "type":"tilelayer",
+         "visible":true,
+         "width":10,
+         "x":0,
+         "y":0
+        }, 
+        {
          "data":[0, 101, 0, 0, 0, 0, 0, 0, 101, 0,
             0, 102, 0, 0, 0, 0, 0, 0, 102, 0,
             495, 0, 0, 0, 0, 0, 0, 0, 0, 495,
@@ -370,6 +391,42 @@
                  "width":16,
                  "x":292,
                  "y":140
+                }, 
+                {
+                 "gid":1123,
+                 "height":25,
+                 "id":41,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":30,
+                 "x":257,
+                 "y":54
+                }, 
+                {
+                 "gid":1131,
+                 "height":14,
+                 "id":42,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":16,
+                 "x":72,
+                 "y":258
+                }, 
+                {
+                 "gid":1084,
+                 "height":21,
+                 "id":47,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":236,
+                 "y":124
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -593,6 +650,28 @@
                  "width":22,
                  "x":252,
                  "y":290
+                }, 
+                {
+                 "height":6,
+                 "id":43,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":16,
+                 "x":72,
+                 "y":252
+                }, 
+                {
+                 "height":6,
+                 "id":48,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":21,
+                 "x":237,
+                 "y":118
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -600,8 +679,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":14,
- "nextobjectid":41,
+ "nextlayerid":15,
+ "nextobjectid":49,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -3047,7 +3126,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":320,
+         "tilecount":322,
          "tileheight":64,
          "tiles":[
                 {
@@ -3109,8 +3188,7 @@
                  "image":"..\/objects\/chairs_stacked1.png",
                  "imageheight":45,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":10,
                  "image":"..\/objects\/monitor_stand1.png",
@@ -3170,8 +3248,7 @@
                  "image":"..\/objects\/sharps_bin1.png",
                  "imageheight":26,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":20,
                  "image":"..\/objects\/first_aid_kit1.png",
@@ -3231,8 +3308,7 @@
                  "image":"..\/objects\/binders1.png",
                  "imageheight":22,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":30,
                  "image":"..\/objects\/gloves_box1.png",
@@ -3292,8 +3368,7 @@
                  "image":"..\/objects\/eye_chart1.png",
                  "imageheight":24,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":40,
                  "image":"..\/objects\/kitchen_counter_sink1.png",
@@ -3353,8 +3428,7 @@
                  "image":"..\/objects\/directory_sign1.png",
                  "imageheight":26,
                  "imagewidth":34
-                },
-            
+                }, 
                 {
                  "id":50,
                  "image":"..\/objects\/whiteboard1.png",
@@ -3414,8 +3488,7 @@
                  "image":"..\/objects\/health_poster5.png",
                  "imageheight":21,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":60,
                  "image":"..\/objects\/health_poster6.png",
@@ -3475,8 +3548,7 @@
                  "image":"..\/objects\/aircon_unit1.png",
                  "imageheight":63,
                  "imagewidth":32
-                },
-            
+                }, 
                 {
                  "id":70,
                  "image":"..\/objects\/staff_lockers1.png",
@@ -3536,8 +3608,7 @@
                  "image":"..\/objects\/bedhead_unit1.png",
                  "imageheight":44,
                  "imagewidth":26
-                },
-            
+                }, 
                 {
                  "id":80,
                  "image":"..\/objects\/cylinder_rack1.png",
@@ -3597,8 +3668,7 @@
                  "image":"..\/objects\/kvm_cart1.png",
                  "imageheight":61,
                  "imagewidth":37
-                },
-            
+                }, 
                 {
                  "id":90,
                  "image":"..\/objects\/checkin_kiosk1.png",
@@ -3658,8 +3728,7 @@
                  "image":"..\/objects\/filing_cabinet_locked1.png",
                  "imageheight":61,
                  "imagewidth":29
-                },
-            
+                }, 
                 {
                  "id":100,
                  "image":"..\/objects\/hospital_chair_north2.png",
@@ -3719,8 +3788,7 @@
                  "image":"..\/objects\/cable_tray1.png",
                  "imageheight":14,
                  "imagewidth":150
-                },
-            
+                }, 
                 {
                  "id":110,
                  "image":"..\/objects\/year_planner1.png",
@@ -3780,8 +3848,7 @@
                  "image":"..\/objects\/cctv_monitors2.png",
                  "imageheight":34,
                  "imagewidth":46
-                },
-            
+                }, 
                 {
                  "id":120,
                  "image":"..\/objects\/wall_rail2.png",
@@ -3841,8 +3908,7 @@
                  "image":"..\/objects\/uni_timetable1.png",
                  "imageheight":22,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":130,
                  "image":"..\/objects\/uni_poster1.png",
@@ -3902,8 +3968,7 @@
                  "image":"..\/objects\/lecture_ledge1.png",
                  "imageheight":12,
                  "imagewidth":198
-                },
-            
+                }, 
                 {
                  "id":140,
                  "image":"..\/objects\/lecture_ledge2.png",
@@ -3963,8 +4028,7 @@
                  "image":"..\/objects\/beanbag1.png",
                  "imageheight":41,
                  "imagewidth":44
-                },
-            
+                }, 
                 {
                  "id":157,
                  "image":"..\/objects\/stanchions1.png",
@@ -4024,8 +4088,7 @@
                  "image":"..\/objects\/uni_certificate1.png",
                  "imageheight":14,
                  "imagewidth":18
-                },
-            
+                }, 
                 {
                  "id":168,
                  "image":"..\/objects\/uni_portrait1.png",
@@ -4085,8 +4148,7 @@
                  "image":"..\/objects\/uni_sign_study1.png",
                  "imageheight":11,
                  "imagewidth":44
-                },
-            
+                }, 
                 {
                  "id":179,
                  "image":"..\/objects\/uni_banner_soc1.png",
@@ -4146,8 +4208,7 @@
                  "image":"..\/objects\/laser_cutter2.png",
                  "imageheight":60,
                  "imagewidth":46
-                },
-            
+                }, 
                 {
                  "id":190,
                  "image":"..\/objects\/it_workbench2.png",
@@ -4207,8 +4268,7 @@
                  "image":"..\/objects\/display_table1.png",
                  "imageheight":39,
                  "imagewidth":78
-                },
-            
+                }, 
                 {
                  "id":200,
                  "image":"..\/objects\/whitehat_sign1.png",
@@ -4268,8 +4328,7 @@
                  "image":"..\/objects\/marble_desk1.png",
                  "imageheight":44,
                  "imagewidth":63
-                },
-            
+                }, 
                 {
                  "id":210,
                  "image":"..\/objects\/fig_plant1.png",
@@ -4329,8 +4388,7 @@
                  "image":"..\/objects\/club_chair_w1.png",
                  "imageheight":46,
                  "imagewidth":36
-                },
-            
+                }, 
                 {
                  "id":220,
                  "image":"..\/objects\/credenza1.png",
@@ -4390,8 +4448,7 @@
                  "image":"..\/objects\/coffee_cups1.png",
                  "imageheight":20,
                  "imagewidth":21
-                },
-            
+                }, 
                 {
                  "id":230,
                  "image":"..\/objects\/cable_tangle1.png",
@@ -4451,8 +4508,7 @@
                  "image":"..\/objects\/aes_esd_station1.png",
                  "imageheight":25,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":240,
                  "image":"..\/objects\/aes_esd_button2.png",
@@ -4512,8 +4568,7 @@
                  "image":"..\/objects\/aes_pegboard1.png",
                  "imageheight":19,
                  "imagewidth":27
-                },
-            
+                }, 
                 {
                  "id":250,
                  "image":"..\/objects\/aes_cctv1.png",
@@ -4573,8 +4628,7 @@
                  "image":"..\/objects\/aes_battery_rack2.png",
                  "imageheight":63,
                  "imagewidth":30
-                },
-            
+                }, 
                 {
                  "id":260,
                  "image":"..\/objects\/aes_beacon1.png",
@@ -4634,8 +4688,7 @@
                  "image":"..\/objects\/aes_control_panel1.png",
                  "imageheight":60,
                  "imagewidth":57
-                },
-            
+                }, 
                 {
                  "id":270,
                  "image":"..\/objects\/aes_drum1.png",
@@ -4695,8 +4748,7 @@
                  "image":"..\/objects\/aes_pallet_truck1.png",
                  "imageheight":28,
                  "imagewidth":28
-                },
-            
+                }, 
                 {
                  "id":280,
                  "image":"..\/objects\/aes_suppression1.png",
@@ -4756,8 +4808,7 @@
                  "image":"..\/objects\/aes_esd_sign1.png",
                  "imageheight":17,
                  "imagewidth":43
-                },
-            
+                }, 
                 {
                  "id":290,
                  "image":"..\/objects\/aes_inverter_sign1.png",
@@ -4817,8 +4868,7 @@
                  "image":"..\/objects\/aes_spill_kit1.png",
                  "imageheight":27,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":300,
                  "image":"..\/objects\/aes_spill_cabinet1.png",
@@ -4878,8 +4928,7 @@
                  "image":"..\/objects\/aes_cabinet_dark1.png",
                  "imageheight":26,
                  "imagewidth":18
-                },
-            
+                }, 
                 {
                  "id":310,
                  "image":"..\/objects\/aes_floor_grate1.png",
@@ -4939,8 +4988,7 @@
                  "image":"..\/objects\/aes_skip1.png",
                  "imageheight":53,
                  "imagewidth":50
-                },
-            
+                }, 
                 {
                  "id":320,
                  "image":"..\/objects\/aes_tool_chest1.png",
@@ -5000,8 +5048,33 @@
                  "image":"..\/objects\/aes_office_chair1.png",
                  "imageheight":54,
                  "imagewidth":33
+                }, 
+                {
+                 "id":330,
+                 "image":"..\/objects\/m09_box_taped1.png",
+                 "imageheight":14,
+                 "imagewidth":16
+                }, 
+                {
+                 "id":331,
+                 "image":"..\/objects\/m09_box_open1.png",
+                 "imageheight":14,
+                 "imagewidth":16
                 }],
          "tilewidth":252
+        }, 
+        {
+         "columns":16,
+         "firstgid":2000,
+         "image":"..\/tiles\/grime\/room_aes_dock_grime.png",
+         "imageheight":128,
+         "imagewidth":512,
+         "margin":0,
+         "name":"room_aes_dock_grime",
+         "spacing":0,
+         "tilecount":64,
+         "tileheight":32,
+         "tilewidth":32
         }],
  "tilewidth":32,
  "type":"map",
