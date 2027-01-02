@@ -988,6 +988,48 @@ test('a redraw gives focus back without moving the panel, and keeps its place on
     assert.equal(box().scrollTop, 55);
 });
 
+test('after a Test its focus goes on to the next control, and to the vulnerability when one is found', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const keyed = (li) => { const b = li.querySelector('[data-action="look-test"]'); b.focus(); b.click(); };
+    const before = jobItem(h, NIGHT);
+    const key = before.dataset.lookItem;
+    keyed(before);
+    await wait(900);
+    const at = document.activeElement;
+    assert.ok(h.li().contains(at) && at.dataset.action, 'not dropped on the page');
+    const item = h.scene.renderer.lookItemElement(PC, key);
+    assert.ok(item.compareDocumentPosition(at) & 4, 'the one after it');
+    // What is asked by Enter stays one Test: the next is not pressed
+    assert.equal(h.confirms.length, 0);
+    keyed(jobItem(h, ROTA));
+    await wait(900);
+    assert.ok(document.activeElement.closest('[data-finding]'), document.activeElement.outerHTML.slice(0, 120));
+    // Focus put elsewhere while the Test is out is left there
+    const other = await openItems('linux', [jobLook(ROTA)]);
+    keyed(jobItem(other, NIGHT));
+    const box = document.body.appendChild(document.createElement('input'));
+    box.focus();
+    await wait(900);
+    assert.equal(document.activeElement, box);
+    box.remove();
+});
+
+test('a harmless answer cut off below is brought up by just that much; one in view moves nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    for (const [bottom, by] of [[290, 0], [330, 34]]) {
+        const box = h.scene.renderer.game.querySelector('.nv-target');
+        box.scrollTop = 10;
+        proto.getBoundingClientRect = function () {
+            const r = this.matches('.nv-target') ? [100, 300] : this.matches('[data-look-item]') ? [250, bottom] : [0, 0];
+            return { top: r[0], bottom: r[1], height: r[1] - r[0], left: 0, right: 0, width: 0 };
+        };
+        try { h.scene.renderer.showAnswer(PC, jobItem(h, NIGHT).dataset.lookItem); } finally { proto.getBoundingClientRect = real; }
+        assert.equal(box.scrollTop, 10 + by);
+    }
+});
+
 test('two live mistakes and a third fixed untested: one press of Test finds one, and each line finds its own', async () => {
     const THIRD = { script: '/opt/third/third.sh', file: '/etc/cron.d/third' };
     for (const gone of [1, 3]) {

@@ -443,6 +443,32 @@ export class PanelsRenderer {
         match?.focus?.({ preventScroll: !scroll });
     }
 
+    /** Whether the focus is being shown to the player, as it is on the keyboard (a tap or a click leaves it unmarked). */
+    byKeyboard() {
+        try { return document.activeElement?.matches?.(':focus-visible') === true; } catch (e) { return false; }
+    }
+
+    /** The "This machine" item with this key, on this PC. */
+    lookItemElement(hostId, key) {
+        return [...(this.game?.querySelectorAll?.('[data-look-item]') || [])]
+            .find(el => el.dataset.lookItem === key && el.closest('[data-host-id]')?.dataset.hostId === hostId) || null;
+    }
+
+    /** After a Test whose button has gone: the found vulnerability's first control, else the next one after the item, else the one before. */
+    focusAfterLook(hostId, key, found, { scroll = false } = {}) {
+        const item = this.lookItemElement(hostId, key);
+        const at = document.activeElement;
+        // Focus the player has put somewhere else meanwhile is left there
+        if (!item || (at && at !== document.body && at.isConnected)) return;
+        const li = item.closest('[data-host-id]');
+        const free = (b) => !b.disabled && !b.closest('[hidden]');
+        const hit = found ? this.findingElement(findFinding(this.view, found)?.finding.alias) : null;
+        const all = [...li.querySelectorAll('[data-action]')].filter(free);
+        const next = (hit && all.find(b => hit.contains(b))) || all.find(b => item.compareDocumentPosition(b) & 4)
+            || all.filter(b => item.compareDocumentPosition(b) & 2).pop();
+        next?.focus?.({ preventScroll: !scroll });
+    }
+
     /** The host row an ops offer is about: a scan's target, a check's host, a confirm's finding's host. */
     hostOfOffer(offer) {
         if (offer?.action === 'scan') return offer.target;
@@ -705,6 +731,12 @@ export class PanelsRenderer {
     /** After a Test that found a vulnerability: that vulnerability, by id. */
     showFinding(id) {
         const el = this.findingElement(findFinding(this.view, id)?.finding.alias);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    /** After a harmless Test: its answer, if the panel's edge cuts it off. */
+    showAnswer(hostId, key) {
+        const el = this.lookItemElement(hostId, key);
         return el ? this.scrollIntoViewSoft(el) : false;
     }
 

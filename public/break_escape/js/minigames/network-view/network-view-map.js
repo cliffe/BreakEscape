@@ -951,6 +951,20 @@ export class MapRenderer extends PanelsRenderer {
         return !!el && !this.inClear(el) && this.showStep(el);
     }
 
+    /** After a harmless Test: up by as much as its answer is cut off below, and never past the item's first line. */
+    showAnswer(hostId, key) {
+        const el = hostId === this.chosen ? this.lookItemElement(hostId, key) : null;
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!el || !box || this.inClear(el)) return false;
+        const at = el.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const view = box.getBoundingClientRect();
+        const under = at.bottom + 4 - (bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom);
+        const move = Math.min(under, at.top - view.top - this.headRoom());
+        if (move > 0) box.scrollTop += move;
+        return move > 0;
+    }
+
     /** Whether all of an element is in the panel's view, clear of its stuck head and the Run bar. */
     inClear(el) {
         const box = this.game?.querySelector?.('.nv-target')?.getBoundingClientRect?.();

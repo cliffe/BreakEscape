@@ -1027,6 +1027,9 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!item || this.lookBusy.has(k) || !this.gameState?.isActive || this.status !== 'ready') return { sent: false };
         if (item.line === 'config' && item.served) return this.readSettings(pcId, key);
         this.noteActivity();
+        // The Test goes once it is answered: a player on the keyboard is moved on to the next control
+        const focused = this.focusedControl();
+        const at = focused?.action === 'look-test' && focused.id === pcId && focused.sub === key ? { keys: this.renderer.byKeyboard?.() === true } : null;
         this.lookBusy.add(k);
         this._safely('redraw', () => this.redraw());
         const hold = new Promise(r => setTimeout(r, READING_HOLD_MS));
@@ -1065,6 +1068,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (failed) this.showNotice(REQUEST_FAILED_TEXT, pcId, pendingKey('look-test', pcId));
         // What the test found is drawn below the whole list, often out of sight on a small screen
         if (found && !failed) this._safely('scroll', () => this.renderer.showFinding?.(found));
+        else if (!failed) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
+        if (at) this._safely('focus', () => this.renderer.focusAfterLook?.(pcId, key, found, { scroll: at.keys }));
         return out;
     }
 
