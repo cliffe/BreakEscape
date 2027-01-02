@@ -1297,14 +1297,14 @@
 .nv-hail-what[aria-expanded="true"],
 .nv-hail-what:focus-visible { outline: 2px solid #b26bff; }
 
-/* The assistant's help: over the attack list, just above the Run bar, with its own X. Capped in
-   height (it scrolls inside) so it never runs off the top of a short panel */
+/* The assistant's help, with its own X: a row of the Run bar, over its buttons (under them where the bar is a
+   grid, on sideways phones). In the bar's flow, so a short panel grows to hold it and its first line is never
+   cut off; over a long attack list the bar still sticks to the bottom. Capped in height (it scrolls inside) */
 .nv-runbar .nv-hail-about-box {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    z-index: 3;
+    order: -1;
+    flex: 1 0 100%;
+    grid-area: 3 / 1 / auto / span 5;
+    box-sizing: border-box;
     display: flex;
     align-items: flex-start;
     gap: 8px;
@@ -1348,7 +1348,7 @@
 
 .nv-hail-about-close:focus-visible { outline: 2px solid #b26bff; }
 
-/* Phones: a shorter help, so it stays inside the panel above the Run bar */
+/* Phones: a shorter help, so it leaves room for the bar's buttons */
 @media (max-width: 600px), (max-height: 500px) {
     .nv-runbar .nv-hail-about-box {
         max-height: min(14em, 30vh);

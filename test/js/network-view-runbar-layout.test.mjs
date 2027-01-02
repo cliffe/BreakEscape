@@ -24,7 +24,7 @@ const browser = await chromium.launch({ headless: true });
 test.after(() => browser.close());
 
 /** The held machine "web" chosen, with unread mail. `attacks`: false leaves the mail button alone in the bar. */
-async function open(w, h, { attacks }) {
+async function open(w, h, { attacks, fresh = false }) {
     const body = JSON.parse(JSON.stringify(fixture));
     body.techniques = { a1: { name: 'Attack 1', summary: '', itemId: 'card_1' } };
     delete body.techniqueHints;
@@ -34,7 +34,9 @@ async function open(w, h, { attacks }) {
         if (row.id === 'web') {
             row.kind = 'pc';
             row.host = 'Web gateway';
-            row.session = { displayName: 'Agnes Whitcombe', via: 'technique', openHere: true };
+            if (!fresh) row.session = { displayName: 'Agnes Whitcombe', via: 'technique', openHere: true };
+            // Not looked over yet: a panel with little above its bar
+            if (fresh) { delete row.session; row.scanned = false; row.services = []; row.findings = []; }
             if (!attacks) { row.findings = []; for (const s of row.services || []) s.findings = []; }
         }
     }
@@ -135,6 +137,58 @@ for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
                 assert.ok(line.width > 200 && line.height >= 16, `the run's ending shown ${JSON.stringify(line)}`);
             } else if (h === 375 && attacks === 'full') assert.ok(m.open.bottom - m.bar.top <= 6, `Open covered ${JSON.stringify(m)}`); // its edge only
             else if (w > h || !attacks) assert.ok(m.openSeen, `Open hidden ${JSON.stringify(m)}`);
+            assert.deepEqual(page.errors, []);
+            await page.close();
+        });
+    }
+}
+
+// The "?" help opens from the bar. On a machine not looked over yet there is little above the bar, and the box
+// must still be whole in its pane: its first line, its last and its X, by sight or by scrolling.
+for (const [w, h] of [[1366, 768], [1280, 800], [1920, 1080], [844, 390], [667, 375], [390, 844], [360, 740]]) {
+    for (const fresh of [true, false]) {
+        test(`${w}x${h}, ${fresh ? 'a new machine' : 'a machine with attacks'}: the "?" help can be read from its first line to its last`, async () => {
+            const page = await open(w, h, { attacks: true, fresh });
+            if (!fresh) {
+                // A taller panel, with the help as a machine with something left to break has it
+                await page.evaluate(() => {
+                    const bar = document.querySelector('[data-panel-host="web"] .nv-runbar');
+                    if (!bar.querySelector('[data-assistant-about-box]')) bar.insertAdjacentHTML('afterbegin', '<button type="button" class="nv-hail-what" data-assistant-help>?</button>'
+                        + '<div class="nv-hail-about-box" data-assistant-about-box role="region" tabindex="-1" hidden><span class="nv-hail-about" data-assistant-about hidden></span>'
+                        + '<button type="button" class="nv-hail-about-close" data-assistant-help-close>x</button></div>');
+                });
+            }
+            await page.click('[data-panel-host="web"] [data-assistant-help]');
+            await page.waitForTimeout(150);
+            const m = await page.evaluate(() => {
+                const box = document.querySelector('[data-panel-host="web"] [data-assistant-about-box]');
+                const words = box.querySelector('[data-assistant-about]');
+                const shut = box.querySelector('[data-assistant-help-close]');
+                // What clips the box: every scrolling or clipping box around it, and the screen
+                const view = () => {
+                    let top = 0, bottom = innerHeight;
+                    for (let n = box.parentElement; n; n = n.parentElement) {
+                        if (getComputedStyle(n).overflowY === 'visible') continue;
+                        const r = n.getBoundingClientRect();
+                        top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+                    }
+                    const b = box.getBoundingClientRect();
+                    return { top: Math.max(top, b.top), bottom: Math.min(bottom, b.bottom), box: [b.top, b.bottom], pane: [top, bottom] };
+                };
+                const lines = () => { const r = document.createRange(); r.selectNodeContents(words); return [...r.getClientRects()]; };
+                const hit = (n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+                const out = { text: words.textContent.length, start: view(), first: lines()[0].top, shut: hit(shut) };
+                box.scrollTop = box.scrollHeight;
+                out.end = view();
+                out.last = lines().at(-1).bottom;
+                return out;
+            });
+            if (SHOTS) await page.screenshot({ path: join(SHOTS, `help-${w}x${h}-${fresh ? 'new' : 'attacks'}.png`) });
+            assert.ok(m.text > 100, JSON.stringify(m));
+            assert.ok(m.start.box[0] >= m.start.pane[0] - 0.5 && m.start.box[1] <= m.start.pane[1] + 0.5, `the box cut off ${JSON.stringify(m)}`);
+            assert.ok(m.first >= m.start.top - 0.5, `first line hidden ${JSON.stringify(m)}`);
+            assert.ok(m.last <= m.end.bottom + 0.5, `last line hidden ${JSON.stringify(m)}`);
+            assert.ok(m.shut, `its X hidden ${JSON.stringify(m)}`);
             assert.deepEqual(page.errors, []);
             await page.close();
         });
