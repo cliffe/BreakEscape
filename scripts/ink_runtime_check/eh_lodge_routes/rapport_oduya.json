@@ -18,7 +18,7 @@
  {"said":["[choice] I'll leave you to your drink."],"notSaid":["I saw the cake on Tidings","I collect sea charts"]},
  {"noFacts":["lodge_ask_ded_l_oduya"]},
  {"note":"(e) opener already held: thanks only, no offer, no second grant"},
- {"set":{"tc_open_ded_l_oduya":true}},
+ {"set":{"oduya_gwen_asked":true}},
  {"talk":"oduya","knot":"start","reload":"wipe","picks":["cake on Tidings"]},
  {"said":["Hardly anyone here reads it"],"notSaid":["Ask me about the others, if you like"]},
  {"noFacts":["lodge_ask_ded_l_oduya"]},

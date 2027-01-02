@@ -1,4 +1,4 @@
-{"globals":{"lodge_topic_mode": true, "tc_open_ded_l_oduya": true},
+{"globals":{"lodge_topic_mode": true, "oduya_gwen_asked": true},
  "steps":[
  {"note": "oduya, topic mode: already takes questions, so the trick is off the menu"},
  {"talk": "oduya", "knot": "hub", "picks": ["book trade"]},

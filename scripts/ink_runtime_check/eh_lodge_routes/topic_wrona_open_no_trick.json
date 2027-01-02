@@ -1,4 +1,4 @@
-{"globals":{"lodge_topic_mode": true, "tc_open_ded_l_wrona": true},
+{"globals":{"lodge_topic_mode": true, "wrona_gwen_asked": true},
  "steps":[
  {"note": "wrona, topic mode: already takes questions, so the trick is off the menu"},
  {"talk": "wrona", "knot": "hub", "picks": []},
