@@ -486,7 +486,7 @@
      "y": 180.0
     },
     {
-     "gid": 445,
+     "gid": 1629,
      "height": 64,
      "id": 20,
      "name": "",
@@ -505,7 +505,7 @@
      ]
     },
     {
-     "gid": 445,
+     "gid": 1629,
      "height": 64,
      "id": 21,
      "name": "",
@@ -3455,8 +3455,8 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 751,
-   "tileheight": 60,
+   "tilecount": 752,
+   "tileheight": 64,
    "tiles": [
     {
      "id": 0,
@@ -7963,6 +7963,12 @@
      "image": "../objects/hq_ops_clocks1.png",
      "imageheight": 19,
      "imagewidth": 36
+    },
+    {
+     "id": 828,
+     "image": "../objects/chair-duty-rotate3.png",
+     "imageheight": 64,
+     "imagewidth": 38
     }
    ],
    "tilewidth": 60

@@ -784,6 +784,11 @@ test('m08 hq art: seat, feed and pinboard names', () => {
     assert.equal(decorDisplayName('hq_ops_clocks1'), 'World clocks');
 });
 
+test('m08 extra props: duty chair and map rack names', () => {
+    assert.equal(decorDisplayName('chair-duty-rotate1'), 'Duty chair');
+    assert.equal(decorDisplayName('m08_map_rack1'), 'Map rack');
+});
+
 test('R2: adversarial keys return a non-empty string quickly', () => {
     const keys = [
         Array(50).fill('locked').join('_'), Array(50).fill('large').join('_'), Array(50).fill('pc').join('_'),

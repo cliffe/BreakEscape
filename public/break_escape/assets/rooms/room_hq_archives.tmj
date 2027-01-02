@@ -400,6 +400,18 @@
      "width": 16,
      "x": 272,
      "y": 176
+    },
+    {
+     "gid": 1306,
+     "height": 24,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 50,
+     "x": 226.0,
+     "y": 38.0
     }
    ],
    "opacity": 1,
@@ -560,7 +572,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 24,
+ "nextobjectid": 25,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -2993,7 +3005,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 495,
+   "tilecount": 496,
    "tileheight": 60,
    "tiles": [
     {
@@ -5965,6 +5977,12 @@
      "image": "../objects/m09_box_taped1.png",
      "imageheight": 14,
      "imagewidth": 16
+    },
+    {
+     "id": 505,
+     "image": "../objects/m08_map_rack1.png",
+     "imageheight": 24,
+     "imagewidth": 50
     }
    ],
    "tilewidth": 60

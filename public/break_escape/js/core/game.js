@@ -651,6 +651,7 @@ export function preload() {
     this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
     this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
     this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m08_map_rack1', 'objects/m08_map_rack1.png');
     this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
     this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
@@ -1946,7 +1947,11 @@ export function preload() {
     this.load.image('chair-exec-rotate6', 'objects/chair-exec-rotate6.png');
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
-    
+    // Grey duty chair: the exec chair recoloured (tools/recolour_exec_chair.py), same frames.
+    for (let i = 1; i <= 8; i++) {
+        this.load.image(`chair-duty-rotate${i}`, `objects/chair-duty-rotate${i}.png`);
+    }
+
     // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
     this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
     this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');
