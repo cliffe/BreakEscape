@@ -4388,6 +4388,7 @@ def room_qdc_server_hall():
     r.item("qdc_it_notice1", 228.0, 54.0)            # IT's notice, taped by the door (cycle 2: its own sprite)
     r.item("cctv_camera1", 184.0, 30.0)
     r.item("aes_tool_trolley1", 104.0, 126.0)        # under the rack, out of the W-door mouth (c5 R3)
+    r.item("qdc_poster_secure1", 64.0, 56.0)         # rooms pass (Jan 2027): back wall above the W-door mouth
     return r.build("room_qdc_server_hall", "10x6_hall")
 
 
