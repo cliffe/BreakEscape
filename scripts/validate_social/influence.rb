@@ -9,9 +9,11 @@ module ValidateSocial
   module Influence
     D = ValidateSocial::Deduction
 
-    KEYS = %w[start startByRole cost find favour falseAccusation events].freeze
+    KEYS = %w[start startByRole cost find favour falseAccusation con events].freeze
     # event kind => the sign `by` must have
-    EVENT_KINDS = { 'moment' => 1, 'lapse' => -1, 'caught' => -1 }.freeze
+    EVENT_KINDS = { 'moment' => 1, 'lapse' => -1, 'caught' => -1, 'con' => 1, 'rapport' => 1 }.freeze
+    # §12: kinds the player chooses. The ink choice is gated on a server-written global: kind => its prefix
+    OFFERED_KINDS = { 'con' => 'con', 'rapport' => 'rap' }.freeze
     WHEN_KEYS = %w[talk fact global].freeze
     STEP_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked cell global].freeze
     # Things a favour never carries: a favour makes nobody angry, moves no tide and confirms no clue
@@ -31,7 +33,7 @@ module ValidateSocial
 
       ded = json['social']['deduction']
       favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
-      Array(ded['suspects']).grep(String).map { |s| "inf_#{s}" } +
+      Array(ded['suspects']).grep(String).flat_map { |s| ["inf_#{s}", "con_#{s}", "rap_#{s}"] } +
         favours.select { |_, f| f.is_a?(Hash) && f['kind'] == 'favour' }.keys.flat_map do |s|
           %w[taken wants ready done].map { |k| "fav_#{s}_#{k}" }
         end
@@ -49,6 +51,7 @@ module ValidateSocial
 
       issues.concat(block(d, inf))
       issues.concat(events(d, inf))
+      issues.concat(offers(d, inf))
       issues.concat(quests(d))
       issues.concat(favours(d))
       issues.concat(favour_routes(d))
@@ -93,6 +96,7 @@ module ValidateSocial
       end
       issues.concat(costs(inf['cost'])) if inf.key?('cost')
       issues.concat(start_by_role(d, inf['startByRole'])) if inf.key?('startByRole')
+      issues.concat(con_block(d, inf['con'])) if inf.key?('con')
       issues
     end
 
@@ -107,11 +111,81 @@ module ValidateSocial
         return [D.err('INF1: influence.startByRole is an object of role id => whole number')]
       end
 
-      roles = Array(d.json['playerRoles']).filter_map { |r| r.is_a?(Hash) ? r['id'] : r }
-      unknown = by_role.keys.reject { |k| k.start_with?('_') } - roles
+      unknown = by_role.keys.reject { |k| k.start_with?('_') } - role_ids(d)
       return [] if unknown.empty?
 
       [D.err("INF1: influence.startByRole names '#{unknown.join("', '")}', not a role in playerRoles")]
+    end
+
+    def self.role_ids(d)
+      Array(d.json['playerRoles']).filter_map { |r| r.is_a?(Hash) ? r['id'] : r }
+    end
+
+    # §12: {"roles": [who is offered the con from the start], "level": the influence that opens it to anyone}
+    def self.con_block(d, con)
+      unless con.is_a?(Hash) && (con.keys - %w[roles level]).all? { |k| k.start_with?('_') }
+        return [D.err('INF1: influence.con is {"roles": ["role id"], "level": 2}')]
+      end
+
+      issues = []
+      if con.key?('level') && !(con['level'].is_a?(Integer) && con['level'] >= 1)
+        issues << D.err('INF1: influence.con.level is a whole number of 1 or more')
+      end
+      roles = con.fetch('roles', [])
+      return issues << D.err('INF1: influence.con.roles is a list of role ids') unless roles.is_a?(Array)
+
+      unknown = roles - role_ids(d)
+      issues << D.err("INF1: influence.con.roles names '#{unknown.join("', '")}', not a role in playerRoles") if unknown.any?
+      issues
+    end
+
+    # §12: con and rapport events, their posts, and the ink choice behind each talk one
+    def self.offers(d, inf)
+      events = inf['events'].is_a?(Hash) ? inf['events'] : {}
+      texts = D.ink_texts(d).join("\n").lines.grep_v(%r{\A\s*(VAR\s|//)}).join
+      d.suspects.flat_map do |s|
+        offered = Array(events[s]).grep(Hash).select { |e| OFFERED_KINDS.key?(e['kind']) }
+        if offered.empty?
+          next [D.warn_("INF9: suspect '#{s}' has neither a \"con\" nor a \"rapport\" event")]
+        end
+
+        offered.flat_map { |e| offer(d, s, e, texts) }
+      end
+    end
+
+    def self.offer(d, suspect, entry, texts)
+      at = "INF9: #{entry['kind']} event '#{entry['id']}'"
+      cond = entry['when'].is_a?(Hash) ? entry['when'] : {}
+      issues = []
+      if cond.key?('fact')
+        issues << D.err("#{at} waits for a fact; a #{entry['kind']} is {\"talk\": true} or {\"global\": \"name\"}")
+      end
+      issues.concat(posts(d, suspect, at, entry['posts'])) if entry['kind'] == 'rapport'
+      return issues unless cond['talk'] == true
+
+      unless texts.match?(/#\s*moment\s*:\s*#{Regexp.escape(entry['id'].to_s)}(?![\w-])/)
+        issues << D.warn_("#{at}: no ink sends #moment:#{entry['id']}, so it can never happen")
+      end
+      flag = "#{OFFERED_KINDS[entry['kind']]}_#{suspect}"
+      # tags are left out: #moment:con_ann names the event, it does not gate on the variable
+      unless texts.gsub(/#[ \t]*[\w-]+(:[\w-]+)?/, '').match?(/(?<![\w-])#{Regexp.escape(flag)}(?![\w-])/)
+        issues << D.warn_("#{at}: no ink reads #{flag}; gate the choice on it, or it shows when it is not on offer")
+      end
+      issues
+    end
+
+    # Rapport opens once the player has read one of these: facts of posts on the person's own feed
+    def self.posts(d, suspect, where, posts)
+      unless posts.is_a?(Array) && !posts.empty?
+        return [D.err("#{where} needs \"posts\": the fact ids of posts on #{suspect}'s feed")]
+      end
+
+      own = d.npcs.select { |n| n['id'] == suspect }
+             .flat_map { |n| BreakEscape::AccessWork.feed_posts(n) }
+             .filter_map { |p| p['fact'].to_s.delete_prefix('se_intel_') if p['fact'] }
+      posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
+        D.err("#{where}: '#{f}' is not the \"fact\" of a post on #{suspect}'s own feed")
+      end
     end
 
     def self.events(d, inf)
@@ -214,8 +288,9 @@ module ValidateSocial
         issues << D.err("#{where} has no ending for a guilty #{suspect}: onReveal needs " \
                         "{\"type\": \"quest_reveal\", \"npc\": \"#{suspect}\"}")
       end
-      if D.flat_actions(Array(quest['reward'])).none? { |a| a['type'] != 'doom_add' }
-        issues << D.err("#{where} has no thank-you ending: \"reward\" needs something the player gets")
+      # The server hands over the suspect's clues with every hand-in, so the list needs nothing but the quest's own gift
+      unless quest['reward'].is_a?(Array)
+        issues << D.err("#{where} has no thank-you ending: give it a \"reward\" list (its own gift, or [])")
       end
       issues
     end
