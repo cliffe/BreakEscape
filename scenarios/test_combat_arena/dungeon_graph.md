@@ -4,7 +4,7 @@
 
 TEST: combat arena.
 
-A probe, not a mission. One room, four fighters in the corners, each hostile from the start and held to its post by a short leash, so each can be fought on its own: a brawler (the default style), a guarded fighter (Derek's numbers), a slugger (Kevin's numbers) and a cower (Maya's numbers). window.__test.combat.fightProbe(npcId, policy) walks to one of them and records the fight: swing opportunities, hits taken, hits taken per minute, hits landed and swings cancelled. Nothing here unlocks anything.
+A probe, not a mission. The start room is a safe lobby with six first aid kits. Each kind of fight has its own room: Brawler (the default style), Guarded (Derek's numbers), Slugger (Kevin's numbers), Brawler pair (two default brawlers) and Cower (Maya's numbers), which is through the Brawler room. A fighter is hostile, but leashed to its post: it starts when the player walks up and gives up when the player leaves the room. window.__test.combat.fightProbe(npcId, policy) walks to a fighter in the current room and records the fight: swing opportunities, hits taken, hits taken per minute, hits landed and swings cancelled. Nothing here unlocks anything.
 
 ## Scenario Statistics
 
@@ -15,8 +15,8 @@ A probe, not a mission. One room, four fighters in the corners, each hostile fro
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
+| Rooms | 6 |
+| Puzzle graph nodes / edges | 6 / 5 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -71,10 +71,20 @@ flowchart TD
   node_start(("▶"))
   node_start --> arena
 
-  arena("Arena")
+  arena("Arena lobby")
+  brawler_room("Brawler")
+  guarded_room("Guarded")
+  pair_room("Brawler pair")
+  slugger_room("Slugger")
+  cower_room("Cower")
 
+  arena --> brawler_room
+  arena --> guarded_room
+  arena --> pair_room
+  arena --> slugger_room
+  brawler_room --> cower_room
 
-  class arena room
+  class arena,brawler_room,guarded_room,pair_room,slugger_room,cower_room room
   class node_start start
 ```
 
@@ -129,10 +139,20 @@ flowchart TD
   node_start(("▶"))
   node_start --> arena
 
-  arena("Arena")
+  arena("Arena lobby")
+  brawler_room("Brawler")
+  guarded_room("Guarded")
+  pair_room("Brawler pair")
+  slugger_room("Slugger")
+  cower_room("Cower")
 
+  arena --> brawler_room
+  arena --> guarded_room
+  arena --> pair_room
+  arena --> slugger_room
+  brawler_room --> cower_room
 
-  class arena room
+  class arena,brawler_room,guarded_room,pair_room,slugger_room,cower_room room
   class node_start start
 ```
 
@@ -161,10 +181,20 @@ flowchart TD
   node_start(("▶"))
   node_start --> arena
 
-  arena("Arena")
+  arena("Arena lobby")
+  brawler_room("Brawler")
+  guarded_room("Guarded")
+  slugger_room("Slugger")
+  pair_room("Brawler pair")
+  cower_room("Cower")
 
+  arena --> brawler_room
+  arena --> guarded_room
+  arena --> pair_room
+  arena --> slugger_room
+  brawler_room --> cower_room
 
-  class arena room
+  class arena,brawler_room,guarded_room,slugger_room,pair_room,cower_room room
   class node_start start
 ```
 
@@ -193,18 +223,45 @@ flowchart TD
   node_start(("▶"))
   node_start --> arena
 
-  arena("Arena")
-  rc_npc_brawler_1("Brawler")
-  rc_npc_guarded_2("Guarded")
-  rc_npc_slugger_3("Slugger")
-  rc_npc_cower_4("Cower")
+  arena("Arena lobby")
+  brawler_room("Brawler")
+  guarded_room("Guarded")
+  slugger_room("Slugger")
+  pair_room("Brawler pair")
+  cower_room("Cower")
+  rc_arena_kit_1_1{"First aid kit 1"}
+  rc_arena_kit_2_2{"First aid kit 2"}
+  rc_arena_kit_3_3{"First aid kit 3"}
+  rc_arena_kit_4_4{"First aid kit 4"}
+  rc_arena_kit_5_5{"First aid kit 5"}
+  rc_arena_kit_6_6{"First aid kit 6"}
+  rc_npc_brawler_7("Brawler")
+  rc_npc_guarded_8("Guarded")
+  rc_npc_slugger_9("Slugger")
+  rc_npc_pair_brawler_a_10("Pair brawler A")
+  rc_npc_pair_brawler_b_11("Pair brawler B")
+  rc_npc_cower_12("Cower")
 
-  arena --> rc_npc_brawler_1
-  arena --> rc_npc_guarded_2
-  arena --> rc_npc_slugger_3
-  arena --> rc_npc_cower_4
+  arena --> brawler_room
+  arena --> guarded_room
+  arena --> pair_room
+  arena --> slugger_room
+  brawler_room --> cower_room
+  arena --> rc_arena_kit_1_1
+  arena --> rc_arena_kit_2_2
+  arena --> rc_arena_kit_3_3
+  arena --> rc_arena_kit_4_4
+  arena --> rc_arena_kit_5_5
+  arena --> rc_arena_kit_6_6
+  brawler_room --> rc_npc_brawler_7
+  guarded_room --> rc_npc_guarded_8
+  slugger_room --> rc_npc_slugger_9
+  pair_room --> rc_npc_pair_brawler_a_10
+  pair_room --> rc_npc_pair_brawler_b_11
+  cower_room --> rc_npc_cower_12
 
-  class arena room
-  class rc_npc_brawler_1,rc_npc_guarded_2,rc_npc_slugger_3,rc_npc_cower_4 npc
+  class arena,brawler_room,guarded_room,slugger_room,pair_room,cower_room room
+  class rc_arena_kit_1_1,rc_arena_kit_2_2,rc_arena_kit_3_3,rc_arena_kit_4_4,rc_arena_kit_5_5,rc_arena_kit_6_6 item
+  class rc_npc_brawler_7,rc_npc_guarded_8,rc_npc_slugger_9,rc_npc_pair_brawler_a_10,rc_npc_pair_brawler_b_11,rc_npc_cower_12 npc
   class node_start start
 ```

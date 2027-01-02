@@ -2832,7 +2832,10 @@ test('the lodge seats: facing and places per texture', () => {
 // eh04 mess, left table: bench _an at (118,122) 116x20 north of the table, _as at (118,176) 116x21
 // south of it. A needs stop counts a seat only if it faces the thing the person came to.
 test('the mess benches: facing and three places per texture, 32 px or more apart', () => {
-    const cases = { eh03e_mess_bench_an: ['south', 116], eh03e_mess_bench_as: ['north', 116] };
+    const cases = {
+        eh03e_mess_bench_an: ['south', 116], eh03e_mess_bench_as: ['north', 116],
+        eh03e_mess_bench_bn: ['south', 116], eh03e_mess_bench_bs: ['north', 116]
+    };
     for (const [key, [facing, width]] of Object.entries(cases)) {
         const spec = seatSpec({ texture: { key } });
         assert.equal(spec?.facing, facing, key);

@@ -1,0 +1,13 @@
+{
+  "key": "40eca9d1440d5106839b5fb2b91382b5",
+  "npc": "kit_phone",
+  "text": "You again, mate. What is it this time?",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T22:20:13Z"
+}

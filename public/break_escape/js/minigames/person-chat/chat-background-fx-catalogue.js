@@ -51,6 +51,23 @@ const M04_SCADA = { screen: [{ area: [[97, 210, 16, 17], [[116, 210], [136, 210]
     [158, 210, 17, 17], [180, 210, 37, 17], [220, 210, 16, 17], [[238, 210], [258, 210], [258, 219], [241, 219], [241, 227], [238, 227]],
     [261, 210, 13, 9], [276, 210, 23, 17]], strength: 0.6 }, { area: [[220, 183, 38, 22], [261, 183, 38, 22]], strength: 0.6 }] };
 const M04_BATTERY_HALL_VENT = { mist: { area: [150, 40, 250, 260], alpha: 0.12, dir: -1, colour: '#b89a88' }, flicker: { area: [318, 154, 82, 132], at: [385, 220], radius: 60, strength: 0.35 } };
+// The check-in kiosk's slanted screen, left of the desk (the desk monitors are off at night)
+const M04_MAIN_ENTRANCE = { screen: { area: [[27, 206], [38, 205], [47, 228], [37, 230]], strength: 0.5 } };
+// The security office's CCTV wall: eight camera screens in two rows (the desk monitors stay still)
+const M04_SECURITY_OFFICE = { screen: { area: [[108, 154, 26, 20], [138, 154, 26, 20], [168, 154, 26, 20], [198, 154, 26, 20],
+    [108, 179, 26, 19], [138, 179, 26, 19], [168, 179, 26, 19], [198, 179, 26, 19]], strength: 0.5 } };
+// The plant room: Voltage's red laptop screen on the trestle (cut by the right edge in the _left framing); once the
+// ESD is armed the red glow round the pushbutton breathes as well
+const M04_PLANT_LAPTOP = { area: [228, 259, 33, 21], strength: 0.5 };
+const M04_PLANT_LAPTOP_LEFT = { area: [369, 260, 31, 21], strength: 0.5 };
+const M04_PLANT_ROOM = { screen: M04_PLANT_LAPTOP };
+const M04_PLANT_ROOM_LEFT = { screen: M04_PLANT_LAPTOP_LEFT };
+const M04_PLANT_ROOM_ARMED = { screen: M04_PLANT_LAPTOP, flicker: lamp(202, 196, 30, { strength: 0.4 }) };
+const M04_PLANT_ROOM_ARMED_LEFT = { screen: M04_PLANT_LAPTOP_LEFT, flicker: lamp(338, 198, 30, { strength: 0.4 }) };
+// The workshop's jump-server monitor, its lower right corner behind the chair (the second monitor is off)
+const M04_ENGINEERING_WORKSHOP = { screen: { area: [[180, 187], [210, 187], [210, 198], [198, 198], [198, 205], [180, 205]], strength: 0.5 } };
+// The loading dock's ceiling tube (the room's light is a faulty fluorescent in game too): a soft flicker over the tube and its cone
+const M04_LOADING_DOCK = { flicker: { area: [130, 18, 140, 100], at: [200, 30], radius: 80, strength: 0.35 } };
 const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
 const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
 // Five screens above, nine below (the two behind the pink desk monitor cut short)
@@ -64,6 +81,11 @@ const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: 
 const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
+// m03: Sterling's desk monitor (glass only); the server room's VM terminal and the marketplace board
+const M03_EXEC_OFFICE = { screen: { area: [[140, 198, 35, 21]], strength: 0.45 } };
+const M03_SERVER_ROOM = { screen: { area: [[258, 226, 40, 31], [246, 163, 41, 28]], strength: 0.5 } };
+// m03 conference room by day: the wall screen's glass
+const M03_CONFERENCE = { screen: { area: [[265, 153, 71, 42]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -99,6 +121,22 @@ export const CHAT_FX = {
     'm04_scada_control_room_blended.png': M04_SCADA,
     'm04_battery_hall_2_vent.png': M04_BATTERY_HALL_VENT,
     'm04_battery_hall_2_vent_blended.png': M04_BATTERY_HALL_VENT,
+    'm04_main_entrance.png': M04_MAIN_ENTRANCE,
+    'm04_main_entrance_blended.png': M04_MAIN_ENTRANCE,
+    'm04_security_office.png': M04_SECURITY_OFFICE,
+    'm04_security_office_blended.png': M04_SECURITY_OFFICE,
+    'm04_plant_room.png': M04_PLANT_ROOM,
+    'm04_plant_room_blended.png': M04_PLANT_ROOM,
+    'm04_plant_room_left.png': M04_PLANT_ROOM_LEFT,
+    'm04_plant_room_left_blended.png': M04_PLANT_ROOM_LEFT,
+    'm04_plant_room_armed.png': M04_PLANT_ROOM_ARMED,
+    'm04_plant_room_armed_blended.png': M04_PLANT_ROOM_ARMED,
+    'm04_plant_room_armed_left.png': M04_PLANT_ROOM_ARMED_LEFT,
+    'm04_plant_room_armed_left_blended.png': M04_PLANT_ROOM_ARMED_LEFT,
+    'm04_engineering_workshop.png': M04_ENGINEERING_WORKSHOP,
+    'm04_engineering_workshop_blended.png': M04_ENGINEERING_WORKSHOP,
+    'm04_loading_dock.png': M04_LOADING_DOCK,
+    'm04_loading_dock_blended.png': M04_LOADING_DOCK,
     'm06_hq_night.png': M06_HQ_NIGHT,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,
@@ -109,4 +147,10 @@ export const CHAT_FX = {
     'hq4.png': HQ4,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
+    'm03_executive_office.png': M03_EXEC_OFFICE,
+    'm03_executive_office_blended.png': M03_EXEC_OFFICE,
+    'm03_server_room.png': M03_SERVER_ROOM,
+    'm03_server_room_blended.png': M03_SERVER_ROOM,
+    'm03_conference_room_01.png': M03_CONFERENCE,
+    'm03_conference_room_01_blended.png': M03_CONFERENCE,
 };

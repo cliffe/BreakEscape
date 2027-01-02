@@ -1,0 +1,13 @@
+{
+  "key": "4a2ff1fdfe9c3f59ce7dc254b685c2d6",
+  "npc": "kit",
+  "text": "Anything I find gets locked in the captain's key cabinet, in her cabin.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:21Z"
+}

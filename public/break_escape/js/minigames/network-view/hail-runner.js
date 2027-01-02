@@ -24,7 +24,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, outLine, withTopUps, priceQuestion, tokensText
 } from './mythos.js';
-import { cardFindings, stepUpFindings, stepUpRuns, stepUpUntested, stepUpLeft, stepUpTest, stepUpNoAttack } from './mythos-step-up.js';
+import { cardFindings, stepUpFindings, stepUpRuns, stepUpLeft, stepUpNoAttack, stepUpNeedsTest } from './mythos-step-up.js';
 
 // Tokens of an assistant with no global to keep them in: this page only, by name
 const MEMORY = new Map();
@@ -139,8 +139,9 @@ export function stillUnknown(row, checked = null) {
  * What is left for the assistant on this machine: the one answer behind the panel's button and line,
  * the room's glow, the tap's reply, the price and the run's opening. `{ state, unknown, open }`:
  *   'session'   a session is held: nothing to buy ("Already in"), whatever else is open there;
- *               `noAttack: true` where a mistake the player found there has no attack held for it
- *   'stepup'    a session is held as an ordinary user, and a mistake the player has found there has
+ *               `noAttack: true` where a mistake the player tested there has no attack held for it;
+ *               `needsTest: true` where it waits for the player to test one (the same on a clean PC)
+ *   'stepup'    a session is held as an ordinary user, and a mistake the player has tested there has
  *               an attack held (mythos-step-up.js); `runs` counts the tries
  *   'scan', 'service', 'untested'   something not known yet (stillUnknown, with the looked marks)
  *   'open'      a vulnerability still open with an attack held, nothing taken from it yet
@@ -155,7 +156,8 @@ export function whatLeft(settings, view, row, { workedBy = null, kindShown = nul
     if (row?.session) {
         const opts = { workedBy, kindShown };
         return stepUpLeft(settings, view, row, opts)
-            ?? { state: 'session', unknown: null, open: 0, ...(settings && stepUpNoAttack(view, row, opts) ? { noAttack: true } : {}) };
+            ?? { state: 'session', unknown: null, open: 0, ...(settings && stepUpNoAttack(view, row, opts) ? { noAttack: true } : {}),
+                ...(settings && stepUpNeedsTest(view, row, opts) ? { needsTest: true } : {}) };
     }
     const unknown = unknownOn(settings, row);
     const ids = settings && row ? openLeftIds(settings, view, row, { workedBy, kindShown }) : [];
@@ -237,11 +239,11 @@ export function runPrice(settings, view, row, hostId, { workedBy = null, kindSho
 
 /**
  * Whether a run on this machine would have the looking to pay: not paid before, and something not known
- * yet (whatLeft). On a held machine with a step up, only a mistake still to be tested.
+ * yet (whatLeft). A step up has none: the player has already tested what it works on.
  */
 export function owesLooking(settings, hostId, row, view = null, opts = {}) {
     if (!settings || lookedPaid(settings, hostId)) return false;
-    if (stepUpFindings(row, { view, workedBy: opts.workedBy }).length) return stepUpUntested(view, row, opts).length > 0;
+    if (stepUpFindings(row, { view, workedBy: opts.workedBy }).length) return false;
     return unknownOn(settings, row) !== null;
 }
 
@@ -567,8 +569,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     if (assistant && ((rowAtStart?.session && !stepping) || taken)) {
         const vars = { machine: machineName(rowAtStart), need: before?.need };
         // A mistake found there with no attack held for it: said plainly, never which attack would do
-        const said = !taken ? (heldLeft?.noAttack ? 'alreadyNoAttack' : 'already') : before.state === 'waits' ? waitsKey(before.need) : 'taken';
-        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(said, vars) };
+        const said = !taken ? (heldLeft?.noAttack ? 'alreadyNoAttack' : heldLeft?.needsTest ? 'alreadyNeedsTest' : 'already') : before.state === 'waits' ? waitsKey(before.need) : 'taken';
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(said, vars), ...(said === 'alreadyNeedsTest' ? { needsTest: true } : {}) };
         say(scene, said, vars);
         scene.redraw();
         return 'already';
@@ -600,23 +602,10 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     let seen = !!rowAtStart;
     try {
         if (stepping) {
-            const tested = await stepUpTest(scene, rowId, h, spend);
-            why = tested.why;
-            ending = tested.ending ?? ending;
-            if (!why) {
-                queue = runsNow();
-                h.total = queue.length;
-                saySkipped(scene, { id: rowId, findings: cardFindings(scene.allRows().find(r => r.id === rowId)) }, queue);
-                if (!queue.length) {
-                    const vars = { machine: machineName(rowAtStart) };
-                    say(scene, 'noStepUp', vars);
-                    ending = fillLine('noStepUp', vars);
-                    why = 'none';
-                } else {
-                    const open = new Set(queue.map(r => r.findingId)).size;
-                    say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length), tokens: tokensText(spent + largestCost(queue.length, { started: true })) });
-                }
-            }
+            // Only what the player has tested is attacked, so there is no looking to do first
+            saySkipped(scene, { id: rowId, findings: cardFindings(scene.allRows().find(r => r.id === rowId)).filter(f => f.status === 'confirmed') }, queue);
+            const open = new Set(queue.map(r => r.findingId)).size;
+            if (open) say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length), tokens: tokensText(largestCost(queue.length, { started: true })) });
         } else if (assistant) {
             const found = await findAndScan(scene, rowId, h, spend);
             seen ||= listed();

@@ -4851,3 +4851,5 @@ R2 counts: 0 blockers, 0 majors, 2 minors. Both are fixed.
 - The corpus rerun over every scenario is unchanged: m09 gives 5 variant warnings and nothing else fires.
 
 - **`KNOWN_SET_GLOBAL_UNDER_NIL` gains one entry (MS2, A24 ops-log event rows, 22 Dec).** The demo `test_ops_event_rows` has an object action menu (`rooms/lobby/objects/2/actions/0/do/0`) whose `do` list holds a `type: set_global` action. Object `actions` menus are undescribed, like the other five, so it sits under nil and is harmless for the same reason. It is reset with the rest at the core-kind closure (plan section 7.2).
+
+- **`KNOWN_SET_GLOBAL_UNDER_NIL` gains the ship's 30 entries (`eh03_dead_reckoning`, 2 Jan).** Five event rows reopen the night's log when a suspect comes round, and each carries the log's six sign-off `confirm_action` boxes, whose `onConfirm` holds one `type: set_global` action. An `onConfirm` inside an event row's `actions` is undescribed, so they sit under nil and are harmless for the same reason as the others. They are reset with the rest at the core-kind closure (plan section 7.2).

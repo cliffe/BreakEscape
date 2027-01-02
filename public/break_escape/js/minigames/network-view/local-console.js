@@ -69,6 +69,14 @@ export function lookedOf(row) {
 /** The session's `look` for this PC: the copy in pcSessions is read by localOf(), as get() leaves it out. */
 export const lookOf = (row) => LEARNT.get(row?.id)?.session?.look ?? localOf(row?.id)?.look ?? row?.session?.look ?? [];
 
+/** Whether the player is the administrator at this PC now, a step-up this page has just had included (as withLocal draws it). */
+export function adminAt(row) {
+    const up = LEARNT.get(row?.id)?.session;
+    const now = held(row?.id);
+    if (up && (!now || now.access === 'admin')) return (up.access ?? 'admin') === 'admin';
+    return row?.session?.access === 'admin';
+}
+
 /** A found settings file's lines. */
 export const localLinesOf = (row) => localFindingsOf(row).find(f => Array.isArray(f.lines))?.lines ?? [];
 

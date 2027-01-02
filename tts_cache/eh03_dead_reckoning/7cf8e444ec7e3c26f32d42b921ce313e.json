@@ -1,0 +1,13 @@
+{
+  "key": "7cf8e444ec7e3c26f32d42b921ce313e",
+  "npc": "luis",
+  "text": "No matter, it stays with you.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:18:13Z"
+}

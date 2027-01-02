@@ -26,7 +26,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
+    'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -1441,7 +1441,7 @@ test('H1: exit -y with a session open prints on screen that the sessions are kep
     assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
 });
 
-test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run, and the question is asked again', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
     t.enter('sessions -i 1');
@@ -1453,10 +1453,13 @@ test('H1: a command typed as the answer to "Background session 1? [y/N]" is not 
         const before = lineTexts(t);
         t.enter(typed);
         assert.equal(inShell(t), 1, typed);
-        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        assert.equal(mark().trimEnd(), 'Background session 1? [y/N]', `${typed}: asked again`);
         const after = lineTexts(t).slice(before.length).map(l => l.trimEnd());
         assert.ok(after.includes('Background session 1? [y/N]'), typed);
         assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
+        assert.ok(after.includes('Type y or n.'), typed);
         assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+        t.enter('n');
+        assert.equal(mark(), home, `${typed}: same folder after n`);
     }
 });

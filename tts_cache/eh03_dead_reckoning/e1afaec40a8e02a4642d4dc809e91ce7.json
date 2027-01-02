@@ -1,0 +1,13 @@
+{
+  "key": "e1afaec40a8e02a4642d4dc809e91ce7",
+  "npc": "joan",
+  "text": "Try the bosun's locker in the mess. That's where I last saw it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:55:14Z"
+}

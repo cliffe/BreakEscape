@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const JSON_TEXT = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_oduya.json'), 'utf8').replace(/^\uFEFF/, '');
 const LIVE = 'Someone has been sending sale notices in your name.';
-const LOCKED = 'About something you found';
+const LOCKED = 'Raise a clue you found';
 const NEEDS = 'needs:tc_mark_ded_l_oduya';
 
 let failed = 0;

@@ -30,3 +30,15 @@ test('hostile NPCs without a bar are found; calm, KO and barred ones are not', (
     assert.deepEqual(NPCHealthBars.missingBars(record, new Map([['mercer', {}]])), ['park']);
     assert.deepEqual(NPCHealthBars.missingBars(null, new Map()), []);
 });
+
+test('a KO still recorded as standing (the server has not heard of it) gets no bar', () => {
+    window.npcHostileSystem = {
+        exportHostility: () => ({ sam: { hostile: true, ko: false }, park: { hostile: true, ko: false } }),
+        isNPCKO: (id) => id === 'sam'
+    };
+    const made = [];
+    const bars = { healthBars: new Map(), scene: { time: { now: 1000 } },
+        _findSpriteQuiet: () => ({ active: true }), createHealthBar: (id) => made.push(id) };
+    NPCHealthBars.prototype.update.call(bars);
+    assert.deepEqual(made, ['park']);
+});

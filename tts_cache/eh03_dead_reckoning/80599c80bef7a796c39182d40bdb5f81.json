@@ -1,0 +1,13 @@
+{
+  "key": "80599c80bef7a796c39182d40bdb5f81",
+  "npc": "kit",
+  "text": "That light! Cold hands and a wet ladder, every single time. What's up?",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:05Z"
+}

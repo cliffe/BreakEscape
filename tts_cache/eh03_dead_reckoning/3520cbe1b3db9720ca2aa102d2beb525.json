@@ -1,0 +1,13 @@
+{
+  "key": "3520cbe1b3db9720ca2aa102d2beb525",
+  "npc": "luis",
+  "text": "After that? Keep it, and stay out of my mess.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:18:16Z"
+}

@@ -66,7 +66,7 @@ function setup({ mail, reach = { ok: true, footholdId: 'wifi', session: true }, 
     const cast = C.installMythosCast({ api, w, doc: w.document, fx });
     const tap = (obj, { inReach = true } = {}) => cast.handleTap({ objects: [obj], inReach: () => inReach, walk: (o) => { s.walks.push(o); return true; } });
     const tapPerson = (npc) => cast.handleTap({ objects: [], people: true, persons: [npc], personInReach: () => true, walkToPerson: () => true });
-    return { w, s, cast, tap, tapPerson, pc, ruth };
+    return { w, s, api, cast, tap, tapPerson, pc, ruth };
 }
 
 // ---- a machine signed in by hand (the three "already" spots) ----
@@ -123,6 +123,25 @@ test('by hand, no mail device: today\'s words and behaviour, no request', () => 
     assert.equal(t.tap(t.pc), false);
     assert.deepEqual(t.s.lines, ['Already in. Nothing spent.']);
     assert.equal(t.s.offers.length, 0);
+});
+
+test('by hand, held as an ordinary user with nothing tested: both lines say what Mythos needs; unread mail still comes first', async () => {
+    const said = (device) => {
+        const t = setup({ session: 'pc1', mail: { waiting: () => 0, device: () => device } });
+        t.api.mythosStepUp = () => 'needsTest';
+        t.cast.arm();
+        assert.equal(t.tap(t.pc), false);
+        assert.deepEqual([t.s.offers.length, t.s.reached.length], [0, 0]);
+        return t.s.lines;
+    };
+    assert.deepEqual(said(true), ["Nothing unread on Reception PC. To go further I need a vulnerability you've tested there. Nothing spent."]);
+    assert.deepEqual(said(false), ["Already in as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent."]);
+    const m = setup({ session: 'pc1', mail: { waiting: () => 2, offer: () => 'no' } });
+    m.api.mythosStepUp = () => 'needsTest';
+    m.cast.arm();
+    m.tap(m.pc);
+    await flush();
+    assert.deepEqual([m.s.offers.length, m.s.lines.length], [1, 0]);
 });
 
 test('by hand: No, busy and none after the request', async () => {

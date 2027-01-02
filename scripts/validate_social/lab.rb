@@ -83,12 +83,21 @@ module ValidateSocial
         pat = m['eventPattern']
         if pat.is_a?(String) && pat.start_with?('global_variable_changed:')
           name = pat.delete_prefix('global_variable_changed:')
-          out << err("#{where}: eventPattern names global '#{name}', which is not declared in globalVariables; the task could never complete") unless ctx.all_globals.key?(name)
+          out << err("#{where}: eventPattern names global '#{name}', which is not declared in globalVariables; the task could never complete") unless pattern_declared?(ctx, name)
         end
         t = m['completeTask']
         out << err("#{where}: completeTask '#{t}' is not a taskId in objectives") if t.is_a?(String) && !task_ids.include?(t)
       end
       out
+    end
+
+    # The client's dispatcher also takes a trailing `*` (npc-events.js emit): that needs at least one
+    # declared global with the prefix.
+    def self.pattern_declared?(ctx, name)
+      return ctx.all_globals.key?(name) unless name.end_with?('*')
+
+      prefix = name.delete_suffix('*')
+      ctx.all_globals.keys.any? { |k| k.to_s.start_with?(prefix) }
     end
 
     def self.walk_mappings(node, path, &blk)
