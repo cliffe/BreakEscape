@@ -117,10 +117,10 @@ const APPLIED_CAP = 200;
  * @param {Object} target   the phishTargets entry
  * @param {Object} message  the built message (slots, templates, to, fromAccount)
  * @param {Object} result   the EvalResult from phish-rules.evaluateMessage
- * @param {Object} [opts]    { account, inReplyTo }
+ * @param {Object} [opts]    { account, inReplyTo, templates } (social.templates, for email_call_away)
  * @returns {Object} email_* values
  */
-export function emailVarsFromResult(target, message, result, { account = null, inReplyTo = '' } = {}) {
+export function emailVarsFromResult(target, message, result, { account = null, inReplyTo = '', templates: templateDefs = null } = {}) {
     const msg = isObject(message) ? message : {};
     const res = isObject(result) ? result : {};
     const open = isObject(res.open) ? res.open : {};
@@ -135,6 +135,8 @@ export function emailVarsFromResult(target, message, result, { account = null, i
     const vars = {
         email_msg_id: isStr(msg.id) ? msg.id : (isStr(res.msgId) ? res.msgId : ''),
         email_landed: res.landed === true,
+        // A landed call-away ask (also email_landed): the story branches on this one first
+        email_call_away: res.landed === true && templateDefs?.[templates.ask]?.callAway === true,
         email_fail_count: Number.isFinite(res.failCount) ? res.failCount : 0,
         email_first_fail: isStr(res.firstFail) ? res.firstFail : '',
         email_ok_senderTrust: factorPass('senderTrust'),
@@ -1020,7 +1022,7 @@ export function scheduleInkReply(scheduler, { target, message, result, account =
         return null;
     }
     ensureInstalled(scheduler);
-    const vars = emailVarsFromResult(target, message, result, { account, inReplyTo });
+    const vars = emailVarsFromResult(target, message, result, { account, inReplyTo, templates: sc?.social?.templates });
     const knot = resolveEmailKnot(sc, character, account && account.id);
     const job = buildInkJob({
         target,

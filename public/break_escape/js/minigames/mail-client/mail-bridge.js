@@ -21,7 +21,7 @@
 // only through writeGlobal; everything it needs is passed in, so the helpers
 // are unit-testable without a DOM.
 
-import { evaluateMessage, CANONICAL, missReaction, missReplyText } from '../../systems/phish-rules.js';
+import { evaluateMessage, CANONICAL, missReaction, missReplyText, callAwayAsk } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { heldFactIds, heldProvides } from './mail-composer.js';
 import { linkInfoFor, describeVictimOutcome, betterVictim, captureGranted, buildRecord as buildLandingRecord }
@@ -265,9 +265,10 @@ export function threadKey(target, accountId) {
 
 /**
  * Increment the per-target metrics (00 §10a). Returns the updated entry; the
- * caller writes phish_<id>_attempts = entry.sent.
+ * caller writes phish_<id>_attempts = entry.sent. `calledAway` (a landed call-away ask) counts the
+ * send only: it is neither a landing nor a miss.
  */
-export function updateMetrics(metrics, targetId, landed) {
+export function updateMetrics(metrics, targetId, landed, { calledAway = false } = {}) {
     if (!isObject(metrics[targetId])) metrics[targetId] = { sent: 0, failed: 0, landed: 0, firstTryLanded: false };
     const m = metrics[targetId];
     // A restored or trimmed save may carry an entry missing some counters; initialise them so
@@ -278,6 +279,7 @@ export function updateMetrics(metrics, targetId, landed) {
     if (typeof m.firstTryLanded !== 'boolean') m.firstTryLanded = false;
     const firstSend = m.sent === 0;
     m.sent += 1;
+    if (calledAway) return m;
     if (landed) { m.landed += 1; if (firstSend) m.firstTryLanded = true; }
     else m.failed += 1;
     return m;
@@ -301,7 +303,7 @@ function tellStringsOf(result) {
 }
 
 /** The 01 §3 "Closing the client" gameResult transform for one send. */
-export function gameResultOf(result, targetId) {
+export function gameResultOf(result, targetId, { calledAway = false } = {}) {
     if (!result) {
         return { targetId: targetId || null, landed: null, redFlags: [], tells: [], outcome: 'sent' };
     }
@@ -310,7 +312,8 @@ export function gameResultOf(result, targetId) {
         landed: result.landed === true,
         redFlags: redFlagsOf(result),
         tells: tellStringsOf(result),
-        outcome: result.landed === true ? 'landed' : 'failed'
+        // A landed call-away ask sends them off their desk; it never reads as the person won.
+        outcome: result.landed !== true ? 'failed' : (calledAway ? 'called_away' : 'landed')
     };
 }
 
@@ -385,6 +388,10 @@ export function performSend(scene, message) {
                   payloadKit: config.payloadKit, priorFailures };
     const result = evaluateMessage(judged, message, ctx);
 
+    // A landed call-away ask: no outcome global, foothold, capture or landed metric (call-away.js
+    // starts the trip when the reply job is done). Read from the template, never saved on the record.
+    const calledAway = result.landed === true && callAwayAsk(ctx, message);
+
     const subjectText = subjectTextOf(target, message.subject);
     const record = buildRecord({ message, result, account, social, labels, subjectText, target, accountId, payloadKit: config.payloadKit });
     const timing = scene.checklistTiming ? scene.checklistTiming() : 'onSend';
@@ -402,7 +409,7 @@ export function performSend(scene, message) {
     commitRecord(scheduler, mailState, mailboxId, record);
 
     // Metrics and the attempts global (00 §10a, §3 "The record").
-    const m = updateMetrics(metrics, target.id, result.landed);
+    const m = updateMetrics(metrics, target.id, result.landed, { calledAway });
     writeGlobal(`phish_${target.id}_attempts`, m.sent);
 
     // Victim record and capture note (01 N6, 07 N10/N11). A send that carries a built
@@ -413,7 +420,7 @@ export function performSend(scene, message) {
     // A page built for somebody else (linkInfo.wrongPerson) is an ordinary miss that leaves no
     // victim outcome, note or capture behind: the page was never meant for this person.
     const wrongPerson = isObject(message.linkInfo) && message.linkInfo.wrongPerson === true;
-    if (linkKit && !wrongPerson) {
+    if (linkKit && !wrongPerson && !calledAway) {
         const pages = isObject(globals.se_landing_pages) ? globals.se_landing_pages : null;
         const rec = pages && isObject(pages[linkKit.landingPageId]) ? pages[linkKit.landingPageId] : null;
         if (rec && rec.built === true) {
@@ -449,7 +456,7 @@ export function performSend(scene, message) {
     // carrying an authored `foothold` block records the foothold the opened file would give —
     // the payoff the lab was missing. Idempotent through recordCapture's first-capture-wins, so
     // it is safe to re-evaluate on every landed send.
-    if (!linkKit && result.landed === true && isObject(target.foothold)) {
+    if (!linkKit && !calledAway && result.landed === true && isObject(target.foothold)) {
         recordCapture(globals, {
             targetId: target.id, kind: 'foothold',
             roleLabel: isStr(target.role) ? target.role : null,
@@ -482,8 +489,9 @@ export function performSend(scene, message) {
             replyScheduled = opened;
         }
     } else if (opened) {
-        const firstGlobal = outcomeGlobalFor(target, sentTemplateIdOf(message));
-        const replyText = dataOnlyText(target, result, social, sentTemplateIdOf(message), priorFailures);
+        const firstGlobal = calledAway ? null : outcomeGlobalFor(target, sentTemplateIdOf(message));
+        const replyText = dataOnlyText(target, result, social,
+            replyChoiceIdOf(target, message, social.templates, result.landed), priorFailures);
         // SE-A: an opened miss on a person with replies.onMiss carries their miss global, set on
         // delivery for every habit (the scheduler keeps it only on a miss, the landed one only on a landing).
         const reaction = missReaction(target, result, priorFailures);
@@ -511,7 +519,7 @@ export function performSend(scene, message) {
     if (scene.refresh) scene.refresh();
     // Show a readable name in the reply-to advisory, not the raw person id (A3).
     const claimedFrom = resolveClaimedFrom(social, account, result.claimedSender);
-    const out = { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled };
+    const out = { result, record, target, gameResult: gameResultOf(result, target.id, { calledAway }), claimedFrom, replyScheduled };
     if (missHabit) out.missHabit = missHabit;
     return out;
 }
@@ -538,7 +546,8 @@ export function rejudgeForChecklist(scene, record) {
     const result = evaluateMessage(judged, record.pendingMessage, ctx);
     const claimedFrom = resolveClaimedFrom(social, scene.account, result.claimedSender);
     // The reply has already been delivered by the time the job completes after a reload.
-    const out = { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled: false };
+    const calledAway = result.landed === true && callAwayAsk(ctx, record.pendingMessage);
+    const out = { result, record, target, gameResult: gameResultOf(result, target.id, { calledAway }), claimedFrom, replyScheduled: false };
     // SE-A: the habit is fixed per person, so the "no reply came" note survives a reload too.
     const reaction = missReaction(target, result, priorFailures);
     if (reaction) out.missHabit = reaction.habit;
@@ -564,6 +573,18 @@ export function sentTemplateIdOf(message) {
     const parts = isObject(message && message.templates) ? message.templates : {};
     if (isStr(parts.pretext)) return parts.pretext;
     return Object.values(parts).find(isStr) ?? null;
+}
+
+/**
+ * The replies.byChoice key for a send. A landed call-away ask uses its own entry when the target
+ * authors one, ahead of the pretext, so the reply can speak of what was asked.
+ */
+export function replyChoiceIdOf(target, message, templates, landed) {
+    const ask = message && message.templates && message.templates.ask;
+    const byChoice = target && target.replies && target.replies.byChoice;
+    if (landed && callAwayAsk({ templates }, message) && isObject(byChoice)
+        && Object.prototype.hasOwnProperty.call(byChoice, ask)) return ask;
+    return sentTemplateIdOf(message);
 }
 
 /**
