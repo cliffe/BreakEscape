@@ -1187,9 +1187,9 @@ fires once, and `afterSeconds` counts from then. The mender is the first free on
 the engine registered them; it can differ after a reload. One who is in a talk when the delay ends
 goes as soon as it closes. A maintenance person who finds it themselves starts the mend at once. Mending, by
 anyone, sets both globals `false`. A report on an object that isn't spoiled is undone,
-  so a script that sets both globals must set `<id>_spoiled` before `<id>_reported`.
-  If the object's room isn't loaded, `object_reported` does not fire, then or later: the global keeps
-  the report, and the mender is sent (after the delay) once the room loads.
+so a script that sets both globals must set `<id>_spoiled` before `<id>_reported`.
+If the object's room isn't loaded, `object_reported` does not fire, then or later: the global keeps
+the report, and the mender is sent (after the delay) once the room loads.
 
 - Until it is reported, the "one try" stays open: pickers keep walking to it (so several may before
   the first arrives), and a walk cut short or a reload can't leave it unfound.
