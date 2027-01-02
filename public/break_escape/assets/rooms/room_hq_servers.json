@@ -311,18 +311,6 @@
                  "y":200
                 }, 
                 {
-                 "gid":1031,
-                 "height":19,
-                 "id":35,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":24,
-                 "x":236,
-                 "y":246
-                }, 
-                {
                  "gid":181,
                  "height":14,
                  "id":36,
@@ -426,18 +414,6 @@
                  "width":26,
                  "x":209.95,
                  "y":270
-                }, 
-                {
-                 "gid":191,
-                 "height":11,
-                 "id":39,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":8,
-                 "x":240,
-                 "y":282
                 }],
          "opacity":1,
          "type":"objectgroup",

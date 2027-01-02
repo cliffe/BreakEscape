@@ -710,18 +710,6 @@
      "width": 18,
      "x": 192.2,
      "y": 72.32
-    },
-    {
-     "gid": 191,
-     "height": 11,
-     "id": 31,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 8,
-     "x": 254,
-     "y": 280
     }
    ],
    "opacity": 1,
