@@ -4584,7 +4584,7 @@
                 "name": "Robing chest, from Siobhan",
                 "takeable": false,
                 "readable": true,
-                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
               },
               {
                 "type": "ops_log_terminal",
@@ -6137,8 +6137,8 @@
             "network": "office_lan",
             "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
-            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
+            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
           },
           {
             "type": "pc",
@@ -9230,10 +9230,12 @@
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
               {
-                "type": "hint",
-                "title": "Till screen",
-                "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                "condition": "!globalVars.lodge_fav_till_in"
+                "type": "confirm_action",
+                "condition": "!globalVars.lodge_fav_till_in",
+                "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                "confirmLabel": "OK",
+                "closeX": true,
+                "onConfirm": []
               },
               {
                 "type": "confirm_action",
@@ -13069,7 +13071,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 4 March.'",
+            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 20 March.'",
             "observations": "A photo propped against Hargreaves's phone on her desk."
           },
           {
@@ -13285,7 +13287,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "heatherharbour"
+              "password": "anchorview"
             },
             "captureProof": [
               {
@@ -13784,7 +13786,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "heatherharbour",
+            "requires": "anchorview",
             "contents": [
               {
                 "type": "notes",
@@ -13911,7 +13913,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: heatherharbour"
+                "text": "PC: anchorview"
               },
               {
                 "type": "notes",
@@ -13986,7 +13988,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: heatherharbour"
+            "text": "S. Doyle. PC: anchorview"
           },
           {
             "type": "ops_log_terminal",
@@ -17011,7 +17013,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "4 March",
+                    "date": "20 March",
                     "fact": "lodge_hargreaves_date",
                     "hideIf": [
                       "lodge_hargreaves_going_private",
@@ -18082,7 +18084,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -18503,13 +18505,13 @@
           },
           "ded_l_barman": {
             "title": "Kwame's till",
-            "want": "Get Kwame back into the till's admin screen.",
+            "want": "Get Kwame back into his till: the drawer and the admin screen.",
             "room": "lodge_bar",
             "steps": [
               {
                 "kind": "unlocked",
                 "id": "lodge_till",
-                "label": "Open the till"
+                "label": "Open the till drawer"
               },
               {
                 "kind": "cracked",
@@ -28449,7 +28451,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28468,7 +28470,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28576,7 +28578,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28595,7 +28597,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28704,7 +28706,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28723,7 +28725,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "anchorview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30853,7 +30855,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "4 March",
+                          "date": "20 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -31385,10 +31387,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
@@ -32125,7 +32127,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -44795,9 +44797,9 @@
                 "takeable": false,
                 "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi.",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
+                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
                 "jackPlanted": false
               },
               {
@@ -47558,10 +47560,12 @@
                 "observations": "The till's admin screen. Cellar pump: ON.",
                 "triggerOnInteract": [
                   {
-                    "type": "hint",
-                    "title": "Till screen",
-                    "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                    "condition": "!globalVars.lodge_fav_till_in"
+                    "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                    "type": "confirm_action",
+                    "closeX": true,
+                    "condition": "!globalVars.lodge_fav_till_in",
+                    "onConfirm": [],
+                    "confirmLabel": "OK"
                   },
                   {
                     "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
@@ -51048,7 +51052,7 @@
               {
                 "id": "lodge_hargreaves_cat_photo",
                 "name": "Cat photo",
-                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 4 March.'",
+                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 20 March.'",
                 "type": "notes",
                 "sprite": "eh_photo_print",
                 "position": {
@@ -51732,7 +51736,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: heatherharbour",
+                    "text": "PC: anchorview",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51807,7 +51811,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: heatherharbour",
+                "text": "S. Doyle. PC: anchorview",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -54089,7 +54093,7 @@
             {
               "id": "lodge_robing_chest_memo",
               "name": "Robing chest, from Siobhan",
-              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan",
               "type": "text_file",
               "readable": true,
               "takeable": false
@@ -57061,7 +57065,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "4 March",
+                          "date": "20 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -57593,10 +57597,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
@@ -58333,7 +58337,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
