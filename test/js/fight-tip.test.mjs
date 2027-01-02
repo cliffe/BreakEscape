@@ -46,6 +46,14 @@ test('never under a speech panel or a notice: over the tray, see-through, even w
         { left: 490, top: 662, seeThrough: true });
 });
 
+test('phone, no spot clear: it takes the one that hides least, not the one over the shield', () => {
+    const page = { viewport: { width: 844, height: 390 }, phone: true, size: { width: 274, height: 44 }, itemBar: { left: 255, top: 302, right: 525, bottom: 370 },
+        topBars: [{ left: 10, top: 82, right: 834, bottom: 106 }] };
+    const fighter = { left: 400, top: 100, right: 450, bottom: 190 };
+    const buttons = { left: 550, top: 285, right: 830, bottom: 380 };
+    assert.deepEqual(placeFightTip({ ...page, covered: [fighter, buttons] }), { left: 285, top: 250, seeThrough: true });
+});
+
 test('over the tray it slides left of the "Tap Punch" callout when there is room', () => {
     const wide = { viewport: { width: 844, height: 390 }, phone: false, size: { width: 401, height: 62 }, itemBar: { left: 255, top: 302, right: 525, bottom: 370 } };
     const punchHint = { left: 582, top: 222, right: 820, bottom: 256 };

@@ -2,7 +2,7 @@
  * The boss fight tip (hostile.fightTip, npc-behavior.js _maybeShowFightTip), placed so it does not cover the
  * fight: centred just above the item tray at desktop sizes, directly under the boss's health bar at phone
  * sizes (body.hud-compact), no wider than its words. If every spot covers the boss, the ring or the player as
- * the fight starts, it takes the usual spot and is see-through. The spot at the top starts below the objective
+ * the fight starts, it takes the spot that hides least and is see-through. The spot at the top starts below the objective
  * banner, the top buttons and a tide bar lying across the screen. Speech panels and notices draw over the tip, so a
  * spot under one is the last choice, and the tip moves if one opens over it. Looks: #fight-tip in css/hud.css.
  */
@@ -48,7 +48,11 @@ export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar =
     const free = (s, rects) => !rects.some(r => overlaps({ ...s, right: s.left + w, bottom: s.top + h }, r));
     const readable = spots.filter(s => free(s, over));
     const clear = readable.find(s => free(s, covered));
-    return { ...(clear || readable[0] || spots[0]), seeThrough: !clear };
+    // No spot is clear: the one that hides least of the fight
+    const hides = (s) => covered.reduce((sum, r) => sum + Math.max(0, Math.min(s.left + w, r.right) - Math.max(s.left, r.left)) *
+        Math.max(0, Math.min(s.top + h, r.bottom) - Math.max(s.top, r.top)), 0);
+    const least = (list) => list.reduce((best, s) => (best && hides(best) <= hides(s) ? best : s), null);
+    return { ...(clear || least(readable) || least(spots)), seeThrough: !clear };
 }
 
 function shownRect(id) {
