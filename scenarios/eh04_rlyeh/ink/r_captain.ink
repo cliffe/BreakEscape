@@ -67,7 +67,7 @@ VAR cap_woken = false
 #set_global:cap_rules_told:true
 ~ cap_rules_told = true
 Captain Abena Owusu: If you're sure someone's one of them, punch them, then confirm. They'll fight.
-Captain Abena Owusu: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
+Captain Abena Owusu: If you trust someone, do their job for them, then tell them it's done. That's you vouching for them.
 Captain Abena Owusu: When you've done what you can, call the muster from the bridge. That ends it.
 -> hub
 

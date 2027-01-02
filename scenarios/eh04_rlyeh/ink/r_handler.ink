@@ -134,7 +134,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + [Something else. #kind:say] -> hub.topics
 
 = remind
-+ {hx_errand_n < 2} [What about the things they ask me for? #kind:ask] -> errand_hint
++ {hx_errand_n < 2} [What about the jobs they ask me to do? #kind:ask] -> errand_hint
 + {hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
 + {hx_end_n < 1} [How does this end? #kind:ask] -> end_hint
 + [Something else. #kind:say] -> hub.topics
@@ -211,8 +211,8 @@ Handler: The captain's on the run deck. Talk to her.
 === errand_hint ===
 ~ hx_errand_n += 1
 { hx_errand_n:
-- 1: Handler: Each of the five will ask you to find them something. Hand it to a cultist and you've helped them.
-- else: Handler: If you're not sure about someone, keep it.
+- 1: Handler: Each of the five has a job they want done. Do it for a cultist and you've helped them.
+- else: Handler: Not sure about someone? Leave their job for now. The small favours are safe, and they warm people to you.
 }
 -> hub
 
