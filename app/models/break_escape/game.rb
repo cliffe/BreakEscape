@@ -20,6 +20,7 @@ module BreakEscape
     include DeductionOrigins # clue rules 4.1: how and where each clue was first earned (written by the earn points)
     include TopicClueGlobals # clue rules 5.7: engine-set ink values of a topic-clue case (no-op without topicClues)
     include TopicAsk # clue rules: POST deduction/ask, the heard list (no-op without topicClues)
+    include TopicInfluence # influence per suspect, spent on clues (no-op without topicClues.influence)
     include RelicQuests # relic quests: POST deduction/quest_ask and the relic hand-in (no-op without topicClues.relics)
     include TopicBreakin # clue rules: POST deduction/breakin, one search per suspect (no-op without topicClues)
     include TopicLogPick # clue rules v63: POST deduction/log_pick, one person per location log (no-op without topicClues)
@@ -1547,6 +1548,7 @@ module BreakEscape
       @skipped_global_keys = []
       @skipped_global_log_lines = 0
       globals = player_state['globalVariables'] ||= {}
+      influence_waiting = influence_watch_names.reject { |name| globals[name] == true }
       variables = variables.reject do |key, value|
         next false if jsonb_storable_key?(key) && jsonb_storable_value?(value)
 
@@ -1613,6 +1615,7 @@ module BreakEscape
         end
       end
       log_skipped_global_overflow
+      refresh_influence_after_sync!(influence_waiting)
     end
 
     # Names of the globals the last merge_global_variables! skipped as unstorable
@@ -11081,10 +11084,13 @@ module BreakEscape
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
+        seed_influence_watch!(scenario_data) # influence: the globals a sync must act on, only with influence
         seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
         seed_record_global_memos! # EH1: held-item and carried-record global names, only when declared
         seed_shot_rounds! # EH1 revolver: the full rounds count, only with social.deduction.shot (both Start overs land here)
       end
+      # influence: seed inf_* now, so the role baseline below includes them
+      refresh_topic_clue_globals! if scenario_data.is_a?(Hash) && influence_on?
       # EH1 roles, last so the baseline sees every global seeded above (no-op without playerRoles)
       seed_player_role_state!
     end
