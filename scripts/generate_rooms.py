@@ -3157,6 +3157,9 @@ def room_zds_reception():
     r.item("planter_fig1", 262.0, 300.0)             # SE corner (decor band)
     r.on(desk, "phone4", 0.16, 0.36)
     r.on(desk, "usb_bowl1", 0.80, 0.36)              # a bowl of branded USB sticks, help yourself
+    # clutter pass (Jan 2027): decor only, clear of the N door column, the plaque's reach and Ffion's post
+    r.item("bin5", 92.0, 116.0)                      # by the counter's west end
+    r.item("magazine_rack1", 36.0, 238.0)            # trade magazines by the waiting area, under the brochures
     return r.build("room_zds_reception")
 
 
@@ -3200,6 +3203,10 @@ def room_zds_conference():
     r.on(table, "phone4", 0.42, 0.34)                # conference phone
     r.on(table, "office-misc-cup2", 0.60, 0.40)
     r.on(table, "exec_laptop1", 0.82, 0.40)
+    # clutter pass (Jan 2027): decor only, off the whiteboard floor and Victoria's spot
+    r.item("wall_clock1", 262.0, 46.0)               # back wall, NE corner (the door is on the east wall)
+    r.item("bin8", 38.0, 146.0)                      # between the credenza and the fig
+    r.item("chairs_stacked1", 36.0, 300.0)           # spare chairs for big pitches, SW corner
     return r.build("room_zds_conference")
 
 
@@ -3242,11 +3249,13 @@ def room_zds_office():
     r.on(desk, "pc8", 0.28, 0.30)                    # further from the photo (regression R-4)
     r.on(desk, "picture5", 0.88, 0.36)
     r.on(desk, "coffee_cups1", 0.62, 0.42)
+    r.on(desk, "office-misc-headphones", 0.45, 0.42)  # clutter pass (Jan 2027): decor, between the PC and the cups
     r.on(side, "notes1", 0.5, 0.40, layer="conditional_table_items")
     r.on(side, "wilted_plant1", 0.80, 0.22)
     return r.build("room_zds_office")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc11 would move); clutter added by hand with room_edit.py (Jan 2027: cup, fig, bin).
 def room_zds_ceo():
     """
     2×2 GU CEO's office (Victoria Sterling's): walnut parquet with a navy and gold
@@ -3284,6 +3293,7 @@ def room_zds_ceo():
     return r.build("room_zds_ceo")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc10 and the drop-site terminal would move); clutter added by hand with room_edit.py (Jan 2027).
 def room_zds_servers():
     """
     2×2 GU server room, the real business: slate walls, raised floor with two
@@ -3375,6 +3385,7 @@ def room_zds_hall_exec():
     r.item("wall_clock1", 120.0, 46.0)
     r.item("picture10", 160.0, 46.0)
     r.item("private_sign1", 218.0, 42.0)             # beside the CEO's door (NE, x 256+)
+    r.item("picture11", 182.0, 48.0)                 # clutter pass (Jan 2027): a second framed print
     # no floor planter: Terry's waypoints (x 80-208, feet 84-116) would stand him on it
     return r.build("room_zds_hall_exec", "10x6_hall")
 
