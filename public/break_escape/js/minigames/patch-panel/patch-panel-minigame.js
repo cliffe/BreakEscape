@@ -256,6 +256,14 @@ export class PatchPanelMinigame extends MinigameScene {
             return { action: 'refused', reason: 'no_device' };
         }
 
+        // panel.refuseBeforeConfirm (opt-in): a secured port says so as soon as it is chosen, with no
+        // "Plug it in?" first. The server would refuse the plant and record nothing.
+        if (state !== 'held' && this.panel.refuseBeforeConfirm === true && jack?.portSecurity) {
+            this.setFooter(resolveObjectField(jack, 'portSecurityMessage', null) || PORT_SECURITY_FALLBACK);
+            this.emit('network_device_refused', { jackId: jack.id, reason: 'port_security' }, jack.id);
+            return { action: 'refused', reason: 'port_security' };
+        }
+
         // A pseudo sprite: the panel has no sprite for the jack. interactJack opens the view for
         // a planted port (atJack), else asks through gameConfirm and plants.
         // quiet: the footer shows a refusal, so the toast would say it twice

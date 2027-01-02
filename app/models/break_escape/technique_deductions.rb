@@ -39,7 +39,8 @@ module BreakEscape
 
     # GET: the questions whose evidence is met, and those already answered.
     def technique_deductions_view
-      return deduction_refusal_unavailable if technique_deduction_entries.empty?
+      # Not a 404: every game asks, and a 404 shows as a red line in the browser console
+      return { status: :ok, body: { success: true, available: false, deductions: [] } } if technique_deduction_entries.empty?
 
       rows = technique_deduction_entries.filter_map do |entry|
         solved = technique_deduction_solved?(entry)

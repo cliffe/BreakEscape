@@ -38,6 +38,7 @@ import { createCameraLook } from '../systems/camera-look.js';  // a room's camer
 import { createPhoneCallCamera } from '../systems/phone-call-camera.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
+import { NPCGuardLook } from '../systems/npc-guard-look.js';  // NPC blocking: shield, clink, spark, break, first-block tip
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
@@ -256,7 +257,7 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'), // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
     tilemapTiledJSON('room_pnw_ops', 'rooms/room_pnw_ops.json'), // m07 PNW Grid operations floor: video wall, substation map, console rows, supervisor's dais (2x2 GU)
     tilemapTiledJSON('room_pnw_servers', 'rooms/room_pnw_servers.json'), // m07 PNW Grid server hall: rack rows, SCADA backup server, VM terminal, relay (2x2 GU)
-    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control: mimic board, countdown, master desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control, painted (camp_d): its floor sheet and props load with art set m07_scada (10x6)
     tilemapTiledJSON('room_pnw_genhall', 'rooms/room_pnw_genhall.json'), // m07 PNW Grid backup generation hall: ATS-1, gensets, day tank (4x2 GU, 20x10)
     tilemapTiledJSON('room_pnw_vault', 'rooms/room_pnw_vault.json'), // m07 PNW Grid cable vault: cable ladder, splice, trench (2x1 GU, 10x6)
     tilemapTiledJSON('room_m09_dock', 'rooms/room_m09_dock.json'), // m09 Mountain States Records & Retention loading dock yard: shutter, guard hut desk, pallets, fence (2x2 GU)
@@ -352,6 +353,13 @@ registerRoomMaps(ROOM_MAPS);
 
 // Preload function - loads all game assets
 export function preload() {
+    // Which file each picture came from: Phaser's own blob: address is revoked after the load,
+    // and the container header needs the file again (container-item-image.js textureFileUrl)
+    window.textureFileUrls ||= new Map();
+    this.load.on?.('load', (file) => {
+        if (file?.type === 'image' && typeof file.src === 'string') window.textureFileUrls.set(file.key, file.src);
+    });
+
     // Show loading text
     document.getElementById('loading').style.display = 'block';
 
@@ -397,6 +405,9 @@ export function preload() {
     this.load.image('room_zds_office_floor', 'tiles/rooms/room_zds_office_floor.png'); // m03: carpet with a small worn kilim (Danny's office)
     this.load.image('room_zds_hall_exec', 'tiles/rooms/room_zds_hall_exec.png'); // m03: carpet with a burgundy runner (executive corridor)
     this.load.image('room_aes_carpet', 'tiles/rooms/room_aes_carpet.png'); // m04 Albion Energy Storage: blue-grey carpet, kitchenette vinyl
+    this.load.image('room_aes_hall1_grime', 'tiles/grime/room_aes_hall1_grime.png'); // grime layer (lth_rooms/tools/grime.py)
+    this.load.image('room_aes_hall2_grime', 'tiles/grime/room_aes_hall2_grime.png'); // grime layer (lth_rooms/tools/grime.py)
+    this.load.image('room_aes_dock_grime', 'tiles/grime/room_aes_dock_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_hce_lobby', 'tiles/rooms/room_hce_lobby.png'); // m06 HashChain Exchange: marble, hex-chain inlay
     this.load.image('room_hce_hall', 'tiles/rooms/room_hce_hall.png'); // m06 HashChain Exchange: marble (checkpoint)
     this.load.image('room_hce_trading', 'tiles/rooms/room_hce_trading.png'); // m06 HashChain Exchange: blue-grey carpet, aisle
@@ -432,7 +443,9 @@ export function preload() {
     this.load.image('room_pnw_scada', 'tiles/rooms/room_pnw_scada.png'); // m07 PNW Grid: dark anti-static tiles
     this.load.image('room_pnw_genhall_w', 'tiles/rooms/room_pnw_genhall_w.png'); // m07 PNW Grid: generation hall epoxy, west half
     this.load.image('room_pnw_genhall_e', 'tiles/rooms/room_pnw_genhall_e.png'); // m07 PNW Grid: generation hall epoxy, east half
+    this.load.image('room_pnw_genhall_grime', 'tiles/grime/room_pnw_genhall_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_pnw_vault', 'tiles/rooms/room_pnw_vault.png'); // m07 PNW Grid: wet concrete, cable trench
+    this.load.image('room_pnw_vault_grime', 'tiles/grime/room_pnw_vault_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m09_dock', 'tiles/rooms/room_m09_dock.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_front', 'tiles/rooms/room_m09_front.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_stacks_w', 'tiles/rooms/room_m09_stacks_w.png'); // m09 Mountain States Records & Retention sheet
@@ -1275,6 +1288,11 @@ export function preload() {
     this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
     this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
     this.load.image('eh_lodge_zip_pocket', 'objects/eh_lodge_zip_pocket.png');
+    this.load.image('eh_lodge_brandy', 'objects/eh_lodge_brandy.png');
+    this.load.image('eh_lodge_raffle_card', 'objects/eh_lodge_raffle_card.png');
+    this.load.image('eh_cake_half', 'objects/eh_cake_half.png');
+    this.load.image('eh_pizza_box', 'objects/eh_pizza_box.png');
+    this.load.image('eh_sample_brush', 'objects/eh_sample_brush.png');
     this.load.image('eh_photo_print', 'objects/eh_photo_print.png');
     this.load.image('eh_ship_cloth_bundle', 'objects/eh_ship_cloth_bundle.png');
     this.load.image('eh_ship_fish_finder', 'objects/eh_ship_fish_finder.png');
@@ -1964,6 +1982,7 @@ export function preload() {
     this.load.image('key_cabinet2', 'objects/key_cabinet2.png');
     this.load.image('snapped_steel_tip', 'objects/snapped_steel_tip.png');
     this.load.image('body_of_knowledge_chart', 'objects/body_of_knowledge_chart.png');
+    this.load.image('visitor_chair_back1', 'objects/visitor_chair_back1.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
@@ -2739,6 +2758,8 @@ export async function create() {
     window.phoneCallCamera = createPhoneCallCamera(this);   // brings the person on the phone into view
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
+    window.npcGuardLook?.destroy?.();   // a scene restart: the old one stops listening
+    window.npcGuardLook = new NPCGuardLook(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
     window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
     window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
@@ -3544,7 +3565,7 @@ export async function create() {
     // Room preload: build the rooms joined to this one by unlocked doors, dormant, one at a time.
     // Off unless the scenario or ?preload=1 turns it on, so every other game is unchanged.
     window.roomWake?.install?.();   // wake on door open (S3b); does nothing unless preload is on
-    if (window.roomPreload?.enabled?.() && typeof window.loadRoom === 'function') {
+    if (window.roomPreload?.plans?.() && typeof window.loadRoom === 'function') {
         window.roomPreload.previewFrom([startRoomId], { load: (id) => window.loadRoom(id, { preview: true }) })
             .catch((e) => console.error('Room preload plan failed:', e));
     }

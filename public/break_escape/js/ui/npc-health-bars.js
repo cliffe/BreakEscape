@@ -254,6 +254,8 @@ export class NPCHealthBars {
       this._lastMissingCheck = now;
       const record = window.npcHostileSystem?.exportHostility?.();
       for (const npcId of NPCHealthBars.missingBars(record, this.healthBars)) {
+        // A KO the server has not heard of yet is recorded as ko:false (npc-hostile.js exportHostility)
+        if (window.npcHostileSystem?.isNPCKO?.(npcId)) continue;
         const sprite = this._findSpriteQuiet(npcId);
         if (sprite && sprite.active && sprite.visible !== false) this.createHealthBar(npcId);
       }

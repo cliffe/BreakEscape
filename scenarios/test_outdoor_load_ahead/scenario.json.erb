@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_outdoor_load_ahead",
   "scenario_name": "Test: outdoor load-ahead",
-  "scenario_brief": "TEST: outdoorLoadAhead (systems/outdoor-rooms.js). The rooms run quay_w (start), quay_e, cliff_top, cliff_path going east then north, with pier_end east of quay_e.\n\nFrom quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay). The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.",
+  "scenario_brief": "TEST: outdoorLoadAhead (systems/outdoor-rooms.js). The rooms run quay_w (start), quay_e, cliff_top, cliff_path going east then north, with pier_end east of quay_e.\n\nFrom quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay).\n\nDoorways: the slipway south of the west quay loads at once and its gap opens by itself; the boathouse to the north loads but its door stays shut; the store south of the slipway is indoors and never loads early. A runner comes up from the slipway to the west quay after a few seconds and has a tide table for you.\n\nThe Reach the cliff top objective completes only when you step into the cliff top, not when it loads.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -31,6 +31,20 @@
           "type": "enter_room",
           "targetRoom": "cliff_top",
           "status": "active"
+        },
+        {
+          "taskId": "reach_boathouse",
+          "title": "Step into the boathouse",
+          "type": "enter_room",
+          "targetRoom": "boathouse",
+          "status": "active"
+        },
+        {
+          "taskId": "talk_runner",
+          "title": "Talk to the runner",
+          "type": "npc_conversation",
+          "targetNPC": "slip_runner",
+          "status": "active"
         }
       ]
     }
@@ -40,8 +54,13 @@
       "type": "room_reception",
       "door_sign": "West quay",
       "connections": {
-        "east": "quay_e"
+        "east": "quay_e",
+        "south": "slip",
+        "north": "boathouse"
       },
+      "doors": [
+        { "connectedRoom": "slip", "direction": "south", "doorStyle": "eh_gap" }
+      ],
       "outdoor": {
         "openSides": ["east"]
       },
@@ -123,6 +142,89 @@
         "backdrop": "outdoor_test_backdrop"
       },
       "lighting": { "mode": "on" },
+      "objects": []
+    },
+    "slip": {
+      "type": "room_reception",
+      "door_sign": "Slipway",
+      "connections": {
+        "north": "quay_w",
+        "south": "store"
+      },
+      "outdoor": {
+        "openSides": ["east"]
+      },
+      "lighting": { "mode": "on" },
+      "npcs": [
+        {
+          "id": "slip_keeper",
+          "displayName": "Slip keeper",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": false }
+        },
+        {
+          "id": "slip_runner",
+          "displayName": "Runner",
+          "npcType": "person",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_outdoor_load_ahead/ink/runner.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            { "type": "notes", "id": "tide_table", "name": "Tide table", "takeable": true, "readable": true, "text": "High water at the west quay: 06:10 and 18:35.", "observations": "A folded tide table." }
+          ],
+          "behavior": {
+            "facePlayer": false,
+            "patrol": {
+              "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 80,
+              "route": [
+                { "room": "slip", "waypoints": [ { "x": 5, "y": 3, "dwellTime": 6000 } ] },
+                { "room": "quay_w", "waypoints": [ { "x": 5, "y": 6, "dwellTime": 3600000 } ] }
+              ]
+            }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "store": {
+      "type": "room_reception",
+      "door_sign": "Store",
+      "connections": {
+        "north": "slip"
+      },
+      "lighting": { "mode": "on" },
+      "objects": []
+    },
+    "boathouse": {
+      "type": "room_reception",
+      "door_sign": "Boathouse",
+      "connections": {
+        "south": "quay_w"
+      },
+      "outdoor": {
+        "openSides": ["north"]
+      },
+      "lighting": { "mode": "on" },
+      "npcs": [
+        {
+          "id": "boat_hand",
+          "displayName": "Boat hand",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": false }
+        }
+      ],
       "objects": []
     },
     "pier_end": {

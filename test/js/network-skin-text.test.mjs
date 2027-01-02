@@ -41,6 +41,8 @@ export const PANELS_ONLY_TEXT = Object.freeze([
     'Computers', 'Devices', 'File shares', 'Printers and devices', 'Phones', 'Other devices', 'Scanning', 'Needs',
     // A finding a technique has just worked on; the Terminal says so in its own result line
     'WORKED',
+    // The same beside the attack that worked
+    'Already worked here',
     // The name of a compromised machine's picture; the Terminal says the win in its own result line
     'Compromised'
 ]);
@@ -291,7 +293,7 @@ const FRAGMENTS = [...FMT.TERMINAL_ONLY_TEXT].map(s => String(s)).filter(s => s.
 const TEMPLATE_RES = FRAGMENTS.map(s => new RegExp(`^${escapeRe(s.trim()).replace(/<[^>]*>/g, '.*')}$`));
 
 // Text of a Panels control that explains a Panels gesture the Terminal does not have
-const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /, / worked\.$/, 'That gave you a saved sign-in. Pick it at the sign-in screen.']);
+const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /, / worked\.$/, 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.']);
 
 
 // The only places where the two skins lay one fact out differently. Anything else must match a Panels piece whole.

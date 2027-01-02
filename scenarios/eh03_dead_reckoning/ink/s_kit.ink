@@ -8,6 +8,8 @@ VAR kit_met = false
 VAR back = 0
 // Scenario globals (synced): the captain's first talk, and a card copier in hand (con artist, or found).
 VAR cap_range_told = false
+// Synced scenario global: the captain has said Kit will keep anyone the player puts down (s_captain.ink).
+VAR cap_kit_keeps_told = false
 VAR s_has_copier = false
 VAR kit_card_copied = false
 // Start screens: the Con Artist asks in the captain's name. No choice after the last bell.
@@ -64,19 +66,19 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 * {not kit_asked_cabins} [Do you keep an eye on the cabins? #kind:ask] -> cabins
 * {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I look in the key cabinet? #kind:ask] -> key
 + {kit_asked_cabins and not cap_range_told} [Can I look in the key cabinet? #kind:ask]
-    Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin.
+    Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin. #set_global:s_phone_captain_sayso:true
     -> hub
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
 * {s_role_con_artist and not pq_finale} [Captain Owusu wants a count of the spares. What's the locker code? #kind:trick]
-    Kit: Fine by me. I'll write it down for you.
+    Kit: Fine by me. The spares locker's in the radio room. I'll write the code down.
     #give_item:notes:kit_spares_note
     Kit: There you go. Don't leave it lying about.
     -> hub
 * {not kit_picks_told} [Have you got any lock picks? #kind:ask]
     ~ kit_picks_told = true
-    Kit: Not any more. I lent my set out last trip and never saw it again.
+    Kit: Not any more. I lent my set out last trip and never saw it again. #set_global:s_phone_kit_picks:true
     -> hub
-* [The captain says you'll keep anyone I put down. #kind:say]
+* {cap_kit_keeps_told} [The captain says you'll keep anyone I put down. #kind:say]
     Kit: That's right. You put them down, I'll lock them in and sit on the door.
     -> hub
 + [See you later. #kind:leave]
@@ -88,10 +90,11 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 === cabins ===
 #set_global:kit_asked_cabins:true
 ~ kit_asked_cabins = true
-Kit: I go through every cabin each morning. Anything that shouldn't be aboard goes in the captain's key cabinet.
+Kit: I go through every cabin each morning. Anything that shouldn't be aboard goes in the captain's key cabinet. #set_global:s_phone_captain_cabinet:true
 -> hub
 
 === key ===
+#set_global:kit_key_given:true
 ~ kit_key_given = true
 #give_item:key:cabinet_key
 Kit: Here's my key to it. Look all you like, then lock it again.

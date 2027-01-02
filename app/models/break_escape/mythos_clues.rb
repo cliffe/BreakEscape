@@ -24,8 +24,8 @@ module BreakEscape
     MAX_PARAM = 200
     MAX_PICKS = 500
     REFUSED = { granted: false, facts: {} }.freeze
-    FRAME = "Mythos read %<name>s's feed: %<label>s"
-    FRAME_ABOUT = "Mythos read %<name>s's feed, about %<about>s: %<label>s"
+    FRAME = "Mythos read %<name>s's feed%<says>s: %<label>s"
+    FRAME_ABOUT = "Mythos read %<name>s's feed, about %<about>s%<says>s: %<label>s"
     REVEAL = "Mythos was wrong about %<name>s: %<slot>s."
 
     class << self
@@ -298,7 +298,7 @@ module BreakEscape
 
       label = mythos_clues_config.dig(pick['clue'], 'label')
       label = pick['clue'] unless label.is_a?(String) && !label.empty?
-      line = pick['via'] == 'mail' ? mythos_mail_line(pick, target[:suspect], label) : mythos_clue_line(pick['person'], target[:suspect], label)
+      line = pick['via'] == 'mail' ? mythos_mail_line(pick, target, label) : mythos_clue_line(pick['person'], target, label)
       {
         'label' => line,
         'text' => "#{line}.",
@@ -311,22 +311,27 @@ module BreakEscape
 
     # The frame names whose feed Mythos read and, when that is not the cell's suspect, who the clue is about. It depends
     # on the cell and the stored person only, never on whether the pick is right.
-    def mythos_clue_line(person, suspect, label)
-      name = mythos_person_name(person)
-      return format(FRAME, name: name, label: label) if person == suspect
+    def mythos_clue_line(person, target, label)
+      mythos_framed(FRAME, FRAME_ABOUT, mythos_person_name(person), person, target, label)
+    end
 
-      format(FRAME_ABOUT, name: name, about: mythos_person_name(suspect), label: label)
+    # The clue's own words can be a bare phrase ("a poster tube"), so its column's heading says what it answers:
+    # "Mythos read Ann Lee's mail, about Bo Day. What they took out: a poster tube". No heading, no sentence for it.
+    def mythos_framed(own, about, name, person, target, label)
+      heading = hearsay_slot_label(scenario_data, target[:slot])
+      says = heading ? ". #{heading}" : ''
+      return format(own, name: name, says: says, label: label) if person == target[:suspect]
+
+      format(about, name: name, about: mythos_person_name(target[:suspect]), says: says, label: label)
     end
 
     # A mail read's frame (MythosReads): whose mail, and who the clue is about when that is someone else. The owner is
     # the account's person, else its displayName (for a created account, that of the createMenu entry the player chose),
     # else its id. Never depends on whether the pick is right.
-    def mythos_mail_line(pick, suspect, label)
+    def mythos_mail_line(pick, target, label)
       person = pick['person']
       name = person.is_a?(String) ? mythos_person_name(person) : mythos_mail_owner_name(pick['account'])
-      return format(MythosReads::MAIL_FRAME, name: name, label: label) if person == suspect
-
-      format(MythosReads::MAIL_FRAME_ABOUT, name: name, about: mythos_person_name(suspect), label: label)
+      mythos_framed(MythosReads::MAIL_FRAME, MythosReads::MAIL_FRAME_ABOUT, name, person, target, label)
     end
 
     def mythos_mail_owner_name(account)

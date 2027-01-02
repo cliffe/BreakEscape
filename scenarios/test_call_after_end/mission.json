@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Calls After a Scripted Call Ends",
+  "description": "Engine trial: once the player ends a scripted voiced call, calls out and calls in work from the same phone, while the Mission Brief still waits for the phone to close.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "call_after_end",
+  "test_objective": "HaX calls at the start; only End finishes her call. Stay on the contact list: the Test Desk rings inside the same phone six seconds later. Decline it, and Call on Agent Vector connects. The Test Desk rings again after Vector's call. The Mission Brief appears only once the phone is closed, and HaX's call does not play twice"
+}

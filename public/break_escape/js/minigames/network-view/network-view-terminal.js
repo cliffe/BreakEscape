@@ -44,7 +44,7 @@ import { onPeople } from './attack-order.js';
 import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf, sessionNumberOf } from './terminal-grammar.js';
 import {
     logFor, appendLine, markShell, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
-    emptyScanRepeat, scannedEmpty,
+    emptyScanRepeat, scannedEmpty, onTough,
     startListed, addSwept, listingChanged, markListed, listedGame
 } from './terminal-format.js';
 import { createLineView } from './terminal-log-lines.js';
@@ -278,6 +278,7 @@ export class TerminalRenderer {
      * `options.heldHashes()`: how many captured password hashes the player holds and has not cracked (a count, never a
      * hash); `creds` says so under its list. The scene passes it; none, no such line.
      * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
+     * On Tough no chip is offered; only the answers to a question on screen (y, n) are.
      */
     constructor(options = {}) {
         this.options = options;
@@ -1004,6 +1005,7 @@ export class TerminalRenderer {
         // A new chip could name a port the report has not reached (_revealDone draws them)
         if (!this.suggest || this.reveal.active) return;
         let items = [];
+        const tough = onTough();
         // In a session's shell the framework's commands would not run: the shell's own, and none while it asks a question
         if (this._shellNumber() !== null) {
             const sh = this._shellNow();
@@ -1012,9 +1014,10 @@ export class TerminalRenderer {
             const asks = sh && isObj(sh.rec.state) && sh.rec.state.pending === 'background';
             let near = false;
             if (sh && !asks) { try { near = shell.hasNeighbours(sh.row, this.view, { addressRecord: addressRecord(this.view || {}) }); } catch (e) { near = false; } }
-            this.suggest.update(!sh ? [] : asks ? [{ command: 'y' }, { command: 'n' }] : sh.rec.state?.pending || this._deskWait ? [] : shellSuggestions(sh.rec.system, open, near));
+            this.suggest.update(!sh ? [] : asks ? [{ command: 'y' }, { command: 'n' }] : tough || sh.rec.state?.pending || this._deskWait ? [] : shellSuggestions(sh.rec.system, open, near));
             return;
         }
+        if (tough) { this.suggest.update([]); return; }
         // No chip for a scan this console already knows finds nothing
         const log = this._log(false);
         const offers = (this.offers || []).filter(o => !(o?.action === 'scan' && scannedEmpty(log, o.ids?.hostId ?? o.target, this.view)));

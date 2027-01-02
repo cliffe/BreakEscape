@@ -32,8 +32,8 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
 
-function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false, knockouts, strings } = {}) {
-    const scenario = clone({ social: FIX.social, deductionCase: { quests, accused: [], finale } });
+function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false, knockouts, strings, accused = [] } = {}) {
+    const scenario = clone({ social: FIX.social, deductionCase: { quests, accused, finale } });
     Object.assign(scenario.social.deduction, { slots: [{ id: 'access', label: 'Access' }] });
     if (knockouts !== undefined) scenario.social.deduction.verdicts = { ...(scenario.social.deduction.verdicts || {}), knockouts };
     if (strings) scenario.social.deduction.strings = strings;
@@ -97,6 +97,25 @@ test('the confirm names the errand only when one was taken and not handed over',
         assert.equal(/their errand is off either way/.test(asked[0][0]), mentions, JSON.stringify(globals));
         assert.match(asked[0][0], /They'll fight.*honest person\.$/);
     }
+});
+
+test('accusing the same person again does not say the errand is off, in the same session or after a reload', async () => {
+    const t = setup();
+    window.gameState.globalVariables.pq_ded_x_taken = true;
+    const asked = confirmWith([true, false]);
+    assert.equal((await t.rt.startFight('ded_x')).started, true);
+    await settle();
+    await t.rt.startFight('ded_x');
+    assert.equal(asked.length, 2);
+    assert.match(asked[0][0], /their errand is off either way/);
+    assert.doesNotMatch(asked[1][0], /errand/);
+    t.rt.uninstall();
+    const r = setup({ accused: ['ded_x'] });
+    window.gameState.globalVariables.pq_ded_x_taken = true;
+    const again = confirmWith([false]);
+    await r.rt.startFight('ded_x');
+    assert.doesNotMatch(again[0][0], /errand/);
+    r.rt.uninstall();
 });
 
 test('somebody who already showed their side is not asked about: a plain line, no question, nothing posted', async () => {

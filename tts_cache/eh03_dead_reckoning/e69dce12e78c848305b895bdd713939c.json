@@ -1,0 +1,13 @@
+{
+  "key": "e69dce12e78c848305b895bdd713939c",
+  "npc": "beatrix",
+  "text": "Try the chart drawer on the bridge. That's where I last saw it.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:50Z"
+}

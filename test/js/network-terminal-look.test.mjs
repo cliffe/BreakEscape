@@ -23,7 +23,7 @@ const copyFolder = (rel) => {
 };
 copyFolder('minigames/network-view');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js',
+    'utils/container-read.js', 'minigames/container/container-item-image.js', 'utils/read-action.js',
     'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'minigames/ops-cracker/ops-cracker-model.js']) copy(f);
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer } = await load('network-view-terminal.js');
@@ -606,7 +606,7 @@ for (const attack of WRONG) {
         // The Run's own check (said of the finding, not of the attack), then the refusal
         const refusal = after.findIndex(l => l.startsWith('[-]'));
         assert.equal(refusal, after.length - 1, after.join('\n'));
-        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|check tests the finding itself|You are signed in on .*, which this needs/.test(l)), after.join('\n'));
+        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|Something here looks out of place|You are signed in on .*, which this needs/.test(l)), after.join('\n'));
         assert.match(after[refusal], /^\[-\] This finding is real\. .*(different kind|didn't fit)/, after[refusal]);
         assert.ok(!NO_SERVICE.test(t.text()), t.text());
         assert.ok(!/no session was created/i.test(said), said);

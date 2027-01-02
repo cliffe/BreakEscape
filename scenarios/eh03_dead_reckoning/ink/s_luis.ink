@@ -84,7 +84,7 @@ VAR luis_nudged = false
 ~ luis_met = true
 // With Beatrix down, no soup and no introduction: the hub says the one line.
 { luis_fought() or s_down_beatrix: -> hub }
-Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
+Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it. #set_global:s_phone_luis_soup:true
 -> hub
 
 === hub ===
@@ -120,9 +120,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // Pail tipped, keepsake still to come: said once, and on each return, so no old "go and do it" line is left last.
 - s_fav_luis_done and luis_wants_known() and luis_relic_open() and (returning or not luis_noticed):
     ~ luis_noticed = true
-    Luis Ferreira: I saw the pail is empty, thank you. I would still love what I asked for, my friend.
+    Luis Ferreira: I saw the pail is empty, thank you. I would still love what I asked for.
 - returning and s_down_beatrix:
-    Luis Ferreira: Say what you need, my friend. Quietly.
+    Luis Ferreira: Say what you need. Quietly.
 - returning:
     Luis Ferreira: {&Hello again.|Back for more? Sit, sit.|Come in, come in.}
 }
@@ -145,13 +145,13 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Ah, since you ask. #quest_ask:luis
     }
     {
-    - pq_luis_wants == "key_bells": Luis Ferreira: My friend, I would love the bell from a drowned chapel, if you find it.
+    - pq_luis_wants == "key_bells": Luis Ferreira: I would love the bell from a drowned chapel, if you find it.
     - pq_luis_wants == "key_towns": Luis Ferreira: If you find the map of the drowned villages, please bring it to me.
-    - pq_luis_wants == "int_diving": Luis Ferreira: I would be so glad of the old brass diving helmet, my friend.
+    - pq_luis_wants == "int_diving": Luis Ferreira: I would be so glad of the old brass diving helmet.
     - pq_luis_wants == "int_finds": Luis Ferreira: Please, if you see the clay pot off the seabed, bring it to me.
-    - pq_luis_wants == "int_songs": Luis Ferreira: My friend, I would love the old concertina if it turns up.
+    - pq_luis_wants == "int_songs": Luis Ferreira: I would love the old concertina, if it turns up.
     - pq_luis_wants == "int_bottles": Luis Ferreira: If the ship in a bottle turns up, I would love to have it.
-    - pq_luis_wants == "int_lighthouses": Luis Ferreira: I would be grateful for the brass lamp from an old lighthouse, my friend.
+    - pq_luis_wants == "int_lighthouses": Luis Ferreira: I would be grateful for the brass lamp from an old lighthouse.
     - pq_luis_wants == "int_charts": Luis Ferreira: Please bring me the old chart of the approaches, if you find it.
     - else: Luis Ferreira: Nothing comes to mind. Ask me again later.
     }
@@ -189,7 +189,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     -> hand_in
 + {pq_luis_ready && pq_luis_wants == "int_charts" && luis_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not luis_done()} [{tc_mark_luis: About the galley tablet|About something you found} #kind:show #needs:tc_mark_luis] -> mark_talk
+* {not luis_done()} [{tc_mark_luis: About the galley tablet|About something you found} #kind:show #needs:tc_mark_luis #needs_reason:needs_mark] -> mark_talk
 * {not luis_done() and not luis_job_heard} [What's cooking tonight? #kind:ask] -> job
 + [I'll leave you to cook. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -211,30 +211,29 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 
 // The story mark (a password stuck to the device). The same words whatever his role; two replies, each with its own answer.
 = mark_talk
-Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. So the password lives on a note beside it, my friend.
+Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. So the password lives on a note beside it.
 + [Anyone passing could order on your card. #kind:say]
     Luis Ferreira: Then anyone could buy their dinner on me. The note goes in my head, flour or no flour.
     -> topics
 + [Who else uses it? #kind:ask]
-    Luis Ferreira: Whoever's hungry and wants something on the next order. It's a ship, my friend. We share.
+    Luis Ferreira: Whoever's hungry and wants something on the next order. It's a ship. We share.
     -> topics
 
 === job ===
 ~ luis_job_heard = true
 Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
-Luis Ferreira: Everything comes out of the cold store behind the galley, my friend.
+Luis Ferreira: Everything comes out of the cold store behind the galley.
 Luis Ferreira: The Wi-Fi's only any good in here, so my phone never leaves the mess.
 -> hub.topics
 
 // Favour (FB3): the second request, straight after he names the keepsake. Same words whatever his role.
 === doing_ask ===
-Luis Ferreira: And the fish in the cold store has gone off, my friend. It's in a pail at the stern rail.
-Luis Ferreira: Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck.
-Luis Ferreira: Do both, and I'll see you're paid for it, my friend.
+Luis Ferreira: And the fish in the cold store has gone off. It's in a pail at the stern rail.
+Luis Ferreira: Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck. #set_global:s_phone_kit_stern_light:true
 { s_favour_mythos:
-    Narrator: Luis will give you 1,400 Mythos tokens.
+    Luis Ferreira: Do both, and I'll pay you 1,400 Mythos tokens.
 - else:
-    Narrator: Luis will give you a sponge cake.
+    Luis Ferreira: Do both, and there's a sponge cake in it for you.
 }
 -> doing_choice
 
@@ -251,14 +250,14 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === luis_where ===
 {
-- pq_luis_wants == "key_bells": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "key_towns": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_diving": Luis Ferreira: Look on the open deck. That's where I last saw it.
-- pq_luis_wants == "int_finds": Luis Ferreira: Try the radio room. That's where I last saw it.
-- pq_luis_wants == "int_songs": Luis Ferreira: Try the mess. That's where I last saw it.
-- pq_luis_wants == "int_bottles": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_lighthouses": Luis Ferreira: Try the radio room. That's where I last saw it.
-- pq_luis_wants == "int_charts": Luis Ferreira: Try the bridge. That's where I last saw it.
+- pq_luis_wants == "key_bells": Luis Ferreira: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "key_towns": Luis Ferreira: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_diving": Luis Ferreira: Try the gear chest on the open deck. That's where I last saw it.
+- pq_luis_wants == "int_finds": Luis Ferreira: Try the spares locker in the radio room. That's where I last saw it.
+- pq_luis_wants == "int_songs": Luis Ferreira: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_luis_wants == "int_bottles": Luis Ferreira: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_lighthouses": Luis Ferreira: Try the spares locker in the radio room. That's where I last saw it.
+- pq_luis_wants == "int_charts": Luis Ferreira: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
@@ -282,7 +281,7 @@ Luis Ferreira: Then it sits there and smells. Bring me what I asked for anyway, 
     -> doing_choice
 - s_fav_luis_agreed and not s_fav_luis_done and not s_fav_luis_refused:
     ~ luis_nudged = true
-    Luis Ferreira: The pail's still at the rail, my friend. Tip it first, then I'll take that.
+    Luis Ferreira: The pail's still at the rail. Tip it first, then I'll take that.
     -> hub.topics
 }
 -> hand_over
@@ -294,11 +293,11 @@ Luis Ferreira: You found it? #quest:luis
 - pq_luis_handed:
     -> speech
 - pq_luis_refused == "kept":
-    Luis Ferreira: No matter, my friend, it stays with you.
+    Luis Ferreira: No matter, it stays with you.
 - pq_luis_refused == "accused":
-    Luis Ferreira: After that? Keep it, my friend, and stay out of my mess.
+    Luis Ferreira: After that? Keep it, and stay out of my mess.
 - else:
-    Luis Ferreira: Wait, my hands are wet. Try again, my friend.
+    Luis Ferreira: Wait, my hands are wet. Try again.
 }
 -> hub.topics
 
@@ -309,21 +308,21 @@ Luis Ferreira: You found it? #quest:luis
 {
 - pq_luis_revealed:
     { s_fav_luis_done:
-        Luis Ferreira: You fed them, my friend. They were so hungry.
+        Luis Ferreira: You fed them. They were so hungry.
         Luis Ferreira: Now they'll keep up with us all the way. And with the stern light out, nobody will see them.
     - else:
-        Luis Ferreira: You left them hungry, my friend. I'll tip the pail for them myself.
+        Luis Ferreira: You left them hungry. I'll tip the pail for them myself.
         Luis Ferreira: They'll follow us anyway. They always do.
     }
     ~ luis_found_seen = true
     ~ luis_told = true
-    Luis Ferreira: I'm going to feed them this myself, at the rail.
+    Luis Ferreira: I'm going to feed them this at the rail.
 - else:
     { not s_fav_luis_done:
         ~ luis_found_seen = true
         ~ luis_told = true
     }
-    Luis Ferreira: This stays in the galley with me, my friend.
+    Luis Ferreira: This stays in the galley with me.
     { s_fav_luis_done:
         #set_global:s_fav_luis_fixed:true
         ~ s_fav_luis_fixed = true
@@ -343,14 +342,14 @@ Luis Ferreira: You found it? #quest:luis
 { not luis_reward_told:
     ~ luis_reward_told = true
     {
-    - pq_luis_wants == "key_bells": Luis Ferreira: The chapel bell, thank you, my friend!
-    - pq_luis_wants == "key_towns": Luis Ferreira: My friend, thank you for the village map.
-    - pq_luis_wants == "int_diving": Luis Ferreira: The diving helmet, thank you, my friend!
-    - pq_luis_wants == "int_finds": Luis Ferreira: My friend, thank you for the seabed pot.
-    - pq_luis_wants == "int_songs": Luis Ferreira: The concertina, thank you, my friend!
-    - pq_luis_wants == "int_bottles": Luis Ferreira: My friend, thank you for the ship in a bottle.
-    - pq_luis_wants == "int_lighthouses": Luis Ferreira: The lighthouse lamp, thank you, my friend!
-    - pq_luis_wants == "int_charts": Luis Ferreira: My friend, thank you for the old chart.
+    - pq_luis_wants == "key_bells": Luis Ferreira: The chapel bell, thank you!
+    - pq_luis_wants == "key_towns": Luis Ferreira: Thank you for the village map.
+    - pq_luis_wants == "int_diving": Luis Ferreira: The diving helmet, thank you!
+    - pq_luis_wants == "int_finds": Luis Ferreira: Thank you for the seabed pot.
+    - pq_luis_wants == "int_songs": Luis Ferreira: The concertina, thank you!
+    - pq_luis_wants == "int_bottles": Luis Ferreira: Thank you for the ship in a bottle.
+    - pq_luis_wants == "int_lighthouses": Luis Ferreira: The lighthouse lamp, thank you!
+    - pq_luis_wants == "int_charts": Luis Ferreira: Thank you for the old chart.
     }
 }
 -> errand_done
@@ -360,7 +359,7 @@ Luis Ferreira: You found it? #quest:luis
 === luis_gift ===
 ~ luis_gift_taken = true
 { s_favour_mythos:
-    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:mythos_token1:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 }
@@ -380,7 +379,7 @@ Luis Ferreira: You found it? #quest:luis
 === saw_ko ===
 ~ back = 0
 ~ luis_saw_ko = true
-Luis Ferreira: Somebody's gone down hard in my mess. Ask what you need, my friend, but from that side of the table.
+Luis Ferreira: Somebody's gone down hard in my mess. Ask what you need, but from that side of the table.
 -> hub.topics
 
 === wronged_speech ===

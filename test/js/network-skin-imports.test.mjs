@@ -71,7 +71,7 @@ test('the Panels renderer emits no game event', () => {
 });
 
 // Sent to the scene, which handles it itself: no CONTROLS entry, as there is no verb or console command
-const SCENE_ACTIONS = ['look-round', 'read-settings'];
+const SCENE_ACTIONS = ['look-round', 'read-settings', 'look-test'];
 
 test('every data-action the Panels renderer draws is a control or a local pick, and none is both', async () => {
     const { CONTROLS, LOCAL_ACTIONS } = await load('view-controls.js');
@@ -115,7 +115,7 @@ const TERMINAL_ALLOWED = Object.freeze({
         '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js', './run-lands.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
     'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js', './local-look.js'],
-    'cli-gen/session-desktop.js': ['./clean-text.js'],
+    'cli-gen/session-desktop.js': ['./clean-text.js', '../../container/container-item-image.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
     'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js', './local-look.js'],
     'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './session-desktop.js', './local-look.js'],
@@ -224,6 +224,9 @@ for (const first of ['session-fs.js', 'session-shell.js']) {
     test(`with the registry importing the shell, ${first} still loads first`, async () => {
         const scratch = join(tmp, `cycle-${first}`);
         cpSync(dir, scratch, { recursive: true });
+        // session-desktop.js takes shareLabelParts from the container folder beside this one
+        mkdirSync(join(tmp, 'container'), { recursive: true });
+        writeFileSync(join(tmp, 'container/container-item-image.js'), readFileSync(join(js, 'minigames/container/container-item-image.js'), 'utf8'));
         const registry = join(scratch, 'cli-gen/registry.js');
         writeFileSync(registry, `${readFileSync(registry, 'utf8')}\nimport * as shell from './session-shell.js';\nexport const SHELL_ID = shell.id;\n`);
         await import(pathToFileURL(join(scratch, 'cli-gen', first)).href);

@@ -744,8 +744,9 @@ module BreakEscape
         # no save!, no encounter tracking), so updated_at and has_progress? cannot move.
         if params[:preview].to_s == '1'
           # Not previewable (opted out, a locked or secondStep room, no reached neighbour, or the
-          # production override): refuse here, never fall through to the writing GET below (R1 M1).
-          unless @game.previewable_room?(room_id, override: preload_override?)
+          # production override; outdoorLoadAhead adds only the next outdoor area through a plain doorway): refuse here, never fall through to the writing GET below (R1 M1).
+          unless @game.previewable_room?(room_id, override: preload_override?) ||
+                 @game.outdoor_doorway_previewable?(room_id)
             return render_error("Room not accessible: #{room_id}", :forbidden)
           end
 

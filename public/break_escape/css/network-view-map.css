@@ -606,20 +606,16 @@
     font-size: 16px;
 }
 
+/* The Console's short name for a finding ("f1"): nothing to type it into here, and the attacks sit under each finding */
 .nv-target .network-finding-head .network-finding-alias {
-    order: 9;
-    min-height: 0;
-    padding: 0 4px;
-    border: 2px solid #2d3a44;
-    background: none;
-    color: #868d93;
-    font-size: 16px;
-    line-height: 16px;
+    display: none;
 }
 
-.nv-target .network-finding-head .network-finding-alias[aria-pressed="true"] {
-    color: #ffe680;
+/* Two vulnerabilities on one machine can take the same attack: the picked one is ringed, as its attack is,
+   and the ring is twice as thick as the plain border, so it doesn't rest on colour */
+.nv-target .network-finding.network-finding-selected {
     border-color: #ffe680;
+    box-shadow: inset 0 0 0 2px #ffe680;
 }
 
 /* -------------------------------------------- the result of the last Run */
@@ -683,10 +679,15 @@
     background: #1d2a36;
 }
 
+/* Two lines at most, so a long summary never takes Run out of reach */
 .nv-runbar-pick {
+    display: -webkit-box;
     flex: 1 1 12em;
     min-width: 0;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .network-view-minigame .nv-run {
@@ -1010,12 +1011,6 @@
     .network-view-minigame .nv-back {
         min-height: 44px;
     }
-
-    /* The weak spot's short name is a button too */
-    .nv-target .network-finding-head button.network-finding-alias {
-        min-height: 44px;
-        min-width: 44px;
-    }
 }
 
 /* ------------------------------------- short landscape (844x390, 667x375) */
@@ -1139,6 +1134,13 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+}
+
+/* The longest label on two lines, not three, where the bar has the width for it */
+@media (orientation: landscape) and (max-height: 460px) and (min-width: 800px) {
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+        max-width: 160px;
     }
 }
 

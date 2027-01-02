@@ -303,11 +303,14 @@ export function createRegistry(options = {}) {
     /**
      * A ticker is work that is not an effect (the candle-snuff check). `enabled(scenario)` says whether this scenario
      * needs it at all; the answer is kept per scenario object, and a ticker that is not enabled costs one comparison
-     * a frame (no accumulator, no visible-room walk). Leave `enabled` out and it runs everywhere.
+     * a frame (no accumulator, no visible-room walk). Leave `enabled` out and it runs everywhere. `ready(time)` is for
+     * answers that change during a game: it is asked each time the ticker is due, and false skips that run before the
+     * visible rooms are worked out.
      */
     function registerTicker(id, def) {
         tickers.set(id, {
             everyMs: def.everyMs ?? 100, update: def.update, acc: 0,
+            ready: typeof def.ready === 'function' ? def.ready : null,
             // enabledFor starts unseen (not undefined), so enabled() is asked even before the scenario loads
             enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: UNSEEN, enabledValue: false,
         });
@@ -511,6 +514,7 @@ export function createRegistry(options = {}) {
             if (t.acc < t.everyMs) continue;
             const dt = t.acc;
             t.acc = 0;
+            try { if (t.ready && !t.ready(time)) continue; } catch (e) { console.warn('atmosphere ticker threw', e); continue; }
             try { t.update(time, dt, getVisible()); } catch (e) { console.warn('atmosphere ticker threw', e); }
             stats.tickerRuns++;
         }

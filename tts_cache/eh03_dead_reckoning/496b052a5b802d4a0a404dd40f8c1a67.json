@@ -1,0 +1,13 @@
+{
+  "key": "496b052a5b802d4a0a404dd40f8c1a67",
+  "npc": "kit_phone",
+  "text": "That's a big ask from someone I hardly know. Come and have a proper chat in the mess, then ring me back.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T21:19:57Z"
+}

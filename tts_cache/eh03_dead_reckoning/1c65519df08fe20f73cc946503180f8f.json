@@ -1,0 +1,13 @@
+{
+  "key": "1c65519df08fe20f73cc946503180f8f",
+  "npc": "luis",
+  "text": "The diving helmet, thank you!",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:18:44Z"
+}

@@ -263,7 +263,7 @@ function graftCopies(system, root, next, seed, t, looks, paths) {
             }
         } else if (job.file && !planted.has(key(job.file))) {
             const line = copyJob(seed, job.script);
-            if (put(system, root, job.file, ['SHELL=/bin/sh', line])) t.jobs.push({ key: job.script, line });
+            if (put(system, root, job.file, ['SHELL=/bin/sh', line])) t.jobs.push({ key: job.script, line, file: job.file });
         }
     }
     for (const { path: at, service } of paths.services) {
@@ -295,7 +295,7 @@ function graftHarmless(system, root, facts, seed, t) {
         t.services.push({ name: h.program.name, path: h.program.path, acl: null });
     } else {
         put(system, root, h.job.file, ['SHELL=/bin/sh', h.job.line]);
-        t.jobs.push({ key: h.job.script, line: h.job.line });
+        t.jobs.push({ key: h.job.script, line: h.job.line, file: h.job.file });
     }
     facts.processes = withProcess(system, facts.processes, seed, h.program.path);
     const config = put(system, root, h.settings.file, h.settings.lines);
@@ -351,7 +351,7 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
                 const job = put(system, root, l.file, ['SHELL=/bin/sh', l.job]);
                 if (job) job.bytes = `SHELL=/bin/sh\n${copyJob(seed, l.script)}\n`.length;
             }
-            t.jobs.push({ key: l.script, line: system === 'windows' ? taskName(task) : l.job });
+            t.jobs.push({ key: l.script, line: system === 'windows' ? taskName(task) : l.job, ...(system === 'windows' ? {} : { file: l.file }) });
             t.planted.push({ shape: l.shape, key: l.script });
         } else if (l.shape === 'service_perms') {
             const path = serviceProgram(system, l.path, l.service);
@@ -377,6 +377,43 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
     // By name, as schtasks lists them: a planted task's place gives nothing away
     if (system === 'windows') next.cron = Object.freeze([...(next.cron || [])].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)));
     return { tracker: t, facts: Object.freeze(next) };
+}
+
+/**
+ * What a PC holds to compare, for the Panels' "This machine" block: the same things the Console shows there, from
+ * the same seed, system, admin, `look` and `lookPaths` (graftLook on an empty machine), in the Console's order.
+ * `{ rules: [{ rule, entry }], jobs: [{ key, line, planted, entry? }], programs: [{ path, rights, planted, entry? }],
+ * settings: [{ file, planted, lines? }] }`. `entry` (planted only) is the mistake's place among the session's
+ * `look` entries that are not settings files; a planted settings file carries no lines (the server sends them).
+ */
+export function lookItems({ system, seed = 0, admin = false, look, lookPaths } = {}) {
+    const root = { name: '', dir: true, children: [], owner: 'root', group: 'root', mode: 'drwxr-xr-x' };
+    const made = graftLook(system, root, {}, admin, { looked: [], look, lookPaths }, seed);
+    if (!made) return { rules: [], jobs: [], programs: [], settings: [] };
+    const t = made.tracker;
+    const win = system === 'windows';
+    const key = (p) => { const k = partsOf(p).join('/'); return win ? k.toLowerCase() : k; };
+    const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const others = cleanLooks(look).filter(l => l.shape !== 'settings');
+    const entryOf = (path) => others.findIndex(l => (l.shape === 'root_job' && key(l.script) === key(path))
+        || (l.shape === 'service_perms' && key(serviceProgram(system, l.path, l.service)) === key(path)));
+    const plantedKeys = new Set(t.planted.filter(p => p.shape !== 'settings' && p.key).map(p => key(p.key)));
+    const mark = (path) => (plantedKeys.has(key(path)) && entryOf(path) >= 0 ? { planted: true, entry: entryOf(path) } : { planted: false });
+    const rules = others.map((l, entry) => (l.shape === 'sudo_rule' && l.rule ? { rule: l.rule, entry } : null)).filter(Boolean);
+    const jobs = t.jobs.map(j => ({ key: j.key, line: j.line, ...mark(j.key), sort: win ? j.line.toLowerCase() : `${j.file ?? ''}\n${j.line}` }))
+        .sort((a, b) => byText(a.sort, b.sort)).map(({ sort, ...j }) => j);
+    const seen = new Set();
+    const programs = [];
+    for (const [node, path] of t.admin) {
+        if (!node || node.dir || seen.has(key(path))) continue;
+        seen.add(key(path));
+        programs.push({ path, rights: win ? USERS_RIGHTS(t, node) : `${node.mode} ${node.owner} ${node.group}`, ...mark(path) });
+    }
+    programs.sort((a, b) => byText(win ? a.path.toLowerCase() : a.path, win ? b.path.toLowerCase() : b.path));
+    const plantedFiles = new Set(t.planted.filter(p => p.shape === 'settings').map(p => p.node));
+    const settings = [...t.configs].map(([node, file]) => (plantedFiles.has(node) ? { file, planted: true } : { file, planted: false, lines: [...node.lines] }))
+        .sort((a, b) => byText(win ? a.file.toLowerCase() : a.file, win ? b.file.toLowerCase() : b.file));
+    return { rules, jobs, programs, settings };
 }
 
 const inCron = (fs, path) => fs.system === 'linux' && path[0] === 'etc' && (path[1] === 'cron.d' || path[1] === 'crontab');
