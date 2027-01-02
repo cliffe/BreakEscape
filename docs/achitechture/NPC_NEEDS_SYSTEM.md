@@ -1271,7 +1271,7 @@ Demo: `scenarios/test_own_rooms` ("Calling a guest out" in its README).
 
 ### 5.16 Calling somebody away (`needs.called_away`, `systems/call-away.js`)
 
-The player gets somebody to leave their desk for a while, by phone or by asking them. The person needs `needsHome` and a need called `called_away`, which sits full. A call empties it and the needs system walks them to whatever satisfies it. Demo: `scenarios/test_call_away`.
+The player gets somebody to leave their desk for a while, by phone, by email or by asking them. The person needs `needsHome` and a need called `called_away`, which sits full. A call empties it and the needs system walks them to whatever satisfies it. Demo: `scenarios/test_call_away`.
 
 **The person.**
 
@@ -1345,7 +1345,24 @@ A reply said in the talk itself comes before the outcome is known, so it must al
 
 If what the player puts down to draw people away can be seen by nobody where it lies, say so on screen at once (`magnet_placed:<id>`, by `data.roomId`).
 
-**Turned back**, either route (the person's own mapping):
+**Email route.** No mapping raises it. Mark an ask template and give each target offered it the line to send back:
+
+```json
+"templates": { "ask_come_to_server_room": { "part": "ask", "callAway": true, "text": "..." } },
+"phishTargets": [ { "id": "carol_mail", "inRoom": "careless_carol",
+  "templateSets": { "ask": ["ask_come_to_server_room"] },
+  "replies": { "landed": "On my way over.", "busy": "Can't get away just now, sorry." } } ]
+```
+
+- A marked ask needs no link. A link attached anyway is judged as usual.
+- A send that lands sets no `outcome.setGlobal`, foothold or landed count, and the composer's result is `called_away`. The trip starts when their reply is due, with `via` `email`. An unopened or refused send starts nothing.
+- If they can't go (any `call_away_busy` reason), they email `replies.busy` back, once per send. Write one line that fits every reason, including already being out. Knocked out, gone or hostile: no second mail.
+- `call_away_busy:<npcId>` still fires with `via: "email"`. To keep a spoken or phone line to the other routes, add `data.via !== 'email'` to its condition (the phone example's `data.via !== 'chat'` lets email through).
+- A character target's email ink declares `VAR email_call_away = false` and branches on it before `email_landed`, which is also true.
+- Name the place in the ask's text, and give targets who walk to different rooms their own asks.
+- Mythos never offers a marked ask, and writes no mail to somebody whose asks are all marked.
+
+**Turned back**, phone and conversation routes (the person's own mapping):
 
 ```json
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
@@ -1353,10 +1370,12 @@ If what the player puts down to draw people away can be seen by nobody where it 
   "bark": "I've had to turn back.", "overMinigame": true }
 ```
 
-**What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`):
+**What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`; for email, `target_call_away` in `scripts/validate_social/mail.rb`):
 
 - Errors: no `needsHome`; the only source is their own `needsHome`; no source in the home room or one door from it (a listed room one door from the start room also passes, 5.11); the source's room is missing from `needsKnownRooms`; a screen habit that differs from game to game (use `habits.locksScreen` `never` or `always`); no mapping on `call_away_busy:<npcId>`.
 - Warnings: the need block differs from the one above; no `awayTiming.warnLeadSeconds`; a stay (`useSeconds`) outside 60 to 90 s; never locks but the PC's policy has `autoLockMin: 0`; no mapping on `call_away_silent:<npcId>`; a magnet that holds people as long as the shortest call-away stay, or longer.
+- Email errors: a target offered a marked ask with no `replies.busy`, no `inRoom`, an `inRoom` person without `needs.called_away`, `serverJudge`, or a character whose email ink never reads `email_call_away`; `callAway` on a template that isn't an ask.
+- Email warning: one marked ask shared by targets who walk to different rooms.
 
 
 ## 6. General drop action (exists)
