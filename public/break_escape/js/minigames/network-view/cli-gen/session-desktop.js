@@ -20,6 +20,7 @@
  * and a locked folder's contents are never asked for or named.
  */
 import { cleanText } from './clean-text.js';
+import { shareLabelParts } from '../../container/container-item-image.js';
 
 export const DESKTOP_DIR = 'Desktop';
 /** A NAS and a door controller have no screen: the same list is `~/files` there (`fs.screenless`). */
@@ -117,7 +118,9 @@ function nodesFor(items, ctx) {
     const nodes = [];
     for (const item of Array.isArray(items) ? items.slice(0, 500) : []) {
         if (!isObj(item)) continue;
-        const name = distinct(safeName(item.name, ctx.windows), taken, ctx.windows);
+        // A share's label carries its UNC path, "STATION (\\host\STATION)": the file is named for the share alone
+        const raw = item.type === 'network_share' ? shareLabelParts(item.name).name : item.name;
+        const name = distinct(safeName(raw, ctx.windows), taken, ctx.windows);
         const key = itemKey(item);
         if (isFolderItem(item)) nodes.push(folderNode(name, item, ctx));
         else if (isTextItem(item) && !ctx.asks(item)) {

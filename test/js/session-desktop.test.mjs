@@ -453,3 +453,13 @@ test('findstr without /s takes a wildcard: each matching file, its lines named b
     assert.deepEqual(r.reads, ['memo_1']);
     assert.match(texts(runOne(winRow(), 'findstr x Desktop\\*.doc', { desktop: desk() })).join('\n'), /FINDSTR: Cannot open/);
 });
+
+test('a network share is named for the share, not its UNC path; two with one name are both listed', () => {
+    const share = (id, name, host) => ({ id, type: 'network_share', name: `${name} (\\\\${host}\\${name})` });
+    const items = [share('s1', 'STATION', 'camp-station'), share('s2', 'STATION', 'other-host')];
+    const r = runOne(winRow(), 'dir Desktop', { desktop: desk({ items }) });
+    const out = texts(r).join('\n');
+    assert.match(out, /STATION \(2\)/);
+    assert.match(out, /\bSTATION$/m);
+    assert.doesNotMatch(out, /camp-station|other-host/);
+});

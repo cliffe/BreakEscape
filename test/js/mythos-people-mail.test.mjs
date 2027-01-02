@@ -36,7 +36,7 @@ for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'syste
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
-    'systems/mythos-run.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'systems/mythos-run.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js',
     'systems/phish-rules.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
     'systems/mail-ink.js', 'systems/se-lure-send-client.js', 'systems/captures.js',
     'minigames/landing-page-builder/landing-page-model.js']) copy(f);
