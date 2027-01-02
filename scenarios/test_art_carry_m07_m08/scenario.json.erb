@@ -104,7 +104,20 @@
         "mode": "on"
       },
       "connections": {
-        "south": "scada"
+        "south": "scada",
+        "north": "scada_live"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "scada_live": {
+      "type": "room_pnw_scada",
+      "door_sign": "Grid control, as Mission 7 plays it",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "scada_north"
       },
       "objects": [],
       "npcs": []
