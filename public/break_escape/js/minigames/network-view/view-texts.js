@@ -40,7 +40,8 @@ export const TECHNIQUES_HEADING = 'Techniques';
 export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';
 export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
-export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. Pick it at the sign-in screen.';
+// One constant, kept with the sentence ops-model.js builds from it
+export { CREDENTIAL_GRANT_TEXT } from './ops-model.js';
 export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
 // In the finding, where the machine's row offers its Open button: the names are the row's own
