@@ -2787,7 +2787,10 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         <%# Rooms pass (be0/rooms-m06): the camera's red recording light, as at the checkpoint. No roomGrade:
             a saturation -0.2 grade washed the custody console's red state towards pink and paled its amber
             (state colour distances down 13-18%), and the player reads those states. The cold ambient
-            gives the room its chill. %>
+            gives the room its chill. Own shadow skip list (it replaces the top-level one here): the top-level
+            entries that match anything here (the two desks; the room's objects are a pc and notes) plus the floor
+            cable in front of the racks. %>
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "desk", "kvm", "cable_tangle"] } },
         "emitters": {
           "aes_cctv": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }],
           "cold_storage_console": [

@@ -571,7 +571,7 @@
      "visible": true,
      "gid": 6018,
      "x": 194,
-     "y": 198,
+     "y": 174,
      "width": 23,
      "height": 22
     },
@@ -600,40 +600,16 @@
      "height": 19
     },
     {
-     "id": 56,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6017,
-     "x": 222,
-     "y": 196,
-     "width": 15,
-     "height": 11
-    },
-    {
      "id": 57,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "gid": 6001,
-     "x": 160,
-     "y": 112,
+     "x": 38,
+     "y": 150,
      "width": 23,
      "height": 21
-    },
-    {
-     "id": 59,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6004,
-     "x": 163,
-     "y": 168,
-     "width": 18,
-     "height": 46
     },
     {
      "gid": 890,
@@ -644,7 +620,7 @@
      "type": "",
      "visible": true,
      "width": 37,
-     "x": 127,
+     "x": 125,
      "y": 246
     }
    ],
@@ -892,20 +868,9 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 162,
-     "y": 104,
+     "x": 40,
+     "y": 142,
      "width": 19,
-     "height": 8
-    },
-    {
-     "id": 60,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 165,
-     "y": 160,
-     "width": 14,
      "height": 8
     },
     {
@@ -914,7 +879,7 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 129,
+     "x": 127,
      "y": 236,
      "width": 33,
      "height": 10
