@@ -565,10 +565,13 @@
   max-width: 480px;
   width: 90%;
   max-height: 80%;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .dli-modal-head {
+  flex: none;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -593,7 +596,11 @@
   letter-spacing: 0.5px;
 }
 
+/* Only the text scrolls, so CONFIRM stays in view on a short screen */
 .dli-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   font-size: 16px;
   line-height: 1.7;
   color: #c9d1d9;
@@ -628,6 +635,7 @@
 /* Same look as the pop-up's other confirm: the DLI green-on-dark button (matches .dli-restore-btn-active;
    the log filter's .lf-flag-confirm-btn is the same look), 2px border, no blue. */
 .dli-modal-confirm-btn {
+  flex: none;
   display: block;
   width: 100%;
   margin-top: 14px;
