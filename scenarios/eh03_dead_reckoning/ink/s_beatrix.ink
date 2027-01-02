@@ -164,7 +164,8 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     ~ s_fav_beatrix_refused = false
     -> beatrix_yes
 + {beatrix_quest_open() and beatrix_asked and s_fav_beatrix_done} [Your photo's gone up. #kind:quest] -> hand_over
-+ {beatrix_gift_open() and not fav_beatrix_taken} [Could I do you a favour? #kind:favour]
+// Held back while the mess PC sign-in is on offer, so the hub stays at six.
++ {beatrix_gift_open() and not fav_beatrix_taken and not (s_mess_pc_bugged and not s_mess_pc_captured)} [Could I do you a favour? #kind:favour]
     Beatrix Lund: You could, dear. Find me a little something I'd like, and my pizza from the galley is yours. #favour_ask:beatrix
     {
     - fav_beatrix_wants == "key_bells": Beatrix Lund: I'd quite like the bell from a drowned chapel, if it's going spare.

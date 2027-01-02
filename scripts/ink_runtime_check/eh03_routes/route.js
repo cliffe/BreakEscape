@@ -13,7 +13,8 @@
 //   {"talk": "samira", "knot": "x", "picks": ["substr", 0], "reload": "page"|"wipe", "cutAfter": n}
 //       "page" keeps synced globals and ink locals, "wipe" keeps synced globals only.
 //       cutAfter stops the talk n lines after the last pick (a reload part-way through).
-//   {"asked": {...}}                   what the server writes back at the next #quest_ask:<id> tag
+//   {"asked": {...}}                   what the server writes back at the next #quest_ask:<id> or #favour_ask:<id> tag
+//   {"favAnswer": {...}}               what the server writes back at the next #favour:<id> tag
 //   {"expect": {"name": value}}        a global, or else an ink variable of the last talk
 //   {"visits": {"knot": n}}            times the last talk's NPC has entered the knot, across reloads
 //   {"lines": {"Narrator": n, "*": n}} lines by speaker in the last talk ("*" = all)
@@ -39,7 +40,7 @@ let G = Object.assign({}, scenario.globalVariables);
 G.hearsay_dealt = true; // the engine sets it before the first line of every talk with a met character
 Object.assign(G, route.globals || {});
 
-let fails = 0; let answer = null; let asked = null;
+let fails = 0; let answer = null; let asked = null; let favAnswer = null;
 const tagCounts = {}; const stories = {}; const carried = {}; const seenFirstLines = new Set();
 let last = null; // { name, story, lines: [] }
 
@@ -74,7 +75,11 @@ function run(s, onLine, limit) {
       tagCounts[tg] = (tagCounts[tg] || 0) + 1;
       if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); G[k] = v === 'true' ? true : v === 'false' ? false : v; syncIn(s); }
       if (tg === 'exit_conversation') exited = true;
-      if (tg.startsWith('quest_ask:') && asked) { Object.assign(G, asked); syncIn(s); }
+      if ((tg.startsWith('quest_ask:') || tg.startsWith('favour_ask:')) && asked) { Object.assign(G, asked); syncIn(s); }
+      if (tg.startsWith('favour:')) {
+        if (!favAnswer) check(false, `${tg} with no {"favAnswer"} before it`);
+        else { Object.assign(G, favAnswer); syncIn(s); }
+      }
       if (tg.startsWith('quest:')) {
         const id = tg.slice(6);
         if (!answer) check(false, `${tg} with no {"answer"} before it`);
@@ -190,6 +195,7 @@ for (const step of route.steps) {
   else if (step.set) { console.log(`   {set ${JSON.stringify(step.set)}}`); Object.assign(G, step.set); }
   else if (step.answer) { const a = step.answer; answer = () => a; }
   else if (step.asked) asked = step.asked;
+  else if (step.favAnswer) favAnswer = step.favAnswer;
   else if (step.talk) talk(step);
   else if (step.expect) {
     for (const [k, v] of Object.entries(step.expect)) {
