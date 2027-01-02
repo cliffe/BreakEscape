@@ -372,6 +372,37 @@ test('nobody convincing: every sender tried, said once, nothing sent', async () 
     close();
 });
 
+test('a person who could be won, only reasons that don\'t fit: the second cast is free, a new reason is tried alone', async () => {
+    setup({ s: { distinct: ['ev1'], names: ['sam'], events: 1 } });
+    // The one reason that fits is not held yet
+    g().se_intel_ev1 = false;
+    judged.length = 0;
+    const first = await cast();
+    assert.equal(first.ended, 'unconvincing');
+    assert.match(stripText(), /^None of the reasons you hold/);
+    assert.ok(first.spent > 0, `first cast spends: ${first.spent}`);
+    const wallet = g()[TOKENS];
+    const tried = judged.length;
+    const again = await cast();
+    assert.deepEqual([again.spent, again.drafts, g()[TOKENS]], [0, 0, wallet], 'second cast, nothing learnt');
+    assert.match(stripText(), /^Nothing new to try on Ruth\./);
+    reload();
+    const afterReload = await cast();
+    assert.deepEqual([afterReload.spent, afterReload.drafts, g()[TOKENS]], [0, 0, wallet], 'after a reload too');
+    assert.match(stripText(), /^Nothing new to try on Ruth\./);
+    assert.equal(judged.length, tried, 'nothing judged again');
+    close();
+    g().se_intel_ev1 = true;
+    const third = await cast();
+    assert.equal(g()[TOKENS], wallet - third.spent);
+    assert.ok(judged.length > tried, 'the new reason is tried');
+    // A landed try is judged again as it is sent, so compare with what the earlier casts tried
+    const before = new Set(judged.slice(0, tried));
+    assert.equal(third.drafts, 1, 'one new combination');
+    assert.ok(judged.slice(tried).every((j) => !before.has(j)), 'nothing tried before is tried again');
+    close();
+});
+
 test('nothing convincing once opened: the unconvincing line', async () => {
     setup({ s: { distinct: ['nothing_held'], names: ['sam'] } });
     const out = await cast();
