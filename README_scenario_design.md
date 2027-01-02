@@ -5922,7 +5922,7 @@ Defaults the owner may change. This is the one place they are listed.
 |---|---|
 | Talking only, moments and con included, any role | about 3 games in 100 at most (expect 0, and 0 to 2 for the Con Artist) |
 | Searching well (4 clues on each person), then 1 question each | most games (75 to 92 in 100 in the four Eldritch Hacker missions as simulated) |
-| Talking only, but with one post read by everyone, or three favours as well | higher, up to about 50. This is research and jobs, and is allowed |
+| Talking only, but having read one post by each person, or with three favours as well | higher, up to about 50. This is research and jobs, and is allowed |
 
 Every role must be able to finish without raising influence.
 

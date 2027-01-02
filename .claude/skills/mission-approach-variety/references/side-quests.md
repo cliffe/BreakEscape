@@ -181,7 +181,7 @@ Write for **every suspect**:
 - [ ] Every clue has a route that is neither the favour nor the quest.
 - [ ] No story line reads `tc_open_<s>` as friendship.
 - [ ] The doom sources `quest_cultist` and `quest_honest` exist.
-- [ ] No `askCap`, `openers` or `askCost` left in.
+- [ ] No `askCap` or `askCost` left in, and `openers` only if the story reads `tc_open_*`.
 - [ ] Every role can finish without raising influence, and talking alone doesn't (replayed, not only worked out on paper).
 - [ ] The validator passes, and one cultist quest, one honest quest, one favour, one con and one rapport line are played through.
 
