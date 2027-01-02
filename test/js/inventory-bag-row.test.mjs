@@ -1,4 +1,4 @@
-// The strip on the phone layouts (third live play, item 7): the laptop (after the notepad and phone), the weapon, then the pinned things,
+// The strip on the phone layouts (third live play, item 7): with a laptop and a weapon held: phone, laptop, weapon, Notepad, then the pinned things,
 // then the rest of the kit; the row runs up to the Bag button with a yellow arrow when there is more.
 // Run with: node test/js/inventory-bag-row.test.mjs
 import test from 'node:test';
@@ -29,16 +29,17 @@ const row = (page) => page.evaluate(() => {
         arrowHit: !!A && document.elementFromPoint(A.left + A.width / 2, A.top + A.height / 2) === arrow,
         arrowFrom: A ? A.left - clip : 0, arrowToBag: A ? bag.left - A.right : 0,
         arrow: arrow && !arrow.hidden ? arrow.textContent : '',
+        laptopSeen: slots.some(s => s.id === 'laptop' && s.r.left >= 0 && s.r.right <= clip + 0.5),
         gunSeen: slots.some(s => s.id === 'gun' && s.r.left >= 0 && s.r.right <= clip + 0.5),
     };
 });
 
 for (const [w, h] of PHONES) {
-    test(`${w}x${h}: laptop, weapon, pins, rest; the row fills up to the Bag, arrow while there is more`, async () => {
+    test(`${w}x${h}: phone, laptop, weapon, Notepad, pins, rest; the row fills up to the Bag, arrow while there is more`, async () => {
         const page = await openHud(browser, w, h, FULL);
         const r = await row(page);
         const what = JSON.stringify(r);
-        assert.deepEqual(r.ids, ['notepad', 'phone', 'laptop', 'gun', 'lp', 'card', 'ring'], what);
+        assert.deepEqual(r.ids, ['phone', 'laptop', 'gun', 'notepad', 'lp', 'card', 'ring'], what);
         assert.deepEqual(r.keys, ['notepad', 'phone', 'laptop', 'ring', 'gun', 'lp', 'card'], 'keys 1 to 7 keep their numbers');
         assert.deepEqual(r.labels, [], 'no KIT or PINNED');
         assert.ok(r.gap >= 0 && r.gap <= 8, what);
@@ -47,6 +48,7 @@ for (const [w, h] of PHONES) {
         assert.ok(r.arrowHit && r.arrowFrom >= -16 && r.arrowToBag >= 0, `the arrow takes its own tap, short of the Bag: ${what}`);
         assert.equal(r.arrow, '\u25B6', what);
         assert.ok(r.gunSeen, what);
+        assert.ok(r.laptopSeen, what);
         await page.evaluate(() => { const c = document.getElementById('inventory-container'); c.scrollLeft = c.scrollWidth; window.updateTrayOverflow(); });
         await page.waitForTimeout(300);
         assert.equal((await row(page)).arrow, '\u25C0', 'at the end');

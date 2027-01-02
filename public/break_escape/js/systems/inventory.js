@@ -598,7 +598,8 @@ function trayLeadSlot(container, which = 'trayLeadItem') {
 
 /** Notepad then phone; on a phone layout a held casebook goes first and takes one of their places,
  *  and a laptop held with it takes the other (never more pinned places than the Notepad and phone
- *  had: the row keeps room to scroll). */
+ *  had: the row keeps room to scroll). With no casebook, the phone and the laptop when the bag
+ *  drew the laptop ahead of the Notepad (a weapon is held too). */
 function trayBasePinned(container) {
     const out = [];
     const np = trayNotepadSlot(container);
@@ -612,6 +613,13 @@ function trayBasePinned(container) {
         if (second) out.unshift({ el: second, cls: TRAY_ITEM_PIN_CLASS });
         out.unshift({ el: lead, cls: TRAY_ITEM_PIN_CLASS });
         out.length = n;
+        return out;
+    }
+    // No casebook, a laptop and a weapon held: the phone and the laptop are pinned, and the Notepad gives way
+    const second = lead ? null : trayLeadSlot(container, 'trayLeadSecond');
+    if (second && np && (second.compareDocumentPosition(np) & 4)) {   // 4: the Notepad comes after it
+        const kept = out.filter(p => p.el === ph && p.el !== second);
+        return [...kept, { el: second, cls: TRAY_ITEM_PIN_CLASS }].slice(0, Math.max(1, out.length));
     }
     return out;
 }

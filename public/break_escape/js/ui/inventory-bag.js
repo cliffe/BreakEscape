@@ -192,14 +192,15 @@ export function createInventoryBag(doc = document, win = window) {
     /** The order the slots are drawn in. On a phone: the casebook (EH's most used item, pinned first:
      *  trayLeadItem), Notepad and phone (they stay put), the weapon, the pins, then the rest of the kit.
      *  A held laptop comes forward so it is never behind the arrow: second, after the casebook
-     *  (then phone, Notepad), or with no casebook third, after the Notepad and phone.
+     *  (then phone, Notepad), or with no casebook third, after the Notepad and phone. With a
+     *  weapon too, a narrow phone can't show all four whole: then the Notepad gives way and comes fourth.
      *  The number keys keep stripItems()'s order. */
     function drawnOrder(shown, kit) {
         if (!phone()) return shown;
         const has = (want) => shown.some(el => kit.has(el) && kitKind(el.scenarioData) === want);
         const order = !has('laptop') ? ['casebook', 'notepad', 'phone', 'weapon']
             : has('casebook') ? ['casebook', 'laptop', 'phone', 'notepad', 'weapon']
-                : ['notepad', 'phone', 'laptop', 'weapon'];
+                : has('weapon') ? ['phone', 'laptop', 'weapon', 'notepad'] : ['notepad', 'phone', 'laptop'];
         const pinRank = order.length;   // the pins come after these, the rest of the kit after the pins
         const rank = (el) => {
             if (!kit.has(el)) return pinRank;

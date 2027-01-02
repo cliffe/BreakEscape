@@ -111,8 +111,11 @@ for (const [w, h] of PHONE_SIZES) {
                 assert.equal(await page.evaluate(() => window.inventory.items.length), n, what);
                 const count = r.ids.length;   // what the strip holds (all of a phone's strip is reachable)
                 noSlivers(r, casebook, what);
-                assert.ok(r.whole.includes(casebook ? 'casebook' : 'notepad'), what);
-                // Released missions: what the old strip showed whole at rest still is
+                // With a laptop and a weapon (6 and 12 held) the Notepad comes fourth: a narrow phone shows three
+                const notepadFourth = !casebook && n > 3;
+                assert.ok(r.whole.includes(casebook ? 'casebook' : notepadFourth ? 'laptop' : 'notepad'), what);
+                if (notepadFourth) assert.ok(w < 667 || r.whole.includes('notepad'), what);
+                // Released missions: otherwise what the old strip showed whole at rest still is
                 if (!casebook) {
                     assert.ok(r.whole.includes('phone') || w < 390, what);
                     if (w >= 390) assert.ok(r.whole.length >= 3, what);
