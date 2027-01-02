@@ -109,7 +109,7 @@ function covered(dial) {
     window.gameScenario = {};
     window.player = { x: 30, y: 0 };
     window.npcAreaAttacks = window.eventDispatcher = window.soundManager = null;
-    assert.equal(combat.raiseCoverUp(N, scene.time.now, combat.guardRowFor(N), 0), true, 'covered up');
+    assert.equal(combat.raiseCoverUp(N, scene.time.now, combat.guardRowFor(N)), true, 'covered up');
     // One frame, in the game's order: the look settles guards on the scene's update event, then scene.update runs behaviour
     const frame = (ms = 50) => { scene.time.now += ms; combat.settleGuard(N); b.updateHostileBehavior(FAR, ms); };
     return { scene, combat, b, frame };

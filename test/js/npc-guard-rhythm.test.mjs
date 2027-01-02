@@ -588,7 +588,7 @@ function askCover(row) {
   combat.reactiveGuardUntil.delete(N);
   combat.reactiveGuardCooldownUntil.delete(N);
   const before = combat.coverCycle.get(N);
-  const covered = combat.raiseCoverUp(N, scene.time.now, row, 0);
+  const covered = combat.raiseCoverUp(N, scene.time.now, row);
   return combat.coverCycle.get(N) === before ? null : covered;
 }
 

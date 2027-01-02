@@ -108,7 +108,6 @@ export class NPCCombat {
     this.guardRaisedAt = new Map();      // npcId -> when its reactive guard rose (holdMaxMs counts from here)
     this.guardHits = new Map();          // npcId -> punches taken on the reactive guard now up
     this.openCarryUntil = new Map();     // npcId -> hits before this time count as open (a combo begun on an open foe)
-    this.guardHitsBase = new Map();      // npcId -> guardHits at the raise after the raising punch (more means it was punched into)
     this.hitsSinceSwing = new Map();     // npcId -> punches landed on it since its last ordinary swing began
     this.swingCycle = new Map();         // npcId -> ordinary swings started (the cycle a cover-up belongs to)
     this.coverCycle = new Map();         // npcId -> { cycle, at }: the cycle and time of its last cover-up
@@ -462,7 +461,6 @@ export class NPCCombat {
     this.reactiveGuardUntil.delete(npcId);
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
-    this.guardHitsBase.delete(npcId);
     if (counter !== true) this.forgetRed(npcId);
     if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, droppedAt);
     if (!this.styleFor(npcId).guards) this.strain.delete(npcId);
@@ -540,8 +538,6 @@ export class NPCCombat {
     const limit = resolveGuardBreakAt(style, this.hostileConfigFor(npcId), points, own);
     const count = reactive ? (this.guardHits.get(npcId) || 0) + 1 : 1;
     if (reactive) this.guardHits.set(npcId, count);
-    // A punch pressed before the shield rose (a queued one) was never a choice to punch into it: it earns no counter
-    if (reactive && !raised && opts.pressedAt < this.guardRaisedAt.get(npcId)) this.guardHitsBase.set(npcId, (this.guardHitsBase.get(npcId) || 0) + 1);
     if (reactive) this.turnRed(npcId, now);
     // A red guard (a counter owed) never breaks under strain: only the answer to its "!" breaks it
     if (value >= limit && !this.shieldRedAt.has(npcId)) {
@@ -613,7 +609,7 @@ export class NPCCombat {
     const verdict = shouldReactGuard({ hits, now, afterHits: row.afterHits, windowMs: cfg.guardHitWindowMs, reactivity: 1,
       cooldownUntil: 0, rng: 0 });
     if (verdict !== 'raise') return false;
-    if (!this.raiseCoverUp(npcId, now, row, 1)) return false;
+    if (!this.raiseCoverUp(npcId, now, row)) return false;
     this.hitHistory.set(npcId, []);
     return true;
   }
@@ -637,9 +633,8 @@ export class NPCCombat {
   /**
    * Cover up now if nothing stops it: not attacking, staggered, resting or walking; no guard up already, nobody else in
    * the group covered up; this swing cycle has had none and is not one the skip pattern passes over.
-   * hitsInRaise: 1 when the punch landing now raised it (that punch does not count as punching into it), else 0.
    */
-  raiseCoverUp(npcId, now, row, hitsInRaise) {
+  raiseCoverUp(npcId, now, row) {
     if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
     if (window.npcAreaAttacks?.isResting?.(npcId) || this.isOpenAfterDrop(npcId)) return false;
@@ -653,7 +648,6 @@ export class NPCCombat {
     this.reactiveGuardUntil.set(npcId, now + row.holdMs);
     this.guardRaisedAt.set(npcId, now);
     this.guardHits.set(npcId, 0);
-    this.guardHitsBase.set(npcId, hitsInRaise);
     this.forgetRed(npcId);
     this.guardDroppedAt.delete(npcId);
     this.reactiveGuardCooldownUntil.set(npcId, now + row.cooldownMs);
@@ -682,7 +676,7 @@ export class NPCCombat {
     // Noticed late (the fighter was out of reach): that moment has passed, so no cover-up on arrival
     if (now - due > COVER_UP_LATE_MS) return;
     if ((this.hitsSinceSwing.get(npcId) || 0) < row.afterHits) return;
-    this.raiseCoverUp(npcId, now, row, 0);
+    this.raiseCoverUp(npcId, now, row);
   }
 
   /**
@@ -705,7 +699,6 @@ export class NPCCombat {
     this.reactiveGuardUntil.delete(npcId);
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
-    this.guardHitsBase.delete(npcId);
     this.counterDueAt.delete(npcId);
     this.forgetRed(npcId);
     this.emitGuard(CombatEvents.NPC_GUARD_BROKEN, { npcId, caught });
