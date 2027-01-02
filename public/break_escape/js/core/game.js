@@ -1422,6 +1422,7 @@ export function preload() {
     this.load.image('soldering_iron1', 'objects/soldering_iron1.png');
     this.load.image('beanbag_orange1', 'objects/beanbag_orange1.png');
     this.load.image('beanbag_teal1', 'objects/beanbag_teal1.png');
+    this.load.image('beanbag_teal_mirrored1', 'objects/beanbag_teal_mirrored1.png');
     this.load.image('uni_sign_staff1', 'objects/uni_sign_staff1.png');
     this.load.image('uni_tv1', 'objects/uni_tv1.png');
     this.load.image('uni_certificate1', 'objects/uni_certificate1.png');

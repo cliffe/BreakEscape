@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Art holding, batch camp_o: mission 6's security checkpoint and mission 5's server hallway. Seeded; nothing is resized or bought.
 
-  python3 scripts/room_gen/camp_o.py [--preview DIR]
+  python3 scripts/room_gen/camp_o.py [--preview DIR] [--overwrite-hand-edits]
 
 room_hce_hall_art and room_qdc_server_hall_art are built from the untouched originals. Original
-objects keep their ids and pictures; the checkpoint's guard desk and water cooler move. Bottom 64 px is hidden by a room to the south."""
+objects keep their ids and pictures; the checkpoint's guard desk and water cooler move. Bottom 64 px is hidden by a room to the south.
+
+Hand edits: the committed maps of the rooms in HAND_EDITED hold changes (made with room_edit.py) that this
+script does not reproduce, so an existing map of theirs is left alone unless --overwrite-hand-edits is given."""
 import json
 import random
 import sys
@@ -18,6 +21,8 @@ ROOMS = ASSETS / "rooms"
 OUT = ASSETS / "art_holding/camp_o"
 OBJ = OUT / "objects"
 SHEET_GID, PROP_GID = 5000, 6000
+OVERWRITE_FLAG = "--overwrite-hand-edits"
+HAND_EDITED = ("room_qdc_server_hall_art",)
 
 GOLD = (214, 150, 52)
 EDGE = (30, 30, 38)
@@ -214,6 +219,9 @@ def sheet_servers():
             d.line([x, y, x + rng.choice((0, 1, 1, 2)), y], fill=(r - 20, g - 20, b - 18))
     wash(out, [88, 2, 180, 46], (70, 100, 140), 0.6, 10)
     wash(out, [190, 0, 256, 40], (110, 70, 130), 0.5, 10)
+    # the white wall top along the bottom edge, as on the base sheet (its last 11 rows)
+    base = Image.open(ASSETS / "tiles/rooms/room_qdc_server_hall.png").convert("RGB")
+    out.paste(base.crop((0, 309, 320, 320)), (0, 181))
     return out
 
 
@@ -364,7 +372,12 @@ def main():
         spec["sheet"]().save(OUT / f"{name}.png")
         for ext in ("json", "tmj"):
             m = build(name, spec, ext)
-            (ROOMS / f"{name}.{ext}").write_text(json.dumps(m, indent=1) + "\n")
+            path = ROOMS / f"{name}.{ext}"
+            if name in HAND_EDITED and path.exists() and OVERWRITE_FLAG not in sys.argv:
+                print(f"Skipping {path.name}: it has hand edits. Edit it with room_edit.py, or pass "
+                      f"{OVERWRITE_FLAG} to rebuild it and lose them.")
+                continue
+            path.write_text(json.dumps(m, indent=1) + "\n")
         if "--preview" in sys.argv:
             preview(spec, m, Path(sys.argv[sys.argv.index("--preview") + 1]) / f"{name}.png")
         print("built", name)
