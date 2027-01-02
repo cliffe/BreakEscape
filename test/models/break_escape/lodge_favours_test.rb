@@ -110,6 +110,13 @@ module BreakEscape
       flunk 'ded_l_handler: not in any room'
     end
 
+    # The favour rows close their block; rows about other things (the ringing text) may follow it.
+    private def handler_mappings_to_last_favour
+      last = handler_mappings.rindex { |m| m.to_json.include?('lodge_fav_') }
+      assert last, 'the handler has favour rows'
+      handler_mappings[0..last]
+    end
+
     test 'each favour aim opens on an answer and says the tool comes at the hand-in' do
       ROW_GUESTS.each do |guest, (name, _errand, _reward)|
         a = aim(guest)
@@ -245,7 +252,7 @@ module BreakEscape
     end
 
     test 'the handler opens the errand on a yes and skips it at a hand-in with the errand undone, last in its list' do
-      rows = handler_mappings.last((7 * ROW_GUESTS.size) + 2)
+      rows = handler_mappings_to_last_favour.last((7 * ROW_GUESTS.size) + 2)
       { 'gwen' => %w[steward lodge_fav_gwen_tool], 'kwame' => %w[barman pq_ded_l_barman_tool] }.each do |s, (pq, tool)|
         reload = rows.find { |m| m['completeTask'] == "lodge_fav_#{s}_task" }
         assert reload && reload['eventPattern'] == 'game_loaded' &&
@@ -281,7 +288,7 @@ module BreakEscape
     end
 
     test 'a reload ticks the errand and piece rows a trigger missed, in the last mappings' do
-      rows = handler_mappings.last(3 * ROW_GUESTS.size)
+      rows = handler_mappings_to_last_favour.last(3 * ROW_GUESTS.size)
       assert rows.all? { |m| m['eventPattern'] == 'game_loaded' && !m['condition'].include?('||') }, 'plain load mappings'
       ROW_GUESTS.each_key do |guest|
         fav = "globalVars.lodge_fav_#{guest}_"

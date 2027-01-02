@@ -292,7 +292,13 @@
       "takeable": true,
       "phoneId": "player_phone",
       "npcIds": [
-        "ded_l_handler"
+        "ded_l_handler",
+        "ded_l_menon_phone",
+        "ded_l_quayle_phone",
+        "ded_l_oduya_phone",
+        "ded_l_hargreaves_phone",
+        "ded_l_wrona_phone",
+        "ded_l_barman_phone"
       ],
       "observations": "Your handler is on speed dial."
     },
@@ -1005,8 +1011,12 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_barman_taken === true && globalVars.pq_ded_l_barman_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_kwame_task"},
 <% fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX8: a reload ticks the favour rows a trigger missed. The errand row needs yes and done with the tool not forfeited; the piece row needs the hand-in after a yes or a no. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done === true && globalVars.lodge_fav_<%= s %>_forfeit !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_job"},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"}<%= i == fav_row_guests.size - 1 ? '' : ',' %>
-<% end %>          ]
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
+<% end %>              {"_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.", "eventPattern": "global_variable_changed:lodge_turn_heard", "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_declined:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_missed:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -1118,6 +1128,24 @@
             }
           ]
         }
+        <%# Ringing people in the building. Set phone_calls to false to take all six contacts out.
+            A guest stops answering only once the player has SEEN them exposed or beaten them
+            (_seen, _beaten). Never use _revealed here: the server writes it before the player knows. %>
+        <% phone_calls = true %>
+        <% if phone_calls %>
+        ,{ "id": "ded_l_menon_phone", "displayName": "Ravi Menon", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_menon", "storyPath": "scenarios/eh_lodge/ink/ded_l_menon_phone.json", "currentKnot": "start", "avatar": "assets/characters/ravi_menon_headshot.png",
+          "call": { "knot": "menon_call", "when": "!globalVars.pq_ded_l_menon_seen && !globalVars.pq_ded_l_menon_beaten" } }
+        ,{ "id": "ded_l_quayle_phone", "displayName": "Harriet Quayle", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_quayle", "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle_phone.json", "currentKnot": "start", "avatar": "assets/characters/harriet_quayle_headshot.png",
+          "call": { "knot": "quayle_call", "when": "!globalVars.pq_ded_l_quayle_seen && !globalVars.pq_ded_l_quayle_beaten" } }
+        ,{ "id": "ded_l_oduya_phone", "displayName": "Delphine Oduya", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_oduya", "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya_phone.json", "currentKnot": "start", "avatar": "assets/characters/delphine_oduya_headshot.png",
+          "call": { "knot": "oduya_call", "when": "!globalVars.pq_ded_l_oduya_seen && !globalVars.pq_ded_l_oduya_beaten" } }
+        ,{ "id": "ded_l_hargreaves_phone", "displayName": "Dr Mei Lin Hargreaves", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_hargreaves", "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves_phone.json", "currentKnot": "start", "avatar": "assets/characters/mei_lin_hargreaves_headshot.png",
+          "call": { "knot": "hargreaves_call", "when": "!globalVars.pq_ded_l_hargreaves_seen && !globalVars.pq_ded_l_hargreaves_beaten" } }
+        ,{ "id": "ded_l_wrona_phone", "displayName": "Tomasz Wrona", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_wrona", "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona_phone.json", "currentKnot": "start", "avatar": "assets/characters/tomasz_wrona_headshot.png",
+          "call": { "knot": "wrona_call", "when": "!globalVars.pq_ded_l_wrona_seen && !globalVars.pq_ded_l_wrona_beaten" } }
+        ,{ "id": "ded_l_barman_phone", "displayName": "Kwame (bar)", "npcType": "phone", "phoneId": "player_phone", "inRoom": "ded_l_barman", "storyPath": "scenarios/eh_lodge/ink/ded_l_barman_phone.json", "currentKnot": "start", "avatar": "assets/characters/kwame_mensah_headshot.png",
+          "call": { "knot": "barman_call" } }
+        <% end %>
       ],
       "objects": [
         {
@@ -7404,12 +7432,24 @@ CREDITS
               "name": "Mei Lin Hargreaves",
               "handle": "@meilin_folk",
               "bio": "Folklore, cats, tea.",
+              "blocks": [
+                {
+                  "id": "lodge_tid_limited",
+                  "text": "Mei Lin has limited who can see some posts, so strangers can't read them.",
+                  "showIf": "lodge_hargreaves_going_private"
+                }
+              ],
               "posts": [
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
                   "date": "<%= dc_hargreaves_day %> March",
-                  "fact": "lodge_hargreaves_date"
+                  "fact": "lodge_hargreaves_date",
+                  "hideIf": ["lodge_hargreaves_going_private", "se_intel_lodge_hargreaves_date"]
+                },
+                {
+                  "id": "lodge_tid_tea",
+                  "text": "Tea, footnotes, more tea."
                 }
               ]
             }
@@ -7475,7 +7515,7 @@ CREDITS
               "person": "ded_l_wrona",
               "name": "Tomasz Wrona",
               "handle": "@tw_pilot",
-              "bio": "Harbour pilot. I don't carry a phone, so leave word at the harbour office.",
+              "bio": "Harbour pilot. No mobile of my own. The harbour rings me on the pilot's phone.",
               "blocks": [
                 {
                   "id": "lodge_portal_wrona",
@@ -8511,6 +8551,8 @@ CREDITS
         "lastMistakeEnds": "ends the evening",
         "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
         "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
+        "needs_call_oduya": "See her shop's news for yourself first.",
+        "needs_call_hargreaves": "See her news from home for yourself first.",
         "logPickFound": "Where <name> was: <found>.",
         "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
         "keyHeading": "The key",
@@ -9541,6 +9583,7 @@ CREDITS
     "pq_ded_l_quayle_refused": "",
     "pq_ded_l_quayle_beaten": false,
     "pq_ded_l_quayle_wronged": false,
+    "pq_ded_l_quayle_lost": false,
     "pq_ded_l_menon_handed": false,
     "pq_ded_l_menon_revealed": false,
     "pq_ded_l_menon_seen": false,
@@ -9548,6 +9591,7 @@ CREDITS
     "pq_ded_l_menon_refused": "",
     "pq_ded_l_menon_beaten": false,
     "pq_ded_l_menon_wronged": false,
+    "pq_ded_l_menon_lost": false,
     "pq_ded_l_oduya_handed": false,
     "pq_ded_l_oduya_revealed": false,
     "pq_ded_l_oduya_seen": false,
@@ -9555,6 +9599,7 @@ CREDITS
     "pq_ded_l_oduya_refused": "",
     "pq_ded_l_oduya_beaten": false,
     "pq_ded_l_oduya_wronged": false,
+    "pq_ded_l_oduya_lost": false,
     "pq_ded_l_wrona_handed": false,
     "pq_ded_l_wrona_revealed": false,
     "pq_ded_l_wrona_seen": false,
@@ -9601,12 +9646,14 @@ CREDITS
     "pq_ded_l_steward_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
+    "pq_ded_l_wrona_lost": false,
     "pq_ded_l_hargreaves_handed": false,
     "pq_ded_l_hargreaves_revealed": false,
     "pq_ded_l_hargreaves_seen": false,
     "pq_ded_l_hargreaves_refused": "",
     "pq_ded_l_hargreaves_beaten": false,
     "pq_ded_l_hargreaves_wronged": false,
+    "pq_ded_l_hargreaves_lost": false,
     "pq_ded_l_steward_handed": false,
     "pq_ded_l_steward_revealed": false,
     "pq_ded_l_steward_seen": false,
@@ -9658,6 +9705,7 @@ CREDITS
     "eh_lodge_missed": 0,
     "eh_lodge_solved": false,
     "eh_lodge_tide": 0,
+    "lodge_ring_told": false,
     "se_intel_tc_ded_l_quayle_location_0": false,
     "se_intel_tc_ded_l_quayle_interests_0": false,
     "se_intel_tc_ded_l_quayle_interests_1": false,
