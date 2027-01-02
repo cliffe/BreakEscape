@@ -1,7 +1,7 @@
 {
-  "key": "30cf852426782dbcf67bd28795e32ea0",
+  "key": "b81942a318211a12b4ff1c92e0a626c0",
   "npc": "v_housekeeper",
-  "text": "Don't we all. No.",
+  "text": "Head office hasn't been up these stairs in ten years. I lend it to guests who can't get into their own room, love. Nobody else.",
   "voice": "Sulafat",
   "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T07:09:52Z"
+  "recorded_at": "2027-01-01T18:30:19Z"
 }
