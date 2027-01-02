@@ -566,6 +566,9 @@
 /* The mail half: the parts of the email on their own row under the line, the one just set marked. */
 .ob-mythos-parts { flex: 1 1 100%; min-width: 0; margin: 0; }
 .ob-mythos-parts[hidden] { display: none; }
+/* While rows are out of sight below: the mark sits on the list's foot and takes no taps. */
+.ob-mythos-more { padding: 0 8px; background: var(--ui-accent, #ffcc44); color: #111; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; pointer-events: none; }
+.ob-mythos-more[hidden] { display: none; }
 .ob-mythos-parts-title { margin: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
 .ob-mythos-parts-list { list-style: none; margin: 0; padding: 0; }
 .ob-mythos-part { margin: 0; padding: 0 6px; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; border-left: 2px solid transparent; }

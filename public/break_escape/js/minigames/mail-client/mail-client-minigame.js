@@ -350,7 +350,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         if (held) {
             this._heldChecklists.delete(job.msgId);
             if (sent) delete sent.pendingMessage;
-            this._showChecklist(held);
+            this._showChecklist({ ...held, replyArrived: true });
             return;
         }
         // After a reload the in-memory hold is gone, but the record kept the composed
@@ -973,6 +973,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer.root.classList.add('mail-compose-panel');
         // The desktop's "More below" strip on the composer, on the Send bar's top edge (53/65).
         this._composeMore = attachMoreBelow(this.composer.root, { footer: true });
+        window.mythosDraftNote?.(this); // systems/mythos-run.js: whose words the form holds
         this._syncCovered();
         this._popCompose = this.pushLayer(() => this.closeCompose(), 'compose');
         this.composeBtn.setAttribute('aria-expanded', 'true');
@@ -1073,6 +1074,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             if (this.scheduler?.setDraft) this.scheduler.setDraft(id, draft);
             else { (this.mailState.drafts || (this.mailState.drafts = {}))[id] = draft; }
         }
+        window.mythosDraftNote?.(this, draft);
         try { this.params.onDraftChange?.(draft, id); } catch (err) { console.error('mail onDraftChange failed:', err); }
     }
 
@@ -1347,7 +1349,9 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
         this.root.appendChild(panel);
         this.checklistPanel = panel;
+        this._fitChecklist(panel);
         this._syncCovered();
+        if (showReplyPending) this._noteReplyArrival(panel, sendInfo);
         // Esc/× on the checklist closes the whole client, the same as the overlay's own Close
         // button, so "Close" means one thing across the three (lab R4 F4/A5). Before, Esc popped
         // the checklist and the composer and left the student on the inbox, needing a second press
@@ -1361,6 +1365,20 @@ export class MailClientMinigame extends SocialOverlayScene {
         }, 'checklist');
         const action = panel.querySelector('.mail-checklist-edit, .mail-checklist-done');
         action?.focus?.();
+    }
+
+    /** The open verdict's "on its way" line, once this send's own reply is in. */
+    _noteReplyArrival(panel, sendInfo) {
+        const msgId = sendInfo.record?.id;
+        // Only a landing has the line (renderChecklist); the "ignored" note shares its class
+        const line = sendInfo.result?.landed ? panel.querySelector('.mail-checklist-reply') : null;
+        if (!line) return;
+        const arrived = () => {
+            if (this.checklistPanel === panel) line.textContent = 'Their reply is in your inbox.';
+        };
+        // replyArrived: this verdict was held back until the reply job had run
+        if (sendInfo.replyArrived) arrived();
+        else if (this._replyPending(msgId)) this._whenReplyDelivered(msgId).then(arrived);
     }
 
     /**
@@ -1386,7 +1404,32 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
     }
 
+    /**
+     * The verdict scrolls in its own box with the button under it, so no line ever lies behind the
+     * button, and "More below" has a row of its own between the two (css).
+     */
+    _fitChecklist(panel) {
+        const button = panel.querySelector(':scope > .mail-checklist-edit, :scope > .mail-checklist-done');
+        if (!button) return;
+        const doc = panel.ownerDocument;
+        const body = doc.createElement('div');
+        body.className = 'mail-checklist-body';
+        const scroll = doc.createElement('div');
+        scroll.className = 'mail-checklist-scroll';
+        scroll.append(...[...panel.childNodes].filter((n) => n !== button));
+        body.appendChild(scroll);
+        panel.insertBefore(body, button);
+        const Watch = doc.defaultView?.ResizeObserver;
+        const fits = () => panel.classList.toggle('mail-checklist--scrolls', scroll.scrollHeight > scroll.clientHeight + 2);
+        const watch = typeof Watch === 'function' ? new Watch(fits) : null;
+        watch?.observe(scroll);
+        const more = attachMoreBelow(scroll);
+        this._checklistMore = { destroy() { watch?.disconnect(); more.destroy(); } };
+    }
+
     _dismissChecklist() {
+        this._checklistMore?.destroy();
+        this._checklistMore = null;
         if (this._popChecklist) { this._popChecklist(); this._popChecklist = null; }
         this.checklistPanel?.remove?.();
         this.checklistPanel = null;

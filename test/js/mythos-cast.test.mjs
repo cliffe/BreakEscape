@@ -243,7 +243,7 @@ for (const [name, happen] of Object.entries(during)) {
         release();
         await flush();
         assert.deepEqual(t.s.opened, []);
-        assert.deepEqual(t.s.lines, name === 'a dialogue' ? ['Not now: Mythos cannot be cast in the middle of this.'] : []);
+        assert.deepEqual(t.s.lines, name === 'a dialogue' ? ['Not now: Mythos can\'t be used in the middle of this.'] : []);
         assert.equal(t.s.down, 1);
         assert.equal(t.cast.casting(), false);
     });
@@ -323,7 +323,7 @@ test('walking 20 px on after the arrival still cancels, silently', async () => {
 
 // ---- a cast dropped by something else says so ----
 
-const NOT_NOW = 'Not now: Mythos cannot be cast in the middle of this.';
+const NOT_NOW = 'Not now: Mythos can\'t be used in the middle of this.';
 
 test('a screen opening during the walk puts Mythos away and says so, once', () => {
     const t = setup();
@@ -439,7 +439,7 @@ test('a hostile in the room: says someone is attacking you; the drop box: not on
     t.mug.scenarioData.rogueDevice = true;
     t.tap(t.mug);
     assert.deepEqual(t.s.lines, [
-        'Not now: someone is attacking you. Deal with them, then cast Mythos.',
+        'Not now: someone is attacking you. Deal with them, then use Mythos.',
         "I can't talk to it: it isn't on the network yet."
     ]);
     assert.deepEqual(t.s.reached, []);
@@ -516,4 +516,40 @@ test('the network view\'s out-of-reach line names a network only when the map sh
     assert.equal(MYTHOS_LINES.noReachNamed, MYTHOS_ROOM_LINES.noRouteNamed);
     assert.equal(noReachLine('Server network'), "I can't reach it. No route to Server network from your links: get onto it first.");
     for (const none of [null, undefined, '', '  ']) assert.equal(noReachLine(none), "I can't reach it. Get onto its network first.");
+});
+
+test('the player\'s own press that switches it off says so; a cast, a window or Escape does not', async () => {
+    const t = setup();
+    t.cast.toggle();
+    assert.equal(t.cast.armed(), true);
+    t.cast.toggle();
+    assert.equal(t.cast.armed(), false);
+    assert.deepEqual(t.s.lines, ['Mythos is off.']);
+    // After a cast the press turns it back on, silently
+    t.s.lines.length = 0;
+    t.cast.toggle();
+    t.tap(t.pc);
+    await flush();
+    assert.equal(t.cast.armed(), false);
+    assert.ok(!t.s.lines.includes('Mythos is off.'));
+    // Put away by itself (a window opens) or by disarm/Escape: nothing
+    t.cast.toggle();
+    t.s.lines.length = 0;
+    t.w.MinigameFramework = { currentMinigame: {} };
+    t.s.tick();
+    assert.equal(t.cast.armed(), false);
+    t.w.MinigameFramework = null;
+    t.cast.arm();
+    t.cast.disarm();
+    assert.deepEqual(t.s.lines, []);
+    // A press during a cast under way cancels it without the line
+    const held = setup();
+    held.s.hold = new Promise(() => {});
+    held.cast.toggle();
+    held.tap(held.pc);
+    await flush();
+    held.s.lines.length = 0;
+    held.cast.toggle();
+    assert.equal(held.cast.armed(), false);
+    assert.deepEqual(held.s.lines, []);
 });

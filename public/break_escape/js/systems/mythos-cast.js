@@ -37,7 +37,7 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     notDevice: 'Nothing there for {name} to talk to.',
-    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    notNow: "Not now: {name} can't be used in the middle of this.",
     already: 'Already in. Nothing spent.',
     // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
     noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
@@ -49,9 +49,11 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     notYet: 'Not yet: {need} Nothing spent.',
     notYetBare: 'Not yet. Nothing spent.',
-    attacked: 'Not now: someone is attacking you. Deal with them, then cast {name}.',
+    attacked: 'Not now: someone is attacking you. Deal with them, then use {name}.',
     noAnswer: 'No answer from the network yet. Try again.',
-    unplugged: "I can't talk to it: it isn't on the network yet."
+    unplugged: "I can't talk to it: it isn't on the network yet.",
+    // The player's own press put it away with no cast under way (a second press that did nothing looked broken)
+    off: '{name} is off.'
 });
 export const line = (key, name, vars = {}) => Object.entries({ ...vars, name })
     .reduce((text, [k, v]) => text.split(`{${k}}`).join(v), MYTHOS_ROOM_LINES[key]);
@@ -266,7 +268,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)))
             || (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: held(obj) }) > 0);
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
-        if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
+        if (armed && canPeople()) for (const n of allPeople()) { const g = personGlance(n); if (g && !g.quiet) want.add(n); }
         // Locks of the room the player is in: brackets, so they differ in shape from the door highlight
         const locks = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
         for (const o of locks) want.add(o);
@@ -574,7 +576,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             dropPending(true);
             changed();
         },
-        toggle() { if (armed) handle.disarm(); else handle.arm(); },
+        toggle() {
+            if (!armed) { handle.arm(); return; }
+            // Said only for the player's own press with no cast or hint under way
+            const quiet = !!casting || hinting;
+            handle.disarm();
+            if (!quiet) say('off');
+        },
         /** A new tap: a walk to cast is over (game.js, beside the other pending taps). */
         newTap() { dropPending(false); armedTap = armed; },
         /**
@@ -625,7 +633,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          */
         tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
             if (!armed) return false;
-            const persons = npcs.filter(n => onNpc(n) && calm(n));
+            let persons = npcs.filter(n => onNpc(n) && calm(n));
+            // The ordinary tap talks to a person in reach whose frame holds the tap off their drawn pixels
+            // (game.js, the in-reach gather). A sitting or posed figure leaves more of its frame bare, often over
+            // the seat or the machine they use, so the same person is cast at here (no object drawn at the tap)
+            const inReach = typeof tap.personInReach === 'function' ? tap.personInReach : null;
+            const onObject = typeof tap.onPixels === 'function'
+                && objects.some(o => o.interactable && !o.isSwivelChair && !isSeat(o) && tap.onPixels(o));
+            if (!persons.length && inReach && !onObject) persons = npcs.filter(n => calm(n) && inReach(n));
             // Locked doors of the player's room under the tap, on their own pixels (only where hints are on)
             const room = w.rooms?.[w.currentPlayerRoom];
             const doors = canHint() && typeof tap.onPixels === 'function' && Array.isArray(room?.doorSprites)

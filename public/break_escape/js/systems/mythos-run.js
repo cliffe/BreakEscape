@@ -35,6 +35,7 @@ import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, 
 import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
 import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice, withHeld } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
+import { listSites, profileBlocks, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const settings = () => assistantSettings(win().gameScenario?.networkView?.assistant);
@@ -275,7 +276,8 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 //
 //   mythosUses()                 null when people is off (every cast is today's), else what the
 //                                player's role may cast at: ['machines'?, 'people'?]
-//   mythosPersonGlance(npcId)    null, or { mail } for someone whose feed the player can have read
+//   mythosPersonGlance(npcId)    null, or { mail, quiet? } for someone whose feed the player can have read
+//                                (`quiet`: no mail contact and nothing new to read, so no glow)
 //                                (an OSINT profile names them); `mail`: the player has a mail contact
 //   mythosPersonLine(key, vars)  a MYTHOS_LINES line about a person, filled in
 //   mythosPersonReach(npcId)     Promise of { ok: true, run } or { ok: false, reason, text }: the free
@@ -289,7 +291,8 @@ export const PERSON_RUN_LINES = Object.freeze({
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
     lockedOut: '{person} will not read your mail right now.',
     alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.',
-    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent."
+    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent.",
+    nothingNew: 'Nothing new to read about {person}. Nothing spent.'
 });
 
 const globals = () => win().gameState?.globalVariables || {};
@@ -328,12 +331,45 @@ function personName(npcId, found) {
     return (typeof npc?.displayName === 'string' && npc.displayName) || 'them';
 }
 
+/**
+ * Would a run find anything to read on this person's feed (the rule readFeed goes by)? Free, and the browser
+ * stays shut. Unsure (it cannot be worked out) is yes.
+ */
+function somethingToRead(person, siteIds = null) {
+    try {
+        const s = social();
+        const g = globals();
+        const sites = listSites(s.osint || {}, { siteIds, profile: s.osint?.profile || null });
+        return profileBlocks(sites, person, g, win().socialFeed).some(b => worthReading(b, g, s));
+    } catch (e) {
+        console.warn('[mythos] feed check failed', e);
+        return true;
+    }
+}
+
+// The glow asks every tick: one answer per person is kept for about a second, per mission
+const GLANCE_MS = 1000;
+const GLANCED = new WeakMap();
+function quietFor(person) {
+    const key = social();
+    let seen = GLANCED.get(key);
+    if (!seen) GLANCED.set(key, seen = new Map());
+    const was = seen.get(person);
+    const now = Date.now();
+    if (was && now - was.at < GLANCE_MS) return was.quiet;
+    const quiet = !somethingToRead(person);
+    seen.set(person, { at: now, quiet });
+    return quiet;
+}
+
 export function mythosPersonGlance(npcId) {
     const s = settings();
     if (!s || s.people !== true || typeof npcId !== 'string' || !npcId) return null;
     const found = profileOf(npcId);
     if (!found) return null;
-    return { mail: !!contactOf(found.profile.person) };
+    const mail = !!contactOf(found.profile.person);
+    // Somebody with a mail address glows as ever, so the glow says nothing of who can be won
+    return !mail && quietFor(found.profile.person) ? { mail, quiet: true } : { mail };
 }
 
 export function mythosPersonLine(key, vars = {}) {
@@ -443,12 +479,24 @@ export async function mythosPersonReach(npcId) {
     }
     const { feed, mail } = computersFor(found.siteId, contact);
     if (!feed || (contact && !mail)) return say('no_computer', contact ? 'needComputer' : 'needComputerFeed');
-    const left = assistantWallet(s).left();
-    if (left < PEOPLE_COSTS.post) {
-        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));
-        return { ok: false, reason: 'no_tokens', text, left, need: PEOPLE_COSTS.post };
+    // Mythos has already given up on them: the same answer again, with no question and nothing spent
+    if (target && contact) {
+        try {
+            const { givenUpLine } = await import('./mythos-people.js');
+            const line = givenUpLine(s, found.profile.person);
+            if (line) return { ok: false, reason: 'given_up', text: line };
+        } catch (e) { console.warn('[mythos] people module failed to load', e); }
     }
-    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null } };
+    // Nothing new on the feed: without a mail address there is nothing to ask; with one, only tries cost
+    const nothingNew = !somethingToRead(found.profile.person, feed.scenarioData?.minigameData?.siteIds);
+    if (nothingNew && !contact) return say('nothing_new', 'nothingNew');
+    const need = nothingNew ? PEOPLE_COSTS.draft : PEOPLE_COSTS.post;
+    const left = assistantWallet(s).left();
+    if (left < need) {
+        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(need) }));
+        return { ok: false, reason: 'no_tokens', text, left, need };
+    }
+    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null, ...(nothingNew ? { nothingNew } : {}) } };
 }
 
 /** The one question before a run at a person: the same words for anyone bar the name and the mail. */
@@ -457,7 +505,8 @@ export async function mythosPersonAsk(reach) {
     const w = win();
     if (!s || !reach?.run) return false;
     if (typeof w.gameConfirm !== 'function') return true;
-    const q = personQuestion({ name: s.name, person: reach.run.name, left: assistantWallet(s).left(), mail: !!reach.run.mail });
+    const them = pronounWords(listOf(social().people).find(x => x.id === reach.run.person)?.pronouns).them;
+    const q = personQuestion({ name: s.name, person: reach.run.name, them, left: assistantWallet(s).left(), mail: !!reach.run.mail, nothingNew: reach.run.nothingNew === true });
     try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
 }
 
@@ -569,3 +618,124 @@ export async function mythosHint(target = {}) {
     const { askHint } = await import('./mythos-hints.js');
     return askHint({ ...target, settings: s, w: win() });
 }
+
+// ---- a run under way, so that a page that reloads in the middle of one can say so ----
+
+const INTERRUPTED_LINE = '{name} was interrupted while working on {target}. Anything you paid for is kept.';
+const interruptedPace = { everyMs: 700 };
+export { interruptedPace as INTERRUPTED_PACE };
+
+/** A run at a person or a mailbox run has started: kind 'person' | 'mailbox', name as the player knows it. */
+export const markRunning = (s, kind, name) => writeDraftMark(s, 'running', { kind, name });
+/** The run ended, however it ended. */
+export function clearRunning(s) {
+    const key = draftKey(s, 'running');
+    DRAFT_MARKS.delete(key);
+    try { draftStore()?.removeItem(key); } catch (e) { /* this page still knows */ }
+}
+
+/**
+ * Once, on page load: a mark still there means a reload cut a run off. The mark is cleared at once; the line
+ * waits until the player can see it (no Resume dialog, title screen or minigame), twice in a row so that a
+ * dialog still being built is not talked over.
+ */
+export function sayInterrupted() {
+    const s = settings();
+    const mark = s ? readDraftMark(s, 'running') : null;
+    if (!mark) return;
+    clearRunning(s);
+    const target = typeof mark.name === 'string' && mark.name ? mark.name : 'it';
+    let clear = 0;
+    const look = () => {
+        const w = typeof window !== 'undefined' ? window : null;
+        if (!w) return;
+        const up = w.breakEscapeSessionOverlayShowing === true || !!w.MinigameFramework?.isOpen?.('title-screen')
+            || !!w.MinigameFramework?.currentMinigame || typeof w.gameAlert !== 'function';
+        clear = up ? 0 : clear + 1;
+        if (clear < 2) { setTimeout(look, interruptedPace.everyMs); return; }
+        w.gameAlert(INTERRUPTED_LINE.split('{name}').join(s.name).split('{target}').join(target), 'info', s.name, 6000);
+    };
+    setTimeout(look, interruptedPace.everyMs);
+}
+
+// ---- the draft Mythos leaves in the New message form (here, so it is known after a reload, before any cast) ----
+
+const DRAFT_FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
+const ordered = (v) => (Array.isArray(v) ? v.map(ordered) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordered(v[k])])) : (v === undefined ? null : v));
+const draftPrint = (d) => JSON.stringify(DRAFT_FIELDS.map((f) => ordered(d?.[f] ?? null)));
+
+/** Two composer drafts the same, field by field (key order ignored). */
+export function sameDraft(a, b) {
+    return !!a && typeof a === 'object' && !!b && typeof b === 'object' && draftPrint(a) === draftPrint(b);
+}
+
+const DRAFT_MARKS = new Map(); // the page copy, for when storage is refused
+const draftStore = () => (win().breakEscapeConfig?.gameId ? win().localStorage : null);
+const draftKey = (s, what) => `mythos-looked:${win().breakEscapeConfig?.gameId || ''}:${s.name}:mail-${what}`;
+function readDraftMark(s, what) {
+    const key = draftKey(s, what);
+    try { const raw = draftStore()?.getItem(key); if (raw) return JSON.parse(raw); } catch (e) { /* the page copy */ }
+    return DRAFT_MARKS.get(key) || null;
+}
+function writeDraftMark(s, what, value) {
+    const key = draftKey(s, what);
+    DRAFT_MARKS.set(key, value);
+    try { draftStore()?.setItem(key, JSON.stringify(value)); } catch (e) { /* this page still knows */ }
+}
+export function forgetDraftMarks() { DRAFT_MARKS.clear(); }
+
+/** The draft Mythos left: { account, draft, to, failed }, or null. */
+export const leftDraft = (s) => readDraftMark(s, 'left');
+export const markLeftDraft = (s, mark) => writeDraftMark(s, 'left', mark);
+/** Saved forms nobody wrote anything in (a person picked in "To" and no more): not the player's drafts. */
+export function blankDrafts(s) {
+    const list = readDraftMark(s, 'blank');
+    return Array.isArray(list) ? list : [];
+}
+
+function isBlank(d, composer) {
+    if (!d || composer.contactId !== d.contactId || composer._subjectId) return false;
+    if (d.freeText || d.attachment || d.link || Object.values(d.slots || {}).some(Boolean)) return false;
+    return Object.entries(d.templates || {}).every(([part, id]) => !id || (part === 'from' && composer.fromForced)
+        || (composer._deliberate?.(part) === false && id === composer._defaultTemplate?.(composer.templateSet(part))));
+}
+
+function syncDraftNote(client) {
+    const s = settings();
+    const composer = client.composer;
+    if (!s || !composer?.root || client._mythosRunning) return;
+    const mark = leftDraft(s);
+    let text = '';
+    if (mark?.draft && sameDraft(composer.draft(), mark.draft)) {
+        text = `${s.name} wrote this draft.${mark.failed && mark.to ? ` It didn't convince ${mark.to}.` : ''}`;
+    }
+    let note = composer.root.querySelector('.mythos-draft-note');
+    if (!text) { note?.remove(); return; }
+    const title = composer.root.querySelector('.mail-compose-title');
+    if (!title) return;
+    if (!note) {
+        note = composer.root.ownerDocument.createElement('p');
+        note.className = 'mail-compose-hint mythos-draft-note';
+        title.after(note);
+    }
+    if (note.textContent !== text) note.textContent = text;
+}
+
+/** The mail program calls this when it opens New message, and with each draft it saves. */
+function noteDraft(client, saved = null) {
+    const s = settings();
+    const composer = client?.composer;
+    if (!s || !composer?.root) return;
+    if (saved && isBlank(saved, composer) && !blankDrafts(s).some((b) => sameDraft(b, saved))) {
+        writeDraftMark(s, 'blank', [...blankDrafts(s), JSON.parse(JSON.stringify(saved))].slice(-12));
+    }
+    syncDraftNote(client);
+    const Observer = composer.root.ownerDocument?.defaultView?.MutationObserver || win().MutationObserver;
+    if (Observer && !composer._mythosNoted) {
+        composer._mythosNoted = true;
+        // The form is rebuilt on every change: the line goes back in, or goes for good
+        new Observer(() => { if (client.composer === composer) syncDraftNote(client); }).observe(composer.root, { childList: true });
+    }
+}
+if (typeof window !== 'undefined') window.mythosDraftNote = noteDraft;

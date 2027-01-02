@@ -1137,6 +1137,13 @@
     }
 }
 
+/* The longest label on two lines, not three, where the bar has the width for it */
+@media (orientation: landscape) and (max-height: 460px) and (min-width: 800px) {
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+        max-width: 160px;
+    }
+}
+
 /* -------------- upright phones: a list, the panel slides over it with Back */
 
 @media (max-width: 600px) and (min-height: 500.02px) {
