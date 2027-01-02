@@ -289,6 +289,43 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_match(/does not set pq_ann_taken/, DED.quest_taken(data(json), quests).join)
   end
 
+  test 'a quest for somebody who is not a suspect, with no kind, is left to the older rules' do
+    issues = run_check do |_, ded|
+      ded['quests']['steward'] = { 'title' => 'The keys', 'want' => 'Bring them back.', 'item' => 'keys' }
+    end
+    # the clean case already has a "favour" task with no suspect, the one such a quest takes
+    assert_empty issues.grep(/steward|INF4|INF6/)
+  end
+
+  test 'a "kind": "quest" entry for somebody who is not a suspect is an error, and asks for no quest task' do
+    issues = run_check { |_, ded| ded['quests']['steward'] = quest('steward') }
+    assert_equal 1, issues.grep(/steward/).size, issues.join("\n")
+    assert_match(/INF4: quests 'steward' is not a suspect/, issues.grep(/steward/).first)
+  end
+
+  # ann's moment waits for a plain fact that her own ink grants
+  def waits_for_plain_fact
+    ink('ann', "Yes. #grant_fact:p1\n{con_ann: Go on. #moment:con_ann}\n")
+    run_check do |json, ded, tc|
+      json['social']['intelFacts']['p1'] = { 'label' => 'A plain fact' }
+      ded['topicClues']['influence']['events']['ann'][0]['when'] = { 'fact' => 'p1' }
+      yield json, tc if block_given?
+    end.grep(/'p1'/)
+  end
+
+  test 'an event waiting for a plain fact that only talk gives is an error unless it is an opener or story mark' do
+    assert_match(/INF3: event 'warm_ann' waits for fact 'p1', which the player can never earn/, waits_for_plain_fact.join)
+  end
+
+  test 'a listed plain fact, or one with a source the server always counts, can be waited for' do
+    assert_empty(waits_for_plain_fact { |_, tc| tc['openers'] = { 'ann' => ['p1'] } })
+    assert_empty(waits_for_plain_fact { |_, tc| tc['storyMarks'] = { 'ann' => 'p1' } })
+    assert_empty(waits_for_plain_fact { |json, _| json['rooms']['hall']['objects'] = [{ 'revealsFacts' => ['p1'] }] })
+    assert_empty(waits_for_plain_fact do |json, _|
+      json['rooms']['hall']['objects'] = [{ 'flagRewards' => [{ 'type' => 'grant_fact', 'fact' => 'p1' }] }]
+    end)
+  end
+
   test '#quest_ask on a quest that is not a keepsake quest is an error' do
     ink('ann', "Well? #quest_ask\n{con_ann: Go on. #moment:con_ann}\n")
     assert_issue(/INF7: ann\.ink:1 #quest_ask is only for a keepsake.*pq_ann_taken/)

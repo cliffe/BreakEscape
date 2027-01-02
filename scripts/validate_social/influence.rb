@@ -238,11 +238,32 @@ module ValidateSocial
       value = cond[keys.first]
       case keys.first
       when 'talk' then value == true ? [] : [D.err("#{at}: \"talk\" is true")]
-      when 'fact'
-        d.intel_facts.key?(value) ? [] : [D.err("#{at} waits for fact '#{value}', which is not an intel fact")]
+      when 'fact' then event_fact(d, at, value)
       else
         game_var?(d, value) ? [] : [D.err("#{at} waits for '#{value}', which is not declared in globalVariables")]
       end
+    end
+
+    # §13.4: the event fires only for a fact the server holds
+    def self.event_fact(d, where, id)
+      return [D.err("#{where} waits for fact '#{id}', which is not an intel fact")] unless d.intel_facts.key?(id)
+      return [] if fact_earnable?(d, id)
+
+      [D.err("#{where} waits for fact '#{id}', which the player can never earn: the server counts NPC ink or an action's " \
+             'grant_fact only for an opener or story mark. Use {"talk": true} and #moment, a "global", or give the fact ' \
+             "with a flag reward, an item's revealsFacts or a feed post")]
+    end
+
+    # Cells and hearsay have their own routes. A plain fact is listed (an opener or story mark) or needs a source the
+    # server counts for any fact.
+    def self.fact_earnable?(d, id)
+      return true unless ValidateSocial::TopicClues.plain_listed?(d.intel_facts[id], d.cells.key?(id))
+
+      listed = BreakEscape::TopicClues.listed_fact_ids(d.json).include?(id)
+      return true if ValidateSocial::TopicClues.server_grants?(d, id, listed: listed)
+
+      marks = d.ded.dig('topicClues', 'storyMarks')
+      marks.is_a?(Hash) && marks.any? { |s, f| f == id && ValidateSocial::TopicClues.case_pack_of?(d.json, id, s) }
     end
 
     def self.game_var?(d, name)
@@ -250,8 +271,13 @@ module ValidateSocial
     end
 
     # ---- Quests: one per suspect, both endings, one or two steps, no keepsake ---------------------------------
+    # §13.2: an entry with no "kind" for somebody who is not a suspect stays under the older rules
+    def self.quest_entries(d)
+      d.hash_at('quests').reject { |k, v| k.start_with?('_') || (!d.suspects.include?(k) && v.is_a?(Hash) && !v.key?('kind')) }
+    end
+
     def self.quests(d)
-      quests = d.hash_at('quests').reject { |k, _| k.start_with?('_') }
+      quests = quest_entries(d)
       issues = (d.suspects - quests.keys).map do |s|
         D.err("INF4: suspect '#{s}' has no quest; with influence every suspect has exactly one")
       end
@@ -259,7 +285,11 @@ module ValidateSocial
         at = "INF4: quests '#{s}'"
         next issues << D.err("#{at} is an object") unless q.is_a?(Hash)
 
-        issues << D.err("#{at} is not a suspect; only suspects have quests") unless d.suspects.include?(s)
+        unless d.suspects.include?(s)
+          next issues << D.err("#{at} is not a suspect; only suspects have influence quests. Drop \"kind\" and tag its " \
+                               'task "kind": "favour" with no "suspect"')
+        end
+
         issues << D.err("#{at} needs \"kind\": \"quest\"") unless q['kind'] == 'quest'
         issues << D.err("#{at} has \"relic\"; a keepsake is a favour, never a quest") if q['relic']
         issues.concat(steps(d, at, q['steps']))
@@ -366,7 +396,7 @@ module ValidateSocial
     # ---- Tasks: "kind" and "suspect" tie a task to its quest or favour ----------------------------------------
     def self.tasks(d)
       tasks = Array(d.json['objectives']).grep(Hash).flat_map { |a| Array(a['tasks']).grep(Hash) }
-      entries = { 'quest' => d.hash_at('quests').reject { |k, _| k.start_with?('_') }, 'favour' => favour_entries(d) }
+      entries = { 'quest' => quest_entries(d).slice(*d.suspects), 'favour' => favour_entries(d) }
       issues = tasks.flat_map { |t| task(d, t, entries) }
       entries.each do |kind, list|
         list.each_key do |s|
