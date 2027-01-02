@@ -65,6 +65,10 @@ const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116,
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+// m05: the data centre's upload terminal (the orange screen on the desk) and the tape library's small display
+const M05_DATA_CENTER = { screen: { area: [[183, 232, 34, 24], [322, 175, 18, 14]], strength: 0.5 } };
+// m05: steam rising off the kettle and the espresso machine on the break-room counter
+const M05_BREAK_ROOM = { mist: [{ area: [158, 178, 28, 34], alpha: 0.14, dir: -1, every: 3 }, { area: [252, 170, 32, 36], alpha: 0.14, dir: -1, every: 3 }] };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge
@@ -109,4 +113,8 @@ export const CHAT_FX = {
     'hq4.png': HQ4,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
+    'm05_data_center.png': M05_DATA_CENTER,
+    'm05_data_center_blended.png': M05_DATA_CENTER,
+    'm05_break_room.png': M05_BREAK_ROOM,
+    'm05_break_room_blended.png': M05_BREAK_ROOM,
 };
