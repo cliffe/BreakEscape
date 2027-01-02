@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIXTURE_DIR, mount, unchangedCases, imp } from './support/network-view-harness.mjs';
+import { FIXTURE_DIR, mount, unchangedCases, imp, rewordedJoined } from './support/network-view-harness.mjs';
 
 const NV = 'minigames/network-view/';
 const { TerminalRenderer } = await imp(`${NV}network-view-terminal.js`);
@@ -45,7 +45,7 @@ test('every saved view with no ops block draws as saved, with no switch and no T
     for (const c of cases) {
         const h = await mount(c.body, { footholdId: c.footholdId, starter: true });
         const dom = h.dom();
-        assert.equal(dom, readFileSync(join(FIXTURE_DIR, 'unchanged', `${c.key}.html`), 'utf8'), c.key);
+        assert.equal(dom, rewordedJoined(readFileSync(join(FIXTURE_DIR, 'unchanged', `${c.key}.html`), 'utf8')), c.key);
         assert.ok(!dom.includes('data-skin-switch'), c.key);
         assert.ok(!('skin' in h.view().getTestState()), c.key);
         h.end();

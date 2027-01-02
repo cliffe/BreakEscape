@@ -248,11 +248,11 @@ test('every span of the plain layouts is explained', () => {
             'Computers', 'Devices', 'File shares', 'Printers and devices', 'Phones', 'Other devices', 'File share', 'Printer', 'Computer', 'Phone', 'Device', ', through ', '(Locked)',
             'HOST', 'NAME', 'STATUS', 'RESOURCE', 'KIND', 'SERVICE', 'PORT', 'PRODUCT', 'VERSION', 'TECHNIQUE', 'WORKS ON']
             .flatMap(t => templateAtoms([t])).sort((a, b) => b.length - a.length);
-        const lists = [FMT.formatListing(view, { status: 'Joined. Reaches 1 host.' }), FMT.formatListing(view, { notice: 'n' })];
+        const lists = [FMT.formatListing(view, { status: 'Joined. You can reach 1 device from here.' }), FMT.formatListing(view, { notice: 'n' })];
         for (const lines of lists) {
             for (const line of lines) for (const s of line) {
                 assert.ok(s.cls === undefined || CLASSES.includes(s.cls));
-                assert.ok(explained(s.text, [...atoms, 'Joined. Reaches 1 host.', 'n'.repeat(1)]), `${name}: unexplained span "${s.text}"`);
+                assert.ok(explained(s.text, [...atoms, 'Joined. You can reach 1 device from here.', 'n'.repeat(1)]), `${name}: unexplained span "${s.text}"`);
             }
         }
     }

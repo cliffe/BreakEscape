@@ -3806,7 +3806,8 @@ export class ContainerMinigame extends MinigameScene {
         if (addResult && addResult.ok && isCopy) {
             // A copy stays on the PC (and in its profile on every PC)
             if (window.playUISound) window.playUISound('item');
-            this.showMessage(addResult.bag ? `Copied ${displayDashes(item.name)}. The original stays here.` : `Copied ${displayDashes(item.name)} to inventory`, 'success');
+            const copied = addResult.bag ? `Copied ${displayDashes(item.name)}. The original stays here.` : `Copied ${displayDashes(item.name)} to inventory`;
+            this.showMessage(addResult.clue ? `Copied ${displayDashes(item.name)}. Noted in your case file.` : copied, 'success');
         } else if (addResult && addResult.ok) {
             if (window.playUISound) window.playUISound('item');
             // Remove from container display; the focus moves on to the next icon (or the desktop)
