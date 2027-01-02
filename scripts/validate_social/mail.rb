@@ -38,6 +38,7 @@ module ValidateSocial
       issues.concat(empty_strings(ctx))
       issues.concat(presend_line(ctx))
       issues.concat(phish_targets(ctx))
+      issues.concat(call_away_parts(ctx))
       issues.concat(mail_client_checks(ctx))
       issues.concat(mail_terminals(ctx))
       issues.concat(email_record_clash(ctx))
@@ -261,8 +262,60 @@ module ValidateSocial
         issues.concat(target_replies(t, tpls, where))
         issues.concat(target_on_miss(ctx, t, tlist, where))
         issues.concat(target_near_threshold(ctx, t, where))
+        issues.concat(target_call_away(ctx, t, tpls, where))
       end
       issues
+    end
+
+    # ---- call away by email (systems/call-away.js) ----------------------------
+
+    # The mark is read from the sent ask only, so on any other part it does nothing.
+    def self.call_away_parts(ctx)
+      templates(ctx).filter_map do |id, tpl|
+        next unless tpl['callAway'] == true && tpl['part'] != 'ask'
+
+        err("social.templates.#{id} has callAway but its part is '#{tpl['part']}'; only an ask can call somebody away")
+      end
+    end
+
+    # A target offered a marked ask: somebody to walk, and something to say either way.
+    def self.target_call_away(ctx, t, tpls, where)
+      asks = list(t.dig('templateSets', 'ask')).select { |id| tpls[id].is_a?(Hash) && tpls[id]['callAway'] == true }
+      return [] if asks.empty?
+
+      at = "#{where} is offered the callAway ask '#{asks.first}'"
+      issues = []
+      replies = t['replies'].is_a?(Hash) ? t['replies'] : {}
+      if blank?(replies['busy'])
+        issues << err("#{at} but has no replies.busy; add the one line they email back when they can't leave their desk, the same whatever the cause")
+      end
+      person = t['inRoom']
+      record = ValidateSocial.npc_records(ctx.json).find { |n| n['id'] == person } unless blank?(person)
+      if blank?(person)
+        issues << err("#{at} but has no inRoom, so nobody walks; name the person NPC it calls")
+      elsif !(record && record['needs'].is_a?(Hash) && record['needs']['called_away'])
+        issues << err("#{at} but inRoom '#{person}' has no needs.called_away, so nobody walks; give that person the need and needsHome")
+      end
+      issues << err("#{at} and is serverJudge; the server judge would grant a real landing, so take the ask out or drop serverJudge") if t['serverJudge'] == true
+      issues.concat(call_away_ink(ctx, t, at))
+    end
+
+    def self.call_away_ink(ctx, t, at)
+      return [] unless t['character'].is_a?(String)
+
+      stories = ValidateSocial.character_stories(ctx)[t['character']] || {}
+      src = (stories['emailRecord'] || stories['email'])&.last
+      return [] unless src
+
+      reads = ValidateSocial.ink_files(src).any? do |file|
+        File.foreach(file, encoding: 'UTF-8').any? do |line|
+          code = line.split('//').first.to_s
+          code.match?(/\bemail_call_away\b/) && !code.match?(/\A\s*VAR\s/)
+        end
+      end
+      return [] if reads
+
+      [err("#{at} and has a character whose email ink never reads email_call_away, so it plays the won branch; declare VAR email_call_away = false and branch on it first")]
     end
 
     # SE-B: nearThreshold, the opt-in near-miss band for a linked page (phish-rules.js isNearPage),

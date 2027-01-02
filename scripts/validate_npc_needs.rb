@@ -354,6 +354,7 @@ module ValidateNpcNeeds
 
   def self.check_call_away(json, npcs, objs, issues, screen_habits = {})
     stays = [] # [seconds, npc id]
+    walks = {} # npc id => rooms they can be sent to
     npcs.each do |npc_room, npc|
       needs = npc['needs']
       next unless needs.is_a?(Hash) && needs.key?(CALL_NEED)
@@ -363,7 +364,7 @@ module ValidateNpcNeeds
       if npc['needsHome'].nil?
         issues << "❌ ERROR: #{where} has needs.called_away but no needsHome, so is never sent; add needsHome (their desk)."
       else
-        check_call_sources(json, npc, npc_room, objs, issues, npcs).each { |sec| stays << [sec, npc['id']] }
+        check_call_sources(json, npc, npc_room, objs, issues, npcs, walks).each { |sec| stays << [sec, npc['id']] }
       end
       check_call_screen(json, npc, objs, issues, screen_habits)
       lead = npc.dig('awayTiming', 'warnLeadSeconds') if npc['awayTiming'].is_a?(Hash)
@@ -373,6 +374,24 @@ module ValidateNpcNeeds
       check_call_lines(json, npc, issues)
     end
     check_call_magnets(objs, stays, issues)
+    check_call_shared_asks(json, walks, issues)
+  end
+
+  # An emailed ask names one place, so one marked template should send its targets to one room.
+  def self.check_call_shared_asks(json, walks, issues)
+    social = json['social']
+    return unless social.is_a?(Hash) && social['templates'].is_a?(Hash)
+
+    targets = list(social['phishTargets']).grep(Hash)
+    social['templates'].each do |id, tpl|
+      next unless tpl.is_a?(Hash) && tpl['callAway'] == true
+
+      offered = targets.select { |t| list(t.dig('templateSets', 'ask')).include?(id) && !walks.fetch(t['inRoom'], []).empty? }
+      next if offered.map { |t| walks[t['inRoom']].sort }.uniq.size < 2
+
+      said = offered.map { |t| "#{t['id']} to #{walks[t['inRoom']].join('/')}" }.join(', ')
+      issues << "⚠️ WARNING: callAway template '#{id}' is shared by targets who walk to different rooms (#{said}); give each room its own ask."
+    end
   end
 
   # The need must sit full until the module empties it.
@@ -385,7 +404,7 @@ module ValidateNpcNeeds
   end
 
   # Returns the stay, in seconds, at each place this person can be sent to.
-  def self.check_call_sources(json, npc, npc_room, objs, issues, npcs)
+  def self.check_call_sources(json, npc, npc_room, objs, issues, npcs, walks = {})
     where = "NPC '#{npc['id']}'"
     home = npc['needsHome']
     home_room = (home.is_a?(Hash) ? home['room'] : objs.find { |o| o.id == home }&.room) || npc_room
@@ -417,6 +436,7 @@ module ValidateNpcNeeds
       issues << "❌ ERROR: #{where} 'called_away' source is in room '#{rooms}', which is not in needsKnownRooms for that need, so never goes; add \"needsKnownRooms\": { \"#{near.first.room}\": [\"called_away\"] }."
     end
 
+    walks[npc['id']] = good.map(&:room).compact.uniq
     good.map do |o|
       sec = stay_seconds(o)
       unless CALL_STAY_SECONDS.cover?(sec)
