@@ -9,7 +9,7 @@
  *
  *   header        the link's name, "<device>: <place>" from the server (UX feedback slice 1), a
  *                 subtitle that adds what the name lacks (viewSubtitle), a Wi-Fi link's status
- *                 line ("Joined. Reaches <n> hosts."), and an optional one-line message. Title,
+ *                 line ("Joined. You can reach <n> devices from here."), and an optional one-line message. Title,
  *                 subtitle and status never repeat each other, so the link item's inventory
  *                 line is not shown (code review R1 m1). The own network's block is headed
  *                 "Reachable" on every view, since the subtitle already names the network
@@ -214,7 +214,7 @@ export function viewSubtitle(view) {
 
 /** A joined Wi-Fi link's status line, n counted from the rows drawn. Exported for tests. */
 export function joinedStatus(n) {
-    return `Joined. Reaches ${n} ${n === 1 ? 'host' : 'hosts'}.`;
+    return `Joined. You can reach ${n} ${n === 1 ? 'device' : 'devices'} from here.`;
 }
 
 export class NetworkViewMinigame extends MinigameScene {

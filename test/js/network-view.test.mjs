@@ -777,7 +777,7 @@ test('the shared bar shows the subtitle under the title', async () => {
     assert.ok(document.querySelector('.network-view-status') === null, 'a jack link has no joined line');
 });
 
-test('a joined Wi-Fi view: icon by the title, "Joined. Reaches <n> hosts." and not the stale line', async () => {
+test('a joined Wi-Fi view: icon by the title, "Joined. You can reach <n> devices from here." and not the stale line', async () => {
     const wifi = { id: 'wifi_guest_wifi', via: 'wifi', name: 'Wi-Fi: Guest Wi-Fi', itemId: 'netlink_wifi_guest_wifi',
         sourceId: 'guest_ap', network: { id: 'guest_wifi', name: 'Guest Wi-Fi' } };
     setup();
@@ -789,7 +789,7 @@ test('a joined Wi-Fi view: icon by the title, "Joined. Reaches <n> hosts." and n
     links.open('wifi_guest_wifi');
     await settle();
     assert.ok(document.querySelector('.network-view-status .network-view-title-icon'), 'the Wi-Fi icon is by the status line');
-    assert.equal(document.querySelector('.network-view-status').textContent, 'Joined. Reaches 1 host.');
+    assert.equal(document.querySelector('.network-view-status').textContent, 'Joined. You can reach 1 device from here.');
     assert.ok(document.querySelector('.network-view-observations') === null, 'the observations line is replaced');
     assert.doesNotMatch(document.querySelector('.network-view').textContent, /Open it to see what it reaches/);
     assert.equal(document.querySelector('.console-subtitle').textContent, 'Access point: Guest access point, Lobby');
@@ -799,8 +799,8 @@ test('a joined Wi-Fi view: icon by the title, "Joined. Reaches <n> hosts." and n
     assert.equal(OWN_HEADING, 'Reachable');
     // The load state and the status line are two fields (R1 m3)
     assert.equal(view().getTestState().status, 'ready');
-    assert.equal(view().getTestState().statusLine, 'Joined. Reaches 1 host.');
-    assert.equal(joinedStatus(3), 'Joined. Reaches 3 hosts.');
+    assert.equal(view().getTestState().statusLine, 'Joined. You can reach 1 device from here.');
+    assert.equal(joinedStatus(3), 'Joined. You can reach 3 devices from here.');
 });
 
 
@@ -982,7 +982,7 @@ test('the joined count leaves out a powered-down host (R1 n3)', async () => {
         { id: 'guest_pc', kind: 'pc', name: 'Guest PC', host: 'HB-GUEST-02', remoteSignIn: true, responding: false }] }] };
     links.open('wifi_guest_wifi');
     await settle();
-    assert.equal(document.querySelector('.network-view-status').textContent, 'Joined. Reaches 1 host.');
+    assert.equal(document.querySelector('.network-view-status').textContent, 'Joined. You can reach 1 device from here.');
 });
 
 // UI slice 6 review R3 nit 1: a locked host's badge and Sign in sit side by side where the row

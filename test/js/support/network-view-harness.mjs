@@ -354,3 +354,11 @@ export async function snapshotUnchanged(c) {
     return dom;
 }
 
+// The joined Wi-Fi status line was reworded on purpose, and only that. The recorded drawings keep
+// the old sentence, so exactly it is turned into the new one just before comparing; any other
+// difference still fails.
+export function rewordedJoined(recorded) {
+    return recorded
+        .replaceAll('Joined. Reaches 1 host.', 'Joined. You can reach 1 device from here.')
+        .replace(/Joined\. Reaches (0|[2-9]|[1-9]\d+) hosts\./g, 'Joined. You can reach $1 devices from here.');
+}
