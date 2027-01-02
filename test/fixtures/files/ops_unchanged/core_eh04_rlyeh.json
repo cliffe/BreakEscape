@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: shoal21",
+                "text": "Bridge PC login: fathom25",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "shoal21"
+              "password": "fathom25"
             },
             "staff": false,
             "eventMappings": [
@@ -3973,7 +3973,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "869437a349efc625"
+              "password": "af955238c9f16151"
             }
           },
           {
@@ -3985,7 +3985,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "ea72b799d6fea91c"
+              "password": "6d6774cad16ad02b"
             }
           },
           {
@@ -3997,7 +3997,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "5b619631236789c1"
+              "password": "b1c65f7e0365f4f2"
             }
           },
           {
@@ -5061,7 +5061,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: reef05",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: tideway94",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5238,7 +5238,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "shoal21",
+            "requires": "fathom25",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5904,7 +5904,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: shoal21"
+                "text": "Bridge PC login: fathom25"
               }
             ]
           }
@@ -5966,7 +5966,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: reef05",
+                "text": "Engine controller login: tideway94",
                 "observations": "The captain's job note."
               },
               {
@@ -6040,7 +6040,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: shoal21\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: fathom25\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6166,8 +6166,8 @@
               "x": 13.5,
               "y": 3.8
             },
-            "spriteSheet": "farah_qureshi",
-            "spriteVisemes": "assets/characters/farah_qureshi_visemes.png",
+            "spriteSheet": "aaliyah_brooks",
+            "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png",
             "storyPath": "scenarios/eh04_rlyeh/ink/r_brooks.json",
             "currentKnot": "start",
             "voice": {
@@ -6293,7 +6293,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "reef05"
+                  "secret": "tideway94"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6388,7 +6388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: fathom59"
+                "text": "Survey laptop: lantern54"
               },
               {
                 "type": "notes",
@@ -6430,7 +6430,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "fathom59"
+              "password": "lantern54"
             },
             "staff": false,
             "eventMappings": [
@@ -7308,7 +7308,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "reef05",
+            "requires": "tideway94",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7702,7 +7702,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: fathom59",
+                "text": "Survey laptop: lantern54",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -7934,8 +7934,8 @@
               "x": 4.4,
               "y": 3.6
             },
-            "spriteSheet": "kemal_aydin",
-            "spriteVisemes": "assets/characters/kemal_aydin_visemes.png",
+            "spriteSheet": "hamid_karimi",
+            "spriteVisemes": "assets/characters/hamid_karimi_visemes.png",
             "storyPath": "scenarios/eh04_rlyeh/ink/r_karimi.json",
             "currentKnot": "start",
             "voice": {
@@ -13913,8 +13913,8 @@
               "x": 6,
               "y": 10
             },
-            "spriteSheet": "farah_qureshi",
-            "spriteVisemes": "assets/characters/farah_qureshi_visemes.png",
+            "spriteSheet": "aaliyah_brooks",
+            "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png",
             "storyPath": "scenarios/eh04_rlyeh/ink/r_steps.json",
             "currentKnot": "start",
             "voice": {
@@ -14009,8 +14009,8 @@
               "x": 13.5,
               "y": 10
             },
-            "spriteSheet": "kemal_aydin",
-            "spriteVisemes": "assets/characters/kemal_aydin_visemes.png",
+            "spriteSheet": "hamid_karimi",
+            "spriteVisemes": "assets/characters/hamid_karimi_visemes.png",
             "storyPath": "scenarios/eh04_rlyeh/ink/r_steps.json",
             "currentKnot": "start",
             "voice": {
@@ -15777,7 +15777,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "869437a349efc625",
+        "password": "af955238c9f16151",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15796,7 +15796,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "ea72b799d6fea91c",
+        "password": "6d6774cad16ad02b",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15815,7 +15815,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "fathom59",
+        "password": "lantern54",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15834,7 +15834,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5b619631236789c1",
+        "password": "b1c65f7e0365f4f2",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15877,7 +15877,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "869437a349efc625",
+        "password": "af955238c9f16151",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15896,7 +15896,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "ea72b799d6fea91c",
+        "password": "6d6774cad16ad02b",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15915,7 +15915,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "fathom59",
+        "password": "lantern54",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15934,7 +15934,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5b619631236789c1",
+        "password": "b1c65f7e0365f4f2",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -22109,7 +22109,7 @@
                 },
                 "address": "a.brooks@theorme.example",
                 "face": {
-                  "spriteSheet": "farah_qureshi"
+                  "spriteSheet": "aaliyah_brooks"
                 }
               },
               {
@@ -22151,7 +22151,7 @@
                 },
                 "address": "h.karimi@theorme.example",
                 "face": {
-                  "spriteSheet": "kemal_aydin"
+                  "spriteSheet": "hamid_karimi"
                 }
               },
               {
@@ -24547,7 +24547,7 @@
           "titleScreenSubtitle": "R'lyeh",
           "characterSprites": [
             "pilar_ocampo",
-            "farah_qureshi",
+            "aaliyah_brooks",
             "marcus_bell",
             "kit_barlow",
             "ingrid_solheim",
@@ -24555,7 +24555,7 @@
             "pieter_vos",
             "deep_one",
             "abena_owusu",
-            "kemal_aydin",
+            "hamid_karimi",
             "female_hacker_hood_v2"
           ],
           "savedGlobalVariables": {
@@ -27308,7 +27308,7 @@
                 "storyPath": "scenarios/eh04_rlyeh/ink/r_brooks.json",
                 "currentKnot": "start",
                 "displayName": "Aaliyah Brooks",
-                "spriteSheet": "farah_qureshi",
+                "spriteSheet": "aaliyah_brooks",
                 "eventMappings": [
                   {
                     "delayMs": 3000,
@@ -27407,7 +27407,7 @@
                 ],
                 "needsDeferMin": 0.5,
                 "needsMinHomeS": 30,
-                "spriteVisemes": "assets/characters/farah_qureshi_visemes.png",
+                "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png",
                 "needsAvoidRooms": [
                   "engine_room",
                   "basin",
@@ -28932,7 +28932,7 @@
                 "storyPath": "scenarios/eh04_rlyeh/ink/r_karimi.json",
                 "currentKnot": "start",
                 "displayName": "Hamid Karimi",
-                "spriteSheet": "kemal_aydin",
+                "spriteSheet": "hamid_karimi",
                 "eventMappings": [
                   {
                     "delayMs": 3000,
@@ -29062,7 +29062,7 @@
                   }
                 ],
                 "needsMinHomeS": 30,
-                "spriteVisemes": "assets/characters/kemal_aydin_visemes.png",
+                "spriteVisemes": "assets/characters/hamid_karimi_visemes.png",
                 "needsAvoidRooms": [
                   "engine_room",
                   "basin",
@@ -29836,7 +29836,7 @@
                 "storyPath": "scenarios/eh04_rlyeh/ink/r_steps.json",
                 "currentKnot": "start",
                 "displayName": "Aaliyah Brooks",
-                "spriteSheet": "farah_qureshi",
+                "spriteSheet": "aaliyah_brooks",
                 "nonCombatant": true,
                 "eventMappings": [
                   {
@@ -29850,7 +29850,7 @@
                     "eventPattern": "global_variable_changed:pq_brooks_helped"
                   }
                 ],
-                "spriteVisemes": "assets/characters/farah_qureshi_visemes.png"
+                "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png"
               },
               {
                 "id": "bell_steps",
@@ -29932,7 +29932,7 @@
                 "storyPath": "scenarios/eh04_rlyeh/ink/r_steps.json",
                 "currentKnot": "start",
                 "displayName": "Hamid Karimi",
-                "spriteSheet": "kemal_aydin",
+                "spriteSheet": "hamid_karimi",
                 "nonCombatant": true,
                 "eventMappings": [
                   {
@@ -29946,7 +29946,7 @@
                     "eventPattern": "global_variable_changed:pq_karimi_helped"
                   }
                 ],
-                "spriteVisemes": "assets/characters/kemal_aydin_visemes.png"
+                "spriteVisemes": "assets/characters/hamid_karimi_visemes.png"
               }
             ],
             "type": "room_eh04m_door_steps",
@@ -42340,7 +42340,7 @@
                 },
                 "address": "a.brooks@theorme.example",
                 "face": {
-                  "spriteSheet": "farah_qureshi"
+                  "spriteSheet": "aaliyah_brooks"
                 }
               },
               {
@@ -42382,7 +42382,7 @@
                 },
                 "address": "h.karimi@theorme.example",
                 "face": {
-                  "spriteSheet": "kemal_aydin"
+                  "spriteSheet": "hamid_karimi"
                 }
               },
               {
@@ -44778,7 +44778,7 @@
           "titleScreenSubtitle": "R'lyeh",
           "characterSprites": [
             "pilar_ocampo",
-            "farah_qureshi",
+            "aaliyah_brooks",
             "marcus_bell",
             "kit_barlow",
             "ingrid_solheim",
@@ -44786,7 +44786,7 @@
             "pieter_vos",
             "deep_one",
             "abena_owusu",
-            "kemal_aydin",
+            "hamid_karimi",
             "female_hacker_hood_v2"
           ],
           "savedGlobalVariables": {
