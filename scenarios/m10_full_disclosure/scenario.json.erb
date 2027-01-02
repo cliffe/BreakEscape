@@ -3159,7 +3159,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     "blast_tunnel": {
       "type": "room_m10_tunnel",
       "chatBackground": "assets/backgrounds/rooms/m10_blast_tunnel_blended.png",
-      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "atmosphere": {"dropShadows": {"skip": ["smalldesk", "fire_extinguisher"]}}, "lights": [{"x": 2.0,"y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}, {"x": 5.3, "y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}, {"x": 8.1, "y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}], "emitters": {"m10_caged_lamp": {"color": "#ffd9a0", "radius": 12, "intensity": 0.8, "above": true, "offsetY": 4}, "m10_door_panel": {"color": "#ffb040", "radius": 8, "intensity": 0.5, "above": true}, "kettle": {"color": "#ff8a3a", "radius": 8, "intensity": 0.5, "above": true}}},
+      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "atmosphere": {"dropShadows": {"skip": ["smalldesk", "fire_extinguisher"]}, "steam": {"props": ["kettle"], "strength": 0.5}}, "lights": [{"x": 2.0,"y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}, {"x": 5.3, "y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}, {"x": 8.1, "y": 3.1, "color": "#ffd9a0", "radius": 60, "intensity": 0.75}], "emitters": {"m10_caged_lamp": {"color": "#ffd9a0", "radius": 12, "intensity": 0.8, "above": true, "offsetY": 4}, "m10_door_panel": {"color": "#ffb040", "radius": 8, "intensity": 0.5, "above": true}, "kettle": {"color": "#ff8a3a", "radius": 8, "intensity": 0.5, "above": true}}},
       "door_sign": "Blast Door",
       "locked": true,
       "lockType": "rfid",
