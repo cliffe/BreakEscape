@@ -235,7 +235,9 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         if (this.severed) this._showSevered();
 
         // The confirm's text scrolls when the window is short; the title and YES stay in view
-        this._moreBelow = attachMoreBelowCue(this.container.querySelector('.nsm-modal-body'), { anySize: true });
+        // (the cue sits beside YES, on the buttons' row, so it never lies over the warning)
+        this._moreBelow = attachMoreBelowCue(this.container.querySelector('.nsm-modal-body'),
+            { anySize: true, footer: this.container.querySelector('.nsm-modal-actions') });
 
         this._resizeHandler = () => this._drawConnections();
         window.addEventListener('resize', this._resizeHandler);

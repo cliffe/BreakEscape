@@ -22,7 +22,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
 window.playUISound = () => {};
 const { NetworkSegmentationMapMinigame } = await import(pathToFileURL(join(js, 'minigames/network-segmentation-map/network-segmentation-map-minigame.js')).href);
 
-test('the cue sits in the scrolling text, follows the window opening, and goes when the map closes', () => {
+test('the cue sits beside YES, follows the window opening, and goes when the map closes', () => {
     const mg = new NetworkSegmentationMapMinigame(document.getElementById('mg'), {
         consequences: ['One link goes down.', 'A second thing stops.']
     });
@@ -31,7 +31,7 @@ test('the cue sits in the scrolling text, follows the window opening, and goes w
     const body = mg.container.querySelector('.nsm-modal-body');
     const cues = () => document.querySelectorAll('.nsm-modal-body .scroll-cue-below, .nsm-modal .scroll-cue-below');
     assert.equal(cues().length, 1);
-    assert.ok(body.contains(cues()[0]), 'the cue is in the text that scrolls');
+    assert.ok(mg.container.querySelector('.nsm-modal-actions').contains(cues()[0]), 'the cue is on the YES row, off the text');
     assert.equal(body.contains(mg.container.querySelector('#nsm-modal-yes')), false, 'YES does not scroll away');
 
     let updates = 0;

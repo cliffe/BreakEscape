@@ -508,6 +508,13 @@
     display: flex;
     gap: 16px;
     justify-content: center;
+    position: relative;   /* holds the "more below" cue at its right */
+}
+
+/* Beside YES, not on the row's top edge (the cue's own inline place): that edge is the warning's last line */
+.nsm-modal-actions > .scroll-cue-below {
+    bottom: 50% !important;
+    transform: translateY(50%);
 }
 
 .nsm-modal-btn {
