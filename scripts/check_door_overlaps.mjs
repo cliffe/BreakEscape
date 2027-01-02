@@ -28,7 +28,10 @@
 //        no mission: every place a door COULD be drawn on a room of that size (single doors at both
 //        grid parities, and 2 doors on a side; --max-doors N for more)
 //   --near        also print the NEAR findings (the default prints COVERS only in text mode; --json has both)
+//   --assets T    measure the room maps of another checkout T (its game.js/art-sets.js type list, maps and
+//                 table_surfaces.json); the door places still come from this checkout's engine
 //   --type-map F  a JSON { type: map file } to use instead of game.js (tests); paths relative to F
+//   --help        this text
 //   --ignore F    the ignore list (default scripts/door_overlap_ignore.json)
 // Only ids, map names, piece names and numbers are printed: never a mission's text.
 // Exit status 0 always (it is a warning check); 2 on bad usage.
@@ -64,13 +67,16 @@ const desks = await import(join(JS, 'systems/desk-footprints.js'));
 talk();
 
 // ---- room maps ----
+/** The tree whose room maps and table_surfaces.json are measured (--assets); the engine code is always this tree's. */
+let ASSET_ROOT = ROOT;
 function engineTypeMap() {
+    const js = join(ASSET_ROOT, 'public/break_escape/js');
     const strip = (s) => s.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/(^|[ \t])\/\/.*$/gm, '$1');
-    let src = readFileSync(join(JS, 'core/game.js'), 'utf8');
-    const art = join(JS, 'systems/art-sets.js');
+    let src = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const art = join(js, 'systems/art-sets.js');
     if (existsSync(art)) src += '\n' + strip(readFileSync(art, 'utf8'));
     const out = {};
-    for (const m of src.matchAll(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]/g)) out[m[1]] = join(ROOT, 'public/break_escape/assets', m[2]);
+    for (const m of src.matchAll(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]/g)) out[m[1]] = join(ASSET_ROOT, 'public/break_escape/assets', m[2]);
     return out;
 }
 let TYPE_FILE = null;
@@ -84,7 +90,7 @@ function mapOf(type) {
 }
 const instance = { cache: { tilemap: { get: (t) => (mapOf(t) ? { json: mapOf(t) } : undefined) } } };
 let SURFACES = null;
-const surfaces = () => (SURFACES ??= JSON.parse(readFileSync(join(ROOT, 'public/break_escape/assets/table_surfaces.json'), 'utf8')));
+const surfaces = () => (SURFACES ??= JSON.parse(readFileSync(join(ASSET_ROOT, 'public/break_escape/assets/table_surfaces.json'), 'utf8')));
 
 // The image a gid draws (core/rooms.js processObject: an image-collection tile's image, or a per-object tileset's name).
 function gidName(map, rawGid) {
@@ -351,18 +357,24 @@ export function textReport(report, near) {
     return L.join('\n');
 }
 
-function usage() {
+function usage(status = 2) {
     const src = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
-    console.log(src.filter(l => l.startsWith('//')).slice(0, 32).map(l => l.slice(3)).join('\n'));
-    process.exit(2);
+    console.log(src.filter(l => l.startsWith('//')).slice(0, 35).map(l => l.slice(3)).join('\n'));
+    process.exit(status);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
+    if (args.includes('--help') || args.includes('-h')) usage(0);
     const opt = (name) => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
     const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
     const asJson = flag('--json'), near = flag('--near'), all = flag('--all-rooms');
     const typeMap = opt('--type-map');
+    const assets = opt('--assets');
+    if (assets) {
+        ASSET_ROOT = resolve(assets);
+        if (!existsSync(join(ASSET_ROOT, 'public/break_escape/js/core/game.js'))) { console.error('ERROR: --assets is not a Break Escape checkout: ' + assets); process.exit(2); }
+    }
     const ignFile = opt('--ignore') ?? join(ROOT, 'scripts/door_overlap_ignore.json');
     const maxDoors = Number(opt('--max-doors') ?? 2);
     const roomsWanted = [];

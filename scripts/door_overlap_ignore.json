@@ -2,6 +2,10 @@
   "_about": "Pieces scripts/check_door_overlaps.mjs should not report. piece, map and side take * wildcards (map is the room map type). Every entry needs a reason.",
   "ignore": [
     { "piece": "exit_sign*", "map": "*", "side": "*", "reason": "an exit sign is hung over a door on purpose" },
-    { "piece": "*doormat*", "map": "*", "side": "*", "reason": "a doormat lies in the doorway on purpose and has no bulk" }
+    { "piece": "*doormat*", "map": "*", "side": "*", "reason": "a doormat lies in the doorway on purpose and has no bulk" },
+    { "piece": "*keypad*", "map": "*", "side": "*", "reason": "a keypad sits beside the door it opens" },
+    { "piece": "*badge_reader*", "map": "*", "side": "*", "reason": "a card reader sits beside the door it opens" },
+    { "piece": "*reader_panel*", "map": "*", "side": "*", "reason": "a card reader sits beside the door it opens" },
+    { "piece": "*exit_button*", "map": "*", "side": "*", "reason": "a door release button sits beside its door" }
   ]
 }
