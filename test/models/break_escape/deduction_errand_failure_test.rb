@@ -49,7 +49,7 @@ module BreakEscape
       'lodge_office' => [from('lodge_spare_card')],
       'lodge_vestry' => [from('lodge_sherry_glass', 'type:fingerprint_kit'), from('lodge_tea_mug', 'type:fingerprint_kit')],
       'lodge_av_cupboard' => [from('lodge_note_store_code'), from('lodge_attack_laptop', 'lodge_raffle_printer')],
-      'lodge_robing_chest' => [from('lodge_note_chest_code'), from('lodge_front_desk_mail')],
+      'lodge_robing_chest' => [from('lodge_note_chest_code'), from('lodge_robing_chest_memo')],
       'lodge_sea_steps' => [],
       'lodge_undercroft' => [],
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
