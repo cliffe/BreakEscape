@@ -3,7 +3,7 @@
  *
  * grantFact(id) is the one award path for a fact, whether it comes from the OSINT
  * browser, a call grant (06), a mail highlight or a stand-in `grant_fact` action. It is
- * flip-only: a second grant of the same fact does nothing at all. On the first grant it
+ * flip-only: a second grant of the same fact grants nothing (it only emits `intel_met_again`). On the first grant it
  *
  *   1. writes se_intel_<id> = true through the shared writer (global-writer.js),
  *   2. emits `intel_collected` (a live-UI flourish; the global is the source of truth),
@@ -196,12 +196,13 @@ export function evidenceNoteTitle(subject, fact) {
  * @param {string} [opts.source]    label for the intel_collected event
  * @param {string} [opts.objectId]  the object whose triggerOnInteract granted it (a cell claim's route)
  * @param {Object} [opts.batch]     a grant_facts batch: the claim's answer counts into it, no toast of its own
+ * @param {string} [opts.via]      a source key for intel_met_again when npcId/objectId name none (a log's place)
  * @param {boolean} [opts.heard]    a dealt hearsay entry the server has just sent in a claim answer: noted even when
  *                                  its se_intel_ global is already true (the ink that says it sets the global itself)
  * @returns {{ granted: boolean, pending?: boolean, id: string, label?: string, subject?: string,
  *            readiness?: Object }}
  */
-export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null, batch = null, heard = false } = {}) {
+export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null, batch = null, heard = false, via = null } = {}) {
     if (typeof id !== 'string' || !id) return { granted: false, id };
     const bare = id.startsWith(INTEL_PREFIX) ? id.slice(INTEL_PREFIX.length) : id;
     const globals = globalsOf();
@@ -248,7 +249,11 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
     const held = globals[name] === true;
     // flip-only: nothing else runs. A claimed hearsay answer (heard) is the one exception: its global may already be
     // true from the ink, and the answer arrives once (its ded_pf key is cleared before the grant).
-    if (held && !(heard && fact?.hearsay)) return { granted: false, id: bare };
+    if (held && !(heard && fact?.hearsay)) {
+        // Met again: nothing is granted, but a deduction case with the clue popup may say it is confirmed (once per source)
+        if (source !== 'deduction_restore') window.eventDispatcher?.emit('intel_met_again', { id: bare, source, npcId, objectId, via });
+        return { granted: false, id: bare };
+    }
 
     if (!held) writeGlobal(name, true, { engine, npcId });
 
