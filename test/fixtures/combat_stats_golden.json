@@ -5833,6 +5833,11 @@
     "una"
    ]
   },
+  "test_art_carry_m07_m08": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_hold_camp_i": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6588,6 +6593,15 @@
     "guard"
    ]
   },
+  "test_clue_confirm": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cc_dara",
+    "cc_nell",
+    "cc_owen"
+   ]
+  },
   "test_collect_wait": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7030,6 +7044,11 @@
     "dom_dm",
     "priya_dm"
    ]
+  },
+  "test_door_finishes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_door_styles": {
    "fightDifficulty": "story",
@@ -10141,6 +10160,19 @@
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
+   ]
+  },
+  "test_ship_crew": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aaliyah",
+    "hamid",
+    "seat_aaliyah",
+    "seat_hamid",
+    "seat_town",
+    "town",
+    "walker"
    ]
   },
   "test_shot_target": {
