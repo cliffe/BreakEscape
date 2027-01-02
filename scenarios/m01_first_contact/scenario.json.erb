@@ -2565,7 +2565,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "readable": true,
               "onRead": { "setVariable": { "framing_evidence_seen": true } },
               "text": "AUTOMATED SERVER ACCESS LOG\n\nAccount: kevin_park@viraldynamics.com\nPeriod: Last 30 days\n\nFlagged Events:\n  11:47 PM  SERVER_ROOM  [Keycard: KP-0094]\n  11:52 PM  SERVER_ROOM  [Keycard: KP-0094]\n  12:03 AM  SERVER_ROOM  [Keycard: KP-0094]\n  02:15 AM  BACKUP_SYSTEM  [Session: KPARK_2]\n\nData Transfer Summary:\n  External transfer detected: 847 MB → 185.220.101.x\n\nNote: Log generated and filed by D. Lawson.\n",
-              "observations": "Server access logs on Kevin's workstation that appear to show him exfiltrating data, suspiciously convenient. This file appears to implicate Kevin, but compare with the files in Derek's office"
+              "observations": "An access log with one name all over it: Kevin's account, Kevin's keycard, Kevin's session. Very tidy."
             },
             {
               "type": "text_file",
@@ -2574,7 +2574,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "readable": true,
               "onRead": { "setVariable": { "framing_evidence_seen": true } },
               "text": "════════════\nVIRAL DYNAMICS MAIL - DRAFT (RECOVERED)\nNOTE: Draft found in Kevin's account, never sent\n════════════\n\nFROM:    kevin_park@viraldynamics.com\nTO:      secure-relay@zds-partners.net\nSUBJECT: access confirmed - phase 3\n\n> Access window arranged as discussed.\n> Server credentials attached.\n> Keep this channel dark.\n\n[HEADER ANOMALIES DETECTED:\n  Origin IP: 10.0.1.47, matches D. Lawson's workstation\n  Session metadata: author=D.LAWSON\n  Timestamp: 4 minutes before Kevin's session began]",
-              "observations": "A draft email in Kevin's account that would frame him, but the metadata points to Derek"
+              "observations": "An unsent email under Kevin's address. Some of the details attached to it don't agree with each other."
             }
           ]
         },
@@ -2760,7 +2760,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "readable": true,
               "onRead": { "setVariable": { "contingency_file_read": true } },
               "text": "════════════\nCONTINGENCY PLAN: IT AUDIT RESPONSE\n[ACTIVATE IF COMPROMISED]\n════════════\n\nIf audit discovers anomalies, activate CONTINGENCY.\n\nIT Manager Kevin Park becomes the fall guy.\nHis access patterns can be retroactively modified.\nHis termination provides closure for the company and\nends investigation.\n\nPREPARED EVIDENCE:\n- Fake security logs showing Kevin accessing servers at odd hours\n- Forged email from Kevin to 'unknown external party'\n- Timeline framing Kevin as source of data breach",
-              "observations": "Derek's plan to frame Kevin for everything"
+              "observations": "A contingency plan for an IT audit, with Kevin Park's name all through it."
             }
           ]
         },
