@@ -169,6 +169,8 @@ export const MYTHOS_LINES = Object.freeze({
     nothingMore: 'Nothing more got in. Tried {tried}.',
     stopped: 'Stopped. Tried {tried}.',
     refused: 'Refused. Stopped.',
+    // The scan found no service: the run ends free (the same words as the room's, systems/mythos-cast.js)
+    nothingListening: "Nothing on {machine} is listening, so there's nothing for me to attack from here. No tokens spent.",
     failed: 'No answer came back. Stopped.',
     spent: 'Spent {spent} tokens. {left} left.',
     spentWon: 'Spent {spent} tokens. {left} left.',

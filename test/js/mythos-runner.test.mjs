@@ -242,3 +242,62 @@ test('the console run sends exactly the requests that pressing Run on each by ha
     assert.equal(got.length, 3);
     hand.end();
 });
+
+// A machine with nothing listening: the server records the scan, then answers not_needed
+const NOT_NEEDED = { success: false, reason: 'not_needed' };
+const LINE = MYTHOS_LINES.nothingListening.replace('{machine}', 'Web gateway');
+const bareOf = (full) => { const bare = { ...full, scanned: false, findings: [] }; delete bare.services; return bare; };
+const hold = (b, row) => { b.footholds[0].hosts = [row]; b.footholds[0].networks[0] = { ...b.footholds[0].networks[0], swept: true, hosts: [row] }; };
+const emptyEnding = (h) => {
+    assert.equal(uses(h).length, 0);
+    assert.equal(said(h).at(-1), LINE);
+    assert.equal(left(settingsOf(h)), 12000);
+    assert.equal(h.view().hail.message, 'Nothing on it is listening.');
+};
+
+test('nothing listening: the run ends free, and a second cast is free and says the same', async () => {
+    const { b, full } = body(2, { scanned: false });
+    const h = await cast(b);
+    assert.deepEqual(sent(h).at(-1), ['scan', 'jack_a', { hostId: 'web' }]);
+    hold(b, { ...full, services: [], findings: [] });
+    await step(h, NOT_NEEDED);
+    emptyEnding(h);
+    const calls = sent(h).length;
+    assert.equal(await h.view().runHail('web'), 'empty');
+    assert.equal(sent(h).length, calls);
+    emptyEnding(h);
+    h.end();
+});
+
+test('nothing listening after a sweep: the look is still free', async () => {
+    const { b, full } = body(2, { swept: false });
+    const h = await cast(b);
+    hold(b, bareOf(full));
+    await step(h, { success: true, network: { id: 'lab_net', swept: true, hosts: [bareOf(full)] } });
+    assert.equal(left(settingsOf(h)), 12000, 'the charge waits for the scan');
+    hold(b, { ...full, services: [], findings: [] });
+    await step(h, NOT_NEEDED);
+    emptyEnding(h);
+    h.end();
+});
+
+test('Stop after the sweep: the look is charged as before', async () => {
+    const { b, full } = body(2, { swept: false });
+    const h = await cast(b);
+    h.view().stopHail();
+    hold(b, bareOf(full));
+    await step(h, { success: true, network: { id: 'lab_net', swept: true, hosts: [bareOf(full)] } });
+    assert.equal(left(settingsOf(h)), 12000 - 400);
+    assert.match(said(h).at(-1), /Spent 400 tokens\./);
+    h.end();
+});
+
+test('a scan refused for another reason is charged and worded as before', async () => {
+    const { b } = body(2, { scanned: false });
+    const h = await cast(b);
+    await step(h, { success: false, reason: 'not_responding' });
+    assert.ok(said(h).at(-1).startsWith(`${MYTHOS_LINES.refused} Spent 400 `), said(h).at(-1));
+    assert.equal(left(settingsOf(h)), 12000 - 400);
+    assert.match(h.view().hail.message, /Tried 0 attacks\.$/);
+    h.end();
+});

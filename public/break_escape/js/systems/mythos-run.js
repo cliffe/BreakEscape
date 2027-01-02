@@ -33,7 +33,7 @@
 
 import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, fillLine, personQuestion, PEOPLE_COSTS, withTopUps, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
 import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
-import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice, withHeld } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice, withHeld, listensNothing } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
 import { listSites, profileBlocks, worthReading } from '../minigames/osint-browser/osint-model.js';
 
@@ -230,7 +230,7 @@ export async function mythosReach(hostId) {
             // A machine already broken into, with no step up on offer, opens as usual and costs nothing
             if (row.session && !offer.offer) return { ok: true, footholdId: id, session: true, ...(offer.noAttack ? { noAttack: true } : {}) };
             // Nothing left (the glow's own rule, mythosOffer): nothing to buy, and nothing opens
-            if (!offer.offer) return { ok: true, footholdId: id, taken: true, price: null, ...(typeof offer.waits === 'string' ? { waits: offer.waits } : {}) };
+            if (!offer.offer) return { ok: true, footholdId: id, taken: true, price: null, ...(listensNothing(seen.row) ? { empty: true } : {}), ...(typeof offer.waits === 'string' ? { waits: offer.waits } : {}) };
             return enough(row, answer.view) ? { ok: true, footholdId: id, price: withHeld(runPrice(s, seen.view, seen.row, hostId), answer.view) } : tooFew(row, answer.view);
         }
         if (canSweep(answer.view)) unseen.push(id);

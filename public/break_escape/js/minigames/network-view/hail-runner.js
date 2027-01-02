@@ -379,8 +379,24 @@ export function stopHail(scene) {
 /** Forget the line the last run left. */
 export function hailClear(scene) { if (!scene.hail?.running) scene.hail = null; }
 
-/** Before an assistant's run: sweep until the machine shows, then scan it. Resolves the row, or a reason to stop. */
+/** Scanned, with no service and no finding: the scan found nothing listening there. */
+export const listensNothing = (row) => row?.scanned === true && !row.session
+    && Array.isArray(row.services) && !row.services.length && !rowFindings(row).length;
+
+/**
+ * Before an assistant's run: sweep until the machine shows, then scan it. Resolves the row, or a reason to stop.
+ * A sweep that finds it owes the looking, charged once the scan has answered: never where nothing listens there.
+ */
 async function findAndScan(scene, rowId, h, spend) {
+    const looked = { owed: false, empty: false };
+    try {
+        return await findThenScan(scene, rowId, h, spend, looked);
+    } finally {
+        if (looked.owed && !looked.empty) spend.start();
+    }
+}
+
+async function findThenScan(scene, rowId, h, spend, looked) {
     const gone = goneFor(scene);
     const rowNow = () => scene.allRows().find(r => r.id === rowId) || null;
     const tried = new Set();
@@ -397,17 +413,20 @@ async function findAndScan(scene, rowId, h, spend) {
         say(scene, 'sweep', { network: block?.name || scene.view?.network?.name || sweep.target });
         const out = h.last = await scene.dispatch(sweep, undefined, own(scene, h));
         if (!reached(out)) return { why: unreached(scene, h) };
-        if (rowNow()) spend.start();
+        if (rowNow()) looked.owed = true;
         await pause(scene, h);
     }
     const row = rowNow();
     if (row.session) { say(scene, 'already', { machine: machineName(row) }); return { why: 'already' }; }
+    const nothing = () => { looked.empty = true; say(scene, 'nothingListening', { machine: machineName(row) }); return { why: 'empty' }; };
+    if (listensNothing(row)) return nothing();
     const scan = scene.currentOffers().find(o => o.action === 'scan' && o.target === rowId);
     if (scan && row.scanned !== true) {
         if (h.stopped || gone()) return { why: 'stopped' };
         say(scene, 'scan', { machine: machineName(row) });
         const out = h.last = await scene.dispatch(scan, undefined, own(scene, h));
         if (!reached(out)) return { why: unreached(scene, h) };
+        if (out.answer?.success === false && out.answer.reason === 'not_needed') return nothing();
         spend.start();
         if (out.answer?.success === false) return { why: 'refused' };
         await pause(scene, h);
@@ -454,6 +473,9 @@ async function lookOver(scene, rowId, h, spend) {
     return h.stopped || gone() ? 'stopped' : null;
 }
 
+// The button's own words for a run that found nothing listening
+const EMPTY_TEXT = 'Nothing on it is listening.';
+
 /** Why each finding that gets no attack is left out, one line each. */
 function saySkipped(scene, row, queue) {
     const a = scene.assistant;
@@ -485,7 +507,7 @@ export function closeFinishedMail(doc = typeof document === 'undefined' ? null :
  * Every matching attack on one machine, one at a time, each through the Run button's own path
  * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
  * 'out' (no tokens left, or the next attack would go past `cap`), 'absent' (not on a network held),
- * 'already', 'none' (nothing to attack). `cap`, when set, is the most the player agreed to spend: no
+ * 'already', 'none' (nothing to attack), 'empty' (nothing listening there: never charged). `cap`, when set, is the most the player agreed to spend: no
  * attack starts that would take the run's spending past it.
  */
 export async function runHail(scene, rowId, { cap = null } = {}) {
@@ -531,6 +553,13 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         return runs.filter(r => !skip.has(r.findingId) && !(assistant && hasGot(assistant, rowId, r.findingId)));
     };
     const key = (r) => JSON.stringify([r.findingId, r.attackId]);
+    // Known to have nothing listening: the same ending again, free, with nothing sent
+    if (assistant && listensNothing(rowAtStart)) {
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: EMPTY_TEXT };
+        say(scene, 'nothingListening', { machine: machineName(rowAtStart) });
+        scene.redraw();
+        return 'empty';
+    }
     // Already in, or nothing left (whatLeft), comes before the tokens: there is nothing to buy
     const start = assistant && !rowAtStart?.session ? seenNow() : null;
     const before = start?.row ? whatLeft(assistant, start.view, start.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }) : null;
@@ -708,7 +737,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         : why === 'refused' ? refusalText(last?.answer?.reason)
         : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')
         : 'The link is not ready.';
-    h.message = why === 'out' ? (capped ? fillLine('capped', { most: tokensText(cap) }) : outLine(assistant, { left: wallet.left(), need }))
+    h.message = why === 'empty' ? EMPTY_TEXT
+        : why === 'out' ? (capped ? fillLine('capped', { most: tokensText(cap) }) : outLine(assistant, { left: wallet.left(), need }))
         : why === 'absent' || why === 'already' || why === 'none' ? ending
             : `${said} ${tried}`;
     // With no assistant to say it in the log, a run stopped from the console ends with the button's words there

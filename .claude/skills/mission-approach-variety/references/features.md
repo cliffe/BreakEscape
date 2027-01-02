@@ -324,7 +324,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: bar and tokens on main; the role split is built, landing (`hack1/people`).
 
 ### M4 Prices
-- **Rules**: on a machine: looking it over 400, a run's first attack 800, each after 200; the price is shown before anything is spent (#1434). On a person: 100 for each post read (up to 8) and each message tried (up to 10); sending is free. A hint: 100, free when it has nothing useful to say or the player already holds the tool. Prices are fixed: realism streams leave them alone (1 Jan).
+- **Rules**: on a machine: looking it over 400, a run's first attack 800, each after 200; the price is shown before anything is spent (#1434). On a person: 100 for each post read (up to 8) and each message tried (up to 10); sending is free. A hint: 100, free when it has nothing useful to say or the player already holds the tool. Prices are fixed: realism streams leave them alone (1 Jan). A machine whose scan finds nothing listening costs nothing: Mythos says there is nothing for it to attack from here, and says it again free.
 - **Status**: machine prices on main; people and hint prices landing with M8 and M9.
 
 ### M5 Top-ups
