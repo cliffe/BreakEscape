@@ -23,6 +23,11 @@ VAR pq_v_colin_wronged = false
 VAR pq_v_colin_lost = false
 VAR pq_v_colin_refused = ""
 
+// Influence, con and rapport (server-written). con/rap true only while on offer and not yet used.
+VAR inf_v_colin = 1
+VAR con_v_colin = false
+VAR rap_v_colin = false
+
 // Kits: these roles start with picks, so he thanks them and gives nothing (no second set, no keylogger)
 VAR v_role_examiner = false
 VAR v_role_con_artist = false
@@ -190,6 +195,8 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 * {job and se_intel_hl_colin_catch and not colin_done() and not pq_v_colin_lost} [Nine pounds four on Sunday? Well done, that's a good fish. #kind:say] -> catch_talk
 // Held back while the catch choice shows (menu at six).
 * {job and (not se_intel_hl_colin_catch or catch_talk) and not colin_done() and not pq_v_colin_lost} [Nobody else fishes here in November. Is it really the fishing? #kind:say] -> doubt_talk
+* {con_v_colin} [My uncle fished your club for years. Sends his regards. #kind:con] -> colin_con
+* {rap_v_colin} [Heard the club drinks are on you after Sunday's match. #kind:rapport] -> colin_rapport
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -223,6 +230,16 @@ Colin Thwaite: Kept her in the cool box, mind. I've lost track of my tackle box 
 // The lapse: doubting him to his face. Same words every game.
 === doubt_talk ===
 Colin Thwaite: Calling me a liar? Twenty years, and that's a first. #moment:v_colin_lapse
+-> hub.topics
+
+// Con: a light bluff, a friend in common. Always works; the same words whether he is a cultist or not.
+=== colin_con ===
+Colin Thwaite: Did he now? Small world. Any friend of the club, sit down. #moment:v_colin_con
+-> hub.topics
+
+// Rapport: from his club's Harbour Life post about Sunday's match (drinks on him).
+=== colin_rapport ===
+Colin Thwaite: Word gets about, then. First off the harbour wall, I could hardly say no. #moment:v_colin_rapport
 -> hub.topics
 
 // The story mark (key control). True whatever his role.
