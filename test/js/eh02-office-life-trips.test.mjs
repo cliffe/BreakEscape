@@ -6,6 +6,9 @@
 // must make the same number of trips to each room that could look guilty (guest bedrooms, back office,
 // laundry, staff room, landings). Walking time is left out; the real engine picks the nearest source, this
 // picks by room, which is the same thing for eh02's sources (one room per need outside the home room).
+// Rhys is held to the lounge for the rogue AP (needsRooms) and on purpose has no hunger: he makes no trips at all,
+// so the guilty-looking rooms see him as often as anyone else (never). The window's P uses the guest set of
+// GUESTS[0] (Samira), who has both rest and hunger.
 // The check also runs once on a broken copy of the data and must fail there.
 // Run: node test/js/eh02-office-life-trips.test.mjs
 import { test } from 'node:test';
@@ -85,6 +88,8 @@ const sc = r.scenario;
 
 test('eh02 office life: every guest makes the same trips to rooms that could look guilty', () => {
     const { runs, start, end } = checkCounts(sc);
+    assert.deepEqual(person(sc, 'v_rhys').needsRooms, ['lounge'], 'Rhys is held to the lounge');
+    assert.ok(runs.v_rhys.every((x) => x.room === 'lounge'), 'held in the lounge, Rhys never leaves it');
     for (const g of GUESTS) {
         const away = runs[g].filter((x) => x.t >= start && x.t < end).length;
         console.log(`${g}: ${(away * 600 / (end - start)).toFixed(2)} trips away per 10 min (no walking)`);

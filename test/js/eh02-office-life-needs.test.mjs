@@ -7,6 +7,10 @@
 //     routine field names a pq_, tc_ or deduction_ global or a role;
 //  plus: every locked room in anyone's needsKnownRooms has gate.ownRoom true, and no guest bedroom or staff
 //  room is in anyone's needsKnownRooms.
+// Lorna and Rhys are held to one room for the rogue AP (needsRooms: the lobby, the lounge), with its fast `online`
+// need on their own device. On purpose they keep only the needs they can meet in that room: no bookings or rest for
+// Lorna (her caffeine and hunger come from the lobby tea tray alone), no hunger or thirst for Rhys, and no
+// needsKnownRooms for either. Every source of a held person's need is checked to sit inside the held room.
 // Each check also runs once on a broken copy of the data and must fail there.
 // Run: node test/js/eh02-office-life-needs.test.mjs
 import { test } from 'node:test';
@@ -20,16 +24,20 @@ const GUEST_SET = ['rest', 'hunger'];
 const LIFE_FIELDS = ['needs', 'needsHome', 'needsKnownRooms', 'needsMinHomeS', 'needsSpeed', 'interests'];
 
 // Plan C table: P in minutes (before walking) per person and need. Post needs are met at the post, not listed.
+// Held people (needsRooms) are timed against the sources inside the held room only (Lorna: the tray).
 const PLAN_P = {
-    v_lorna: { bookings: 7.5, caffeine: 10, rest: 15, hunger: 21.7 },
-    v_samira: { thirst: 7.5, social: 10, warmth: 9.3, online: 15, rest: 15, hunger: 21.7 },
-    v_rhys: { fresh_air: 8.6, thirst: 10, online: 7.5, rest: 15, hunger: 21.7 },
+    v_lorna: { caffeine: 6.67, hunger: 13.33 },
+    v_samira: { thirst: 7.5, social: 10, warmth: 9.3, web: 15, rest: 15, hunger: 21.7 },
+    v_rhys: { fresh_air: 8.6, rest: 15 },
     v_grace: { samples: 15, thirst: 10, fresh_air: 15, rest: 15, hunger: 21.7 },
-    v_colin: { warmth: 13, social: 15, thirst: 15, fresh_air: 20, online: 10, rest: 15, hunger: 21.7 },
+    v_colin: { warmth: 13, social: 15, thirst: 15, fresh_air: 20, web: 10, rest: 15, hunger: 21.7 },
     v_housekeeper: { rooms: 5, laundry: 12, caffeine: 12, rest: 15, hunger: 21.7 },
     v_zadok: { warmth: 13, thirst: 15, hunger: 21.7 },
 };
 const POST_NEEDS = ['desk', 'letters', 'kit', 'analysis', 'catch_book'];
+// The one-room holds, and the needs each held person must NOT have (their source is outside the room).
+const HELD = { v_lorna: { room: 'lobby', device: 'lorna_phone', dropped: ['bookings', 'rest', 'thirst'] },
+               v_rhys: { room: 'lounge', device: 'rhys_tablet', dropped: ['hunger', 'thirst'] } };
 const TRAY = 'lobby_tea_tray';
 const TRAY_RESTORES = 40;
 const START_NEEDS = ['thirst', 'hunger', 'caffeine'];
@@ -49,9 +57,32 @@ function checkTimings(sc) {
         assert.ok(n && n.needs, `${id} has needs`);
         assert.ok(!(n.behavior && n.behavior.patrol), `${id} does not patrol`);
         assert.ok(n.needsHome, `${id} has a needsHome`);
+        const held = HELD[id];
+        if (held) {
+            assert.deepEqual(n.needsRooms, [held.room], `${id} is held to the ${held.room}`);
+            assert.equal(n.needsKnownRooms, undefined, `${id} knows no other rooms`);
+            for (const need of held.dropped) assert.equal(n.needs[need], undefined, `${id} has no ${need} need`);
+        } else {
+            assert.equal(n.needsRooms, undefined, `${id} is not held to one room`);
+        }
         for (const [need, cfg] of Object.entries(n.needs)) {
+            let sources = objs.filter(({ o }) => satisfies(o, need));
+            if (held) {
+                if (need === 'online') {
+                    // The rogue AP's need, met only on the person's own device, as in the base.
+                    assert.deepEqual(sources.filter(({ room }) => room === held.room).map(({ o }) => o.id), [held.device],
+                                     `${id} goes online only on ${held.device}`);
+                    assert.equal(cfg.urgentAt, 40, `${id} online keeps the rogue AP's urgentAt`);
+                    // Nobody else's routine goes online anywhere (the guests' PC meets 'web'), so no one else shares it.
+                    for (const other of PEOPLE) {
+                        if (!HELD[other]) assert.equal(person(sc, other).needs.online, undefined, `${other} has no online need`);
+                    }
+                    continue;
+                }
+                sources = sources.filter(({ room }) => room === held.room);
+                assert.ok(sources.length > 0, `${id} ${need} has a source inside the ${held.room}`);
+            }
             assert.equal(cfg.urgentAt, 35, `${id} ${need} urgentAt 35`);
-            const sources = objs.filter(({ o }) => satisfies(o, need));
             assert.ok(sources.length > 0, `${id} ${need} has a source`);
             for (const { o } of sources) {
                 assert.ok(o.affordance.useSeconds >= 30, `${o.id} stops 30 s or more (${o.affordance.useSeconds})`);
@@ -63,9 +94,9 @@ function checkTimings(sc) {
             // The lobby tea tray is a snack: it gives less than the kitchen for every need it meets, so people
             // come back sooner and still use the kitchen. The plan figure is checked against the other sources.
             const tray = sources.find(({ o }) => o.id === TRAY);
-            const rest = sources.filter(({ o }) => o.id !== TRAY);
+            const rest = held && sources.every(({ o }) => o.id === TRAY) ? sources : sources.filter(({ o }) => o.id !== TRAY);
             assert.ok(rest.length > 0, `${id} ${need} has a source besides the tray`);
-            if (tray) {
+            if (tray && rest !== sources) {
                 assert.equal(tray.o.affordance.restores, TRAY_RESTORES, `${id} ${need}: the tray restores ${TRAY_RESTORES}`);
                 assert.ok(rest.every(({ o }) => o.affordance.restores > TRAY_RESTORES), `${id} ${need}: the tray gives least`);
                 const viaTray = needTiming(cfg, TRAY_RESTORES).p;
@@ -84,6 +115,8 @@ function checkTimings(sc) {
     const ref = person(sc, GUESTS[0]).needs;
     for (const g of GUESTS) {
         for (const need of GUEST_SET) {
+            // A held guest leaves out a guest-set need met outside the room (Rhys: hunger); the rest must match.
+            if (HELD[g] && HELD[g].dropped.includes(need)) continue;
             assert.deepEqual(strip(person(sc, g).needs[need]), strip(ref[need]), `${g} ${need} matches the guest set`);
         }
     }
@@ -151,6 +184,18 @@ test('eh02 office life: trip intervals match plan C, stops 30 s or more, guest s
     const broken3 = clone(sc);
     objectsOf(broken3).find(({ o }) => o.id === 'kitchen_kettle').o.affordance.useSeconds = 20;
     assert.throws(() => checkTimings(broken3), 'a stop under 30 s fails');
+    const broken4 = clone(sc);
+    person(broken4, 'v_rhys').needs.hunger = clone(person(broken4, 'v_samira').needs.hunger);
+    assert.throws(() => checkTimings(broken4), 'Rhys held in the lounge with a need met in the kitchen fails');
+    const broken5 = clone(sc);
+    person(broken5, 'v_lorna').needs.thirst = clone(person(broken5, 'v_samira').needs.thirst);
+    assert.throws(() => checkTimings(broken5), 'Lorna with a dropped need fails');
+    const broken6 = clone(sc);
+    delete person(broken6, 'v_lorna').needsRooms;
+    assert.throws(() => checkTimings(broken6), 'Lorna no longer held to the lobby fails');
+    const broken7 = clone(sc);
+    objectsOf(broken7).find(({ o }) => o.id === 'guest_pc').o.affordance.satisfies = ['online'];
+    assert.throws(() => checkTimings(broken7), 'the guests\' PC meeting online (so Lorna could skip her phone) fails');
 });
 
 test('eh02 office life: thirst, hunger and caffeine each have a source in the start room', () => {
@@ -170,7 +215,7 @@ test('eh02 office life: known rooms are open shared rooms, or own rooms when loc
     person(broken, 'v_lorna').needsKnownRooms = { staff_room: ['rest'] };
     assert.throws(() => checkKnownRooms(broken), 'the staff room fails');
     const broken2 = clone(sc);
-    broken2.rooms.back_office.locked = true;
+    broken2.rooms.landing_1.locked = true;
     assert.throws(() => checkKnownRooms(broken2), 'a locked known room without gate.ownRoom fails');
 });
 
@@ -180,6 +225,6 @@ test('eh02 office life: movement is never a tell (same in every deal, no story g
     person(broken[2], 'v_grace').needs.hunger.initial = 10;
     assert.throws(() => checkNoTell(broken), 'needs that change with the deal fail');
     const broken2 = renders.map(clone);
-    for (const b of broken2) person(b, 'v_colin').needs.online.offWhen = 'pq_last_bell';
+    for (const b of broken2) person(b, 'v_colin').needs.web.offWhen = 'pq_last_bell';
     assert.throws(() => checkNoTell(broken2), 'a routine reading a pq_ global fails');
 });

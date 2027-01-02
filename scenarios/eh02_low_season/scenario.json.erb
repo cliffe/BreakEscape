@@ -240,7 +240,7 @@ v_life = {
                'needs' => { 'desk' => v_need.call(8, 100), 'caffeine' => v_need.call(6, 80), 'hunger' => v_need.call(3, 95) } },
   'samira' => { 'needsHome' => 'samira_mail',
                 'needs' => { 'letters' => v_need.call(8, 100), 'thirst' => v_need.call(8, 80), 'social' => v_need.call(6, 70),
-                             'warmth' => v_need.call(7, 90), 'online' => v_need.call(4, 85) }.merge(v_guest_set.call(95)) },
+                             'warmth' => v_need.call(7, 90), 'web' => v_need.call(4, 85) }.merge(v_guest_set.call(95)) },
   'rhys' => { 'needsHome' => 'rhys_table',
               'needs' => { 'kit' => v_need.call(8, 100), 'fresh_air' => v_need.call(7, 75) }
                 .merge(v_guest_set.call(85).slice('rest')) },
@@ -250,7 +250,7 @@ v_life = {
   'colin' => { 'needsHome' => 'colin_chair',
                'needs' => { 'catch_book' => v_need.call(6, 100), 'warmth' => v_need.call(5, 75), 'social' => v_need.call(4, 90),
                             'thirst' => v_need.call(4, 80), 'fresh_air' => v_need.call(3, 95),
-                            'online' => v_need.call(6, 70) }.merge(v_guest_set.call(65)) },
+                            'web' => v_need.call(6, 70) }.merge(v_guest_set.call(65)) },
   # Her post stays on landing_2 by rooms 16 and 17, where the door hints send the player; the trolley is next door.
   'housekeeper' => { 'needsHome' => { 'room' => 'landing_2', 'x' => 3, 'y' => 3, 'facing' => 'south' },
                      'needs' => { 'rooms' => v_need.call(12, 90), 'laundry' => v_need.call(5, 90), 'caffeine' => v_need.call(5, 70),
@@ -1612,7 +1612,8 @@ v_objs = {
                   'text' => "Dear all,\nThank you for joining the coast tour. The coach leaves after breakfast, and the museum visit moves to the afternoon.\nWarm wishes,\nYour tour leader" }],
                { 'lockType' => 'login', 'access' => { 'people' => %w[v_rhys v_colin v_samira] } })
       .merge('position' => { 'x' => 3.85, 'y' => 8.0, 'elevation' => 16 },
-             'affordance' => { 'shared' => true, 'satisfies' => ['online'], 'restores' => 60,
+             # 'web', not 'online': Lorna, held in the lobby, must still go online only on her own phone (the rogue AP catch).
+             'affordance' => { 'shared' => true, 'satisfies' => ['web'], 'restores' => 60,
                                'useSeconds' => 45, 'capacity' => 1, 'useFrom' => { 'dx' => 1.35, 'dy' => 0 }, 'seat' => 'stay' }),
     v_at.call({ 'type' => 'eh_lodge_side_table', 'id' => 'lobby_tea_table', 'name' => 'Small table', 'takeable' => false,
                 'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 6.02, 8.0),
