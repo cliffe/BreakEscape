@@ -31,7 +31,7 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   end
 
   def quest(suspect)
-    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }],
+    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }, { 'kind' => 'held', 'id' => 'thing' }],
       'reward' => [{ 'type' => 'set_global', 'key' => "#{suspect}_thanks", 'value' => true }],
       'onReveal' => [{ 'type' => 'quest_reveal', 'npc' => suspect }] }
   end
@@ -152,6 +152,51 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/no ending for a guilty ann/) { |_, d| ann.call(d)['onReveal'] = [] }
     assert_issue(/no thank-you ending/) { |_, d| ann.call(d).delete('reward') }
     assert_equal [], run_check { |_, d| ann.call(d)['reward'] = [] }
+  end
+
+  test 'a quest whose every step is only a browser variable is warned about, never refused' do
+    ann = ->(d) { d['quests']['ann'] }
+    flag = { 'kind' => 'global', 'id' => 'g' }
+    [[flag], [flag, { 'kind' => 'talked', 'id' => 'g' }],
+     [{ 'kind' => 'held', 'id' => 'thing', 'or' => flag }]].each do |steps|
+      issues = run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/)
+      assert_equal 1, issues.size, issues.join("\n")
+      assert_match(/INF4: quests 'ann': every step can be ticked/, issues.first)
+      refute_includes issues.first, '❌'
+    end
+    [[flag, { 'kind' => 'held', 'id' => 'thing' }], [{ 'kind' => 'unlocked', 'id' => 'o' }],
+     [{ 'kind' => 'global', 'id' => 'deduction_solved' }]].each do |steps|
+      assert_empty run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/), steps.inspect
+    end
+  end
+
+  test 'a step "or" is one object, as the server reads it, and what is inside is checked' do
+    ann = ->(d) { d['quests']['ann'] }
+    held = { 'kind' => 'held', 'id' => 'thing' }
+    good = run_check { |_, d| ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'unlocked', 'id' => 'o' })] }
+    assert_empty good.grep(/quests 'ann'/), good.join("\n")
+    assert_issue(/step kind 'dance' is unknown/) { |_, d| ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'dance' })] }
+    assert_issue(/"global" step names a variable/) do |_, d|
+      ann.call(d)['steps'] = [held.merge('or' => { 'kind' => 'global', 'id' => 'nope' })]
+    end
+    [[held], 'held'].each do |bad|
+      assert_issue(/"or" is one object/) { |_, d| ann.call(d)['steps'] = [held.merge('or' => bad)] }
+    end
+  end
+
+  test 'the older checks: a "global" in a step "or" needs influence too' do
+    json = clean
+    json['social']['deduction']['topicClues'].delete('influence')
+    step = { 'kind' => 'held', 'id' => 'thing', 'or' => { 'kind' => 'global', 'id' => 'g' } }
+    json['social']['deduction']['quests'] = { 'ann' => { 'steps' => [step, step] } }
+    assert_match(/DL62: quest 'ann' has a "global" step/, DED.dl62(data(json)).join)
+  end
+
+  test 'a rapport post whose fact another feed also posts is an error; another fact there is not' do
+    other = ->(json, fact) { json['rooms']['hall']['npcs'][0]['feed']['posts'] << { 'id' => 'copy', 'fact' => fact } }
+    assert_issue(/'p_bo' is also posted by 'ann'; rapport would open from their post/) { |json| other.call(json, 'p_bo') }
+    assert_issue(/also posted by 'ann'/) { |json| other.call(json, 'se_intel_p_bo') }
+    assert_empty run_check { |json| other.call(json, 'p_else') }.grep(/also posted/)
   end
 
   # ---- favours ----------------------------------------------------------------------------------------------------

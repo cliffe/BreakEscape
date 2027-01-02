@@ -183,8 +183,23 @@ module ValidateSocial
       own = d.npcs.select { |n| n['id'] == suspect }
              .flat_map { |n| BreakEscape::AccessWork.feed_posts(n) }
              .filter_map { |p| p['fact'].to_s.delete_prefix('se_intel_') if p['fact'] }
-      posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
+      issues = posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
         D.err("#{where}: '#{f}' is not the \"fact\" of a post on #{suspect}'s own feed")
+      end
+      issues + shared_posts(d, suspect, where, posts)
+    end
+
+    # The server matches a read post by its fact id, whoever's feed it is on
+    def self.shared_posts(d, suspect, where, posts)
+      others = d.npcs.reject { |n| n['id'] == suspect }
+      posts.flat_map do |f|
+        id = f.to_s.delete_prefix('se_intel_')
+        who = others.select do |n|
+          BreakEscape::AccessWork.feed_posts(n).any? { |p| p['fact'].to_s.delete_prefix('se_intel_') == id }
+        end
+        who.map { |n| n['id'] }.uniq.map do |npc|
+          D.err("#{where}: '#{f}' is also posted by '#{npc}'; rapport would open from their post")
+        end
       end
     end
 
@@ -293,6 +308,7 @@ module ValidateSocial
         issues << D.err("#{at} needs \"kind\": \"quest\"") unless q['kind'] == 'quest'
         issues << D.err("#{at} has \"relic\"; a keepsake is a favour, never a quest") if q['relic']
         issues.concat(steps(d, at, q['steps']))
+        issues.concat(honour_system(d, at, q['steps']))
         issues.concat(endings(at, s, q))
       end
       issues
@@ -301,7 +317,12 @@ module ValidateSocial
     def self.steps(d, where, steps)
       return [D.err("#{where} needs one or two \"steps\"")] unless steps.is_a?(Array) && (1..2).cover?(steps.size)
 
-      steps.flat_map { |st| st.is_a?(Hash) ? [st] + Array(st['or']) : [st] }.flat_map do |st|
+      # The server reads "or" only when it is one object; a list there would be silently ignored
+      lists = steps.grep(Hash).reject { |st| st['or'].nil? || st['or'].is_a?(Hash) }.map do
+        D.err("#{where}: a step's \"or\" is one object with a \"kind\"; the server ignores anything else")
+      end
+      ways = steps.flat_map { |st| st.is_a?(Hash) ? [st, *[st['or']].grep(Hash)] : [st] }
+      lists + ways.flat_map do |st|
         next [D.err("#{where}: each step is an object with a \"kind\"")] unless st.is_a?(Hash)
         next [D.err("#{where}: step kind '#{st['kind']}' is unknown")] unless STEP_KINDS.include?(st['kind'])
         next [] unless st['kind'] == 'global'
@@ -309,6 +330,23 @@ module ValidateSocial
 
         [D.err("#{where}: a \"global\" step names a variable in globalVariables as its \"id\" (got '#{st['id']}')")]
       end
+    end
+
+    # A "global" or "talked" step reads a variable the browser reports, unless the server writes it
+    def self.honour_system(d, where, steps)
+      return [] unless steps.is_a?(Array) && !steps.empty?
+
+      written = D.server_written_globals(d)
+      trusted = steps.all? do |st|
+        st.is_a?(Hash) && [st, st['or']].any? do |way|
+          way.is_a?(Hash) && %w[global talked].include?(way['kind']) && !written.include?(way['id'])
+        end
+      end
+      return [] unless trusted
+
+      [D.warn_("#{where}: every step can be ticked by a variable that only the browser sets, so the server takes the " \
+               'player\'s word for the whole quest and hands over its clues. Make at least one step something the server ' \
+               'checks itself: something found or held, a flag, or a break-in')]
     end
 
     def self.endings(where, suspect, quest)

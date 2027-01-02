@@ -549,7 +549,7 @@ module ValidateSocial
       quests.each_with_object([]) do |(id, quest), out|
         next if id.to_s.start_with?('_') || !quest.is_a?(Hash)
 
-        steps = Array(quest['steps']).grep(Hash).flat_map { |st| [st] + Array(st['or']).grep(Hash) }
+        steps = Array(quest['steps']).grep(Hash).flat_map { |st| [st, st['or']] }.grep(Hash)
         if !influence && steps.any? { |st| st['kind'] == 'global' }
           out << err("DL62: quest '#{id}' has a \"global\" step, which needs topicClues.influence")
         end
