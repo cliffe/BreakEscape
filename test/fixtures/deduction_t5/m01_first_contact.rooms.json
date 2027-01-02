@@ -470,7 +470,7 @@
                   },
                   "readable": true,
                   "takeable": false,
-                  "observations": "Derek's plan to frame Kevin for everything"
+                  "observations": "A contingency plan for an IT audit, with Kevin Park's name all through it."
                 }
               ],
               "lockType": "password",
@@ -1142,7 +1142,7 @@
                   },
                   "readable": true,
                   "takeable": false,
-                  "observations": "Server access logs on Kevin's workstation that appear to show him exfiltrating data, suspiciously convenient. This file appears to implicate Kevin, but compare with the files in Derek's office"
+                  "observations": "An access log with one name all over it: Kevin's account, Kevin's keycard, Kevin's session. Very tidy."
                 },
                 {
                   "id": "kevin_office_pc_0_content_1",
@@ -1156,7 +1156,7 @@
                   },
                   "readable": true,
                   "takeable": false,
-                  "observations": "A draft email in Kevin's account that would frame him, but the metadata points to Derek"
+                  "observations": "An unsent email under Kevin's address. Some of the details attached to it don't agree with each other."
                 }
               ],
               "lockType": "password",
@@ -3806,7 +3806,7 @@
             },
             "readable": true,
             "takeable": false,
-            "observations": "Derek's plan to frame Kevin for everything"
+            "observations": "A contingency plan for an IT audit, with Kevin Park's name all through it."
           }
         ]
       }
@@ -3958,7 +3958,7 @@
             },
             "readable": true,
             "takeable": false,
-            "observations": "Server access logs on Kevin's workstation that appear to show him exfiltrating data, suspiciously convenient. This file appears to implicate Kevin, but compare with the files in Derek's office"
+            "observations": "An access log with one name all over it: Kevin's account, Kevin's keycard, Kevin's session. Very tidy."
           },
           {
             "id": "kevin_office_pc_0_content_1",
@@ -3972,7 +3972,7 @@
             },
             "readable": true,
             "takeable": false,
-            "observations": "A draft email in Kevin's account that would frame him, but the metadata points to Derek"
+            "observations": "An unsent email under Kevin's address. Some of the details attached to it don't agree with each other."
           }
         ]
       }
