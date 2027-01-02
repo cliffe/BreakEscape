@@ -1,0 +1,20 @@
+{ "steps": [
+  {"note":"the fuse reset before Aaliyah is asked for a keepsake: she thanks the player, never asks for it, and the hand-in gives the gift once"},
+  {"talk":"brooks","knot":"start"},
+  {"set":{"brooks_doing_done":true}},
+  {"set":{"pq_brooks_wants":"int_charts","pq_brooks_ready":false}},
+  {"talk":"brooks","knot":"ask_relic"},
+  {"says":["And you've already reset the engine fuse. Ta!"]},
+  {"tags":{"unlock_task:r_favour_brooks":1}},
+  {"offered":["Where should I look for it?"]},
+  {"notOffered":["I'll reset the fuse for you.","I'm not going down there in the dark."]},
+  {"expect":{"brooks_doing_yes":false}},
+  {"set":{"pq_brooks_ready":true}},
+  {"answer":{"pq_brooks_handed":true}},
+  {"talk":"brooks","reload":"page","picks":["Here's the old chart of these waters."]},
+  {"says":["Here, my PIN cracker."]},
+  {"tags":{"complete_task:r_favour_brooks":1}},
+  {"expect":{"pq_brooks_handed":true}},
+  {"talk":"brooks","reload":"page"},
+  {"notOffered":["Here's the old chart of these waters.","I'll reset the fuse for you."]}
+] }
