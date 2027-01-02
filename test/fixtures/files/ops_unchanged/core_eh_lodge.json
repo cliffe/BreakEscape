@@ -2927,7 +2927,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 9-4-2-0. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 9-0-5-3. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -13314,7 +13314,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "heatherbrook"
+              "password": "mistylight"
             },
             "captureProof": [
               {
@@ -13813,7 +13813,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "heatherbrook",
+            "requires": "mistylight",
             "contents": [
               {
                 "type": "notes",
@@ -13940,7 +13940,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: heatherbrook"
+                "text": "PC: mistylight"
               },
               {
                 "type": "notes",
@@ -14015,7 +14015,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: heatherbrook"
+            "text": "S. Doyle. PC: mistylight"
           },
           {
             "type": "ops_log_terminal",
@@ -20885,7 +20885,7 @@
           },
           "factorStrings": {
             "pretextRelevant": {
-              "fail": "I'd ring Gwen to check she sent it first. I always do."
+              "fail": "Anything by email gets checked with Gwen first. Better to ask in person."
             }
           },
           "outcome": {
@@ -29296,7 +29296,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29315,7 +29315,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29423,7 +29423,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29442,7 +29442,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29551,7 +29551,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -29570,7 +29570,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbrook",
+        "password": "mistylight",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -33850,7 +33850,7 @@
                 },
                 "factorStrings": {
                   "pretextRelevant": {
-                    "fail": "I'd ring Gwen to check she sent it first. I always do."
+                    "fail": "Anything by email gets checked with Gwen first. Better to ask in person."
                   }
                 },
                 "advisoryFactors": [],
@@ -53401,7 +53401,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: heatherbrook",
+                    "text": "PC: mistylight",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -53476,7 +53476,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: heatherbrook",
+                "text": "S. Doyle. PC: mistylight",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -60880,7 +60880,7 @@
                 },
                 "factorStrings": {
                   "pretextRelevant": {
-                    "fail": "I'd ring Gwen to check she sent it first. I always do."
+                    "fail": "Anything by email gets checked with Gwen first. Better to ask in person."
                   }
                 },
                 "advisoryFactors": [],
