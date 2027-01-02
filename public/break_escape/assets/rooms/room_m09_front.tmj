@@ -578,19 +578,19 @@
      "type": "",
      "visible": true,
      "width": 17,
-     "x": 38.0,
+     "x": 62,
      "y": 304.0
     },
     {
-     "gid": 897,
-     "height": 45,
+     "gid": 1362,
+     "height": 26,
      "id": 32,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 21,
-     "x": 205.0,
+     "width": 14,
+     "x": 208,
      "y": 100.0
     },
     {
@@ -802,7 +802,7 @@
      "type": "",
      "visible": true,
      "width": 13,
-     "x": 40.0,
+     "x": 64.0,
      "y": 294.0
     },
     {
@@ -3269,7 +3269,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 551,
+   "tilecount": 552,
    "tileheight": 60,
    "tiles": [
     {
@@ -6577,6 +6577,12 @@
      "image": "../objects/m09_folder1.png",
      "imageheight": 18,
      "imagewidth": 26
+    },
+    {
+     "id": 561,
+     "image": "../objects/lodge_gb_stand1.png",
+     "imageheight": 26,
+     "imagewidth": 14
     }
    ],
    "tilewidth": 60
