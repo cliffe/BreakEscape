@@ -319,7 +319,7 @@
                  "type":"",
                  "visible":true,
                  "width":21,
-                 "x":36,
+                 "x":68,
                  "y":300
                 }, 
                 {
@@ -335,16 +335,16 @@
                  "y":300
                 }, 
                 {
-                 "gid":294,
-                 "height":21,
-                 "id":40,
+                 "gid":1133,
+                 "height":11,
+                 "id":41,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":26,
-                 "x":58,
-                 "y":300
+                 "width":39,
+                 "x":61,
+                 "y":29
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -474,18 +474,6 @@
                  "width":20,
                  "x":250,
                  "y":211.4
-                }, 
-                {
-                 "gid":1131,
-                 "height":8,
-                 "id":34,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":8,
-                 "x":216,
-                 "y":101
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -572,7 +560,7 @@
                  "type":"",
                  "visible":true,
                  "width":12,
-                 "x":40,
+                 "x":72,
                  "y":292
                 }, 
                 {
@@ -593,7 +581,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":41,
+ "nextobjectid":42,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -3039,7 +3027,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":322,
+         "tilecount":323,
          "tileheight":64,
          "tiles":[
                 {
@@ -4973,6 +4961,12 @@
                  "image":"..\/objects\/m09_box_taped1.png",
                  "imageheight":14,
                  "imagewidth":16
+                }, 
+                {
+                 "id":332,
+                 "image":"..\/objects\/pnw_security_sign1.png",
+                 "imageheight":11,
+                 "imagewidth":39
                 }],
          "tilewidth":252
         }],
