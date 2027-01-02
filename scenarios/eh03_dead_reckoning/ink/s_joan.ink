@@ -53,6 +53,10 @@ VAR s_fav_joan_done = false
 VAR s_fav_joan_fixed = false
 VAR s_role_technician = false
 
+// Con and rapport (CONTRACT 12): server-written, true only while on offer and not yet used.
+VAR con_joan = false
+VAR rap_joan = false
+
 // She named a keepsake for the favour.
 === function joan_wants_known() ===
 ~ return fav_joan_wants != ""
@@ -192,6 +196,9 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     -> joan_favour
 * {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan #needs_reason:needs_mark] -> mark_talk
 * {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
+// Con and rapport: once-only, gated on the server globals; the reaction just shows she warms to you.
+* {con_joan and not joan_done()} [Kit tells me you've forgotten more about engines than most ever learn. #kind:con] -> joan_con
+* {rap_joan and not joan_done()} [Saw your post — Brennock still stringing you along on that parts list? #kind:rapport] -> joan_rapport
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { joan_cold() and not joan_done():
@@ -223,6 +230,18 @@ Joan Kettering: Aye, it's mine, and it's off the books. Their engine program won
 ~ joan_job_heard = true
 Joan Kettering: Fuel, oil, cooling water, and me checking all three. The bridge asks for revs, and I decide how she gives them.
 Joan Kettering: Twenty years on this engine. I know every noise she makes. #set_global:s_phone_joan_years:true #moment:joan_job
+-> hub.topics
+
+// Con: a light bluff through Kit the bosun. Same words and reaction whoever she is; it always wins her over.
+=== joan_con ===
+Joan Kettering: Kit's a good lad. Knows when to keep out of my way.
+Joan Kettering: Aye, well. You're not as daft as the rest of them. #moment:joan_con
+-> hub.topics
+
+// Rapport: built from her own feed post (ml_joan_waits). No new fact; she simply warms to you.
+=== joan_rapport ===
+Joan Kettering: You saw that? Third time they've sworn it's coming.
+Joan Kettering: Hm. You pay attention. I'll give you that. #moment:joan_rapport
 -> hub.topics
 
 // The quest ask. Same words whatever her role.
