@@ -1125,7 +1125,7 @@ async function mailRun(run, state) {
     const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
         .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
     // Somebody no email can win: a few tries over every cast, whose lines show what Mythos ran into, then it stops
-    const hopeless = noReasonFits(target, social.templates, intel);
+    const hopeless = noReasonFits(target, social.templates);
     plan = createMailPlan(options, { known, maxTries: hopeless ? Math.max(0, GIVE_UP_TRIES - known.length) : PEOPLE_COSTS.maxDrafts });
     listed = true;
     // What earlier casts' tries showed passing counts too

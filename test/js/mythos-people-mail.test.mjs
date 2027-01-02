@@ -371,23 +371,23 @@ test('nothing paid, nothing said: with no tokens the resister reads like anybody
 
 test('noReasonFits: only when every pretext carries too few of the details, and never on a guess', () => {
     const tpl = (slots, implies) => ({ part: 'pretext', slots, ...(implies ? { implies } : {}) });
-    const facts = { a: { provides: [{ type: 'event', value: 'x' }, { type: 'document', value: 'y' }] } };
     const t = (o = {}, sets = ['one']) => ({ requiredFactors: ['pretextRelevant'], primedFor: { distinctiveValues: ['x', 'y'], minDistinct: 2 }, templateSets: { pretext: sets }, ...o });
     const T = { one: tpl([{ id: 'e', type: 'event' }]), two: tpl([{ id: 'e', type: 'event' }, { id: 'd', type: 'document' }]),
         twins: tpl([{ id: 'e', type: 'event' }, { id: 'f', type: 'event' }]), said: tpl([{ id: 'e', type: 'event' }], [{ value: 'y' }]),
         addr: tpl([{ id: 'e', type: 'event' }, { id: 'a', type: 'address' }]) };
-    assert.equal(noReasonFits(t(), T, facts), true);
-    assert.equal(noReasonFits(t({}, ['one', 'two']), T, facts), false, 'one pretext carries both');
-    assert.equal(noReasonFits(t({}, ['twins']), T, facts), true, 'two blanks of the wrong kind');
-    assert.equal(noReasonFits(t({}, ['twins']), T, {}), false, 'details no fact here gives are never counted out');
-    assert.equal(noReasonFits(t({}, ['said']), T, facts), false, 'a detail in the wording counts');
-    assert.equal(noReasonFits(t({}, ['addr']), T, facts), false, 'an address may be built');
-    assert.equal(noReasonFits(t({ urgency: { rushed: true } }), T, facts), false, 'rushed: one detail is enough');
-    assert.equal(noReasonFits(t({ primedFor: { distinctiveValues: ['x'] } }), T, facts), false);
-    assert.equal(noReasonFits(t({ requiredFactors: ['senderTrust'] }), T, facts), false);
-    assert.equal(noReasonFits(t({ serverJudge: true }), T, facts), false);
-    assert.equal(noReasonFits(t({ requiredFactors: ['pretextRelevant', 'linkCredible'] }), T, facts), false);
-    assert.equal(noReasonFits(t({}, []), T, facts), false);
+    assert.equal(noReasonFits(t(), T), true);
+    assert.equal(noReasonFits(t({}, ['one', 'two']), T), false, 'one pretext carries both');
+    assert.equal(noReasonFits(t({}, ['twins']), T), false, 'two blanks are enough: the page may not hold the fact that fits yet');
+    assert.equal(noReasonFits(t({ boostIfGlobal: { tipped_off: 'pretextRelevant' } }), T), false, 'the check can be relaxed later');
+    assert.equal(noReasonFits(t({ factors: [{ id: 'pretextRelevant', mode: 'advisory' }] }), T), false, 'a factors list wins over requiredFactors');
+    assert.equal(noReasonFits(t({}, ['said']), T), false, 'a detail in the wording counts');
+    assert.equal(noReasonFits(t({}, ['addr']), T), false, 'an address may be built');
+    assert.equal(noReasonFits(t({ urgency: { rushed: true } }), T), false, 'rushed: one detail is enough');
+    assert.equal(noReasonFits(t({ primedFor: { distinctiveValues: ['x'] } }), T), false);
+    assert.equal(noReasonFits(t({ requiredFactors: ['senderTrust'] }), T), false);
+    assert.equal(noReasonFits(t({ serverJudge: true }), T), false);
+    assert.equal(noReasonFits(t({ requiredFactors: ['pretextRelevant', 'linkCredible'] }), T), false);
+    assert.equal(noReasonFits(t({}, []), T), false);
 });
 
 test('the parts list marks rows out of sight, only while there are some', () => {

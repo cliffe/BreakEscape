@@ -37,7 +37,7 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     notDevice: 'Nothing there for {name} to talk to.',
-    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    notNow: "Not now: {name} can't be used in the middle of this.",
     already: 'Already in. Nothing spent.',
     // Held, and a mistake found there has no attack held for it (api.mythosStepUp's 'noAttack'); never names one
     noAttack: "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
@@ -46,7 +46,7 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     notYet: 'Not yet: {need} Nothing spent.',
     notYetBare: 'Not yet. Nothing spent.',
-    attacked: 'Not now: someone is attacking you. Deal with them, then cast {name}.',
+    attacked: 'Not now: someone is attacking you. Deal with them, then use {name}.',
     noAnswer: 'No answer from the network yet. Try again.',
     unplugged: "I can't talk to it: it isn't on the network yet.",
     // The player's own press put it away with no cast under way (a second press that did nothing looked broken)

@@ -243,7 +243,7 @@ for (const [name, happen] of Object.entries(during)) {
         release();
         await flush();
         assert.deepEqual(t.s.opened, []);
-        assert.deepEqual(t.s.lines, name === 'a dialogue' ? ['Not now: Mythos cannot be cast in the middle of this.'] : []);
+        assert.deepEqual(t.s.lines, name === 'a dialogue' ? ['Not now: Mythos can\'t be used in the middle of this.'] : []);
         assert.equal(t.s.down, 1);
         assert.equal(t.cast.casting(), false);
     });
@@ -323,7 +323,7 @@ test('walking 20 px on after the arrival still cancels, silently', async () => {
 
 // ---- a cast dropped by something else says so ----
 
-const NOT_NOW = 'Not now: Mythos cannot be cast in the middle of this.';
+const NOT_NOW = 'Not now: Mythos can\'t be used in the middle of this.';
 
 test('a screen opening during the walk puts Mythos away and says so, once', () => {
     const t = setup();
@@ -439,7 +439,7 @@ test('a hostile in the room: says someone is attacking you; the drop box: not on
     t.mug.scenarioData.rogueDevice = true;
     t.tap(t.mug);
     assert.deepEqual(t.s.lines, [
-        'Not now: someone is attacking you. Deal with them, then cast Mythos.',
+        'Not now: someone is attacking you. Deal with them, then use Mythos.',
         "I can't talk to it: it isn't on the network yet."
     ]);
     assert.deepEqual(t.s.reached, []);

@@ -62,28 +62,17 @@ export function subjectsFor(target, heldIds, pretextId) {
     return intelOnly.length ? intelOnly : all;
 }
 
-/** The most of `values` that can go into `slots`, one value a slot and each value once. */
-function mostPlaced(slots, values, fits) {
-    if (!slots.length || !values.length) return 0;
-    const [slot, ...rest] = slots;
-    let best = mostPlaced(rest, values, fits);
-    for (const v of values) {
-        if (best >= Math.min(slots.length, values.length)) break;
-        if (fits(slot, v)) best = Math.max(best, 1 + mostPlaced(rest, values.filter((x) => x !== v), fits));
-    }
-    return best;
-}
-
 /**
  * True when no reason the mission wrote can convince this person, whatever the player finds out: every one of
- * the target's pretexts carries fewer of the details they need than they ask for (phish-rules.js judgePretext:
- * the pretext's own slots and its `implies`, against primedFor). Anything the page can't be sure of counts as
- * possible: a detail no fact here gives (the server keeps back facts not earned yet), and an address, which the
- * composer can build. So a wrong answer here is always "could be won". False too for a person whose mail needs a
- * page or the server's own check.
+ * the target's pretexts has room for fewer details than it asks for (phish-rules.js judgePretext: the pretext's
+ * own slots and its `implies`, against primedFor). Slots are only counted, never matched to the details: the
+ * page doesn't hold every fact yet, so a detail that looks too few here may only be one the player hasn't found.
+ * Whatever is not certain counts as "could be won": a target whose checks can change or are listed as `factors`,
+ * and a person whose mail needs a page or the server's own check.
  */
-export function noReasonFits(target, templates, intelFacts) {
+export function noReasonFits(target, templates) {
     if (!isObj(target) || !isObj(target.primedFor) || !arr(target.requiredFactors).includes('pretextRelevant')) return false;
+    if (Array.isArray(target.factors) || (isObj(target.boostIfGlobal) && Object.keys(target.boostIfGlobal).length)) return false;
     if (target.serverJudge === true || target.expectedLink || arr(target.requiredFactors).includes('linkCredible')) return false;
     const pretexts = arr(isObj(target.templateSets) ? target.templateSets.pretext : null)
         .map((id) => (isStr(id) && isObj(templates) ? templates[id] : null)).filter(isObj);
@@ -93,20 +82,9 @@ export function noReasonFits(target, templates, intelFacts) {
     let need = Number.isInteger(min) && min > 0 ? min : 1;
     // A rushed person lets high urgency stand in for one detail, never for all of them
     if (isObj(target.urgency) && target.urgency.rushed) need = Math.max(1, need - 1);
-    const given = new Map(); // value -> the { type, about } pairs the facts here give it as
-    for (const fact of Object.values(isObj(intelFacts) ? intelFacts : {})) {
-        for (const p of arr(fact && fact.provides)) {
-            if (!isObj(p) || !isStr(p.value)) continue;
-            if (!given.has(p.value)) given.set(p.value, []);
-            given.get(p.value).push(p);
-        }
-    }
-    const fits = (slot, v) => slot.type === 'address' || !given.has(v)
-        || given.get(v).some((p) => p.type === slot.type && (p.about ?? null) === (slot.about ?? null));
     return pretexts.every((tpl) => {
         const implied = new Set(arr(tpl.implies).map((i) => i && i.value).filter((v) => details.includes(v)));
-        const left = details.filter((v) => !implied.has(v));
-        return implied.size + mostPlaced(arr(tpl.slots).filter(isObj).slice(0, 8), left.slice(0, 12), fits) < need;
+        return implied.size + Math.min(arr(tpl.slots).filter(isObj).length, details.length - implied.size) < need;
     });
 }
 

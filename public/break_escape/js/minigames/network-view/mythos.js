@@ -181,7 +181,7 @@ export const MYTHOS_LINES = Object.freeze({
     noReachNamed: "I can't reach it. No route to {network} from your links: get onto it first.",
     noAnswer: 'No answer from the network yet. Try again.',
     nothingThere: 'Nothing there for {name} to talk to.',
-    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    notNow: "Not now: {name} can't be used in the middle of this.",
     meter: '{left} tokens',
     leftOne: 'Compromised. One vulnerability here is still open.',
     leftMany: 'Compromised. {count} vulnerabilities here are still open.',
