@@ -1,0 +1,222 @@
+{
+ "note": "grime piece masks, drawn by lth_rooms/tools/grime.py pieces; light grey = level 1, mid = 2, dark = 3",
+ "pieces": {
+  "tyre_v_b": {
+   "kind": "tyre",
+   "x": 0,
+   "y": 0,
+   "w": 20,
+   "h": 128
+  },
+  "edge_v_a": {
+   "kind": "dust",
+   "x": 22,
+   "y": 0,
+   "w": 12,
+   "h": 96
+  },
+  "tyre_v_a": {
+   "kind": "tyre",
+   "x": 36,
+   "y": 0,
+   "w": 20,
+   "h": 96
+  },
+  "edge_v_b": {
+   "kind": "dust",
+   "x": 58,
+   "y": 0,
+   "w": 10,
+   "h": 64
+  },
+  "dust_ne": {
+   "kind": "dust",
+   "x": 70,
+   "y": 0,
+   "w": 30,
+   "h": 30
+  },
+  "dust_nw": {
+   "kind": "dust",
+   "x": 102,
+   "y": 0,
+   "w": 30,
+   "h": 30
+  },
+  "dust_se": {
+   "kind": "dust",
+   "x": 134,
+   "y": 0,
+   "w": 30,
+   "h": 30
+  },
+  "dust_sw": {
+   "kind": "dust",
+   "x": 166,
+   "y": 0,
+   "w": 30,
+   "h": 30
+  },
+  "rust_b": {
+   "kind": "rust",
+   "x": 198,
+   "y": 0,
+   "w": 10,
+   "h": 30
+  },
+  "oil_c": {
+   "kind": "oil",
+   "x": 210,
+   "y": 0,
+   "w": 44,
+   "h": 26
+  },
+  "oil_a": {
+   "kind": "oil",
+   "x": 0,
+   "y": 130,
+   "w": 34,
+   "h": 22
+  },
+  "patch_b": {
+   "kind": "patch",
+   "x": 36,
+   "y": 130,
+   "w": 32,
+   "h": 22
+  },
+  "rust_a": {
+   "kind": "rust",
+   "x": 70,
+   "y": 130,
+   "w": 8,
+   "h": 22
+  },
+  "oil_b": {
+   "kind": "oil",
+   "x": 80,
+   "y": 130,
+   "w": 28,
+   "h": 20
+  },
+  "tyre_h_a": {
+   "kind": "tyre",
+   "x": 110,
+   "y": 130,
+   "w": 96,
+   "h": 20
+  },
+  "tyre_h_b": {
+   "kind": "tyre",
+   "x": 0,
+   "y": 154,
+   "w": 128,
+   "h": 20
+  },
+  "puddle_b": {
+   "kind": "water",
+   "x": 130,
+   "y": 154,
+   "w": 40,
+   "h": 18
+  },
+  "oil_d": {
+   "kind": "oil",
+   "x": 172,
+   "y": 154,
+   "w": 22,
+   "h": 16
+  },
+  "patch_a": {
+   "kind": "patch",
+   "x": 196,
+   "y": 154,
+   "w": 24,
+   "h": 16
+  },
+  "rust_c": {
+   "kind": "rust",
+   "x": 222,
+   "y": 154,
+   "w": 6,
+   "h": 16
+  },
+  "puddle_a": {
+   "kind": "water",
+   "x": 0,
+   "y": 176,
+   "w": 30,
+   "h": 14
+  },
+  "drip_b": {
+   "kind": "oil",
+   "x": 32,
+   "y": 176,
+   "w": 20,
+   "h": 12
+  },
+  "edge_h_a": {
+   "kind": "dust",
+   "x": 54,
+   "y": 176,
+   "w": 96,
+   "h": 12
+  },
+  "scuff_b": {
+   "kind": "scuff",
+   "x": 152,
+   "y": 176,
+   "w": 24,
+   "h": 12
+  },
+  "crack_b": {
+   "kind": "crack",
+   "x": 178,
+   "y": 176,
+   "w": 56,
+   "h": 11
+  },
+  "drip_a": {
+   "kind": "oil",
+   "x": 236,
+   "y": 176,
+   "w": 14,
+   "h": 10
+  },
+  "edge_h_b": {
+   "kind": "dust",
+   "x": 0,
+   "y": 192,
+   "w": 64,
+   "h": 10
+  },
+  "scuff_a": {
+   "kind": "scuff",
+   "x": 66,
+   "y": 192,
+   "w": 18,
+   "h": 10
+  },
+  "crack_a": {
+   "kind": "crack",
+   "x": 86,
+   "y": 192,
+   "w": 40,
+   "h": 9
+  },
+  "scuff_c": {
+   "kind": "scuff",
+   "x": 128,
+   "y": 192,
+   "w": 14,
+   "h": 8
+  },
+  "crack_c": {
+   "kind": "crack",
+   "x": 144,
+   "y": 192,
+   "w": 28,
+   "h": 7
+  }
+ }
+}
