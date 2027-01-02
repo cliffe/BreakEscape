@@ -14,7 +14,7 @@ const tiles = join(root, 'public/break_escape/assets/tiles');
 const FINISHES = ['lth_office', 'lth_steel', 'lth_wood', 'lth_secure'];
 
 test('every finish has an N/S door, a sloped side and a flat fallback in the same finish', () => {
-    const flat = { lth_office: 'door_side_sheet_32', lth_steel: 'door_lth_steel_side', lth_wood: 'door_lth_wood_side', lth_secure: 'door_lth_secure_side' };
+    const flat = { lth_office: 'door_lth_office_side', lth_steel: 'door_lth_steel_side', lth_wood: 'door_lth_wood_side', lth_secure: 'door_lth_secure_side' };
     for (const id of FINISHES) {
         assert.equal(ds.doorParts(id, 'side').kind, 'sloped', id);
         assert.ok(ds.doorParts(id, 'ns').sheet, id);
@@ -29,10 +29,10 @@ test('every finish has an N/S door, a sloped side and a flat fallback in the sam
 
 test('the finish sheets have the stock sizes and alpha', () => {
     const pairs = [];
-    for (const f of ['steel', 'wood', 'secure']) {
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
         pairs.push([`door_lth_${f}_ns.png`, 'door_sheet_32.png'], [`door_lth_${f}_side.png`, 'door_side_sheet_32.png']);
     }
-    for (const f of ['office', 'wood', 'secure']) {
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
         pairs.push([`door_sd2_leaf_${f}.png`, 'door_sd2_leaf_grey.png'], [`door_sd2_square_${f}.png`, 'door_sd2_square_grey.png']);
     }
     for (const [mine, stock] of pairs) {

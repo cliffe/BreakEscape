@@ -116,19 +116,23 @@ export const DOOR_STYLES = {
     // in one material. `flatFallback` names the side-only style a sloped side draws with when it has to draw flat
     // (flatFallbackStyle), so a 10-wide room's side door keeps the finish. The sloped sheets keep sd2's alpha masks.
     // `lazy`: the sheets load only with art set lth_door_finishes (art-sets.js), when a scenario names an lth_* style.
-    // Plain office: the stock pale N/S and flat side, with a pale sloped side.
+    // Plain office: light grey paint, a step darker than the stock pale door.
     lth_office: {
         lazy: true,
-        flatFallback: 'default',
-        ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        flatFallback: 'lth_office_flat',
+        ns: { closed: 'door_lth_office_ns', sheet: 'door_lth_office_ns', openAnim: 'door_lth_office_open', topAnim: 'door_lth_office_top', staticOpenFrame: 5, staticTopFrame: 4 },
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_office', leaf: 'door_sd2_leaf_office', square: 'door_sd2_square_office', closedFrame: 0, openAnim: 'door_sd2_office_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
-    // Industrial and plant: navy painted steel, light steel frame (the sd2_grey side).
+    lth_office_flat: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_lth_office_side', closedFrame: 0, openAnim: 'door_lth_office_side_open', openFrame: 4 }
+    },
+    // Industrial and plant: grey painted steel with a slight cool tint.
     lth_steel: {
         lazy: true,
         flatFallback: 'lth_steel_flat',
         ns: { closed: 'door_lth_steel_ns', sheet: 'door_lth_steel_ns', openAnim: 'door_lth_steel_open', topAnim: 'door_lth_steel_top', staticOpenFrame: 5, staticTopFrame: 4 },
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_grey', leaf: 'door_sd2_leaf_grey', square: 'door_sd2_square_grey', closedFrame: 0, openAnim: 'door_sd2_grey_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_steel', leaf: 'door_sd2_leaf_steel', square: 'door_sd2_square_steel', closedFrame: 0, openAnim: 'door_sd2_steel_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
     lth_steel_flat: {
         lazy: true,
@@ -145,7 +149,7 @@ export const DOOR_STYLES = {
         lazy: true,
         side: { kind: 'flat', sheet: 'door_lth_wood_side', closedFrame: 0, openAnim: 'door_lth_wood_side_open', openFrame: 4 }
     },
-    // Secure (vaults, labs, server halls): safe-green plate with bright steel bands and frame (a different hue from steel).
+    // Secure (vaults, labs, server halls): safe-green plate with darker green bands and frame (a different hue from steel).
     lth_secure: {
         lazy: true,
         flatFallback: 'lth_secure_flat',

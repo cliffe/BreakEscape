@@ -14,9 +14,8 @@ header to the finish frame colour, and every face grey to the finish face scaled
 shading and grain carry over. The sloped sheets are a palette map of the grey (navy) sd2 sheets, which already have
 the jamb, the 3 px light slope edges and no doorstep. An opaque colour outside a map raises.
 
-lth_office keeps the stock N/S and flat side sheets (door_sheet_32, door_side_sheet_32): only its sloped side is new.
-lth_steel keeps the navy sd2_grey leaf and square: only its N/S and flat side are new.
-lth_secure adds one piece of hardware by class, not by hand: the panel lines inside the face are drawn in bright steel,
+Every finish has its own sheets; the stock and sd2_grey sheets, which other styles draw, are only read.
+lth_secure adds one piece of hardware by class, not by hand: the panel lines inside the face are drawn in a second colour,
 so the door reads as banded plate. Nothing in any finish depends on the lock state.
 
   python3 scripts/make_door_finishes.py [tiles_dir]
@@ -38,25 +37,23 @@ def rgb(h):
 # Per finish: outline, frame (light edge), face, step (second tone), seam, mid (jamb/skirting), hole line,
 # band (secure only: colour of the panel lines inside the face).
 FINISHES = {
-    'office': dict(outline='#494949', frame='#ffffff', face='#d9d7d3', step='#c2c0bc', seam='#8f8d8a',
-                   mid='#b0aeab', hole='#2e2e2e'),
-    'steel': dict(outline='#10121a', frame='#a2b2c8', face='#324464', step='#24314b', seam='#161e30',
-                  mid='#687894', hole='#0a0c12'),
+    # A step darker than the stock pale door, frame included, so it stands out from a pale wall.
+    'office': dict(outline='#38383a', frame='#d3d1cc', face='#aeaba4', step='#989590', seam='#65635f',
+                   mid='#858380', hole='#242424'),
+    # Grey painted steel with a slight cool tint.
+    'steel': dict(outline='#14161a', frame='#b6bdc4', face='#626a74', step='#4c535c', seam='#30353c',
+                  mid='#868e98', hole='#0b0c0e'),
     # Dark frame ring, as the old sd2 oak (door_sd2_leaf): the light walnut face reads inside it.
     'wood': dict(outline='#0e0906', frame='#33231a', face='#7a5538', step='#5c3f2a', seam='#2a1c14',
                  mid='#9a7452', hole='#0a0705'),
-    # Safe green plate (vault doors), not steel's navy: a different hue at game size. Bright steel frame and bands.
-    'secure': dict(outline='#0d1410', frame='#cfd5d9', face='#3e5c47', step='#2f4737', seam='#a9b3b8',
-                   mid='#8fa096', hole='#070a08', band='#b4bec3'),
+    # Safe green plate (vault doors), not steel's grey: a different hue at game size. The second colour (frame,
+    # bands, jamb and seams) is a darker green, no grey.
+    'secure': dict(outline='#0a100c', frame='#243b2d', face='#3e5c47', step='#2f4737', seam='#1e3326',
+                   mid='#2c4636', hole='#060906', band='#223829'),
 }
 
-# Which sheets each finish makes (office keeps the stock N/S and flat side; steel keeps the navy sd2 leaf).
-MAKE = {
-    'office': ('sloped',),
-    'steel': ('ns', 'flat'),
-    'wood': ('ns', 'flat', 'sloped'),
-    'secure': ('ns', 'flat', 'sloped'),
-}
+# Which sheets each finish makes.
+MAKE = {f: ('ns', 'flat', 'sloped') for f in FINISHES}
 
 STOCK_OUTLINE = (73, 73, 73)
 FACE_REF = 220.0   # lightness of the stock face that maps to the finish face exactly

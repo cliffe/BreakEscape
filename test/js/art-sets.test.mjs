@@ -120,13 +120,9 @@ test('the map lines are written so the Ruby validators can read them', () => {
 // ---- lazy door styles ----------------------------------------------------------------------------------------
 test('lazy door styles: left out of the catalogue, each in exactly one set', () => {
     const catalogue = new Set(doors.catalogueTextures().map(t => t.key));
-    // A lazy style may reuse a sheet a non-lazy style already loads (lth_steel's side is sd2_grey's): that adds no load.
-    const shared = new Set(Object.entries(doors.DOOR_STYLES).filter(([, e]) => !e.lazy).flatMap(([id]) => doors.styleTextures(id).map(t => t.key)));
     for (const [styleId, entry] of Object.entries(doors.DOOR_STYLES)) {
         if (!entry.lazy) continue;
-        const own = doors.styleTextures(styleId).filter(t => !shared.has(t.key));
-        assert.ok(own.length > 0, `lazy style ${styleId} has no sheets of its own`);
-        for (const t of own) assert.ok(!catalogue.has(t.key), `${styleId}: ${t.key} loads for everyone`);
+        for (const t of doors.styleTextures(styleId)) assert.ok(!catalogue.has(t.key), `${styleId}: ${t.key} loads for everyone`);
         const owners = Object.entries(ART_SETS).filter(([, s]) => (s.doorStyles || []).includes(styleId)).map(([id]) => id);
         assert.equal(owners.length, 1, `lazy style ${styleId} is in sets [${owners}]`);
     }
