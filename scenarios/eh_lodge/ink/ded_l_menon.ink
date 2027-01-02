@@ -81,10 +81,16 @@ VAR lodge_lure_forum_landed = false // Synced scenario global (the forum lure la
 VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: he will take questions about the others
 VAR menon_rapport_done = false // NPC-local, saved with his variables: the rapport choice was taken (a reload keeps it)
 VAR menon_after_said = false // NPC-local, saved: his after-the-lure line was said (once)
+VAR lodge_mythos_menon_landed = false // Synced scenario global: the Mythos mail to him landed
+VAR menon_gwen_asked = false // NPC-local, saved with his variables: the Gwen question was asked
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
+=== function menon_gwen_due() ===
+~ return lodge_mythos_menon_landed and not menon_gwen_asked and not menon_done() and not ded_l_menon_cold
 
 // Rapport: due once the notice is saved, until taken; never once he is finished with the player or Cold.
 === function menon_rapport_due() ===
@@ -220,12 +226,13 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 
 = topics
 // The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
-+ {menon_rapport_due()} [The forum's hosting renews on Friday, doesn't it? I can look over the renewal with you. #kind:trick] -> menon_rapport
-+ {menon_after_due()} [Good night so far? #kind:ask] -> menon_after
-* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due()} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
-* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due()} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
-* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due()} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
-* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due()} [What's in the laptop bag? #kind:ask] -> menon_bag
+* {menon_gwen_due()} [Did Gwen mention me? #kind:ask] -> menon_gwen
++ {menon_rapport_due() and not menon_gwen_due()} [The forum's hosting renews on Friday, doesn't it? I can look over the renewal with you. #kind:trick] -> menon_rapport
++ {menon_after_due() and not menon_gwen_due()} [Good night so far? #kind:ask] -> menon_after
+* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
+* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_rapport_due() and not menon_after_due() and not menon_gwen_due()} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -306,6 +313,12 @@ Ravi Menon: The print reader logs every door, but it shows one member's entry an
 === menon_bag ===
 ~ menon_bag_asked = true
 Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry.
+-> hub.topics
+
+// The landed Mythos mail: he was told to expect the question. Same words in every deal.
+=== menon_gwen ===
+~ menon_gwen_asked = true
+Ravi Menon: Yes, she did. Go on, what do you want to ask? #grant_fact:lodge_ask_ded_l_menon
 -> hub.topics
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---

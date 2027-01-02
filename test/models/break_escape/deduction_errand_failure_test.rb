@@ -49,7 +49,7 @@ module BreakEscape
       'lodge_office' => [from('lodge_spare_card')],
       'lodge_vestry' => [from('lodge_sherry_glass', 'type:fingerprint_kit'), from('lodge_tea_mug', 'type:fingerprint_kit')],
       'lodge_av_cupboard' => [from('lodge_note_store_code'), from('lodge_attack_laptop', 'lodge_raffle_printer')],
-      'lodge_robing_chest' => [from('lodge_note_chest_code'), from('lodge_front_desk_mail')],
+      'lodge_robing_chest' => [from('lodge_note_chest_code'), from('lodge_robing_chest_memo')],
       'lodge_sea_steps' => [],
       'lodge_undercroft' => [],
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
@@ -76,12 +76,29 @@ module BreakEscape
       # The bar PC: the till printout's stored hash, cracked on the laptop.
       'ded_l_barman' => [from('lodge_till_slip', 'lodge_attack_laptop')],
       # The door engineer's login, written on the visit sheet saved on the bar PC.
-      'lodge_saltgate_maint' => [from('lodge_saltgate_visit_sheet')]
+      'lodge_saltgate_maint' => [from('lodge_saltgate_visit_sheet')],
+      # The front-desk PC's shared desk login, on the card in Gwen's unlocked drawer beside it.
+      'lodge_frontdesk' => [from('lodge_desk_signin_card')]
     }.freeze
 
     # Accounts with no password to learn anywhere: a session comes only from a finding (the door
     # controller's editable job). Never a lock's only way in, and never counted as opening it.
     SESSION_ONLY = %w[lodge_doorctl_admin].freeze
+
+    # Accounts whose password is learnt only by a finding read from a session on their own PC (the desk
+    # administrator's, in the desk PC's settings file). Whoever reads it is already in, so it is never a
+    # lock's only way in, and never counted as opening one.
+    FINDING_ONLY = %w[lodge_desk_admin].freeze
+
+    # The accounts a sign-in PC's access list admits, by the engine's own rule (people, roles, then the
+    # account's kind), or nil when the PC has no access list.
+    def self.admitted(scenario, pc)
+      return nil unless pc['access'].is_a?(Hash)
+
+      R.rooms(scenario).values.flat_map { |room| R.room_npcs(room) }
+       .select { |npc| npc['creds'].is_a?(Hash) && CredentialModel.pc_admits_account?(pc, npc) }
+       .map { |npc| npc['id'] }.uniq
+    end
 
     def self.key_lock?(item)
       item['lockType'].to_s.empty? || item['lockType'] == 'key'
@@ -89,7 +106,7 @@ module BreakEscape
 
     # What can be reached, for one state of the night. `seen` stops a lock that hides its own clue.
     class Walk
-      attr_reader :all, :failed, :closed
+      attr_reader :all, :failed, :closed, :scenario
 
       def initialize(scenario, all, failed: nil, closed: [], granted: [])
         @scenario = scenario
@@ -108,7 +125,7 @@ module BreakEscape
         if DeductionErrandFailureTest.key_lock?(node)
           node['pickable'] != false && lockpick?
         elsif node['lockType'] == 'login'
-          Array(node.dig('access', 'people')).any? { |person| password?(person, inner) }
+          Array(DeductionErrandFailureTest.admitted(@scenario, node)).any? { |person| password?(person, inner) }
         else
           LOCK_SOURCES.fetch(id, []).any? { |source| source?(source, inner) }
         end
@@ -258,10 +275,10 @@ module BreakEscape
       nodes.select { |node| node['locked'] && !self.class.key_lock?(node) }.flat_map do |node|
         next LOCK_SOURCES.key?(node['id']) ? [] : [node['id']] unless node['lockType'] == 'login'
 
-        people = Array(node.dig('access', 'people'))
-        next [node['id']] if (people - SESSION_ONLY).empty?
+        people = Array(self.class.admitted(scenario, node))
+        next [node['id']] if (people - SESSION_ONLY - FINDING_ONLY).empty?
 
-        (people - CREDENTIALS.keys - SESSION_ONLY).map { |person| "#{node['id']} (#{person})" }
+        (people - CREDENTIALS.keys - SESSION_ONLY - FINDING_ONLY).map { |person| "#{node['id']} (#{person})" }
       end.uniq
     end
 
@@ -314,16 +331,16 @@ module BreakEscape
       end
     end
 
-    # A sign-in PC (lockType login) that admits the person (named in access.people, or no list) can be stood
-    # at: everything around it opens. Its own lock is the person's password, which the caller checks. An
-    # account's profile follows it to every such PC, so the first one reached is enough.
+    # A sign-in PC (lockType login) that admits the person (by its access list, people or roles, or no list)
+    # can be stood at: everything around it opens. Its own lock is the person's password, which the caller
+    # checks. An account's profile follows it to every such PC, so the first one reached is enough.
     def sign_in_pc_reached?(walk, person)
       walk.all.any? do |p|
         pc = p[:chain].last
         next false unless pc['lockType'] == 'login'
 
-        people = Array(pc.dig('access', 'people'))
-        (people.empty? || people.include?(person)) && walk.reach?(p.merge(chain: p[:chain][0...-1]))
+        people = self.class.admitted(walk.scenario, pc)
+        (people.nil? || people.include?(person)) && walk.reach?(p.merge(chain: p[:chain][0...-1]))
       end
     end
 

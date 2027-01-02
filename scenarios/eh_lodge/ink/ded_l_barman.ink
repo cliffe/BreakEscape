@@ -187,7 +187,8 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 - lodge_fav_till_in and pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed and not kwame_drawer_noted:
     // The drawer is open but the admin login isn't cracked: say what is left (a live tester stopped here).
     ~ kwame_drawer_noted = true
-    Kwame Mensah: That's the drawer, thanks. I still need the admin password. All I've got is the hash on the printout I dropped at the end of the bar.
+    Kwame Mensah: That's the drawer, thanks. I still need the admin password.
+    Kwame Mensah: There's a printout I dropped at the end of the bar. Your laptop might make something of it.
 - doom_threshold_robes and not kwame_robes_noted:
     ~ kwame_robes_noted = true
     Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
@@ -213,7 +214,8 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 * {lodge_fav_kwame_wet and not kwame_soak_asked} [What happened down there? #kind:ask] -> kwame_soak
 * {lodge_fav_kwame_wet} [Go and get dry, Kwame. #kind:say] -> kwame_dry
 + {not pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [About getting you back into the till... #kind:help] -> kwame_till_offer
-* {not kwame_till_asked and not pq_ded_l_barman_handed and kwame_fav_n() == 0} [What about the till? #kind:ask] -> kwame_till
+* {not kwame_till_asked and not pq_ded_l_barman_taken and not pq_ded_l_barman_handed and kwame_fav_n() == 0} [What about the till? #kind:ask] -> kwame_till
++ {pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed and kwame_fav_n() == 0} [What's still to do on the till? #kind:ask] -> kwame_till_left
 * {not kwame_printout_asked and kwame_fav_n() == 0} [What do you print at shift change? #kind:ask] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till. #kind:help] -> kwame_hand_over
@@ -229,7 +231,10 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 === function kwame_core() ===
 ~ temp f = kwame_fav_n()
 ~ temp n = 2 + f // "Anything here worth a closer look?" and the exit, plus the favour choices
-{ not kwame_till_asked and not pq_ded_l_barman_handed and f == 0:
+{ not kwame_till_asked and not pq_ded_l_barman_taken and not pq_ded_l_barman_handed and f == 0:
+    ~ n = n + 1
+}
+{ pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed and f == 0:
     ~ n = n + 1
 }
 { not kwame_printout_asked and f == 0:
@@ -325,9 +330,20 @@ Kwame Mensah: The till takes a four-digit PIN. The admin screen is the one with 
 Kwame Mensah: The float tally is in the till, and I only open it at close.
 -> hub.topics
 
+// Re-askable while the favour is open: which part is left. The ink can't see the cracked password, so with the drawer
+// shut the line has to be true with or without it.
+=== kwame_till_left ===
+{ lodge_fav_till_in:
+    Kwame Mensah: The drawer's done. Just the admin password now.
+- else:
+    Kwame Mensah: Drawer's still locked. I need that open. And the admin password, if you've not got in with it yet.
+}
+-> hub.topics
+
 === kwame_printout ===
 ~ kwame_printout_asked = true
-Kwame Mensah: The till admin record, from shift change. I dropped it on the floor at the end of the bar. Only the hash is on it, not the password.
+Kwame Mensah: The till admin record, from shift change. I dropped it on the floor at the end of the bar.
+Kwame Mensah: The password's on it, but scrambled. Your laptop might make something of it.
 -> hub.topics
 
 === kwame_talk_bar ===

@@ -25,6 +25,8 @@ VAR pq_ded_l_oduya_refused = ""
 VAR pq_ded_l_oduya_beaten = false
 VAR pq_ded_l_oduya_wronged = false
 VAR lodge_lure_collector_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
+VAR lodge_mythos_oduya_landed = false // Synced scenario global: the Mythos mail to her landed
+VAR oduya_gwen_asked = false // NPC-local, saved with her variables: the Gwen question was asked
 VAR ded_l_oduya_questions = 0
 VAR oduya_bag_asked = false // NPC-local, saved with their variables: the bag refusal was heard (a reload keeps it, a knot read count would not)
 VAR oduya_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
@@ -104,6 +106,10 @@ VAR oduya_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was
 // Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
 === function oduya_rapport_due() ===
 ~ return se_intel_lodge_oduya_date and not oduya_rapport_done and not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold
+
+// A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
+=== function oduya_gwen_due() ===
+~ return lodge_mythos_oduya_landed and not oduya_gwen_asked and not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold
 
 // FIX9: her tool's short name for the role (the same words as the offer).
 === function oduya_tool_name() ===
@@ -241,12 +247,13 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 
 = topics
 // The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at six).
-+ {oduya_rapport_due()} [Twenty years of the shop. Congratulations. I saw the cake on Tidings. #kind:ask] -> oduya_rapport
-+ {oduya_noticed_due()} [Enjoying the evening? #kind:ask] -> oduya_noticed
-* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due()} [How's the book trade? #kind:ask] -> oduya_talk_trade
-* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due()} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
-* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due()} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
-* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due()} [What's in the briefcase? #kind:ask] -> oduya_bag
+* {oduya_gwen_due()} [Did Gwen mention me? #kind:ask] -> oduya_gwen
++ {oduya_rapport_due() and not oduya_gwen_due()} [Twenty years of the shop. Congratulations. I saw the cake on Tidings. #kind:ask] -> oduya_rapport
++ {oduya_noticed_due() and not oduya_gwen_due()} [Enjoying the evening? #kind:ask] -> oduya_noticed
+* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due() and not oduya_gwen_due()} [How's the book trade? #kind:ask] -> oduya_talk_trade
+* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due() and not oduya_gwen_due()} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
+* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due() and not oduya_gwen_due()} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
+* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold and not oduya_rapport_due() and not oduya_noticed_due() and not oduya_gwen_due()} [What's in the briefcase? #kind:ask] -> oduya_bag
 + {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
 + {not oduya_done() and not pq_finale and not lodge_fav_oduya_off and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -335,6 +342,12 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 }
 Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
+-> hub.topics
+
+// The landed Mythos mail: she was told to expect the question. Same words in every deal.
+=== oduya_gwen ===
+~ oduya_gwen_asked = true
+Delphine Oduya: She did. Sit down. What would you like to know? #grant_fact:lodge_ask_ded_l_oduya
 -> hub.topics
 
 // Rapport: honest common ground. Same words in every deal. The offer only if she isn't taking questions already.
