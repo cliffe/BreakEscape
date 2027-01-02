@@ -1027,13 +1027,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!item || this.lookBusy.has(k) || !this.gameState?.isActive || this.status !== 'ready') return { sent: false };
         if (item.line === 'config' && item.served) return this.readSettings(pcId, key);
         this.noteActivity();
-        // The Test goes once it is answered: a player on the keyboard is moved on to the next control
-        const focused = this.focusedControl();
-        const at = focused?.action === 'look-test' && focused.id === pcId && focused.sub === key ? { keys: this.renderer.byKeyboard?.() === true } : null;
-        // A player who goes elsewhere meanwhile is not fetched back, even if a redraw then drops their focus
-        let moved = false;
-        const onMove = (e) => { if (e.target?.closest?.('[data-look-item]')?.dataset.lookItem !== key) moved = true; };
-        if (at) document.addEventListener('focusin', onMove);
+        const place = this.lookPlace(pcId, key);
         this.lookBusy.add(k);
         this._safely('redraw', () => this.redraw());
         const hold = new Promise(r => setTimeout(r, READING_HOLD_MS));
@@ -1065,17 +1059,43 @@ export class NetworkViewMinigame extends MinigameScene {
             }
         } finally {
             this.lookBusy.delete(k);
-            document.removeEventListener('focusin', onMove);
+            place.stop();
         }
         if (this._reported || this._ending) return out;
         if (this.view?.localLook === true) this.view = keepKinds(this.foldLocal(this.view), this.kinds, this.risks);
         this._safely('redraw', () => this.redraw());
         if (failed) this.showNotice(REQUEST_FAILED_TEXT, pcId, pendingKey('look-test', pcId));
         // What the test found is drawn below the whole list, often out of sight on a small screen
-        if (found && !failed) this._safely('scroll', () => this.renderer.showFinding?.(found));
-        else if (!item.planted) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
-        if (at && !moved) this._safely('focus', () => this.renderer.focusAfterLook?.(pcId, key, found, { scroll: at.keys }));
+        // (the focus goes first, as a control beside the find may be out of sight too)
+        if (found && !failed) {
+            place.moveOn(found);
+            this._safely('scroll', () => this.renderer.showFinding?.(found));
+        } else {
+            if (!item.planted) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
+            place.moveOn(null);
+        }
         return out;
+    }
+
+    /**
+     * The focus on an item's Test (or Read), whose button goes once it is answered: `moveOn` gives it to the next
+     * control, or to what was found. A player who went elsewhere before `stop` is not fetched back, even if a redraw dropped their focus.
+     */
+    lookPlace(pcId, key) {
+        const f = this.focusedControl();
+        if (!key || f?.action !== 'look-test' || f.id !== pcId || f.sub !== key) return { stop() {}, moveOn: () => false };
+        const scroll = this.renderer.byKeyboard?.() === true;
+        let moved = false;
+        const onMove = (e) => { if (e.target?.closest?.('[data-look-item]')?.dataset.lookItem !== key) moved = true; };
+        document.addEventListener('focusin', onMove);
+        return {
+            stop: () => document.removeEventListener('focusin', onMove),
+            moveOn: (found) => {
+                let given = false;
+                if (!moved) this._safely('focus', () => { given = this.renderer.focusAfterLook?.(pcId, key, found, { scroll }) === true; });
+                return given;
+            }
+        };
     }
 
     /** Local findings are on no service tile, so their Confirm (which Run presses first) is added here. */
@@ -1136,7 +1156,16 @@ export class NetworkViewMinigame extends MinigameScene {
         // Only the file pressed shows it is being read
         if (typeof item === 'string') this.readingItem.set(pcId, item);
         else this.readingItem.delete(pcId);
-        return this.sendLook(pcId, 'read-settings', ['config']);
+        const ids = () => new Set((this.allRows().find(r => r?.id === pcId)?.localFindings || []).map(f => f?.id));
+        const before = ids();
+        const place = this.lookPlace(pcId, item);
+        let out;
+        try { out = await this.sendLook(pcId, 'read-settings', ['config']); } finally { place.stop(); }
+        if (out.sent && !this._reported && !this._ending) {
+            const given = place.moveOn([...ids()].find(id => !before.has(id)) ?? null);
+            if (given && out.answer && out.answer.success !== false) this._safely('scroll', () => this.renderer.showRead?.(pcId));
+        }
+        return out;
     }
 
     /** One look request for a row control (`action`): busy, the answer, its refusals, the keyring and the focus. */

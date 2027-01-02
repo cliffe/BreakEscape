@@ -454,19 +454,23 @@ export class PanelsRenderer {
             .find(el => el.dataset.lookItem === key && el.closest('[data-host-id]')?.dataset.hostId === hostId) || null;
     }
 
-    /** After a Test whose button has gone: the found vulnerability's first control, else the next one after the item, else the one before. */
+    /** After a Test whose button has gone: the found vulnerability's first control, else the nearest after it (or after the item), else before. */
     focusAfterLook(hostId, key, found, { scroll = false } = {}) {
-        const item = this.lookItemElement(hostId, key);
         const at = document.activeElement;
         // Focus the player has put somewhere else meanwhile is left there
-        if (!item || (at && at !== document.body && at.isConnected)) return;
-        const li = item.closest('[data-host-id]');
-        const free = (b) => !b.disabled && !b.closest('[hidden]');
+        if (at && at !== document.body && at.isConnected) return false;
         const hit = found ? this.findingElement(findFinding(this.view, found)?.finding.alias) : null;
-        const all = [...li.querySelectorAll('[data-action]')].filter(free);
-        const next = (hit && [...hit.querySelectorAll('[data-action], [data-hint]')].find(free)) || all.find(b => item.compareDocumentPosition(b) & 4)
-            || all.filter(b => item.compareDocumentPosition(b) & 2).pop();
-        next?.focus?.({ preventScroll: !scroll });
+        const from = hit || this.lookItemElement(hostId, key) || this.readElement(hostId);
+        const li = from?.closest('[data-host-id]');
+        if (!li) return false;
+        const all = [...li.querySelectorAll('[data-action], [data-hint]')].filter(b => !b.disabled && !b.closest('[hidden]'));
+        const before = all.filter(b => from.compareDocumentPosition(b) & 2);
+        // One the styles hide takes no focus: on to the next
+        for (const b of [...all.filter(x => !before.includes(x)), ...before.reverse()]) {
+            b.focus({ preventScroll: !scroll });
+            if (document.activeElement === b) return true;
+        }
+        return false;
     }
 
     /** The host row an ops offer is about: a scan's target, a check's host, a confirm's finding's host. */

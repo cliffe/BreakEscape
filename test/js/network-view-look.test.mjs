@@ -1020,6 +1020,54 @@ test('after a Test its focus goes on to the next control, and to the vulnerabili
     assert.equal(document.activeElement.closest('[data-look-item], [data-finding]'), null);
 });
 
+test('after a find by keyboard, a control the styles hide is passed over, and with no attack card the nearest one is used', async () => {
+    const proto = window.HTMLElement.prototype;
+    const realFocus = proto.focus;
+    for (const card of [true, false]) {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        if (!card) {
+            h.body.techniques = {};
+            h.body.footholds[0].techniques = {};
+            await h.scene.refetch({ sync: false });
+            h.scene.redraw();
+        }
+        // In a browser the finding's own pick button is display:none here, and focus() on it does nothing
+        proto.focus = function (o) { if (this.dataset?.action !== 'select-finding') realFocus.call(this, o); };
+        try {
+            const b = jobItem(h, ROTA).querySelector('[data-action="look-test"]');
+            b.focus();
+            b.click();
+            await wait(900);
+        } finally { proto.focus = realFocus; }
+        const at = document.activeElement;
+        assert.ok(h.li().contains(at) && at.dataset.action, `card ${card}`);
+        assert.equal(!!at.closest('[data-finding]'), card);
+    }
+});
+
+test('after Read on a settings file the focus moves on too, and a refused one keeps it', async () => {
+    for (const [look, ok] of [[[SETTINGS], true], [[], true], [[SETTINGS], false]]) {
+        const h = await openItems('linux', look);
+        const item = [...h.li().querySelectorAll('[data-look-line="config"] + ul [data-look-item]')].find(e => e.textContent.includes(FILE));
+        const key = item.dataset.lookItem;
+        const found = ok && look.length ? [{ ...findingN(9), via: 'config', status: 'confirmed', kindHidden: false }] : [];
+        window.ApiClient.networkLook = async () => {
+            if (!ok) return { success: false };
+            const row = h.body.footholds[0].hosts[0];
+            row.localFindings = [...(row.localFindings || []), ...found];
+            return { success: true, looked: ALL, findings: clone(row.localFindings) };
+        };
+        const b = item.querySelector('[data-action="look-test"]');
+        b.focus();
+        b.click();
+        await wait(900);
+        const at = document.activeElement;
+        assert.ok(h.li().contains(at) && at.dataset.action, `${look.length} ${ok}: ${at.outerHTML.slice(0, 90)}`);
+        if (!ok) assert.equal(at.closest('[data-look-item]')?.dataset.lookItem, key);
+        if (found.length) assert.ok(at.closest('[data-finding]'), 'on what the file held');
+    }
+});
+
 test('only a harmless answer asks for its place: a refused or failed Test moves nothing', async () => {
     for (const [answer, which, times] of [[null, NIGHT, 1], [{ success: false, error: 'no' }, ROTA, 0], ['throw', ROTA, 0]]) {
         const h = await openItems('linux', [jobLook(ROTA)]);
