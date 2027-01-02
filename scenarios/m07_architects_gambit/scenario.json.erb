@@ -3259,6 +3259,13 @@ scada_password = "CascadeWindow19"
             { "color": "#9fd4ff", "radius": 26, "intensity": 0.55, "effect": "screen", "offsetY": 2, "above": true }
           ],
           "pnw_console": [ { "color": "#8fe0c0", "radius": 30, "intensity": 0.45, "effect": "screen", "offsetY": -10 } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the painted master desk, its return
+            or the operator console) and screen light, which only shows if this room's ambient goes dim
+            (luma under 0.6; it is about 0.65 now). %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["camp_d_master_desk", "pnw_desk_return", "pnw_console"] },
+          "screenLight": { "reach": 2 }
         }
       },
       "connections": {

@@ -388,18 +388,6 @@
      "y": 112.0,
      "width": 24,
      "height": 19
-    },
-    {
-     "id": 18,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6009,
-     "x": 196,
-     "y": 148,
-     "width": 52,
-     "height": 69
     }
    ],
    "opacity": 1,
@@ -576,17 +564,6 @@
      "y": 120,
      "width": 16,
      "height": 8
-    },
-    {
-     "id": 19,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 198,
-     "y": 136,
-     "width": 48,
-     "height": 12
     }
    ],
    "opacity": 1,
