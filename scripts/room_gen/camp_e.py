@@ -314,6 +314,8 @@ def build(ext):
                           "tilecount": 100, "tileheight": 32, "tilewidth": 32})
     layers["room"]["data"] = [SHEET_GID + i for i in range(100)]
 
+    # room_hq_ops' office-misc-cup3 (id 8) is left out: every office-misc-cup* in a map is a working drink
+    layers[T]["objects"] = [o for o in layers[T]["objects"] if o["id"] != 8]
     by_id = {o["id"]: o for l in m["layers"] for o in l.get("objects", [])}
     for oid, sprite in SWAP.items():
         o = by_id[oid]

@@ -68,7 +68,7 @@ const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, 
 // m05: the data centre's upload terminal (the orange screen on the desk) and the tape library's small display
 const M05_DATA_CENTER = { screen: { area: [[183, 232, 34, 24], [322, 175, 18, 14]], strength: 0.5 } };
 // m05: steam rising off the kettle and the espresso machine on the break-room counter
-const M05_BREAK_ROOM = { mist: [{ area: [158, 178, 28, 34], alpha: 0.14, dir: -1, every: 3 }, { area: [252, 170, 32, 36], alpha: 0.14, dir: -1, every: 3 }] };
+const M05_BREAK_ROOM = { mist: [{ area: [160, 185, 22, 27], alpha: 0.14, dir: -1, every: 3 }, { area: [252, 170, 32, 36], alpha: 0.14, dir: -1, every: 3 }] };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge

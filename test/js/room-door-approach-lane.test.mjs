@@ -51,7 +51,9 @@ function collisionBoxes(map) {
 // m05 rooms that have a north connection (lobby, main corridor, server hallway, open office, server room).
 // The other room_qdc_* maps (break, lab, security, torres, vault) only ever use their south or side doors,
 // so a blocked unused north door tile in them does not trap anyone.
-const files = ["lobby", "hall", "server_hall", "open", "servers"].map((n) => `room_qdc_${n}.json`);
+const files = ["lobby", "hall", "server_hall", "open", "servers"].map((n) => `room_qdc_${n}.json`)
+    // m05's painted maps (hand maps)
+    .concat('room_camp_k_qdc_hall.json', 'room_qdc_server_hall_art.json', 'room_qdc_servers_art.json');
 
 test('there are room_qdc_* maps to check', () => {
     assert.ok(files.length >= 5);
