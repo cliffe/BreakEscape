@@ -173,22 +173,19 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
                 partsList.append(li);
             }
             partsBox.hidden = false;
-            // On a phone the strip is shorter than its rows: bring the row just set into view inside the strip
-            // only (its own scrollTop; scrollIntoView would move the page too)
+            // The rows scroll inside their own box: bring the row just set into view there only (its own
+            // scrollTop; scrollIntoView would move the page too). No row just set: the summary, from the top.
             const now = partsList.querySelector('[aria-current]');
-            // No row just set: the summary, read from the top
-            if (!now) root.scrollTop = 0;
-            else if (root.scrollHeight > root.clientHeight) {
-                // On an upright phone the headline stays stuck at the top, over whatever is under it
-                const head = doc.defaultView?.getComputedStyle(line).position === 'sticky' ? line.offsetHeight : 0;
-                const top = now.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+            if (!now) partsBox.scrollTop = 0;
+            else if (partsBox.scrollHeight > partsBox.clientHeight) {
+                const top = now.getBoundingClientRect().top - partsBox.getBoundingClientRect().top + partsBox.scrollTop;
                 const bottom = top + now.getBoundingClientRect().height;
                 let to = null;
-                if (top - head < root.scrollTop) to = top - head;
-                else if (bottom > root.scrollTop + root.clientHeight) to = bottom - root.clientHeight;
+                if (top < partsBox.scrollTop) to = top;
+                else if (bottom > partsBox.scrollTop + partsBox.clientHeight) to = bottom - partsBox.clientHeight;
                 if (to !== null) {
-                    if (!reducedMotion() && typeof root.scrollTo === 'function') root.scrollTo({ top: to, behavior: 'smooth' });
-                    else root.scrollTop = to;
+                    if (!reducedMotion() && typeof partsBox.scrollTo === 'function') partsBox.scrollTo({ top: to, behavior: 'smooth' });
+                    else partsBox.scrollTop = to;
                 }
             }
         },
@@ -767,7 +764,10 @@ async function mailRun(run, state) {
     const elsewhere = (d, c) => !!(c && d?.contactId && d.contactId !== c.id);
     const startContact = client.contacts().find((c) => c && c.targetId === target.id) || null;
     const back = elsewhere(savedDrafts[origAccount], startContact) ? 'kept' : 'back';
-    const backLine = mythosLeft ? `The earlier draft is ${back}.` : `Your own draft is ${back}.`;
+    // and the line names them, so it never reads as a draft to the person cast at
+    const keptFor = back === 'kept' ? client.contacts().find((c) => c && c.id === savedDrafts[origAccount].contactId)?.name : null;
+    const forWhom = typeof keptFor === 'string' && keptFor ? ` to ${keptFor}` : '';
+    const backLine = mythosLeft ? `The earlier draft${forWhom} is ${back}.` : `Your own draft${forWhom} is ${back}.`;
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -956,7 +956,7 @@ async function mailRun(run, state) {
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
         if (moved) {
-            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ' Your own draft is kept.';
+            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ` Your own draft${forWhom} is kept.`;
             return `Stopped ${after}: you picked someone else. Nothing sent.${draft}`;
         }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
@@ -1234,6 +1234,16 @@ async function mailRun(run, state) {
         sent = true;
         state.sent = true;
         settleDrafts();
+        // After a send too, the line says where the player's own draft is. If they send anything themselves
+        // while Mythos waits for the reply, it says nothing of the draft: that may be the one they sent.
+        const afterSend = client.params.onSend;
+        let sentInWait = false;
+        const watchSend = (...a) => { sentInWait = true; return typeof afterSend === 'function' ? afterSend(...a) : undefined; };
+        client.params.onSend = watchSend;
+        const withOwn = (text) => {
+            if (client.params?.onSend === watchSend) client.params.onSend = afterSend;
+            return `${text}${hadOwn && !ownSent() && !sentInWait ? ` ${backLine}` : ''}`;
+        };
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. Waiting for ${possessive(name)} reply.`);
@@ -1248,15 +1258,15 @@ async function mailRun(run, state) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             replyWait = false;
-            if (!landed) { end('sent', `Sent. ${possessive(name)} reply will be in the inbox.`); return; }
+            if (!landed) { end('sent', withOwn(`Sent. ${possessive(name)} reply will be in the inbox.`)); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
             const g = globalsNow();
             const keys = Object.keys(want);
-            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${possessive(name)} reply is in the inbox.`); return; }
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', withOwn(`Sent. ${possessive(name)} reply is in the inbox.`)); return; }
         }
-        end('sent', learning(parts, result));
+        end('sent', withOwn(learning(parts, result)));
     }
 
     function learning(parts, r) {
