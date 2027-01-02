@@ -233,7 +233,7 @@
         "topUps": true,
         "people": true
       },
-      "learnHint": "You can learn more attacks in the camp."
+      "learnHint": "Have a look round the bridge."
     },
     "playerRoles": [
       {
@@ -3674,7 +3674,7 @@
               {
                 "eventPattern": "workstation_owner_returned:bridge_pc",
                 "condition": "globalVars.r_bridge_open === true",
-                "cooldown": 60000,
+                "cooldown": 180000,
                 "overMinigame": true,
                 "barkInRoomOnly": true,
                 "bark": "I'm back. I need my screen."
@@ -3971,7 +3971,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "7a54c36713bfa5e2"
+              "password": "0bb0c5f9bd68057e"
             }
           },
           {
@@ -3983,7 +3983,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "af2277b00a97f775"
+              "password": "0e246c36f17a9328"
             }
           },
           {
@@ -3995,7 +3995,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "746fc77b78282cca"
+              "password": "e0b300863834d9da"
             }
           },
           {
@@ -5059,7 +5059,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: hawser73",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: swell74",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5962,7 +5962,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: hawser73",
+                "text": "Engine controller login: swell74",
                 "observations": "The captain's job note."
               },
               {
@@ -6289,7 +6289,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "hawser73"
+                  "secret": "swell74"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6384,7 +6384,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: sounding68"
+                "text": "Survey laptop: lantern24"
               },
               {
                 "type": "notes",
@@ -6426,7 +6426,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "sounding68"
+              "password": "lantern24"
             },
             "staff": false,
             "eventMappings": [
@@ -7304,7 +7304,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "hawser73",
+            "requires": "swell74",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7697,7 +7697,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: sounding68",
+                "text": "Survey laptop: lantern24",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15773,7 +15773,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "7a54c36713bfa5e2",
+        "password": "0bb0c5f9bd68057e",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15792,7 +15792,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "af2277b00a97f775",
+        "password": "0e246c36f17a9328",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15811,7 +15811,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "sounding68",
+        "password": "lantern24",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15830,7 +15830,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "746fc77b78282cca",
+        "password": "e0b300863834d9da",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15873,7 +15873,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "7a54c36713bfa5e2",
+        "password": "0bb0c5f9bd68057e",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15892,7 +15892,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "af2277b00a97f775",
+        "password": "0e246c36f17a9328",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15911,7 +15911,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "sounding68",
+        "password": "lantern24",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15930,7 +15930,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "746fc77b78282cca",
+        "password": "e0b300863834d9da",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -24119,7 +24119,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks in the camp."
+            "learnHint": "Have a look round the bridge."
           },
           "resumeSpawn": [
             {
@@ -25164,7 +25164,7 @@
                   },
                   {
                     "bark": "I'm back. I need my screen.",
-                    "cooldown": 60000,
+                    "cooldown": 180000,
                     "condition": "globalVars.r_bridge_open === true",
                     "eventPattern": "workstation_owner_returned:bridge_pc",
                     "overMinigame": true,
@@ -44347,7 +44347,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks in the camp."
+            "learnHint": "Have a look round the bridge."
           },
           "resumeSpawn": [
             {

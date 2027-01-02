@@ -222,7 +222,7 @@ end
       "revealsFacts": ["r_bell_mark"],
       "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
   ] } },
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true }, "learnHint": "You can learn more attacks in the camp." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true }, "learnHint": "Have a look round the bridge." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask as soon as the keylogger is on. It opens what the captain's login note opens, and the captain
@@ -1652,7 +1652,7 @@ v_open_screen = lambda do |json|
     { 'eventPattern' => 'workstation_owner_left:bridge_pc', 'condition' => 'data.screenLocked === false', 'cooldown' => 0,
       'setGlobal' => { 'r_bridge_open' => true } },
     { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'condition' => 'globalVars.r_bridge_open === true',
-      'cooldown' => 60_000, 'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => "I'm back. I need my screen." },
+      'cooldown' => 180_000, 'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => "I'm back. I need my screen." },
     { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
     { 'eventPattern' => 'workstation_owner_returned:bridge_pc',
       'condition' => 'data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true',
