@@ -74,11 +74,20 @@ module BreakEscape
   # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
   class LodgeFavourRowsTest < ActiveSupport::TestCase
     ROW_GUESTS = {
-      'menon' => ['Ravi Menon', 'Hold it up for his photo: terrace rail', 'His gift, when you hand it over'],
-      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards, at the hand-in'],
-      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'What he promised, at the hand-in'],
-      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'What she promised, at the hand-in'],
-      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: Great Hall', 'What she promised, at the hand-in']
+      'menon' => ['Ravi Menon', 'Take it to the terrace rail and hold it up for his photo', 'His gift, when you hand it over'],
+      'quayle' => ['Prof. Quayle', 'Go to the library lectern and read the old words aloud', 'Raffle cards, at the hand-in'],
+      'wrona' => ['Tomasz Wrona', 'Go to the sea steps door and free the storm bar', 'What he promised, at the hand-in'],
+      'hargreaves' => ['Mei Lin Hargreaves', 'Go to the bar and ask Kwame to fetch her field notebook',
+                       'What she promised, at the hand-in'],
+      'oduya' => ['Delphine Oduya', 'Go to the Great Hall and silence the flood alarm', 'What she promised, at the hand-in']
+    }.freeze
+
+    PIECE_REWARDS = {
+      'menon' => 'His thanks (his gift needs the job done too)',
+      'quayle' => 'Her thanks (the raffle cards need the job done too)',
+      'wrona' => 'His thanks (his gift needs the job done too)',
+      'hargreaves' => 'Her thanks (her gift needs the job done too)',
+      'oduya' => 'Her thanks (her gift needs the job done too)'
     }.freeze
 
     def data
@@ -101,6 +110,13 @@ module BreakEscape
       flunk 'ded_l_handler: not in any room'
     end
 
+    # The favour rows close their block; rows about other things (the ringing text) may follow it.
+    private def handler_mappings_to_last_favour
+      last = handler_mappings.rindex { |m| m.to_json.include?('lodge_fav_') }
+      assert last, 'the handler has favour rows'
+      handler_mappings[0..last]
+    end
+
     test 'each favour aim opens on an answer and says the tool comes at the hand-in' do
       ROW_GUESTS.each do |guest, (name, _errand, _reward)|
         a = aim(guest)
@@ -115,9 +131,9 @@ module BreakEscape
       ROW_GUESTS.each do |guest, (name, _errand, _reward)|
         piece = aim(guest)['tasks'].first
         assert piece['taskId'] == "lodge_fav_#{guest}_task", "#{guest}: piece row first"
-        assert piece['title'] == "#{name}'s keepsake", "#{guest}: piece row title"
+        assert piece['title'] == "Find #{name}'s keepsake", "#{guest}: piece row title"
         assert !piece['optional'], "#{guest}: piece row not optional"
-        assert piece['reward'] == 'A thank-you', "#{guest}: piece row reward"
+        assert piece['reward'] == PIECE_REWARDS[guest], "#{guest}: piece row reward"
         assert piece['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: piece row lost on KO"
         twg = piece['titleWhenGlobal']
         take = "Take what you found to #{name}"
@@ -236,7 +252,7 @@ module BreakEscape
     end
 
     test 'the handler opens the errand on a yes and skips it at a hand-in with the errand undone, last in its list' do
-      rows = handler_mappings.last((7 * ROW_GUESTS.size) + 2)
+      rows = handler_mappings_to_last_favour.last((7 * ROW_GUESTS.size) + 2)
       { 'gwen' => %w[steward lodge_fav_gwen_tool], 'kwame' => %w[barman pq_ded_l_barman_tool] }.each do |s, (pq, tool)|
         reload = rows.find { |m| m['completeTask'] == "lodge_fav_#{s}_task" }
         assert reload && reload['eventPattern'] == 'game_loaded' &&
@@ -272,7 +288,7 @@ module BreakEscape
     end
 
     test 'a reload ticks the errand and piece rows a trigger missed, in the last mappings' do
-      rows = handler_mappings.last(3 * ROW_GUESTS.size)
+      rows = handler_mappings_to_last_favour.last(3 * ROW_GUESTS.size)
       assert rows.all? { |m| m['eventPattern'] == 'game_loaded' && !m['condition'].include?('||') }, 'plain load mappings'
       ROW_GUESTS.each_key do |guest|
         fav = "globalVars.lodge_fav_#{guest}_"

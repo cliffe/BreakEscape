@@ -9,7 +9,7 @@ const store = new Map();
 globalThis.window = { gameState: { globalVariables: {} }, addNote: () => {}, submitSECapture: () => {} };
 globalThis.localStorage = { setItem: (k, v) => store.set(k, v), getItem: k => store.get(k) ?? null, removeItem: k => store.delete(k) };
 
-const { planRead, MailReaders, lookupPerson } = await import('../../public/break_escape/js/systems/mail-readers.js');
+const { planRead, MailReaders, lookupPerson, installMailReaders, CHECK_MS } = await import('../../public/break_escape/js/systems/mail-readers.js');
 const { MailScheduler } = await import('../../public/break_escape/js/systems/mail-scheduler.js');
 
 const T = 1_000_000;
@@ -76,9 +76,12 @@ function rig({ person = {}, moment = true } = {}) {
     };
     const lookup = id => ({ state: 'free', nearDesk: false, noPhone: false, ...person, ...people[id] });
     const menu = { open: false };
-    const readers = new MailReaders({ scheduler, phoneMoment: moment ? phoneMoment : null, lookup, now: () => clock.t, dispatcher,
+    const ticking = new Map();  // timer id -> its period: never run here, check() is called by hand
+    let made = 0;
+    const timers = { setInterval: (fn, ms) => { ticking.set(++made, ms); return made; }, clearInterval: id => ticking.delete(id) };
+    const readers = new MailReaders({ scheduler, phoneMoment: moment ? phoneMoment : null, lookup, now: () => clock.t, dispatcher, timers,
         isPaused: () => menu.open });
-    const r = { menu, clock, people, shared, buzzes, phoneMoment, calls, answer, scheduler, readers, dispatcher, listeners };
+    const r = { ticking, menu, clock, people, shared, buzzes, phoneMoment, calls, answer, scheduler, readers, dispatcher, listeners };
     r.run = (ms, each = 1000) => { for (let i = 0; i < ms; i += each) { clock.t += each; r.readers.check(); scheduler.tick(); } };
     r.end = (id, extra = {}) => dispatcher.emit(`npc_phone_moment_ended:${id}`, { kind: 'read', owner: calls.filter(c => c.id === id).at(-1)?.owner, reason: 'done', ...extra });
     r.reads = () => calls.filter(c => c.kind === 'read');
@@ -440,6 +443,108 @@ test('nothing is saved: after a reload the reply keeps its saved time', () => {
     assert.equal(store.size, 0);
 });
 
+// ── the timer ─────────────────────────────────────────────────────────────
+for (const [name, closed, due] of [['after closing', true, 1000], ['with mail left open', false, 6000]]) {
+    test(`the buzz is within ${CHECK_MS} ms of its time ${name}, wherever the timer falls`, () => {
+        for (const phase of [1, 60, 130, 199, 249]) {
+            const r = rig();
+            send(r, 'ann_mail', 'm1');
+            const closedAfter = 400;
+            r.clock.t += closedAfter;
+            if (closed) r.readers.onMailClosed();
+            const want = closed ? closedAfter + due : due;
+            r.clock.t += phase;
+            while (!r.buzzes.length && r.clock.t < T + 10000) { r.readers.check(); r.clock.t += CHECK_MS; }
+            assert.ok(r.buzzes[0].at >= want && r.buzzes[0].at <= want + 250, `phase ${phase}: ${r.buzzes[0].at}, due ${want}`);
+        }
+    });
+}
+
+test('no timer before a send, one after, none once the last entry goes', () => {
+    const r = rig();
+    assert.equal(r.ticking.size, 0);
+    send(r, 'ann_mail', 'm1');
+    send(r, 'jo_mail', 'm2');
+    assert.deepEqual([...r.ticking.values()], [250]);
+    r.run(7000, 250);
+    r.end('ann');
+    assert.equal(r.ticking.size, 1, 'jo is still waiting');
+    r.end('jo');
+    assert.equal(r.ticking.size, 0);
+    send(r, 'ann_mail', 'm3');
+    assert.equal(r.ticking.size, 1, 'and it starts again');
+});
+
+test('no timer is left after a skip', () => {
+    const r = rig();
+    r.shared.ann = 'ko';
+    send(r, 'ann_mail', 'm1');
+    r.run(7000, 250);
+    assert.deepEqual([r.readers.waiting.size, r.ticking.size], [0, 0]);
+});
+
+test('a queued second mail keeps the timer until it too is done', () => {
+    const r = rig();
+    send(r, 'ann_mail', 'm1');
+    r.readers.onMailClosed();
+    r.run(3000, 250);
+    send(r, 'ann_mail', 'm2');
+    r.readers.onMailClosed();
+    r.end('ann');
+    assert.deepEqual([r.readers.waiting.size, r.ticking.size], [1, 1]);
+    r.run(3000, 250);
+    r.end('ann');
+    assert.deepEqual([r.readers.waiting.size, r.ticking.size], [0, 0]);
+});
+
+for (const [name, set] of [['busy', r => { r.shared.ann = 'busy'; }], ['refusing the moment', r => { r.answer.value = { refused: 'in_moment' }; }]]) {
+    test(`somebody ${name} is looked at about once a second`, () => {
+        const r = rig();
+        set(r);
+        let looks = 0;
+        const stateOf = r.phoneMoment.stateOf;
+        r.phoneMoment.stateOf = id => { looks++; return stateOf(id); };
+        send(r, 'slow_mail', 'm1');
+        r.run(6000 - 250, 250);
+        assert.equal(looks, 0, 'not looked at before the buzz is due');
+        r.run(10250, 250);
+        // busy: one look a second; refused: a look at the buzz and one at the read, each 2 s round
+        assert.ok(looks >= 9 && looks <= 12, `${looks} looks in 10 s`);
+    });
+}
+
+test('a pause is noticed between looks at a busy person', () => {
+    const r = rig();
+    send(r, 'slow_mail', 'm1');
+    r.run(6000, 250);               // buzzed
+    r.menu.open = true;
+    r.run(250, 250);
+    assert.equal(r.readers.waiting.get('ann').buzzed, null);
+});
+
+test('installing twice leaves one timer', () => {
+    const real = [globalThis.setInterval, globalThis.clearInterval];
+    const live = new Set();
+    let made = 0;
+    globalThis.setInterval = () => { live.add(++made); return made; };
+    globalThis.clearInterval = id => live.delete(id);
+    try {
+        const deps = { scheduler: { replyDelayMs: () => 20000 }, phoneMoment: { stateOf: () => ({ state: 'free' }) } };
+        const first = installMailReaders(deps);
+        assert.equal(live.size, 0, 'none until something is sent');
+        first.onSent({ target: target('ann_mail'), msgId: 'm1' });
+        const second = installMailReaders(deps);
+        assert.equal(live.size, 0);
+        second.onSent({ target: target('ann_mail'), msgId: 'm2' });
+        assert.equal(live.size, 1);
+        assert.equal(window.mailReaders, second);
+        second.stopTimer();
+    } finally {
+        [globalThis.setInterval, globalThis.clearInterval] = real;
+        delete window.mailReaders;
+    }
+});
+
 // ── hastenReplies ─────────────────────────────────────────────────────────
 test('hastenReplies moves only queued text and ink jobs with that id, and never later', () => {
     const r = rig();
@@ -525,3 +630,34 @@ for (const [name, set, state, nearDesk] of states) {
         assert.equal(got.nearDesk, nearDesk);
     });
 }
+
+// ── ordinary contacts ─────────────────────────────────────────────────────
+test('onSentToContact: own link, then the delay given, the contact delay, else 20 s', () => {
+    for (const [contact, delayMs, want] of [
+        [{ inRoom: 'ann', replyDelaySeconds: 40 }, 15000, 15000],
+        [{ inRoom: 'ann', replyDelaySeconds: 40 }, undefined, 40000],
+        [{ inRoom: 'ann', replyDelaySeconds: -1 }, undefined, 20000],
+        [{ inRoom: 'ann' }, undefined, 20000]
+    ]) {
+        const r = rig();
+        r.readers.onSentToContact({ contact, msgId: 'm1', delayMs, landed: true });
+        assert.deepEqual(r.readers.waiting.get('ann'), { msgIds: ['m1'], sentAt: T, D: T + want, closedAt: null, phoneOnly: false, buzzed: null, reading: null });
+    }
+});
+
+test('onSentToContact: no link, no read; an npc alone is not a link', () => {
+    const r = rig();
+    for (const contact of [null, { npc: 'ann' }, { targetId: 'nobody' }]) r.readers.onSentToContact({ contact, msgId: 'm1' });
+    r.readers.onSentToContact();
+    assert.equal(r.readers.waiting.size, 0);
+});
+
+test("onSentToContact shares the target's joining and queueing", () => {
+    const r = rig();
+    send(r, 'ann_mail', 'm1');
+    r.readers.onSentToContact({ contact: { targetId: 'ann_mail' }, msgId: 'm2' });
+    assert.deepEqual(r.readers.waiting.get('ann').msgIds, ['m1', 'm2']);
+    r.run(7000);
+    r.readers.onSentToContact({ contact: { inRoom: 'ann' }, msgId: 'm3' });
+    assert.deepEqual(r.readers.waiting.get('ann').next.msgIds, ['m3']);
+});

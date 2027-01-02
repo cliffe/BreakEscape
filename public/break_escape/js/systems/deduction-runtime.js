@@ -25,7 +25,7 @@ import { installBodySearch } from './body-search.js';
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
-    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck'
+    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck', src: 'ded_src:'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** How long the chat waits for the quest ticks before it opens anyway (syncQuestReady). */
@@ -584,11 +584,23 @@ export function installDeductionRuntime({
     }
 
     // ---- cell and route claims (§5.5 "Cells and the answer key") ----------------------------------
+    /**
+     * Clue confirm: a find's origin replaces a held told one (as grantReadFacts F6), so the live casebook reads as a
+     * reload does. Never the other way: a told origin never replaces a find. True when the origin was copied.
+     */
+    function adoptFindOrigin(fact, held, entry) {
+        if (deduction.cluePopup !== true || !bookEntries || !isObj(entry) || !isObj(entry.origin)) return false;
+        if (!isObj(held) || globals()[intelGlobal(fact)] !== true) return false;
+        if (!bookEntries.factTold(held) || bookEntries.factTold(entry)) return false;
+        held.origin = clone(entry.origin);
+        return true;
+    }
     async function grantEntries(facts, options) {
         const ids = Object.keys(isObj(facts) ? facts : {});
         for (const fact of ids) {
             // a dealt hearsay entry (hearsay block, no deduction block) is noted even if the ink already set its global
             const e = facts[fact];
+            adoptFindOrigin(fact, (window.gameScenario?.social || social).intelFacts?.[fact], e);
             const heard = isObj(e) && isObj(e.hearsay) && !isObj(e.deduction);
             await runActions([{ type: 'grant_fact', fact, entry: e, ...(heard ? { heard: true } : {}) }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
         }
@@ -630,7 +642,10 @@ export function installDeductionRuntime({
             }
             // An objectTexts clue: the dealt words arrive with the claim that earns them
             const objectText = applyObjectText(options, answer.objectText);
-            const facts = await grantEntries(answer.facts, options);
+            const via = isObj(options) && typeof options.via === 'string' ? options.via
+                : (typeof body?.via === 'string' ? `${body.via}:${body.id ?? ''}` : undefined);
+            const facts = await grantEntries(answer.facts, via ? { ...(isObj(options) ? options : {}), via } : options);
+            scheduleStanding(options?.source !== 'deduction_restore');
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
             // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
             // Accepted limit (ROUTEHELD R1 minor 1): only the cells this answer granted are recorded, not the route's
@@ -904,7 +919,7 @@ export function installDeductionRuntime({
      * { kind: 'cell', suspect, name, npcId, total, of, icon? }, `total` being the cells of that suspect the player holds now (never a
      * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
      */
-    function clueCard(factId) {
+    function cardOf(factId) {
         if (deduction.cluePopup !== true) return null;
         const bare = String(factId || '').replace(/^(se_)?intel_/, '');
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
@@ -920,6 +935,247 @@ export function installDeductionRuntime({
         if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect), ...cameFrom(bare) };
         return null;
     }
+    /**
+     * cardOf plus how it stands against what the player held before it came (clue confirm): `confirmed: 'clue'` when a
+     * clue held only as hearsay is now found, `confirmed: 'note'` when only a Mythos note is borne out, or the small popup
+     * { kind: 'again', fact, suspect, name, npcId, clueLabel } for a clue already held for certain. Else the card as it was.
+     */
+    function clueCard(factId) {
+        const card = cardOf(factId);
+        if (!card) return null;
+        const c = confirmOf(card.fact);
+        if (c === 'again') return againCard(card.fact, card.suspect, clueOfFact(card.fact));
+        return c ? { ...card, confirmed: c } : card;
+    }
+
+    // ---- clue confirm (SE1): what a clue arriving now settles, read against what was held before -----
+    // The STANDING snapshot: per suspect|clue with a held cell, 'told' (every held cell of it came from someone's words,
+    // book casebook only) or 'certain'; per held hearsay item and topic `heard` entry, its state as the casebook shows it
+    // ('U' while a Mythos note is unchecked). Rebuilt a tick after each change, silently on a load or restore.
+    const cellKey = (suspect, clue) => `${suspect}|${clue}`;
+    const normText = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?"']+$/, '').trim();
+    function clueOfFact(bare) {
+        const intel = intelFacts();
+        const cell = D.cellsOf(deduction, intel).find((c) => c.clue && c.fact === bare);
+        if (cell) return cell.clue;
+        const hs = D.hearsayOf(deduction, intel).find((h) => h.fact === bare);
+        return hs ? hs.clue : null;
+    }
+    function clueLabelOf(clue, bare) {
+        const def = isObj(deduction.clues) ? deduction.clues[clue] : null;
+        const fact = bare ? intelFacts()[bare] : null;
+        const out = (isObj(def) && (def.label || def.short)) || (isObj(fact) && fact.label) || '';
+        return typeof out === 'string' ? out : '';
+    }
+    function againCard(bare, suspect, clue) {
+        return { kind: 'again', fact: bare, suspect, name: nameOf(suspect), npcId: personNpcId(suspect), clueLabel: clueLabelOf(clue, bare) };
+    }
+    function readStanding() {
+        const intel = intelFacts();
+        const held = new Set(D.heldFromGlobals(globals(), intel));
+        const book = deduction.casebook === 'book' && !!bookEntries;
+        const told = (f) => book && !!bookEntries.factTold(intel[f]);
+        const cells = new Map();
+        const cellList = D.cellsOf(deduction, intel);
+        for (const c of cellList) {
+            if (!c.clue || !held.has(c.fact)) continue;
+            const k = cellKey(c.suspect, c.clue);
+            const row = cells.get(k) || { state: 'told', facts: [] };
+            row.facts.push(c.fact);
+            if (!told(c.fact)) row.state = 'certain';
+            cells.set(k, row);
+        }
+        const items = new Map();
+        const hsList = D.hearsayOf(deduction, intel);
+        if (hsList.length) {
+            // as deduction-model.js and checkHearsayStruck: what a person said is settled by found cells only (the book),
+            // a Mythos note by any held cell, and never while it is unchecked
+            const proved = book ? new Set([...held].filter((f) => !told(f))) : held;
+            const ctx = D.buildContext(proved, deduction, intel);
+            const all = D.buildContext(held, deduction, intel);
+            for (const item of hsList) {
+                if (!held.has(item.fact)) continue;
+                const mythos = item.source === 'mythos';
+                const state = D.mythosUnchecked(item, held) ? 'U' : D.hearsayState(item, mythos ? all : ctx);
+                items.set(item.fact, { state, suspect: item.suspect, clue: item.clue, slot: item.slot, mythos });
+            }
+        }
+        // topic answers (kase.heard), as casebook-entries bookRows reads them; a request is not something heard
+        const clues = isObj(deduction.clues) ? deduction.clues : {};
+        for (const e of Array.isArray(kase.heard) ? kase.heard : []) {
+            if (!isObj(e) || !Number.isInteger(e.n) || e.how === 'request' || !Object.prototype.hasOwnProperty.call(clues, e.clue)) continue;
+            const inTopic = cellList.filter((c) => c.suspect === e.about && c.slot === e.topic);
+            const found = inTopic.filter((c) => c.clue && held.has(c.fact) && !told(c.fact));
+            const state = found.some((c) => c.clue === e.clue) ? 'T' : (inTopic.length && found.length === inTopic.length ? 'F' : 'U');
+            items.set(`heard-${e.n}`, { state, suspect: e.about, clue: e.clue, slot: e.topic, mythos: false, heard: true });
+        }
+        return { cells, items, held };
+    }
+    const emptyStanding = () => ({ cells: new Map(), items: new Map(), held: new Set() });
+    let standing = emptyStanding();
+    const confirmMemo = new Map(); // fact -> its confirm this round
+    const consumed = new Set(); // cell keys and item keys a card already said this round
+    const collectedSlots = new Set(); // suspect|slot that had an intel_collected of its own this round
+    let standTimer = null;
+    let confirmsSaid = 0; // confirms said (or about to be): a search that says one skips its "already have" toast
+    let standLoud = true;
+    const confirmOn = () => installed && deduction.cluePopup === true;
+    function rebaseStanding() {
+        if (deduction.cluePopup !== true) return;
+        try { standing = readStanding(); } catch (e) { standing = emptyStanding(); }
+        confirmMemo.clear();
+        consumed.clear();
+        collectedSlots.clear();
+    }
+    /** What the arriving fact confirms: 'clue', 'note', 'again' or null. Only a fact that was not held at the last rebase. */
+    function confirmOf(bare) {
+        if (!confirmOn() || globals()[intelGlobal(bare)] !== true || standing.held.has(bare)) return null;
+        if (confirmMemo.has(bare)) return confirmMemo.get(bare);
+        let res = null;
+        try { res = computeConfirm(bare); } catch (e) { res = null; }
+        confirmMemo.set(bare, res);
+        return res;
+    }
+    function computeConfirm(bare) {
+        const intel = intelFacts();
+        const before = standing;
+        const now = readStanding();
+        const cell = D.cellsOf(deduction, intel).find((c) => c.clue && c.fact === bare);
+        if (cell) {
+            const k = cellKey(cell.suspect, cell.clue);
+            const b = before.cells.get(k);
+            const n = now.cells.get(k);
+            const settled = [...now.items].filter(([ik, it]) => it.state === 'T' && it.suspect === cell.suspect && it.slot === cell.slot
+                && before.items.get(ik)?.state === 'U' && !consumed.has(ik)).map(([ik]) => ik);
+            let res = null;
+            if (b?.state === 'told' && n?.state === 'certain') res = consumed.has(k) ? null : 'clue'; // said once a round
+            else if (settled.length) res = n?.state === 'certain' ? 'clue' : 'note';
+            else if (b?.state === 'certain') {
+                // held for certain through another cell: the small popup only when this one says nothing new
+                const t = normText(intel[bare]?.text);
+                res = !t || b.facts.some((f) => normText(intel[f]?.text) === t) ? 'again' : null;
+            }
+            if (res) { consumed.add(k); for (const ik of settled) consumed.add(ik); }
+            return res;
+        }
+        const hs = D.hearsayOf(deduction, intel).find((h) => h.fact === bare);
+        // words already borne out by a clue held for certain. A Mythos note reads 'U' until its own cell is held, so a right
+        // and a wrong one look the same until checked; one arriving after that is 'T' only if the clue was certain already
+        const proof = hs && (hs.source === 'mythos' ? before : now).cells.get(cellKey(hs.suspect, hs.clue));
+        if (hs && now.items.get(bare)?.state === 'T' && proof?.state === 'certain') {
+            consumed.add(bare);
+            return 'again';
+        }
+        return null;
+    }
+    /** Show a confirm the grant raised no card for: the popup, else a toast titled "Confirmed". */
+    function showConfirm(info, text, factId) {
+        confirmsSaid += 1;
+        const popup = window.__cluePopupStarted;
+        if (popup && typeof popup.show === 'function') { try { popup.show(info); return; } catch (e) { /* the toast below */ } }
+        if (text) window.gameAlert?.(text, 'info', 'Confirmed', 4000, clueToastOptions(factId));
+    }
+    function confirmCard(bare, kind) {
+        const card = cardOf(bare);
+        if (!card) return;
+        const fact = intelFacts()[bare];
+        const title = (isObj(fact) && (fact.label || fact.text)) || clueLabelOf(clueOfFact(bare), bare);
+        showConfirm({ ...card, confirmed: kind, title }, title, bare);
+    }
+    function confirmAgain(bare, suspect, clue) {
+        const info = againCard(bare, suspect, clue);
+        showConfirm(info, [info.name, info.clueLabel].filter(Boolean).join(': '), bare);
+    }
+    /** The changes since the snapshot that no card has said yet (a log pick's find, a claim's origin, a topic answer). */
+    function announceStanding(before, now) {
+        const quiet = (slotKey) => !window.__cluePopupStarted && collectedSlots.has(slotKey); // its own Noted toast said it
+        const said = new Set();
+        const firstFact = (suspect, clue) => (now.cells.get(cellKey(suspect, clue))?.facts || [])[0] || null;
+        for (const [k, row] of now.cells) {
+            if (row.state !== 'certain' || before.cells.get(k)?.state !== 'told' || consumed.has(k)) continue;
+            const c = D.cellsOf(deduction, intelFacts()).find((x) => x.fact === row.facts[0]);
+            if (!c) continue;
+            const slotKey = `${c.suspect}|${c.slot}`;
+            said.add(slotKey);
+            if (quiet(slotKey)) continue;
+            confirmCard(row.facts.find((f) => !(deduction.casebook === 'book' && bookEntries?.factTold(intelFacts()[f]))) || row.facts[0], 'clue');
+        }
+        for (const [ik, it] of now.items) {
+            if (consumed.has(ik) || it.state !== 'T') continue;
+            const slotKey = `${it.suspect}|${it.slot}`;
+            if (said.has(slotKey) || quiet(slotKey)) continue;
+            const was = before.items.get(ik);
+            if (was && was.state === 'U') {
+                const f = firstFact(it.suspect, it.clue);
+                if (!f) continue; // settled with no held cell of its clue (a dealt "clean" card): the casebook says it
+                said.add(slotKey);
+                confirmCard(f, now.cells.get(cellKey(it.suspect, it.clue))?.state === 'certain' ? 'clue' : 'note');
+            } else if (!was && it.heard && now.cells.get(cellKey(it.suspect, it.clue))?.state === 'certain') {
+                // a topic answer that tells the player what they already hold for certain
+                said.add(slotKey);
+                confirmAgain(firstFact(it.suspect, it.clue) || ik, it.suspect, it.clue);
+            }
+        }
+    }
+    /** Read the standing now and announce what changed (loud) or only move the snapshot on (a load or restore). */
+    function checkStanding(loud = true) {
+        if (!confirmOn()) return;
+        let now;
+        try { now = readStanding(); } catch (e) { return; }
+        if (loud) { try { announceStanding(standing, now); } catch (e) { console.warn('[deduction] clue confirm:', e); } }
+        standing = now;
+        confirmMemo.clear();
+        consumed.clear();
+        collectedSlots.clear();
+    }
+    /** A tick later, so every intel_collected listener reads the same "before". A silent request keeps the round silent. */
+    function scheduleStanding(loud = true) {
+        if (!confirmOn()) return;
+        if (!loud) standLoud = false;
+        if (standTimer) return;
+        standTimer = setTimeout(() => {
+            standTimer = null;
+            const l = standLoud;
+            standLoud = true;
+            if (installed) checkStanding(l);
+        }, 0);
+    }
+    const srcKeyOf = (d) => (typeof d.via === 'string' && d.via) || (typeof d.objectId === 'string' && d.objectId ? `object:${d.objectId}`
+        : typeof d.npcId === 'string' && d.npcId ? `npc:${d.npcId}` : (typeof d.source === 'string' ? d.source : ''));
+    const SRC = PREFIX.src;
+    const SRC_CAP = 12; // the first twelve sources are kept; once full nothing more is written or said
+    /** The first source of a cell, kept silently so the same one met again later says nothing (after a reload too). */
+    function noteFirstSource(d) {
+        const id = bareId(d.id || d.fact);
+        if (typeof id !== 'string' || !id || readG(`${SRC}${id}`) !== undefined) return;
+        if (!D.cellsOf(deduction, intelFacts()).some((c) => c.clue && c.fact === id)) return;
+        const key = srcKeyOf(d);
+        // a restored mail or page claim no longer says which one it was: keep nothing, so the next one met is taken silently
+        if (!key || key === 'deduction_restore' || key === 'deduction_reconcile') return;
+        if (d.source === 'deduction_restore' && (key === 'mail:' || key === 'osint:')) return;
+        writeGlobal(`${SRC}${id}`, [key], { openChat: false }); // no sync of its own: the shared writer's later one carries it
+    }
+    /** A held cell met again (social-intel's flip-only return): the small popup once per new source. */
+    function onMetAgain(d) {
+        if (!confirmOn() || !isObj(d)) return;
+        const id = bareId(d.id);
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === id);
+        if (!cell) return; // hearsay is flip-only: said once
+        const key = srcKeyOf(d);
+        if (!key) return;
+        const list = readG(`${SRC}${id}`);
+        // no list (granted before this build): take this source silently rather than risk a false "confirmed"
+        if (!Array.isArray(list)) { writeState(`${SRC}${id}`, [key]); return; }
+        if (list.includes(key) || list.length >= SRC_CAP) return;
+        writeState(`${SRC}${id}`, list.concat(key));
+        if (standing.cells.get(cellKey(cell.suspect, cell.clue))?.state !== 'certain') { scheduleStanding(true); return; }
+        confirmAgain(id, cell.suspect, cell.clue);
+    }
+    /** The clue of this cell stood as only told at the last snapshot, so finding it now is announced. */
+    function pencilledBefore(bare) {
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
+        return !!cell && standing.cells.get(cellKey(cell.suspect, cell.clue))?.state === 'told';
+    }
     // The casebook's own test for a clue drawn in pencil: the book only, a clue that came from someone's words
     const pencilled = (bare) => deduction.casebook === 'book' && !!bookEntries?.factTold(intelFacts()[bare]);
     // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
@@ -930,8 +1186,10 @@ export function installDeductionRuntime({
     let bookEntries = null;
     let boardModel = null;
     if (deduction.cluePopup === true) {
-        import('../minigames/intel-board/casebook-entries.js').then((m) => { bookEntries = m; factOrigin = m.factOrigin; }).catch(() => {});
+        // the book's told test arrives with it: the clue-confirm snapshot starts again from here, silently
+        import('../minigames/intel-board/casebook-entries.js').then((m) => { bookEntries = m; factOrigin = m.factOrigin; rebaseStanding(); }).catch(() => {});
         import('../minigames/intel-board/deduction-model.js').then((m) => { boardModel = m; }).catch(() => {});
+        rebaseStanding(); // what is held at install is never announced
     }
 
     /**
@@ -1863,8 +2121,10 @@ export function installDeductionRuntime({
             const found = opts.search && isObj(answer.facts) ? Object.keys(answer.facts).length : 0;
             if (found > 0 && opts.auto) toast(fillString(S.searchPockets, { name: nameOf(s) }), { ms: 5000 });
             if (opts.search && found === 0 && !opts.auto) toast(fillString(S.searchNothing, { name: nameOf(s) }), { ms: 5000 });
-            const fresh = grantFavourFacts(s, answer.facts, 'placeFight');
-            if (found > 0 && fresh === 0 && !opts.auto) toast(fillString(S.searchKnown, { name: nameOf(s) }), { ms: 5000 });
+            const saidBefore = confirmsSaid;
+            // its own source key (clue confirm), so a search after a favour from the same person is another source
+            const fresh = grantFavourFacts(s, answer.facts, 'placeFight', 'deduction_search');
+            if (found > 0 && fresh === 0 && !opts.auto && confirmsSaid === saidBefore) toast(fillString(S.searchKnown, { name: nameOf(s) }), { ms: 5000 });
             // Where the proof case's tide fall speaks: the server marks a member beaten without proof. Once each.
             if (answer.noProof === true && isObj(deduction.topicClues) && !saidNoProof.has(s)) {
                 saidNoProof.add(s);
@@ -1898,7 +2158,7 @@ export function installDeductionRuntime({
     async function mirrorGoBelowTasks(answer) {
         // Cells a go-below settle earned, under the member's name as a settle answer's are
         for (const [id, entry] of Object.entries(isObj(answer.facts) ? answer.facts : {})) {
-            try { grantFavourFacts(entry?.deduction?.suspect, { [id]: entry }, 'placeFight'); } catch (e) { console.warn('[deduction] go below fact failed', id, e); }
+            try { grantFavourFacts(entry?.deduction?.suspect, { [id]: entry }, 'placeFight', 'deduction_search'); } catch (e) { console.warn('[deduction] go below fact failed', id, e); }
         }
         const manager = window.objectivesManager;
         for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
@@ -2190,9 +2450,11 @@ export function installDeductionRuntime({
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
-            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source, npcId: s });
+            else if (adoptFindOrigin(id, live.intelFacts[id], entry) && pencilledBefore(id)) confirmsSaid += 1; // announced below
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source, npcId: s, via: `${source}:${s}` });
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
+        scheduleStanding(true);
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
         const where = isObj(from) ? (typeof from.place === 'string' ? from.place : '') : fillString(S[from], { name: nameOf(s) });
         if (!shown && n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, where), { ms: 4000 });
@@ -2216,9 +2478,10 @@ export function installDeductionRuntime({
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
             else if (isObj(entry) && isObj(entry.origin) && isObj(live.intelFacts[id])) live.intelFacts[id].origin = clone(entry.origin);
-            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_read' });
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_read', via: `read:${typeof place === 'string' ? place : ''}` });
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
+        scheduleStanding(true);
         if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, typeof place === 'string' ? place : ''), { ms: 4000 });
         return n;
     }
@@ -2339,6 +2602,7 @@ export function installDeductionRuntime({
         }
         heard.sort((a, b) => (a?.n || 0) - (b?.n || 0));
         kase.heard = heard;
+        scheduleStanding(true);
     }
     /** The live view's asked list and counts, as the server's next view will have them. */
     function noteAsked(key) {
@@ -2580,12 +2844,22 @@ export function installDeductionRuntime({
             if (!items.length) return false;
             const held = new Set(D.heldFromGlobals(globals(), intel));
             const ctx = D.buildContext(held, deduction, intel);
-            if (!items.some((item) => held.has(item.fact) && D.hearsayState(item, ctx) === 'F')) return false;
+            if (!items.some((item) => held.has(item.fact) && !D.mythosUnchecked(item, held) && D.hearsayState(item, ctx) === 'F')) return false;
         } catch (e) { return false; }
         return markHearsayStruck();
     }
     function onIntel(data) {
         checkHearsayStruck();
+        if (confirmOn() && isObj(data)) {
+            const restore = data.source === 'deduction_restore';
+            noteFirstSource(data); // a restore too: silent, and the next source is then known to be another
+            if (!restore) {
+                const id = bareId(data.id);
+                const c = D.cellsOf(deduction, intelFacts()).find((x) => x.fact === id) || D.hearsayOf(deduction, intelFacts()).find((x) => x.fact === id);
+                if (c) collectedSlots.add(`${c.suspect}|${c.slot}`);
+            }
+            scheduleStanding(!restore);
+        }
         if (!installed || deduction.nudge !== true || kase.closed) return;
         const id = bareId(data && data.id);
         const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === id);
@@ -2619,7 +2893,7 @@ export function installDeductionRuntime({
         else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
-    on('game_loaded', () => { if (!installed) return; calmHiddenAccused(); checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('game_loaded', () => { if (!installed) return; rebaseStanding(); scheduleStanding(false); calmHiddenAccused(); checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
     // A member back from being away (walked in, the scene that closed talk over, the player came to them): the reload turn
     on('room_entered', () => { if (awayTurns.size) turnWhenBack(); });
     // npc_arrived is sent before the walk ends and before the mission's own mappings on it have run: the turn comes after
@@ -2637,6 +2911,7 @@ export function installDeductionRuntime({
     });
     on('item_picked_up:*', onPickup);
     on('intel_collected', onIntel);
+    on('intel_met_again', onMetAgain);
     on('minigame_ended', () => {
         if (!installed) return;
         showHeldNudges();
@@ -3063,6 +3338,8 @@ export function installDeductionRuntime({
         lastVerdict,
         clueCard,
         cluePopupCovers,
+        /** Clue confirm: announce what the held clues now settle (a caller that changed an origin, #1484 recordsPick). */
+        checkStanding: () => checkStanding(true),
         noteClue,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,

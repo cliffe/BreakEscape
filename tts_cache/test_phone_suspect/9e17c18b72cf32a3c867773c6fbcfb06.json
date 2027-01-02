@@ -1,0 +1,13 @@
+{
+  "key": "9e17c18b72cf32a3c867773c6fbcfb06",
+  "npc": "nadia",
+  "text": "Anything else?",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:53Z"
+}

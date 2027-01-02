@@ -31,7 +31,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 copyFolder('minigames/osint-browser');
 copyFolder('minigames/mail-client');
-for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
+for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
@@ -877,7 +877,7 @@ test('parts list at a failed ending: what passed, what failed and what was never
     const rows = partRows();
     assert.equal(rows[0], 'From: none that fit yet');
     assert.equal(rows.length, 4);
-    assert.equal(rows[1], 'Greeting: not tried yet');
+    assert.equal(rows[1], 'Greeting: the email failed before this counted');
     close();
 });
 
@@ -1107,7 +1107,7 @@ test('hand send during a run: the player\'s own stored draft comes back', async 
     assert.equal(out.ended, 'by-hand', 'the run ends at the player\'s send');
     assert.equal(out.drafts, 1, 'no try after it');
     assert.equal(g()[TOKENS], 6400 - 100, 'nothing charged after it');
-    assert.match(out.line, /^Stopped after 1 try: you sent one yourself\. Mythos sent nothing\. Your own draft is back\.$/);
+    assert.match(out.line, /^Stopped after 1 try: you sent one yourself\. Mythos sent nothing\. Your own draft is kept\.$/);
     assert.doesNotMatch(out.line, /Nothing sent/, 'never "Nothing sent" after a send');
     close();
 });
@@ -1199,10 +1199,10 @@ test('source: a feed post the game recorded as read is named; an unread one is n
     window.gameScenario.social.people[0].forms.first = 'Chris';
     assert.equal(clueSourceOf('ruth_10k'), null, 'a feed post not read: not the origin');
     g().se_feed_read_ruth_10k = true;
-    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'read, and always \'s');
+    assert.equal(clueSourceOf('ruth_10k'), "Chris' post of 3 May", 'read, and always \'s');
     window.gameScenario.social.intelFacts.ruth_10k.source = 'ruth_note';
     window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
-    assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'the recorded read wins over an item');
+    assert.equal(clueSourceOf('ruth_10k'), "Chris' post of 3 May", 'the recorded read wins over an item');
     delete window.gameScenario.rooms;
 });
 
@@ -1456,6 +1456,7 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
         setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
         window.matchMedia = (q) => ({ matches: reduce && /reduce/.test(q), addEventListener() {}, removeEventListener() {} });
         const smooth = [];
+        const moves = [];
         opts.afterOpen = (scene) => {
             new window.MutationObserver(() => {
                 const root = scene.root.querySelector('[data-mythos-strip]');
@@ -1463,8 +1464,8 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
                 root.__stubbed = true;
                 Object.defineProperty(root, 'scrollHeight', { get: () => 200 });
                 Object.defineProperty(root, 'clientHeight', { get: () => 60 });
-                Object.defineProperty(root, 'scrollTop', { get: () => tops.get(root) || 0, set: (v) => tops.set(root, v) });
-                root.scrollTo = ({ top, behavior }) => { smooth.push(behavior); tops.set(root, top); };
+                Object.defineProperty(root, 'scrollTop', { get: () => tops.get(root) || 0, set: (v) => { moves.push(v); tops.set(root, v); } });
+                root.scrollTo = ({ top, behavior }) => { smooth.push(behavior); moves.push(top); tops.set(root, top); };
                 new window.MutationObserver(() => {
                     const now = root.querySelector('[aria-current]');
                     if (!now) return;
@@ -1474,7 +1475,8 @@ test('16: on a phone the strip scrolls its own now row into view, never the page
             }).observe(scene.root, { subtree: true, childList: true });
         };
         await cast();
-        assert.ok(tops.get(strip()) > 0, 'the strip scrolled');
+        assert.ok(moves.some((v) => v > 0), 'the strip scrolled');
+        assert.equal(tops.get(strip()), 0, 'and is back at its top for the summary');
         if (reduce) assert.deepEqual(smooth, [], 'no smooth scroll under reduced motion');
         else assert.ok(smooth.length && smooth.every((b) => b === 'smooth'));
         close();
@@ -1603,4 +1605,216 @@ test('18b: a real saved page: the same page is not paid for again, a changed one
     assert.equal(good.ended, 'sent', 'a good page goes');
     assert.equal(sentCount(), 1);
     close();
+});
+
+const NOT_COUNTED = 'the email failed before this counted';
+
+test('parts list: a part in a judged draft that was never judged says so; one in no draft is "not tried yet"', async () => {
+    // Every sender fails (Colm)
+    setup({ s: { trusts: [], names: ['sam'] } });
+    await cast();
+    assert.deepEqual(partRows(), ['From: none that fit yet', `Greeting: ${NOT_COUNTED}`, `Reason: ${NOT_COUNTED}`, `Request: ${NOT_COUNTED}`]);
+    close();
+    // The link fails first (Petrov)
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
+    await cast();
+    assert.equal(partRows().filter((r) => r.endsWith(NOT_COUNTED)).length >= 3, true, partRows().join(' | '));
+    assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false);
+    close();
+    // Stopped before the first try: no draft was judged
+    setup();
+    PEOPLE_PACE.partMs = 40;
+    const p = cast();
+    await until(() => strip()?.querySelector('.ob-mythos-parts-title')?.textContent === 'In the draft:');
+    strip().querySelector('.ob-mythos-stop').click();
+    assert.equal((await p).drafts, 0);
+    assert.deepEqual(partRows(), ['From', 'Greeting', 'Reason', 'Request'].map((x) => `${x}: not tried yet`));
+    close();
+    // Out of tokens partway, and subjects failing: what was judged and what wasn't
+    for (const [tokens, s] of [[150, { trusts: ['helpdesk'], distinct: ['office_party'] }], [6400, { trusts: [], distinct: ['nothing_held'], names: ['sam'] }]]) {
+        setup({ tokens, s });
+        const out = await cast();
+        assert.ok(out.drafts >= 1);
+        assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false, partRows().join(' | '));
+        assert.ok(partRows().some((r) => r.endsWith(NOT_COUNTED)), partRows().join(' | '));
+        close();
+    }
+});
+
+test('possessive: a name ending in s takes only the apostrophe', async () => {
+    const { possessive } = await imp('systems/mythos-people.js');
+    const { personQuestion } = await imp('minigames/network-view/mythos.js');
+    assert.equal(possessive('Northgate Chandlery Accounts'), "Northgate Chandlery Accounts'");
+    assert.equal(possessive('Ruth'), "Ruth's");
+    assert.match(personQuestion({ name: 'Mythos', person: 'Jo Rivers', left: 100, mail: false }).text, /read Jo Rivers' feed\?/);
+    setup();
+    await cast({ name: 'Accounts' });
+    assert.match(stripText(), /Accounts'/);
+    assert.doesNotMatch(stripText(), /Accounts's/);
+    close();
+});
+
+// The player picks someone else in "To": the select's own input and change events, on the real form
+const pickTo = (id) => {
+    const sel = mg().root.querySelector('select.mail-compose-to');
+    sel.value = id;
+    sel.dispatchEvent(new window.Event('input', { bubbles: true }));
+    sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+const ZED = { otherContact: true, trusts: ['helpdesk'], distinct: ['office_party'] };
+
+for (const [when, pace, ready] of [
+    ['in the middle of a step', { partMs: 60 }, () => strip()?.querySelector('.ob-mythos-parts-title')?.textContent === 'In the draft:'],
+    ['between steps', { tryMs: 60 }, () => g()[TOKENS] <= 6400 - 200]
+]) {
+    test(`changing "To" during a run (${when}) stops it like Stop; the new person stays picked`, async () => {
+        setup({ s: ZED });
+        scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+        Object.assign(PEOPLE_PACE, pace);
+        const p = cast();
+        await until(ready);
+        const spentAt = 6400 - g()[TOKENS];
+        const drafts = judged.length;
+        pickTo('zed');
+        const out = await p;
+        assert.equal(out.ended, 'stopped');
+        assert.equal(6400 - g()[TOKENS], spentAt, 'nothing more spent');
+        assert.equal(judged.length, drafts, 'nothing more judged');
+        assert.equal(sentCount(), 0);
+        assert.equal(mg().composer.contactId, 'zed', 'the new person stays picked');
+        assert.match(stripText(), /^Stopped (before the first try|after \d tr(y|ies)): you picked someone else\. Nothing sent\. Your own draft is kept\.$/);
+        assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT, 'the stored draft is the player\'s');
+        pickTo('ruth');
+        assert.equal(mg().composer.choice.greeting, 'greet_generic', 'their own draft comes back');
+        close();
+    });
+}
+
+test('changing "To" during a run with no draft of your own: a settled draft is kept, as with Stop', async () => {
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    PEOPLE_PACE.tryMs = 60;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    pickTo('zed');
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.match(stripText(), /The draft is kept\.$/);
+    assert.equal(mg().composer.contactId, 'zed');
+    pickTo('ruth');
+    assert.equal(mg().composer.slots.sender_name, 'sam_full');
+    close();
+});
+
+const open = () => { const client = window.startMailClientMinigame(); client.openCompose(); return client; };
+const write = (c) => { c.chooseTemplate('greeting', 'greet_named'); c.setSlot('recipient', 'ruth_first'); c.chooseTemplate('pretext', 'pretext_event'); c.setSlot('event', 'charity_10k'); };
+
+test('changing "To" with no run on keeps a draft per person; send clears theirs', async () => {
+    setup({ s: { otherContact: true } });
+    open();
+    pickTo('ruth');
+    const blank = mg().composer.draft();
+    assert.deepEqual(blank.slots, {});
+    write(mg().composer);
+    const mine = mg().composer.draft();
+    pickTo('zed');
+    assert.deepEqual(mg().composer.slots, {}, 'a new recipient starts fresh');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    assert.deepEqual(scheduler.state.drafts.guest, mine);
+    // Closed and opened again, still kept
+    pickTo('zed');
+    close();
+    open();
+    assert.equal(mg().composer.contactId, 'zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    // Sent: nothing of it is kept
+    assert.equal(mg().composer.send(), true, JSON.stringify(mg().composer.evaluateGate()));
+    if (!mg().composeOpen) mg().openCompose();
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.slots, {});
+    close();
+});
+
+test('an email that failed, and the draft Mythos left, are kept when "To" is changed untouched', async () => {
+    setup({ s: { otherContact: true, trusts: [] } });
+    open();
+    pickTo('ruth');
+    write(mg().composer);
+    const mine = mg().composer.draft();
+    const panelGone = () => mg().root.querySelector('.mail-checklist-edit');
+    assert.equal(mg().composer.send(), true, JSON.stringify(mg().composer.evaluateGate()));
+    assert.ok(panelGone(), 'the failed send offers Edit & resend');
+    panelGone().click();
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    close();
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    await p;
+    const left = mg().composer.draft();
+    assert.equal(left.slots.sender_name, 'sam_full');
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), left);
+    close();
+});
+
+test('your own draft to someone else: the form stays on the person cast at, and theirs is one pick away', async () => {
+    setup({ tokens: 250, s: { otherContact: true, trusts: ['helpdesk'], distinct: ['office_party'] } });
+    open();
+    pickTo('zed');
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    const mine = mg().composer.draft();
+    close();
+    const out = await cast();
+    assert.match(out.line, /Your own draft is kept\.$/);
+    assert.equal(mg().composer.contactId, 'ruth');
+    assert.deepEqual(scheduler.state.drafts.guest, mine);
+    pickTo('zed');
+    assert.deepEqual(mg().composer.draft(), mine);
+    close();
+});
+
+test('Mythos\'s draft never overwrites a kept one', async () => {
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    open();
+    pickTo('ruth');
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    const mine = mg().composer.draft();
+    pickTo('zed');
+    scheduler.setDraft('guest', null); // only the kept one is left
+    close();
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    await p;
+    assert.equal(mg().composer.slots.sender_name, 'sam_full', 'Mythos\'s draft is on screen');
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft().slots, mine.slots);
+    assert.equal(mg().composer.choice.greeting, 'greet_generic');
+    close();
+});
+
+test('phone: the summary is read from the top of the strip; upright, the headline is stuck there', async () => {
+    setup({ s: { trusts: [], names: ['sam'] } });
+    opts.afterOpen = (scene) => {
+        const mount = scene.mountFoot.bind(scene);
+        scene.mountFoot = (node) => { node.scrollTop = 120; return mount(node); };
+    };
+    await cast();
+    assert.equal(partsTitle(), 'What passed:');
+    assert.equal(strip().scrollTop, 0);
+    close();
+    const css = readFileSync(join(here, '../../public/break_escape/css/mail-client-minigame.css'), 'utf8');
+    const sticky = css.match(/\.ob-mythos-line \{ position: sticky; top: 0;[^}]*\}/g) || [];
+    assert.equal(sticky.length, 2, 'the narrow screen and the phone layout');
+    assert.equal((css.match(/--mail-mythos-h: 232px/g) || []).length, 2);
 });
