@@ -331,12 +331,12 @@ Kwame Mensah: The float tally is in the till, and I only open it at close.
 -> hub.topics
 
 // Re-askable while the favour is open: which part is left. The ink can't see the cracked password, so with the drawer
-// shut he names both.
+// shut the line has to be true with or without it.
 === kwame_till_left ===
 { lodge_fav_till_in:
     Kwame Mensah: The drawer's done. Just the admin password now.
 - else:
-    Kwame Mensah: The drawer's still locked. I need that open and the admin password, both.
+    Kwame Mensah: Drawer's still locked. I need that open. And the admin password, if you've not got in with it yet.
 }
 -> hub.topics
 
