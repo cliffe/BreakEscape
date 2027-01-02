@@ -731,3 +731,25 @@ test('a link target\'s exe send is not gated by linkCredible (no link in an exe 
   const r = evaluateMessage(internLink, exeMsg({ templates: { from: 'from_own', greeting: 'greet_generic', pretext: 'pretext_apply', ask: 'ask_run_now' } }), exeCtx());
   assert.equal(factor(r, 'linkCredible'), undefined, 'linkCredible is not evaluated for an exe attack');
 });
+
+// ------------------------------------------------------------------ a callAway ask needs no link
+const marked = () => ctx({ templates: { ...FX.templates, ask_open_link: { ...FX.templates.ask_open_link, callAway: true } } });
+const noLink = () => lordLand({ link: null, linkInfo: null });
+const wantsLink = () => ({ ...T.lord, expectedLink: true, requiredFactors: ['senderTrust', 'linkCredible'] });
+
+test('a marked ask with no link is not asked for one; the same ask unmarked still fails', () => {
+  const r = evaluateMessage(wantsLink(), noLink(), marked());
+  assert.equal(r.landed, true);
+  assert.equal(M.callAwayAsk(marked(), noLink()), true);
+
+  const plain = evaluateMessage(wantsLink(), noLink(), ctx());
+  assert.equal(plain.landed, false);
+  assert.equal(plain.firstFail, 'linkCredible');
+  assert.equal(M.callAwayAsk(ctx(), noLink()), false);
+});
+
+test('a marked ask sent with a link has the link judged as before', () => {
+  const bad = { ...FX.linkInfo.good, pageId: 'no_such_page', meetsThreshold: false, thresholdScore: 0 };
+  const m = lordLand({ linkInfo: bad });
+  assert.deepEqual(evaluateMessage(wantsLink(), m, marked()), evaluateMessage(wantsLink(), m, ctx()));
+});

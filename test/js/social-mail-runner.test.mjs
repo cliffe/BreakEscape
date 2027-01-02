@@ -524,3 +524,13 @@ test('email_is_executable reads either the composed message or the stored record
     assert.equal(emailVarsFromResult(base, { attachment: { kitId: 'kit_cv', kind: 'document' } }, {}).email_is_executable, false);
     assert.equal(emailVarsFromResult(base, {}, {}).email_is_executable, false);
 });
+
+test('email_call_away is true only for a landed send whose ask is marked', () => {
+    const templates = { come: { part: 'ask', callAway: true }, open: { part: 'ask' } };
+    const vars = (ask, landed) => emailVarsFromResult({ id: 'q' }, { templates: { ask } }, { landed }, { templates });
+    assert.equal(vars('come', true).email_call_away, true);
+    assert.equal(vars('come', true).email_landed, true);
+    assert.equal(vars('come', false).email_call_away, false);
+    assert.equal(vars('open', true).email_call_away, false);
+    assert.equal(emailVarsFromResult({ id: 'q' }, {}, {}).email_call_away, false);
+});

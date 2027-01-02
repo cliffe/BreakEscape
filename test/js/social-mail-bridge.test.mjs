@@ -537,3 +537,25 @@ test('a credential capture reads the page capture address and secret on a landin
     assert.equal(cap.secret, 'Sofia2026!');
     assert.equal(cap.roleLabel, 'Finance intern');
 });
+
+// ── a callAway ask (call someone away) ─────────────────────────────────────
+
+test('a landed marked ask sets no global, no foothold and no landed metric; the outcome is called_away', () => {
+    clock = 0;
+    const { scene, scheduler, social: sc } = openClient();
+    sc.templates.ask_review_cv.callAway = true;
+    sc.phishTargets[0].foothold = { host: 'hr-pc' };
+    scene._handleComposeSend(message());
+
+    const rec = scheduler.state.mailboxes.guest.messages.find((m) => m.folder === 'sent');
+    assert.equal(rec.landed, true);
+    assert.equal(scene.lastSendResult.outcome, 'called_away');
+    assert.deepEqual(scheduler.state.metrics.hampshire, { sent: 1, failed: 0, landed: 0, firstTryLanded: false });
+    assert.equal(scheduler.state.jobs[0].outcomeGlobal, null);
+    assert.equal(window.gameState.globalVariables.se_captures, undefined);
+
+    clock = 15000;
+    scheduler.tick(clock);
+    assert.ok(scheduler.state.mailboxes.guest.messages.some((m) => /before Friday/.test(m.body)), 'they still reply');
+    assert.equal(window.gameState.globalVariables.phish_hampshire_landed, false);
+});

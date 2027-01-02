@@ -923,6 +923,19 @@ test('options module: shared slots, subjects per pretext, attachments by need, p
     assert.deepEqual(subjectsFor({ subjects: [{ id: 'x', requiresTemplate: 'other' }] }, [], 'p').map((s) => s.id), ['x'], 'falls back to all');
 });
 
+test('a callAway ask is never offered, and a person with only those costs nothing', async () => {
+    setup();
+    const sc = window.gameScenario.social;
+    for (const t of Object.values(sc.templates)) if (t.part === 'ask') t.callAway = true;
+    const o = buildMailOptions({ target: sc.phishTargets[0], templates: sc.templates, accounts: sc.mailClient.accounts,
+        optionsFor: () => [], payloadKit: sc.mailClient.payloadKit, aboutValue: () => false });
+    assert.deepEqual(o.ask, []);
+    const out = await cast();
+    assert.equal(out.spent, 0);
+    assert.equal(sentCount(), 0);
+    close();
+});
+
 test('no pronouns authored: the learning line says them', async () => {
     setup();
     delete window.gameScenario.social.people[0].pronouns;
@@ -1510,6 +1523,11 @@ test('reply status: a landed reply with no global reads as landed; an ink job st
     t = 121000;
     assert.equal(personMailStatus(target), 'open');
     assert.equal(personMailStatus({ id: 'ruth' }), 'open', 'a reply that never came is not a landing');
+    // A send that only called them away leaves the person open
+    window.gameScenario.social.templates.come = { part: 'ask', callAway: true };
+    state.jobs = [];
+    msg.templates = { ask: 'come' };
+    assert.equal(personMailStatus({ id: 'ruth' }), 'open');
     delete window.mailScheduler;
 });
 

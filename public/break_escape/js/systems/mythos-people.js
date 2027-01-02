@@ -1059,6 +1059,12 @@ async function mailRun(run, state) {
         end('needs-more', fillLine('needsMore', { name: settings.name, person: name }));
         return;
     }
+    // Every request calls them away (never offered, above): a mail with no request would still count as won
+    const asks = arr(target.templateSets?.ask);
+    if (asks.length && asks.every((id) => social.templates?.[id]?.callAway === true)) {
+        end('needs-more', `The only request ${settings.name} could make would call ${P.them} away from the desk. Write to ${P.them} yourself. Nothing spent.`);
+        return;
+    }
     if (client.composeOpen) client.closeCompose(false);
     client.openCompose({ presetContactId: contact.id });
     let composer = client.composer;
