@@ -226,6 +226,8 @@ for (const [name, answer, text] of [
     await press();
     assert.equal(status(), text);
     assert.equal(rows().length, 0);
+    assert.ok(btn().closest('.cached-accounts-said'), 'a line alone goes under the buttons');
+    assert.equal(btn().closest('.cached-accounts-open'), null, 'and the button keeps its place in the row');
     assert.equal(keyringRefreshes, 0);
     assert.equal(btn().disabled, false);
   });

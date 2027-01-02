@@ -149,8 +149,11 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
         }
     };
 
-    // A list or a line to read takes the whole width of the compact row (container-minigame.css)
-    const syncOpen = () => root.classList.toggle('cached-accounts-open', !list.hidden || !!status.textContent);
+    // On the compact row (container-minigame.css) a list takes the whole width; a line alone goes under the buttons
+    const syncOpen = () => {
+        root.classList.toggle('cached-accounts-open', !list.hidden);
+        root.classList.toggle('cached-accounts-said', list.hidden && !!status.textContent);
+    };
     const say = (line) => { status.textContent = line; syncOpen(); };
 
     const showRows = (rows) => {

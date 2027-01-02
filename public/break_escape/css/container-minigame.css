@@ -1262,6 +1262,20 @@
     flex-wrap: wrap;
 }
 
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts.cached-accounts-said,
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts-said > .cached-accounts-bar {
+    display: contents;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts-said .cached-accounts-btn {
+    order: 1;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts-said .cached-accounts-status {
+    order: 3;
+    flex: 1 1 100%;
+}
+
 .pc-monitor[data-compact] .pc-desktop-tools .cached-accounts-status:empty {
     position: absolute;   /* still read out when it fills; takes no gap while empty */
 }
