@@ -236,18 +236,6 @@
                  "width":30,
                  "x":36,
                  "y":304
-                }, 
-                {
-                 "gid":1093,
-                 "height":27,
-                 "id":32,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":20,
-                 "x":142,
-                 "y":52
                 }],
          "opacity":1,
          "type":"objectgroup",
