@@ -149,6 +149,25 @@ module BreakEscape
       assert_equal 1, game.player_state.dig('globalVariables', 'inf_s1')
     end
 
+    test 'a sync that changes a number answers with the public block; one that changes none does not' do
+      game = make_game
+      put sync_state_game_url(game), params: { globalVariables: { 'caught_by_s2' => true } }, as: :json
+      assert_response :success
+      body = response.parsed_body
+      assert_equal 0, body.dig('serverGlobals', 'inf_s2')
+      assert_equal game.reload.influence_public_view, body['influenceView']
+      assert_equal 'caught', body.dig('influenceView', 'people', 's2', 'last')
+
+      put sync_state_game_url(game), params: { globalVariables: { 'caught_by_s2' => true } }, as: :json
+      assert_response :success
+      refute response.parsed_body.key?('influenceView')
+
+      old = make_game(data: scenario(with_influence: false))
+      put sync_state_game_url(old), params: { globalVariables: { 'caught_by_s2' => true, 'inf_s1' => 5 } }, as: :json
+      assert_response :success
+      assert_equal({ 'success' => true }, response.parsed_body)
+    end
+
     def knocked_out_innocent
       game = make_game(data: favour_scenario)
       innocent = %w[s1 s2 s3 s4 s5].find { |x| !game.send(:deduction_guilty?, x) }

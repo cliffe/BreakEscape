@@ -1197,6 +1197,7 @@ module BreakEscape
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
         @game.add_server_writes_to_answer!(body)
+        @game.add_influence_to_sync_answer!(body)
         render json: body
       else
         body = { success: true }
@@ -1213,6 +1214,7 @@ module BreakEscape
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
         @game.add_server_writes_to_answer!(body)
+        @game.add_influence_to_sync_answer!(body)
         render json: body
       end
     end
