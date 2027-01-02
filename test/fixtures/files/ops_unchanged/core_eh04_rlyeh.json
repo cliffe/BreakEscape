@@ -579,6 +579,7 @@
       "r_handler_first_wrong": false,
       "r_bridge_pc_bugged": false,
       "r_bridge_pc_captured": false,
+      "r_bridge_open": false,
       "r_ap_room": "",
       "r_ap_clone_crew": false,
       "r_ap_portal_signin": false,
@@ -3369,6 +3370,7 @@
         "type": "room_eh04j_bridge",
         "door_sign": "Bridge",
         "doorStyle": "eh_ship",
+        "chatBackground": "assets/backgrounds/rooms/eh04_bridge_blended.png",
         "lighting": {
           "ambient": "#aec2ba",
           "darkAmbient": "#5e7078",
@@ -3450,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: mooring60",
+                "text": "Bridge PC login: sounding82",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3516,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "mooring60"
+              "password": "sounding82"
             },
             "staff": false,
             "eventMappings": [
@@ -3625,6 +3627,51 @@
                 "onceOnly": true,
                 "barkInRoomOnly": true,
                 "bark": "Going out on deck to rest my legs. Back shortly."
+              },
+              {
+                "eventPattern": "workstation_owner_left:bridge_pc",
+                "condition": "data.screenLocked === false",
+                "cooldown": 0,
+                "setGlobal": {
+                  "r_bridge_open": true
+                }
+              },
+              {
+                "eventPattern": "workstation_owner_returned:bridge_pc",
+                "condition": "globalVars.r_bridge_open === true",
+                "cooldown": 60000,
+                "overMinigame": true,
+                "barkInRoomOnly": true,
+                "bark": "I'm back. I need my screen."
+              },
+              {
+                "eventPattern": "workstation_owner_returned:bridge_pc",
+                "cooldown": 0,
+                "setGlobal": {
+                  "r_bridge_open": false
+                }
+              },
+              {
+                "eventPattern": "workstation_owner_returned:bridge_pc",
+                "condition": "data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true",
+                "cooldown": 0,
+                "setGlobal": {
+                  "r_bridge_pc_captured": true
+                }
+              },
+              {
+                "eventPattern": "workstation_auto_locked:bridge_pc",
+                "cooldown": 0,
+                "setGlobal": {
+                  "r_bridge_open": false
+                }
+              },
+              {
+                "eventPattern": "game_loaded",
+                "cooldown": 0,
+                "setGlobal": {
+                  "r_bridge_open": false
+                }
               }
             ],
             "needs": {
@@ -3889,7 +3936,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "94dc248cb18758e7"
+              "password": "b0bbf67e5fe0a9bf"
             }
           },
           {
@@ -3901,7 +3948,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "6faef994b34266b4"
+              "password": "f18e02f0e4a1fd13"
             }
           },
           {
@@ -3913,7 +3960,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "761d8930579974bd"
+              "password": "ba80c1a0136c9c02"
             }
           },
           {
@@ -4786,7 +4833,7 @@
               "waitForEvent": "game_loaded",
               "targetKnot": "opening",
               "skipIfGlobal": "r_briefing_done",
-              "background": "assets/art_holding/eh04c/room_eh04g_open_deck.png"
+              "background": "assets/backgrounds/rooms/eh04_open_deck_blended.png"
             },
             "eventMappings": [
               {
@@ -4962,9 +5009,9 @@
                   {
                     "id": "bridge_maker",
                     "class": "default_creds",
-                    "severity": "medium",
-                    "summary": "The PC may still have an account from its maker.",
-                    "falseBecause": "The maker's account was removed when the crew login was set up."
+                    "severity": "low",
+                    "summary": "Remote desktop is switched on.",
+                    "falseBecause": "It takes only the bridge login, and nothing on it can be attacked from the network."
                   }
                 ]
               }
@@ -5047,7 +5094,11 @@
                 "dx": 0,
                 "dy": 1
               }
-            }
+            },
+            "workstation": true,
+            "owner": "solheim",
+            "lockChance": 0,
+            "autoLockSeconds": 90
           },
           {
             "type": "pc",
@@ -5148,7 +5199,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "mooring60",
+            "requires": "sounding82",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5543,6 +5594,7 @@
         "type": "room_eh04g_captain_cabin",
         "door_sign": "Captain",
         "doorStyle": "eh_ship",
+        "chatBackground": "assets/backgrounds/rooms/eh04_captain_cabin_blended.png",
         "lighting": {
           "ambient": "#aec2ba",
           "darkAmbient": "#5e7078",
@@ -5813,7 +5865,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: mooring60"
+                "text": "Bridge PC login: sounding82"
               }
             ]
           }
@@ -5949,7 +6001,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: mooring60\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: sounding82\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6004,6 +6056,22 @@
         "type": "room_eh04g_mess",
         "door_sign": "Mess",
         "doorStyle": "eh_ship",
+        "chatBackground": [
+          {
+            "x": [
+              0.5,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/eh04_mess_blended.png"
+          },
+          {
+            "x": [
+              0,
+              0.5
+            ],
+            "image": "assets/backgrounds/rooms/eh04_mess_left_blended.png"
+          }
+        ],
         "lighting": {
           "ambient": "#aec2ba",
           "darkAmbient": "#5e7078",
@@ -6281,7 +6349,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: shoal11"
+                "text": "Survey laptop: hawser37"
               },
               {
                 "type": "notes",
@@ -6323,7 +6391,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "shoal11"
+              "password": "hawser37"
             },
             "staff": false,
             "eventMappings": [
@@ -7336,6 +7404,7 @@
         "type": "room_eh04_brig",
         "door_sign": "Brig",
         "doorStyle": "eh_ship",
+        "chatBackground": "assets/backgrounds/rooms/eh04_brig_blended.png",
         "lighting": {
           "ambient": "#aec2ba",
           "darkAmbient": "#5e7078",
@@ -7593,7 +7662,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: shoal11",
+                "text": "Survey laptop: hawser37",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -7719,6 +7788,7 @@
         "type": "room_eh04g_open_deck",
         "door_sign": "Open Deck",
         "doorStyle": "eh_ship",
+        "chatBackground": "assets/backgrounds/rooms/eh04_open_deck_blended.png",
         "lighting": {
           "ambient": "#f2f8f4",
           "darkAmbient": "#8496aa",
@@ -7861,7 +7931,7 @@
               {
                 "type": "karimi_pay",
                 "id": "karimi_pay",
-                "sprite": "notes",
+                "sprite": "mythos_token1",
                 "name": "1,400 Mythos tokens",
                 "takeable": true,
                 "observations": "A token file worth 1,400 Mythos.",
@@ -15662,32 +15732,13 @@
       }
     },
     {
-      "id": "signin_wifi_ship_wifi_bridge_pc",
-      "method": "POST",
-      "path": "login",
-      "params": {
-        "pc_id": "bridge_pc",
-        "username": "bridge",
-        "password": "mooring60",
-        "foothold": "wifi_ship_wifi"
-      }
-    },
-    {
-      "id": "desktop_wifi_ship_wifi_bridge_pc",
-      "method": "GET",
-      "path": "container/bridge_pc",
-      "params": {
-        "foothold": "wifi_ship_wifi"
-      }
-    },
-    {
       "id": "signin_wifi_ship_wifi_camera_recorder",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "94dc248cb18758e7",
+        "password": "b0bbf67e5fe0a9bf",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15706,7 +15757,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "6faef994b34266b4",
+        "password": "f18e02f0e4a1fd13",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15725,7 +15776,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "shoal11",
+        "password": "hawser37",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15744,7 +15795,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "761d8930579974bd",
+        "password": "ba80c1a0136c9c02",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15781,32 +15832,13 @@
       }
     },
     {
-      "id": "signin_wifi_camp_wifi_bridge_pc",
-      "method": "POST",
-      "path": "login",
-      "params": {
-        "pc_id": "bridge_pc",
-        "username": "bridge",
-        "password": "mooring60",
-        "foothold": "wifi_camp_wifi"
-      }
-    },
-    {
-      "id": "desktop_wifi_camp_wifi_bridge_pc",
-      "method": "GET",
-      "path": "container/bridge_pc",
-      "params": {
-        "foothold": "wifi_camp_wifi"
-      }
-    },
-    {
       "id": "signin_wifi_camp_wifi_camera_recorder",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "94dc248cb18758e7",
+        "password": "b0bbf67e5fe0a9bf",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15825,7 +15857,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "6faef994b34266b4",
+        "password": "f18e02f0e4a1fd13",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15844,7 +15876,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "shoal11",
+        "password": "hawser37",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15863,7 +15895,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "761d8930579974bd",
+        "password": "ba80c1a0136c9c02",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -16113,6 +16145,7 @@
                 "north": "mess"
               },
               "door_sign": "Brig",
+              "chatBackground": "assets/backgrounds/rooms/eh04_brig_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -16148,6 +16181,22 @@
                 "south": "brig"
               },
               "door_sign": "Mess",
+              "chatBackground": [
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh04_mess_blended.png"
+                },
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh04_mess_left_blended.png"
+                }
+              ],
               "lighting": {
                 "lights": [
                   {
@@ -16248,6 +16297,7 @@
                 "south": "mess"
               },
               "door_sign": "Bridge",
+              "chatBackground": "assets/backgrounds/rooms/eh04_bridge_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -16501,6 +16551,7 @@
                 "north": "run_deck"
               },
               "door_sign": "Open Deck",
+              "chatBackground": "assets/backgrounds/rooms/eh04_open_deck_blended.png",
               "lighting": {
                 "panels": false,
                 "ambient": "#f2f8f4",
@@ -21632,6 +21683,7 @@
                 "west": "bridge"
               },
               "door_sign": "Captain",
+              "chatBackground": "assets/backgrounds/rooms/eh04_captain_cabin_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -24239,6 +24291,7 @@
             "pq_ito_handed": false,
             "pq_ito_helped": false,
             "r_ap_seen_ito": false,
+            "r_bridge_open": false,
             "r_down_brooks": false,
             "r_on_run_deck": false,
             "s_door_gaping": false,
@@ -25030,6 +25083,51 @@
                     "condition": "data.need === 'rest' && data.targetId.includes('deck')",
                     "eventPattern": "npc_left_post:solheim",
                     "barkInRoomOnly": true
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "data.screenLocked === false",
+                    "setGlobal": {
+                      "r_bridge_open": true
+                    },
+                    "eventPattern": "workstation_owner_left:bridge_pc"
+                  },
+                  {
+                    "bark": "I'm back. I need my screen.",
+                    "cooldown": 60000,
+                    "condition": "globalVars.r_bridge_open === true",
+                    "eventPattern": "workstation_owner_returned:bridge_pc",
+                    "overMinigame": true,
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "r_bridge_open": false
+                    },
+                    "eventPattern": "workstation_owner_returned:bridge_pc"
+                  },
+                  {
+                    "cooldown": 0,
+                    "condition": "data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true",
+                    "setGlobal": {
+                      "r_bridge_pc_captured": true
+                    },
+                    "eventPattern": "workstation_owner_returned:bridge_pc"
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "r_bridge_open": false
+                    },
+                    "eventPattern": "workstation_auto_locked:bridge_pc"
+                  },
+                  {
+                    "cooldown": 0,
+                    "setGlobal": {
+                      "r_bridge_open": false
+                    },
+                    "eventPattern": "game_loaded"
                   }
                 ],
                 "needsMinHomeS": 30,
@@ -26119,7 +26217,7 @@
                 "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
                 "timedConversation": {
                   "delay": 1500,
-                  "background": "assets/art_holding/eh04c/room_eh04g_open_deck.png",
+                  "background": "assets/backgrounds/rooms/eh04_open_deck_blended.png",
                   "targetKnot": "opening",
                   "skipIfGlobal": "r_briefing_done",
                   "waitForEvent": "game_loaded"
@@ -26252,6 +26350,7 @@
                 "host": "bridge-pc",
                 "name": "Bridge PC",
                 "type": "pc",
+                "owner": "solheim",
                 "access": {
                   "people": [
                     "solheim"
@@ -26279,7 +26378,10 @@
                   ],
                   "useSeconds": 45
                 },
+                "lockChance": 0,
+                "workstation": true,
                 "observations": "The bridge PC. It runs on the bridge login.",
+                "autoLockSeconds": 90,
                 "hasContents": true,
                 "loginAccounts": [
                   {
@@ -26632,7 +26734,8 @@
               "east": "captain_cabin",
               "west": "open_deck",
               "south": "mess"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh04_bridge_blended.png"
           }
         }
       },
@@ -27036,6 +27139,7 @@
             "connections": {
               "west": "bridge"
             },
+            "chatBackground": "assets/backgrounds/rooms/eh04_captain_cabin_blended.png",
             "needsPrivateTo": [
               "captain"
             ]
@@ -28119,7 +28223,23 @@
               "east": "engine_room",
               "north": "bridge",
               "south": "brig"
-            }
+            },
+            "chatBackground": [
+              {
+                "x": [
+                  0.5,
+                  1
+                ],
+                "image": "assets/backgrounds/rooms/eh04_mess_blended.png"
+              },
+              {
+                "x": [
+                  0,
+                  0.5
+                ],
+                "image": "assets/backgrounds/rooms/eh04_mess_left_blended.png"
+              }
+            ]
           }
         }
       },
@@ -28639,6 +28759,7 @@
             "connections": {
               "north": "mess"
             },
+            "chatBackground": "assets/backgrounds/rooms/eh04_brig_blended.png",
             "needsPrivateTo": [
               "pilar"
             ]
@@ -28714,7 +28835,7 @@
                     "name": "1,400 Mythos tokens",
                     "type": "karimi_pay",
                     "koDrop": true,
-                    "sprite": "notes",
+                    "sprite": "mythos_token1",
                     "onPickup": {
                       "addGlobal": {
                         "mythos_tokens": 1400
@@ -29139,7 +29260,8 @@
               "east": "bridge",
               "west": "basin",
               "north": "run_deck"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh04_open_deck_blended.png"
           }
         }
       },
@@ -35472,100 +35594,6 @@
         }
       },
       {
-        "id": "signin_wifi_ship_wifi_bridge_pc",
-        "status": 200,
-        "body": {
-          "success": true,
-          "npcId": "solheim",
-          "username": "bridge",
-          "displayName": "Ingrid Solheim",
-          "via": "password",
-          "portrait": "assets/characters/ingrid_solheim_talk.png",
-          "remote": true,
-          "footholdId": "wifi_ship_wifi",
-          "host": "bridge-pc"
-        }
-      },
-      {
-        "id": "desktop_wifi_ship_wifi_bridge_pc",
-        "status": 200,
-        "body": {
-          "container_id": "bridge_pc",
-          "contents": [
-            {
-              "id": "engine_mail",
-              "name": "The 08:40 email",
-              "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: ballast36",
-              "type": "notes",
-              "readable": true,
-              "takeable": false,
-              "noticeStyle": "paper",
-              "observations": "The 08:40 email in the link mail."
-            },
-            {
-              "id": "brooks_mail_reply",
-              "name": "Her reply to the 08:40 email",
-              "text": "Re: Engine alarm check today\nFrom: Aaliyah Brooks\nDone. Signed in and ran the check, as you asked.",
-              "type": "notes",
-              "sprite": "notes1",
-              "readable": true,
-              "takeable": true,
-              "addToNotes": false,
-              "noticeStyle": "paper",
-              "observations": "Aaliyah's reply to the 08:40 email, in the link mail's sent box.",
-              "revealsFacts": [
-                "r_brooks_mark"
-              ]
-            },
-            {
-              "id": "solheim_session_list",
-              "name": "Session list",
-              "text": "Bridge PC sessions.\nIngrid Solheim: signed in on watch. Never signed out.",
-              "type": "notes",
-              "sprite": "notes1",
-              "readable": true,
-              "takeable": true,
-              "addToNotes": false,
-              "noticeStyle": "paper",
-              "observations": "The bridge PC's list of who is signed in.",
-              "revealsFacts": [
-                "r_solheim_mark"
-              ]
-            },
-            {
-              "id": "chart_code_note",
-              "name": "Chart-table locker code",
-              "text": "Chart-table locker: 2221",
-              "type": "notes",
-              "readable": true,
-              "takeable": false,
-              "noticeStyle": "paper",
-              "observations": "A note in the bridge files."
-            },
-            {
-              "id": "bridge_door_log",
-              "name": "Door log",
-              "type": "ops_log_terminal",
-              "takeable": false,
-              "minigameData": {
-                "logSource": "door_log"
-              },
-              "observations": "The ship's door log, kept on the bridge PC."
-            }
-          ],
-          "session": {
-            "npcId": "solheim",
-            "username": "bridge",
-            "displayName": "Ingrid Solheim",
-            "via": "password",
-            "portrait": "assets/characters/ingrid_solheim_talk.png",
-            "remote": true,
-            "footholdId": "wifi_ship_wifi",
-            "host": "bridge-pc"
-          }
-        }
-      },
-      {
         "id": "signin_wifi_ship_wifi_camera_recorder",
         "status": 200,
         "body": {
@@ -35967,22 +35995,6 @@
         }
       },
       {
-        "id": "signin_wifi_camp_wifi_bridge_pc",
-        "status": 403,
-        "body": {
-          "success": false,
-          "message": "PC not reachable"
-        }
-      },
-      {
-        "id": "desktop_wifi_camp_wifi_bridge_pc",
-        "status": 403,
-        "body": {
-          "error": "PC not reachable: bridge_pc",
-          "reason": "unreachable"
-        }
-      },
-      {
         "id": "signin_wifi_camp_wifi_camera_recorder",
         "status": 403,
         "body": {
@@ -36325,6 +36337,7 @@
                 "north": "mess"
               },
               "door_sign": "Brig",
+              "chatBackground": "assets/backgrounds/rooms/eh04_brig_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -36360,6 +36373,22 @@
                 "south": "brig"
               },
               "door_sign": "Mess",
+              "chatBackground": [
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh04_mess_blended.png"
+                },
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh04_mess_left_blended.png"
+                }
+              ],
               "lighting": {
                 "lights": [
                   {
@@ -36460,6 +36489,7 @@
                 "south": "mess"
               },
               "door_sign": "Bridge",
+              "chatBackground": "assets/backgrounds/rooms/eh04_bridge_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -36713,6 +36743,7 @@
                 "north": "run_deck"
               },
               "door_sign": "Open Deck",
+              "chatBackground": "assets/backgrounds/rooms/eh04_open_deck_blended.png",
               "lighting": {
                 "panels": false,
                 "ambient": "#f2f8f4",
@@ -41844,6 +41875,7 @@
                 "west": "bridge"
               },
               "door_sign": "Captain",
+              "chatBackground": "assets/backgrounds/rooms/eh04_captain_cabin_blended.png",
               "lighting": {
                 "lights": [
                   {
@@ -44451,6 +44483,7 @@
             "pq_ito_handed": false,
             "pq_ito_helped": false,
             "r_ap_seen_ito": false,
+            "r_bridge_open": false,
             "r_down_brooks": false,
             "r_on_run_deck": false,
             "s_door_gaping": false,
@@ -44684,16 +44717,6 @@
           },
           "savedCurrentRoom": "bridge",
           "sessions": {
-            "bridge_pc": {
-              "npcId": "solheim",
-              "username": "bridge",
-              "displayName": "Ingrid Solheim",
-              "via": "password",
-              "portrait": "assets/characters/ingrid_solheim_talk.png",
-              "remote": true,
-              "footholdId": "wifi_ship_wifi",
-              "host": "bridge-pc"
-            },
             "ito_tablet": {
               "npcId": "ito_tablet_svc",
               "username": "svc_screenshare",
@@ -44733,7 +44756,6 @@
             }
           },
           "signedInPcs": [
-            "bridge_pc",
             "camera_recorder",
             "ito_tablet",
             "bell_laptop",
@@ -45115,11 +45137,6 @@
       "opsUsed": [],
       "cachedAt": [],
       "sessions": {
-        "bridge_pc": {
-          "id": "solheim",
-          "via": "password",
-          "foothold": "wifi_ship_wifi"
-        },
         "ito_tablet": {
           "id": "ito_tablet_svc",
           "via": "password",
@@ -45362,7 +45379,6 @@
       "opsFindings": {},
       "room_states": {},
       "signedInPcs": [
-        "bridge_pc",
         "camera_recorder",
         "ito_tablet",
         "bell_laptop",
