@@ -47,7 +47,7 @@
   { "offered": ["Here's the old brass diving helmet."] },
   { "answer": { "pq_karimi_refused": "kept" } },
   { "talk": "karimi", "picks": ["Here's the old brass diving helmet."] },
-  { "says": ["Suit yourself. I'll be at the rail."] },
+  { "says": ["You're keeping it? Suit yourself. I'll be at the rail."] },
   { "note": "handed over, not helped: the pay, the thanks, his own lines" },
   { "answer": { "pq_karimi_handed": true } },
   { "talk": "karimi", "picks": ["Here's the old brass diving helmet."] },
