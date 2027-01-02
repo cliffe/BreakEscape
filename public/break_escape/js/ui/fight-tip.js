@@ -107,15 +107,6 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
         if (pos.seeThrough) el.style.opacity = String(FIGHT_TIP_SEE_THROUGH);
         el.style.visibility = 'visible';
     }, 100);
-
-    // Takes this tip down early; a later tip is left alone
-    return () => {
-        if (current !== el) return;
-        clearTimeout(timer);
-        el.remove();
-        current = null;
-        timer = null;
-    };
 }
 
 if (typeof window !== 'undefined') window.showFightTip = showFightTip;

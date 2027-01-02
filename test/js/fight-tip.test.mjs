@@ -57,14 +57,13 @@ async function onPage({ width, height, phone, tray, buttons, health, playerAt })
     globalThis.window = { innerWidth: width, innerHeight: height, game: scene, rooms: {},
         player: { scene, getBounds: () => ({ x: playerAt.x, y: playerAt.y, width: 80, height: 100 }) } };
     const { showFightTip } = await import(join(js, 'ui/fight-tip.js'));
-    const dismiss = showFightTip('tip', 5000);
-    await new Promise((done) => setTimeout(done, 150));
+    showFightTip('tip', 200);
+    await new Promise((done) => setTimeout(done, 250));
     const el = made[0];
     const left = parseFloat(el.style.left), top = parseFloat(el.style.top);
-    dismiss();
     delete globalThis.window;
     delete globalThis.document;
-    assert.equal(el.removed, true, 'dismiss takes it down');
+    assert.equal(el.removed, true, 'gone after its time');
     assert.ok(left >= 0 && top >= 0 && left + 274 <= width && top + 44 <= height, 'on screen');
     return { tip: rect(left, top, left + 274, top + 44), el };
 }

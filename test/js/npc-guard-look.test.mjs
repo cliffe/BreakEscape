@@ -77,11 +77,11 @@ function makeStore() {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 }
 
-let scene, dispatcher, look, sprite, played, tints, shakes, tips, store, reduced, tipUp, guardMap, tipsDown;
+let scene, dispatcher, look, sprite, played, tints, shakes, tips, store, reduced, tipUp, guardMap;
 function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
   scene = makeScene();
   dispatcher = makeDispatcher();
-  played = []; tints = []; shakes = 0; tips = []; reduced = reducedMotion; tipUp = false; tipsDown = 0;
+  played = []; tints = []; shakes = 0; tips = []; reduced = reducedMotion; tipUp = false;
   if (!keepStore || !store) store = makeStore();
   guardMap = new Map();
   sprite = { npcId: 'n', x: 100, y: 100, active: true, visible: true, scene, displayHeight: 80 };
@@ -92,7 +92,7 @@ function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
     screenEffects: { shakeNPCHit: () => { shakes++; } },
     matchMedia: (q) => ({ matches: reduced && q.includes('reduce') }),
     localStorage: store,
-    showFightTip: (text, ms) => { tips.push([text, ms]); return () => { tipsDown++; }; },
+    showFightTip: (text, ms) => tips.push([text, ms]),
     document: { getElementById: (id) => (id === 'fight-tip' && tipUp ? {} : null) },
     player: { x: 120, y: 100 },
     npcCombat: { reactiveGuardUntil: guardMap },
@@ -238,7 +238,7 @@ test('reduced motion: no flash or shake on a break, but the cracked shield still
 
 // ---- tip ---------------------------------------------------------------------
 
-test('the tip is up only while a red shield is on screen, once per browser, not over another tip', () => {
+test('the tip starts only with a red shield on screen, once per browser, not over another tip', () => {
   const win = setup();
   let owed = false;
   let bang = false;
@@ -262,11 +262,8 @@ test('the tip is up only while a red shield is on screen, once per browser, not 
   delete scene.cameras;
   scene.tick(16);
   assert.deepEqual(tips, [[L.GUARD_TIP_TEXT, L.GUARD_TIP_MS]]);
-  scene.tick(16);
-  assert.equal(tipsDown, 0, 'stays while red');
   owed = false;
   scene.tick(16);
-  assert.equal(tipsDown, 1, 'down with the red');
   owed = true;
   scene.tick(16);
   assert.equal(tips.length, 1, 'once');
@@ -279,15 +276,12 @@ test('the tip is up only while a red shield is on screen, once per browser, not 
   assert.equal(tips.length, 0);
 });
 
-test('the tip comes down when its shield is cleared (KO) or the look is destroyed', () => {
-  for (const act of [() => dispatcher.emit(E.NPC_KO, { npcId: 'n' }), () => look.destroy()]) {
-    const win = setup();
-    win.npcCombat.counterOwed = () => true;
-    up(); scene.tick(16);
-    assert.equal(tips.length, 1);
-    act(); scene.tick(16);
-    assert.equal(tipsDown, 1);
-  }
+test('the tip is shown once even when storage refuses the write', () => {
+  const win = setup();
+  win.npcCombat.counterOwed = () => true;
+  win.localStorage = { getItem: () => null, setItem: () => { throw new Error('full'); } };
+  up(); scene.tick(16); scene.tick(16);
+  assert.equal(tips.length, 1);
 });
 
 // ---- clean-up ----------------------------------------------------------------
@@ -501,7 +495,6 @@ test('no tip with hints off, and another game on the same browser gets its own',
   win.breakEscapeConfig = { gameId: 1 };
   scene.tick(16); scene.tick(16);
   assert.equal(tips.length, 1);
-  look.dismissTip = null;
   win.breakEscapeConfig = { gameId: 2 };
   scene.tick(16);
   assert.equal(tips.length, 2);
