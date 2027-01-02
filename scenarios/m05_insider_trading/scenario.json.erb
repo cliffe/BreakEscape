@@ -2243,7 +2243,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
 
     "main_corridor": {
-      "type": "room_qdc_hall",
+      "type": "room_camp_k_qdc_hall",
       "chatBackground": "assets/backgrounds/rooms/m05_main_corridor_blended.png",
       "lighting": {
         "variants": [
@@ -2827,17 +2827,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
 
     "server_room": {
-      "type": "room_qdc_servers",
+      "type": "room_qdc_servers_art",
       "chatBackground": "assets/backgrounds/rooms/m05_server_room_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 60,
         "ambient": "#b2b2c8",
         "darkAmbient": "#0a0f1c",
         "emitters": {
-          "qdc_rack_black": [{ "color": "#6dffb0", "radius": 40, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
+          "camp_p_rack_lit": [{ "color": "#6dffb0", "radius": 40, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
           "qdc_server_sign": [{ "color": "#b090ff", "radius": 12, "intensity": 0.35, "offsetY": 8, "above": true }],
           "suppression_panel": [{ "radius": 18, "intensity": 0.45, "effect": null }],
-          "aircon_unit": [{ "color": "#9fe8ff", "radius": 18, "intensity": 0.2, "offsetY": -20, "above": true }]
+          "camp_p_air_cooler": [{ "color": "#9fe8ff", "radius": 18, "intensity": 0.2, "offsetY": -20, "above": true }]
         },
         "variants": [
           { "condition": "globalVars.torres_identified === true", "mode": "on" }
