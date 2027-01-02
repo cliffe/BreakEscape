@@ -2706,3 +2706,138 @@ test('claimRoute: an objectTexts answer writes the dealt words into the tapped o
     for (const data of [first, copy]) assert.deepEqual([data.text, data.clueEarned], ['DEALT', true]);
     t.rt.uninstall();
 });
+
+// ---- quests contract: influence, favours, moments ------------------------------------------------------
+function influenceSetup(replies, { have = { a: 1, b: 2 }, quests = true } = {}) {
+    const [a, b] = FIX.social.deduction.suspects;
+    const api = askApi(replies);
+    const influence = {
+        cost: { other: 1, self: 2 },
+        people: {
+            [a]: { have: have.a, raised: { find: false, moment: false, favour: 'open' } },
+            [b]: { have: have.b, raised: { find: false, moment: null, favour: 'none' } }
+        }
+    };
+    const t = setup({
+        deduction: { topicClues: { ...clone(TC_VIEW), influence }, favours: { [a]: { kind: 'favour', title: 'T' } } },
+        bootstrap: quests ? { deductionCase: { quests: [], favours: [] } } : {},
+        globals: { [`inf_${a}`]: have.a, [`inf_${b}`]: have.b },
+        opts: { api }
+    });
+    const events = [];
+    t.dispatcher.on('clue_influence_changed', (e) => events.push(e));
+    // server writes announce themselves, as the real state sync does
+    window.stateSync.applyServerWrites = (answer) => {
+        for (const [name, value] of Object.entries(answer.serverGlobals || {})) {
+            window.gameState.globalVariables[name] = value;
+            t.dispatcher.emit(`global_variable_changed:${name}`, { name, value });
+        }
+    };
+    return { ...t, api, a, b, events };
+}
+const serverCase = (extra = {}) => ({ quests: [], favours: [], ...extra });
+
+test('influence: influenceOf reads the view; null for a stranger and in a case without influence', () => {
+    const t = influenceSetup([]);
+    assert.deepEqual(t.rt.influenceOf(t.a), { have: 1, costSelf: 2, costOther: 1, raised: { find: false, moment: false, favour: 'open' } });
+    assert.equal(t.rt.influenceOf('nobody'), null);
+    assert.equal(t.rt.influenceOf('toString'), null);
+    t.rt.uninstall?.();
+    const plain = setup({ deduction: { topicClues: clone(TC_VIEW) } });
+    assert.equal(plain.rt.influenceOf(t.a), null);
+    plain.rt.uninstall?.();
+});
+
+test('influence: clue_influence_changed fires on a change in play, not for a load catch-up or the same value', () => {
+    const t = influenceSetup([]);
+    const emit = (value, extra = {}) => t.dispatcher.emit(`global_variable_changed:inf_${t.a}`, { name: `inf_${t.a}`, value, ...extra });
+    emit(1);
+    emit(3, { _reconcile: true });
+    assert.deepEqual(t.events, []);
+    assert.equal(t.rt.influenceOf(t.a).have, 3);
+    emit(2);
+    assert.deepEqual(t.events, [{ suspect: t.a, from: 3, to: 2, delta: -1 }]);
+    t.dispatcher.emit('global_variable_changed:inf_nobody', { name: 'inf_nobody', value: 4 });
+    assert.equal(t.events.length, 1);
+    assert.equal(window.gameScenario.social.deduction.topicClues.influence.people[t.a].have, 2);
+    t.rt.uninstall?.();
+});
+
+test('influence: an ask that spends updates the view and fires the event; a break-in that raises marks the find', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const t = influenceSetup([
+        { asked: true, heard: [], line: 'l', influence: { speaker: a, have: 0, spent: 1 }, serverGlobals: { [`inf_${a}`]: 0 } },
+        { found: true, facts: {}, serverGlobals: { [`inf_${b}`]: 3 } }
+    ]);
+    await t.rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' });
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 0, delta: -1 }]);
+    assert.equal(t.rt.influenceOf(a).have, 0);
+    assert.equal(t.rt.influenceOf(a).raised.find, false);
+    await t.rt.breakIn(b, 'hair');
+    assert.equal(t.rt.influenceOf(b).raised.find, true);
+    assert.equal(t.rt.influenceOf(a).raised.find, false);
+    t.rt.uninstall?.();
+});
+
+test('influence: a case view carrying the server block replaces what the page worked out', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const block = { cost: { other: 1, self: 2 }, people: { [a]: { have: 4, raised: { find: true, moment: true, favour: 'done' } } } };
+    const t = influenceSetup([{ counted: true, case: serverCase({ influence: block }) }]);
+    assert.deepEqual(await t.rt.moment('m1'), { ok: true, counted: true });
+    assert.deepEqual(t.api.calls[0], { route: 'moment', body: { id: 'm1' } });
+    assert.deepEqual(t.rt.influenceOf(a), { have: 4, costSelf: 2, costOther: 1, raised: { find: true, moment: true, favour: 'done' } });
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 4, delta: 3 }]);
+    t.rt.uninstall?.();
+});
+
+test('influence: a counted moment that raises marks it; a failed or empty call is quiet', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const t = influenceSetup([{ counted: true, serverGlobals: { [`inf_${a}`]: 2 } }, new Error('offline')]);
+    await t.rt.moment('m1');
+    assert.equal(t.rt.influenceOf(a).raised.moment, true);
+    assert.deepEqual(await t.rt.moment('m2'), { ok: false });
+    assert.deepEqual(await t.rt.moment(''), { ok: false });
+    assert.equal(t.api.calls.length, 2);
+    assert.equal(t.toasts.length, 0);
+    t.rt.uninstall?.();
+});
+
+test('favourAsk: posts favour_ask, merges the request; a refusal passes the reason', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const req = { n: 1, about: a, topic: 'interests', clue: 'c1', how: 'request', from: a, channel: 'person', text: 't1' };
+    const t = influenceSetup([{ asked: true, heard: [req] }, { asked: false, reason: 'talk_closed' }, new Error('offline')]);
+    assert.deepEqual(await t.rt.favourAsk(a), { ok: true });
+    assert.deepEqual(t.api.calls[0], { route: 'favour_ask', body: { suspect: a } });
+    assert.deepEqual(t.rt.getState().case.heard, [req]);
+    assert.deepEqual(await t.rt.favourAsk(a), { ok: false, reason: 'talk_closed' });
+    assert.deepEqual(await t.rt.favourAsk(a), { ok: false, reason: 'request' });
+    assert.deepEqual(await t.rt.favourAsk(''), { ok: false, reason: 'request' });
+    t.rt.uninstall?.();
+});
+
+test('doFavour in a quests case: posts once, runs the effects, marks the favour done; a repeat sends nothing', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const effects = [{ token: 'f:x', actions: [{ type: 'set_global', name: 'n', value: true }] }];
+    const t = influenceSetup([{ case: serverCase({ favours: [a] }), facts: {}, effects, serverGlobals: { [`inf_${a}`]: 3, [`fav_${a}_done`]: true } }]);
+    const [one, two] = await Promise.all([t.rt.doFavour(a), t.rt.doFavour(a)]);
+    assert.deepEqual(one, { ok: true, granted: 0 });
+    assert.equal(one, two);
+    assert.deepEqual(t.api.calls.map((c) => c.route), ['favour']);
+    assert.equal(t.ran.length, 1);
+    assert.equal(t.rt.influenceOf(a).raised.favour, 'done');
+    assert.deepEqual(t.events, [{ suspect: a, from: 1, to: 3, delta: 2 }]);
+    assert.deepEqual(await t.rt.doFavour(a), { ok: true, granted: 0 });
+    assert.equal(t.api.calls.length, 1);
+    t.rt.uninstall?.();
+});
+
+test('doFavour in a quests case: the server refusal comes back as error', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const refusal = Object.assign(new Error('steps'), { status: 422, body: { error: 'steps' } });
+    const t = influenceSetup([refusal, new Error('offline')]);
+    assert.deepEqual(await t.rt.doFavour(a), { ok: false, error: 'steps' });
+    assert.deepEqual(await t.rt.doFavour(a), { ok: false, error: 'request' });
+    assert.deepEqual(await t.rt.doFavour(b), { ok: false, error: 'no favour' });
+    assert.equal(t.api.calls.length, 2);
+    t.rt.uninstall?.();
+});
