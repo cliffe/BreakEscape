@@ -132,8 +132,9 @@ const spotOf = (t, s) => t.world.rooms[t.world.npcs[s].roomId].objects[BS.spotId
 const knockOut = async (t, s) => { t.world.ko.add(s); t.dispatcher.emit('npc_ko', { npcId: s }); await polls(10); };
 
 // ---- the module alone -------------------------------------------------------------------------------------------------
-test('spotCentre sits on the torso, a few pixels above the body centre', () => {
-    assert.deepEqual(BS.spotCentre({ x: 100.4, y: 120 }), { x: 100, y: 120 - BS.TORSO_LIFT });
+test('spotCentre sits on the lying body, which is drawn below where the person stood', () => {
+    assert.deepEqual(BS.spotCentre({ x: 100.4, y: 120, displayHeight: 80 }), { x: 100, y: 169 });
+    assert.deepEqual(BS.spotCentre({ x: 100, y: 120, displayHeight: 176, _koDropPx: 44 }), { x: 100, y: 184 }, 'a large atlas has its own drop');
 });
 
 test('module: place makes one spot per member with the label, type and room; dropSkipAngles names the torso slot only then', () => {
@@ -526,11 +527,10 @@ test('on: uninstall takes the spots and window.bodySearch away', async () => {
     assert.equal(window.bodySearch, undefined);
 });
 
-test('module: a body restored after a reload (physics off, centre never worked out) gives the same place as the live one', () => {
-    const live = { x: 160, y: 73, width: 64, height: 64, scaleX: 1, scaleY: 1, body: { enable: true, offset: { x: 23, y: 50 }, width: 18, height: 10, center: { x: 160, y: 96 } } };
-    const restored = { ...live, originY: 0, body: { ...live.body, enable: false, center: { x: 137, y: 69 } } };
-    assert.deepEqual(BS.spotCentre(BS.bodyCentre(restored)), BS.spotCentre(BS.bodyCentre(live)));
-    assert.deepEqual(BS.bodyCentre({ x: 5, y: 6 }), { x: 5, y: 6 }, 'no body: the sprite');
+test('module: a body restored after a reload (physics off, origin lowered) gives the same place as the live one', () => {
+    const live = { x: 160, y: 73, displayHeight: 80, originY: 0.5, body: { enable: true, center: { x: 160, y: 96 } } };
+    const restored = { ...live, originY: 0, body: { enable: false, center: { x: 137, y: 69 } } };
+    assert.deepEqual(BS.spotCentre(restored), BS.spotCentre(live));
 });
 
 test('module: a dropped item under the spot makes it step aside, the same way whoever lies there', () => {
@@ -545,7 +545,7 @@ test('module: a dropped item under the spot makes it step aside, the same way wh
     world.rooms.hall.objects.drop = drop;
     assert.equal(queue[0][1], BS.SETTLE_MS);
     queue[0][0]();
-    assert.deepEqual({ x: a.x, y: a.y }, { x: base.x, y: base.y - 16 }, 'up, clear of the item');
+    assert.deepEqual({ x: a.x, y: a.y }, { x: base.x - 28, y: base.y }, 'along the body, clear of the item');
     // in the margin the item keeps its own tap; on the icon the spot does
     drop.x = a.x - 10; drop.y = a.y + 16;
     const { hitArea, hitAreaCallback } = a.input;
@@ -571,7 +571,7 @@ test('module: furniture and taken things never move the spot; with drops all rou
     assert.deepEqual(BS.clearestPlace(at, [big, { ...big, takeable: true, active: false }]), at);
     assert.deepEqual(BS.clearestPlace(at, [{ ...big, takeable: true }]), at, 'a tie stays put');
     const tablet = { x: 103, y: 112, width: 32, height: 32, interactable: true, takeable: false, scenarioData: {} };
-    assert.deepEqual(BS.clearestPlace(at, [tablet]), { x: 100, y: 84 }, 'a tablet read where it lies counts too');
+    assert.deepEqual(BS.clearestPlace(at, [tablet]), { x: 72, y: 100 }, 'a tablet read where it lies counts too');
 });
 
 test('module: removing a spot clears its highlight first, and its tap area is 44 px across', () => {

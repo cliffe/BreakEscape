@@ -35,6 +35,15 @@ test('the fallen body is drawn below the feet, where the old first spot was', ()
     assert.ok(touches({ x: 200, y: 232 }, r), JSON.stringify(r));
 });
 
+test('the Search spot is the middle of that same box, for a stock and for a large atlas', async () => {
+    const { spotCentre, NUDGES } = await import(dataUrl(read('systems/body-search.js')));
+    for (const s of [body(), { ...body(), displayWidth: 176, displayHeight: 176, _koDropPx: 44 }]) {
+        const r = koBodyRect(s), c = spotCentre(s);
+        assert.ok(Math.abs(c.x - (r.x + r.w / 2)) <= 1 && Math.abs(c.y - (r.y + r.h / 2)) <= 1, JSON.stringify([c, r]));
+        for (const [dx, dy] of NUDGES) assert.ok(touches({ x: c.x + dx, y: c.y + dy }, r), 'a step aside still touches the body');
+    }
+});
+
 test('a single drop lands beside the body, not touching it', () => {
     const r = koBodyRect(body());
     const [spot] = koDropSpots(feet, 1, { reachable: koReachableCells(feet, open), bodies: [r] });
