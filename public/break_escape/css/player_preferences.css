@@ -1342,3 +1342,41 @@ html:has(.ss-you-page), html:has(.ss-pick-page) { scroll-padding-bottom: 96px; }
   .ss-plus { margin-left: 0; }
 }
 
+/* Role cards on a landscape phone: name, summary, kit and both groups show whole above the bar. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ss-pick-page .role-pick { padding-top: 4px; }
+  /* Room above the cards for SELECTED, which sits on the chosen card's top edge */
+  .ss-pick-page .role-pick-legend { margin-bottom: 10px; }
+  .ss-pick-page .ss-role-card { padding: 8px 8px 4px; gap: 0; }
+  .ss-pick-page .role-card-name { line-height: 20px; }
+  /* The art's own size: the img attributes give twice it */
+  .ss-pick-page .ss-role-icon,
+  .ss-pick-page .ss-group-pic { zoom: 0.5; }
+  .ss-pick-page .ss-role-card.selected .role-card-tag {
+    position: absolute;
+    top: -10px;
+    right: 6px;
+    padding: 0 4px;
+    background: #003300;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .ss-pick-page .ss-role-main > .ss-groups { gap: 2px 8px; }
+  .ss-pick-page .ss-group-name { font-size: 14px; line-height: 16px; }
+  .ss-pick-page .ss-role-main > .role-card-summary { font-size: 14px; line-height: 18px; }
+  .ss-pick-page .ss-role-main > .role-card-kit { gap: 0 8px; font-size: 14px; line-height: 18px; }
+  .ss-pick-page .ss-techs { padding-top: 0; }
+  /* 44px whether the words take one line or two */
+  .ss-pick-page .ss-techs-summary { box-sizing: border-box; padding: 4px 0; font-size: 14px; line-height: 18px; }
+}
+
+/* Wide enough for the title and its line to share a row */
+@media (max-height: 480px) and (orientation: landscape) and (min-width: 800px) {
+  .ss-pick-page .role-pick-title { width: fit-content; margin-bottom: -24px; }
+  .ss-pick-page .role-pick-legend { box-sizing: border-box; width: 100%; padding-left: 240px; text-align: right; }
+}
+
+/* Narrower than that, four across wraps every line and the bar cuts through the technique lists: two across */
+@media (max-height: 480px) and (orientation: landscape) and (min-width: 601px) and (max-width: 799px) {
+  .ss-pick-page .role-pick .role-pick-cards[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
