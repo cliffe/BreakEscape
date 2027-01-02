@@ -1,7 +1,7 @@
 { "steps": [
   {"note":"the handler's hints are offered before the last bell"},
   {"talk":"handler"},
-  {"offered":["I'm stuck","find things for the guests","before I act","go to bed"]},
+  {"offered":["I'm stuck","help the guests with things","before I act","go to bed"]},
   {"notOffered":["Take me below"]},
   {"talk":"handler","picks":["I'm stuck"]},
   {"offered":["counts as a cultist","Where do I start","where they were last night","what they carry","into their rooms","Something else"]},
@@ -9,6 +9,6 @@
   {"set":{"pq_last_bell":true}},
   {"talk":"handler","knot":"hub"},
   {"offered":["Take me below","Close"]},
-  {"notOffered":["I'm stuck","find things for the guests","before I act","go to bed"]},
+  {"notOffered":["I'm stuck","help the guests with things","before I act","go to bed"]},
   {"choiceCount":2}
 ] }

@@ -1,18 +1,14 @@
 { "steps": [
-  {"note":"grace: handed in, the chat cut before the gift; on reopen the gift comes first, unasked, then the speech, once"},
+  {"note":"grace: handed in, the chat cut before the gift; on reopen the gift comes unasked, once"},
   {"talk":"grace","picks":[]},
-  {"set":{"pq_v_grace_wants":"int_charts","pq_v_grace_ready":true,"v_sq_grace_yes":true,"v_sq_grace_done":true}},
+  {"set":{"v_sq_grace_yes":true,"v_sq_grace_done":true}},
   {"answer":{"pq_v_grace_handed":true}},
-  {"talk":"grace","picks":["I found your"],"cutAfter":1},
+  {"talk":"grace","picks":["About that water list"],"cutAfter":1},
   {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":0}},
-  {"visits":{"quest_thanks":0}},
-  {"note":"reopened: the gift and the rest of the speech"},
+  {"talk":"grace","reload":"page"},
+  {"tags":{"give_item:fingerprint_kit:v_reward_prints":1,"complete_task:v_favour_grace":1}},
   {"talk":"grace"},
-  {"visits":{"handed_over":1,"quest_thanks":1,"reward_again":0}},
-  {"tags":{"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"notOffered":["You said you had something for me?"]},
-  {"talk":"grace"},
-  {"visits":{"handed_over":1,"quest_thanks":1}},
-  {"tags":{"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"notOffered":["You said you had something for me?","I found your","Anything I can find"]}
+  {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":1,"complete_task:v_favour_grace":1}},
+  {"notOffered":["About that water list","You said you had something for me?"]},
+  {"visits":{"reward_again":0}}
 ] }

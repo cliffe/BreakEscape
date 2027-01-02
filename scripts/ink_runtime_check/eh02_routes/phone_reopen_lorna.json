@@ -1,10 +1,8 @@
 { "steps": [
   {"note":"Lorna's call: closed at Answer/Let it ring, reopened; says it is ringing before the two choices; closed again after answering, reopened; the question comes back. One tick."},
-  {"set":{"pq_v_lorna_wants":"int_finds","pq_v_lorna_ready":true}},
   {"talk":"lorna","picks":["Quiet tonight"]},
-  {"talk":"lorna","knot":"relic_ask","picks":["I found your","I'll mind the desk"]},
   {"answer":{"pq_v_lorna_handed":true}},
-  {"talk":"lorna","picks":["I found your"]},
+  {"talk":"lorna","picks":["Can I help with anything","mind the desk"]},
   {"notSaid":["still in the back office"]},
   {"offered":["Answer it","Let it ring"]},
   {"talk":"lorna"},
@@ -19,6 +17,6 @@
   {"offered":["Keep watching"]},
   {"talk":"lorna","picks":["Keep watching"]},
   {"talk":"lorna"},
-  {"tags":{"give_item:pin-cracker:v_reward_pin_cracker":1,"unlock_task:v_favour_lorna":2,"complete_task:v_favour_lorna":1}},
+  {"tags":{"give_item:pin-cracker:v_reward_pin_cracker":1,"unlock_task:v_favour_lorna":1,"complete_task:v_favour_lorna":1,"quest:v_lorna":1}},
   {"expect":{"v_sq_lorna_call":"truth","v_sq_lorna_done":true,"lorna_on_phone":false}}
 ] }

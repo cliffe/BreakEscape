@@ -1,5 +1,5 @@
 { "globals": {},
   "steps": [
   {"note":"lorna: no menu longer than six, whatever the request, fight and event order"},
-  {"explore":{"talk":"lorna","events":[{"pq_v_lorna_wants":"key_towns"},{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true},{"pq_v_lorna_lost":true},{"pq_v_colin_beaten":true}],"maxChoices":6}}
+  {"explore":{"talk":"lorna","events":[{"v_sq_lorna_yes":true},{"v_sq_lorna_yes":true,"v_sq_lorna_done":true,"v_sq_lorna_call":"ring"},{"pq_v_lorna_lost":true},{"pq_v_lorna_wronged":true},{"pq_v_rhys_beaten":true},{"se_intel_hl_lorna_bookings":true},{"v_sq_grace_yes":true}],"maxChoices":6}}
 ] }

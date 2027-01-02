@@ -23,14 +23,13 @@
   {"notOffered":["a good fish."]},
   {"expect":{"v_sq_colin_yes":false,"v_sq_colin_no":false}},
   {"tags":{"quest:v_colin":0,"give_item:lockpick:v_reward_pick":0,"give_item:drink_can_flask:drink_can_flask":0}},
-  {"note":"the favour is still asked for and finished as usual"},
-  {"set":{"pq_v_colin_wants":"int_diving"}},
+  {"note":"the quest is still taken and finished as usual"},
   {"talk":"colin","picks":["Anything you need doing","I'll tell Zadok"]},
   {"expect":{"v_sq_colin_yes":true,"v_sq_colin_no":false}},
-  {"set":{"pq_v_colin_ready":true,"v_sq_colin_done":true}},
+  {"set":{"v_sq_colin_yes":true,"v_sq_colin_done":true}},
   {"answer":{"pq_v_colin_handed":true}},
-  {"talk":"colin","picks":["I found your"]},
+  {"talk":"colin","picks":["Zadok's off the slipway watch"]},
   {"tags":{"quest:v_colin":1,"give_item:lockpick:v_reward_pick":1}},
-  {"expect":{"pq_v_colin_handed":true,"v_sq_colin_fixed":true}},
-  {"notOffered":["a good fish.","I found your"]}
+  {"expect":{"pq_v_colin_handed":true}},
+  {"notOffered":["a good fish.","Zadok's off the slipway watch"]}
 ] }

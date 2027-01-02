@@ -23,14 +23,13 @@
   {"notOffered":["Ruth Kendal"]},
   {"expect":{"v_sq_grace_yes":false,"v_sq_grace_no":false}},
   {"tags":{"quest:v_grace":0,"give_item:fingerprint_kit:v_reward_prints":0,"give_item:first_aid_kit:v_reward_first_aid":0}},
-  {"note":"the favour is still asked for and finished as usual"},
-  {"set":{"pq_v_grace_wants":"int_finds"}},
-  {"talk":"grace","picks":["anything else you need","get the water list"]},
+  {"note":"the quest is still taken and finished as usual"},
+  {"talk":"grace","picks":["Can I help with anything","I'll get the water list"]},
   {"expect":{"v_sq_grace_yes":true,"v_sq_grace_no":false}},
-  {"set":{"pq_v_grace_ready":true,"v_sq_grace_done":true}},
+  {"set":{"v_sq_grace_yes":true,"v_sq_grace_done":true}},
   {"answer":{"pq_v_grace_handed":true}},
-  {"talk":"grace","picks":["I found your"]},
+  {"talk":"grace","picks":["About that water list"]},
   {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"expect":{"pq_v_grace_handed":true,"v_sq_grace_fixed":true}},
-  {"notOffered":["Ruth Kendal","I found your"]}
+  {"expect":{"pq_v_grace_handed":true}},
+  {"notOffered":["Ruth Kendal","About that water list"]}
 ] }

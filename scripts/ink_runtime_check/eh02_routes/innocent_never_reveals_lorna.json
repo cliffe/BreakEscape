@@ -1,4 +1,4 @@
 { "steps": [
   {"note":"every order of choices and events for an innocent"},
-  {"explore":{"talk":"lorna","never":["caught_speech","quest_speech","after_found_out","after_beaten"],"reaches":["relic_ask","quest_thanks","after_wronged","after_lost","saw_ko"],"events":[{"pq_v_lorna_wants":"key_towns"},{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true},{"pq_v_lorna_lost":true},{"pq_v_lorna_wronged":true},{"pq_v_rhys_beaten":true}]}}
+  {"explore":{"talk":"lorna","never":["caught_speech","quest_speech","after_found_out","after_beaten"],"reaches":["quest_offer","desk_back","wrap_up","after_wronged","after_lost","saw_ko"],"events":[{"v_sq_lorna_yes":true},{"v_sq_lorna_yes":true,"v_sq_lorna_done":true,"v_sq_lorna_call":"ring"},{"pq_v_lorna_lost":true},{"pq_v_lorna_wronged":true},{"pq_v_rhys_beaten":true},{"se_intel_hl_lorna_bookings":true}]}}
 ] }

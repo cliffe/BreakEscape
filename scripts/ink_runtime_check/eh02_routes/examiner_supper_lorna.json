@@ -2,13 +2,13 @@
   "steps": [
   {"note":"Examiner: the staff supper instead of the PIN cracker, once, also when the chat was cut before it"},
   {"talk":"lorna","picks":["find my own way"]},
-  {"set":{"pq_v_lorna_wants":"int_charts","pq_v_lorna_ready":true,"v_sq_lorna_yes":true,"v_sq_lorna_call":"ring"}},
+  {"set":{"v_sq_lorna_yes":true,"v_sq_lorna_done":true,"v_sq_lorna_call":"ring"}},
   {"answer":{"pq_v_lorna_handed":true}},
-  {"talk":"lorna","picks":["I found your"],"cutAfter":1},
+  {"talk":"lorna","cutAfter":1},
   {"tags":{"quest:v_lorna":1,"give_item:supper_plate1:v_reward_supper":0}},
   {"talk":"lorna"},
   {"tags":{"give_item:supper_plate1:v_reward_supper":1,"give_item:pin-cracker:v_reward_pin_cracker":0}},
   {"talk":"lorna"},
-  {"notOffered":["owed me something","I found your"]},
+  {"notOffered":["That's your desk minded"]},
   {"tags":{"give_item:supper_plate1:v_reward_supper":1,"give_item:pin-cracker:v_reward_pin_cracker":0}}
 ] }

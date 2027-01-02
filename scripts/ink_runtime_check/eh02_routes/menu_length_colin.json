@@ -1,5 +1,5 @@
 { "globals": {},
   "steps": [
   {"note":"colin: no menu longer than six, whatever the request, fight and event order"},
-  {"explore":{"talk":"colin","events":[{"pq_v_colin_wants":"int_diving"},{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true},{"pq_v_colin_lost":true},{"pq_v_lorna_beaten":true}],"maxChoices":6}}
+  {"explore":{"talk":"colin","events":[{"v_sq_colin_yes":true},{"v_sq_colin_yes":true,"v_sq_colin_done":true},{"pq_v_colin_lost":true},{"pq_v_colin_wronged":true},{"pq_v_rhys_beaten":true},{"fav_v_colin_taken":true,"fav_v_colin_wants":"int_charts"},{"fav_v_colin_taken":true,"fav_v_colin_wants":"int_charts","fav_v_colin_ready":true},{"fav_v_colin_done":true},{"se_intel_hl_colin_catch":true}],"maxChoices":6}}
 ] }

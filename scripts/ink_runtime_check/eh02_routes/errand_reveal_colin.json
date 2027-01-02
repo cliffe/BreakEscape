@@ -1,17 +1,18 @@
 { "steps": [
-  {"note":"relic hand-in that reveals them: thanks, tool, then the speech, once"},
+  {"note":"hand-in that reveals them: thanks and gift, then the speech, once"},
   {"talk":"colin","picks":[]},
-  {"set":{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true,"v_sq_colin_yes":true,"v_sq_colin_done":true}},
+  {"set":{"v_sq_colin_yes":true,"v_sq_colin_done":true}},
   {"answer":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
-  {"talk":"colin","picks":["I found your"]},
+  {"talk":"colin","picks":["Zadok's off the slipway watch"]},
   {"tags":{"quest:v_colin":1,"give_item:lockpick:v_reward_pick":1}},
   {"expect":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
   {"visits":{"quest_speech":1}},
+  {"said":["never have gone for me","Zadok's off the slipway, and that was you"]},
+  {"visits":{"found_out_lines":1}},
   {"talk":"colin"},
-  {"visits":{"quest_speech":1,"after_found_out":1}},
-  {"talk":"colin"},
-  {"notOffered":["I found your","Anything I can find"]},
+  {"notOffered":["Zadok's off the slipway watch","Anything you need doing","Anything I can find"]},
   {"visits":{"quest_speech":1}},
   {"talk":"colin","reload":"page"},
-  {"visits":{"quest_speech":1}}
+  {"visits":{"quest_speech":1}},
+  {"tags":{"quest:v_colin":1,"give_item:lockpick:v_reward_pick":1}}
 ] }

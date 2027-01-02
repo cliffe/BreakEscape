@@ -1,5 +1,5 @@
 { "globals": {},
   "steps": [
   {"note":"grace: no menu longer than six, whatever the request, fight and event order"},
-  {"explore":{"talk":"grace","events":[{"pq_v_grace_wants":"int_finds"},{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true},{"pq_v_grace_lost":true},{"pq_v_colin_beaten":true}],"maxChoices":6}}
+  {"explore":{"talk":"grace","events":[{"v_sq_grace_yes":true},{"v_sq_grace_yes":true,"v_sq_grace_done":true},{"pq_v_grace_lost":true},{"pq_v_grace_wronged":true},{"pq_v_rhys_beaten":true},{"se_intel_hl_grace_lab":true}],"maxChoices":6}}
 ] }

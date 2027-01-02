@@ -1,10 +1,10 @@
 { "steps": [
   {"note":"yes, then says they don't know, before the squall; innocent Lorna rings the station back"},
   {"talk":"lorna","picks":["find my own way"]},
-  {"set":{"pq_v_lorna_wants":"int_charts","pq_v_lorna_ready":true}},
   {"answer":{"pq_v_lorna_handed":true}},
-  {"talk":"lorna","picks":["I found your","mind the desk"]},
-  {"talk":"lorna","picks":["I found your","Answer it","guest minding the desk"]},
+  {"talk":"lorna","picks":["Can I help with anything","mind the desk"]},
+  {"offered":["Answer it","Let it ring"]},
+  {"talk":"lorna","picks":["Answer it","guest minding the desk"]},
   {"expect":{"v_sq_lorna_call":"hedge","v_sq_lorna_done":true,"v_sq_lorna_fixed":true}},
   {"visits":{"cleared_lines":1}},
   {"tags":{"quest:v_lorna":1,"give_item:pin-cracker:v_reward_pin_cracker":1}}

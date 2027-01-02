@@ -1,4 +1,4 @@
 { "steps": [
   {"note":"every order of choices and events for an innocent"},
-  {"explore":{"talk":"rhys","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["relic_ask","quest_thanks","after_fight","after_lost","saw_ko"],"events":[{"pq_v_rhys_wants":"int_lighthouses"},{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true},{"pq_v_rhys_lost":true},{"pq_v_rhys_wronged":true},{"pq_v_grace_beaten":true}]}}
+  {"explore":{"talk":"rhys","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["handed_over","after_lost","saw_ko","errand_ask","quest_give","after_fight","favour_ask","favour_give"],"events":[{"v_sq_rhys_yes":true},{"v_sq_rhys_yes":true,"v_sq_rhys_done":true,"v_sq_rhys_open":true},{"pq_v_rhys_lost":true},{"pq_v_rhys_wronged":true},{"pq_v_samira_beaten":true},{"fav_v_rhys_taken":true,"fav_v_rhys_wants":"int_charts"},{"fav_v_rhys_taken":true,"fav_v_rhys_wants":"int_charts","fav_v_rhys_ready":true},{"fav_v_rhys_done":true}]}}
 ] }
