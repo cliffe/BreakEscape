@@ -326,6 +326,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 const npcId = contactItem.dataset.npcId;
                 if (this.openJudgedContact(npcId)) return;
                 this.openConversation(npcId);
+                // "Call to talk" can come up where the row was: a double tap must not ring
+                window.MinigameFramework?.viewSwapped?.(this);
             }
         });
 
@@ -4309,6 +4311,7 @@ export class PhoneChatMinigame extends MinigameScene {
         
         // Show contact list
         this.ui.showContactList(this.phoneId);
+        window.MinigameFramework?.viewSwapped?.(this);   // nor does a double tap on Back open a row
         // A bark held because its contact's thread was open can show now (npc-barks.js)
         window.barkSystem?.drainDeferredBarks?.();
     }
@@ -4440,6 +4443,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const npcName = this._shownName(npc);
         let content = `CONVERSATION WITH ${npcName.toUpperCase()}\n`;
         content += `${'='.repeat(30)}\n\n`;
+        let opening = '';   // the heading and the first line: what makes a later save the same thread
         
         messages.forEach(original => {
             const message = { ...original, ...displayPhoneLine(original.type, original.text, npc) };
@@ -4451,7 +4455,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 content += `[${message.text}]\n\n`;
             } else if (message.type === 'choice') {
                 content += `> ${message.text}\n\n`;
-            }
+            } else return;
+            opening = opening || content;
         });
         
         content += `${'='.repeat(30)}${this.noteFooter()}`;
@@ -4470,7 +4475,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 type: 'note',
                 name: `Chat: ${npcName}`,
                 text: content,
-                observations: `Conversation history with ${npcName}.`
+                observations: `Conversation history with ${npcName}.`,
+                updatesNoteFrom: opening
             }
         };
         
