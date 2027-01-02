@@ -146,6 +146,11 @@ test('a text mapping and a plain thread get no rows; an unknown event or a missi
         assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 48 }).text, 'Outgoing call, 0:48');
         assert.equal(w.nm.addCallRow('caller', 'no_answer').text, 'No answer');
         assert.equal(w.nm.addCallRow('caller', 'voicemail').text, 'Voicemail');
+        assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 0.4 }).text, 'Outgoing call, ended straight away');
+        assert.equal(w.nm.addCallRow('caller', 'incoming', { seconds: 0 }).text, 'Incoming call, ended straight away');
+        assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 1 }).text, 'Outgoing call, 0:01');
+        const busy = w.nm.addCallRow('caller', 'no_answer', { busy: true });
+        assert.deepEqual([busy.text, busy.callEvent], ['Busy', 'no_answer'], 'a label only: the server knows the same event');
     } finally { w.restore(); }
 });
 
