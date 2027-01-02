@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const objects = join(js, '../assets/objects');
-const { containerImageChain, containerImageUrl, onContainerImageError, objectFileFor, SHARE_ICON } =
+const { containerImageChain, containerImageUrl, onContainerImageError, objectFileFor, SHARE_ICON, objectIconChain, onIconError, desktopNames, NOT_PRELOADED, DOCUMENT_ICON } =
     await import(join(js, 'minigames/container/container-item-image.js'));
 
 const url = (f) => `/break_escape/assets/objects/${f}.png`;
@@ -163,4 +163,36 @@ test('a name with no picture goes straight to the loaded stand-in; loaded and tr
         assert.deepEqual(containerImageChain({ scenarioData: { type: 'no_such_type' } }, imageKey),
             [url('no_such_type'), url('no_such_type1')]);
     } finally { delete globalThis.window; }
+});
+
+test('a grid icon with no picture asks for the document glyph only; real pictures are still asked for', () => {
+    globalThis.window = { textureFileUrls: new Map(['text_file', 'safe2'].map(k => [k, url(k)])) };
+    try {
+        assert.deepEqual(objectIconChain({ type: 'briefcase' }, imageKey), [DOCUMENT_ICON]);
+        assert.equal(objectIconChain({ type: 'safe', sprite: 'safe2' }, imageKey)[0], url('safe2'));
+        // There on disk but not preloaded
+        assert.equal(objectIconChain({ type: 'usb', sprite: 'zip_archive' }, imageKey)[0], url('zip_archive'));
+        assert.equal(objectIconChain({ type: 'notes' }, imageKey)[0], url('notes'));
+        // An iconImage that fails still falls back
+        const img = fakeImg('/x/none.png');
+        onIconError(img, { type: 'briefcase' }, imageKey);
+        img.fail();
+        assert.equal(img.src, DOCUMENT_ICON);
+    } finally { delete globalThis.window; }
+});
+
+test('every object picture is named in game.js preload or listed as not preloaded', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const unknown = readdirSync(dirname(fileOf(url('safe1'))))
+        .filter(f => f.endsWith('.png')).map(f => f.slice(0, -4))
+        .filter(n => !game.includes(`objects/${n}.png`) && !NOT_PRELOADED.has(n) && !/-(rotate|ani)\d+$/.test(n));
+    assert.deepEqual(unknown, [], 'add these to NOT_PRELOADED in container-item-image.js, or preload them');
+});
+
+test('desktop names: only a share whose name is repeated says which machine', () => {
+    const share = (name, host) => ({ type: 'network_share', name: `${name} (\\\\${host}\\${name})` });
+    assert.deepEqual(desktopNames([share('Scanned-Inbox', 'A1'), share('Ledger', 'B2'), share('Scanned-Inbox', 'C3')]),
+        ['Scanned-Inbox on A1', 'Ledger', 'Scanned-Inbox on C3']);
+    assert.deepEqual(desktopNames([share('Scans', 'A1'), { type: 'folder', name: 'Scans' }]), ['Scans on A1', 'Scans']);
+    assert.deepEqual(desktopNames([{ type: 'text_file', name: 'a' }, { type: 'text_file', name: 'a' }]), ['a', 'a']);
 });

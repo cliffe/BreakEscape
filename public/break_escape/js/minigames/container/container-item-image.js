@@ -73,16 +73,66 @@ function textureFileUrl(containerItem) {
     return globalThis.window?.textureFileUrls?.get(texture.key) ?? null;
 }
 
+// Pictures in assets/objects that game.js does not name one by one in its preload, so a load record
+// may lack them although the file is there. container-header-picture.test.mjs fails if a file is
+// missing from both.
+export const NOT_PRELOADED = new Set([
+    'ble_scanner', 'chair-exec-sheet', 'chair-white-1-sheet', 'chair-white-2-sheet', 'code_device',
+    'drink_can_brandy', 'drink_can_hip_flask', 'eh_lodge_storm_lantern_flame4', 'fingerprint',
+    'first_aid_tin', 'hq_disposition_awaiting1', 'hq_disposition_handover1', 'hq_disposition_retained1',
+    'hq_evidence_wall_closed1', 'hq_evidence_wall_named1', 'hq_recording_on1', 'notes', 'pc', 'phone',
+    'pnw_countdown_aborted1', 'pnw_countdown_armed1', 'pnw_countdown_running1', 'pnw_video_wall_running1',
+    'private_eye', 'rlyeh_door_left_ajar', 'rlyeh_door_left_gaping', 'rlyeh_door_left_opening',
+    'rlyeh_door_left_shut', 'rlyeh_door_right_ajar', 'rlyeh_door_right_gaping', 'rlyeh_door_right_opening',
+    'rlyeh_door_right_shut', 'role_con_artist', 'role_forensic', 'role_hacker', 'role_private_eye',
+    'spooky-candles-eh_lodge_candelabra_flame4', 'spooky-candles-eh_lodge_candelabra_out',
+    'spooky-candles-eh_lodge_cluster_flame4', 'spooky-candles-eh_lodge_cluster_out',
+    'spooky-candles-eh_lodge_stand_flame4', 'spooky-candles-eh_lodge_stand_out', 'spooky-candles2_flame4',
+    'spooky-candles_flame4', 'technique_hacking', 'technique_social', 'thermometer_high', 'thermometer_low',
+    'torch-eh_lodge_wall_flame4', 'torch-eh_lodge_wall_short_flame4', 'zip_archive',
+]);
+
 /**
- * Whether the game loaded the file behind an assets/objects address (window.textureFileUrls,
- * recorded by game.js). False before anything is recorded.
+ * Whether the game knows there is a file behind an assets/objects address: it loaded it
+ * (window.textureFileUrls, recorded by game.js) or it is one it does not preload. False before
+ * anything is recorded.
  */
 function gameKnowsPicture(url) {
+    const loaded = globalThis.window?.textureFileUrls;
+    if (!loaded?.size) return false;
     const file = url.slice(url.indexOf('objects/'));
-    for (const src of globalThis.window?.textureFileUrls?.values() ?? []) {
+    const name = file.slice('objects/'.length, -'.png'.length);
+    if (NOT_PRELOADED.has(name) || /-(rotate|ani)\d+$/.test(name)) return true;
+    for (const src of loaded.values()) {
         if (src === file || src.endsWith(`/${file}`)) return true;
     }
     return false;
+}
+
+/** A chain without the made-up addresses that a later, known picture makes needless to try. */
+function skipUnknown(chain, given = new Set()) {
+    const unique = chain.filter((url, i) => chain.indexOf(url) === i);
+    return unique.filter((url, i) => given.has(url) || gameKnowsPicture(url)
+        || !unique.slice(i + 1).some(gameKnowsPicture));
+}
+
+/**
+ * The names to show for the icons of one desktop: a share whose name another icon also shows
+ * reads "<name> on <machine>", the machine from its UNC path. Everything else is unchanged
+ * (a share without a path keeps its name).
+ * @param {object[]} items - the desktop's items
+ * @param {(name: string) => string} [same] - what two names are compared by
+ * @returns {string[]} one per item
+ */
+export function desktopNames(items, same = (name) => name) {
+    const parts = items.map(item => item?.type === 'network_share'
+        ? shareLabelParts(item.name) : { name: String(item?.name ?? ''), unc: null });
+    const count = new Map();
+    for (const { name } of parts) count.set(same(name), (count.get(same(name)) || 0) + 1);
+    return parts.map(({ name, unc }) => {
+        const machine = unc?.split('\\').filter(Boolean)[0];
+        return machine && count.get(same(name)) > 1 ? `${name} on ${machine}` : name;
+    });
 }
 
 /**
@@ -119,9 +169,7 @@ export function containerImageChain(containerItem, imageKey) {
         chain.push(objectUrl(objectFileFor(type)));
         chain.push(objectUrl(`${type}1`));
     }
-    const unique = chain.filter((url, i) => chain.indexOf(url) === i);
-    return unique.filter((url, i) => given.has(url) || gameKnowsPicture(url)
-        || !unique.slice(i + 1).some(gameKnowsPicture));
+    return skipUnknown(chain, given);
 }
 
 /**
@@ -227,7 +275,7 @@ export function objectIconChain(item, imageKey = null) {
     if (typeof named === 'string' && named) chain.push(objectUrl(named));
     if (item?.type) chain.push(objectUrl(item.type));
     chain.push(DOCUMENT_ICON);
-    return chain.filter((url, i) => chain.indexOf(url) === i);
+    return skipUnknown(chain);
 }
 
 /** The first picture to try: the item's sprite, else its type. */
@@ -240,8 +288,11 @@ export function objectIconUrl(item, imageKey = null) {
  * never a broken image. Pass the item to get the chain; without it only the glyph is the fallback.
  */
 export function onIconError(img, item = null, imageKey = null) {
+    // Made now, so a picture loaded meanwhile does not shift the places in it
+    const chain = item ? objectIconChain(item, imageKey) : [null, DOCUMENT_ICON];
+    // A lone glyph still follows an iconImage that failed
+    if (chain.length < 2) chain.unshift(null);
     img.addEventListener?.('error', () => {
-        const chain = item ? objectIconChain(item, imageKey) : [null, DOCUMENT_ICON];
         const step = (img._iconStep ?? 0) + 1;
         if (step >= chain.length) return;
         img._iconStep = step;

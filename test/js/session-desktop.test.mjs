@@ -454,12 +454,22 @@ test('findstr without /s takes a wildcard: each matching file, its lines named b
     assert.match(texts(runOne(winRow(), 'findstr x Desktop\\*.doc', { desktop: desk() })).join('\n'), /FINDSTR: Cannot open/);
 });
 
-test('a network share is named for the share, not its UNC path; two with one name are both listed', () => {
+test('a network share is named for the share, not its UNC path; two with one name are told apart by machine', () => {
     const share = (id, name, host) => ({ id, type: 'network_share', name: `${name} (\\\\${host}\\${name})` });
     const items = [share('s1', 'STATION', 'camp-station'), share('s2', 'STATION', 'other-host')];
     const r = runOne(winRow(), 'dir Desktop', { desktop: desk({ items }) });
     const out = texts(r).join('\n');
-    assert.match(out, /STATION \(2\)/);
-    assert.match(out, /\bSTATION$/m);
-    assert.doesNotMatch(out, /camp-station|other-host/);
+    assert.match(out, /STATION on camp-station/);
+    assert.match(out, /STATION on other-host/);
+    assert.doesNotMatch(out, /\(2\)/);
+});
+
+test('three shares where two share a name: only those two carry the machine', () => {
+    const share = (id, name, host) => ({ id, type: 'network_share', name: `${name} (\\\\${host}\\${name})` });
+    const items = [share('s1', 'STATION', 'camp-station'), share('s2', 'Ledger', 'hb-fs01'), share('s3', 'STATION', 'other-host')];
+    const out = texts(runOne(winRow(), 'dir Desktop', { desktop: desk({ items }) })).join('\n');
+    assert.match(out, /STATION on camp-station/);
+    assert.match(out, /STATION on other-host/);
+    assert.match(out, /\bLedger$/m);
+    assert.doesNotMatch(out, /hb-fs01/);
 });
