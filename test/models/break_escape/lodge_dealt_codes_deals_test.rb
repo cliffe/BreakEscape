@@ -17,6 +17,7 @@ module BreakEscape
     SCENARIO = LodgeDealtCodesTest::SCENARIO
     INK_DIR = LodgeDealtCodesTest::INK_DIR
     RENDER_SEEDS = (1..50).to_a.freeze
+    RENDER_GROUPS = RENDER_SEEDS.each_slice(10).map(&:freeze).freeze # every seed in exactly one group
     DEAL_SEEDS = [1, 2, 3, 4].freeze
     LEAK_SEEDS = [1, 2, 3].freeze
 
@@ -194,6 +195,11 @@ module BreakEscape
       faults
     end
 
+    def catalogue_facts(data)
+      _path, pc = node_by_id(data, 'lodge_catalogue_pc')
+      pc.slice('routeFacts', 'owner', 'owners', 'private')
+    end
+
     # ---------------------------------------------------------------- every deal
 
     # The validator refuses a lock answer quoted in a capture's public strings (validate_capture_log.rb). A dealt
@@ -220,41 +226,49 @@ module BreakEscape
       assert_empty faults.tally, 'a public capture string quotes a lock answer (counts are renders)'
     end
 
-    test 'every render and clue deal holds each code exactly where the inventory says, under the dealt rules' do
-      quietly do
-        expected = expected_holders
-        faults = Hash.new { |h, k| h[k] = [] }
-        months = Hash.new { |h, k| h[k] = [] }
-        shapes = []
-        catalogue = []
-        RENDER_SEEDS.each do |seed|
-          authored = render(seed)
-          answers, sources = inv.answers_in(authored)
-          assert answers.keys.sort == INVENTORY['answers'], "seed #{seed}: the set of answer ids changed"
-          patterns = patterns_of(answers)
-          render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
-          PHONES.each_key { |id| months[id] << answers[id][2, 2] }
-          shapes << shape(answers[STAFF_NO])
+    # One test for each group of renders, so parallel workers can share them out. Each group starts its across-render
+    # lists from the first render and its first deal: every group agreeing with that one means they all agree.
+    RENDER_GROUPS.each do |group|
+      test 'every render and clue deal holds each code exactly where the inventory says, under the dealt rules ' \
+           "(renders #{group.first} to #{group.last})" do
+        quietly do
+          expected = expected_holders
+          faults = Hash.new { |h, k| h[k] = [] }
+          months = Hash.new { |h, k| h[k] = [] }
+          first_answers = inv.answers_in(render(RENDER_SEEDS.first)).first
+          PHONES.each_key { |id| months[id] << first_answers[id][2, 2] }
+          shapes = [shape(first_answers[STAFF_NO])]
+          first_game = Game.new(scenario_data: render(RENDER_SEEDS.first))
+          first_game.deal_topic_clues!(seed: DEAL_SEEDS.first)
+          catalogue = [catalogue_facts(first_game.scenario_data)]
+          group.each do |seed|
+            authored = render(seed)
+            answers, sources = inv.answers_in(authored)
+            assert answers.keys.sort == INVENTORY['answers'], "seed #{seed}: the set of answer ids changed"
+            patterns = patterns_of(answers)
+            render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
+            PHONES.each_key { |id| months[id] << answers[id][2, 2] }
+            shapes << shape(answers[STAFF_NO])
 
-          DEAL_SEEDS.each do |deal_seed|
-            game = Game.new(scenario_data: render(seed))
-            assert game.deal_topic_clues!(seed: deal_seed), "seed #{seed}/#{deal_seed}: not dealt"
-            data = game.scenario_data
-            dealt_answers, dealt_sources = inv.answers_in(data)
-            faults['the clue deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
-            deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
-            _path, pc = node_by_id(data, 'lodge_catalogue_pc')
-            catalogue << pc.slice('routeFacts', 'owner', 'owners', 'private')
+            DEAL_SEEDS.each do |deal_seed|
+              game = Game.new(scenario_data: render(seed))
+              assert game.deal_topic_clues!(seed: deal_seed), "seed #{seed}/#{deal_seed}: not dealt"
+              data = game.scenario_data
+              dealt_answers, dealt_sources = inv.answers_in(data)
+              faults['the clue deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
+              deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
+              catalogue << catalogue_facts(data)
+            end
           end
+
+          PHONES.each_key { |id| faults["#{id}: the authored month moves"] << 'all' unless months[id].uniq.size == 1 }
+          faults["#{STAFF_NO}: its pattern moves"] << 'all' unless shapes.uniq.size == 1
+          faults['lodge_catalogue_pc: routeFacts or owner differ between deals'] << 'all' unless catalogue.uniq.size == 1
+          faults['lodge_catalogue_pc: lost a date fact'] << 'all' unless Array(catalogue.first['routeFacts']).include?('lodge_hargreaves_date')
+
+          report = faults.map { |fault, seeds| "#{fault} [#{seeds.size} seeds, first #{seeds.first}]" }
+          assert report.empty?, report.first(30).join("\n")
         end
-
-        PHONES.each_key { |id| faults["#{id}: the authored month moves"] << 'all' unless months[id].uniq.size == 1 }
-        faults["#{STAFF_NO}: its pattern moves"] << 'all' unless shapes.uniq.size == 1
-        faults['lodge_catalogue_pc: routeFacts or owner differ between deals'] << 'all' unless catalogue.uniq.size == 1
-        faults['lodge_catalogue_pc: lost a date fact'] << 'all' unless Array(catalogue.first['routeFacts']).include?('lodge_hargreaves_date')
-
-        report = faults.map { |fault, seeds| "#{fault} [#{seeds.size} seeds, first #{seeds.first}]" }
-        assert report.empty?, report.first(30).join("\n")
       end
     end
 
@@ -414,14 +428,16 @@ module BreakEscape
       end
     end
 
-    test 'no compiled ink line holds a code, over every render' do
-      quietly do
-        knots = compiled_ink
-        faults = RENDER_SEEDS.flat_map do |seed|
-          answers = inv.answers_in(render(seed)).first
-          spoken_faults(knots, answers, patterns_of(answers))
-        end.uniq
-        assert faults.empty?, faults.first(30).join("\n")
+    RENDER_GROUPS.each do |group|
+      test "no compiled ink line holds a code, over every render (renders #{group.first} to #{group.last})" do
+        quietly do
+          knots = compiled_ink
+          faults = group.flat_map do |seed|
+            answers = inv.answers_in(render(seed)).first
+            spoken_faults(knots, answers, patterns_of(answers))
+          end.uniq
+          assert faults.empty?, faults.first(30).join("\n")
+        end
       end
     end
 

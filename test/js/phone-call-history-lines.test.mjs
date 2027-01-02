@@ -377,6 +377,7 @@ function callHarness({ stores, npcs, params, opening = GREETING }) {
     mg.openConversation = asyncMethod('openConversation', deps);
     mg._drawOpenedHistory = drawOpenedHistory;
     mg.closeConversation = closeConversation;
+    mg._registerWithRinger = () => {};
     Object.assign(mg, lifted);
     return mg;
 }
