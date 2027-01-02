@@ -909,6 +909,10 @@ test('heading, closing line, favours, destroyed and saved lines', () => {
     assert.deepEqual(d.favoursBackfired.map((x) => x.name), ['Imogen Marsh', 'Dr Adaeze Okafor']);
     assert.equal(d.favoursBackfired[0].line, 'Her errand bought you her trust, and she used it.');
     assert.equal(d.favoursBackfired[1].line, 'You did Dr Adaeze Okafor a favour before you knew what they were.');
+    // a favour that raises influence is no mistake, even for a guilty suspect
+    r.social.deduction.favours.ded_a_okafor.kind = 'favour';
+    assert.deepEqual(M.buildDebriefModel(r.social, r.globals, { verdicts: {}, disclosed: true, favours: ['ded_a_marsh', 'ded_a_okafor'] })
+        .favoursBackfired.map((x) => x.name), ['Imogen Marsh']);
     const venn = d.destroyed.find((x) => x.label === 'Venn: wants funding');
     const ish = d.destroyed.find((x) => x.label === 'Ishikawa: ward charm');
     assert.equal(venn.afterClose, undefined, 'no after-the-call tag');
