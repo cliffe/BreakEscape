@@ -5,5 +5,5 @@
   "collection": "test_scenarios",
   "estimated_duration_minutes": 3,
   "test_type": "call_after_end",
-  "test_objective": "HaX calls at the start. End her call and stay on the contact list: Call on Agent Vector connects, and the Test Desk rings inside the phone 15 seconds after HaX's call ends. The Mission Brief appears only once the phone is closed, and HaX's call does not play twice"
+  "test_objective": "HaX calls at the start; only End finishes her call. Stay on the contact list: the Test Desk rings inside the same phone six seconds later. Decline it, and Call on Agent Vector connects. The Test Desk rings again after Vector's call. The Mission Brief appears only once the phone is closed, and HaX's call does not play twice"
 }

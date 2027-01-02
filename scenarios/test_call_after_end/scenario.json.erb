@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Calls after a scripted call ends\n\nHaX calls at the start. End her call, stay on the contact list, then ring Agent Vector. The Test Desk rings you 15 seconds after HaX's call ends.",
+  "scenario_brief": "TEST: Calls after a scripted call ends\n\nHaX calls at the start. End her call and stay on the contact list. The Test Desk rings six seconds later: decline it, then ring Agent Vector. The Test Desk rings again after Vector's call.",
   "endGoal": "Make one call and take one call from the same phone.",
   "startRoom": "test_room",
 
@@ -83,7 +83,16 @@
               "targetKnot": "desk_ring",
               "ring": true,
               "cooldown": 0,
-              "delayMs": 15000,
+              "delayMs": 6000,
+              "onceOnly": true
+            },
+            {
+              "eventPattern": "conversation_closed:agent_vector",
+              "conversationMode": "phone-chat",
+              "targetKnot": "desk_ring",
+              "ring": true,
+              "cooldown": 0,
+              "delayMs": 6000,
               "onceOnly": true
             }
           ]
@@ -96,7 +105,7 @@
           "position": { "x": 2, "y": 2 },
           "takeable": false,
           "readable": true,
-          "text": "TEST: 1. End HaX's call and stay on the contact list. 2. Press Call on Agent Vector: it connects. 3. The Test Desk rings 15 seconds after HaX's call ends. 4. Close the phone: the Mission Brief appears.",
+          "text": "TEST: 1. Press End on HaX's call and stay on the contact list. 2. The Test Desk rings in the phone after six seconds: press Decline. 3. Press Call on Agent Vector: it connects. 4. The Test Desk rings again six seconds after Vector's call ends: press Answer. 5. Close the phone: the Mission Brief appears.",
           "observations": "Test instructions."
         }
       ]

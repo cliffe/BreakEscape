@@ -78,14 +78,18 @@ export function installPhoneRinger(win = window) {
         const el = doc.getElementById(id);
         return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
     });
+    /** A call the player has answered: on hold, or connecting. */
+    const answeredCall = () => ['held', 'connected'].includes(ringer?.current?.()?.state);
     /**
      * A scripted voiced call the player has ended, its phone still open (the contact list, or a thread opened
      * from it). NPCManager still counts the scene until that phone closes, so scripted scenes, held texts and
-     * the Mission Brief go on waiting for it. Only calls stop waiting: the phone is the player's own by then.
+     * the Mission Brief go on waiting for it. Only calls stop waiting, whichever phone they ring on. A scripted
+     * scene already queued still goes before a new call, but not before one the player has answered: that
+     * scene waits for this phone to close anyway, and the call would sit on Connecting until then.
      */
     const scriptedCallOver = () => {
         const m = openMinigame();
-        return m?.scriptedCallOver === true && nm()?._scriptedCall?.minigame === m && !queuedBeats();
+        return m?.scriptedCallOver === true && nm()?._scriptedCall?.minigame === m && (!queuedBeats() || answeredCall());
     };
     const sceneActive = () => !!nm()?.scriptedConversationActive?.() && !scriptedCallOver();
     const queuedBeats = () => (nm()?._scriptedCallQueue?.length || 0) > 0;
@@ -501,7 +505,7 @@ export function installPhoneRinger(win = window) {
             const open = openMinigame();
             if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
             if (sceneActive() || knockedOut()) return true;
-            return !(info && info.second) && queuedBeats();
+            return !(info && info.second) && queuedBeats() && !scriptedCallOver();
         },
         phoneHost: (npcId) => !!hostPhone(npcId),
         phoneMenuHold,

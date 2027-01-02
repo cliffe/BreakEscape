@@ -4,7 +4,7 @@
 
 TEST: Calls after a scripted call ends
 
-HaX calls at the start. End her call, stay on the contact list, then ring Agent Vector. The Test Desk rings you 15 seconds after HaX's call ends.
+HaX calls at the start. End her call and stay on the contact list. The Test Desk rings six seconds later: decline it, then ring Agent Vector. The Test Desk rings again after Vector's call.
 
 ## Scenario Statistics
 

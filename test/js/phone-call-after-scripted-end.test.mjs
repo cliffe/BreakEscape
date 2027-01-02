@@ -119,3 +119,59 @@ test('the mark counts only for the phone of the scene that ended', async () => {
     w.nm._scriptedCall = { npcId: 'vector', minigame: null, sceneType: 'person-chat' };   // another scene in its start delay
     assert.equal(w.win.phoneRinger.placeCall('vector', {}), false);
 });
+
+const beat = (npcId = 'hax') => w.nm._queueScriptedPhoneCall({ npcId, eventPattern: 'x', knot: 'beat', params: () => ({ npcId, startKnot: 'beat' }) });
+const starts = (knot) => w.calls.started.filter((c) => c.params.startKnot === knot).length;
+const openings = () => w.calls.started.filter((c) => c.params.npcId === 'hax' && c.params.startKnot !== 'beat').length;
+
+test('after End, an incoming call can be answered; the phone comes back and HaX is not replayed', async () => {
+    const phone = await openingCall();
+    end(phone);
+    w.win.phoneRinger.offer({ npcId: 'vector', knot: 'ring_in', ring: true });
+    await w.advance(500);
+    w.win.phoneRinger.answer('vector');
+    await w.advance(1500);
+    assert.equal(w.fw.currentMinigame.params.npcId, 'vector');
+    endCall(w);
+    await w.advance(1000);
+    assert.equal(w.fw.currentMinigame.params.voiced, false);
+    assert.equal(openings(), 1);
+    assert.equal(w.nm.scriptedConversationActive(), false);
+});
+
+for (const held of [false, true]) {
+    test(`a scene that queues once a call is answered${held ? ' and on hold' : ''} waits for that call, which still opens`, async () => {
+        const phone = await openingCall();
+        end(phone);
+        w.win.phoneRinger.offer({ npcId: 'vector', knot: 'ring_in', ring: true });
+        await w.advance(500);
+        let knocked = held;   // a passing block keeps the answered call on hold
+        w.win.playerIsKnockedOut = () => knocked;
+        w.win.phoneRinger.answer('vector');
+        await w.advance(100);
+        beat();
+        await w.advance(1000);
+        if (held) assert.equal(w.win.phoneRinger.current().state, 'held');
+        knocked = false;
+        await w.advance(1500);
+        assert.equal(w.fw.currentMinigame.params.npcId, 'vector', 'the answered call opened');
+        assert.equal(starts('beat'), 0);
+        endCall(w);
+        await w.advance(3000);
+        assert.equal(starts('beat'), 1, 'then the scene, once');
+    });
+}
+
+test('a scene that queues during a placed call opens once after it', async () => {
+    const phone = await openingCall();
+    end(phone);
+    assert.equal(w.win.phoneRinger.placeCall('vector', {}), true);
+    await w.advance(200);
+    beat();
+    await w.advance(1000);
+    assert.equal(starts('beat'), 0);
+    endCall(w);
+    await w.advance(3000);
+    assert.equal(starts('beat'), 1);
+    assert.equal(openings(), 1);
+});
