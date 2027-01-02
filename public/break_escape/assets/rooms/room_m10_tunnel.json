@@ -37,6 +37,23 @@
          "y":0
         }, 
         {
+         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 2000, 2001, 2002, 2003, 2004, 0, 0, 2005, 0,
+            0, 2006, 2007, 2008, 2009, 2010, 2011, 0, 2012, 0,
+            0, 2013, 2014, 0, 2015, 2016, 2017, 2018, 2019, 2020,
+            0, 2021, 2022, 2023, 2024, 2025, 0, 2026, 2027, 0],
+         "height":6,
+         "id":14,
+         "name":"grime",
+         "opacity":1,
+         "type":"tilelayer",
+         "visible":true,
+         "width":10,
+         "x":0,
+         "y":0
+        }, 
+        {
          "data":[0, 101, 0, 0, 0, 0, 0, 0, 101, 0,
             0, 102, 0, 0, 0, 0, 0, 0, 102, 0,
             495, 0, 0, 0, 0, 0, 0, 0, 0, 495,
@@ -366,7 +383,7 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":14,
+ "nextlayerid":15,
  "nextobjectid":23,
  "orientation":"orthogonal",
  "renderorder":"right-down",
@@ -6545,6 +6562,19 @@
                  "imagewidth":30
                 }],
          "tilewidth":252
+        }, 
+        {
+         "columns":16,
+         "firstgid":2000,
+         "image":"..\/tiles\/grime\/room_m10_tunnel_grime.png",
+         "imageheight":64,
+         "imagewidth":512,
+         "margin":0,
+         "name":"room_m10_tunnel_grime",
+         "spacing":0,
+         "tilecount":32,
+         "tileheight":32,
+         "tilewidth":32
         }],
  "tilewidth":32,
  "type":"map",

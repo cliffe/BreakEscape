@@ -448,12 +448,15 @@ export function preload() {
     this.load.image('room_m10_forward_w', 'tiles/rooms/room_m10_forward_w.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_forward_e', 'tiles/rooms/room_m10_forward_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_tunnel', 'tiles/rooms/room_m10_tunnel.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m10_tunnel_grime', 'tiles/grime/room_m10_tunnel_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m10_security', 'tiles/rooms/room_m10_security.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_workshop', 'tiles/rooms/room_m10_workshop.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_power', 'tiles/rooms/room_m10_power.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m10_power_grime', 'tiles/grime/room_m10_power_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m10_hall_w', 'tiles/rooms/room_m10_hall_w.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m10_gallery_grime', 'tiles/grime/room_m10_gallery_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m01_reception', 'tiles/rooms/room_m01_reception.png'); // m01 Viral Dynamics Media sheet
     this.load.image('room_m01_derek', 'tiles/rooms/room_m01_derek.png'); // m01 Derek's office sheet (dimmer walls, darker oak, charcoal rug)
