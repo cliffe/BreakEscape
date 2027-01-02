@@ -2141,12 +2141,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
 
     "security_checkpoint": {
-      "type": "room_hce_hall",
+      "type": "room_hce_hall_art",
       "chatBackground": [
         { "x": [0, 0.55], "image": "assets/backgrounds/rooms/m06_security_checkpoint_left_blended.png" },
         { "x": [0.55, 1], "image": "assets/backgrounds/rooms/m06_security_checkpoint_blended.png" }
       ],
+<%# Painted swap (be0/rooms-m06): room_hce_hall_art, same 10x6 and door columns (S col 1, N col 8). Its
+    rope line, arch, x-ray belt and crate stand at feet 126-127, above the lobby's wall rows; the desk moved
+    23 px east and the cooler to the east end. None of them blocks the guard's sight (npc-sight-occlusion
+    pattern), so his cone and blind window are unchanged; the pick window keeps x 224-279 clear of
+    collision. Gallery ambient as painted. Own shadow list: the painted props carry their own shadows. %>
       "lighting": {
+        "ambient": "#e1e6f2",
+        "atmosphere": { "dropShadows": { "skip": ["aes_security_desk", "camp_o_"] } },
         "emitters": {
           "aes_security_desk": [{ "color": "#9fd4ff", "radius": 40, "intensity": 0.5, "effect": "screen", "offsetX": -15, "offsetY": -20 }],
           "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }],
@@ -2154,7 +2161,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         }
       },
 <%# Rooms pass (be0/rooms-m06): the camera's red recording light blinks about once a second
-    (steady under Reduced motion or Steady lighting); a wall clock and the guard's bin. %>
+    (steady under Reduced motion or Steady lighting). The painted room brings its own clutter, so the
+    old room's wall clock is not carried over. %>
       "door_sign": "Restricted",
       "connections": {
         "south": "reception_lobby",
