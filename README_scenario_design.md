@@ -2102,12 +2102,13 @@ An ordinary fighter does not stand and take a run of quick punches. The pattern 
 1. Punch once. It lands as usual.
 2. Land a combo while the fighter is open (after their swing). It lands in full, and when the opening closes they cover up. This is where the guard mostly rises.
 3. Punch twice quickly while they are not open, and they cover up there and then.
-4. Punch into the guard and the shield turns red (with spikes and a "!"): a counter is coming. Quick jabs hold the guard up longer; a slower punch may find it already dropped.
-5. Then they counter. Leave the guard alone (grey shield) and no counter follows.
+4. On Normal and Tough the shield is red as soon as it goes up: stop. A counter is coming, whether you punch or not, and punching cannot break a red guard. The fighter stands its ground until the guard drops.
+5. Then they counter, with a "!". Hit just after the "!" to break the guard and stagger them.
+6. On Story the shield is grey: no counter follows, and punching into it breaks it.
 
 A fighter is open while staggered, winding up a ring attack or pausing after their own swing. They don't cover up then, so a player who waits for the opening gets their full combo in. In a group, only one fighter covers up at a time.
 
-The `brawler` (default) and `guarded` styles cover up. `slugger` and `cower` don't, nor does anyone the player can't really fight (`koImmune`, `nonCombatant`, `"bystander": true`). A `guarded` fighter also keeps the standing guard of its style, which breaks at 50 strain (jab, jab, cross) on every difficulty unless `guardBreakAt` says otherwise.
+The `brawler` (default) and `guarded` styles cover up. `slugger` and `cower` don't, nor does anyone the player can't really fight (`koImmune`, `nonCombatant`, `"bystander": true`). A `guarded` fighter also keeps the standing guard of its style, which breaks at 50 strain (jab, jab, cross) unless `guardBreakAt` says otherwise, though not while their cover-up shield is red.
 
 Set it for the whole scenario:
 
