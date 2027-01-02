@@ -640,6 +640,42 @@
      "width": 16,
      "x": 14.0,
      "y": 150.0
+    },
+    {
+     "gid": 1313,
+     "height": 30,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 10,
+     "x": 274.0,
+     "y": 166.0
+    },
+    {
+     "gid": 830,
+     "height": 22,
+     "id": 43,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 20,
+     "x": 42,
+     "y": 170
+    },
+    {
+     "gid": 158,
+     "height": 20,
+     "id": 44,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 266,
+     "y": 298
     }
    ],
    "opacity": 1,
@@ -901,7 +937,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 42,
+ "nextobjectid": 45,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3334,7 +3370,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 502,
+   "tilecount": 503,
    "tileheight": 60,
    "tiles": [
     {
@@ -6348,6 +6384,12 @@
      "image": "../objects/planter-fig1-top-ani1.png",
      "imageheight": 61,
      "imagewidth": 40
+    },
+    {
+     "id": 512,
+     "image": "../objects/lodge_gb_umbrella1.png",
+     "imageheight": 30,
+     "imagewidth": 10
     }
    ],
    "tilewidth": 60
