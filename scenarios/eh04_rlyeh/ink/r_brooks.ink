@@ -10,6 +10,7 @@ VAR tc_mark_brooks = false
 VAR pq_brooks_taken = false
 VAR pq_brooks_handed = false
 VAR pq_brooks_revealed = false
+VAR pq_brooks_seen = false
 VAR pq_brooks_helped = false
 VAR pq_brooks_lost = false
 VAR pq_brooks_beaten = false
@@ -46,9 +47,19 @@ VAR r_role_examiner = false
 // Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
 VAR con_brooks = false
 VAR rap_brooks = false
+// Set with each once-only exchange, so the next optional choice takes its place.
+VAR brooks_rapport_said = false
+VAR brooks_con_said = false
 
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
+
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job.
+=== function rapport_up() ===
+~ return rap_brooks and not brooks_rapport_said and not brooks_done() and not pq_brooks_lost and not pq_finale
+
+=== function con_up() ===
+~ return con_brooks and not brooks_con_said and not brooks_done() and not pq_brooks_lost and not pq_finale
 
 // The quest is on offer: not settled, not fought, not handed, and the finale not started.
 === function quest_open() ===
@@ -111,9 +122,9 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 + {favour_open() and not fav_brooks_taken} [Can I do you a favour? #kind:favour] -> ask_favour
 + {favour_open() and fav_brooks_taken and brooks_doing_done} [Your engine fuse is reset. #kind:favour] -> give_favour
 + {not brooks_done()} [{tc_mark_brooks: About the 08:40 email|About something you found} #kind:show #needs:tc_mark_brooks] -> mark_talk
-* {not brooks_done() and not brooks_job_heard} [What's wrong with the engine? #kind:ask] -> job
-* {con_brooks and not brooks_done() and not pq_brooks_lost and not pq_finale} [Pilar on the Skerry says you're the best engineer she's worked with. #kind:con] -> say_con
-* {rap_brooks and not brooks_done() and not pq_brooks_lost and not pq_finale} [Saw your post — if that fuel filter's not listed, I'll swim with you. #kind:rapport] -> say_rapport
+* {not brooks_done() and not brooks_job_heard and not rapport_up() and not con_up()} [What's wrong with the engine? #kind:ask] -> job
+* {con_up() and not rapport_up()} [Pilar on the Skerry says you're the best engineer she's worked with. #kind:con] -> say_con
+* {rapport_up()} [Saw your post — if that fuel filter's not listed, I'll swim with you. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - brooks_done():
@@ -137,12 +148,14 @@ Aaliyah Brooks: The Wi-Fi's fine, I'm never off it.
 // Con (CONTRACT s12): a light bluff, a friend in common (Pilar, off the Skerry). Same words whatever her role; it
 // wins her over and tells nothing. Never repeats her good moment (the look-alike email).
 === say_con ===
+~ brooks_con_said = true
 Aaliyah Brooks: Pilar said that? She's soft on me, always was. #moment:brooks_con
 Aaliyah Brooks: Ta, though. You're all right, you.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from her crew-page post about the spares list. Same words whatever her role.
 === say_rapport ===
+~ brooks_rapport_said = true
 Aaliyah Brooks: Ha, you read that? #moment:brooks_rapport
 Aaliyah Brooks: Get your trunks ready, then. Good to know someone's paying attention.
 -> hub.topics
@@ -151,10 +164,10 @@ Aaliyah Brooks: Get your trunks ready, then. Good to know someone's paying atten
 === mark_talk ===
 Aaliyah Brooks: The email. Right.
 + [It came from a look-alike charter address, and you answered it. #kind:show]
-- Aaliyah Brooks: It had the charter's logo and their sign-off. I answer my email. That's my job. #moment:brooks_lapse
+    Aaliyah Brooks: It had the charter's logo and their sign-off. I answer my email. That's my job. #moment:brooks_lapse
 + [One letter off in the address. That check you ran was someone else's. #kind:say]
-- Aaliyah Brooks: Brilliant. Next time I ring the charter before I hit send. #moment:brooks_moment
--> hub.topics
+    Aaliyah Brooks: Brilliant. Next time I ring the charter before I hit send. #moment:brooks_moment
+- -> hub.topics
 
 // The quest: what she wants, what it pays, then the answer. Same words whoever is dealt.
 === ask_quest ===
@@ -237,7 +250,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 { pq_brooks_helped:
     Aaliyah Brooks: You fetched the last key I didn't have. This boat isn't leaving the basin now.
     ~ brooks_told = true
-    Aaliyah Brooks: That's my job done. I'm off up the steps.
+    Aaliyah Brooks: That's my job done. I'm off up the steps. #set_global:pq_brooks_seen:true
 - else:
     ~ brooks_told = true
     Aaliyah Brooks: Now nobody can start her while my arm's in the works. You've saved me a hand.
@@ -255,6 +268,14 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker #unlock_task:r_quest_brooks #complete_task:r_quest_brooks
 }
 ->->
+
+// A reload with the speech still pending: the scenario's quest_reveal mapping opens the chat here.
+=== reveal_replay ===
+{ pq_brooks_seen:
+    #exit_conversation
+    -> END
+}
+-> speech
 
 === after_beaten ===
 ~ brooks_beaten_seen = true

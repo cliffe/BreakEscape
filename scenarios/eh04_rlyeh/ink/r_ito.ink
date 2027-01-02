@@ -11,6 +11,7 @@ VAR tc_mark_ito = false
 VAR ito_key_given = false
 VAR pq_ito_handed = false
 VAR pq_ito_revealed = false
+VAR pq_ito_seen = false
 VAR pq_ito_helped = false
 VAR pq_ito_lost = false
 VAR pq_ito_beaten = false
@@ -45,9 +46,19 @@ VAR ito_standoff_said = false
 // Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
 VAR con_ito = false
 VAR rap_ito = false
+// Set with each once-only exchange, so the next optional choice takes its place.
+VAR ito_rapport_said = false
+VAR ito_con_said = false
 
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
+
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job.
+=== function rapport_up() ===
+~ return rap_ito and not ito_rapport_said and not ito_done() and not pq_ito_lost and not pq_finale
+
+=== function con_up() ===
+~ return con_ito and not ito_con_said and not ito_done() and not pq_ito_lost and not pq_finale
 
 // The quest is on offer: not settled, not fought, not handed, and the finale not started.
 === function quest_open() ===
@@ -116,9 +127,9 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
     -> topics
 + {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
 * {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
-* {not ito_done() and not ito_job_heard} [What do you do aboard? #kind:ask] -> job
-* {con_ito and not ito_done() and not pq_ito_lost and not pq_finale} [The supply ship's clerk says you run the cleanest watch on the radio. #kind:con] -> say_con
-* {rap_ito and not ito_done() and not pq_ito_lost and not pq_finale} [Read your post about the weather schedule. Hope it saves you those calls. #kind:rapport] -> say_rapport
+* {not ito_done() and not ito_job_heard and not rapport_up() and not con_up()} [What do you do aboard? #kind:ask] -> job
+* {con_up() and not rapport_up()} [The supply ship's clerk says you run the cleanest watch on the radio. #kind:con] -> say_con
+* {rapport_up()} [Read your post about the weather schedule. Hope it saves you those calls. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - ito_done():
@@ -172,12 +183,14 @@ Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six
 // Con (CONTRACT s12): a light bluff, a friend in common (the supply ship's radio clerk). Same words whatever his
 // role; it wins him over and tells nothing. Never repeats his good moment (the auto-joined handset).
 === say_con ===
+~ ito_con_said = true
 Jun Ito: The clerk said that? Ha, that's made my night. #moment:ito_con
 Jun Ito: You're all right, you.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from his crew-page post about the weather schedule. Same words whatever his role.
 === say_rapport ===
+~ ito_rapport_said = true
 Jun Ito: You read that? Ha, fingers crossed. #moment:ito_rapport
 Jun Ito: Good to have someone listening for once.
 -> hub.topics
@@ -223,7 +236,7 @@ Jun Ito: You did? Let me check the set. #quest:ito
 { pq_ito_helped:
     Jun Ito: You sent away the only help we had. Nobody else is coming now.
     ~ ito_told = true
-    Jun Ito: I have to go up to the Door. Please don't follow me.
+    Jun Ito: I have to go up to the Door. Please don't follow me. #set_global:pq_ito_seen:true
 - else:
     ~ ito_told = true
     Jun Ito: She'll wait a mile off until the swell drops. Nobody gets holed tonight.
@@ -250,6 +263,14 @@ Jun Ito: You did? Let me check the set. #quest:ito
     }
 }
 ->->
+
+// A reload with the speech still pending: the scenario's quest_reveal mapping opens the chat here.
+=== reveal_replay ===
+{ pq_ito_seen:
+    #exit_conversation
+    -> END
+}
+-> speech
 
 === after_beaten ===
 ~ ito_beaten_seen = true

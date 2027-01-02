@@ -145,7 +145,7 @@
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">34</td></tr>
       <tr><th>Rooms</th><td class="val">13</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">73 / 95</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">76 / 98</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">8 / 1</td></tr>
     </table>
   </div>
@@ -206,6 +206,9 @@
   lock_engine_controller["Engine controller<br/>Password lock"]
   lock_mast_logger["Camp logger<br/>Sign-in"]
   lock_hut_key_box["Key box<br/>PIN lock"]
+  grant_solheim_cocoa{"Mug of cocoa<br/>(granted)"}
+  grant_brooks_first_aid{"Engine room first aid kit<br/>(granted)"}
+  grant_karimi_biscuits{"Tin of ship's biscuits<br/>(granted)"}
   card_rlyeh_bosun_03{"Engine room card<br/>(Kit Barlow)"}
   mess("Mess")
   signin_solheim{"Ingrid Solheim sign-in<br/>(bridge)"}
@@ -284,6 +287,9 @@
   open_deck --> lock_karimi_sea_chest
   square --> lock_comms_box
   square --> lock_hut_key_box
+  bridge -.-> grant_solheim_cocoa
+  bridge -.-> grant_brooks_first_aid
+  bridge -.-> grant_karimi_biscuits
   mess --> card_rlyeh_bosun_03
   card_rlyeh_bosun_03 --> door_engine_room
   bridge --> signin_solheim
@@ -348,9 +354,9 @@
   class door_engine_room,door_lab_hut,door_run_deck,lock_spares_drawer,lock_distress_locker,lock_lifejacket_locker,lock_comms_box,lock_brooks_satchel,lock_karimi_sea_chest,lock_kit_bag_solheim,lock_kit_bag_brooks,lock_kit_bag_bell,lock_kit_bag_ito,lock_kit_bag_karimi,lock_bridge_pc,lock_camera_recorder,lock_feed_viewer,lock_chart_locker,lock_solheim_locker,lock_ito_tablet,lock_captain_safe,lock_incident_locker,lock_bell_laptop,lock_engine_controller,lock_mast_logger,lock_hut_key_box,weak_bell_laptop_remote_old_remote,weak_camera_recorder_admin_maker_login,weak_camera_recorder_admin_watch_login,weak_ito_tablet_screen_open_screen,weak_mast_logger_admin_maker_login,weak_mast_logger_admin_old_admin,wifiap_ship_ap,wifiap_camp_ap lock
   class engine_room,lab_hut,run_deck,bridge,mess,net_ship_wifi,net_camp_wifi,square,open_deck,captain_cabin,brig,basin,door_steps room
   class lockpick_set_the_forensic_examiner_only,card_rlyeh_bosun_03,signin_solheim,signin_recorder_svc,signin_ito_tablet_svc,signin_mast_logger_svc,signin_bell,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
+  class grant_solheim_cocoa,grant_brooks_first_aid,grant_karimi_biscuits,reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class resource_station_share container
   class log_door_log,log_camera_stills note
-  class reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class node_start start`,
       story:      `flowchart TD
 
@@ -437,6 +443,9 @@
   lock_engine_controller["Engine controller<br/>Password lock"]
   lock_mast_logger["Camp logger<br/>Sign-in"]
   lock_hut_key_box["Key box<br/>PIN lock"]
+  grant_solheim_cocoa{"Mug of cocoa<br/>(granted)"}
+  grant_brooks_first_aid{"Engine room first aid kit<br/>(granted)"}
+  grant_karimi_biscuits{"Tin of ship's biscuits<br/>(granted)"}
   card_rlyeh_bosun_03{"Engine room card<br/>(Kit Barlow)"}
   mess("Mess")
   signin_solheim{"Ingrid Solheim sign-in<br/>(bridge)"}
@@ -523,6 +532,9 @@
   open_deck --> lock_karimi_sea_chest
   square --> lock_comms_box
   square --> lock_hut_key_box
+  bridge -.-> grant_solheim_cocoa
+  bridge -.-> grant_brooks_first_aid
+  bridge -.-> grant_karimi_biscuits
   mess --> card_rlyeh_bosun_03
   card_rlyeh_bosun_03 --> door_engine_room
   bridge --> signin_solheim
@@ -590,9 +602,9 @@
   class door_engine_room,door_lab_hut,door_run_deck,lock_spares_drawer,lock_distress_locker,lock_lifejacket_locker,lock_comms_box,lock_brooks_satchel,lock_karimi_sea_chest,lock_kit_bag_solheim,lock_kit_bag_brooks,lock_kit_bag_bell,lock_kit_bag_ito,lock_kit_bag_karimi,lock_bridge_pc,lock_camera_recorder,lock_feed_viewer,lock_chart_locker,lock_solheim_locker,lock_ito_tablet,lock_captain_safe,lock_incident_locker,lock_bell_laptop,lock_engine_controller,lock_mast_logger,lock_hut_key_box,weak_bell_laptop_remote_old_remote,weak_camera_recorder_admin_maker_login,weak_camera_recorder_admin_watch_login,weak_ito_tablet_screen_open_screen,weak_mast_logger_admin_maker_login,weak_mast_logger_admin_old_admin,wifiap_ship_ap,wifiap_camp_ap lock
   class engine_room,lab_hut,run_deck,bridge,mess,net_ship_wifi,net_camp_wifi,square,open_deck,captain_cabin,brig,basin,door_steps room
   class lockpick_set_the_forensic_examiner_only,card_rlyeh_bosun_03,signin_solheim,signin_recorder_svc,signin_ito_tablet_svc,signin_mast_logger_svc,signin_bell,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
+  class grant_solheim_cocoa,grant_brooks_first_aid,grant_karimi_biscuits,reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class resource_station_share container
   class log_door_log,log_camera_stills note
-  class reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class aim_r_night,aim_r_run,aim_r_verdicts,aim_r_all_cultists,aim_r_shut_door,aim_r_favours aim
   class aim_r_camp,story_enter_open_deck critical
 
@@ -835,6 +847,9 @@
   rc_npc_figure_at_the_rail_157("Figure at the rail")
   rc_npc_figure_at_the_rail_158("Figure at the rail")
   rc_npc_captain_abena_owusu_159("Captain Abena Owusu")
+  rc_grant_solheim_cocoa_160{"Mug of cocoa<br/>(granted)"}
+  rc_grant_brooks_first_aid_161{"Engine room first aid kit<br/>(granted)"}
+  rc_grant_karimi_biscuits_162{"Tin of ship's biscuits<br/>(granted)"}
 
   bridge --> open_deck
   bridge --> captain_cabin
@@ -1005,10 +1020,13 @@
   run_deck --> rc_npc_figure_at_the_rail_157
   run_deck --> rc_npc_figure_at_the_rail_158
   run_deck --> rc_npc_captain_abena_owusu_159
+  bridge -.-> rc_grant_solheim_cocoa_160
+  bridge -.-> rc_grant_brooks_first_aid_161
+  bridge -.-> rc_grant_karimi_biscuits_162
 
   class bridge,captain_cabin,mess,brig,open_deck,basin,square,door_steps room
   class engine_room,lab_hut,run_deck lock
-  class rc_muster_call_1,rc_bridge_radio_2,rc_bridge_flask_3,rc_bridge_lamp_warm_4,rc_engine_mail_6,rc_brooks_mail_reply_7,rc_solheim_session_list_8,rc_chart_code_note_9,rc_bridge_door_log_10,rc_recorder_stills_12,rc_recorder_upload_note_13,rc_feed_viewer_14,rc_relic_chart_16,rc_ot_loc_solheim_17,rc_skerry_card_18,rc_card_missing_updates_found_19,rc_solheim_recorder_21,rc_ito_handset_22,rc_r_found_cake_23,rc_ot_loc_ito_24,rc_spare_engine_card_26,rc_r_found_revolver_27,rc_recorder_dock_28,rc_bridge_pc_bug_29,rc_ship_ap_30,rc_solheim_locker_31,rc_ito_tablet_32,rc_ot_int_solheim_33,rc_ot_int_ito_34,rc_solheim_watch_login_36,rc_kit_rogue_ap_37,rc_capture_log_38,rc_solheim_thermos_39,rc_spares_drawer_key_41,rc_ito_keylogger_42,rc_ito_capture_log_43,rc_ito_first_aid_44,rc_hut_box_code_note_51,rc_cabin_kettle_52,rc_engine_check_print_54,rc_job_note_55,rc_r_found_copier_56,rc_relic_bell_57,rc_relic_bottle_ship_59,rc_incident_card_61,rc_spare_start_key_62,rc_captain_bunk_63,rc_captain_key_65,rc_safe_pin_note_66,rc_bridge_login_note_67,rc_mess_kettle_68,rc_mess_heater_69,rc_brooks_charger_70,rc_mess_bench_a_71,rc_mess_bench_b_72,rc_mess_bench_c_73,rc_bell_sent_folder_75,rc_bell_survey_stick_76,rc_relic_concertina_78,rc_brooks_satchel_79,rc_ot_int_brooks_80,rc_ot_loc_bell_81,rc_ot_int_bell_82,rc_planted_rogue_ap_83,rc_brooks_pin_cracker_85,rc_brooks_sandwich_86,rc_bell_password_note_88,rc_bell_locker_note_89,rc_bell_prints_90,rc_drink_can_flask_91,rc_kit_lockpick_93,rc_engine_door_log_95,rc_freeze_spray_97,rc_relic_village_98,rc_ot_loc_brooks_99,rc_ot_loc_karimi_100,rc_engine_fuse_box_101,rc_kit_photo_solheim_103,rc_kit_photo_brooks_105,rc_kit_photo_bell_107,rc_luggage_label_108,rc_kit_photo_ito_110,rc_kit_photo_karimi_112,rc_brig_flask_113,rc_brig_stool_rest_114,rc_bag_key_ring_116,rc_incident_key_117,rc_deck_rail_118,rc_lookout_rail_119,rc_master_card_121,rc_relic_helmet_123,rc_karimi_sea_chest_124,rc_ot_int_karimi_125,rc_distress_key_127,rc_karimi_pay_128,rc_relic_amphora_130,rc_basin_gangway_131,rc_basin_gangway_l_132,rc_basin_gangway_r_133,rc_comms_box_134,rc_camp_ap_135,rc_logger_clients_137,rc_logger_relay_138,rc_hut_key_140,rc_relic_lighthouse_142,rc_hut_book_143,rc_door_top_step_144,rc_door_leaf_left_145,rc_door_leaf_right_146,rc_ship_wheel_152,rc_post_lookout_153,rc_post_sonar_154,rc_post_radio_155,rc_post_engine_156 item
+  class rc_muster_call_1,rc_bridge_radio_2,rc_bridge_flask_3,rc_bridge_lamp_warm_4,rc_engine_mail_6,rc_brooks_mail_reply_7,rc_solheim_session_list_8,rc_chart_code_note_9,rc_bridge_door_log_10,rc_recorder_stills_12,rc_recorder_upload_note_13,rc_feed_viewer_14,rc_relic_chart_16,rc_ot_loc_solheim_17,rc_skerry_card_18,rc_card_missing_updates_found_19,rc_solheim_recorder_21,rc_ito_handset_22,rc_r_found_cake_23,rc_ot_loc_ito_24,rc_spare_engine_card_26,rc_r_found_revolver_27,rc_recorder_dock_28,rc_bridge_pc_bug_29,rc_ship_ap_30,rc_solheim_locker_31,rc_ito_tablet_32,rc_ot_int_solheim_33,rc_ot_int_ito_34,rc_solheim_watch_login_36,rc_kit_rogue_ap_37,rc_capture_log_38,rc_solheim_thermos_39,rc_spares_drawer_key_41,rc_ito_keylogger_42,rc_ito_capture_log_43,rc_ito_first_aid_44,rc_hut_box_code_note_51,rc_cabin_kettle_52,rc_engine_check_print_54,rc_job_note_55,rc_r_found_copier_56,rc_relic_bell_57,rc_relic_bottle_ship_59,rc_incident_card_61,rc_spare_start_key_62,rc_captain_bunk_63,rc_captain_key_65,rc_safe_pin_note_66,rc_bridge_login_note_67,rc_mess_kettle_68,rc_mess_heater_69,rc_brooks_charger_70,rc_mess_bench_a_71,rc_mess_bench_b_72,rc_mess_bench_c_73,rc_bell_sent_folder_75,rc_bell_survey_stick_76,rc_relic_concertina_78,rc_brooks_satchel_79,rc_ot_int_brooks_80,rc_ot_loc_bell_81,rc_ot_int_bell_82,rc_planted_rogue_ap_83,rc_brooks_pin_cracker_85,rc_brooks_sandwich_86,rc_bell_password_note_88,rc_bell_locker_note_89,rc_bell_prints_90,rc_drink_can_flask_91,rc_kit_lockpick_93,rc_engine_door_log_95,rc_freeze_spray_97,rc_relic_village_98,rc_ot_loc_brooks_99,rc_ot_loc_karimi_100,rc_engine_fuse_box_101,rc_kit_photo_solheim_103,rc_kit_photo_brooks_105,rc_kit_photo_bell_107,rc_luggage_label_108,rc_kit_photo_ito_110,rc_kit_photo_karimi_112,rc_brig_flask_113,rc_brig_stool_rest_114,rc_bag_key_ring_116,rc_incident_key_117,rc_deck_rail_118,rc_lookout_rail_119,rc_master_card_121,rc_relic_helmet_123,rc_karimi_sea_chest_124,rc_ot_int_karimi_125,rc_distress_key_127,rc_karimi_pay_128,rc_relic_amphora_130,rc_basin_gangway_131,rc_basin_gangway_l_132,rc_basin_gangway_r_133,rc_comms_box_134,rc_camp_ap_135,rc_logger_clients_137,rc_logger_relay_138,rc_hut_key_140,rc_relic_lighthouse_142,rc_hut_book_143,rc_door_top_step_144,rc_door_leaf_left_145,rc_door_leaf_right_146,rc_ship_wheel_152,rc_post_lookout_153,rc_post_sonar_154,rc_post_radio_155,rc_post_engine_156,rc_grant_solheim_cocoa_160,rc_grant_brooks_first_aid_161,rc_grant_karimi_biscuits_162 item
   class rc_bridge_pc_5,rc_camera_recorder_11,rc_chart_locker_15,rc_spares_drawer_20,rc_distress_locker_25,rc_captain_safe_53,rc_captain_shelf_58,rc_incident_locker_60,rc_bell_laptop_74,rc_mess_cupboard_77,rc_engine_controller_94,rc_workbench_96,rc_kit_bag_solheim_102,rc_kit_bag_brooks_104,rc_kit_bag_bell_106,rc_kit_bag_ito_109,rc_kit_bag_karimi_111,rc_lifejacket_locker_120,rc_deck_display_122,rc_basin_carved_stone_129,rc_mast_logger_136,rc_hut_key_box_139,rc_hut_table_141 container
   class rc_npc_ingrid_solheim_35,rc_npc_jun_ito_40,rc_npc_recorder_service_45,rc_npc_screen_service_46,rc_npc_logger_service_47,rc_npc_handler_48,rc_npc_handler_49,rc_npc_radio_clerk_50,rc_npc_captain_abena_owusu_64,rc_npc_aaliyah_brooks_84,rc_npc_dr_marcus_bell_87,rc_npc_kit_barlow_92,rc_npc_pilar_ocampo_115,rc_npc_hamid_karimi_126,rc_npc_ingrid_solheim_147,rc_npc_aaliyah_brooks_148,rc_npc_dr_marcus_bell_149,rc_npc_jun_ito_150,rc_npc_hamid_karimi_151,rc_npc_figure_at_the_rail_157,rc_npc_figure_at_the_rail_158,rc_npc_captain_abena_owusu_159 npc
   class node_start start`

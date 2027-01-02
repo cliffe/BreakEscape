@@ -11,6 +11,7 @@ VAR tc_mark_solheim = false
 VAR pq_solheim_taken = false
 VAR pq_solheim_handed = false
 VAR pq_solheim_revealed = false
+VAR pq_solheim_seen = false
 VAR pq_solheim_helped = false
 VAR pq_solheim_lost = false
 VAR pq_solheim_beaten = false
@@ -53,16 +54,35 @@ VAR r_log_given = false
 // Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
 VAR con_solheim = false
 VAR rap_solheim = false
+// Set with each once-only exchange, so the next optional choice takes its place.
+VAR solheim_rapport_said = false
+VAR solheim_con_said = false
+VAR solheim_login_asked = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
+
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, login ask, job.
+// While the log check is waiting only the job shows (the greyed mark and, once the mark is found, the favour wait).
+=== function check_waiting() ===
+~ return r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost
+
+=== function rapport_up() ===
+~ return rap_solheim and not solheim_rapport_said and not solheim_done() and not pq_solheim_lost and not pq_finale
+
+=== function con_up() ===
+~ return con_solheim and not solheim_con_said and not solheim_done() and not pq_solheim_lost and not pq_finale
+
+=== function login_up() ===
+~ return r_role_con_artist and solheim_job_heard and not solheim_login_asked and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale
 
 // The quest is on offer: not settled, not fought, not handed, and the finale not started.
 === function quest_open() ===
 ~ return not solheim_done() and not pq_solheim_lost and not pq_finale and not pq_solheim_handed
 
+// With the log check waiting, the job unheard and the mark found there would be seven choices: the favour waits.
 === function favour_open() ===
-~ return not pq_solheim_beaten and not pq_solheim_wronged and not pq_solheim_revealed and not pq_solheim_lost and not pq_finale and not fav_solheim_done
+~ return not (check_waiting() and tc_mark_solheim and not solheim_job_heard) and not pq_solheim_beaten and not pq_solheim_wronged and not pq_solheim_revealed and not pq_solheim_lost and not pq_finale and not fav_solheim_done
 
 === start ===
 { solheim_met or solheim_done(): -> hub }
@@ -126,12 +146,13 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {favour_open() and fav_solheim_ready and fav_solheim_wants == "int_bottles"} [Here's the ship in a bottle. #kind:favour] -> give_favour
 + {favour_open() and fav_solheim_ready and fav_solheim_wants == "int_lighthouses"} [Here's the little lighthouse model. #kind:favour] -> give_favour
 + {favour_open() and fav_solheim_ready and fav_solheim_wants == "int_charts"} [Here's the old chart of these waters. #kind:favour] -> give_favour
-+ {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
-* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
-* {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
-* {r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
-* {con_solheim and not solheim_done() and not pq_solheim_lost and not pq_finale} [Kit says you're the best hand at the wheel he's sailed with. #kind:con] -> say_con
-* {rap_solheim and not solheim_done() and not pq_solheim_lost and not pq_finale} [Saw your post about the watch log. A captain who reads it, rare. #kind:rapport] -> say_rapport
+// The greyed placeholder also steps aside for the log check.
++ {not solheim_done() and (tc_mark_solheim or not check_waiting())} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
+* {not solheim_done() and not solheim_job_heard and (check_waiting() or (not rapport_up() and not con_up()))} [What happened on the Skerry? #kind:ask] -> job
+* {login_up() and not check_waiting() and not rapport_up() and not con_up()} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
+* {check_waiting()} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
+* {con_up() and not check_waiting() and not rapport_up()} [Kit says you're the best hand at the wheel he's sailed with. #kind:con] -> say_con
+* {rapport_up() and not check_waiting()} [Saw your post about the watch log. A captain who reads it, rare. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -164,6 +185,7 @@ Ingrid Solheim: Done. I signed in and read it. Nothing in that log I didn't know
 
 // Start screens: the Con Artist borrows the captain's authority. It leaves the quest's gift in place.
 === con_login ===
+~ solheim_login_asked = true
 Ingrid Solheim: Captain's orders. Fine. #give_item:notes:solheim_watch_login
 Ingrid Solheim: Sign out when you're done.
 -> hub.topics
@@ -171,6 +193,7 @@ Ingrid Solheim: Sign out when you're done.
 // Con (CONTRACT s12): a light bluff, a friend in common (Kit the bosun). Same words whatever her role; it wins her
 // over and tells nothing. Never repeats her good moment (the signed-in bridge PC).
 === say_con ===
+~ solheim_con_said = true
 Ingrid Solheim: Kit said that? He doesn't throw those about. #moment:solheim_con
 Ingrid Solheim: Hm. All right. You'll do.
 -> hub.topics
@@ -178,6 +201,7 @@ Ingrid Solheim: Hm. All right. You'll do.
 // Rapport (CONTRACT s12): common ground from her crew-page post about keeping the watch log tidy. Same words
 // whatever her role.
 === say_rapport ===
+~ solheim_rapport_said = true
 Ingrid Solheim: You read that? She does, every watch. Most skippers don't. #moment:solheim_rapport
 Ingrid Solheim: Good to be noticed. You're welcome up here.
 -> hub.topics
@@ -186,10 +210,10 @@ Ingrid Solheim: Good to be noticed. You're welcome up here.
 === mark_talk ===
 Ingrid Solheim: The bridge PC. Go on.
 + [You left it signed in when you went off watch. #kind:show]
-- Ingrid Solheim: The next watch only signs straight back in. Saves a minute. #moment:solheim_lapse
+    Ingrid Solheim: The next watch only signs straight back in. Saves a minute. #moment:solheim_lapse
 + [Anyone passing the bridge could use it as you. #kind:say]
-- Ingrid Solheim: And it would all go down under my name. Fair point. #moment:solheim_moment
--> hub.topics
+    Ingrid Solheim: And it would all go down under my name. Fair point. #moment:solheim_moment
+- -> hub.topics
 
 // The quest: what she wants, what it pays, then the answer. Same words whoever is dealt.
 === ask_quest ===
@@ -286,7 +310,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 { pq_solheim_helped:
     Ingrid Solheim: You sent the only other person watching to bed. Now the Orme stays where I leave her.
     ~ solheim_told = true
-    Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me.
+    Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me. #set_global:pq_solheim_seen:true
 - else:
     ~ solheim_told = true
     Ingrid Solheim: I'll keep a clean watch and wake her at four. Two nights awake is how alarms get missed.
@@ -314,6 +338,14 @@ Ingrid Solheim: Let me see. #quest:solheim
     }
 }
 ->->
+
+// A reload with the speech still pending: the scenario's quest_reveal mapping opens the chat here.
+=== reveal_replay ===
+{ pq_solheim_seen:
+    #exit_conversation
+    -> END
+}
+-> speech
 
 === after_beaten ===
 ~ solheim_beaten_seen = true

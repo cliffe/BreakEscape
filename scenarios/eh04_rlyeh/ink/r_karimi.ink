@@ -11,6 +11,7 @@ VAR tc_mark_karimi = false
 VAR karimi_key_given = false
 VAR pq_karimi_handed = false
 VAR pq_karimi_revealed = false
+VAR pq_karimi_seen = false
 VAR pq_karimi_helped = false
 VAR pq_karimi_lost = false
 VAR pq_karimi_beaten = false
@@ -45,9 +46,23 @@ VAR karimi_back_said = false
 // Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
 VAR con_karimi = false
 VAR rap_karimi = false
+// Set with each once-only exchange, so the next optional choice takes its place.
+VAR karimi_rapport_said = false
+VAR karimi_con_said = false
 
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
+
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job. None of them shows
+// while the locker key is still to be asked for and both the quest and the favour are open.
+=== function extra_room() ===
+~ return karimi_key_given or not (quest_open() and favour_open())
+
+=== function rapport_up() ===
+~ return rap_karimi and not karimi_rapport_said and not karimi_done() and not pq_karimi_lost and not pq_finale
+
+=== function con_up() ===
+~ return con_karimi and not karimi_con_said and not karimi_done() and not pq_karimi_lost and not pq_finale
 
 // The quest is open: not settled, not fought, not handed in, and the finale not started.
 === function quest_open() ===
@@ -132,10 +147,9 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 + {favour_open() and fav_karimi_ready and fav_karimi_wants == "int_charts"} [Here's the old chart of these waters. #kind:favour] -> give_favour
 + {not karimi_done()} [{tc_mark_karimi: About your post|About something you found} #kind:show #needs:tc_mark_karimi] -> mark_talk
 * {not karimi_key_given} [Can I have the distress locker key? #kind:ask] -> key
-// Held back until the key is asked for while the quest and favour are both open: six choices at most.
-* {not karimi_done() and not karimi_job_heard and (karimi_key_given or not (quest_open() and favour_open()))} [What do you do aboard? #kind:ask] -> job
-* {con_karimi and not karimi_done() and not pq_karimi_lost and not pq_finale} [You've got the sharpest eyes on this ship. Everyone says so. #kind:con] -> say_con
-* {rap_karimi and not karimi_done() and not pq_karimi_lost and not pq_finale} [Saw your post — Pilar's sending photos of that figurehead you carved? #kind:rapport] -> say_rapport
+* {not karimi_done() and not karimi_job_heard and extra_room() and not rapport_up() and not con_up()} [What do you do aboard? #kind:ask] -> job
+* {con_up() and extra_room() and not rapport_up()} [You've got the sharpest eyes on this ship. Everyone says so. #kind:con] -> say_con
+* {rapport_up() and extra_room()} [Saw your post — Pilar's sending photos of that figurehead you carved? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
@@ -238,12 +252,14 @@ Hamid Karimi: Ship's Wi-Fi keeps dropping, so I turned Wi-Fi off on my phone. I 
 // Con (CONTRACT s12): a light bluff flattering his lookout. Same words whatever his role; it wins him over and tells
 // nothing. Not cruel, does not contradict the story, and never repeats his good moment (taking the post down).
 === say_con ===
+~ karimi_con_said = true
 Hamid Karimi: Mm. Do they. #moment:karimi_con
 Hamid Karimi: Good of you to say. Stay a bit, if you like.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from his crew-page post about Pilar's figurehead photos. Same words whatever his role.
 === say_rapport ===
+~ karimi_rapport_said = true
 Hamid Karimi: Mm. First I'll have seen it since spring. #moment:karimi_rapport
 Hamid Karimi: You read that? People don't, usually.
 -> hub.topics
@@ -290,7 +306,7 @@ Hamid Karimi: Did you, now. Let me look. #quest:karimi
     // True whether or not the player saw the creature come up.
     Hamid Karimi: You lit my lamp and watched it for me. Now they know where to climb aboard.
     ~ karimi_told = true
-    Hamid Karimi: I'll wait for them at the top of the steps.
+    Hamid Karimi: I'll wait for them at the top of the steps. #set_global:pq_karimi_seen:true
 - else:
     Hamid Karimi: Something's moving down there. I've told the captain.
     ~ karimi_told = true
@@ -310,6 +326,14 @@ Hamid Karimi: Did you, now. Let me look. #quest:karimi
     Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_quest_karimi #complete_task:r_quest_karimi
 }
 ->->
+
+// A reload with the speech still pending: the scenario's quest_reveal mapping opens the chat here.
+=== reveal_replay ===
+{ pq_karimi_seen:
+    #exit_conversation
+    -> END
+}
+-> speech
 
 === after_beaten ===
 ~ karimi_beaten_seen = true

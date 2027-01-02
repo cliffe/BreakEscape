@@ -11,6 +11,7 @@ VAR tc_mark_bell = false
 VAR bell_pw_given = false
 VAR pq_bell_handed = false
 VAR pq_bell_revealed = false
+VAR pq_bell_seen = false
 VAR pq_bell_helped = false
 VAR pq_bell_lost = false
 VAR pq_bell_beaten = false
@@ -45,9 +46,23 @@ VAR r_role_private_eye = false
 // Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
 VAR con_bell = false
 VAR rap_bell = false
+// Set with each once-only exchange, so the next optional choice takes its place.
+VAR bell_rapport_said = false
+VAR bell_con_said = false
+VAR bell_locker_asked = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
+
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, locker ask, job.
+=== function rapport_up() ===
+~ return rap_bell and not bell_rapport_said and not bell_done() and not pq_bell_lost and not pq_finale
+
+=== function con_up() ===
+~ return con_bell and not bell_con_said and not bell_done() and not pq_bell_lost and not pq_finale
+
+=== function locker_up() ===
+~ return r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_locker_asked and not bell_done() and not pq_bell_lost and not pq_finale
 
 // The quest is open: not settled, not fought, not handed in, and the finale not started.
 === function quest_open() ===
@@ -112,10 +127,10 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
     -> topics
 + {not bell_done()} [{tc_mark_bell: About your survey plot|About something you found} #kind:show #needs:tc_mark_bell] -> mark_talk
 * {not bell_pw_given} [Could I get into your laptop? #kind:ask] -> password
-* {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
-* {r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_done() and not pq_bell_lost and not pq_finale} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
-* {con_bell and not bell_done() and not pq_bell_lost and not pq_finale} [I read your seabed survey papers back at college. Proper admirer, me. #kind:con] -> say_con
-* {rap_bell and not bell_done() and not pq_bell_lost and not pq_finale} [Saw your post — any luck finding where that sonar cable runs? #kind:rapport] -> say_rapport
+* {not bell_done() and not bell_job_heard and not rapport_up() and not con_up()} [What are you surveying? #kind:ask] -> job
+* {locker_up() and not rapport_up() and not con_up()} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
+* {con_up() and not rapport_up()} [I read your seabed survey papers back at college. Proper admirer, me. #kind:con] -> say_con
+* {rapport_up()} [Saw your post — any luck finding where that sonar cable runs? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -143,6 +158,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 
 // Start screens: the Con Artist borrows the captain's authority. He writes the code out and keeps to the lock.
 === locker_code ===
+~ bell_locker_asked = true
 #give_item:notes:bell_locker_note
 Dr Marcus Bell: Oh. Well, if the captain asks, of course. I've written it out for you.
 Dr Marcus Bell: Do lock it again afterwards, please.
@@ -157,12 +173,14 @@ Dr Marcus Bell: My laptop and phone just pick up whatever's going.
 // Con (CONTRACT s12): a light bluff, an admirer of his published survey papers. Same words whatever his role;
 // it wins him over and tells nothing. Does not reuse the locker-code authority lie; never repeats his good moment.
 === say_con ===
+~ bell_con_said = true
 Dr Marcus Bell: You read those? Goodness, how gratifying. #moment:bell_con
 Dr Marcus Bell: Well then, you've excellent taste. Do go on.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from his crew-page post about the deck plan. Same words whatever his role.
 === say_rapport ===
+~ bell_rapport_said = true
 Dr Marcus Bell: You follow my posts? The deck plan should settle it. #moment:bell_rapport
 Dr Marcus Bell: How kind of you to take an interest.
 -> hub.topics
@@ -232,7 +250,7 @@ Dr Marcus Bell: You did? Let me check the meter. #quest:bell
 { pq_bell_helped:
     Dr Marcus Bell: You held that book up at the Door for me, and he heard it. It helps him wake.
     ~ bell_told = true
-    Dr Marcus Bell: I'm going up to sit on the top step and listen to him.
+    Dr Marcus Bell: I'm going up to sit on the top step and listen to him. #set_global:pq_bell_seen:true
 - else:
     Dr Marcus Bell: That reading frightened me. Nobody should take that book up there again.
     ~ bell_told = true
@@ -251,6 +269,14 @@ Dr Marcus Bell: You did? Let me check the meter. #quest:bell
     Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints #unlock_task:r_quest_bell #complete_task:r_quest_bell
 }
 ->->
+
+// A reload with the speech still pending: the scenario's quest_reveal mapping opens the chat here.
+=== reveal_replay ===
+{ pq_bell_seen:
+    #exit_conversation
+    -> END
+}
+-> speech
 
 === after_beaten ===
 ~ bell_beaten_seen = true

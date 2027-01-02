@@ -1,0 +1,14 @@
+{ "steps": [
+  {"note":"the story-mark talk gives one result: the other answer from marks_until_stated for solheim and brooks"},
+  {"set":{"tc_mark_solheim":true,"tc_mark_brooks":true}},
+  {"talk":"solheim","picks":["About the bridge PC","signed in when you went off watch"]},
+  {"says":["Saves a minute."]},
+  {"notSays":["Fair point."]},
+  {"tags":{"moment:solheim_lapse":1,"moment:solheim_moment":0}},
+  {"notOffered":["use it as you"]},
+  {"talk":"brooks","picks":["About the 08:40 email","One letter off"]},
+  {"says":["ring the charter"]},
+  {"notSays":["That's my job."]},
+  {"tags":{"moment:brooks_moment":1,"moment:brooks_lapse":0}},
+  {"notOffered":["look-alike charter address"]}
+] }

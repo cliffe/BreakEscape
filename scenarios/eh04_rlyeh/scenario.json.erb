@@ -566,16 +566,15 @@ v_credit = {
 
 # Clues by topic (README "Topic clues"; CLUE_PLAN_eh04_V3). 25 cells, five per person, dealt by the server at creation.
 # Location 0 is read by the door log, belongings 0 by the camera stills, interests 0 by the person's crew page
-# (the web search below), interests 1 by a favour. RA1: location 0, interests 1 and belongings 1 also have a thing
-# lying about (objectTexts, after v_tc); the deal adds its object route.
+# (the web search below), interests 1 by a thing lying about. RA1: location 0, interests 1 and belongings 1 have a thing
+# lying about (objectTexts, after v_tc); the deal adds its object route. A quest hand-in pays all of a person's clues.
 v_facts = {}
 v_s.each do |s|
   v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
     { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' }] } }
   v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "post_#{s}", 'deduction' => {'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'osint', 'id' => "post_#{s}", 'place' => "#{v_first[s]}'s crew page", 'room' => 'bridge' }] } }
-  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
-    { 'via' => 'favour', 'id' => s, 'place' => "A job for #{v_first[s]}" }] } }
+  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [] } }
   v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
     { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
@@ -733,8 +732,6 @@ v_tc = {
   'opening' => { 'cell' => 'tc_solheim_interests_0', 'place' => "Ingrid's crew page" },
   'postTexts' => v_s.each_with_index.to_h { |s, i| ["post_#{s}", { 'texts' => v_post_lines.transform_values { |lines| lines[i] } }] },
   'questConfirm' => 'vouch',
-  # Openers (TC22: never a location cell): the crew page (interests 0), the favour (interests 1), the camera stills.
-  'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
   # Story marks: the server writes tc_mark_<s> once the player holds r_<s>_mark.
   'storyMarks' => v_s.to_h { |s| [s, "r_#{s}_mark"] },
   # Break-ins: each suspect's own place, opened its own way. They give belongings_1 and location_0 a route.
@@ -1058,7 +1055,8 @@ v_case = {
       }.fetch(s)
       quest = { 'kind' => 'quest', 'title' => title, 'want' => want, 'room' => room, 'steps' => steps,
                 'reward' => [{ 'type' => 'doom_add', 'source' => 'quest_honest' }],
-                'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] + fx + [{ 'type' => 'doom_add', 'source' => 'quest_cultist' }] }
+                'onReveal' => [{ 'type' => 'quest_reveal', 'npc' => s }, { 'type' => 'lose_ally', 'npc' => s }] + fx +
+                              [{ 'type' => 'doom_add', 'source' => 'quest_cultist' }] }
       quest['item'] = { 'brooks' => 'spare_start_key', 'bell' => 'hut_book' }[s] if %w[brooks bell].include?(s)
       [s, quest]
     end,
@@ -1674,6 +1672,15 @@ v_ko = lambda do |npc|
   end
   JSON.generate(h)
 end
+# A guilty hand-in: if a reload comes before their last speech is seen, this opens it again. Wraps OUTERMOST, so the
+# row stays last on the record (saved onceOnly rows keep their places).
+v_reveal = lambda do |json|
+  h = JSON.parse(json)
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [{ 'eventPattern' => "quest_reveal:#{h['id']}", 'onceOnly' => true,
+                          'conversationMode' => 'person-chat', 'targetKnot' => 'reveal_replay' }]
+  JSON.generate(h)
+end
 # RA3c: the rogue AP catches a sign-in only while the box is in the mess with the copy and its sign-in page both up.
 v_ap_here = "globalVars.r_ap_room === 'mess' && globalVars.r_ap_clone_crew === true && globalVars.r_ap_portal_signin === true"
 # Adds the online wait and the catch, LAST on the record (after v_routine's hold rows). An account holder's capture
@@ -1758,7 +1765,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_open_screen.call(v_deck_turn.call(v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_reveal.call(v_open_screen.call(v_deck_turn.call(v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1779,8 +1786,8 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 }, 45)))) %>,
-        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 }, 45))))) %>,
+        <%= v_reveal.call(v_routine.call(v_ko.call(v_crew.call('ito','Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
                # FB4 favour: his spare keylogger, or a first-aid kit for a role that already carries keyloggers (r_ito.ink).
@@ -1796,7 +1803,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
                  'observations' => "Jun's first-aid kit. Use it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' } }])),
-              'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
+              'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 })) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
           "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
@@ -2075,7 +2082,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "npcs": [
 <%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
     about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
-        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'aaliyah_brooks', 13.5, 3.8,
+        <%= v_reveal.call(v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'aaliyah_brooks', 13.5, 3.8,
               # Quest gift: her PIN cracker, or for the Examiner, who starts with one, her sandwich.
               # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
               # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
@@ -2088,10 +2095,10 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
               'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 73 }, { 'fresh_air' => 6 }),
               'brooks_charger', 'Aaliyah', 'Aaliyah Brooks', 'engine',
-              "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login) %>,
+              "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login)) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
 <%# RA3c: Marcus starts about three tiles east of his laptop's use spot, so he is seen walking to it to go online. %>
-        <%= v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell','Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
+        <%= v_reveal.call(v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell','Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -2112,7 +2119,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
               'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 65 }, { 'survey' => 5 }, 45),
               'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
-              "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
+              "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.")) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
           <%= v_habits.call('mess', 13.8, 6.1, { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }, { 'fresh_air' => 6 }).merge(v_away).to_json[1...-1] %>,
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
@@ -2226,7 +2233,7 @@ v_lookout = lambda do |json|
 end
 %>
       "npcs": [
-        <%= v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'hamid_karimi', 4.4, 3.6,
+        <%= v_reveal.call(v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi','Hamid Karimi', 'hamid_karimi', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
@@ -2239,7 +2246,7 @@ end
                   { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'biscuit_tin1', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
-              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 })) %>
+              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }))) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },

@@ -189,6 +189,24 @@
       "optional": false
     },
     {
+      "id": "grant_solheim_cocoa",
+      "label": "Mug of cocoa<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_brooks_first_aid",
+      "label": "Engine room first aid kit<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_karimi_biscuits",
+      "label": "Tin of ship's biscuits<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "card_rlyeh_bosun_03",
       "label": "Engine room card<br/>(Kit Barlow)",
       "kind": "key",
@@ -616,6 +634,21 @@
       "from": "square",
       "to": "lock_hut_key_box",
       "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "grant_solheim_cocoa",
+      "soft": true
+    },
+    {
+      "from": "bridge",
+      "to": "grant_brooks_first_aid",
+      "soft": true
+    },
+    {
+      "from": "bridge",
+      "to": "grant_karimi_biscuits",
+      "soft": true
     },
     {
       "from": "mess",
