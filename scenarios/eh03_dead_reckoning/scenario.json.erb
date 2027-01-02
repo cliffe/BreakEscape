@@ -1302,6 +1302,11 @@ v_objs = {
                [{ 'type' => 'notes', 'id' => 'scanner_network', 'name' => 'Network', 'takeable' => false, 'readable' => true,
                   'addToNotes' => false, 'observations' => "This PC's network page. Your laptop can look round this PC from its Networks app.",
                   'text' => "NETWORK\nThis PC: radio-scanner\nConnected to: Orme Crew (crew Wi-Fi)\nSigned in: Radio watch" },
+                # Records pick (M3 item 2): what each radio room log is, the same for everyone aboard.
+                { 'type' => 'notes', 'id' => 'scanner_logs_readme', 'name' => 'Logs kept here', 'takeable' => false, 'readable' => true,
+                  'addToNotes' => false, 'observations' => 'A note on what this PC keeps.',
+                  'text' => "LOGS KEPT HERE\nRadio call log: where people were tonight, from their handheld calls.\n" \
+                            "Wi-Fi record: what people's phones have been looking at." },
                 v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
                                  "The crew Wi-Fi box's list of what is connected, open in the browser. It never asked for a password.",
                                  "ORME CREW: DEVICES ONLINE\nSat-link terminal\nAutopilot PC\nGalley tablet\n" \
@@ -1333,7 +1338,7 @@ v_objs = {
                                                        'globalVars.s_fav_conor_done !== true && globalVars.s_fav_conor_refused === true || ' \
                                                        'globalVars.s_fav_conor_done !== true && globalVars.pq_conor_handed === true || ' \
                                                        'globalVars.s_fav_conor_done !== true && globalVars.pq_conor_lost === true',
-                      'title' => 'Radio', 'message' => "This is the radio's channel switch, and the set is listening on sixteen." },
+                      'title' => 'Radio', 'message' => "The radio's channel switch. The set is listening on sixteen, the distress channel, and you have no reason to move it." },
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_conor_done === true && globalVars.s_fav_conor_fixed !== true',
                       'title' => 'Radio', 'message' => "The radio has been moved off sixteen." },
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_conor_done === true && globalVars.s_fav_conor_fixed === true',
@@ -1367,8 +1372,9 @@ v_objs = {
     v_on.call(v_at.call({ 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
                           'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
                           'observations' => "A page from a security course, left on the desk. Use it from your laptop's Networks app." }, 3.35, 1.7)),
-    # Start screens: a spare Missing updates card for the roles that don't start with one, half a tile from the sticker.
-    v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
+    # Start screens: a spare Missing updates card for the roles that don't start with one, a tile from the sticker so a
+    # tap on the sticker never lands on the card first.
+    v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.4, 4.3)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
     # on the note Kit hands the Con Artist who asks in the captain's name (s_kit.ink).
     v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
@@ -2265,7 +2271,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
 <%# Start screens: the toolbox key he hands a Con Artist who asks in the captain's name (s_conor.ink), not gated. %>
-        <%= v_ko_last.call(v_routine.call(v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5,
+        <%= v_ko_last.call(v_routine.call(v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.7, 3.9,
                                   v_gifts['conor'] + v_conor_extra)), 'radio_room')) %>,
 <%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
     sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
