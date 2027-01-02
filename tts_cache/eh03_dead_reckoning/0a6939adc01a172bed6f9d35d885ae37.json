@@ -1,0 +1,13 @@
+{
+  "key": "0a6939adc01a172bed6f9d35d885ae37",
+  "npc": "captain",
+  "text": "No, and it's nothing you said. On my ship, say-so is given face to face. Come to my cabin.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:24Z"
+}

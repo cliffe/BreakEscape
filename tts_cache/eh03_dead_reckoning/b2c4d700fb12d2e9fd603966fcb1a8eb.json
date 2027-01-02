@@ -1,0 +1,13 @@
+{
+  "key": "b2c4d700fb12d2e9fd603966fcb1a8eb",
+  "npc": "luis_phone",
+  "text": "Now go, before my pot boils over.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:14Z"
+}

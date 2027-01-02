@@ -1,0 +1,13 @@
+{
+  "key": "5293c5d486ba542bdbfcde9bebdfba17",
+  "npc": "joan_phone",
+  "text": "Is it? Then I'll ring the bridge back on the number I know, and ask them. I do that with every order. Night, love.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T21:20:10Z"
+}

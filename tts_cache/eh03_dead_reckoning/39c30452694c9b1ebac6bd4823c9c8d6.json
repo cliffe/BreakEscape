@@ -1,0 +1,13 @@
+{
+  "key": "39c30452694c9b1ebac6bd4823c9c8d6",
+  "npc": "dev",
+  "text": "Try the bosun's locker in the mess. That's where I last saw it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:53:00Z"
+}

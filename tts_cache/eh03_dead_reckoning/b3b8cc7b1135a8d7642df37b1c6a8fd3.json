@@ -1,0 +1,13 @@
+{
+  "key": "b3b8cc7b1135a8d7642df37b1c6a8fd3",
+  "npc": "luis_phone",
+  "text": "Any time. The pot waits for nobody.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:17:12Z"
+}

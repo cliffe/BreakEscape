@@ -11,7 +11,7 @@ VAR tc_mark_conor = false
 VAR pq_conor_wants = ""
 VAR pq_conor_ready = false
 VAR pq_conor_handed = false
-// Kits: these roles start with a print kit, so his thank-you is a keylogger
+// Kits: these roles start with a print kit, so his thank-you is the Wi-Fi test box
 VAR s_role_examiner = false
 VAR s_role_private_eye = false
 // Start screens: the Con Artist asks in the captain's name for his toolbox key.
@@ -179,7 +179,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
     -> hand_in
 + {pq_conor_ready && pq_conor_wants == "int_charts" && conor_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
+* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor #needs_reason:needs_mark] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 // Start screens: the Con Artist only. Held back while an unclaimed thank-you is on offer, so the hub stays at six.
 * {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (pq_conor_handed and s_fav_conor_done and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
@@ -239,21 +239,21 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === conor_where ===
 {
-- pq_conor_wants == "key_bells": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "key_towns": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_diving": Conor Devlin: Look on the open deck. That's where I last saw it.
-- pq_conor_wants == "int_finds": Conor Devlin: Try the radio room. That's where I last saw it.
-- pq_conor_wants == "int_songs": Conor Devlin: Try the mess. That's where I last saw it.
-- pq_conor_wants == "int_bottles": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_lighthouses": Conor Devlin: Try the radio room. That's where I last saw it.
-- pq_conor_wants == "int_charts": Conor Devlin: Try the bridge. That's where I last saw it.
+- pq_conor_wants == "key_bells": Conor Devlin: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "key_towns": Conor Devlin: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_diving": Conor Devlin: Try the gear chest on the open deck. That's where I last saw it.
+- pq_conor_wants == "int_finds": Conor Devlin: Try the spares locker in the radio room. That's where I last saw it.
+- pq_conor_wants == "int_songs": Conor Devlin: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_conor_wants == "int_bottles": Conor Devlin: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_lighthouses": Conor Devlin: Try the spares locker in the radio room. That's where I last saw it.
+- pq_conor_wants == "int_charts": Conor Devlin: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
 === conor_yes ===
 #set_global:s_fav_conor_agreed:true
 ~ s_fav_conor_agreed = true
-Conor Devlin: Grand. It's the Radio page on the scanner PC. #unlock_task:s_favour_conor
+Conor Devlin: Grand. It's the Channel switch on the scanner PC. #unlock_task:s_favour_conor
 -> hub.topics
 
 === conor_no ===

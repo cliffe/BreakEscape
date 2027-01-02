@@ -1,0 +1,13 @@
+{
+  "key": "6922067efe5bdbcb1276d6ddbe334a40",
+  "npc": "luis",
+  "text": "Do both, and I'll pay you 1,400 Mythos tokens, my friend.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:53:46Z"
+}

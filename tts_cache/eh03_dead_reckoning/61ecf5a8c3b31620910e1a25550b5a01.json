@@ -1,0 +1,13 @@
+{
+  "key": "61ecf5a8c3b31620910e1a25550b5a01",
+  "npc": "luis_phone",
+  "text": "Mess, Luis speaking. I've a pot on, my friend, so talk while I stir.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:43Z"
+}

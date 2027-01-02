@@ -109,9 +109,10 @@ function lostBecauseLine(counts) {
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, start?, causes: [{ amount, reason, count }] });
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
+ * `allJudged` (everyoneJudged) leaves out the last-mistake warning: with every suspect settled no more mistakes can be made.
  * `strings` is the mission's `doom.riteStrings` (riteOwnStrings); without it the view is exactly today's.
  */
-export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '', strings, ends } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, allJudged = false, goNote = '', strings, ends } = {}) {
     const own = riteOwnStrings(strings);
     // own.below replaces the uncaught-cultists line (unmasked), not RITE_STRINGS.below (the tier's "Below: <tier>.")
     const R = { ...RITE_STRINGS, ...(own.title ? { title: own.title } : {}), ...(own.below ? { unmasked: own.below } : {}), ...(own.start ? { start: own.start } : {}) };
@@ -167,7 +168,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
             : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
         goNote: typeof goNote === 'string' ? goNote.trim() : '',
         // lastMistakeNoBack: what the line becomes if a tide takes the X away while the screen is up
-        ...(!fed && d.lastMistake ? { lastMistakeLine: lastMistakeSentence(d.lastMistake, ends, triggerHasX(trigger)), lastMistakeNoBack: lastMistakeSentence(d.lastMistake, ends, false) } : {}),
+        ...(!fed && !allJudged && d.lastMistake ? { lastMistakeLine: lastMistakeSentence(d.lastMistake, ends, triggerHasX(trigger)), lastMistakeNoBack: lastMistakeSentence(d.lastMistake, ends, false) } : {}),
         // The screen's own headings and button, only when the mission gives any (openRiteScreen falls back to RITE_STRINGS)
         ...(own.why || own.noCauses || own.go || own.early ? { words: { ...(own.early ? { early: own.early } : {}), ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
     };

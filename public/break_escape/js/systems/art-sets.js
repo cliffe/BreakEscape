@@ -406,6 +406,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03d_foredeck', 'rooms/room_eh03d_foredeck.json'),
+            tilemapTiledJSON('room_eh03d_foredeck_v2', 'rooms/room_eh03d_foredeck_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
             image('eh03d_bitts', 'art_holding/eh03d/objects/eh03d_bitts.png'),
             image('eh03d_container', 'art_holding/eh03d/objects/eh03d_container.png'),
@@ -417,6 +418,16 @@ export const ART_SETS = {
             image('eh03d_windlass', 'art_holding/eh03d/objects/eh03d_windlass.png'),
             image('eh03d_windlass_m', 'art_holding/eh03d/objects/eh03d_windlass_m.png'),
             image('room_eh03d_foredeck', 'art_holding/eh03d/room_eh03d_foredeck.png'),
+            image('room_eh03d_foredeck_v2', 'art_holding/eh03d/room_eh03d_foredeck_v2.png'),
+            image('eh03b_beacon', 'art_holding/eh03b/objects/eh03b_beacon.png'),   // foredeck_v2
+            image('eh03b_bitts', 'art_holding/eh03b/objects/eh03b_bitts.png'),   // foredeck_v2
+            image('eh03b_chain_heap', 'art_holding/eh03b/objects/eh03b_chain_heap.png'),   // foredeck_v2
+            image('eh03b_crates', 'art_holding/eh03b/objects/eh03b_crates.png'),   // foredeck_v2
+            image('eh03b_drums', 'art_holding/eh03b/objects/eh03b_drums.png'),   // foredeck_v2
+            image('eh03b_lifebuoy_post', 'art_holding/eh03b/objects/eh03b_lifebuoy_post.png'),   // foredeck_v2
+            image('eh03b_mooring_coil', 'art_holding/eh03b/objects/eh03b_mooring_coil.png'),   // foredeck_v2
+            image('eh03b_vent_mushroom', 'art_holding/eh03b/objects/eh03b_vent_mushroom.png'),   // foredeck_v2
+            image('eh03b_winch_angled', 'art_holding/eh03b/objects/eh03b_winch_angled.png'),   // foredeck_v2
         ],
     },
     eh03_bridge: {
@@ -424,6 +435,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03_bridge', 'rooms/room_eh03_bridge.json'),
+            tilemapTiledJSON('room_eh03_bridge_v2', 'rooms/room_eh03_bridge_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03_helm', 'art_holding/eh03/objects/eh03_helm.png'),
             image('eh03_radar', 'art_holding/eh03/objects/eh03_radar.png'),
             image('eh03_red_bulkhead', 'art_holding/eh03/objects/eh03_red_bulkhead.png'),
@@ -444,6 +456,7 @@ export const ART_SETS = {
             image('eh03h_logs', 'art_holding/eh03h/objects/eh03h_logs.png'),
             image('eh03h_parka_chair', 'art_holding/eh03h/objects/eh03h_parka_chair.png'),
             image('room_eh03_bridge', 'art_holding/eh03/room_eh03_bridge.png'),
+            image('room_eh03_bridge_v2', 'art_holding/eh03/room_eh03_bridge_v2.png'),
         ],
     },
     eh03_captain_cabin: {
@@ -451,6 +464,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03a_captain_cabin', 'rooms/room_eh03a_captain_cabin.json'),
+            tilemapTiledJSON('room_eh03a_captain_cabin_v2', 'rooms/room_eh03a_captain_cabin_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03a_captain_armchair', 'art_holding/eh03a/objects/eh03a_captain_armchair.png'),
             image('eh03a_captain_basin', 'art_holding/eh03a/objects/eh03a_captain_basin.png'),
             image('eh03a_captain_books', 'art_holding/eh03a/objects/eh03a_captain_books.png'),
@@ -473,6 +487,7 @@ export const ART_SETS = {
             image('eh03a_captain_sickstool', 'art_holding/eh03a/objects/eh03a_captain_sickstool.png'),
             image('eh03a_captain_slippers', 'art_holding/eh03a/objects/eh03a_captain_slippers.png'),
             image('room_eh03a_captain_cabin', 'art_holding/eh03a/room_eh03a_captain_cabin.png'),
+            image('room_eh03a_captain_cabin_v2', 'art_holding/eh03a/room_eh03a_captain_cabin_v2.png'),
         ],
     },
     eh03_radio_room: {
@@ -480,6 +495,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03a_radio_room', 'rooms/room_eh03a_radio_room.json'),
+            tilemapTiledJSON('room_eh03a_radio_room_v2', 'rooms/room_eh03a_radio_room_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03a_radio_bench', 'art_holding/eh03a/objects/eh03a_radio_bench.png'),
             image('eh03a_radio_boxbig', 'art_holding/eh03a/objects/eh03a_radio_boxbig.png'),
             image('eh03a_radio_boxsmall', 'art_holding/eh03a/objects/eh03a_radio_boxsmall.png'),
@@ -500,6 +516,7 @@ export const ART_SETS = {
             image('eh03a_radio_spool', 'art_holding/eh03a/objects/eh03a_radio_spool.png'),
             image('eh03a_radio_toolbox', 'art_holding/eh03a/objects/eh03a_radio_toolbox.png'),
             image('room_eh03a_radio_room', 'art_holding/eh03a/room_eh03a_radio_room.png'),
+            image('room_eh03a_radio_room_v2', 'art_holding/eh03a/room_eh03a_radio_room_v2.png'),
         ],
     },
     eh03_mess: {
@@ -534,7 +551,7 @@ export const ART_SETS = {
             image('eh03e_mess_stool', 'art_holding/eh03e/objects/eh03e_mess_stool.png'),
             image('eh03e_mess_table_a', 'art_holding/eh03e/objects/eh03e_mess_table_a.png'),
             image('eh03e_mess_table_b', 'art_holding/eh03e/objects/eh03e_mess_table_b.png'),
-            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess.png'),
+            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_crew_corridor: {
@@ -542,6 +559,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03c_corridor', 'rooms/room_eh03c_corridor.json'),
+            tilemapTiledJSON('room_eh03c_corridor_v2', 'rooms/room_eh03c_corridor_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03c_corridor_boots', 'art_holding/eh03c/objects/eh03c_corridor_boots.png'),
             image('eh03c_corridor_breaker', 'art_holding/eh03c/objects/eh03c_corridor_breaker.png'),
             image('eh03c_corridor_cabledrum', 'art_holding/eh03c/objects/eh03c_corridor_cabledrum.png'),
@@ -567,6 +585,7 @@ export const ART_SETS = {
             image('eh03c_corridor_thermometer', 'art_holding/eh03c/objects/eh03c_corridor_thermometer.png'),
             image('eh03c_corridor_ventfan', 'art_holding/eh03c/objects/eh03c_corridor_ventfan.png'),
             image('room_eh03c_corridor', 'art_holding/eh03c/room_eh03c_corridor.png'),
+            image('room_eh03c_corridor_v2', 'art_holding/eh03c/room_eh03c_corridor_v2.png'),
         ],
     },
     eh03_cabin_dev: {
@@ -582,7 +601,7 @@ export const ART_SETS = {
             image('eh03f_dev_locker', 'art_holding/eh03f/objects/eh03f_dev_locker.png'),
             image('eh03f_dev_socks', 'art_holding/eh03f/objects/eh03f_dev_socks.png'),
             image('eh03f_dev_trainers', 'art_holding/eh03f/objects/eh03f_dev_trainers.png'),
-            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev.png'),
+            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_joan: {
@@ -596,7 +615,7 @@ export const ART_SETS = {
             image('eh03f_joan_slippers', 'art_holding/eh03f/objects/eh03f_joan_slippers.png'),
             image('eh03f_joan_stool', 'art_holding/eh03f/objects/eh03f_joan_stool.png'),
             image('eh03f_joan_wool', 'art_holding/eh03f/objects/eh03f_joan_wool.png'),
-            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan.png'),
+            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_conor: {
@@ -613,7 +632,7 @@ export const ART_SETS = {
             image('eh03f_conor_rucksack', 'art_holding/eh03f/objects/eh03f_conor_rucksack.png'),
             image('eh03f_conor_socks', 'art_holding/eh03f/objects/eh03f_conor_socks.png'),
             image('eh03f_conor_trainers', 'art_holding/eh03f/objects/eh03f_conor_trainers.png'),
-            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor.png'),
+            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_luis: {
@@ -628,7 +647,7 @@ export const ART_SETS = {
             image('eh03f_luis_locker', 'art_holding/eh03f/objects/eh03f_luis_locker.png'),
             image('eh03f_luis_plate', 'art_holding/eh03f/objects/eh03f_luis_plate.png'),
             image('eh03f_luis_souwester', 'art_holding/eh03f/objects/eh03f_luis_souwester.png'),
-            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis.png'),
+            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_beatrix: {
@@ -643,7 +662,7 @@ export const ART_SETS = {
             image('eh03f_beatrix_desk', 'art_holding/eh03f/objects/eh03f_beatrix_desk.png'),
             image('eh03f_beatrix_kettle', 'art_holding/eh03f/objects/eh03f_beatrix_kettle.png'),
             image('eh03f_beatrix_locker', 'art_holding/eh03f/objects/eh03f_beatrix_locker.png'),
-            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix.png'),
+            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_engine_control: {
@@ -651,6 +670,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03c_engine', 'rooms/room_eh03c_engine.json'),
+            tilemapTiledJSON('room_eh03c_engine_v2', 'rooms/room_eh03c_engine_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03c_engine_bench', 'art_holding/eh03c/objects/eh03c_engine_bench.png'),
             image('eh03c_engine_bucket', 'art_holding/eh03c/objects/eh03c_engine_bucket.png'),
             image('eh03c_engine_console', 'art_holding/eh03c/objects/eh03c_engine_console.png'),
@@ -673,6 +693,7 @@ export const ART_SETS = {
             image('eh03c_engine_toolbench', 'art_holding/eh03c/objects/eh03c_engine_toolbench.png'),
             image('eh03c_engine_toolbox', 'art_holding/eh03c/objects/eh03c_engine_toolbox.png'),
             image('room_eh03c_engine', 'art_holding/eh03c/room_eh03c_engine.png'),
+            image('room_eh03c_engine_v2', 'art_holding/eh03c/room_eh03c_engine_v2.png'),
         ],
     },
     eh03_cargo_hold: {
@@ -697,7 +718,7 @@ export const ART_SETS = {
             image('eh03g_hoist', 'art_holding/eh03g/objects/eh03g_hoist.png'),
             image('eh03g_netted', 'art_holding/eh03g/objects/eh03g_netted.png'),
             image('eh03g_sheeted', 'art_holding/eh03g/objects/eh03g_sheeted.png'),
-            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo.png'),
+            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_open_deck: {
@@ -705,6 +726,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03_open_deck', 'rooms/room_eh03_open_deck.json'),
+            tilemapTiledJSON('room_eh03_open_deck_v2', 'rooms/room_eh03_open_deck_v2.json'),   // bow-up ship layout, grey wall tops
             image('eh03b_beacon', 'art_holding/eh03b/objects/eh03b_beacon.png'),
             image('eh03b_bitts', 'art_holding/eh03b/objects/eh03b_bitts.png'),
             image('eh03b_chain_heap', 'art_holding/eh03b/objects/eh03b_chain_heap.png'),
@@ -718,6 +740,7 @@ export const ART_SETS = {
             image('eh03b_vent_mushroom', 'art_holding/eh03b/objects/eh03b_vent_mushroom.png'),
             image('eh03b_winch_angled', 'art_holding/eh03b/objects/eh03b_winch_angled.png'),
             image('room_eh03_open_deck', 'art_holding/eh03b/room_eh03_open_deck.png'),
+            image('room_eh03_open_deck_v2', 'art_holding/eh03b/room_eh03_open_deck_v2.png'),
         ],
     },
     // ---------------------------------------------------------------------------------------------------------------
@@ -996,6 +1019,15 @@ export const ART_SETS = {
             image('eh04b_sensor', 'art_holding/eh04/objects/eh04b_sensor.png'),
             image('eh04b_strips', 'art_holding/eh04/objects/eh04b_strips.png'),
             image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
+        ],
+    },
+    // eh03 ship outdoor.surround layers (ART1 tmp/handover/art1/saturday/ship/paint.py); loaded when a room's
+    // outdoor.surround names one of them
+    eh03_surround: {
+        note: 'eh03 ship outdoor.surround layers: bow and sea (foredeck), hull, stern and sea (open deck)',
+        files: [
+            image('eh03_surround_foredeck', 'art_holding/eh03_surround/eh03_surround_foredeck.png'),
+            image('eh03_surround_open_deck', 'art_holding/eh03_surround/eh03_surround_open_deck.png'),
         ],
     },
     // eh04 R'lyeh outdoor scenery; loaded when a room's outdoor.surround names one of them
