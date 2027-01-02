@@ -1,0 +1,13 @@
+{
+  "key": "d60fb9e5b51a95713341af217d3d455c",
+  "npc": "v_housekeeper",
+  "text": "Don't we all. No. It only comes off this trolley when a guest's locked out.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T18:30:28Z"
+}
