@@ -106,7 +106,6 @@ export function opaqueAt(sprite, worldX, worldY, alphaAt, { unreadable = true } 
     return a > 0;
 }
 
-if (typeof window !== 'undefined') window.opaqueAt = opaqueAt; // npc-hostile.js: what hides a knocked-out body
 
 export const NPC_FIGURE_SLOP_PX = 2;
 

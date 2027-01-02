@@ -317,3 +317,16 @@ test('M7: discardRoom calls pathfinding.removeRoom and lighting.unregisterRoom, 
     assert.equal(door.destroyed, true);
     assert.deepEqual(calls, [['twin', 'door-b', 'a'], ['path', 'b'], ['light', 'b']], 'twin restored before destroy, with the room itself left out');
 });
+
+test('an object that names its room stays drawn over a sleeping neighbour, and sleeps with its own room', () => {
+    const { win, add } = world();
+    const d = createRoomDormancy({ win });
+    d.beginBuild('b');
+    const spot = add({ x: 110, y: 50, dormancyRoom: 'a', interactable: true, scenarioData: { type: 'body_search' } });
+    const plain = add({ x: 110, y: 50, interactable: true, scenarioData: { type: 'notes' } });
+    const named = add({ x: 50, y: 50, dormancyRoom: 'b' });
+    d.endBuild('b');
+    assert.equal(spot.cameraFilter, 0);
+    assert.equal(plain.cameraFilter & 1, 1);
+    assert.equal(named.cameraFilter & 1, 1);
+});

@@ -19,16 +19,21 @@ export const BODY_SEARCH_TEXTURE = 'body_search_icon';
 export const BODY_SEARCH_ICON_PATH = 'icons/menu-examine.png';
 /** The KO drop ring slot facing the torso (degrees, 270 is up from the feet): drops skip it while a spot is there. */
 export const TORSO_ANGLE = 270;
-/** The spot sits this far above the body's centre, on the torso. */
-export const TORSO_LIFT = 6;
 export const RESTORE_POLL_MS = 250;
 export const RESTORE_TRIES = 40;
 
 export const spotId = (npcId) => `body_search_${npcId}`;
 
-/** The spot's centre for a body whose physics centre (or position) is `at`. Pure. */
-export function spotCentre(at) {
-    return { x: Math.round(at.x), y: Math.round(at.y - TORSO_LIFT) };
+/**
+ * The middle of the lying body as it is drawn. The fall lowers the picture (40 px for a stock 80 px cell,
+ * sprite._koDropPx for a large atlas) and leaves sprite.x/y alone, so this holds before, during and after the fall
+ * and after a reload. The physics body stays where the feet stood, well above the drawn body: behind a desk that put
+ * the spot on the far side of it. Same box as koBodyRect (npc-hostile.js); body-search.test.mjs keeps them equal. Pure.
+ */
+export function spotCentre(sprite) {
+    const h = sprite.displayHeight || 80;
+    const drop = Number.isFinite(sprite._koDropPx) ? sprite._koDropPx : h * 0.5;
+    return { x: Math.round(sprite.x), y: Math.round(sprite.y + h * 0.115 + drop) };
 }
 
 /** How far the tap area reaches past each edge of the 32 px icon: 44 px across, a thumb's width. */
@@ -40,10 +45,25 @@ export const SPOT_DEPTH = 4900;
 export const spotDepth = () => (window.lightingSystem ? 100000 + 10 + SPOT_DEPTH / 100 : SPOT_DEPTH);
 /** The drops land just after the spot does: look again this much later, and step aside if one lies on it. */
 export const SETTLE_MS = 400;
-/** Where the spot may step to, nearest first. */
-export const NUDGES = [[0, 0], [0, -16], [-28, 0], [28, 0], [0, -28]];
+/** Where the spot may step to: along the body first, so it stays on it. */
+export const NUDGES = [[0, 0], [-28, 0], [28, 0], [0, 16], [0, -16]];
 
 const HALF = 16; // half the 32 px icon
+
+/**
+ * How far above the bottom of its room the spot must stay. The drawn body lies about 49 px below where the person
+ * stood, and the player cannot step past the wall: their middle stops 51 px above the room's bottom edge (8 px wall
+ * strip, 36 px down to their feet, up to 7 px of path grid) and reach is 32 px. 30 leaves the walk its slack.
+ */
+export const BOTTOM_REACH = 30;
+
+/** `at`, moved up if need be to where the player can reach it from inside `room`. Pure. */
+export function withinReach(at, room) {
+    const map = room?.map;
+    const h = map?.heightInPixels ?? (map?.height > 0 ? map.height * (map.tileHeight ?? 32) : NaN);
+    const lowest = (room?.position?.y ?? NaN) + h - BOTTOM_REACH;
+    return Number.isFinite(lowest) && at.y > lowest ? { x: at.x, y: Math.round(lowest) } : at;
+}
 
 /** An object's box on the floor, whatever its origin. Pure. */
 function boxOf(o) {
@@ -56,11 +76,11 @@ const inPlay = (o) => !!o && o.active !== false && o.visible !== false && !!o.sc
 const isUsable = (o) => inPlay(o) && !!(o.takeable || o.scenarioData.takeable || o.interactable || o.scenarioData.interactable);
 
 /** The place near `at` that covers the least of the things that can be used or picked up; `at` itself on a tie. Pure. */
-export function clearestPlace(at, objects) {
+export function clearestPlace(at, objects, room = null) {
     const boxes = objects.filter(isUsable).map(boxOf);
     let best = null;
     for (const [dx, dy] of NUDGES) {
-        const x = at.x + dx, y = at.y + dy;
+        const { x, y } = withinReach({ x: at.x + dx, y: at.y + dy }, room);
         const covered = boxes.reduce((sum, b) => sum
             + Math.max(0, Math.min(b.right, x + HALF) - Math.max(b.left, x - HALF))
             * Math.max(0, Math.min(b.bottom, y + HALF) - Math.max(b.top, y - HALF)), 0);
@@ -68,23 +88,6 @@ export function clearestPlace(at, objects) {
         if (covered === 0) break;
     }
     return { x: best.x, y: best.y };
-}
-
-/**
- * Where the body lies. A body restored after a reload has its physics switched off before the first step, so its
- * `center` was never worked out: take it from the sprite's place, its size and the body's offset instead. The
- * sprite's origin is not used, because the fall animation lowers it. Pure.
- */
-export function bodyCentre(sprite) {
-    const b = sprite.body;
-    if (b && b.enable === false && b.offset && sprite.width > 0 && sprite.height > 0) {
-        const sx = sprite.scaleX || 1, sy = sprite.scaleY || 1;
-        return {
-            x: sprite.x + sx * (b.offset.x - sprite.width / 2) + (b.width || 0) / 2,
-            y: sprite.y + sy * (b.offset.y - sprite.height / 2) + (b.height || 0) / 2
-        };
-    }
-    return b?.center || { x: sprite.x, y: sprite.y };
 }
 
 /**
@@ -150,7 +153,7 @@ export function installBodySearch({
         const roomId = roomOfBody(s, body);
         const room = roomId ? window.rooms?.[roomId] : null;
         if (!room) return null;
-        const at = spotCentre(bodyCentre(body));
+        const at = withinReach(spotCentre(body), room);
         const sprite = scene.add.sprite(at.x, at.y, BODY_SEARCH_TEXTURE);
         sprite.setOrigin(0.5, 0.5);
         const name = label(s);
@@ -162,6 +165,9 @@ export function installBodySearch({
         sprite.interactable = true;
         sprite.takeable = false;
         sprite.roomId = roomId;
+        // Against the bottom wall the drawn body, and so the spot, lies past the edge of its room. Name the room, or
+        // room-dormancy.js would hide the spot with the sleeping room below and the body could not be searched.
+        sprite.dormancyRoom = roomId;
         const m = TAP_MARGIN, w = (sprite.width || 32) + 2 * m, h = (sprite.height || 32) + 2 * m;
         sprite.setInteractive({
             hitArea: { x: -m, y: -m, width: w, height: h },
@@ -189,7 +195,8 @@ export function installBodySearch({
     function stepAside(s, sprite, at) {
         const spot = spots.get(s);
         if (!installed || !spot || spot.sprite !== sprite) return;
-        const to = clearestPlace(at, neighbours(window.rooms?.[spot.roomId], sprite));
+        const room = window.rooms?.[spot.roomId];
+        const to = clearestPlace(at, neighbours(room, sprite), room);
         if (to.x === sprite.x && to.y === sprite.y) return;
         try { window.clearObjectHighlight?.(sprite); } catch (e) { /* gone */ }
         sprite.x = to.x;
