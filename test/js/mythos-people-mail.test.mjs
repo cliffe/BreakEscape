@@ -230,6 +230,78 @@ MailClientMinigame.prototype.judgeDraft = function (m) {
 const deliver = async () => { for (let i = 0; i < 4; i += 1) { scheduler.tick(10 ** 9); await new Promise((r) => setTimeout(r, 0)); } };
 const PLAYER_DRAFT = { contactId: 'ruth', to: 'ruth@ledger.example', subject: 's_event', templates: { greeting: 'greet_generic' }, slots: {}, attachment: null, link: null, freeText: '' };
 
+// ── Mythos's draft stays Mythos's until the player edits it ──
+const forgetMailMarks = () => Object.keys(window.localStorage).filter((k) => k.endsWith(':mail')).forEach((k) => window.localStorage.removeItem(k));
+const LOOKS = {
+    closes: () => {},
+    'picks someone else': () => { pickTo('zed'); },
+    'picks someone else and back': () => { pickTo('zed'); pickTo('ruth'); },
+    'switches Send as': () => { mg().switchAccount('freemail'); },
+    'switches Send as and back': () => { mg().switchAccount('freemail'); mg().switchAccount('guest'); },
+    reloads: () => { reload(); }
+};
+for (const [what, look] of Object.entries(LOOKS)) {
+    test(`a draft Mythos left is still Mythos's after the player ${what}`, async () => {
+        setup({ s: { target: RESISTER, otherContact: true, events: 2 } });
+        assert.equal((await cast()).ended, 'given-up');
+        close();
+        open();
+        look();
+        close();
+        forgetMailMarks();
+        g()[TOKENS] = 50;
+        const next = await cast();
+        assert.doesNotMatch(next.line, /your own/i);
+        close();
+    });
+}
+
+// The cause of the fault seen in play: a person picked in "To" under another account saved an empty form there
+test('a draft Mythos left is still Mythos\'s with an empty form saved under another account', async () => {
+    setup({ s: { target: RESISTER, otherContact: true, events: 2 } });
+    assert.equal((await cast()).ended, 'given-up');
+    mg().switchAccount('freemail');
+    pickTo('zed');
+    mg().switchAccount('guest');
+    assert.equal(Object.keys(mg().mailState.drafts).length, 2);
+    close();
+    g()[TOKENS] = 50;
+    assert.doesNotMatch((await cast()).line, /your own/i);
+    close();
+});
+
+const note = () => mg().root.querySelector('.mythos-draft-note')?.textContent || '';
+const NOTE = "Mythos wrote this draft. It didn't convince Ruth.";
+
+test('the form says Mythos wrote the draft, across reopening and reload, until the player edits it', async () => {
+    setup({ s: { target: RESISTER, otherContact: true, events: 2 } });
+    window.gameScenario.networkView = { assistant: { tokensGlobal: TOKENS } };
+    await cast();
+    assert.equal(note(), NOTE);
+    close(); open();
+    assert.equal(note(), NOTE);
+    reload(); open();
+    assert.equal(note(), NOTE);
+    pickTo('zed');
+    await until(() => !note());
+    assert.equal(note(), '');
+    pickTo('ruth');
+    await until(() => note());
+    assert.equal(note(), NOTE);
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    await until(() => !note());
+    assert.equal(note(), '');
+    close();
+});
+
+test('no note on the player\'s own form', () => {
+    setup();
+    window.gameScenario.networkView = { assistant: { tokensGlobal: TOKENS } };
+    open();
+    assert.equal(note(), '');
+    close();
+});
+
 // A cast needs: Sam trusted, Ruth named, the 10k. Sender order: guest own, Sam/Sam (lands on try 2).
 test('lands and sends once: two tries charged, one send, learning line', async () => {
     setup();
@@ -1639,7 +1711,7 @@ test('17: a draft Mythos left is put back as the earlier draft, a player\'s own 
     g()[TOKENS] = 50;
     const again = await cast();
     assert.equal(again.ended, 'tokens');
-    assert.equal(again.line, 'Out of tokens. The earlier draft is back.');
+    assert.equal(again.line, 'Out of tokens. Mythos\'s draft is back.');
     assert.ok(!/your own/i.test(stripText()));
     close();
     // The player's own draft keeps its own wording

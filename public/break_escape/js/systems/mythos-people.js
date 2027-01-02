@@ -19,7 +19,7 @@ import { assistantWallet, closeFinishedMail } from '../minigames/network-view/ha
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
 import { MORE_BELOW_TEXT } from '../utils/more-below.js';
-import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
+import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks } from './mythos-run.js';
 import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
@@ -48,7 +48,6 @@ export function readMs(text) {
 const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
 const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
-const LEFT = new Map(); // the draft Mythos last left in the composer, by storage key, as this page's copy
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
 
@@ -70,19 +69,11 @@ export function markHearsayTaught(settings) {
 }
 
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { MYTHOS_READ.clear(); MARKS.clear(); LEFT.clear(); TAUGHT.clear(); }
+export function forgetPeopleMemory() { MYTHOS_READ.clear(); MARKS.clear(); TAUGHT.clear(); forgetDraftMarks(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
 
-/** Two composer drafts the same, field by field (key order ignored): the one sent by hand was the stored one. */
-function sameDraft(a, b) {
-    if (!isObj(a) || !isObj(b)) return false;
-    const norm = (v) => (Array.isArray(v) ? v.map(norm) : isObj(v)
-        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k])])) : (v === undefined ? null : v));
-    const FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
-    return FIELDS.every((f) => JSON.stringify(norm(a[f] ?? null)) === JSON.stringify(norm(b[f] ?? null)));
-}
 const postsWord = (n) => (n === 1 ? '1 post' : `${n} posts`);
 
 /** The person's profile among the sites this launcher opens: `{ key }` ('site.person') or null. */
@@ -862,20 +853,23 @@ async function mailRun(run, state) {
     // reload partway finds theirs), and this copy puts them back on every ending, a send included.
     const origAccount = client.account?.id || null;
     const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
-    const hadOwn = Object.values(savedDrafts).some((d) => d && typeof d === 'object');
-    // A draft Mythos left on an earlier cast is not the player's own: the mark it wrote then tells them apart
-    const leftKey = `mythos-looked:${gameId()}:${settings.name}:mail-left`;
-    let left = LEFT.get(leftKey) || null;
-    try { const raw = stored()?.getItem(leftKey); if (raw) left = JSON.parse(raw); } catch (e) { /* the page copy */ }
-    const mythosLeft = hadOwn && isObj(left) && Object.entries(savedDrafts).every(([id, d]) => !isObj(d) || (id === left.account && sameDraft(d, left.draft)));
+    // A draft Mythos left on an earlier cast is not the player's own, nor is a form with nothing written in it
+    const left = leftDraft(settings);
+    const blanks = blankDrafts(settings);
+    const owned = Object.values(savedDrafts).filter((d) => isObj(d) && !blanks.some((b) => sameDraft(b, d)));
+    const hadOwn = owned.length > 0;
+    const mythosLeft = hadOwn && !!left?.draft && owned.every((d) => sameDraft(d, left.draft));
     // A draft to someone else is kept for them, and the form stays on the person cast at
     const elsewhere = (d, c) => !!(c && d?.contactId && d.contactId !== c.id);
     const startContact = client.contacts().find((c) => c && c.targetId === target.id) || null;
-    const back = elsewhere(savedDrafts[origAccount], startContact) ? 'kept' : 'back';
+    const shown = owned.includes(savedDrafts[origAccount]) ? savedDrafts[origAccount] : owned[0];
+    const back = elsewhere(shown, startContact) ? 'kept' : 'back';
     // and the line names them, so it never reads as a draft to the person cast at
-    const keptFor = back === 'kept' ? client.contacts().find((c) => c && c.id === savedDrafts[origAccount].contactId)?.name : null;
+    const keptFor = back === 'kept' ? client.contacts().find((c) => c && c.id === shown.contactId)?.name : null;
     const forWhom = typeof keptFor === 'string' && keptFor ? ` to ${keptFor}` : '';
-    const backLine = mythosLeft ? `The earlier draft${forWhom} is ${back}.` : `Your own draft${forWhom} is ${back}.`;
+    const theDraft = `${mythosLeft ? `${settings.name}'s draft` : 'Your own draft'}${forWhom}`;
+    const backLine = hadOwn ? `${theDraft} is ${back}.` : '';
+    client._mythosRunning = true;
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -900,6 +894,8 @@ async function mailRun(run, state) {
             return typeof runHook === 'function' ? runHook(...a) : undefined;
         };
     }
+    // What the note on the left draft may say: "didn't convince" only once this run's ending has shown a try fail
+    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (failed.size > 0 && !keepTry) });
     const putBackStored = (skip = null) => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
@@ -923,9 +919,7 @@ async function mailRun(run, state) {
         if (mine?.contactId) {
             if (!kept?.has(mine.contactId)) kept?.set(mine.contactId, mine);
             client._onDraftChange(mine);
-            const mark = { account: client.account?.id || null, draft: mine };
-            LEFT.set(leftKey, mark);
-            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+            markLeftDraft(settings, draftMark(mine));
         }
         if (client.composeOpen) client.closeCompose(false);
         if (origAccount && client.account?.id !== origAccount
@@ -960,6 +954,7 @@ async function mailRun(run, state) {
     const settleDrafts = () => {
         if (draftsSettled) return;
         draftsSettled = true;
+        delete client._mythosRunning;
         delete client._onDraftChange;
         client.root?.removeEventListener('change', onPick, true);
         if (ownRecord) client.recordSend = record; else delete client.recordSend;
@@ -972,11 +967,11 @@ async function mailRun(run, state) {
         if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) {
             const d = client.composer.draft();
             client._onDraftChange(d);
-            const mark = { account: client.account?.id || null, draft: d };
-            LEFT.set(leftKey, mark);
-            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+            markLeftDraft(settings, draftMark(d));
             client.composer.edited = false; // Mythos's words: changing "To" never puts them over a kept draft
             client.composer.filled = true; // but keeps them where there is none
+            client.composer.carriedFrom = null; // "Send as" never takes them to another account's drafts
+            window.mythosDraftNote?.(client);
             draftStays = true;
         } else restoreOwn();
     };
@@ -1061,15 +1056,15 @@ async function mailRun(run, state) {
     const stoppedLine = () => {
         const after = !state.drafts ? 'before the first try' : state.drafts === 1 ? 'after 1 try' : `after ${state.drafts} tries`;
         if (byHand()) {
-            const yours = !hadOwn ? '' : ownSent() ? (mythosLeft ? ' The earlier draft went with it.' : ' Your own draft went with it.') : ` ${backLine}`;
+            const yours = !hadOwn ? '' : ownSent() ? ` ${theDraft} went with it.` : ` ${backLine}`;
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
         if (moved) {
-            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ` Your own draft${forWhom} is kept.`;
+            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : ` ${theDraft} is ${mythosLeft ? back : 'kept'}.`;
             return `Stopped ${after}: you picked someone else. Nothing sent.${draft}`;
         }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
-        return `Stopped ${after}. Nothing sent. ${kept}`;
+        return `Stopped ${after}. Nothing sent. ${kept}`.trim();
     };
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
     const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');

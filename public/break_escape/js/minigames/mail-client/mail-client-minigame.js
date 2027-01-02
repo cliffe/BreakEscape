@@ -973,6 +973,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer.root.classList.add('mail-compose-panel');
         // The desktop's "More below" strip on the composer, on the Send bar's top edge (53/65).
         this._composeMore = attachMoreBelow(this.composer.root, { footer: true });
+        window.mythosDraftNote?.(this); // systems/mythos-run.js: whose words the form holds
         this._syncCovered();
         this._popCompose = this.pushLayer(() => this.closeCompose(), 'compose');
         this.composeBtn.setAttribute('aria-expanded', 'true');
@@ -1073,6 +1074,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             if (this.scheduler?.setDraft) this.scheduler.setDraft(id, draft);
             else { (this.mailState.drafts || (this.mailState.drafts = {}))[id] = draft; }
         }
+        window.mythosDraftNote?.(this, draft);
         try { this.params.onDraftChange?.(draft, id); } catch (err) { console.error('mail onDraftChange failed:', err); }
     }
 

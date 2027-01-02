@@ -574,3 +574,85 @@ export async function mythosHint(target = {}) {
     const { askHint } = await import('./mythos-hints.js');
     return askHint({ ...target, settings: s, w: win() });
 }
+
+// ---- the draft Mythos leaves in the New message form (here, so it is known after a reload, before any cast) ----
+
+const DRAFT_FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
+const ordered = (v) => (Array.isArray(v) ? v.map(ordered) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordered(v[k])])) : (v === undefined ? null : v));
+const draftPrint = (d) => JSON.stringify(DRAFT_FIELDS.map((f) => ordered(d?.[f] ?? null)));
+
+/** Two composer drafts the same, field by field (key order ignored). */
+export function sameDraft(a, b) {
+    return !!a && typeof a === 'object' && !!b && typeof b === 'object' && draftPrint(a) === draftPrint(b);
+}
+
+const DRAFT_MARKS = new Map(); // the page copy, for when storage is refused
+const draftStore = () => (win().breakEscapeConfig?.gameId ? win().localStorage : null);
+const draftKey = (s, what) => `mythos-looked:${win().breakEscapeConfig?.gameId || ''}:${s.name}:mail-${what}`;
+function readDraftMark(s, what) {
+    const key = draftKey(s, what);
+    try { const raw = draftStore()?.getItem(key); if (raw) return JSON.parse(raw); } catch (e) { /* the page copy */ }
+    return DRAFT_MARKS.get(key) || null;
+}
+function writeDraftMark(s, what, value) {
+    const key = draftKey(s, what);
+    DRAFT_MARKS.set(key, value);
+    try { draftStore()?.setItem(key, JSON.stringify(value)); } catch (e) { /* this page still knows */ }
+}
+export function forgetDraftMarks() { DRAFT_MARKS.clear(); }
+
+/** The draft Mythos left: { account, draft, to, failed }, or null. */
+export const leftDraft = (s) => readDraftMark(s, 'left');
+export const markLeftDraft = (s, mark) => writeDraftMark(s, 'left', mark);
+/** Saved forms nobody wrote anything in (a person picked in "To" and no more): not the player's drafts. */
+export function blankDrafts(s) {
+    const list = readDraftMark(s, 'blank');
+    return Array.isArray(list) ? list : [];
+}
+
+function isBlank(d, composer) {
+    if (!d || composer.contactId !== d.contactId || composer._subjectId) return false;
+    if (d.freeText || d.attachment || d.link || Object.values(d.slots || {}).some(Boolean)) return false;
+    return Object.entries(d.templates || {}).every(([part, id]) => !id || (part === 'from' && composer.fromForced)
+        || (composer._deliberate?.(part) === false && id === composer._defaultTemplate?.(composer.templateSet(part))));
+}
+
+function syncDraftNote(client) {
+    const s = settings();
+    const composer = client.composer;
+    if (!s || !composer?.root || client._mythosRunning) return;
+    const mark = leftDraft(s);
+    let text = '';
+    if (mark?.draft && sameDraft(composer.draft(), mark.draft)) {
+        text = `${s.name} wrote this draft.${mark.failed && mark.to ? ` It didn't convince ${mark.to}.` : ''}`;
+    }
+    let note = composer.root.querySelector('.mythos-draft-note');
+    if (!text) { note?.remove(); return; }
+    const title = composer.root.querySelector('.mail-compose-title');
+    if (!title) return;
+    if (!note) {
+        note = composer.root.ownerDocument.createElement('p');
+        note.className = 'mail-compose-hint mythos-draft-note';
+        title.after(note);
+    }
+    if (note.textContent !== text) note.textContent = text;
+}
+
+/** The mail program calls this when it opens New message, and with each draft it saves. */
+function noteDraft(client, saved = null) {
+    const s = settings();
+    const composer = client?.composer;
+    if (!s || !composer?.root) return;
+    if (saved && isBlank(saved, composer) && !blankDrafts(s).some((b) => sameDraft(b, saved))) {
+        writeDraftMark(s, 'blank', [...blankDrafts(s), JSON.parse(JSON.stringify(saved))].slice(-12));
+    }
+    syncDraftNote(client);
+    const Observer = composer.root.ownerDocument?.defaultView?.MutationObserver || win().MutationObserver;
+    if (Observer && !composer._mythosNoted) {
+        composer._mythosNoted = true;
+        // The form is rebuilt on every change: the line goes back in, or goes for good
+        new Observer(() => { if (client.composer === composer) syncDraftNote(client); }).observe(composer.root, { childList: true });
+    }
+}
+if (typeof window !== 'undefined') window.mythosDraftNote = noteDraft;
