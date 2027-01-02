@@ -23,7 +23,6 @@ Work the owner has already said yes to, for later. **Look here first when you ha
 | A8 | **Phone calls to suspects.** A short, natural chat that uses what the player found online to trick someone. The person is seen answering, and the player has to be out of their sight. Suits the Con Artist. | 1 Jan 2027: "Yes, don't wait, plan and build this." Then, as A7: plans first. Then, the same evening: "Implement the calls as presented, with all the features." | L | Nothing | building (SE1) |
 | A9 | **People checking and answering email as part of their day**, on their phone or PC. A muffled buzz, unlike the player's own phone, brings a quicker reply. Replies are never slower than today. | 1 Jan 2027: "Checking and responding to email could be a need covered by the social needs of NPCs", then "Plus the emails as discussed" | M | After the first calls | building (SE1) |
 | A10 | **Joined outdoor areas load by themselves** when nothing between them is locked, so the grounds look like one place. | 1 Jan 2027: "Consider auto loading "rooms" in outdoor areas where they are unlocked and are just connecting outdoor areas." | M | Nothing | planning (BE0) |
-| A11 | **Calling somebody away from their desk**, by email, phone call or a word, or with food put down somewhere else. Some people lock their screen and some leave it open, the same in every game. A keylogger pays off with the careful ones. Goes in the mission skill and all four Eldritch Hacker missions. | 2 Jan 2027: "It's a good mechanism to draw them away, also dropping food like cake works, etc. It's good even if they log in, for things like keyloggers. If they aren't actively at a PC it does less, but that's fine." | M | After the 4 Jan release | planned (SE1) |
 
 ## 2. Fixes waiting, no approval needed
 
@@ -49,6 +48,7 @@ Ask before building these.
 
 | Id | Idea | Size |
 |---|---|---|
+| Q1 | An email that calls somebody away, so they leave their screen open. Needs unlocked screens as a feature first. | M |
 | Q2 | Mythos doing the fake sign-in page kind of phishing | M |
 | Q3 | Guests' own rooms in the lodge | L |
 
