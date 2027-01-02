@@ -150,6 +150,9 @@ export function installBodySearch({
         sprite.interactable = true;
         sprite.takeable = false;
         sprite.roomId = roomId;
+        // Against the bottom wall the drawn body, and so the spot, lies past the edge of its room. Name the room, or
+        // room-dormancy.js would hide the spot with the sleeping room below and the body could not be searched.
+        sprite.dormancyRoom = roomId;
         const m = TAP_MARGIN, w = (sprite.width || 32) + 2 * m, h = (sprite.height || 32) + 2 * m;
         sprite.setInteractive({
             hitArea: { x: -m, y: -m, width: w, height: h },

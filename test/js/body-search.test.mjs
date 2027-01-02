@@ -726,3 +726,11 @@ test('on: a mission\'s own searchTip is used', async () => {
     await until(() => tips(t).length, 'the tip');
     assert.deepEqual(tips(t), ['Ada first, then go.']);
 });
+
+test('the spot names the room the body lies in, so a sleeping room below cannot hide it', async () => {
+    const t = setup();
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await until(() => spotOf(t, 'ded_a'), 'the spot');
+    assert.equal(spotOf(t, 'ded_a').dormancyRoom, t.world.npcs.ded_a.roomId);
+});
