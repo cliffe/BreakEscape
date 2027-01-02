@@ -1229,3 +1229,51 @@
 }
 .mail-fold-open:hover { background: var(--ui-surface-hover, rgba(50, 62, 94, 0.96)); }
 .mail-fold-open:focus-visible { outline: 3px solid var(--ui-accent, #ffcc44); outline-offset: 2px; }
+
+/* A phone on its side, the run over and the strip open: it stands beside the form, so the form keeps the whole
+   height (Send as, To, Back and Send stay in reach) and the finished line is read whole. Folded, it is the row
+   at the foot again. It starts under the window's X. */
+@media (min-width: 768px) and (max-height: 500px) {
+    .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)) {
+        --mail-mythos-side: 300px;
+        padding-bottom: 16px;
+        padding-right: calc(var(--mail-mythos-side) + var(--mail-mythos-edge) + 8px);
+    }
+    .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)) :is(.mail-composer, .mail-checklist, .mail-contacts-panel, .mail-create-panel) {
+        bottom: 4px;
+        right: calc(var(--mail-mythos-side) + var(--mail-mythos-edge) + 8px);
+    }
+    /* The toolbar keeps the whole width, so the window's X stays in its corner */
+    .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)) .mail-toolbar {
+        margin-right: calc(4px - var(--mail-mythos-side));
+    }
+    /* With a form or the verdict open over the mail, no tab shows half out from under it: the X stays */
+    .mail-client.mail-client--mythos:not(.mail-client--phone):has(.ob-mythos--over:not(.ob-mythos--folded)):has(.mail-composer:not([hidden]), .mail-checklist:not([hidden]), .mail-contacts-panel:not([hidden]), .mail-create-panel:not([hidden])) .mail-toolbar > :not(.se-overlay-close) {
+        visibility: hidden;
+    }
+    .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone) .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) {
+        left: auto;
+        top: 56px;
+        width: var(--mail-mythos-side);
+        height: auto;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "who buttons" "line line" "tokens tokens" "parts parts";
+    }
+    .mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-who { align-self: center; }
+    .mail-client.mail-client.mail-client--mythos:not(.mail-client--phone) .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-parts-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* "More below" is a row of its own at the strip's foot: the line it would cut in half fades out above it. */
+@media (max-width: 767px), (max-height: 500px) {
+    .mail-client .ob-mythos .ob-mythos-more { position: relative; }
+    .mail-client .ob-mythos .ob-mythos-more::after {
+        content: '';
+        position: absolute;
+        bottom: 100%;
+        right: -10px;
+        width: 100vw;
+        height: 20px;
+        background: linear-gradient(to bottom, transparent, var(--ui-panel, #1b2133) 90%);
+        pointer-events: none;
+    }
+}

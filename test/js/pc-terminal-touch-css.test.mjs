@@ -82,13 +82,13 @@ test('the show/hide eye in a key field has a 44px tap area, and the PC one is le
     assert.ok(26 - 2 * px(body, 'inset') >= 40);
 });
 
-test('text file buttons: drawn 40px upright, a 44px tap area on its side (P12)', () => {
+test('text file buttons: drawn 40px, with a 44px tap area on its side (P12)', () => {
     const css = read('notepad-window.css');
-    const upright = rule(media(css, COARSE), '.text-file-container .action-btn');
+    const upright = rule(media(css, `${COARSE}, (max-height: 500px), (max-width: 600px)`), '.text-file-container .action-btn');
     assert.ok(px(upright, 'min-height') >= 40);
     assert.match(upright, /position:\s*relative/);
     const side = media(css, COARSE_SHORT);
-    assert.equal(rule(side, '.text-file-container .action-btn').match(/min-height:\s*(\S+?);/)[1], '0');
+    assert.doesNotMatch(side, /\.action-btn\s*\{/, 'nothing shrinks the drawn button on its side');
     const area = rule(side, '.text-file-container .action-btn::after');
     assert.ok(px(area, 'height') >= 40);
     assert.equal(px(area, 'left'), -2);

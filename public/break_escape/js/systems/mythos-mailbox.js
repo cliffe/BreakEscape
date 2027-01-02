@@ -354,8 +354,10 @@ async function askRead(src, id) {
 const BOX_TOP = 'calc(8px + env(safe-area-inset-top, 0px))';
 /** Controls at the top of the screen the box must not cover: a minigame's X, the network view's Unplug and Console, music, VM, menu, objectives pill. */
 const TOP_CONTROLS = '#minigame-close, .nv-title-unplug, .network-view-skin-switch, #music-widget-btn-anchor, .vm-controls-hud-btn, #hud-menu-button, #objectives-panel';
+/** The network view's way back on an upright phone ("Back to map"): the box always starts below it, cap or no cap. */
+const WAY_BACK = '.nv-back';
 
-/** 8px under the lowest control the box would overlap, never lower than 30% of the screen. Unmeasured: BOX_TOP. */
+/** 8px under the lowest control the box would overlap, never lower than 30% of the screen (the way back apart). Unmeasured: BOX_TOP. */
 function placeBox(doc, box) {
     const w = doc.defaultView;
     if (!w) return;
@@ -364,14 +366,20 @@ function placeBox(doc, box) {
     const own = box.getBoundingClientRect();
     const left = own.width > 0 ? own.left : Math.max(8, (width - 640) / 2);
     const right = own.width > 0 ? own.right : width - left;
-    let low = 0;
-    for (const el of doc.querySelectorAll(TOP_CONTROLS)) {
-        const r = el.getBoundingClientRect();
-        if (!(r.width > 0 && r.height > 0) || r.top >= limit || r.right <= left || r.left >= right) continue;
-        if (w.getComputedStyle(el).visibility === 'hidden') continue;
-        low = Math.max(low, r.bottom);
-    }
-    box.style.top = low ? `${Math.round(Math.min(low + 8, limit))}px` : BOX_TOP;
+    const lowest = (selector, maxTop) => {
+        let low = 0;
+        for (const el of doc.querySelectorAll(selector)) {
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0) || r.top >= maxTop || r.right <= left || r.left >= right) continue;
+            if (w.getComputedStyle(el).visibility === 'hidden') continue;
+            low = Math.max(low, r.bottom);
+        }
+        return low;
+    };
+    const low = lowest(TOP_CONTROLS, limit);
+    const back = lowest(WAY_BACK, w.innerHeight / 2);
+    const top = Math.max(low ? Math.min(low + 8, limit) : 0, back ? back + 4 : 0);
+    box.style.top = top ? `${Math.round(top)}px` : BOX_TOP;
     w.hudLanesRelayout?.(); // messages start under the box (ui/hud-lanes.js measures it)
 }
 
@@ -405,8 +413,12 @@ function mountBox(doc) {
     box.__place = () => { try { placeBox(doc, box); } catch (e) { /* the box stays where it was */ } };
     const events = ['resize', 'orientationchange'];
     for (const type of events) w?.addEventListener(type, box.__place);
+    // A press can bring the way back up or take it away (a machine chosen, or left): measure again once it has drawn
+    const pressed = () => w?.setTimeout(() => { if (box.isConnected) box.__place(); }, 50);
+    doc.addEventListener('click', pressed, true);
     box.__gone = () => {
         for (const type of events) w?.removeEventListener(type, box.__place);
+        doc.removeEventListener('click', pressed, true);
         box.remove();
         w?.hudLanesRelayout?.();
     };
