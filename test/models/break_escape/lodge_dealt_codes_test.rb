@@ -132,15 +132,12 @@ module BreakEscape
         'account:lodge_frontdesk.password' => [
           'room/lodge_foyer:room.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'
         ],
+        # Gwen's slip and card keep their text until she gives them (withholdTextUntilGiven), so neither is
+        # served with the room. The chest code's other copy, the desk memo, is behind the desk PC's sign-in.
         'lock:lodge_av_cupboard' => [
-          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_store_code].text',
           'room/lodge_foyer:room.objects[lodge_raffle_printer].contents[lodge_printer_jobs].text'
         ],
         'lock:lodge_av_laptop' => ['room/lodge_office:room.objects[lodge_booking_sheet].text'],
-        # The desk memo is behind the desk PC's sign-in now; Gwen's card is sent with the room
-        'lock:lodge_robing_chest' => [
-          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_chest_code].text'
-        ],
         'lock:lodge_siobhan_pc' => [
           'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'room/lodge_office:room.objects[lodge_siobhan_postit].text'
