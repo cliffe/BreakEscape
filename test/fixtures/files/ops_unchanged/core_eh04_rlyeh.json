@@ -3616,17 +3616,52 @@
               },
               {
                 "eventPattern": "npc_left_post:solheim",
-                "condition": "data.need === 'fresh_air' && data.targetId.includes('deck')",
-                "onceOnly": true,
+                "condition": "data.need === 'fresh_air'",
+                "cooldown": 0,
+                "overMinigame": true,
                 "barkInRoomOnly": true,
                 "bark": "Stepping out on deck for some air. Won't be long."
               },
               {
                 "eventPattern": "npc_left_post:solheim",
                 "condition": "data.need === 'rest' && data.targetId.includes('deck')",
-                "onceOnly": true,
+                "cooldown": 0,
+                "overMinigame": true,
                 "barkInRoomOnly": true,
                 "bark": "Going out on deck to rest my legs. Back shortly."
+              },
+              {
+                "eventPattern": "npc_left_post:solheim",
+                "condition": "data.need === 'rest' && !data.targetId.includes('deck')",
+                "cooldown": 0,
+                "overMinigame": true,
+                "barkInRoomOnly": true,
+                "bark": "Off to the mess to sit down a minute. Back shortly."
+              },
+              {
+                "eventPattern": "npc_left_post:solheim",
+                "condition": "data.need === 'tea' && data.targetId === 'bridge_flask'",
+                "cooldown": 0,
+                "overMinigame": true,
+                "barkInRoomOnly": true,
+                "bark": "Just pouring a tea. Mind the wheel."
+              },
+              {
+                "eventPattern": "npc_left_post:solheim",
+                "condition": "data.need === 'tea' && data.targetId !== 'bridge_flask'",
+                "cooldown": 0,
+                "overMinigame": true,
+                "barkInRoomOnly": true,
+                "bark": "Off to put the kettle on. Won't be long."
+              },
+              {
+                "eventPattern": "global_variable_changed:r_call_answered",
+                "condition": "globalVars.r_call_answered === true",
+                "delayMs": 100000,
+                "whenPerceivable": true,
+                "onceOnly": true,
+                "barkInRoomOnly": true,
+                "bark": "Stuffy up here. I'll want some air on deck before long."
               },
               {
                 "eventPattern": "workstation_owner_left:bridge_pc",
@@ -3936,7 +3971,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "b0bbf67e5fe0a9bf"
+              "password": "5f3050e8b5374ed4"
             }
           },
           {
@@ -3948,7 +3983,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "f18e02f0e4a1fd13"
+              "password": "533b781582cfdb86"
             }
           },
           {
@@ -3960,7 +3995,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "ba80c1a0136c9c02"
+              "password": "934305eabee47dbf"
             }
           },
           {
@@ -5452,7 +5487,7 @@
               {
                 "type": "hint",
                 "title": "Keyboard lead",
-                "message": "It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in."
+                "message": "It catches the next sign-in typed here. Ingrid keeps her watch on this PC."
               }
             ],
             "position": {
@@ -6349,7 +6384,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: hawser37"
+                "text": "Survey laptop: swell45"
               },
               {
                 "type": "notes",
@@ -6391,7 +6426,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "hawser37"
+              "password": "swell45"
             },
             "staff": false,
             "eventMappings": [
@@ -7662,7 +7697,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: hawser37",
+                "text": "Survey laptop: swell45",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15738,7 +15773,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "b0bbf67e5fe0a9bf",
+        "password": "5f3050e8b5374ed4",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15757,7 +15792,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "f18e02f0e4a1fd13",
+        "password": "533b781582cfdb86",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15776,7 +15811,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "hawser37",
+        "password": "swell45",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15795,7 +15830,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "ba80c1a0136c9c02",
+        "password": "934305eabee47dbf",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15838,7 +15873,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "b0bbf67e5fe0a9bf",
+        "password": "5f3050e8b5374ed4",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15857,7 +15892,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "f18e02f0e4a1fd13",
+        "password": "533b781582cfdb86",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15876,7 +15911,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "hawser37",
+        "password": "swell45",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15895,7 +15930,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "ba80c1a0136c9c02",
+        "password": "934305eabee47dbf",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -25072,17 +25107,52 @@
                   },
                   {
                     "bark": "Stepping out on deck for some air. Won't be long.",
-                    "onceOnly": true,
-                    "condition": "data.need === 'fresh_air' && data.targetId.includes('deck')",
+                    "cooldown": 0,
+                    "condition": "data.need === 'fresh_air'",
                     "eventPattern": "npc_left_post:solheim",
+                    "overMinigame": true,
                     "barkInRoomOnly": true
                   },
                   {
                     "bark": "Going out on deck to rest my legs. Back shortly.",
-                    "onceOnly": true,
+                    "cooldown": 0,
                     "condition": "data.need === 'rest' && data.targetId.includes('deck')",
                     "eventPattern": "npc_left_post:solheim",
+                    "overMinigame": true,
                     "barkInRoomOnly": true
+                  },
+                  {
+                    "bark": "Off to the mess to sit down a minute. Back shortly.",
+                    "cooldown": 0,
+                    "condition": "data.need === 'rest' && !data.targetId.includes('deck')",
+                    "eventPattern": "npc_left_post:solheim",
+                    "overMinigame": true,
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "bark": "Just pouring a tea. Mind the wheel.",
+                    "cooldown": 0,
+                    "condition": "data.need === 'tea' && data.targetId === 'bridge_flask'",
+                    "eventPattern": "npc_left_post:solheim",
+                    "overMinigame": true,
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "bark": "Off to put the kettle on. Won't be long.",
+                    "cooldown": 0,
+                    "condition": "data.need === 'tea' && data.targetId !== 'bridge_flask'",
+                    "eventPattern": "npc_left_post:solheim",
+                    "overMinigame": true,
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "bark": "Stuffy up here. I'll want some air on deck before long.",
+                    "delayMs": 100000,
+                    "onceOnly": true,
+                    "condition": "globalVars.r_call_answered === true",
+                    "eventPattern": "global_variable_changed:r_call_answered",
+                    "barkInRoomOnly": true,
+                    "whenPerceivable": true
                   },
                   {
                     "cooldown": 0,
@@ -26320,7 +26390,8 @@
                     "tea"
                   ],
                   "useSeconds": 40
-                }
+                },
+                "referenced": true
               },
               {
                 "id": "bridge_lamp_warm",
@@ -26582,7 +26653,7 @@
                   {
                     "type": "hint",
                     "title": "Keyboard lead",
-                    "message": "It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in."
+                    "message": "It catches the next sign-in typed here. Ingrid keeps her watch on this PC."
                   }
                 ],
                 "observationVariants": [
