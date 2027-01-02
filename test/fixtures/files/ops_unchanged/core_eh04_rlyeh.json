@@ -168,6 +168,62 @@
         "wifi": {
           "ssid": "Orme Crew"
         }
+      },
+      "camp_wifi": {
+        "name": "Island Camp",
+        "discovery": "scan",
+        "wifi": {
+          "ssid": "Island Camp"
+        }
+      }
+    },
+    "resources": {
+      "station_share": {
+        "kind": "file_share",
+        "name": "STATION",
+        "host": "camp-station",
+        "network": "camp_wifi",
+        "contents": [
+          {
+            "type": "text_file",
+            "id": "station_log_1",
+            "name": "log_0311.txt",
+            "takeable": false,
+            "readable": true,
+            "observations": "The station's log, first of the last three.",
+            "text": "Third night of the hum. It comes up through the floor at the same hour each night. The instruments read nothing. The sea stays flat, flat as poured oil. No birds since Monday. Supply ship due Thursday. I've stopped sleeping in the hut."
+          },
+          {
+            "type": "text_file",
+            "id": "station_log_2",
+            "name": "log_0312.txt",
+            "takeable": false,
+            "readable": true,
+            "observations": "The second of the last three.",
+            "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them."
+          },
+          {
+            "type": "text_file",
+            "id": "station_log_3",
+            "name": "log_0313.txt",
+            "takeable": false,
+            "readable": true,
+            "observations": "The last one.",
+            "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps."
+          },
+          {
+            "type": "text_file",
+            "id": "station_survey_plot",
+            "name": "survey_plot_MBELL.txt",
+            "takeable": true,
+            "readable": true,
+            "observations": "A survey plot the survey laptop synced to the camp. Close it and pick Copy to inventory to keep it.",
+            "revealsFacts": [
+              "r_bell_mark"
+            ],
+            "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand."
+          }
+        ]
       }
     },
     "networkView": {
@@ -277,7 +333,7 @@
             "sprite": "rogue_ap",
             "takeable": true,
             "droppable": false,
-            "observations": "A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it out of sight in the mess or the engine room, then set it up from its console.",
+            "observations": "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. Tuck it out of sight in the mess or the engine room, then set it up from its console.",
             "hideable": {
               "rooms": [
                 "mess",
@@ -553,6 +609,7 @@
       "r_cast_off": false,
       "r_cast_wait": false,
       "r_door_said": false,
+      "r_camp_told": false,
       "r_closing": false,
       "pq_finale": false,
       "deduction_closed": false,
@@ -1214,23 +1271,28 @@
         },
         "r_solheim_mark": {
           "subject": "solheim",
-          "text": "Left the bridge PC signed in when she went off watch."
+          "text": "Left the bridge PC signed in when she went off watch.",
+          "label": "Left the bridge PC signed in when she went off watch. It's in your notes: ask Ingrid about it."
         },
         "r_brooks_mark": {
           "subject": "brooks",
-          "text": "Answered the 08:40 look-alike email."
+          "text": "Answered the 08:40 look-alike email.",
+          "label": "Answered the 08:40 look-alike email. It's in your notes: ask Aaliyah about it."
         },
         "r_bell_mark": {
           "subject": "bell",
-          "text": "His laptop sent his survey plot to the camp."
+          "text": "Marcus's laptop sent his survey plot to the camp.",
+          "label": "Marcus's laptop sent his survey plot to the camp. It's in your notes: ask Marcus about it."
         },
         "r_ito_mark": {
           "subject": "ito",
-          "text": "His handset joined the camp's open network by itself."
+          "text": "Jun's handset joined the camp's open network by itself.",
+          "label": "Jun's handset joined the camp's open network by itself. It's in your notes: ask Jun about it."
         },
         "r_karimi_mark": {
           "subject": "karimi",
           "text": "Posted the ship's position on a public forum.",
+          "label": "Posted the ship's position on a public forum. It's in your notes: ask Hamid about it.",
           "source": "forum_position"
         },
         "r_mail_solheim": {
@@ -3388,7 +3450,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: swell21",
+                "text": "Bridge PC login: mooring60",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3400,7 +3462,7 @@
                 "sprite": "rogue_ap",
                 "takeable": true,
                 "droppable": false,
-                "observations": "A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it out of sight in the mess or the engine room, then set it up from its console.",
+                "observations": "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. Tuck it out of sight in the mess or the engine room, then set it up from its console.",
                 "hideable": {
                   "rooms": [
                     "mess",
@@ -3440,7 +3502,7 @@
                 }
               },
               {
-                "type": "coffee_cups1",
+                "type": "coffee_thermos1",
                 "id": "solheim_thermos",
                 "name": "Thermos of hot coffee",
                 "takeable": true,
@@ -3454,7 +3516,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "swell21"
+              "password": "mooring60"
             },
             "staff": false,
             "eventMappings": [
@@ -3549,6 +3611,20 @@
                     "message": "Ingrid's sign-in is in your capture log."
                   }
                 ]
+              },
+              {
+                "eventPattern": "npc_left_post:solheim",
+                "condition": "data.need === 'fresh_air' && data.targetId.includes('deck')",
+                "onceOnly": true,
+                "barkInRoomOnly": true,
+                "bark": "Stepping out on deck for some air. Won't be long."
+              },
+              {
+                "eventPattern": "npc_left_post:solheim",
+                "condition": "data.need === 'rest' && data.targetId.includes('deck')",
+                "onceOnly": true,
+                "barkInRoomOnly": true,
+                "bark": "Going out on deck to rest my legs. Back shortly."
               }
             ],
             "needs": {
@@ -3605,7 +3681,13 @@
                 "planted": "ito_keylogger",
                 "on": "bridge_pc_bug"
               }
-            ]
+            ],
+            "needsKnownRooms": {
+              "open_deck": [
+                "fresh_air",
+                "rest"
+              ]
+            }
           },
           {
             "id": "ito",
@@ -3807,7 +3889,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "635328d2790e5626"
+              "password": "94dc248cb18758e7"
             }
           },
           {
@@ -3819,7 +3901,19 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "d7b90b0617c5c755"
+              "password": "6faef994b34266b4"
+            }
+          },
+          {
+            "id": "mast_logger_svc",
+            "displayName": "Logger service",
+            "npcType": "person",
+            "accountOnly": true,
+            "role": "mast_logger",
+            "staff": false,
+            "creds": {
+              "username": "svc_mastlog",
+              "password": "761d8930579974bd"
             }
           },
           {
@@ -4649,6 +4743,18 @@
                   "delay": 3000,
                   "message": "The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to."
                 }
+              },
+              {
+                "eventPattern": "room_entered:open_deck",
+                "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true",
+                "onceOnly": true,
+                "setGlobal": {
+                  "r_camp_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 2000,
+                  "message": "There's a research camp ashore, west over the basin then south. Its station logged the last few nights, and you can pick up new attacks there."
+                }
               }
             ]
           },
@@ -5042,7 +5148,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "swell21",
+            "requires": "mooring60",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5076,7 +5182,7 @@
                 "id": "relic_chart",
                 "name": "Old sea chart",
                 "takeable": true,
-                "observations": "An old chart of these waters, soft at the folds. Somebody aboard may want this."
+                "observations": "An old chart of these waters, soft at the folds. If anyone aboard is keen on old charts, they may ask for it."
               },
               {
                 "type": "notes",
@@ -5707,7 +5813,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: swell21"
+                "text": "Bridge PC login: mooring60"
               }
             ]
           }
@@ -5792,7 +5898,7 @@
                 "id": "relic_bell",
                 "name": "Chapel bell",
                 "takeable": true,
-                "observations": "A small brass bell, green with salt, from a drowned chapel. Somebody aboard may want this."
+                "observations": "A small brass bell, green with salt, from a drowned chapel. If anyone aboard is keen on old chapel bells, they may ask for it."
               }
             ],
             "position": {
@@ -5813,7 +5919,7 @@
                 "id": "relic_bottle_ship",
                 "name": "Ship in a bottle",
                 "takeable": true,
-                "observations": "A little ship in a glass bottle. Somebody aboard may want this."
+                "observations": "A little ship in a glass bottle. If anyone aboard is keen on ships in bottles, they may ask for it."
               }
             ]
           },
@@ -5843,7 +5949,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: swell21\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: mooring60\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6175,7 +6281,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: ballast73"
+                "text": "Survey laptop: shoal11"
               },
               {
                 "type": "notes",
@@ -6217,7 +6323,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "ballast73"
+              "password": "shoal11"
             },
             "staff": false,
             "eventMappings": [
@@ -6796,7 +6902,7 @@
                 "id": "relic_concertina",
                 "name": "Concertina",
                 "takeable": true,
-                "observations": "An old concertina. The bellows still hold air. Somebody aboard may want this."
+                "observations": "An old concertina. The bellows still hold air. If anyone aboard is keen on old songs, they may ask for it."
               }
             ],
             "position": {
@@ -6921,7 +7027,7 @@
                 "signal": 1,
                 "clients": 1,
                 "inScope": false,
-                "refusal": "Out of scope. That is the island camp's network, not the Orme's. Leave it alone."
+                "refusal": "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square."
               }
             ],
             "apPortal": {
@@ -7146,7 +7252,7 @@
                 "id": "relic_village",
                 "name": "Drowned-town print",
                 "takeable": true,
-                "observations": "A framed print of a town with the sea over its roofs. Somebody aboard may want this."
+                "observations": "A framed print of a town with the sea over its roofs. If anyone aboard is keen on drowned towns, they may ask for it."
               },
               {
                 "type": "notes",
@@ -7487,7 +7593,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: ballast73",
+                "text": "Survey laptop: shoal11",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -8062,7 +8168,7 @@
                 "id": "relic_helmet",
                 "name": "Diving helmet",
                 "takeable": true,
-                "observations": "An old brass diving helmet, heavier than it looks. Somebody aboard may want this."
+                "observations": "An old brass diving helmet, heavier than it looks. If anyone aboard is keen on diving, they may ask for it."
               }
             ],
             "position": {
@@ -8183,7 +8289,7 @@
                 "id": "relic_amphora",
                 "name": "Clay jar",
                 "takeable": true,
-                "observations": "A small clay jar off the seabed, crusted with shell. Somebody aboard may want this."
+                "observations": "A small clay jar off the seabed, crusted with shell. If anyone aboard is keen on finds off the seabed, they may ask for it."
               }
             ]
           },
@@ -8408,6 +8514,118 @@
             }
           },
           {
+            "type": "pc",
+            "id": "camp_ap",
+            "name": "Camp Wi-Fi box",
+            "sprite": "lw_guest_ap",
+            "takeable": false,
+            "wifiAp": true,
+            "network": "camp_wifi",
+            "ssid": "Island Camp",
+            "wifiOpen": true,
+            "wifiSignal": 2,
+            "observations": "The camp's Wi-Fi box. Its light still blinks. No password, and once you've joined, the signal carries out to the ship.",
+            "position": {
+              "x": 9.2,
+              "y": 4.44
+            }
+          },
+          {
+            "type": "pc",
+            "id": "mast_logger",
+            "name": "Camp logger",
+            "takeable": false,
+            "sprite": "pi_cluster1",
+            "locked": true,
+            "observations": "The camp's logger board. No screen or keyboard. You could reach it over the camp's Wi-Fi.",
+            "lockType": "login",
+            "access": {
+              "roles": [
+                "mast_logger"
+              ]
+            },
+            "policy": "laptop_target",
+            "network": "camp_wifi",
+            "host": "camp-mast-logger",
+            "services": [
+              {
+                "name": "admin",
+                "label": "Logger admin page",
+                "port": 80,
+                "product": "Saltmarsh MastLog",
+                "version": "2.0",
+                "weaknesses": [
+                  {
+                    "id": "maker_login",
+                    "class": "default_creds",
+                    "family": "maker_account",
+                    "severity": "high",
+                    "summary": "The admin page still takes the sign-in the logger came with from its maker.",
+                    "grants": {
+                      "session": {
+                        "account": "mast_logger_svc",
+                        "access": "user"
+                      }
+                    }
+                  },
+                  {
+                    "id": "old_admin",
+                    "class": "unpatched",
+                    "severity": "medium",
+                    "summary": "The scan found admin page version 2.0 here. The maker's notes list a hole, fixed in 2.1, that let callers skip the sign-in.",
+                    "grants": {
+                      "session": {
+                        "account": "mast_logger_svc",
+                        "access": "user"
+                      }
+                    }
+                  }
+                ],
+                "decoys": [
+                  {
+                    "id": "plain_admin",
+                    "class": "cleartext",
+                    "severity": "medium",
+                    "summary": "A password typed into the admin page may cross the network unprotected.",
+                    "falseBecause": "Nobody is signing in to the logger, so there is no typed password crossing the network for you to catch."
+                  }
+                ]
+              }
+            ],
+            "headless": true,
+            "contents": [
+              {
+                "type": "notes",
+                "id": "logger_clients",
+                "name": "Client list",
+                "sprite": "notes1",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": false,
+                "noticeStyle": "paper",
+                "text": "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
+                "observations": "The logger's list of what joined the camp Wi-Fi.",
+                "revealsFacts": [
+                  "r_ito_mark"
+                ]
+              },
+              {
+                "type": "notes",
+                "id": "logger_relay",
+                "name": "Relayed radio traffic",
+                "takeable": false,
+                "readable": true,
+                "noticeStyle": "paper",
+                "text": "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: 4376",
+                "observations": "Radio traffic passed on to the camp."
+              }
+            ],
+            "position": {
+              "x": 11.3,
+              "y": 4.44
+            }
+          },
+          {
             "type": "safe",
             "id": "hut_key_box",
             "name": "Key box",
@@ -8419,7 +8637,8 @@
             "requires": "4376",
             "lockedHint": "A tag on it: 'Code held by the supply ship's radio room.'",
             "codeFoundIn": [
-              "hut_box_code_note"
+              "hut_box_code_note",
+              "logger_relay"
             ],
             "contents": [
               {
@@ -8493,7 +8712,7 @@
                 "id": "relic_lighthouse",
                 "name": "Lighthouse model",
                 "takeable": true,
-                "observations": "A little painted lighthouse model. Somebody aboard may want this."
+                "observations": "A little painted lighthouse model. If anyone aboard is keen on lighthouses, they may ask for it."
               }
             ],
             "position": {
@@ -14960,11 +15179,35 @@
         ]
       },
       {
+        "aimId": "r_camp",
+        "title": "Ashore",
+        "description": "The island's research camp. Optional.",
+        "status": "locked",
+        "order": 6,
+        "optional": true,
+        "scored": false,
+        "unlockCondition": {
+          "globalVariable": "r_camp_told"
+        },
+        "tasks": [
+          {
+            "taskId": "r_reach_camp",
+            "title": "Visit the camp (west over the basin, then south)",
+            "type": "enter_room",
+            "targetRoom": "square",
+            "status": "active",
+            "optional": true,
+            "scored": false,
+            "endingCheck": false
+          }
+        ]
+      },
+      {
         "aimId": "r_favours",
         "title": "Favours",
         "description": "Jobs you agreed to do for the crew.",
         "status": "locked",
-        "order": 6,
+        "order": 7,
         "optional": true,
         "scored": false,
         "tasks": [
@@ -15301,6 +15544,7 @@
       "ito",
       "recorder_svc",
       "ito_tablet_svc",
+      "mast_logger_svc",
       "handler",
       "handler_here",
       "clerk",
@@ -15424,7 +15668,7 @@
       "params": {
         "pc_id": "bridge_pc",
         "username": "bridge",
-        "password": "swell21",
+        "password": "mooring60",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15443,7 +15687,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "635328d2790e5626",
+        "password": "94dc248cb18758e7",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15462,7 +15706,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "d7b90b0617c5c755",
+        "password": "6faef994b34266b4",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15481,7 +15725,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "ballast73",
+        "password": "shoal11",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15491,6 +15735,144 @@
       "path": "container/bell_laptop",
       "params": {
         "foothold": "wifi_ship_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_ship_wifi_mast_logger",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "mast_logger",
+        "username": "svc_mastlog",
+        "password": "761d8930579974bd",
+        "foothold": "wifi_ship_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_ship_wifi_mast_logger",
+      "method": "GET",
+      "path": "container/mast_logger",
+      "params": {
+        "foothold": "wifi_ship_wifi"
+      }
+    },
+    {
+      "id": "join_camp_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "camp_ap"
+      }
+    },
+    {
+      "id": "network_wifi_camp_wifi",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "keyring_wifi_camp_wifi",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_camp_wifi_bridge_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "bridge_pc",
+        "username": "bridge",
+        "password": "mooring60",
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_camp_wifi_bridge_pc",
+      "method": "GET",
+      "path": "container/bridge_pc",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_camp_wifi_camera_recorder",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "camera_recorder",
+        "username": "svc_keelson",
+        "password": "94dc248cb18758e7",
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_camp_wifi_camera_recorder",
+      "method": "GET",
+      "path": "container/camera_recorder",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_camp_wifi_ito_tablet",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "ito_tablet",
+        "username": "svc_screenshare",
+        "password": "6faef994b34266b4",
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_camp_wifi_ito_tablet",
+      "method": "GET",
+      "path": "container/ito_tablet",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_camp_wifi_bell_laptop",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "bell_laptop",
+        "username": "marcus",
+        "password": "shoal11",
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_camp_wifi_bell_laptop",
+      "method": "GET",
+      "path": "container/bell_laptop",
+      "params": {
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_camp_wifi_mast_logger",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "mast_logger",
+        "username": "svc_mastlog",
+        "password": "761d8930579974bd",
+        "foothold": "wifi_camp_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_camp_wifi_mast_logger",
+      "method": "GET",
+      "path": "container/mast_logger",
+      "params": {
+        "foothold": "wifi_camp_wifi"
       }
     },
     {
@@ -22237,6 +22619,7 @@
               },
               "r_karimi_mark": {
                 "text": "Posted the ship's position on a public forum.",
+                "label": "Posted the ship's position on a public forum. It's in your notes: ask Hamid about it.",
                 "source": "forum_position",
                 "subject": "karimi"
               },
@@ -23524,8 +23907,32 @@
               "description": "Sound the muster with the cultists stopped, so the Orme's ram can shut the Door."
             },
             {
-              "aimId": "r_favours",
+              "aimId": "r_camp",
               "order": 6,
+              "tasks": [
+                {
+                  "type": "enter_room",
+                  "title": "Visit the camp (west over the basin, then south)",
+                  "scored": false,
+                  "status": "active",
+                  "taskId": "r_reach_camp",
+                  "optional": true,
+                  "targetRoom": "square",
+                  "endingCheck": false
+                }
+              ],
+              "title": "Ashore",
+              "scored": false,
+              "status": "locked",
+              "optional": true,
+              "description": "The island's research camp. Optional.",
+              "unlockCondition": {
+                "globalVariable": "r_camp_told"
+              }
+            },
+            {
+              "aimId": "r_favours",
+              "order": 7,
               "tasks": [
                 {
                   "type": "manual",
@@ -23780,6 +24187,7 @@
             "player_role": "",
             "pq_ito_lost": false,
             "pq_ito_seen": false,
+            "r_camp_told": false,
             "r_cast_wait": false,
             "r_door_said": false,
             "r_down_bell": false,
@@ -24129,7 +24537,7 @@
                     "signal": 1,
                     "clients": 1,
                     "inScope": false,
-                    "refusal": "Out of scope. That is the island camp's network, not the Orme's. Leave it alone.",
+                    "refusal": "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square.",
                     "security": "open"
                   }
                 ],
@@ -24466,7 +24874,7 @@
                     "takeable": true,
                     "droppable": false,
                     "giveRequires": true,
-                    "observations": "A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it out of sight in the mess or the engine room, then set it up from its console."
+                    "observations": "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. Tuck it out of sight in the mess or the engine room, then set it up from its console."
                   },
                   {
                     "id": "capture_log",
@@ -24485,7 +24893,7 @@
                   {
                     "id": "solheim_thermos",
                     "name": "Thermos of hot coffee",
-                    "type": "coffee_cups1",
+                    "type": "coffee_thermos1",
                     "koDrop": true,
                     "takeable": true,
                     "healAmount": 20,
@@ -24608,6 +25016,20 @@
                       "targetId": "bridge_pc"
                     },
                     "eventPattern": "global_variable_changed:r_bridge_pc_captured"
+                  },
+                  {
+                    "bark": "Stepping out on deck for some air. Won't be long.",
+                    "onceOnly": true,
+                    "condition": "data.need === 'fresh_air' && data.targetId.includes('deck')",
+                    "eventPattern": "npc_left_post:solheim",
+                    "barkInRoomOnly": true
+                  },
+                  {
+                    "bark": "Going out on deck to rest my legs. Back shortly.",
+                    "onceOnly": true,
+                    "condition": "data.need === 'rest' && data.targetId.includes('deck')",
+                    "eventPattern": "npc_left_post:solheim",
+                    "barkInRoomOnly": true
                   }
                 ],
                 "needsMinHomeS": 30,
@@ -24620,7 +25042,13 @@
                   "door_steps",
                   "run_deck",
                   "brig"
-                ]
+                ],
+                "needsKnownRooms": {
+                  "open_deck": [
+                    "fresh_air",
+                    "rest"
+                  ]
+                }
               },
               {
                 "id": "ito",
@@ -25634,6 +26062,18 @@
                       "delay": 3000,
                       "message": "The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to."
                     }
+                  },
+                  {
+                    "onceOnly": true,
+                    "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true",
+                    "setGlobal": {
+                      "r_camp_told": true
+                    },
+                    "eventPattern": "room_entered:open_deck",
+                    "sendTimedMessage": {
+                      "delay": 2000,
+                      "message": "There's a research camp ashore, west over the basin then south. Its station logged the last few nights, and you can pick up new attacks there."
+                    }
                   }
                 ]
               },
@@ -26422,7 +26862,7 @@
                     "name": "Ship in a bottle",
                     "type": "relic_bottle_ship",
                     "takeable": true,
-                    "observations": "A little ship in a glass bottle. Somebody aboard may want this.",
+                    "observations": "A little ship in a glass bottle. If anyone aboard is keen on ships in bottles, they may ask for it.",
                     "referenced": true
                   }
                 ],
@@ -27397,7 +27837,7 @@
                     "name": "Concertina",
                     "type": "relic_concertina",
                     "takeable": true,
-                    "observations": "An old concertina. The bellows still hold air. Somebody aboard may want this.",
+                    "observations": "An old concertina. The bellows still hold air. If anyone aboard is keen on old songs, they may ask for it.",
                     "referenced": true
                   }
                 ],
@@ -27521,7 +27961,7 @@
                     "signal": 1,
                     "clients": 1,
                     "inScope": false,
-                    "refusal": "Out of scope. That is the island camp's network, not the Orme's. Leave it alone.",
+                    "refusal": "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square.",
                     "security": "open"
                   }
                 ],
@@ -27735,7 +28175,7 @@
                     "name": "Drowned-town print",
                     "type": "relic_village",
                     "takeable": true,
-                    "observations": "A framed print of a town with the sea over its roofs. Somebody aboard may want this.",
+                    "observations": "A framed print of a town with the sea over its roofs. If anyone aboard is keen on drowned towns, they may ask for it.",
                     "referenced": true
                   },
                   {
@@ -28564,7 +29004,7 @@
                     "name": "Diving helmet",
                     "type": "relic_helmet",
                     "takeable": true,
-                    "observations": "An old brass diving helmet, heavier than it looks. Somebody aboard may want this.",
+                    "observations": "An old brass diving helmet, heavier than it looks. If anyone aboard is keen on diving, they may ask for it.",
                     "referenced": true
                   }
                 ],
@@ -28723,7 +29163,7 @@
                     "name": "Clay jar",
                     "type": "relic_amphora",
                     "takeable": true,
-                    "observations": "A small clay jar off the seabed, crusted with shell. Somebody aboard may want this.",
+                    "observations": "A small clay jar off the seabed, crusted with shell. If anyone aboard is keen on finds off the seabed, they may ask for it.",
                     "referenced": true
                   }
                 ],
@@ -28855,6 +29295,46 @@
                 },
                 "takeable": false,
                 "observations": "The camp's comms box. The router is inside. It has a small padlock.",
+                "hasContents": true,
+                "referenced": true
+              },
+              {
+                "id": "camp_ap",
+                "name": "Camp Wi-Fi box",
+                "ssid": "Island Camp",
+                "type": "pc",
+                "sprite": "lw_guest_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 9.2,
+                  "y": 4.44
+                },
+                "takeable": false,
+                "wifiOpen": true,
+                "wifiSignal": 2,
+                "observations": "The camp's Wi-Fi box. Its light still blinks. No password, and once you've joined, the signal carries out to the ship."
+              },
+              {
+                "id": "mast_logger",
+                "host": "camp-mast-logger",
+                "name": "Camp logger",
+                "type": "pc",
+                "access": {
+                  "roles": [
+                    "mast_logger"
+                  ]
+                },
+                "locked": true,
+                "policy": "laptop_target",
+                "sprite": "pi_cluster1",
+                "headless": true,
+                "lockType": "login",
+                "position": {
+                  "x": 11.3,
+                  "y": 4.44
+                },
+                "takeable": false,
+                "observations": "The camp's logger board. No screen or keyboard. You could reach it over the camp's Wi-Fi.",
                 "hasContents": true,
                 "referenced": true
               },
@@ -29064,7 +29544,7 @@
                     "name": "Lighthouse model",
                     "type": "relic_lighthouse",
                     "takeable": true,
-                    "observations": "A little painted lighthouse model. Somebody aboard may want this.",
+                    "observations": "A little painted lighthouse model. If anyone aboard is keen on lighthouses, they may ask for it.",
                     "referenced": true
                   }
                 ],
@@ -35214,6 +35694,404 @@
             "remote": true,
             "footholdId": "wifi_ship_wifi",
             "host": "mess-survey-laptop"
+          }
+        }
+      },
+      {
+        "id": "signin_wifi_ship_wifi_mast_logger",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_ship_wifi_mast_logger",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: mast_logger",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "join_camp_ap",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "wifi_camp_wifi",
+            "via": "wifi",
+            "name": "Wi-Fi: Island Camp",
+            "itemId": "netlink_wifi_camp_wifi",
+            "sourceId": "camp_ap",
+            "network": {
+              "id": "camp_wifi",
+              "name": "Island Camp"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "name": "Your phone",
+              "type": "phone",
+              "npcIds": [
+                "handler"
+              ],
+              "phoneId": "player_phone",
+              "takeable": true,
+              "observations": "My number's on speed dial."
+            },
+            {
+              "id": "rlyeh_casebook",
+              "name": "Casebook",
+              "type": "case-file",
+              "sprite": "casebook",
+              "takeable": true,
+              "minigameData": {
+                "mode": "deduction"
+              },
+              "observations": "Your casebook. What you find on each of the crew goes in here."
+            },
+            {
+              "id": "eh_laptop",
+              "name": "Your laptop",
+              "type": "laptop",
+              "sprite": "laptop1",
+              "contents": [
+                {
+                  "id": "app_networks",
+                  "name": "Networks",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "networks"
+                  },
+                  "observations": "Networks."
+                },
+                {
+                  "id": "app_osint",
+                  "name": "Web search",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "osint-browser"
+                  },
+                  "observations": "Web search."
+                },
+                {
+                  "id": "app_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "me"
+                    ],
+                    "defaultAccount": "me"
+                  },
+                  "observations": "Mail."
+                }
+              ],
+              "takeable": true,
+              "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
+              "laptopDesktop": true
+            },
+            {
+              "id": "card_no_password",
+              "name": "Technique: No password set",
+              "type": "technique_card",
+              "sprite": "technique_icon_visible",
+              "takeable": true,
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
+              "technique_card": "no_password"
+            },
+            {
+              "id": "card_default_logins",
+              "name": "Technique: Default account sign-in",
+              "type": "technique_card",
+              "sprite": "technique_icon_password",
+              "takeable": true,
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
+              "technique_card": "default_logins"
+            },
+            {
+              "id": "card_shared_accounts",
+              "name": "Technique: Shared-account sign-in",
+              "type": "technique_card",
+              "sprite": "technique_icon_pc-user-silhouette",
+              "takeable": true,
+              "observations": "One of your techniques. Use it from the laptop's Networks app.",
+              "technique_card": "shared_accounts"
+            },
+            {
+              "id": "card_favour",
+              "name": "Technique: Favour for a favour",
+              "type": "technique_card",
+              "sprite": "technique_icon_pc-user-silhouette",
+              "takeable": true,
+              "observations": "People who owe you a favour hand things over.",
+              "technique_card": "favour"
+            },
+            {
+              "id": "netlink_wifi_ship_wifi",
+              "name": "Wi-Fi: Ship Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "ship_ap",
+              "takeable": false,
+              "footholdId": "wifi_ship_wifi",
+              "observations": "Your Wi-Fi link to Ship Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_camp_wifi",
+              "type": "network_link",
+              "name": "Wi-Fi: Island Camp",
+              "takeable": false,
+              "footholdId": "wifi_camp_wifi",
+              "sourceId": "camp_ap",
+              "observations": "Your Wi-Fi link to Island Camp. Open it to see what it reaches.",
+              "sprite": "lw_guest_ap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_wifi_camp_wifi",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "wifi_camp_wifi",
+              "via": "wifi",
+              "name": "Wi-Fi: Island Camp",
+              "itemId": "netlink_wifi_camp_wifi",
+              "sourceId": "camp_ap",
+              "network": {
+                "id": "camp_wifi",
+                "name": "Island Camp"
+              },
+              "source": {
+                "name": "Camp Wi-Fi box",
+                "room": "Square"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "camp_wifi",
+                  "name": "Island Camp",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up",
+                  "swept": false
+                }
+              ]
+            }
+          ],
+          "techniques": {
+            "default_logins": {
+              "name": "Default account sign-in",
+              "summary": "Signs in with the login the maker shipped. Works where the factory password was never changed.",
+              "defence": "Change the factory password the day it's set up.",
+              "worksOn": {
+                "class": "default_creds"
+              },
+              "itemId": "card_default_logins",
+              "families": [
+                {
+                  "id": "maker_account",
+                  "name": "Maker's accounts",
+                  "about": "accounts a device was shipped with"
+                }
+              ],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            },
+            "favour": {
+              "name": "Favour for a favour",
+              "summary": "People who owe you a favour hand things over.",
+              "worksOn": {
+                "class": "talk"
+              },
+              "itemId": "card_favour",
+              "families": [],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            },
+            "no_password": {
+              "name": "No password set",
+              "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+              "worksOn": {
+                "class": "misconfig"
+              },
+              "itemId": "card_no_password",
+              "families": [
+                {
+                  "id": "open_screens",
+                  "name": "Open remote screens",
+                  "about": "remote screens left on with no password"
+                }
+              ],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            },
+            "shared_accounts": {
+              "name": "Shared-account sign-in",
+              "summary": "Signs in as an account a whole team uses. One more user goes unnoticed.",
+              "defence": "Give each person their own login.",
+              "worksOn": {
+                "class": "weak_auth"
+              },
+              "itemId": "card_shared_accounts",
+              "families": [],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            }
+          },
+          "techniqueHints": "ask"
+        }
+      },
+      {
+        "id": "keyring_wifi_camp_wifi",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "signin_wifi_camp_wifi_bridge_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_camp_wifi_bridge_pc",
+        "status": 403,
+        "body": {
+          "error": "PC not reachable: bridge_pc",
+          "reason": "unreachable"
+        }
+      },
+      {
+        "id": "signin_wifi_camp_wifi_camera_recorder",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_camp_wifi_camera_recorder",
+        "status": 403,
+        "body": {
+          "error": "PC not reachable: camera_recorder",
+          "reason": "unreachable"
+        }
+      },
+      {
+        "id": "signin_wifi_camp_wifi_ito_tablet",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_camp_wifi_ito_tablet",
+        "status": 403,
+        "body": {
+          "error": "PC not reachable: ito_tablet",
+          "reason": "unreachable"
+        }
+      },
+      {
+        "id": "signin_wifi_camp_wifi_bell_laptop",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_camp_wifi_bell_laptop",
+        "status": 403,
+        "body": {
+          "error": "PC not reachable: bell_laptop",
+          "reason": "unreachable"
+        }
+      },
+      {
+        "id": "signin_wifi_camp_wifi_mast_logger",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "mast_logger_svc",
+          "username": "svc_mastlog",
+          "displayName": "Logger service",
+          "via": "password",
+          "remote": true,
+          "footholdId": "wifi_camp_wifi",
+          "host": "camp-mast-logger"
+        }
+      },
+      {
+        "id": "desktop_wifi_camp_wifi_mast_logger",
+        "status": 200,
+        "body": {
+          "container_id": "mast_logger",
+          "contents": [
+            {
+              "id": "logger_clients",
+              "name": "Client list",
+              "text": "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
+              "type": "notes",
+              "sprite": "notes1",
+              "readable": true,
+              "takeable": true,
+              "addToNotes": false,
+              "noticeStyle": "paper",
+              "observations": "The logger's list of what joined the camp Wi-Fi.",
+              "revealsFacts": [
+                "r_ito_mark"
+              ]
+            },
+            {
+              "id": "logger_relay",
+              "name": "Relayed radio traffic",
+              "text": "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: 4376",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "noticeStyle": "paper",
+              "observations": "Radio traffic passed on to the camp."
+            },
+            {
+              "id": "station_share",
+              "type": "network_share",
+              "name": "STATION (\\\\camp-station\\STATION)",
+              "takeable": false,
+              "locked": false,
+              "hasContents": true
+            }
+          ],
+          "session": {
+            "npcId": "mast_logger_svc",
+            "username": "svc_mastlog",
+            "displayName": "Logger service",
+            "via": "password",
+            "remote": true,
+            "footholdId": "wifi_camp_wifi",
+            "host": "camp-mast-logger"
           }
         }
       },
@@ -41953,6 +42831,7 @@
               },
               "r_karimi_mark": {
                 "text": "Posted the ship's position on a public forum.",
+                "label": "Posted the ship's position on a public forum. It's in your notes: ask Hamid about it.",
                 "source": "forum_position",
                 "subject": "karimi"
               },
@@ -43240,8 +44119,32 @@
               "description": "Sound the muster with the cultists stopped, so the Orme's ram can shut the Door."
             },
             {
-              "aimId": "r_favours",
+              "aimId": "r_camp",
               "order": 6,
+              "tasks": [
+                {
+                  "type": "enter_room",
+                  "title": "Visit the camp (west over the basin, then south)",
+                  "scored": false,
+                  "status": "active",
+                  "taskId": "r_reach_camp",
+                  "optional": true,
+                  "targetRoom": "square",
+                  "endingCheck": false
+                }
+              ],
+              "title": "Ashore",
+              "scored": false,
+              "status": "locked",
+              "optional": true,
+              "description": "The island's research camp. Optional.",
+              "unlockCondition": {
+                "globalVariable": "r_camp_told"
+              }
+            },
+            {
+              "aimId": "r_favours",
+              "order": 7,
               "tasks": [
                 {
                   "type": "manual",
@@ -43496,6 +44399,7 @@
             "player_role": "",
             "pq_ito_lost": false,
             "pq_ito_seen": false,
+            "r_camp_told": false,
             "r_cast_wait": false,
             "r_door_said": false,
             "r_down_bell": false,
@@ -43809,6 +44713,15 @@
               "footholdId": "wifi_ship_wifi",
               "host": "mess-survey-laptop"
             },
+            "mast_logger": {
+              "npcId": "mast_logger_svc",
+              "username": "svc_mastlog",
+              "displayName": "Logger service",
+              "via": "password",
+              "remote": true,
+              "footholdId": "wifi_camp_wifi",
+              "host": "camp-mast-logger"
+            },
             "camera_recorder": {
               "npcId": "recorder_svc",
               "username": "svc_keelson",
@@ -43823,7 +44736,8 @@
             "bridge_pc",
             "camera_recorder",
             "ito_tablet",
-            "bell_laptop"
+            "bell_laptop",
+            "mast_logger"
           ],
           "sessionLockingSupported": true,
           "credentialsDeclared": false,
@@ -43840,10 +44754,24 @@
               },
               "sprite": "lw_guest_ap",
               "observations": "Your Wi-Fi link to Ship Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "wifi_camp_wifi",
+              "via": "wifi",
+              "name": "Wi-Fi: Island Camp",
+              "itemId": "netlink_wifi_camp_wifi",
+              "sourceId": "camp_ap",
+              "network": {
+                "id": "camp_wifi",
+                "name": "Island Camp"
+              },
+              "sprite": "lw_guest_ap",
+              "observations": "Your Wi-Fi link to Island Camp. Open it to see what it reaches."
             }
           ],
           "gainedFootholds": [
-            "ship_ap"
+            "ship_ap",
+            "camp_ap"
           ],
           "hideables": {
             "kit_rogue_ap": {
@@ -43905,7 +44833,7 @@
                     "signal": 1,
                     "clients": 1,
                     "inScope": false,
-                    "refusal": "Out of scope. That is the island camp's network, not the Orme's. Leave it alone.",
+                    "refusal": "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square.",
                     "security": "open"
                   }
                 ],
@@ -44128,6 +45056,16 @@
               "takeable": false,
               "footholdId": "wifi_ship_wifi",
               "observations": "Your Wi-Fi link to Ship Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_camp_wifi",
+              "name": "Wi-Fi: Island Camp",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "camp_ap",
+              "takeable": false,
+              "footholdId": "wifi_camp_wifi",
+              "observations": "Your Wi-Fi link to Island Camp. Open it to see what it reaches."
             }
           ],
           "deductionCase": {
@@ -44192,6 +45130,11 @@
           "via": "password",
           "foothold": "wifi_ship_wifi"
         },
+        "mast_logger": {
+          "id": "mast_logger_svc",
+          "via": "password",
+          "foothold": "wifi_camp_wifi"
+        },
         "camera_recorder": {
           "id": "recorder_svc",
           "via": "password",
@@ -44200,6 +45143,14 @@
       },
       "crackRuns": {},
       "footholds": {
+        "wifi_camp_wifi": {
+          "seq": 2,
+          "via": "wifi",
+          "name": "Wi-Fi: Island Camp",
+          "source": "camp_ap",
+          "sprite": "lw_guest_ap",
+          "network": "camp_wifi"
+        },
         "wifi_ship_wifi": {
           "seq": 1,
           "via": "wifi",
@@ -44323,6 +45274,16 @@
           "takeable": false,
           "footholdId": "wifi_ship_wifi",
           "observations": "Your Wi-Fi link to Ship Wi-Fi. Open it to see what it reaches."
+        },
+        {
+          "id": "netlink_wifi_camp_wifi",
+          "name": "Wi-Fi: Island Camp",
+          "type": "network_link",
+          "sprite": "lw_guest_ap",
+          "sourceId": "camp_ap",
+          "takeable": false,
+          "footholdId": "wifi_camp_wifi",
+          "observations": "Your Wi-Fi link to Island Camp. Open it to see what it reaches."
         }
       ],
       "lockSteps": {},
@@ -44404,7 +45365,8 @@
         "bridge_pc",
         "camera_recorder",
         "ito_tablet",
-        "bell_laptop"
+        "bell_laptop",
+        "mast_logger"
       ],
       "crackStarted": {},
       "droppedItems": [],
@@ -44445,6 +45407,7 @@
         "ito",
         "recorder_svc",
         "ito_tablet_svc",
+        "mast_logger_svc",
         "handler",
         "handler_here",
         "clerk",
@@ -44464,7 +45427,8 @@
         "captain_run"
       ],
       "gainedFootholds": [
-        "ship_ap"
+        "ship_ap",
+        "camp_ap"
       ],
       "globalVariables": {
         "r_rounds": 6,
