@@ -372,8 +372,13 @@ module BreakEscape
       # The only other reload rows restart the rogue AP's two timed Log lines (Conor, Dev) and settle the foredeck lights
       # after a reload part-way through, and restart the night log's wait for each person knocked out (sign-off).
       # None of them may reach the hold by any key.
-      waits = %w[dev joan conor luis beatrix].map { |s| ["s_ko_waited_#{s}"] }
-      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits], others.map { |m| m['setGlobal'].to_h.keys }
+      # PLAYB 1 and 2 add the waking line after a lost fight and the clearing of a held log prompt (set_global actions).
+      crew = %w[dev joan conor luis beatrix]
+      waits = crew.map { |s| ["s_ko_waited_#{s}"] }
+      woke = [%w[s_lost_told]] * 3 + crew.flat_map { |s| [["s_lost_fav_told_#{s}"]] * 2 }
+      held = crew.map { |s| ['s_log_held', "s_ko_scene_#{s}"] }
+      keys = ->(m) { m['setGlobal'].to_h.keys + Array(m['actions']).select { |a| a['type'] == 'set_global' }.map { |a| a['key'] } }
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits, *woke, *held], others.map(&keys)
       others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],

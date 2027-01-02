@@ -199,7 +199,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. The night ends when the log on the bridge is signed.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -414,7 +414,14 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_adv_m": 0,
     "s_adv_p": 0,
 <% %w[dev joan conor luis beatrix].each do |s| %>    "s_ko_waited_<%= s %>": false,
-<% end %>    "s_mess_pc_bugged": false,
+    "s_lost_fav_told_<%= s %>": false,
+    "s_ko_scene_<%= s %>": false,
+<% end %><%# PLAYB 2: the log was opened while a knock-out scene was due or open; shown when it closes. %>
+    "s_log_held": false,
+<%# PLAYB 1: lost fights that moved the course (server, onLost, 0-3) and how many of them the waking line has told. %>
+    "s_lost_n": 0,
+    "s_lost_told": 0,
+    "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
 <%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
     "s_beatrix_away": false,
@@ -880,7 +887,7 @@ v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched
 v_credit = {
   'dev' => {
     'beaten' => 'Dev Raman was locked in the chart room. The course he laid was taken off the autopilot by hand.',
-    'wronged' => 'Dev Raman was relieved of the bridge for something he never did. He still checks his sums every night.',
+    'wronged' => 'Dev Raman was taken off the bridge for something he never did. He still checks his sums every night.',
     'handed_cultist' => 'Dev Raman got his keepsake and kept the ship on his course, a degree or two every watch.',
     'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
@@ -888,8 +895,8 @@ v_credit = {
     'errand_open' => 'Dev Raman was never one of them. He asked you for a keepsake, and stood the rest of his watches without it.'
   },
   'joan' => {
-    'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
-    'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
+    'beaten' => "Joan Kettering was locked out of engine control. The engine went back under the bridge's control.",
+    'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows what its noises mean.',
     'handed_cultist' => 'Joan Kettering got her keepsake and kept the engine at full speed to the spot.',
     'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
@@ -1106,7 +1113,13 @@ v_case = {
       'finaleRoom' => 'foredeck',
       'reportIn' => false,
       # Off Course: a lost fight pushes the bar (server-run, the lost_fight source).
-      'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
+      # PLAYB 1: s_lost_n counts the losses that moved it (lost_fight repeats 3; nothing moves once the finale is on), one step
+      # a loss (the server reads the globals afresh each action, so the rows go high to low; the first loss may find it unset).
+      # The waking line reads it.
+      'onLost' => [[3, 'globalVars.s_lost_n === 2'], [2, 'globalVars.s_lost_n === 1'],
+                   [1, 'globalVars.s_lost_n !== 1 && globalVars.s_lost_n !== 2 && globalVars.s_lost_n !== 3']].map { |v, cond|
+                    { 'type' => 'set_global', 'key' => 's_lost_n', 'value' => v, 'condition' => "#{cond} && globalVars.pq_finale !== true" }
+                  } + [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar',
@@ -1235,6 +1248,14 @@ v_sign_off = [
   { 'type' => 'set_global', 'key' => 's_adv_m', 'value' => 0 },
   { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 0 },
   *v_crew_ids.map { |s| { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 1, 'condition' => v_adv_pending.call(s) } },
+  # PLAYB 2: a knock-out's scene still to open or still open (s_ko_scene_<s>): hold the prompt (s_adv_p 2 matches no row
+  # below). The handler shows it when that scene has closed (the s_ko_scene rows after FR_SIGNOFF).
+  { 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
+  { 'type' => 'set_global', 'key' => 's_log_held', 'value' => true, 'condition' => v_crew_ids.map { |s| "globalVars.s_ko_scene_#{s} === true" }.join(' || ') },
+  { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 2, 'condition' => 'globalVars.s_log_held === true' },
+  # PLAYB 3: once signed, the log never asks again (s_adv_p 3 matches no prompt row); it says it is signed.
+  { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 3, 'condition' => 'globalVars.pq_last_bell === true' },
+  { 'type' => 'hint', 'title' => '', 'message' => "The night's log is signed. The calls you made stand.", 'condition' => 'globalVars.s_adv_p === 3' },
   *v_crew_ids.flat_map { |s|
     v_adv_step.call('s_adv_w', "globalVars.pq_#{s}_wronged === true") +
       v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_wronged === true") +
@@ -1315,6 +1336,9 @@ v_objs = {
                [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
+                # PLAYB 3: after sign-off the label says so
+                'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
+                                            'value' => "The bridge log for the night. It is signed at the foot of the page." }],
                 'triggerOnInteract' => v_sign_off }, 2.6, 5.2))
   ],
   'captain_cabin' => [
@@ -2315,6 +2339,41 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                   set = { 'delayMs' => 20000, 'fireDuringMinigame' => true, 'setGlobal' => { "s_ko_waited_#{s}" => true } }
                   [{ 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true }.merge(set),
                    { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true" }.merge(set)]
+                }.map(&:to_json).join(",\n            ") %>,
+<%# PLAYB 1, appended last (check_mapping_index_drift): on waking from a lost fight, say what it cost. The course line only
+    when that loss moved the bar (s_lost_n, set by onLost); the favour line only when an agreed favour was still open (its
+    aim then reads "Too late"). Each is told once. Either event may come first: the load after the respawn, or the server's
+    write reaching the page. %>
+            <%= ((1..3).flat_map { |k|
+                   row = { 'condition' => "globalVars.s_lost_n === #{k} && globalVars.s_lost_told !== #{k}", 'delayMs' => 2000,
+                           'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => 'You lost that fight. Word got round, and the ship has drifted further off course.' },
+                                         { 'type' => 'set_global', 'key' => 's_lost_told', 'value' => k }] }
+                   [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => 'global_variable_changed:s_lost_n' }.merge(row)]
+                 } +
+                 %w[dev joan conor luis beatrix].flat_map { |s|
+                   pron = v_fav_obj.fetch(s) == 'him' ? 'he' : 'she'
+                   base = "globalVars.pq_#{s}_lost === true && globalVars.s_lost_fav_told_#{s} !== true && globalVars.s_fav_#{s}_agreed === true && " \
+                          "globalVars.s_fav_#{s}_refused !== true && globalVars.pq_finale !== true"
+                   # Still open: the keepsake not handed in, or handed in with the job not done (mappings take no ||).
+                   ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
+                     row = { 'condition' => "#{base} && #{open}", 'delayMs' => 2500,
+                             'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => "#{v_first[s]} won't take your help after that. The favour #{pron} asked of you is off." },
+                                           { 'type' => 'set_global', 'key' => "s_lost_fav_told_#{s}", 'value' => true }] }
+                     [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => "global_variable_changed:pq_#{s}_lost" }.merge(row)]
+                   end
+                 }).map(&:to_json).join(",\n            ") %>,
+<%# PLAYB 2, appended last (check_mapping_index_drift): the log's prompt never covers a knock-out's scene. s_ko_scene_<s> is on
+    from the knock-out until its scene (v_ko, 3 s) has closed: the clearing row waits, as any delayed row does, for an open chat
+    or minigame to close. A log opened meanwhile is held (v_sign_off) and shown here as the flag clears. A load clears it, and
+    drops a hold with it (the scene is gone, and the player can open the log again). %>
+            <%= v_crew_ids.flat_map { |s|
+                  [{ 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'setGlobal' => { "s_ko_scene_#{s}" => true } },
+                   { 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'delayMs' => 4500, 'setGlobal' => { "s_ko_scene_#{s}" => false } },
+                   { 'eventPattern' => "global_variable_changed:s_ko_scene_#{s}", 'condition' => 'value === false && globalVars.s_log_held === true',
+                     'actions' => v_sign_off },
+                   { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_ko_scene_#{s} === true",
+                     'actions' => [{ 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
+                                   { 'type' => 'set_global', 'key' => "s_ko_scene_#{s}", 'value' => false }] }]
                 }.map(&:to_json).join(",\n            ") %>
           ] },
 <%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
@@ -2684,12 +2743,13 @@ end
     altar; s_wronged_n is capped at 3 and s_standing_n at 2, so a count of 2 reads "more than one"). Best has none of the
     three, so every cultist was put down and nobody else. One row per mix, each true only for its own mix. The member
     credits name who got a keepsake, so the card no longer lists them one by one. %>
-            { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
+            { "text": "You stopped every cultist, and hurt nobody else.", "condition": "globalVars.ship_grade === 'best'" },
 <%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
             { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
-<% v_why ={ 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
+<%# PLAYB 6: plainer words, same counts and conditions. %>
+<% v_why ={ 's_wronged_n' => ['knocked out someone innocent', 'knocked out innocent people'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
-             's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
+             's_altar_n' => ['handed a cultist the keepsake they wanted', 'handed cultists the keepsakes they wanted'] }
    v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
      parts = v_why.keys.zip(mix).reject { |_k, n| n.zero? }
      words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
@@ -2698,7 +2758,7 @@ end
      { 'text' => "You fell short because you #{said}.", 'condition' => "#{cond} && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" }.to_json
    end %>
             <%= v_why_rows.join(",\n            ") %>,
-            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
+            { "text": "You didn't knock anyone out.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." },
 <%# SH32 (owner point 3): one line, as the card already reaches 4 lines (grade, reason, "didn't put anyone down", SAFETYNET). %>
             { "text": "Play again and you'll get a new mystery to solve. Or go on to the next mission." }
@@ -2725,7 +2785,7 @@ end
     "showWhen": "s_evening_started",
     "hideLabelsUntilNear": false,
     "display": { "format": "band", "bands": [
-      { "from": 0, "label": "On line" }, { "from": 35, "label": "Drifting" }, { "from": 55, "label": "Fogbound" },
+      { "from": 0, "label": "Steady" }, { "from": 35, "label": "Drifting" }, { "from": 55, "label": "Fogbound" },
       { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
     ] },
     "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
@@ -2764,8 +2824,9 @@ end
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+<%# PLAYB 3: once the log is signed the two "before you sign" tasks read struck through, "Log signed" (display only; a tick wins). %>
+        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false, "lostWhenGlobal": { "pq_last_bell": "Log signed" } },
+        { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false, "lostWhenGlobal": { "pq_last_bell": "Log signed" } },
         { "taskId": "s_sign_off", "title": "When you're sure, sign the night's log book (bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
@@ -2777,11 +2838,14 @@ end
         { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,
-      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
+<%# PLAYB 3: the scored tasks tick only at the end. Once the log is signed each reads "(log signed, scored at the end)", the
+    same for everyone whatever was done (display only, titleWhenGlobal: no status, count or tick changes). %>
+<% v_signed_title = ->(t) { { 'titleWhenGlobal' => { 'pq_last_bell' => "#{t} (log signed, scored at the end)" } } } %>
+      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' }.merge(v_signed_title.call(v_full[s])) }) %> },
     { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
-      "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+      "tasks": [ <%= { 'taskId' => 's_all_stopped', 'title' => 'Every cultist stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('Every cultist stopped')).to_json %> ] },
     { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
-      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
+      "tasks": [ <%= { 'taskId' => 's_rite_held', 'title' => 'The rite stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('The rite stopped')).to_json %> ] },
 <%# Favours (FR): one aim per person, opened by their yes (s_fav_<s>_agreed). The job row keeps the old id s_favour_<s>
     and the reward, so the player knows it before the work; triggers at the end tick it on the doing, and the item row on
     the relic held or handed. Same words and timing whoever is dealt. Unscored, never checked at the ending. %>
