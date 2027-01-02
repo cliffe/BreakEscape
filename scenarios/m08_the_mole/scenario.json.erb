@@ -2147,6 +2147,11 @@ CREDITS
           "hq_badge_reader": [ { "color": "#ff3030", "radius": 6, "intensity": 0.9, "effect": null, "offsetX": -1, "offsetY": 2, "above": true } ],
           "fire_alarm_point": [ { "intensity": 0 } ],
           "julian_console": [ { "condition": "globalVars.julian_console_owner_away && !globalVars.julian_console_screen_locked", "color": "#ffb23c", "radius": 84, "intensity": 1, "effect": "breathe" } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows only, under the copier, cooler and bin (none
+            under the painted desks or the chairs). The busiest room, full of screens to read, stays light. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["camp_e_desk", "chair-exec", "hq_task_chair", "camp_e_chair"] }
         }
       },
       "door_sign": "Operations Floor",
@@ -2413,6 +2418,12 @@ CREDITS
         "ambient": "#b0b8c6",
         "emitters": {
           "threat_map": [ { "color": "#6ab4ff", "radius": 40, "intensity": 0.5, "offsetY": 18, "effect": "screen" } ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the console desk, the laptop desk
+            or the chair) and a light vignette on the dark wood, for Phantom's private hunt. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["hq_console", "smalldesk", "hq_intel_chair"] },
+          "vignette": { "strength": 0.2 }
         }
       },
       "door_sign": "Intelligence Analysis",
@@ -2874,6 +2885,13 @@ CREDITS
           "hq_camera_tripod": [
             { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && !globalVars.fate_decided", "color": "#ff3020", "radius": 5, "intensity": 1.0, "effect": null, "offsetX": 8, "offsetY": -21, "above": true }
           ]
+        },
+        <%# ATMOSPHERE (rooms pass, Jan 2027): soft shadows (none under the table, desk, bench, chairs or
+            tripod on legs) and a cold, washed-out grade on the grey concrete. No vignette: the floor is
+            too pale. Both stay at Reduced; Off builds none. %>
+        "atmosphere": {
+          "dropShadows": { "alpha": 0.3, "skip": ["hq_interview_table", "smalldesk", "camp_l_bench", "hospital_chair", "hq_camera_tripod"] },
+          "roomGrade": { "saturation": -0.2 }
         },
         "variants": [
           { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && !globalVars.fate_decided",

@@ -64,7 +64,10 @@ const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: 
 const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
-const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+// m08: the operations floor's status wall (glass only), and the intelligence room's SIEM and threat map
+const M08_OPS_FLOOR = { screen: { area: [222, 130, 90, 54], strength: 0.45 } };
+const M08_INTEL = { screen: { area: [[85, 180, 69, 40], [243, 180, 68, 41]], strength: 0.45 } };
+const M10_SIX_OCLOCK ={ mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge
@@ -109,4 +112,8 @@ export const CHAT_FX = {
     'hq4.png': HQ4,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
+    'm08_operations_floor.png': M08_OPS_FLOOR,
+    'm08_operations_floor_blended.png': M08_OPS_FLOOR,
+    'm08_intel_analysis.png': M08_INTEL,
+    'm08_intel_analysis_blended.png': M08_INTEL,
 };
