@@ -208,7 +208,7 @@ module BreakEscape
 
     test 'Mythos tokens: the assistant reads them, and only the Hacker starts with more' do
       assert_equal({ 'tokensGlobal' => 'mythos_tokens', 'name' => 'Mythos', 'topUps' => true, 'people' => true }, @data.dig('networkView', 'assistant'))
-      assert_equal 'You can learn more attacks in the town.', @data.dig('networkView', 'learnHint')
+      assert_equal 'You can learn more attacks in the Back Office and the Laundry.', @data.dig('networkView', 'learnHint')
       assert_equal 3200, @data.dig('globalVariables', 'mythos_tokens')
       assert_equal 3, @raw.scan(/"mythos_tokens"\s*:/).size, 'declared once, the Hacker start, and the gift'
       ROLES.each do |role|
