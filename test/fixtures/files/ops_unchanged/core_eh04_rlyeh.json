@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: sounding93",
+                "text": "Bridge PC login: hawser68",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "sounding93"
+              "password": "hawser68"
             },
             "staff": false,
             "eventMappings": [
@@ -3973,7 +3973,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "7be36d01517158a3"
+              "password": "1f31c442f3d96dee"
             }
           },
           {
@@ -3985,7 +3985,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "5cecfee5aad84d36"
+              "password": "d08a5cdecdfba641"
             }
           },
           {
@@ -3997,7 +3997,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "ed93858fd386b92e"
+              "password": "b3f8e9637407e5fa"
             }
           },
           {
@@ -5061,7 +5061,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: mooring75",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: lantern57",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5238,7 +5238,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "sounding93",
+            "requires": "hawser68",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5904,7 +5904,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: sounding93"
+                "text": "Bridge PC login: hawser68"
               }
             ]
           }
@@ -5966,7 +5966,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: mooring75",
+                "text": "Engine controller login: lantern57",
                 "observations": "The captain's job note."
               },
               {
@@ -6040,7 +6040,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: sounding93\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: hawser68\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6293,7 +6293,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "mooring75"
+                  "secret": "lantern57"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6388,7 +6388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: swell46"
+                "text": "Survey laptop: ballast66"
               },
               {
                 "type": "notes",
@@ -6430,7 +6430,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "swell46"
+              "password": "ballast66"
             },
             "staff": false,
             "eventMappings": [
@@ -7308,7 +7308,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "mooring75",
+            "requires": "lantern57",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7702,7 +7702,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: swell46",
+                "text": "Survey laptop: ballast66",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15326,6 +15326,10 @@
             "type": "manual",
             "status": "locked",
             "optional": true,
+            "titleWhenGlobal": {
+              "pq_solheim_handed": "Ingrid: captain asleep, then keepsake",
+              "solheim_doing_done": "Ingrid: captain asleep, now the keepsake"
+            },
             "scored": false,
             "endingCheck": false,
             "reward": "Wi-Fi point, or a coffee if you have one",
@@ -15342,6 +15346,10 @@
             "type": "manual",
             "status": "locked",
             "optional": true,
+            "titleWhenGlobal": {
+              "pq_brooks_handed": "Aaliyah: reset the fuse, then keepsake",
+              "brooks_doing_done": "Aaliyah: fuse reset, now the keepsake"
+            },
             "scored": false,
             "endingCheck": false,
             "reward": "PIN cracker, or a first aid kit if you have one",
@@ -15358,6 +15366,10 @@
             "type": "manual",
             "status": "locked",
             "optional": true,
+            "titleWhenGlobal": {
+              "pq_bell_handed": "Marcus: Door job, then his keepsake",
+              "bell_doing_done": "Marcus: Door job done, now the keepsake"
+            },
             "scored": false,
             "endingCheck": false,
             "reward": "Brush and powder, or brandy if you have a print kit",
@@ -15374,6 +15386,10 @@
             "type": "manual",
             "status": "locked",
             "optional": true,
+            "titleWhenGlobal": {
+              "pq_ito_handed": "Jun: call the Skerry, then his keepsake",
+              "ito_doing_done": "Jun: Skerry called, now the keepsake"
+            },
             "scored": false,
             "endingCheck": false,
             "reward": "Keylogger, or a first aid kit if you have one",
@@ -15390,6 +15406,10 @@
             "type": "manual",
             "status": "locked",
             "optional": true,
+            "titleWhenGlobal": {
+              "pq_karimi_handed": "Hamid: light the lamp, then his keepsake",
+              "karimi_doing_done": "Hamid: lamp lit, now the keepsake"
+            },
             "scored": false,
             "endingCheck": false,
             "reward": "1,400 Mythos tokens",
@@ -15777,7 +15797,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "7be36d01517158a3",
+        "password": "1f31c442f3d96dee",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15796,7 +15816,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "5cecfee5aad84d36",
+        "password": "d08a5cdecdfba641",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15815,7 +15835,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "swell46",
+        "password": "ballast66",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15834,7 +15854,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "ed93858fd386b92e",
+        "password": "b3f8e9637407e5fa",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15877,7 +15897,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "7be36d01517158a3",
+        "password": "1f31c442f3d96dee",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15896,7 +15916,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "5cecfee5aad84d36",
+        "password": "d08a5cdecdfba641",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15915,7 +15935,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "swell46",
+        "password": "ballast66",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15934,7 +15954,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "ed93858fd386b92e",
+        "password": "b3f8e9637407e5fa",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -24039,6 +24059,10 @@
                     "pq_finale": "Too late",
                     "pq_solheim_lost": "Too late",
                     "solheim_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_solheim_handed": "Ingrid: captain asleep, then keepsake",
+                    "solheim_doing_done": "Ingrid: captain asleep, now the keepsake"
                   }
                 },
                 {
@@ -24055,6 +24079,10 @@
                     "pq_finale": "Too late",
                     "pq_brooks_lost": "Too late",
                     "brooks_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_brooks_handed": "Aaliyah: reset the fuse, then keepsake",
+                    "brooks_doing_done": "Aaliyah: fuse reset, now the keepsake"
                   }
                 },
                 {
@@ -24071,6 +24099,10 @@
                     "pq_finale": "Too late",
                     "pq_bell_lost": "Too late",
                     "bell_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_bell_handed": "Marcus: Door job, then his keepsake",
+                    "bell_doing_done": "Marcus: Door job done, now the keepsake"
                   }
                 },
                 {
@@ -24087,6 +24119,10 @@
                     "pq_finale": "Too late",
                     "pq_ito_lost": "Too late",
                     "ito_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_ito_handed": "Jun: call the Skerry, then his keepsake",
+                    "ito_doing_done": "Jun: Skerry called, now the keepsake"
                   }
                 },
                 {
@@ -24103,6 +24139,10 @@
                     "pq_finale": "Too late",
                     "pq_karimi_lost": "Too late",
                     "karimi_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_karimi_handed": "Hamid: light the lamp, then his keepsake",
+                    "karimi_doing_done": "Hamid: lamp lit, now the keepsake"
                   }
                 }
               ],
@@ -44270,6 +44310,10 @@
                     "pq_finale": "Too late",
                     "pq_solheim_lost": "Too late",
                     "solheim_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_solheim_handed": "Ingrid: captain asleep, then keepsake",
+                    "solheim_doing_done": "Ingrid: captain asleep, now the keepsake"
                   }
                 },
                 {
@@ -44286,6 +44330,10 @@
                     "pq_finale": "Too late",
                     "pq_brooks_lost": "Too late",
                     "brooks_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_brooks_handed": "Aaliyah: reset the fuse, then keepsake",
+                    "brooks_doing_done": "Aaliyah: fuse reset, now the keepsake"
                   }
                 },
                 {
@@ -44302,6 +44350,10 @@
                     "pq_finale": "Too late",
                     "pq_bell_lost": "Too late",
                     "bell_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_bell_handed": "Marcus: Door job, then his keepsake",
+                    "bell_doing_done": "Marcus: Door job done, now the keepsake"
                   }
                 },
                 {
@@ -44318,6 +44370,10 @@
                     "pq_finale": "Too late",
                     "pq_ito_lost": "Too late",
                     "ito_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_ito_handed": "Jun: call the Skerry, then his keepsake",
+                    "ito_doing_done": "Jun: Skerry called, now the keepsake"
                   }
                 },
                 {
@@ -44334,6 +44390,10 @@
                     "pq_finale": "Too late",
                     "pq_karimi_lost": "Too late",
                     "karimi_doing_no": "You said no"
+                  },
+                  "titleWhenGlobal": {
+                    "pq_karimi_handed": "Hamid: light the lamp, then his keepsake",
+                    "karimi_doing_done": "Hamid: lamp lit, now the keepsake"
                   }
                 }
               ],

@@ -2603,14 +2603,16 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
-          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
-          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one'],
-          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit'],
-          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one'],
-          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens']
+          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one', 'Ingrid: captain asleep, now the keepsake'],
+          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one', 'Aaliyah: fuse reset, now the keepsake'],
+          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit', 'Marcus: Door job done, now the keepsake'],
+          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one', 'Jun: Skerry called, now the keepsake'],
+          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens', 'Hamid: lamp lit, now the keepsake']
         }
-        JSON.generate(v_favour_tasks.map { |s, (title, reward)|
+        # Once the job half is done the row names only what is left. Handed over, it goes back to its usual words.
+        JSON.generate(v_favour_tasks.map { |s, (title, reward, half_title)|
           { 'taskId' => "r_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+            'titleWhenGlobal' => { "pq_#{s}_handed" => title, "#{s}_doing_done" => half_title },
             'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
             'lostWhenGlobal' => { "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } } }) %> }
   ],
