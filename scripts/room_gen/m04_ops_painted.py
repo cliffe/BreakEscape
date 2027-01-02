@@ -12,8 +12,10 @@ Then the control room's hidden first column is repainted from ops' new last colu
 The map's room layer already draws gids 691.. row-major from a sheet named room_aes_ops_sw, so no tile data changes.
 
 The map gains the objects/camp_k tileset (firstgid 6000) and the clutter below; doors, the mission's objects and
-every existing piece keep their places. Run once from the repo root; a second run changes nothing.
-  python3 scripts/room_gen/m04_ops_painted.py
+every existing piece keep their places. The finished sheet and map are in the repo and the map has since been edited by hand, so the script refuses to
+run without --overwrite-hand-edits. With the flag, from the repo root:
+  python3 scripts/room_gen/m04_ops_painted.py --overwrite-hand-edits
+It rewrites the sheet and the control room's shared column, and dresses the map only if it isn't dressed yet.
 The game loads the extra images through the m04_side_walls set (public/break_escape/js/systems/art-sets.js).
 """
 import os
@@ -56,7 +58,7 @@ CLUTTER = [
     ('table_items', 'camp_d_thermos', 197, 152),    # desk 1, left end
     ('items', 'camp_k_hivis_rack', 293, 250),  # east bottom corner
     ('items', 'camp_k_boots', 284, 150),       # east of the coat stand
-    ('items', 'fire_extinguisher1', 33, 172),  # on the floor against the west wall, left of desk 3
+    ('items', 'fire_extinguisher1', 180, 73),  # against the back wall, right of cabinet 2, out of the door lane
     ('items', 'camp_k_planter_tall', 294, 200),
 ]
 COLLISION = [(295, 242, 20, 8), (297, 192, 16, 8)]   # rack, planter: x, y, w, h
@@ -119,6 +121,9 @@ def dress():
 
 
 if __name__ == '__main__':
+    if '--overwrite-hand-edits' not in sys.argv[1:]:
+        sys.exit('m04_ops_painted.py: room_aes_ops is finished and hand-edited; nothing written. '
+                 'To overwrite it, pass --overwrite-hand-edits.')
     os.chdir(ROOT)
     build_sheet()
     dress()
