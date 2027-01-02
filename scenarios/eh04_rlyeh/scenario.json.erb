@@ -126,7 +126,7 @@ v_deck_turn = lambda do |json|
   end
   h['eventMappings'] = (h['eventMappings'] || []) +
                        [cue.call("data.need === 'fresh_air'", "Stepping out on deck for some air. Won't be long."),
-                        cue.call("data.need === 'rest' && data.targetId.includes('deck')", "My knees have had enough. I'll sit by the rail a bit."),
+                        cue.call("data.need === 'rest' && data.targetId.includes('deck')", "My knees have had enough. I'll lean on the rail a bit."),
                         cue.call("data.need === 'rest' && !data.targetId.includes('deck')", 'Off to the mess to sit down a minute. Back shortly.'),
                         cue.call("data.need === 'tea' && data.targetId === 'bridge_flask'", 'Just pouring a tea. Mind the wheel.'),
                         cue.call("data.need === 'tea' && data.targetId !== 'bridge_flask'", "Off to put the kettle on. Won't be long."),
