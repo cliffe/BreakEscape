@@ -636,6 +636,11 @@ CREDITS
 
     "main_lobby": {
       "type": "room_hq_lobby",
+      "doorStyle": "lth_office",
+      "doors": [
+        { "connectedRoom": "director_office", "direction": "north", "doorStyle": "lth_wood" },
+        { "connectedRoom": "cryptography_lab", "direction": "west", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m08_main_lobby_blended.png",
       "lighting": {
         "ambient": "#bcc2ce",
@@ -1932,6 +1937,7 @@ CREDITS
 
     "director_office": {
       "type": "room_hq_director",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m08_director_office_blended.png",
       "lighting": {
         "ambient": "#bab0a4",
@@ -2139,6 +2145,7 @@ CREDITS
 
     "operations_floor": {
       "type": "room_hq_ops",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m08_operations_floor_blended.png",
       "lighting": {
         "ambient": "#b2b8c8",
@@ -2413,6 +2420,7 @@ CREDITS
 
     "intel_analysis": {
       "type": "room_hq_intel",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m08_intel_analysis_blended.png",
       "lighting": {
         "ambient": "#b0b8c6",
@@ -2546,6 +2554,7 @@ CREDITS
 
     "server_room": {
       "type": "room_hq_servers",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m08_server_room_blended.png",
       "lighting": {
         "mode": "motion",
@@ -2647,6 +2656,7 @@ CREDITS
 
     "security_archives": {
       "type": "room_hq_archives",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m08_security_archives_blended.png",
       "lighting": {
         "mode": "motion",
@@ -2716,6 +2726,7 @@ CREDITS
 
     "cryptography_lab": {
       "type": "room_hq_crypto",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m08_cryptography_lab_blended.png",
       "lighting": {
         "ambient": "#b4bcca",
@@ -3043,6 +3054,7 @@ CREDITS
 
     "break_room": {
       "type": "room_hq_break",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "x": [0, 0.5], "image": "assets/backgrounds/rooms/m08_break_room_left_blended.png" },
         { "x": [0.5, 1], "image": "assets/backgrounds/rooms/m08_break_room_blended.png" }
