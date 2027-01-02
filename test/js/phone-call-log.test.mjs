@@ -146,6 +146,11 @@ test('a text mapping and a plain thread get no rows; an unknown event or a missi
         assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 48 }).text, 'Outgoing call, 0:48');
         assert.equal(w.nm.addCallRow('caller', 'no_answer').text, 'No answer');
         assert.equal(w.nm.addCallRow('caller', 'voicemail').text, 'Voicemail');
+        assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 0.4 }).text, 'Outgoing call, ended straight away');
+        assert.equal(w.nm.addCallRow('caller', 'incoming', { seconds: 0 }).text, 'Incoming call, ended straight away');
+        assert.equal(w.nm.addCallRow('caller', 'outgoing', { seconds: 1 }).text, 'Outgoing call, 0:01');
+        const busy = w.nm.addCallRow('caller', 'no_answer', { busy: true });
+        assert.deepEqual([busy.text, busy.callEvent], ['Busy', 'no_answer'], 'a label only: the server knows the same event');
     } finally { w.restore(); }
 });
 
@@ -326,5 +331,21 @@ test('m5: PhoneChatHistory.markAllRead marks an unread row read and counts it', 
         assert.ok(rows(w).every((m) => m.read), 'row read');
         assert.equal(h.getUnreadCount(), 0);
         assert.equal(w.nm.getTotalUnreadCount('player_phone'), 0);
+    } finally { w.restore(); }
+});
+
+test('ringing again without an answer keeps one "No answer" line; anything in between starts a new one', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const first = w.nm.addCallRow('caller', 'no_answer');
+        assert.equal(w.nm.addCallRow('caller', 'no_answer'), first);
+        const calls = () => w.nm.conversationHistory.get('caller').filter((m) => m.type === 'call').map((m) => m.text);
+        assert.deepEqual(calls(), ['No answer']);
+        w.nm.addCallRow('caller', 'outgoing', { seconds: 5 });
+        w.nm.addCallRow('caller', 'no_answer');
+        assert.deepEqual(calls(), ['No answer', 'Outgoing call, 0:05', 'No answer']);
+        w.nm.addCallRow('caller', 'missed');
+        w.nm.addCallRow('caller', 'missed');
+        assert.equal(calls().filter((t) => t === 'Missed call').length, 2, 'missed calls are still counted one by one');
     } finally { w.restore(); }
 });

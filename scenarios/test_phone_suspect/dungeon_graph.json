@@ -1,0 +1,58 @@
+{
+  "scenario": "test_phone_suspect",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "door_store",
+      "label": "Store room<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_con_artist_only",
+      "label": "Lockpick (Con artist only)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "corridor",
+      "label": "Corridor",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store",
+      "to": "store",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lockpick_con_artist_only",
+      "soft": false
+    },
+    {
+      "from": "lockpick_con_artist_only",
+      "to": "door_store",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "corridor",
+      "soft": false
+    }
+  ]
+}

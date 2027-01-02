@@ -669,3 +669,37 @@ test('q17: the frustration icon is drawn faded once its cause has cleared, and s
 test('icon:wifi draws its dark twin on the light bubble card', () => {
     assert.deepEqual(resolveIcon('icon:wifi', 'W'), { kind: 'sprite', key: 'icon:wifi-dark', path: 'icons/wifi-dark.png', glyph: 'W' });
 });
+
+test('playAt reach and openDoorLevel: 6 tiles away, own room, open door, open join, shut, not joined', () => {
+    const opts = { reach: 14, openDoorLevel: 0.7, scale: 0.8, channel: 'phone', synth: () => true };
+    const at = (playerRoom, change = () => {}) => {
+        const { v } = soundWorld({ playerRoom, player: { x: 100, y: 292 } });   // 192 px: 6 tiles
+        window.gameScenario = { rooms: { office: { connections: { west: 'kitchen' } } } };
+        change();
+        v.playAt('phone_ringtone', 100, 100, 'kitchen', {}, opts);
+        return v.playLog.at(-1).volume;
+    };
+    const openDoors = () => { window.rooms.office.doorSprites = []; window.rooms.kitchen.doorSprites = []; };
+    try {
+        assert.equal(at('kitchen'), 0.457, 'own room');
+        assert.equal(at('office', openDoors), 0.32, 'open door');
+        assert.equal(at('office'), 0.08, 'shut door: 8 tiles and 0.4, as before');
+        assert.equal(at('lounge'), 0, 'not joined');
+        assert.equal(at('lounge', () => { window.outdoorRooms = { joinSideBetween: () => 'east' }; }), 0.32, 'open join');
+    } finally { delete globalThis.window; }
+});
+
+test('without reach or openDoorLevel, a use sound and the desk-phone ring are unchanged', () => {
+    try {
+        const { v } = soundWorld({ playerRoom: 'kitchen', player: { x: 100, y: 292 } });
+        v.playAt('drink_gulp', 100, 100, 'kitchen');
+        assert.equal(v.playLog.at(-1).volume, 0.1, '0.4 x (1 - 6/8)');
+        window.currentPlayerRoom = 'office';
+        window.gameScenario = { rooms: { office: { connections: { west: 'kitchen' } } } };
+        window.rooms.office.doorSprites = []; window.rooms.kitchen.doorSprites = [];
+        v.playAt('desk_phone_ring', 100, 100, 'kitchen', {}, { openDoorOnly: true, channel: 'ring', scale: 0.8 });
+        assert.equal(v.playLog.at(-1).volume, 0.08, '0.8 x (1 - 6/8) x 0.4');
+        v.playAt('drink_gulp', 100, 100, 'kitchen');
+        assert.equal(v.playLog.at(-1).volume, 0, 'a use sound still counts door sprites only');
+    } finally { delete globalThis.window; }
+});
