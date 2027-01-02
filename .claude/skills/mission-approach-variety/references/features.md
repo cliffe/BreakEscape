@@ -63,16 +63,17 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Status**: built, landing, not on main yet. Phish targets: #1455. Ordinary mail contacts: branch `se1/mail-contacts`, no pull request yet.
 
 ### T5 Influence
-- **Does**: each suspect has a small number the player can see. Asking them for a clue spends it: more for a clue about themselves than about somebody else. It goes up once for finding something out about them, once for a good moment in talk and for their favour; it goes down for a lapse, being caught and a false accusation.
+- **Does**: each suspect has a small number the player can see, and asking them for a clue spends it. The player raises it by finding something out about them, a good moment in talk, a con, rapport from their posts and their favour; lapses, being caught and a false accusation lower it.
 - **Use / skip**: deduction missions with topic clues. It replaces the limit on answers, the tide cost for asking and the need for an opener.
-- **Rules**: getting a clue by asking needs and spends influence (owner, 2 Jan). Nothing repeats, so there is nothing to grind. One moment, one lapse and one catch count per person. Every way of raising it stays open, and nothing differs with guilt. Every role can finish without raising it; nobody finishes by talking alone. It is separate from the feelings bar, shown as Mood, which spending never touches.
-- **Set**: `social.deduction.topicClues.influence`. The numbers are defaults the owner may change, in one table: README, "Quests, favours and influence".
-- **Status**: being built (2 Jan), not on main.
+- **Rules**: getting a clue by asking needs and spends influence (owner, 2 Jan). Every role can finish without raising it; talking alone never solves a case. Nothing closes, and nothing differs with guilt. Con: always for the Con Artist, other roles from a set level; rapport: every role, from something read in that person's posts (owner, 2 Jan).
+- **Set**: `social.deduction.topicClues.influence`. Numbers, data, ink and validator: README, "Quests, favours and influence".
+- **Status**: built, landing, not on main yet. Demo: `test_influence`.
 
 ### T6 Drawing people away from their desks
 - **Does**: gets somebody out of a room so the player can use what they leave behind. Ask them to come somewhere (a phone call, or a word face to face), or put food down somewhere else.
 - **Use / skip**: use on staff first, one or two people per mission, at least one careful and one careless. Skip for anybody the story holds in place in some games and not in others.
-- **Asking**: needs a reason that fits that person, found beforehand. Sure, aimed at one person, 60 to 90 seconds plus the walk, and a spoken warning before they return. **Email as the way of asking is not approved**: ask before building it.
+- **callAway**: approved by the owner (2 Jan) as an optional setting, so that an email can call someone away from their desk; SE1 is building it.
+- **Asking**: needs a reason that fits that person, found beforehand. Sure, aimed at one person, 60 to 90 seconds plus the walk, and a spoken warning before they return.
 - **Food**: needs no research. Draws whoever is hungry and has seen it or been told. About 20 seconds plus the walk, no warning, one slice each. One cake can draw two at once.
 - **Payoffs**: careless people leave the screen open, so the player just sits down. Careful people lock it or sign out, so the player fits a keylogger and has the password once they return. Both are main routes of equal worth. Away from a PC the gain is smaller: an empty room, a drawer, an unwatched door.
 - **Teaches**: an open screen beats any password, locking it is what stops you, and a locked screen doesn't help if somebody has been at the keyboard.
@@ -90,7 +91,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
   11. Pick a place one door from the room their desk is in: people can't walk further through rooms nobody has opened yet. List the room in `needsKnownRooms`. Plan this when choosing the reason, because the reason names the place.
   12. Nobody stays put in silence. If they can't come, they say so by the route the player used, in one fixed line for that person whatever the cause ("Sorry, I can't get away just now."). A call they can't answer says "No answer." Each also has a fixed line for turning back ("I've had to turn back.") and for being asked face to face while already out ("I'm already on that."), the same in every deal. Somebody knocked out on the way says nothing. Food trips keep the "heading back" warning too.
 - **Set**: food is in the engine (a fridge and dropped food; README, "Who takes the dropped food"). Asking has no settings yet.
-- **Status**: food on main. Calls and a face-to-face word approved, not built (after the 4 January release). Email not approved.
+- **Status**: food on main. Calls and a face-to-face word approved, not built (after the 4 January release).
 
 ---
 
@@ -410,7 +411,7 @@ Full rules in `references/side-quests.md`.
 - **Does**: each suspect has one main job, which could help the cult and which they have an honest reason for. Finishing it gives all their clues, then a thank-you or a short villain speech with the tide rising, dealt each game.
 - **Rules**: every suspect has exactly one (owner, 2 Jan). Non-suspects may ask for something too (1 Jan 02:00). What's at stake can't be trivial (1 Jan). Refusing gets no ending, tool or clues from that quest.
 - **Set**: `social.deduction.quests`, with `"kind": "quest"` where influence is on. README, "Quests, favours and influence".
-- **Status**: quests on main; all-clues, the tags, the `global` step and the tide amounts being built (2 Jan).
+- **Status**: quests on main; all-clues, the tags, the `global` step and the tide amounts built, landing.
 
 ### F2 Named rewards (quests)
 - **Rules**: the player is told the reward before agreeing. It's an item the person holds and hands over (1 Jan 02:00). No reward is given by two people in one mission (1 Jan, lodge). Tokens or food are fine rewards.
@@ -432,7 +433,7 @@ Full rules in `references/side-quests.md`.
 - **Use / skip**: missions with influence on. Never for a clue or anything tied to guilt.
 - **Rules**: not every suspect has one; tagged in the data and given its own icon (owner, 2 Jan).
 - **Set**: `social.deduction.favours`, `"kind": "favour"`. README, "Quests, favours and influence".
-- **Status**: being built (2 Jan), not on main.
+- **Status**: built, landing, not on main yet.
 
 ---
 
@@ -494,4 +495,4 @@ Don't propose these again.
 | "What they saw" | in the ideas backlog, not now | 1 Jan 16:55 |
 | Mythos in other games (LtH, SIS, labs, Cyber Aware) | EH only without the owner's yes | 1 Jan 14:50 |
 
-Not yet answered, so ask before building: email as the way of calling someone away from an open screen; Mythos doing the fake-page kind of phishing (approved work Q1, Q2).
+Not yet answered, so ask before building: Mythos doing the fake-page kind of phishing (approved work Q1, Q2).

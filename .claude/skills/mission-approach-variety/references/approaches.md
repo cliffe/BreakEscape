@@ -34,6 +34,7 @@ The player finds something about a person online or in a public place, notes it,
 - **The choice never says what it will give.**
 - **It works on most people, not all.** Someone private says it's unsettling; someone careful catches the pretext out. They say so plainly, and nothing closes. Who it works on is the same in every game and says nothing about guilt.
 - **Use it once each.** When it has been said, the choice goes, and the person doesn't repeat themselves.
+- **Rapport that raises influence** is a separate line on a read post, not a noted fact: `references/side-quests.md`, "Influence".
 - **One find can be used more than one way:** in talk, in an email, or as a hint to a password. Plan feeds with that in mind, so a fact the player spent time finding is rarely good for one thing only.
 
 ## A keylogger's catch is a real capture

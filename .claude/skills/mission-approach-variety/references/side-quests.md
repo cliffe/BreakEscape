@@ -5,7 +5,7 @@ Two things a person can ask of the player. They were once treated as one; keep t
 - A **quest** is the suspect's main job. **Every suspect has exactly one.** What they want could really help the cult, and they have an honest reason for wanting it (study, a hobby, family). Finishing it gives **all** of their clues, then either a thank-you or a short villain speech with the tide rising. Which of the two is dealt afresh each game, so every suspect has both written.
 - A **favour** is a small one-time help. **Only some suspects have one** (two or three per mission). It raises their **influence**, which the player spends to ask them for clues, and gets a small gift. Nothing else.
 
-Status (2 Jan 2027): quests are on main. Favours and influence are being built. The data fields, and the one table of numbers, are in `README_scenario_design.md`, "Quests, favours and influence". A mission without `topicClues.influence` has quests only and behaves as before.
+The numbers, data fields, ink tags, a worked example and the validator rules are in `README_scenario_design.md`, "Quests, favours and influence". What is on main: `references/features.md`, F1, F5 and T5.
 
 ## Telling them apart
 
@@ -49,7 +49,7 @@ A good quest makes the player weigh all three.
 7. Keep what the mission already asks of the player, unless it is a keepsake fetch or couldn't help the cult: those become favours, and the person gets a proper quest.
 8. The promise is kept. The player gets the reward whoever the person turns out to be. What they gamble is the trouble that may follow.
 9. Refusing is free and gets nothing: no ending, no reward, no clues from that quest. It stays open unless the story closes it (`closedBy`). The clues can still be had other ways.
-10. One or two steps. A step may be "a named game variable is true" (`global`).
+10. One or two steps. A step may be "a named game variable is true" (`global`). A step's `"or"` takes one object, not a list.
 
 ### Something at stake
 
@@ -151,25 +151,43 @@ Read "A tool as the thank-you" and "Quests, favours and influence" in `README_sc
 5. Optional, and never the only way to anything. Every role must be able to finish the mission without raising influence, and nobody finishes by talking alone.
 6. It suits the person, and isn't a second quest in disguise: nothing is at stake beyond the help itself.
 
-## Influence and quests
+## Influence
 
-Starting a quest or a favour costs no influence; asking somebody for a clue does. Write for each suspect one **good moment** and one **rude or clumsy one** in their conversation, open to guilty and innocent alike with the same words. The numbers, and what else raises or lowers influence, are in the README table.
+Asking somebody for a clue costs influence; starting a quest or a favour doesn't. It starts low, never drops below 0, and nothing it does closes a route. The ways up are finding something out about them, a good moment, a con, rapport and their favour. The ways down are a lapse, being caught in their things and a false accusation. Each counts once per person.
+
+Write for **every suspect**:
+
+| Line | What it is | Rules |
+|---|---|---|
+| **Good moment** (`moment`, +1) | Backing up their story, being kind, bringing what they like | Open to guilty and innocent alike, with the same words |
+| **Lapse** (`lapse`, -1) | Being rude or clumsy when they needed kindness | The same |
+| **Con** (`con`, +1) | A pretext that wins them over | The Con Artist always has it; other roles from influence 2, and it then stays on offer. It always works, with the same offer and reaction for guilty and innocent |
+| **Rapport** (`rapport`, +1) | Something read in their own post | Every role, once that post has been read. The choice shows it comes from the post |
+
+- One of each per suspect. If an exchange could be both a con and a good moment, it gets one tag.
+- Each rapport line needs a post on that person's own feed with a `fact`, and that fact id on nobody else's feed.
+- This rapport line raises influence. "Use what you know" (`references/approaches.md`) gets something out of them. One post can feed both.
+
+**Talking alone must not solve a case.** Keep favours to two or three and replay the deals against the README's figures.
 
 ## Checklist for a new mission
 
 - [ ] Every suspect has one quest: it could help the cult, they have an honest reason, and both endings are written.
 - [ ] No quest is a keepsake fetch.
-- [ ] Two or three favours, each with a different small gift.
+- [ ] Two or three favours, each with a different small gift, named before the player agrees.
 - [ ] `kind` on every quest, favour and task; `#kind:` on the choices.
-- [ ] A good moment and a lapse for each suspect, the same words whatever their guilt.
+- [ ] One good moment, one lapse, one con and one rapport line per suspect; a post for each rapport line.
+- [ ] `startByRole` and `con.roles` name the Con Artist's role id.
+- [ ] Every clue has a route that is neither the favour nor the quest.
+- [ ] No story line reads `tc_open_<s>` as friendship.
 - [ ] The doom sources `quest_cultist` and `quest_honest` exist.
-- [ ] No `askCap` or `askCost` left in.
-- [ ] Every role can finish without raising influence (replayed, not only worked out on paper).
-- [ ] The validator passes, and one cultist quest, one honest quest and one favour are played through.
+- [ ] No `askCap`, `openers` or `askCost` left in.
+- [ ] Every role can finish without raising influence, and talking alone doesn't (replayed, not only worked out on paper).
+- [ ] The validator passes, and one cultist quest, one honest quest, one favour, one con and one rapport line are played through.
 
 ## In the table
 
-The approaches table lists quests under `quests:`. The checker wants exactly one per suspect, so put favours under a separate `favours:` key (person, what they want, gift), which the checker doesn't read: count them by eye.
+The approaches table lists quests under `quests:`, exactly one per suspect; favours under `favours:` (`person`, `want`, `gift`), two or three; and each suspect's talk lines under `influence:`.
 
 ```yaml
 hidden_enemy: true   # top level; leave out if the mission has none
@@ -187,6 +205,15 @@ quests:
     told: "Pass that on and the old club laptop is yours. It's got all the network tools on it."
     has_it: "Already got a laptop like that? Then have the tokens from the raffle."
     held_as: Cleared out the sailing club's IT cupboard last week.
+favours:
+  - person: bram
+    want: A fuse for the radio in the hut.
+    gift: A tin of biscuits
+influence:
+  bram:
+    moment: Says the night watch is a cold job.
+    con: Is drawing up the rota and needs their hours.
+    rapport: Asks after the dog in their post.
 finds:
   - what: A file of tokens
     where: The harbour office PC, once the player is in

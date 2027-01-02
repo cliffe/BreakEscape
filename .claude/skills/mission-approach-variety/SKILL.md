@@ -34,8 +34,8 @@ Rules 3 and 4 are the owner's "ideally": if a mission can't meet one without spo
 - **The table**: `approaches.yml`, one cell per suspect and approach, and the quests. `references/example.yml` is a complete one to copy.
 - **Quest**: a suspect's main job. Every suspect has exactly one. It could really help the cult, it has an honest reason, and it gives all their clues, then a thank-you or a short villain speech with the tide rising. People who aren't suspects may ask for something too.
 - **Favour**: a small one-time help that only some suspects have. It raises influence and gets a small gift, and never shows guilt.
-- **Influence**: a small number per suspect, spent on asking them for clues. `references/side-quests.md` has how to tell quests and favours apart, their tags and icons, and a checklist; the numbers are in one table in `README_scenario_design.md`, "Quests, favours and influence".
-- **Drawing people away**: getting somebody up from their desk by a phone call, a word face to face, or food. Email as the way of asking is not approved. Rules: `references/features.md`, T6.
+- **Influence**: a small number per suspect, spent on asking them for clues. `references/side-quests.md` has how to tell quests and favours apart, what to write for each suspect, and a checklist. Numbers, data, ink and validator rules are in `README_scenario_design.md`, "Quests, favours and influence".
+- **Drawing people away**: getting somebody up from their desk by a phone call, a word face to face, or food. Rules: `references/features.md`, T6.
 
 - **Features**: `references/features.md`, every engine feature a mission can use, with the owner's decisions and each one's status. `references/coverage.md` says which EH mission uses which.
 
@@ -82,18 +82,19 @@ A quest changes the table twice: it gives that suspect's clues (the `errand` col
 ### Favours and influence
 
 - [ ] Pick two or three suspects for a favour. Small, no clue, no tide, each gift different.
-- [ ] Write a good moment and a lapse for each suspect, the same words whatever their guilt.
-- [ ] Check that every role can finish without raising influence, and that talking alone, with favours and moments, still can't. The checker doesn't count influence, so replay the deals.
+- [ ] For each suspect write one good moment, one lapse, one con and one rapport line, and plan the post the rapport line comes from. `references/side-quests.md`, "Influence".
+- [ ] Put the favours under `favours:` and the lines under `influence:` in the table; the checker counts them.
+- [ ] Replay the deals against the figures in the README, "Talking alone must not solve a case". The checker doesn't count influence.
 
 ### Drawing people away
 
-- [ ] Only if the mission wants it: one or two people, staff first, at least one careful and one careless. Follow the rules in `references/features.md`, T6, and use only what its status allows (food today; calls and a word when built; email not approved).
+- [ ] Only if the mission wants it: one or two people, staff first, at least one careful and one careless. Follow the rules in `references/features.md`, T6, and use only what its status allows (food today; calls, a word and `callAway` when built).
 
 Run the checker until it has no errors. Explain every warning you keep.
 
 ## Stage 3: the plan
 
-One page: the table before and after, each changed cell with its reason, tell and refusal line, the quests (person, what they want, what's at stake, what it leads to, reward, who the tool works on, the line that names it, new or changed), the favours and their gifts, the moments and lapses, what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
+One page: the table before and after, each changed cell with its reason, tell and refusal line, the quests (person, what they want, what's at stake, what it leads to, reward, who the tool works on, the line that names it, new or changed), the favours and their gifts, the moments, lapses, cons, rapport lines and posts, what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
 
 ## Stage 4: build
 
@@ -114,7 +115,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
 - [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
 - [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.
-- [ ] With influence on, by real taps: one spend, one refusal for lack of influence, one favour, a good moment, and a reload after a spend (nothing is refunded).
+- [ ] With influence on, by real taps: one spend, one refusal for lack of influence, one favour, a good moment, a con, a rapport line after reading the post, and a reload after a spend (nothing is refunded).
 - [ ] In a mission with a hidden enemy, one quest done for an innocent person and one for an enemy: same request, risk line and promise, the tool is given both times, and it's kept after closing the chat early and after a reload. The tester says whether the risk felt real, whether the speech was clear, and what they saw change.
 - [ ] The reward is used: a tester earns a tool by a quest and gets a clue about somebody else with it. Ask whether the quest felt like a chore, a risk or a good trade.
 - [ ] One quest per kind played through: the reward is named before agreeing, is handed over, and opens something. One giver knocked out first: the item drops.
