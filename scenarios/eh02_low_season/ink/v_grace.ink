@@ -8,6 +8,9 @@ VAR tc_mark_v_grace = false
 
 // Influence, written by the server. She has a quest and no favour.
 VAR inf_v_grace = 1
+// Con and rapport (server-written, true only while on offer and not yet used).
+VAR con_v_grace = false
+VAR rap_v_grace = false
 // Her good moment has happened (set beside its #moment tag).
 VAR moment_done = false
 
@@ -160,6 +163,10 @@ Grace Adeyemi: Grace. I can spare a minute.
 // Harbour Life: after the job question, in its place. She sees through it at once; it closes nothing.
 * {job and se_intel_hl_grace_lab and not pq_v_grace_lost} [Ruth Kendal asked me to look in on you. #kind:say]
     -> lab_talk
+* {con_v_grace} [We met at the estuary conference. You won't remember me. #kind:con]
+    -> grace_con
+* {rap_v_grace} [Nine miles to the coastguard hut before breakfast? Impressive. #kind:rapport]
+    -> grace_rapport
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -189,6 +196,16 @@ Grace Adeyemi: The hotel's bottled water; I test what's in the crates. #delivery
 === lab_talk ===
 Grace Adeyemi: Ruth emails; she doesn't send strangers. You've been reading my post, haven't you? #delivery: cool #moment:v_grace_lapse
 Grace Adeyemi: If you want something, ask me straight.
+-> hub.checks(false)
+
+// Con: a light bluff, a peer in common. Always works; the same words whether she is a cultist or not.
+=== grace_con ===
+Grace Adeyemi: Did we? I'm hopeless with faces. Still, good to see a familiar one. #moment:v_grace_con
+-> hub.checks(false)
+
+// Rapport: from her Harbour Life post about her early cliff walk to the old coastguard hut.
+=== grace_rapport ===
+Grace Adeyemi: You saw that? It clears my head before the samples. Not many would bother. #moment:v_grace_rapport
 -> hub.checks(false)
 
 // The story mark (data minimisation). True whatever her role.
