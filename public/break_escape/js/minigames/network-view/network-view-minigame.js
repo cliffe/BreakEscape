@@ -1018,6 +1018,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const hold = new Promise(r => setTimeout(r, READING_HOLD_MS));
         let out = { sent: false };
         let failed = false;
+        let found = null;
         try {
             if (!item.planted) {
                 await hold;
@@ -1034,7 +1035,7 @@ export class NetworkViewMinigame extends MinigameScene {
                     if (!id || tried.has(id)) break;
                     tried.add(id);
                     out = await this.lookConfirm(id, hold);
-                    if (out?.sent && out.answer && out.answer.success !== false) this.lookShown.add(id);
+                    if (out?.sent && out.answer && out.answer.success !== false) { this.lookShown.add(id); found = id; }
                     else { failed = !out?.sent; break; }
                     if (now.findingId) break;
                 }
@@ -1046,6 +1047,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this.view?.localLook === true) this.view = keepKinds(this.foldLocal(this.view), this.kinds, this.risks);
         this._safely('redraw', () => this.redraw());
         if (failed) this.showNotice(REQUEST_FAILED_TEXT, pcId, pendingKey('look-test', pcId));
+        // What the test found is drawn below the whole list, often out of sight on a small screen
+        if (found && !failed) this._safely('scroll', () => this.renderer.showFinding?.(found));
         return out;
     }
 

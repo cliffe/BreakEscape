@@ -942,6 +942,9 @@ export class MapRenderer extends PanelsRenderer {
     /** What "Look round" listed, at the top of the panel. */
     showLooked(hostId) { return this.showStep(this.lookedElement(hostId)); }
 
+    /** The vulnerability a Test found, at the top of the panel. */
+    showFinding(id) { return this.showStep(this.findingElement(findFinding(this.view, id)?.finding.alias)); }
+
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
         const head = this.panelElement(this.chosen)?.querySelector?.('.nv-panel-head');

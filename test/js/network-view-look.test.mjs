@@ -941,3 +941,16 @@ test('Look round brings its list into view once it is drawn; a failed look moves
         assert.deepEqual(shown, fail ? [] : [[PC, true]]);
     }
 });
+
+test('a Test that finds something brings that vulnerability into view; a harmless one moves nothing', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const shown = [];
+    const real = h.scene.renderer.showFinding.bind(h.scene.renderer);
+    h.scene.renderer.showFinding = (id) => { shown.push([id, !!h.li().querySelector('[data-finding]')]); return real(id); };
+    h.press(jobItem(h, NIGHT));
+    await wait(900);
+    assert.deepEqual(shown, []);
+    h.press(jobItem(h, ROTA));
+    await wait(900);
+    assert.deepEqual(shown, [[h.confirms[0], true]], 'once, after it is drawn');
+});

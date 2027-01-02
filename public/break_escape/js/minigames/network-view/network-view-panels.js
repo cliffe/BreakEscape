@@ -701,6 +701,12 @@ export class PanelsRenderer {
         return el ? this.scrollIntoViewSoft(el) : false;
     }
 
+    /** After a Test that found a vulnerability: that vulnerability, by id. */
+    showFinding(id) {
+        const el = this.findingElement(findFinding(this.view, id)?.finding.alias);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
     lookedElement(hostId) {
         return [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'))
             ?.querySelector('.network-local-block') || null;
