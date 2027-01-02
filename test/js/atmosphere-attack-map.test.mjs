@@ -82,6 +82,8 @@ test('the target pulses at radius 1 then 2', () => {
     const at = (age) => M.pixelsOf({ packets: [{ arc: 0, age }] }).map(p => p.slice(0, 2).join());
     assert.ok(at(end).includes(`${x + 1},${y}`));
     assert.ok(at(end + M.PULSE_MS - 1).includes(`${x + 2},${y}`));
+    const colour = (q) => M.pixelsOf({ packets: [{ arc: 0, age: end + q * M.PULSE_MS / 4 }] })[0][2];
+    assert.deepEqual([0, 1, 2, 3].map(colour), [M.HEAD, M.GLOW, M.TRAIL, M.FAINT], 'starts bright and fades to red');
 });
 
 test('still at Reduced and Off: no overlay, and one already up is taken down', () => {
@@ -129,6 +131,13 @@ test('runs as a registry ticker in a scenario with no atmosphere block', () => {
     reg.registerTicker('attackMap', { everyMs: M.STEP_MS, update: w.fx.update });
     for (let i = 0; i < 10; i++) reg.update(i * 50, 50, ['a']);
     assert.equal(w.fx.overlays.size, 1);
+});
+
+test('the dot is pale, with a dimmer pixel behind it', () => {
+    const pix = M.pixelsOf({ packets: [{ arc: 2, age: 10 * M.STEP_MS }] });
+    assert.deepEqual([pix[10][2], pix[9][2], pix[8][2]], [M.HEAD, M.GLOW, M.TRAIL]);
+    const light = (c) => [1, 3, 5].reduce((n, i) => n + parseInt(c.slice(i, i + 2), 16), 0);
+    assert.ok(light(M.HEAD) > light(M.GLOW) && light(M.GLOW) > light(M.TRAIL) + 100);
 });
 
 test('what is painted on the canvas is the dot and its arc, in the map colours', () => {

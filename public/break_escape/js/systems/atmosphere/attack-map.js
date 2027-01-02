@@ -9,7 +9,8 @@
  * Below full, or with no map in any loaded room, the ticker is not ready and the visible rooms are never worked out.
  *
  * Each overlay is a 48x35 canvas laid on the map sprite (same origin and scale, no input), redrawn only when a
- * pixel changes. Colours are the picture's own reds; all positions are whole picture pixels.
+ * pixel changes. The arcs use the picture's own reds; the dot is a pale warm light, so it can be told from them on a
+ * small screen. All positions are whole picture pixels.
  */
 import { registry, activeSceneOf } from './registry.js';
 
@@ -19,12 +20,13 @@ export const MAP_H = 35;
 export const STEP_MS = 100;                // one picture pixel per step: 10 px a second
 export const PULSE_MS = 700;
 export const GAP_MS = [400, 1800];         // from a dot's arrival to the next one leaving
-export const HEAD = '#f22623';
+export const HEAD = '#fff1c4';              // the dot, and the start of its pulse
+export const GLOW = '#e8a070';              // the pixel behind the dot, and the pulse cooling
 export const TRAIL = '#d62427';
 export const PAST = '#bc1c2c';
 export const FAINT = '#ac1231';
 export const AHEAD = '#72434e';
-const TRAIL_PX = 3;
+const TRAIL_PX = 3;                         // behind the dot: one GLOW, then TRAIL up to here
 const SCAN_MS = 1000;                      // how often loaded rooms are searched while none has a map
 let serial = 0;                            // every overlay gets its own texture key
 
@@ -72,12 +74,13 @@ export function pixelsOf(state) {
         const path = ARCS[p.arc];
         if (!pulsing(p)) {
             const head = Math.floor(p.age / STEP_MS);
-            path.forEach(([x, y], i) => out.push([x, y, i > head ? AHEAD : i === head ? HEAD : head - i <= TRAIL_PX ? TRAIL : PAST]));
+            path.forEach(([x, y], i) => out.push([x, y, i > head ? AHEAD : i === head ? HEAD : head - i === 1 ? GLOW : head - i <= TRAIL_PX ? TRAIL : PAST]));
             continue;
         }
         const [x, y] = path[path.length - 1];
-        const r = p.age - travelMs(p.arc) < PULSE_MS / 2 ? 1 : 2;
-        const colour = r === 1 ? TRAIL : FAINT;
+        const quarter = Math.min(3, Math.floor((p.age - travelMs(p.arc)) / (PULSE_MS / 4)));
+        const r = quarter < 2 ? 1 : 2;
+        const colour = [HEAD, GLOW, TRAIL, FAINT][quarter];
         out.push([x, y, colour], [x - r, y, colour], [x + r, y, colour], [x, y - r, colour], [x, y + r, colour]);
     }
     return out;
