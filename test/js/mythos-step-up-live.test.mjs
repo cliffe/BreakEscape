@@ -161,18 +161,23 @@ async function testInView(p) {
     h.scene.redraw();
 }
 
-test('(a) an attack held: sign in, Look round, cast, Test, cast, yes: the step up is offered, priced and won', async () => {
+test('(a) an attack held: sign in, Look round, Test, cast, yes: the step up is offered, priced and won', async () => {
     const s = server();
     const p = await page(s);
     let h = await p.openView();
     assert.equal(hailButton(p), null, 'no Mythos button on a held machine with nothing found');
     await lookRound(p);
     assert.deepEqual(s.looks.map(l => l[0]), [PC]);
-    assert.ok(hailButton(p), 'the Mythos button is there once a mistake has been found');
+    assert.equal(hailButton(p), null, 'found but not tested: still no button, as on a clean machine');
+    await p.castInRoom();
+    assert.deepEqual(p.said.splice(0).filter(t => !t.startsWith('[')), [C.MYTHOS_ROOM_LINES.needsTest]);
+    assert.deepEqual([p.asked.length, s.confirms.length, s.runs.length, p.spent()], [0, 0, 0, 0]);
+    await testInView(p);
+    assert.ok(hailButton(p), 'the Mythos button is there once the mistake has been tested');
     await p.castInRoom();
     assert.equal(p.asked.length, 1, `asked once, said: ${p.said.join(' | ')}`);
     assert.ok(p.asked[0].price?.most > 0, 'a price is asked');
-    assert.equal(s.confirms.length, 1, 'the cast tested the find first');
+    assert.equal(s.confirms.length, 1, 'the only test is the player\'s own');
     assert.equal(s.runs.length, 1, 'and ran the attack held');
     assert.equal(s.row.session.access, 'admin');
     const badge = p.h.scene.container.querySelector(`.nv-node:has([data-choose="${PC}"]) .nv-badge`);
@@ -182,35 +187,22 @@ test('(a) an attack held: sign in, Look round, cast, Test, cast, yes: the step u
     assert.ok(p.spent() > 0);
 });
 
-test('(a) Test by hand first, then cast: no test charge, the attack only', async () => {
-    const s = server();
-    const p = await page(s);
-    await lookRound(p);
-    await testInView(p);
-    assert.equal(s.confirms.length, 1);
-    assert.ok(hailButton(p), 'the Mythos button is there after the Test');
-    await p.castInRoom();
-    assert.equal(p.asked.length, 1, `asked once, said: ${p.said.join(' | ')}`);
-    assert.equal(s.confirms.length, 1, 'no second test');
-    assert.equal(s.runs.length, 1);
-    assert.equal(s.row.session.access, 'admin');
-});
-
 test('(b) no attack held: every cast says so plainly, asks nothing and spends nothing', async () => {
     const s = server({ cards: false });
     const p = await page(s);
     await p.castInRoom();
-    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [C.MYTHOS_ROOM_LINES.already], 'before Look round: Already in, no hint');
+    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [C.MYTHOS_ROOM_LINES.needsTest], 'before Look round: what it needs, no hint');
     p.said.length = 0;
     let h = await p.openView();
     assert.ok(!/attack for what you found/.test(h.scene.container.textContent), 'nothing said before a find');
     await lookRound(p);
     assert.equal(hailButton(p), null, 'no button: nothing Mythos can do there');
-    assert.match(p.h.scene.container.querySelector('.nv-hail-status')?.textContent || '', /Already in on Front desk PC as an ordinary user\. I can't go further without an attack for what you found\./);
+    assert.ok(!/attack for what you found/.test(p.h.scene.container.textContent), 'nothing said before the Test');
     await p.castInRoom();
-    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [NO_TRY], 'found, untested');
+    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [C.MYTHOS_ROOM_LINES.needsTest], 'found, untested: as on a clean machine');
     p.said.length = 0;
     await testInView(p);
+    assert.match(p.h.scene.container.querySelector('.nv-hail-status')?.textContent || '', /Already in on Front desk PC as an ordinary user\. I can't go further without an attack for what you found\./);
     await p.castInRoom();
     assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [NO_TRY], 'found, tested');
     assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
@@ -274,7 +266,7 @@ test('(d) only cards for another kind held: refused free once the Test has shown
     s.body.techniques = clone(OTHER);
     const p = await page(s);
     await lookRound(p);
-    assert.ok(hailButton(p), 'kind hidden: still offered');
+    assert.equal(hailButton(p), null, 'not tested: no button');
     await testInView(p);
     assert.equal(hailButton(p), null, 'kind shown: no button');
     const types = [];
