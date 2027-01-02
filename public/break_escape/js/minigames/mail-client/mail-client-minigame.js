@@ -350,7 +350,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         if (held) {
             this._heldChecklists.delete(job.msgId);
             if (sent) delete sent.pendingMessage;
-            this._showChecklist(held);
+            this._showChecklist({ ...held, replyArrived: true });
             return;
         }
         // After a reload the in-memory hold is gone, but the record kept the composed
@@ -1343,6 +1343,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.root.appendChild(panel);
         this.checklistPanel = panel;
         this._syncCovered();
+        if (showReplyPending) this._noteReplyArrival(panel, sendInfo);
         // Esc/× on the checklist closes the whole client, the same as the overlay's own Close
         // button, so "Close" means one thing across the three (lab R4 F4/A5). Before, Esc popped
         // the checklist and the composer and left the student on the inbox, needing a second press
@@ -1356,6 +1357,20 @@ export class MailClientMinigame extends SocialOverlayScene {
         }, 'checklist');
         const action = panel.querySelector('.mail-checklist-edit, .mail-checklist-done');
         action?.focus?.();
+    }
+
+    /** The open verdict's "on its way" line, once this send's own reply is in. */
+    _noteReplyArrival(panel, sendInfo) {
+        const msgId = sendInfo.record?.id;
+        // Only a landing has the line (renderChecklist); the "ignored" note shares its class
+        const line = sendInfo.result?.landed ? panel.querySelector('.mail-checklist-reply') : null;
+        if (!line) return;
+        const arrived = () => {
+            if (this.checklistPanel === panel) line.textContent = 'Their reply is in your inbox.';
+        };
+        // replyArrived: this verdict was held back until the reply job had run
+        if (sendInfo.replyArrived) arrived();
+        else if (this._replyPending(msgId)) this._whenReplyDelivered(msgId).then(arrived);
     }
 
     /**
