@@ -414,7 +414,13 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
     }
 });
 
-for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
+// The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
+const DOOR_SET = 'lth_door_finishes';
+const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
+const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust'];
+
+for (const [m, { sets: roomSets, rooms, type }] of Object.entries(SWITCHED)) {
+    const sets = MATCHED_DOORS.includes(m) ? [...roomSets, DOOR_SET] : roomSets;
     test(`${m}: asks for its ${rooms} switched rooms' sets and nothing else`, { skip }, () => {
         const sc = rendered[m];
         const want = art.filesForSets(sets).map(f => f.key).sort();
@@ -423,11 +429,11 @@ for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
             assert.deepEqual(art.artSetsForScenario(view).slice().sort(), sets.slice().sort());
             assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
         }
-        const switched = Object.entries(sc.rooms).filter(([, room]) => art.artSetsForRoom(room).length);
+        const switched = Object.entries(sc.rooms).filter(([, room]) => roomArtSets(room).length);
         assert.equal(switched.length, rooms);
         for (const [id, room] of switched) {
             assert.match(room.type, type, id);
-            assert.equal(art.artSetsForRoom(room).length, 1, id);
+            assert.equal(roomArtSets(room).length, 1, id);
         }
     });
 }
