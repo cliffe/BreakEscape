@@ -531,7 +531,7 @@ Check each row against the three lines. Anyone who matches one is in on it.
     You've had all my wisdom. Check each member against the board before a hand-in. The rest is in their pockets.
     -> hub.choices
 }
-Everyone gives you something back for an errand, so a gift proves nothing.
+Everyone who gives you a job gives you something for it, so a gift proves nothing.
 Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
@@ -556,13 +556,13 @@ When someone matches a line of the key, punch them. You'll be asked first. Choos
 {
 - lodge_turn_heard or not lodge_turn_on:
     Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
-    The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
-    Beating a cultist brings it down. So does an errand for an honest member.
+    The rite pushes it up slowly. A cultist's job, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating a cultist brings it down. So does a job for an honest member.
     It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
 - else:
     Your tide gauge. It creeps up slowly as the evening goes on.
-    An errand for anyone in on it, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
-    Beating anyone in on it brings it down. So does an errand for an honest member.
+    A job for anyone in on it, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating anyone in on it brings it down. So does a job for an honest member.
     It stops moving when you go below. The higher it is then, the harder it gets.
 }
 And yes, the gauge is the difficulty setting. #delivery: dry
