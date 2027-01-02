@@ -171,6 +171,25 @@ for (const [w, h] of PHONES) {
         assert.ok(m.kept.left >= m.pic.right && m.kept.right - m.kept.left > 100, JSON.stringify(m));
         await page.close();
     });
+    test(`${w}x${h}: a long name on a kept session runs onto another line, inside the map`, async () => {
+        const page = await open(w, h, { attacks: false });
+        if (w < 600) await page.click('.nv-back');
+        const m = await page.evaluate(() => {
+            const li = document.createElement('li');
+            li.className = 'nv-node nv-node-down';
+            li.innerHTML = '<span class="nv-node-btn"><span class="nv-pic nv-pic-pc" aria-hidden="true"></span><span class="nv-node-text">'
+                + '<span class="nv-node-name">Front-desk PC</span><span class="network-row-kept">Session kept: Bartholomew Featherstonehaugh-Cholmondeley (Administrator)</span></span></span>';
+            document.querySelector('.nv-map .nv-nodes').appendChild(li);
+            const kept = li.querySelector('.network-row-kept');
+            const range = document.createRange();
+            range.selectNodeContents(kept);
+            const rects = [...range.getClientRects()];
+            const btn = li.querySelector('.nv-node-btn').getBoundingClientRect();
+            return { right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)), btn: [btn.right, btn.bottom], map: document.querySelector('.nv-map').getBoundingClientRect().right };
+        });
+        assert.ok(m.right <= m.btn[0] + 0.5 && m.right <= m.map && m.bottom <= m.btn[1] + 0.5, JSON.stringify(m));
+        await page.close();
+    });
     test(`${w}x${h}: "Look round" stays under Open, above the services, once it has found something`, async () => {
         const page = await open(w, h, { attacks: false });
         const m = await page.evaluate(() => {
@@ -184,6 +203,45 @@ for (const [w, h] of PHONES) {
         await page.close();
     });
 }
+
+// Where "Look round" and the services come in the page, and where they are drawn: Tab and a screen reader follow the page
+const lookOrder = (page) => page.evaluate(() => {
+    const look = document.querySelector('.nv-target [data-action="look-round"]');
+    const open = document.querySelector('.nv-target [data-action="open"]');
+    const tiles = document.querySelector('.nv-target .network-service-tiles');
+    const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return { openFirst: before(open, look), pageFirst: before(look, tiles), drawnFirst: look.getBoundingClientRect().bottom <= tiles.getBoundingClientRect().top + 1 };
+});
+for (const [w, h, first] of [[844, 390, true], [390, 844, true], [1366, 768, false]]) {
+    test(`${w}x${h}: the page has "Look round" ${first ? 'before' : 'after'} the services, as it is drawn`, async () => {
+        const page = await open(w, h, { attacks: false });
+        assert.deepEqual(await lookOrder(page), { openFirst: true, pageFirst: first, drawnFirst: first });
+        await page.close();
+    });
+}
+test('the page order follows a change of size, both ways, and keeps the focus', async () => {
+    const page = await open(1366, 768, { attacks: false });
+    await page.focus('.nv-target [data-action="look-round"]');
+    for (const [w, h, first] of [[844, 390, true], [1366, 768, false], [390, 844, true]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(150);
+        assert.deepEqual(await lookOrder(page), { openFirst: true, pageFirst: first, drawnFirst: first }, `${w}x${h}`);
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset?.action), 'look-round', `${w}x${h}`);
+    }
+    assert.deepEqual(page.errors, []);
+    await page.close();
+});
+test('844x390: Tab goes from Open to "Look round", then to the services', async () => {
+    const page = await open(844, 390, { attacks: 'stepup' });
+    await page.focus('.nv-target [data-action="open"]');
+    const seen = [];
+    for (let i = 0; i < 2; i++) {
+        await page.keyboard.press('Tab');
+        seen.push(await page.evaluate(() => { const a = document.activeElement; return a?.closest('.network-service-tiles') ? 'service' : a?.dataset?.action || a?.className || ''; }));
+    }
+    assert.deepEqual(seen, ['look-round', 'service'], JSON.stringify(seen));
+    await page.close();
+});
 
 // The help is taller than its box on a sideways phone: an arrow says so until the end, and the X stays put.
 test('844x390: the "?" help shows an arrow while there is more below, and its X stays in view', async () => {

@@ -1364,7 +1364,7 @@
 }
 
 /* Phones: a machine's second line runs under its badge too, so a long name (SCANNED-INBOX-FS01) stays on one
-   line; and "Look round", with what it finds, sits straight under Open, above the services and the Run bar */
+   line. ("Look round" sits straight under Open at these sizes: lookFirst in network-view-map.js, same query) */
 @media (max-width: 600px) and (min-height: 500.02px), (orientation: landscape) and (max-height: 460px) {
     .nv-node-btn:has(> .nv-node-text) {
         grid-template-columns: 24px minmax(0, 1fr) auto;
@@ -1398,8 +1398,10 @@
         grid-column: 2 / -1;
     }
 
-    .nv-target .network-row-host:has(> .network-local) > .network-service-tiles {
-        order: 1;
+    /* A long name goes onto a second line, not off the map's edge */
+    .nv-node-btn > .nv-node-text > .network-row-kept {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 }
 
