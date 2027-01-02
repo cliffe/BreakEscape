@@ -217,7 +217,7 @@
             "name": "survey_plot_MBELL.txt",
             "takeable": true,
             "readable": true,
-            "observations": "A survey plot the survey laptop synced to the camp. Close it and pick Copy to inventory to keep it.",
+            "observations": "A survey plot the survey laptop synced to the camp. It isn't a clue for the casebook. Copy it to inventory and it goes in your notes, then ask Marcus about it.",
             "revealsFacts": [
               "r_bell_mark"
             ],
@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: swell87",
+                "text": "Bridge PC login: lantern79",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "swell87"
+              "password": "lantern79"
             },
             "staff": false,
             "eventMappings": [
@@ -3971,7 +3971,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "0bb0c5f9bd68057e"
+              "password": "18e3868a86e48871"
             }
           },
           {
@@ -3983,7 +3983,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "0e246c36f17a9328"
+              "password": "63eada2fd9d97a66"
             }
           },
           {
@@ -3995,7 +3995,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "e0b300863834d9da"
+              "password": "31bc925fcc18ede9"
             }
           },
           {
@@ -5059,7 +5059,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: swell74",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: fathom13",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5234,7 +5234,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "swell87",
+            "requires": "lantern79",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5900,7 +5900,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: swell87"
+                "text": "Bridge PC login: lantern79"
               }
             ]
           }
@@ -5962,7 +5962,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: swell74",
+                "text": "Engine controller login: fathom13",
                 "observations": "The captain's job note."
               },
               {
@@ -6036,7 +6036,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: swell87\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: lantern79\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6289,7 +6289,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "swell74"
+                  "secret": "fathom13"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -7304,7 +7304,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "swell74",
+            "requires": "fathom13",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -15285,7 +15285,7 @@
       },
       {
         "aimId": "r_camp",
-        "title": "Ashore",
+        "title": "Ashore (optional)",
         "description": "The island's research camp. Optional.",
         "status": "locked",
         "order": 6,
@@ -15773,7 +15773,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "0bb0c5f9bd68057e",
+        "password": "18e3868a86e48871",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15792,7 +15792,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "0e246c36f17a9328",
+        "password": "63eada2fd9d97a66",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15830,7 +15830,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "e0b300863834d9da",
+        "password": "31bc925fcc18ede9",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15873,7 +15873,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "0bb0c5f9bd68057e",
+        "password": "18e3868a86e48871",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15892,7 +15892,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "0e246c36f17a9328",
+        "password": "63eada2fd9d97a66",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15930,7 +15930,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "e0b300863834d9da",
+        "password": "31bc925fcc18ede9",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -24008,7 +24008,7 @@
                   "endingCheck": false
                 }
               ],
-              "title": "Ashore",
+              "title": "Ashore (optional)",
               "scored": false,
               "status": "locked",
               "optional": true,
@@ -44236,7 +44236,7 @@
                   "endingCheck": false
                 }
               ],
-              "title": "Ashore",
+              "title": "Ashore (optional)",
               "scored": false,
               "status": "locked",
               "optional": true,
