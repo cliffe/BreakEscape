@@ -37,6 +37,8 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const SESSION = { username: 'rpatel', displayName: 'Ravina Patel', via: 'password' };
 const CARD = { local_misconfig: { itemId: 'card_local_misconfig', name: 'Local misconfiguration',
     worksOn: { class: 'misconfig', families: ['sudo_rule', 'root_job', 'service_perms'] } } };
+/** What the session holds of the PC's mistake: the "This machine" block lists it from this. */
+const LOOK = [{ via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *' }];
 const NO_TRY = "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.";
 
 /** The server's copy: the front desk PC, held as an ordinary user, nothing found on it yet. */
@@ -50,7 +52,7 @@ function server({ cards = true, mistake = true, remote = true, explained = true 
     };
     const found = { id: FINDING, alias: 'f1', hostId: PC, service: 'this_machine', local: true, status: 'unconfirmed', kindHidden: true,
         summary: 'Something here looks out of place. Test it to see what.' };
-    const s = { body, row, looks: [], confirms: [], runs: [] };
+    const s = { body, row, looks: [], confirms: [], runs: [], look: mistake ? LOOK : [] };
     s.api = {
         networkLook: async (pc, vias) => {
             s.looks.push([pc, vias]);
@@ -85,7 +87,7 @@ async function page(s, extra = {}) {
     forgetAssistantMemory();
     resetLocal();
     const p = { s, said: [], asked: [], sessions: new PcSessions() };
-    p.sessions.load({ [PC]: { npcId: 'receptionist', ...SESSION } }, [PC]);
+    p.sessions.load({ [PC]: { npcId: 'receptionist', ...SESSION, look: s.look } }, [PC]);
     p.openView = async () => {
         const h = await mount(s.body, { params: { assistant: { tokens: TOKENS }, hailGapMs: 0, skin: 'cli' } });
         // mount gives a fresh server and page stand-ins: put this one's back
@@ -154,9 +156,9 @@ async function lookRound(p) {
 
 async function testInView(p) {
     const h = await p.openView();
-    const offer = h.scene.currentOffers().find(o => o.action === 'confirm' && o.target === FINDING);
-    assert.ok(offer, 'Test is offered on the found mistake');
-    await h.scene.dispatch(offer);
+    // Test on the mistake's own item under "This machine": the find has no row or offer of its own before that
+    assert.equal(h.scene.currentOffers().some(o => o.target === FINDING), false);
+    assert.equal((await h.scene.lookTest(PC, 'sudo:0')).sent, true, 'Test is offered on the found mistake');
     await settle();
     h.scene.redraw();
 }
