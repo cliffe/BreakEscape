@@ -6,6 +6,7 @@
  * registry ticker (an effect would need the scenario to opt in), and it builds and drops its own overlays.
  * It moves only at the player's atmosphere level "full" (not Reduced, Off or under reduced motion); otherwise, and
  * in a room switched off with lighting.atmosphere: false or not on screen, there is no overlay, just the picture.
+ * Below full, or with no map in any loaded room, the ticker is not ready and the visible rooms are never worked out.
  *
  * Each overlay is a 48x35 canvas laid on the map sprite (same origin and scale, no input), redrawn only when a
  * pixel changes. Colours are the picture's own reds; all positions are whole picture pixels.
@@ -24,6 +25,8 @@ export const PAST = '#bc1c2c';
 export const FAINT = '#ac1231';
 export const AHEAD = '#72434e';
 const TRAIL_PX = 3;
+const SCAN_MS = 1000;                      // how often loaded rooms are searched while none has a map
+let serial = 0;                            // every overlay gets its own texture key
 
 /** Arc pixels traced from threat_map1.png (picture px, origin to target). */
 export const ARCS = [
@@ -83,6 +86,30 @@ export function pixelsOf(state) {
 export function createAttackMap({ getScene, getRooms, getScenario, level, rnd = Math.random }) {
     const overlays = new Map();            // map sprite -> overlay
     let hooked = null;
+    let found = null;                      // [roomId, object id] of a loaded map
+    let scanAt = -Infinity;
+
+    const isMap = (s) => s?.texture?.key === MAP_KEY && s.active !== false;
+
+    /** Is there anything to animate: level full, and a map in some loaded room. Takes overlays down when not. */
+    function ready(time) {
+        if (level() !== 'full') { clear(); return false; }
+        const rooms = getRooms() || {};
+        if (found && isMap(rooms[found[0]]?.objects?.[found[1]])) return true;
+        if (!found && time >= scanAt && time < scanAt + SCAN_MS) return false;
+        scanAt = time;
+        found = null;
+        for (const roomId in rooms) {
+            const objects = rooms[roomId]?.objects;
+            for (const id in objects) {
+                if (!isMap(objects[id])) continue;
+                found = [roomId, id];
+                return true;
+            }
+        }
+        clear();
+        return false;
+    }
 
     function drop(sprite) {
         const o = overlays.get(sprite);
@@ -95,8 +122,7 @@ export function createAttackMap({ getScene, getRooms, getScenario, level, rnd = 
     function clear() { for (const s of [...overlays.keys()]) drop(s); }
 
     function make(scene, roomId, id, sprite) {
-        const key = `attack_map:${roomId}:${id}`;
-        if (scene.textures.exists(key)) scene.textures.remove(key);
+        const key = `attack_map:${roomId}:${id}:${++serial}`;
         const tex = scene.textures.createCanvas(key, MAP_W, MAP_H);
         if (!tex) return null;
         const img = scene.add.image(sprite.x, sprite.y, key).setOrigin(sprite.originX, sprite.originY).setVisible(false);
@@ -112,7 +138,12 @@ export function createAttackMap({ getScene, getRooms, getScenario, level, rnd = 
         img.setVisible(shown);
         if (!shown) return;                // held as it was until the picture shows again
         img.setPosition(sprite.x, sprite.y).setScale(sprite.scaleX ?? 1, sprite.scaleY ?? 1)
-            .setDepth(sprite.depth + 0.001).setAlpha(sprite.alpha ?? 1);
+            .setDepth(sprite.depth + 0.001).setAlpha(sprite.alpha ?? 1)
+            .setFlip(!!sprite.flipX, !!sprite.flipY).setRotation(sprite.rotation ?? 0);
+        if (sprite.isTinted) {
+            img.setTint(sprite.tintTopLeft, sprite.tintTopRight, sprite.tintBottomLeft, sprite.tintBottomRight);
+        } else img.clearTint();
+        img.tintFill = !!sprite.tintFill;   // Phaser 3.60: setTint and clearTint both reset it
         advance(o.state, dt, rnd);
         const pixels = pixelsOf(o.state);
         const drawn = pixels.join(';');
@@ -136,7 +167,7 @@ export function createAttackMap({ getScene, getRooms, getScenario, level, rnd = 
             const objects = rooms[roomId]?.objects;
             for (const id in objects) {
                 const sprite = objects[id];
-                if (sprite?.texture?.key !== MAP_KEY || sprite.active === false) continue;
+                if (!isMap(sprite)) continue;
                 const o = overlays.get(sprite) || make(scene, roomId, id, sprite);
                 if (!o) continue;
                 seen.add(sprite);
@@ -146,7 +177,7 @@ export function createAttackMap({ getScene, getRooms, getScenario, level, rnd = 
         for (const s of [...overlays.keys()]) if (!seen.has(s)) drop(s);
     }
 
-    return { update, clear, overlays };
+    return { ready, update, clear, overlays };
 }
 
 const attackMap = createAttackMap({
@@ -156,4 +187,4 @@ const attackMap = createAttackMap({
     level: () => registry.effectiveLevel(),
 });
 
-registry.registerTicker('attackMap', { everyMs: STEP_MS, update: attackMap.update });
+registry.registerTicker('attackMap', { everyMs: STEP_MS, ready: attackMap.ready, update: attackMap.update });
