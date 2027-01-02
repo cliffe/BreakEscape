@@ -37,6 +37,23 @@
          "y":0
         }, 
         {
+         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 2000, 0, 2001, 0, 2002, 0, 0,
+            0, 2003, 2004, 2005, 2006, 0, 0, 0, 2007, 0,
+            0, 2008, 0, 2009, 2010, 0, 2011, 2012, 2013, 0,
+            0, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 0,
+            0, 0, 2022, 2023, 0, 0, 0, 0, 0, 0],
+         "height":6,
+         "id":14,
+         "name":"grime",
+         "opacity":1,
+         "type":"tilelayer",
+         "visible":true,
+         "width":10,
+         "x":0,
+         "y":0
+        }, 
+        {
          "data":[0, 101, 0, 0, 0, 0, 0, 0, 101, 0,
             0, 102, 0, 0, 0, 0, 0, 0, 102, 0,
             495, 0, 0, 0, 0, 0, 0, 0, 0, 495,
@@ -332,7 +349,7 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":14,
+ "nextlayerid":15,
  "nextobjectid":20,
  "orientation":"orthogonal",
  "renderorder":"right-down",
@@ -5767,6 +5784,19 @@
                  "imagewidth":14
                 }],
          "tilewidth":252
+        }, 
+        {
+         "columns":16,
+         "firstgid":2000,
+         "image":"..\/tiles\/grime\/room_pnw_vault_grime.png",
+         "imageheight":64,
+         "imagewidth":512,
+         "margin":0,
+         "name":"room_pnw_vault_grime",
+         "spacing":0,
+         "tilecount":32,
+         "tileheight":32,
+         "tilewidth":32
         }],
  "tilewidth":32,
  "type":"map",
