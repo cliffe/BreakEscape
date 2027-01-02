@@ -472,6 +472,30 @@
      "width": 21,
      "x": 230.0,
      "y": 250.0
+    },
+    {
+     "gid": 1336,
+     "height": 14,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 104,
+     "y": 254
+    },
+    {
+     "gid": 1337,
+     "height": 14,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 122,
+     "y": 254
     }
    ],
    "opacity": 1,
@@ -604,7 +628,20 @@
    "draworder": "topdown",
    "id": 12,
    "name": "table_items",
-   "objects": [],
+   "objects": [
+    {
+     "gid": 217,
+     "height": 11,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 11,
+     "x": 240,
+     "y": 84
+    }
+   ],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -659,6 +696,28 @@
      "width": 17,
      "x": 232.0,
      "y": 240.0
+    },
+    {
+     "height": 10,
+     "id": 25,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 106,
+     "y": 244
+    },
+    {
+     "height": 10,
+     "id": 27,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 124,
+     "y": 244
     }
    ],
    "opacity": 1,
@@ -669,7 +728,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 23,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
