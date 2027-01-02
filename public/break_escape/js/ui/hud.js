@@ -7,6 +7,7 @@
 
 import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
+import { installFightButtonGuard, noteFightButtonUse } from './fight-button-guard.js';
 
 // body.hud-fight: a fight is on and the player is not knocked out. On a phone held sideways the
 // lanes (ui/hud-lanes.js FIGHT_CLASS) put speech, captions and toasts in a left column then, so the
@@ -85,6 +86,12 @@ export class PlayerHUD {
     if (!attacksDisabled()) {
       this.createCombatButtons();
     }
+    // Near misses press, and a dead area round the buttons (also round the Cthulhu fight's Full ahead)
+    this._removeButtonGuard = installFightButtonGuard({
+      win: typeof window !== 'undefined' ? window : null,
+      doc: typeof document !== 'undefined' ? document : null,
+      actions: () => (this.combatButtons ? this.combatActions : null)
+    });
 
     console.log('✅ HUD created');
   }
@@ -248,6 +255,7 @@ export class PlayerHUD {
       e.preventDefault();
       window.mythosCast?.disarm(); // fists, not Mythos
       window.endWaitingWalk?.(); // a punch ends a waiting walk
+      noteFightButtonUse();
       window.playerCombat?.attack();
     };
     this.punchButton.addEventListener('touchstart', punch, { passive: false });
@@ -257,10 +265,12 @@ export class PlayerHUD {
       e.preventDefault();
       const source = e.type === 'touchstart' ? 'touch' : 'mouse';
       window.mythosCast?.disarm();
+      noteFightButtonUse();
       if (window.playerCombat?.startBlock(source)) this.blockButton.classList.add('held');
     };
     const blockOff = (e) => {
       e?.preventDefault?.();
+      if (this.blockButton.classList.contains('held')) noteFightButtonUse();
       window.playerCombat?.endBlock();
       this.blockButton.classList.remove('held');
     };
@@ -272,6 +282,8 @@ export class PlayerHUD {
     this.blockButton.addEventListener('mouseleave', () => {
       if (this.blockButton.classList.contains('held')) blockOff();
     });
+    // A near miss presses through the same handlers (fight-button-guard.js)
+    this.combatActions = { punch, blockOn, blockOff };
     // Q (player.js) ends a block too: keep the button's look in step
     this._syncBlockLook = () => {
       if (!window.playerCombat?.isBlocking) this.blockButton.classList.remove('held');
@@ -419,6 +431,8 @@ export class PlayerHUD {
     if (this.avatarButton) {
       this.avatarButton.replaceWith(this.avatarButton.cloneNode(true));
     }
+    this._removeButtonGuard?.();
+    this._removeButtonGuard = null;
     if (this.combatButtons) {
       this.combatButtons.remove();
       this.combatButtons = null;

@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
 import { social, sendThrough } from './se-urgency-unchanged.test.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +19,7 @@ window.submitSECapture = (c) => { captured.push(c); };
 
 const { evaluateMessage, dataOnlyReply, CANONICAL } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/systems/phish-rules.js')));
-const { performSend, dataOnlyText, applyFactorBias } = await import(
+const { performSend, dataOnlyText, applyFactorBias, renderChecklist } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/mail-client/mail-bridge.js')));
 const { linkInfoFor } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/landing-page-builder/landing-page-model.js')));
@@ -390,4 +391,26 @@ test("pressure row: a mission's own pass wording wins on a calm email", () => {
     const u = factor(evaluateMessage(t, mail('low', 2), ctx()), 'urgencyCalibrated');
     assert.equal(u.line, 'Nothing odd about the timing.');
     assert.equal(u.passLine, 'Nothing odd about the timing.');
+});
+
+// The judge's own row goes through the real result panel, so a new wording in either file is caught.
+const panelRows = (t, m) => {
+    globalThis.document ??= new JSDOM('<!doctype html><body></body>').window.document;
+    const r = evaluateMessage(t, m, ctx());
+    return { landed: r.landed, rows: [...renderChecklist(r, t, {}).querySelectorAll('.mail-check-text')].map((e) => e.textContent) };
+};
+const CALM_HELPED = 'Staying calm helped: nothing in it rushed them';
+const aboutPressure = (rows) => rows.filter((l) => /pressure|calm|hurry|rush/i.test(l));
+
+test('result panel: a calm mail that lands with a careful person says staying calm helped', () => {
+    const { landed, rows } = panelRows(KAMAL(), mail('low', 2, { who: 'kamal_mail' }));
+    assert.equal(landed, true);
+    assert.deepEqual(aboutPressure(rows), [CALM_HELPED]);
+});
+
+test('result panel: a calm mail that fails for another reason never mentions pressure', () => {
+    const { landed, rows } = panelRows(KAMAL(), mail('low', 2, { who: 'kamal_mail', sender: 'stranger' }));
+    assert.equal(landed, false);
+    assert.ok(rows.length > 1);
+    assert.deepEqual(aboutPressure(rows), []);
 });

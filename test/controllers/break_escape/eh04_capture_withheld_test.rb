@@ -18,10 +18,21 @@ module BreakEscape
       @game = Game.create!(
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
-        scenario_data: JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+        scenario_data: deal
       )
       rooms = @game.scenario_data['rooms'].keys
       @game.update!(player_state: @game.player_state.merge('currentRoom' => 'bridge', 'unlockedRooms' => rooms))
+    end
+
+    # Codes are dealt at random. One that starts with a nought is dealt again: strings_in pads short numbers, so a code
+    # of 0021 would match every conversation script's own "inkVersion": 21. A leak shows whatever the first digit is.
+    def deal
+      loop do
+        data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+        held = data['rooms'].values.flat_map { |r| r['npcs'].to_a }.flat_map { |n| n['itemsHeld'].to_a }
+        ids = GIVEN_NOTES.map(&:last)
+        return data if held.select { |i| ids.include?(i['id']) }.none? { |i| value_of(i['text']).start_with?('0') }
+      end
     end
 
     def npc_entry(id)
@@ -48,8 +59,11 @@ module BreakEscape
       out
     end
 
-    # Positions, sizes and times: a number in one of these can hold the same four digits as a code by chance.
-    PLAIN_NUMBERS = %w[x y w h delay delayMs gapMs ms dwellTime durationMs barkDelay].freeze
+    # Positions, sizes, times and doom points: a number in one of these can hold the same four digits as a code by chance.
+    PLAIN_NUMBERS = %w[x y w h delay delayMs gapMs ms dwellTime durationMs barkDelay sinkMs mythos_tokens].freeze
+
+    # Colours are written as text, and the end of one can be four digits.
+    COLOURS = %w[darkAmbient].freeze
 
     # Every text, and every whole number outside PLAIN_NUMBERS, with a short number's leading noughts put back. The
     # digits after a decimal point are never a code.
@@ -58,7 +72,7 @@ module BreakEscape
       when Hash then node.each { |k, v| strings_in(v, out, k.to_s) }
       when Array then node.each { |v| strings_in(v, out, key) }
       when Numeric then out << node.to_i.to_s.rjust(4, '0') if node == node.to_i && PLAIN_NUMBERS.exclude?(key)
-      else out << node.to_s
+      else out << node.to_s if COLOURS.exclude?(key)
       end
       out
     end
@@ -119,6 +133,8 @@ module BreakEscape
       assert seen.call({ 'requires' => 294 }, '0294'), 'missed as a number that lost its leading nought'
       assert_not seen.call({ 'position' => { 'x' => 3.7294, 'y' => 7294 }, 'delayMs' => 7294, 'gapMs' => [7294, 7294] })
       assert_not seen.call({ 'alpha' => 0.7294, 'count' => 17_294 })
+      assert_not seen.call({ 'darkAmbient' => '0x1a7294', 'sinkMs' => 7294, 'mythos_tokens' => 7294 })
+      assert seen.call({ 'note' => '0x1a7294' }), 'a colour is only let off under its own key'
     end
 
     test 'none of the four reaches the page, a room, the scenario data or a reload before it is earned' do

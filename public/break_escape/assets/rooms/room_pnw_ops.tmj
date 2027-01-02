@@ -604,6 +604,18 @@
      "width": 16,
      "x": 292.0,
      "y": 170.0
+    },
+    {
+     "gid": 1315,
+     "height": 22,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 212,
+     "y": 302
     }
    ],
    "opacity": 1,
@@ -699,6 +711,30 @@
      "width": 19,
      "x": 158.42,
      "y": 278.26
+    },
+    {
+     "gid": 1313,
+     "height": 11,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 140,
+     "y": 216
+    },
+    {
+     "gid": 847,
+     "height": 14,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 236,
+     "y": 218
     }
    ],
    "opacity": 1,
@@ -765,7 +801,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 30,
+ "nextobjectid": 36,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3198,7 +3234,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 501,
+   "tilecount": 505,
    "tileheight": 60,
    "tiles": [
     {
@@ -6206,6 +6242,30 @@
      "image": "../objects/pnw_console1_p6.png",
      "imageheight": 49,
      "imagewidth": 64
+    },
+    {
+     "id": 511,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 512,
+     "image": "../objects/m01_paper_tray1.png",
+     "imageheight": 11,
+     "imagewidth": 16
+    },
+    {
+     "id": 513,
+     "image": "../objects/m01_conf_clock1.png",
+     "imageheight": 12,
+     "imagewidth": 12
+    },
+    {
+     "id": 514,
+     "image": "../objects/bin12.png",
+     "imageheight": 22,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

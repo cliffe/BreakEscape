@@ -236,6 +236,54 @@
                  "width":25,
                  "x":266,
                  "y":44
+                }, 
+                {
+                 "gid":6001,
+                 "height":41,
+                 "id":31,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":24,
+                 "x":293,
+                 "y":250
+                }, 
+                {
+                 "gid":6002,
+                 "height":15,
+                 "id":32,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":33,
+                 "x":284,
+                 "y":150
+                }, 
+                {
+                 "gid":818,
+                 "height":28,
+                 "id":33,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":16,
+                 "x":180,
+                 "y":73
+                }, 
+                {
+                 "gid":6005,
+                 "height":40,
+                 "id":34,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":294,
+                 "y":200
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -343,18 +391,6 @@
                  "y":150.6
                 }, 
                 {
-                 "gid":217,
-                 "height":11,
-                 "id":24,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":11,
-                 "x":238.86,
-                 "y":152.6
-                }, 
-                {
                  "gid":830,
                  "height":22,
                  "id":27,
@@ -365,6 +401,42 @@
                  "width":20,
                  "x":56.12,
                  "y":148.7
+                }, 
+                {
+                 "gid":6003,
+                 "height":11,
+                 "id":28,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":10,
+                 "x":232,
+                 "y":68
+                }, 
+                {
+                 "gid":6004,
+                 "height":11,
+                 "id":29,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":10,
+                 "x":98,
+                 "y":150
+                }, 
+                {
+                 "gid":6000,
+                 "height":15,
+                 "id":30,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":8,
+                 "x":197,
+                 "y":152
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -442,6 +514,28 @@
                  "width":17,
                  "x":116,
                  "y":166
+                }, 
+                {
+                 "height":8,
+                 "id":35,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":20,
+                 "x":295,
+                 "y":242
+                }, 
+                {
+                 "height":8,
+                 "id":36,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":16,
+                 "x":297,
+                 "y":192
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -450,7 +544,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":28,
+ "nextobjectid":37,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -5913,6 +6007,59 @@
                  "imagewidth":16
                 }],
          "tilewidth":252
+        }, 
+        {
+         "columns":0,
+         "firstgid":6000,
+         "grid":
+            {
+             "height":1,
+             "orientation":"orthogonal",
+             "width":1
+            },
+         "margin":0,
+         "name":"objects\/camp_k",
+         "spacing":0,
+         "tilecount":6,
+         "tileheight":41,
+         "tiles":[
+                {
+                 "id":0,
+                 "image":"..\/art_holding\/camp_d\/objects\/camp_d_thermos.png",
+                 "imageheight":15,
+                 "imagewidth":8
+                }, 
+                {
+                 "id":1,
+                 "image":"..\/art_holding\/camp_k\/objects\/camp_k_hivis_rack.png",
+                 "imageheight":41,
+                 "imagewidth":24
+                }, 
+                {
+                 "id":2,
+                 "image":"..\/art_holding\/camp_k\/objects\/camp_k_boots.png",
+                 "imageheight":15,
+                 "imagewidth":33
+                }, 
+                {
+                 "id":3,
+                 "image":"..\/art_holding\/camp_k\/objects\/camp_k_mug_blue.png",
+                 "imageheight":11,
+                 "imagewidth":10
+                }, 
+                {
+                 "id":4,
+                 "image":"..\/art_holding\/camp_k\/objects\/camp_k_mug_red.png",
+                 "imageheight":11,
+                 "imagewidth":10
+                }, 
+                {
+                 "id":5,
+                 "image":"..\/art_holding\/camp_k\/objects\/camp_k_planter_tall.png",
+                 "imageheight":40,
+                 "imagewidth":22
+                }],
+         "tilewidth":33
         }],
  "tilewidth":32,
  "type":"map",

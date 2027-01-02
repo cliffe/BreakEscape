@@ -1,0 +1,72 @@
+{
+ "width": 10,
+ "height": 6,
+ "tilewidth": 32,
+ "tileheight": 32,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "props",
+   "tiles": [
+    {
+     "id": 0,
+     "image": "bookcase.png"
+    },
+    {
+     "id": 1,
+     "image": "exit_sign1.png"
+    },
+    {
+     "id": 2,
+     "image": "planter.png"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "type": "objectgroup",
+   "name": "items",
+   "objects": [
+    {
+     "id": 1,
+     "gid": 1,
+     "x": 40,
+     "y": 60,
+     "width": 32,
+     "height": 56
+    },
+    {
+     "id": 2,
+     "gid": 2,
+     "x": 264,
+     "y": 31,
+     "width": 26,
+     "height": 15
+    },
+    {
+     "id": 3,
+     "gid": 3,
+     "x": 40,
+     "y": 100,
+     "width": 20,
+     "height": 20
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "id": 4,
+     "name": "collision",
+     "x": 264,
+     "y": 64,
+     "width": 20,
+     "height": 40
+    }
+   ]
+  }
+ ]
+}

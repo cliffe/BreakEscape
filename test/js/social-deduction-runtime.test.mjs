@@ -244,8 +244,9 @@ test('install: a second install uninstalls the first; one pair of announcement n
     // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended, then EP1's
     // npc_hostile_state_changed (the deferred walk-out), then PQ S7a's global_variable_changed:pq_finale
     // (closes the rite on the stamp; tracked, so uninstall removes it), then the three that turn an accused member who
-    // was away when it was due: room_entered, npc_arrived:*, global_variable_changed:*
-    assert.equal(ons - offs, 15, 'one live set of listeners');
+    // was away when it was due: room_entered, npc_arrived:*, global_variable_changed:*,
+    // then clue confirm's intel_met_again
+    assert.equal(ons - offs, 16, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
     // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime

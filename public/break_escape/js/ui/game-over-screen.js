@@ -436,6 +436,7 @@ export class GameOverScreen {
     win.npcInfluencePips?.pips?.forEach((pip) => off(pip.graphics));
     win.npcInfluencePips?.marks?.forEach((mark) => off(mark.text));
     win.attackTelegraph?.activeTelegraphs?.forEach((t) => { off(t.indicator); off(t.dangerCircle); });
+    win.npcGuardLook?.marks?.forEach((m) => off(m.g));
     win.damageNumbers?.active?.forEach((item) => off(item.text));
     win.npcAreaAttacks?.deps?.view?.tells?.forEach((t) => { off(t.edge); off(t.fill); });
     const hint = win.document?.getElementById?.('combat-hint');

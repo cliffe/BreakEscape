@@ -42,7 +42,8 @@ function shownRect(id) {
 function fightBoxes() {
     const boxes = [];
     try {
-        const c = window.game.canvas.getBoundingClientRect();
+        // window.game is the main scene (core/game.js), so the canvas comes from the Phaser game
+        const c = window.player.scene.game.canvas.getBoundingClientRect();
         const view = window.player.scene.cameras.main.worldView;
         const kx = c.width / view.width, ky = c.height / view.height;
         const box = (x, y, w, h) => ({ left: c.left + (x - view.x) * kx, top: c.top + (y - view.y) * ky,
@@ -98,7 +99,7 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
             size: { width: size.width, height: size.height },
             itemBar: shownRect('inventory-container'),
             bossBar: shownRect('boss-bar'),
-            covered: fightBoxes()
+            covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean)
         });
         // left/top are multiplied by the element's zoom
         el.style.left = `${Math.round(pos.left / zoom)}px`;
