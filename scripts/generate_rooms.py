@@ -4530,9 +4530,9 @@ def room_qdc_torres():
     r.item("chair-darkgray-1", 184.0, 222.0)         # Mug and the briefcase (chairs are tap candidates)
     r.solid("sideboard1", 36.0, 150.0)
     r.item("book_trolley1", 214.0, 150.0)            # rolls when pushed (2026-10-16)
-    r.solid("sofa1", 36.0, 252.0)                    # the reading armchair
-    r.solid("journal_stack1", 92.0, 252.0)
-    r.solid("bin2", 120.0, 252.0)
+    r.solid("sofa1", 66.0, 252.0)                    # the reading armchair, clear of an SW door
+    r.solid("journal_stack1", 122.0, 252.0)
+    r.solid("bin2", 152.0, 252.0)
     r.solid("fig_plant1", 196.0, 254.0)
     r.item("fire_alarm_point1", 14.0, 160.0)
     r.item("lodge_gb_coat2", 290.0, 112.0)           # rooms pass (Jan 2027): his overcoat on the east wall, above the door lane
@@ -4658,7 +4658,7 @@ def room_qdc_vault():
     r.on(up, "pc10", 0.40, 0.42)
     r.on(up, "notes3", 0.95, 0.40, layer="conditional_table_items")
     r.on(up, "office-misc-hdd4", 0.08, 0.36)
-    bench = r.table("zds_desk1", 36.0, 236.0, kind="objects")  # x 36-114
+    bench = r.table("zds_desk1", 64.0, 236.0, kind="objects")  # x 64-142, clear of an SW door
     r.on(bench, "notes1", 0.15, 0.36, layer="conditional_table_items")
     r.on(bench, "notes4", 0.80, 0.40, layer="conditional_table_items")   # 37 px from the schedule (c3 Q11)
     r.solid("suppression_cylinders1", 34.0, 176.0)
@@ -4667,7 +4667,7 @@ def room_qdc_vault():
     r.item("cable_tangle1", 182.0, 108.0)            # patch leads spilling from the rack base
     r.item("m09_box_open1", 286.0, 92.0)             # spare tapes in the corner by the tape library
     r.item("bin3", 80.0, 192.0)                      # beside the suppression cylinders
-    r.item("aw_chair_north_slate1", 90.0, 252.0)     # tucked under the west bench, clear of its tower
+    r.item("aw_chair_north_slate1", 70.0, 252.0)     # tucked under the west bench, clear of its tower
     return r.build("room_qdc_vault")
 
 

@@ -356,7 +356,7 @@
      "type": "",
      "visible": true,
      "width": 51,
-     "x": 40,
+     "x": 54,
      "y": 240
     },
     {
@@ -558,8 +558,8 @@
      "type": "",
      "visible": true,
      "gid": 6018,
-     "x": 91,
-     "y": 240,
+     "x": 96,
+     "y": 210,
      "width": 29,
      "height": 40
     },
@@ -583,7 +583,7 @@
      "visible": true,
      "gid": 6010,
      "x": 36,
-     "y": 200,
+     "y": 190,
      "width": 18,
      "height": 22
     },
@@ -642,7 +642,7 @@
      "type": "",
      "visible": true,
      "width": 28,
-     "x": 41.3,
+     "x": 55.3,
      "y": 217.38
     },
     {
@@ -832,8 +832,8 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 93,
-     "y": 230,
+     "x": 98,
+     "y": 200,
      "width": 25,
      "height": 10
     },
@@ -855,7 +855,7 @@
      "type": "collision",
      "visible": true,
      "x": 38,
-     "y": 192,
+     "y": 182,
      "width": 14,
      "height": 8
     }
