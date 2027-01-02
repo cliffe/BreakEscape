@@ -2784,9 +2784,10 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         "mode": "motion",
         "ambient": "#a2bac8",
         "darkAmbient": "#0a0f1c",
-        <%# Rooms pass (be0/rooms-m06): a cold grade on the custody core (dark floor, petrol walls; colour is no
-            clue here) and the camera's red recording light, as at the checkpoint. %>
-        "atmosphere": { "roomGrade": { "saturation": -0.2 } },
+        <%# Rooms pass (be0/rooms-m06): the camera's red recording light, as at the checkpoint. No roomGrade:
+            a saturation -0.2 grade washed the custody console's red state towards pink and paled its amber
+            (state colour distances down 13-18%), and the player reads those states. The cold ambient
+            gives the room its chill. %>
         "emitters": {
           "aes_cctv": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }],
           "cold_storage_console": [
