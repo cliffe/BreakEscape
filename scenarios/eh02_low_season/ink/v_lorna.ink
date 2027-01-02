@@ -16,6 +16,11 @@ VAR pq_v_lorna_lost = false
 VAR pq_v_lorna_refused = ""
 VAR v_lorna_bolt_told = false
 
+// Influence, con and rapport (server-written). con/rap true only while on offer and not yet used.
+VAR inf_v_lorna = 1
+VAR con_v_lorna = false
+VAR rap_v_lorna = false
+
 // Story state
 VAR lorna_met = false
 VAR lorna_beaten_seen = false
@@ -182,6 +187,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 * {not lorna_done() and not pq_v_lorna_lost and not (v_sq_grace_yes and not v_sq_grace_done)} [Have you had anything to eat tonight? #kind:say] -> supper_talk
 // Grace's quest: shown once the player has agreed to fetch the list, until Lorna has written it.
 + {not lorna_done() and v_sq_grace_yes and not v_sq_grace_done} [Which rooms have had the bottled water? #kind:ask] -> water_list
+* {con_v_lorna} [I stayed here back in spring. You sorted my late check-in. #kind:con] -> lorna_con
+* {rap_v_lorna} [Going live with the new booking system this week? Brave. #kind:rapport] -> lorna_rapport
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -226,6 +233,16 @@ Lorna Petrie: Colin tells everyone that one. I don't discuss other guests' booki
 Lorna Petrie: Not since noon. Nobody ever asks the desk. Thank you. #moment:v_lorna_moment
 -> hub.topics
 
+// Con: a light bluff, a returning guest. Always works; the same words whether she is a cultist or not.
+=== lorna_con ===
+Lorna Petrie: Did I? Well, we try. Good to have you back. #moment:v_lorna_con
+-> hub.topics
+
+// Rapport: from the hotel's Harbour Life post about the new booking system going live this week.
+=== lorna_rapport ===
+Lorna Petrie: You follow the hotel's page? We are. Fingers crossed it behaves. #moment:v_lorna_rapport
+-> hub.topics
+
 === mark_talk ===
 Lorna Petrie: The water comes off my cousin's van, and head office pays whatever I write on the invoice.
 -> hub.topics
@@ -267,7 +284,7 @@ If Lorna's one of them, I'm telling the lifeboat not to look, on the one night p
 ~ v_sq_lorna_yes = true
 ~ v_sq_lorna_no = false
 ~ pq_v_lorna_taken = true
-Lorna Petrie: Thank you. Shout if anyone wants me. #unlock_task:v_favour_lorna
+Lorna Petrie: Thank you. Shout if anyone wants me. #set_global:pq_v_lorna_taken:true #unlock_task:v_favour_lorna
 -> phone ->
 -> call_or_after
 
