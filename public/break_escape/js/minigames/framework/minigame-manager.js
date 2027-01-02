@@ -462,6 +462,15 @@ export const MinigameFramework = {
         this.openTapGuard.arm(scene?.container || container);
     },
 
+    /**
+     * The open screen has just swapped one view for another under the finger (the phone's list and a
+     * thread): the second tap of a double tap must not press what came up there, so guard it as a new screen.
+     */
+    viewSwapped(scene) {
+        if (!scene || scene !== this.currentMinigame) return;
+        this._armOpenTapGuard(scene, scene.container, scene.params);
+    },
+
     // ---- Focus trap (UI sweep) -------------------------------------------------------
     // While a modal minigame is open, Tab and Shift+Tab cycle inside its container and never
     // reach the HUD behind it. One capture-phase listener serves every minigame: the

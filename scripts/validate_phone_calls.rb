@@ -53,6 +53,7 @@ module ValidatePhoneCalls
     recs.each do |npc, path|
       issues.concat(check_npc(npc, path, base_dir, phones, globals))
     end
+    issues.concat(check_in_room(json_data, recs, base_dir))
     if recs.any? { |npc, _| npc.key?('shownName') }
       setters = known_globals(json_data.merge('globalVariables' => {}), recs, base_dir) |
                 ink_assigned_names(recs, base_dir)
@@ -62,6 +63,188 @@ module ValidatePhoneCalls
       issues.concat(shown_name_prefix_checks(recs, base_dir))
     end
     issues
+  end
+
+  # ---- calls to people in the building (`inRoom`) ---------------------------------------
+  # A phone contact with `inRoom` is answered by that room NPC (public/break_escape/js/systems/suspect-calls.js).
+  # Contacts without it are not looked at here.
+  def check_in_room(json_data, recs, base_dir)
+    stray = stray_in_room(json_data)
+    contacts = recs.select { |npc, _| npc.key?('inRoom') }
+    stray += recs.select { |npc, _| npc.key?('callView') && !npc.key?('inRoom') }.map do |npc, path|
+      "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) callView does nothing without inRoom"
+    end
+    return stray if contacts.empty?
+
+    people = recs.select { |npc, path| npc['npcType'] == 'person' && path.start_with?('rooms/') }
+                 .to_h { |npc, _| [npc['id'], npc] }
+    declared = declared_for_ink(json_data)
+    facts = json_data.dig('social', 'intelFacts')
+    intel = facts.is_a?(Hash) ? facts.keys.to_set { |id| "se_intel_#{id.to_s.delete_prefix('se_intel_')}" } : Set.new
+    taken = {}
+    stray + contacts.flat_map do |npc, path|
+      issues = []
+      err = ->(msg) { issues << "❌ ERROR: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+      warn = ->(msg) { issues << "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+      err.call('inRoom is only for phone NPCs') unless npc['npcType'] == 'phone'
+      warn.call('phoneTheme is ignored on an inRoom contact') if npc.key?('phoneTheme')
+      person = people[npc['inRoom']]
+      if person.nil?
+        err.call("inRoom #{npc['inRoom'].inspect} names no person NPC in any room")
+      else
+        if (other = taken[npc['inRoom']])
+          err.call("inRoom \"#{npc['inRoom']}\" is already answered for by contact \"#{other}\"; one contact each")
+        end
+        taken[npc['inRoom']] ||= npc['id']
+        %w[voice avatar].each do |key|
+          next if npc[key].nil? || person[key].nil? || npc[key] == person[key]
+
+          warn.call("#{key} differs from the room NPC \"#{person['id']}\", who is the same person")
+        end
+      end
+      starts = [npc['call']].flatten.filter_map { |e| e['knot'].strip if e.is_a?(Hash) && e['knot'].is_a?(String) }
+                            .reject(&:empty?)
+      if starts.empty?
+        err.call('inRoom needs a call entry with a knot, or the contact cannot be called')
+      else
+        issues.concat(check_call_knots(npc, path, base_dir, starts, declared, intel))
+      end
+      issues
+    end
+  end
+
+  # The client registers phone contacts from rooms only: one in the top-level `npcs` never loads
+  def stray_in_room(json_data)
+    Array(json_data['npcs']).each_with_index.filter_map do |npc, i|
+      next unless npc.is_a?(Hash) && npc['npcType'] == 'phone' && npc.key?('inRoom')
+
+      "⚠️ WARNING: phone calls: 'npcs[#{i}]' (#{npc['id']}) never loads; put it in a room's npcs"
+    end
+  end
+
+  # The names the engine syncs into a story (npc-conversation-state.js isGlobalVariable), plus the
+  # two it sets itself on a call
+  def declared_for_ink(json_data)
+    names = Set['call_answer_seconds', 'call_is_callback']
+    %w[globalVariables importedGlobals].each do |key|
+      names.merge(json_data[key].keys.map(&:to_s)) if json_data[key].is_a?(Hash)
+    end
+    Array(json_data['importGlobals']).each { |e| (n = carry_over_name(e)) && names << n }
+    names << 'player_role' if json_data['playerRoles'] # written into the game's copy (player_roles.rb)
+    names
+  end
+
+  def check_call_knots(npc, path, base_dir, starts, declared, intel)
+    issues = []
+    err = ->(msg) { issues << "❌ ERROR: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+    warn = ->(msg) { issues << "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+    compiled, source = read_ink(npc, base_dir)
+    named = named_knots(compiled)
+    return issues unless named
+
+    home = knot_name(npc['currentKnot'] || 'start')
+    knots = reachable_knots(named, starts, home)
+    return issues if knots.empty? # a missing knot is reported with the call entry
+
+    # A VAR the ink reads but never assigns is expected to come from the game
+    vars = ink_nodes(named['global decl'], 'VAR=').to_set
+    assigned = named.reject { |name, _| name == 'global decl' }.values.flat_map { |k| ink_nodes(k, 'VAR=') }.to_set
+    knots.flat_map { |k| ink_nodes(named[k], 'VAR?') }.uniq.each do |name|
+      next unless vars.include?(name)
+      next if declared.include?(name) || assigned.include?(name) || name.start_with?('global_')
+
+      err.call("the call reads \"#{name}\", which is not in globalVariables: the ink would keep its own stale value")
+    end
+
+    starts.uniq.each do |start|
+      next unless named[start].is_a?(Array)
+      next if reachable_knots(named, [start], home).any? { |k| ends_call?(named[k], home) }
+
+      warn.call("call knot \"#{start}\" has no ending path (#exit_conversation or -> DONE)")
+    end
+
+    knot_at = source ? knot_of_lines(source) : []
+    Array(source).each_with_index do |line, i|
+      next unless knots.include?(knot_at[i]) && line.sub(%r{(\A|\s)//.*\z}, '').match?(/(?<!\\)#\s*grant_fact\b/)
+
+      warn.call("line #{i + 1}: #grant_fact in a call knot: calls give notes and codes, not facts that count")
+    end
+
+    knots.each do |k|
+      next unless once_only_choice?(named[k])
+
+      warn.call("call knot \"#{k}\" has a once-only * choice: a ring-back must offer it again, so use +")
+    end
+
+    issues.concat(needs_checks(source, knots, declared - %w[call_answer_seconds call_is_callback], intel, warn)) if source
+    issues
+  end
+
+  # `#needs:<global>` greys a choice; the line said when the fact is held is a second choice under `{<global>}`
+  def needs_checks(source, knots, declared, intel, warn)
+    knot_at = knot_of_lines(source)
+    choices = source.each_with_index.filter_map do |line, i|
+      code = line.sub(%r{(\A|\s)//.*\z}, '')
+      [knot_at[i], code, i + 1] if knots.include?(knot_at[i]) && code.match?(/\A\s*[*+]/)
+    end
+    choices.each do |knot, code, line_no|
+      name = code[/(?<!\\)#\s*needs\s*:\s*([^\s#\[\]]+)/, 1]
+      next unless name
+
+      unless declared.include?(name) || intel.include?(name)
+        warn.call("line #{line_no}: #needs:#{name} is neither in globalVariables nor se_intel_<a declared intelFact>")
+      end
+      held = choices.any? do |other_knot, other, _|
+        next false unless other_knot == knot && !other.match?(/#\s*needs\s*:/)
+
+        other[/\A[\s*+]*(?:\(\w+\)\s*)?((?:\{[^{}]*\}\s*)*)/, 1].scan(/\{([^{}]*)\}/).any? do |(cond)|
+          cond.match?(/\b#{Regexp.escape(name)}\b/) && !cond.match?(/(?:\bnot\s+|!\s*)#{Regexp.escape(name)}\b/)
+        end
+      end
+      warn.call("line #{line_no}: #needs:#{name} has no matching {#{name}} choice in knot \"#{knot}\"") unless held
+    end
+    []
+  end
+
+  # Values of every `key` in a compiled ink container ("VAR?" reads, "VAR=" assignments)
+  def ink_nodes(node, key, out = [])
+    case node
+    when Array then node.each { |n| ink_nodes(n, key, out) }
+    when Hash
+      out << node[key] if node[key].is_a?(String)
+      node.each_value { |v| ink_nodes(v, key, out) }
+    end
+    out
+  end
+
+  def ends_call?(node, home)
+    case node
+    when Array
+      node.each_with_index.any? do |n, i|
+        next %w[end done].include?(n) || ends_call?(n, home) unless n == '#'
+
+        node[i + 1].to_s.strip == '^exit_conversation'
+      end
+    when Hash
+      node.any? do |key, value|
+        next knot_name(value) == home if DIVERT_KEYS.include?(key) && value.is_a?(String)
+
+        ends_call?(value, home)
+      end
+    else false
+    end
+  end
+
+  # Compiled choice points carry flags: 16 is once-only (`*`), 8 an invisible fallback
+  def once_only_choice?(node)
+    case node
+    when Array then node.any? { |n| once_only_choice?(n) }
+    when Hash
+      return true if node.key?('*') && (node['flg'].to_i & 24) == 16
+
+      node.each_value.any? { |v| once_only_choice?(v) }
+    else false
+    end
   end
 
   # `shownName: { name, until }` on a phone contact: the name the player sees until the story sets the

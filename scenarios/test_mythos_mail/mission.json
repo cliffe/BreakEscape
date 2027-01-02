@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Mythos reads mail",
+  "description": "Test of the AI assistant reading mail it has broken into: two sign-in PCs, a person who can be caught by a mail, a shared mail terminal, a casebook and several roles. Everything is invented.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 20,
+  "test_type": "mythos_mail",
+  "test_objective": "Prove the assistant reads unread mail on a machine or account the player has got into, notes clues as heard, and says when there is nothing unread"
+}

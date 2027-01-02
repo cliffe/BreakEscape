@@ -533,6 +533,9 @@
 }
 @media (max-width: 480px) { .ob-route-info { margin: 8px 8px 0; } }
 
+/* A clue post folded for Mythos hearsay: the author line, then a line or a button and none of the post's text. */
+.ob-folded-item .ob-folded-wait { margin: 0; padding: 8px 12px; border: 2px dashed #b9b19e; font-size: 16px; color: #4a4f5c; }
+.ob-block.ob-folded { justify-content: center; font-size: 16px; }
 /* Mythos at a person (systems/mythos-people.js): the strip at the foot of the browser. A flex item under
    .ob-main, so it takes its own height and the posts scroll above it, never under it. */
 .ob-mythos {
@@ -572,6 +575,32 @@
 @media (max-height: 500px) {
     .ob-mythos { padding: 4px 10px; gap: 4px 10px; }
     .ob-mythos-line { flex-basis: 180px; }
+}
+/* The same strip in its own box over the game while Mythos reads mail (systems/mythos-mailbox.js). The box is as
+   tall as what it holds: a long line scrolls inside its own space, so Skip, Stop and X are always whole. Wide
+   (a phone on its side, a desktop): the line on the left; name, tokens and buttons on the right. Narrow: stacked. */
+.mythos-mailbox-box { --mythos-box-max: max(30vh, 112px); }
+.mythos-mailbox-box .ob-mythos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "line who" "line tokens" "line buttons";
+    gap: 4px 12px;
+    padding: 4px 10px;
+    border-top: 0;
+}
+.mythos-mailbox-box .ob-mythos-who { grid-area: who; }
+.mythos-mailbox-box .ob-mythos-tokens { grid-area: tokens; }
+.mythos-mailbox-box .ob-mythos-buttons { grid-area: buttons; }
+.mythos-mailbox-box .ob-mythos-line {
+    grid-area: line;
+    align-self: center;
+    max-height: calc(var(--mythos-box-max) - 12px);
+    overflow-y: auto;
+}
+@media (max-width: 560px) {
+    .mythos-mailbox-box .ob-mythos { grid-template-areas: "who tokens" "line line" "buttons buttons"; padding: 8px 10px; }
+    .mythos-mailbox-box .ob-mythos-tokens { justify-self: end; }
+    .mythos-mailbox-box .ob-mythos-line { max-height: max(60px, calc(var(--mythos-box-max) - 112px)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .ob-mythos, .ob-mythos * { transition: none; animation: none; }
