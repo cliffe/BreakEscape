@@ -1619,8 +1619,9 @@ v_objs = {
                 'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 6.02, 8.0),
     v_at.call({ 'type' => 'mugs_tray1', 'id' => 'lobby_tea_tray', 'name' => 'Tea tray', 'takeable' => false, 'sprite' => 'mugs_tray1',
                 'observations' => 'A tea tray with mugs and a few biscuits.',
-                'affordance' => { 'satisfies' => %w[thirst hunger caffeine], 'restores' => 40, 'useSeconds' => 40, 'capacity' => 2,
-                                  'useFrom' => { 'dx' => 0, 'dy' => -1.0 }, 'seat' => 'stand' } }, 6.21, 8.2)
+                # One at a time: a second person's place beside the first lands among the waiting chairs.
+                'affordance' => { 'satisfies' => %w[thirst hunger caffeine], 'restores' => 40, 'useSeconds' => 40, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0.3, 'dy' => -1.0 }, 'seat' => 'stand' } }, 6.21, 8.2)
       .merge('position' => { 'x' => 6.21, 'y' => 8.2, 'elevation' => 24 })
   ],
   'back_office' => [
@@ -1821,11 +1822,11 @@ v_objs = {
     v_at.call({ 'type' => 'club_chair_w1', 'id' => 'colin_chair', 'name' => 'Armchair', 'takeable' => false, 'sprite' => 'club_chair_w1',
                 'observations' => 'A deep armchair by the tackle box, the cushion worn flat.',
                 'affordance' => { 'satisfies' => %w[catch_book rest], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
-                                  'useFrom' => { 'dx' => 0, 'dy' => 0.1 }, 'seat' => 'stay' } }, 15.7, 5.6),
+                                  'useFrom' => { 'dx' => 0.1, 'dy' => 0 }, 'seat' => 'stay' } }, 15.7, 5.6),
     v_at.call({ 'type' => 'notes', 'id' => 'sofa_book', 'name' => 'Book on the sofa', 'takeable' => false, 'sprite' => 'book1',
                 'observations' => 'A paperback left face down on the sofa arm. Sea stories.',
                 'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
-                                  'useFrom' => { 'dx' => -1.25, 'dy' => 0.1 }, 'seat' => 'stay' } }, 9.55, 2.55),
+                                  'useFrom' => { 'dx' => -1.25, 'dy' => -0.6 }, 'seat' => 'stay' } }, 8.8, 2.55),
     v_at.call({ 'type' => 'uni_radiator1', 'id' => 'lounge_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
                 'observations' => 'An old radiator under the back wall, just about warm.',
                 'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
@@ -1863,10 +1864,10 @@ v_objs = {
                 'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
                                   'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'stand' } }, 0, 0)
       .merge('position' => 'as-type:uni_radiator'),
-    v_at.call({ 'type' => 'notes', 'id' => 'kitchen_stool', 'name' => 'Kitchen stool', 'takeable' => false, 'sprite' => 'eh_lodge_stool',
-                'observations' => 'A spare stool by the table.',
+    v_at.call({ 'type' => 'notes', 'id' => 'kitchen_stool', 'name' => 'Kitchen chair', 'takeable' => false, 'sprite' => 'aw_chair_north_charcoal1',
+                'observations' => 'A spare chair by the table.',
                 'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
-                                  'useFrom' => { 'dx' => 0, 'dy' => 0.3 }, 'seat' => 'stay' } }, 6.0, 3.5),
+                                  'useFrom' => { 'dx' => 0, 'dy' => 0.3 }, 'seat' => 'stay' } }, 6.14, 3.5),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
