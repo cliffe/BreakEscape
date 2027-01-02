@@ -55,7 +55,27 @@ export function objectFileFor(key) {
 const STAND_IN_KEYS = new Set(['__MISSING', '__DEFAULT']);
 
 /**
- * The header pictures to try for an open container, in order: the world picture the player
+ * The address of the image file a sprite's texture came from, or null when it has no such file:
+ * no texture, a stand-in, a canvas, an atlas or sprite sheet frame, a data: address. Art held
+ * back for one mission (art_holding/) is not in assets/objects, so the texture key alone does
+ * not find it. Phaser loads pictures through a blob: address it revokes after the load, so for
+ * those the file address is the one game.js recorded at load (window.textureFileUrls).
+ */
+function textureFileUrl(containerItem) {
+    const texture = containerItem?.texture;
+    if (!texture?.key || STAND_IN_KEYS.has(texture.key)) return null;
+    // A single picture has one frame, __BASE; anything else is a piece of a bigger file
+    const frame = containerItem.frame?.name;
+    if (texture.frameTotal > 1 || (frame !== undefined && frame !== '__BASE')) return null;
+    const src = texture.source?.[0]?.image?.src;
+    if (typeof src !== 'string' || !src || src.startsWith('data:')) return null;
+    if (!src.startsWith('blob:')) return src;
+    return globalThis.window?.textureFileUrls?.get(texture.key) ?? null;
+}
+
+/**
+ * The header pictures to try for an open container, in order: the file the tapped sprite's
+ * texture was loaded from (textureFileUrl), the world picture the player
  * tapped (or, from the tray, the tray's own picture), the scenario's sprite or type through the
  * KEY_TO_FILE renames, then the type's numbered file (briefcase1). A container whose type has
  * no file of its own (briefcase.png, bin.png) showed a broken header image; onContainerImageError
@@ -71,6 +91,8 @@ export function containerImageChain(containerItem, imageKey) {
     const rawKey = containerItem?.texture?.key;
     if ((data?.type === 'network_share' || data?.type === 'folder') && !rawKey) return [data.iconImage || SHARE_ICON];
     const chain = [];
+    const own = textureFileUrl(containerItem);
+    if (own) chain.push(own);
     if (rawKey && !STAND_IN_KEYS.has(rawKey)) chain.push(objectUrl(objectFileFor(rawKey)));
     // Opened from the tray: show the picture the tray shows
     const traySrc = typeof containerItem?.getAttribute === 'function' ? containerItem.getAttribute('src') : null;

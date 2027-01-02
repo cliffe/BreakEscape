@@ -112,3 +112,36 @@ test('container-minigame binds the header fallback once the UI is built, header 
     assert.match(src, /onContainerImageError\(img, containerImageChain\(this\.containerItem, inventoryImageKey\)\)/);
     assert.match(src, /\.container-image-section img\.container-image/);
 });
+
+// ---- the texture's own file (art held outside assets/objects) ------------------------------------------------------
+
+const held = '/break_escape/assets/art_holding/x/zz_box.png';
+const sprite = (src, over = {}) => ({
+    texture: { key: 'zz_box', frameTotal: 1, source: [{ image: src === undefined ? {} : { src } }], ...over },
+    frame: { name: '__BASE' },
+    scenarioData: { type: 'briefcase' }
+});
+const usual = [url('zz_box'), url('briefcase'), url('briefcase1')];
+
+test('a picture loaded from a file is tried at its own address first, then the chain', () => {
+    assert.deepEqual(containerImageChain(sprite(held), imageKey), [held, ...usual]);
+});
+
+test('a revoked blob: address gives way to the file address recorded at load', () => {
+    globalThis.window = { textureFileUrls: new Map([['zz_box', held]]) };
+    try {
+        assert.deepEqual(containerImageChain(sprite('blob:http://x/1'), imageKey), [held, ...usual]);
+        window.textureFileUrls.clear();
+        assert.deepEqual(containerImageChain(sprite('blob:http://x/1'), imageKey), usual);
+    } finally { delete globalThis.window; }
+});
+
+test('no texture, canvas, atlas frame or data: address: the chain as before', () => {
+    assert.deepEqual(containerImageChain({ scenarioData: { type: 'briefcase' } }, imageKey), [url('briefcase'), url('briefcase1')]);
+    assert.deepEqual(containerImageChain(sprite(undefined), imageKey), usual, 'canvas: no src');
+    assert.deepEqual(containerImageChain(sprite(held, { source: [] }), imageKey), usual, 'no source');
+    assert.deepEqual(containerImageChain(sprite(held, { frameTotal: 4 }), imageKey), usual, 'atlas');
+    assert.deepEqual(containerImageChain({ ...sprite(held), frame: { name: 'walk_1' } }, imageKey), usual, 'frame');
+    assert.deepEqual(containerImageChain(sprite('data:image/png;base64,AA'), imageKey), usual, 'data:');
+    assert.deepEqual(containerImageChain(sprite(held, { key: '__MISSING' }), imageKey), [url('briefcase'), url('briefcase1')]);
+});
