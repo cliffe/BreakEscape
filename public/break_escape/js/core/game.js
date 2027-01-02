@@ -35,6 +35,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
 import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
+import { createPhoneCallCamera } from '../systems/phone-call-camera.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
@@ -78,6 +79,7 @@ import { CommandBoardRecorder } from '../minigames/command-board/command-board-t
 import { initLighting } from '../systems/lighting.js';
 import { installSeating } from '../systems/seating.js';  // Sitting on chairs (sets window.seating)
 import { installBehindWallFade } from '../systems/behind-wall-fade.js';  // Fades a south room's back wall while the player is behind it
+import { installSuspectCalls } from '../systems/suspect-calls.js';  // Calls to people in the building (sets window.suspectCalls)
 import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture, gunAtlasKeys } from '../systems/character-textures.js';
 import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.js';  // Mail jobs and mailState (social missions)
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
@@ -254,7 +256,7 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'), // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
     tilemapTiledJSON('room_pnw_ops', 'rooms/room_pnw_ops.json'), // m07 PNW Grid operations floor: video wall, substation map, console rows, supervisor's dais (2x2 GU)
     tilemapTiledJSON('room_pnw_servers', 'rooms/room_pnw_servers.json'), // m07 PNW Grid server hall: rack rows, SCADA backup server, VM terminal, relay (2x2 GU)
-    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control: mimic board, countdown, master desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control, painted (camp_d): its floor sheet and props load with art set m07_scada (10x6)
     tilemapTiledJSON('room_pnw_genhall', 'rooms/room_pnw_genhall.json'), // m07 PNW Grid backup generation hall: ATS-1, gensets, day tank (4x2 GU, 20x10)
     tilemapTiledJSON('room_pnw_vault', 'rooms/room_pnw_vault.json'), // m07 PNW Grid cable vault: cable ladder, splice, trench (2x1 GU, 10x6)
     tilemapTiledJSON('room_m09_dock', 'rooms/room_m09_dock.json'), // m09 Mountain States Records & Retention loading dock yard: shutter, guard hut desk, pallets, fence (2x2 GU)
@@ -430,7 +432,9 @@ export function preload() {
     this.load.image('room_pnw_scada', 'tiles/rooms/room_pnw_scada.png'); // m07 PNW Grid: dark anti-static tiles
     this.load.image('room_pnw_genhall_w', 'tiles/rooms/room_pnw_genhall_w.png'); // m07 PNW Grid: generation hall epoxy, west half
     this.load.image('room_pnw_genhall_e', 'tiles/rooms/room_pnw_genhall_e.png'); // m07 PNW Grid: generation hall epoxy, east half
+    this.load.image('room_pnw_genhall_grime', 'tiles/grime/room_pnw_genhall_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_pnw_vault', 'tiles/rooms/room_pnw_vault.png'); // m07 PNW Grid: wet concrete, cable trench
+    this.load.image('room_pnw_vault_grime', 'tiles/grime/room_pnw_vault_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m09_dock', 'tiles/rooms/room_m09_dock.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_front', 'tiles/rooms/room_m09_front.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_stacks_w', 'tiles/rooms/room_m09_stacks_w.png'); // m09 Mountain States Records & Retention sheet
@@ -2488,6 +2492,7 @@ export async function create() {
         import('../systems/cthulhu-fight.js').then(m => m.installCthulhuFight(this)).catch(e => console.warn('cthulhu fight failed', e));
     }
     installBehindWallFade(this);
+    installSuspectCalls();
 
     // Store player globally for access from other modules
     window.player = player;
@@ -2733,6 +2738,7 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
     window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
+    window.phoneCallCamera = createPhoneCallCamera(this);   // brings the person on the phone into view
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)

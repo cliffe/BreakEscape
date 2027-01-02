@@ -887,7 +887,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 41,
+ "nextobjectid": 45,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3320,7 +3320,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 491,
+   "tilecount": 492,
    "tileheight": 60,
    "tiles": [
     {
@@ -6268,6 +6268,12 @@
      "image": "../objects/hq_rack1.png",
      "imageheight": 60,
      "imagewidth": 32
+    },
+    {
+     "id": 501,
+     "image": "../objects/m09_box_open1.png",
+     "imageheight": 14,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

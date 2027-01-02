@@ -251,7 +251,7 @@ export class MusicWidget {
 
         // Playlist selector
         document.getElementById('mw-playlist-select').addEventListener('change', e => {
-            MusicController.switchPlaylist(e.target.value, true);
+            BondVisualiser.asPlayerPick(() => MusicController.switchPlaylist(e.target.value, true));
         });
 
         // Volume sliders — update in real time, notify controller on input

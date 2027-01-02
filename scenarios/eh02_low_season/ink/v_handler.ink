@@ -27,6 +27,9 @@ VAR pq_v_rhys_beaten = false
 VAR pq_v_grace_beaten = false
 VAR pq_v_colin_beaten = false
 VAR pq_v_lorna_beaten = false
+// Mail: a guest typed their sign-in into the player's page (social.phishTargets outcome).
+VAR v_phish_samira_landed = false
+VAR v_phish_grace_landed = false
 // Lore: Zadok's first two turns (the narrator skips what he already told), and whether the Deep Ones were named.
 VAR lore_z_1 = false
 VAR lore_z_2 = false
@@ -271,6 +274,15 @@ Handler: Get down to the promenade. From the lobby, go east along the landings. 
 - else:
     Handler: You caught two of the three cultists.
 }
+// What the fake sign-in pages got. The same words whoever the guests turn out to be.
+{
+- v_phish_samira_landed and v_phish_grace_landed:
+    Handler: Samira and Grace both fell for your emails. That got you the sign-ins to Samira's inbox and Grace's laptop.
+- v_phish_samira_landed:
+    Handler: Samira fell for your email. That got you the sign-in to her inbox.
+- v_phish_grace_landed:
+    Handler: Grace fell for your email. That got you the sign-in to her laptop.
+}
 -> debrief_warning
 
 === debrief_warning ===
@@ -283,6 +295,15 @@ Handler: Next is the debrief: what happened to each of them. It closes the case.
     -> DONE
 
 === run_debrief ===
+// What became of the sign-ins the player took. The same whether or not the guest was one of them.
+{
+- v_phish_samira_landed and v_phish_grace_landed:
+    Handler: I've had Samira's and Grace's passwords changed, so the ones you took are no use to anyone now.
+- v_phish_samira_landed:
+    Handler: I've had Samira's password changed, so the one you took is no use to anyone now.
+- v_phish_grace_landed:
+    Handler: I've had Grace's password changed, so the one you took is no use to anyone now.
+}
 { village_grade == "best":
     Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
 - else:

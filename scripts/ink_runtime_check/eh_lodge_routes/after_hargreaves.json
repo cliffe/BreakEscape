@@ -1,0 +1,22 @@
+{"globals":{"lodge_topic_mode":true,"se_intel_lodge_hargreaves_date":false,"ded_l_hargreaves_cold":false,"hargreaves_ap_caught":false},
+ "steps":[
+ {"note":"(a) outcome false: no such choice"},
+ {"talk":"hargreaves","picks":[]},
+ {"said":["[choice] What are you studying?"],"notSaid":["[choice] Settling in all right tonight?"]},
+ {"note":"(b) the Wi-Fi copy caught her phone: the line takes the small-talk slot"},
+ {"set":{"hargreaves_ap_caught":true}},
+ {"talk":"hargreaves","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] Settling in all right tonight?"],"notSaid":["[choice] What are you studying?"]},
+ {"note":"(c) asked: what she noticed, then the small talk comes back"},
+ {"talk":"hargreaves","knot":"hub","picks":["Settling in all right"]},
+ {"said":["log in with my portal password first","changing that password the minute I get home","[choice] What are you studying?"]},
+ {"note":"(d) asked once: gone, after a reload too"},
+ {"talk":"hargreaves","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] What are you studying?"],"notSaid":["[choice] Settling in all right tonight?"]},
+ {"note":"(e) rapport due as well: rapport first, this second"},
+ {"set":{"se_intel_lodge_hargreaves_date":true}},
+ {"talk":"hargreaves","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] How's Biscuit?"],"notSaid":["[choice] Settling in all right tonight?"]},
+ {"talk":"hargreaves","knot":"hub","picks":["How's Biscuit"]},
+ {"said":["I should make it private","[choice] Settling in all right tonight?"],"notSaid":["[choice] What are you studying?"]}
+]}

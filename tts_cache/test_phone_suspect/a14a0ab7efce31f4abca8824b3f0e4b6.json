@@ -1,0 +1,13 @@
+{
+  "key": "a14a0ab7efce31f4abca8824b3f0e4b6",
+  "npc": "tom",
+  "text": "Morning. If it's about the store room, ask me to my face.",
+  "voice": "Puck",
+  "style": "Office worker, forties, Manchester accent. Dry and careful.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:31:11Z"
+}

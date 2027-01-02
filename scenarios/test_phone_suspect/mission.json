@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: phoning people in the building",
+  "description": "Engine test: phone two people in the office and watch them answer. Two details on the office browser open a better line with one of them. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

@@ -11,6 +11,9 @@ Eli: across the room, no PC. Slow to reply if they are not seen reading. Talk to
 Fay: no phone, no PC. No buzz.
 Hana: has a PC but reads on their phone.
 Gus: not linked. No buzz.
+Ivor: ordinary contact with their own PC. Suggested replies. Buzz, read, then the answer.
+Lena: ordinary contact, phone only. Reads, never answers.
+Kit: ordinary contact, not here. Answers in 20 seconds. No buzz.
 
 WORKS: Kestrel Facilities, their address, 'Here is the parking permit form'.
 FAILS: the same sender, 'the office move'.
@@ -219,25 +222,31 @@ flowchart TD
   store("Side room")
   rc_dana_pc_1{"Dana's PC"}
   rc_hana_pc_2{"Hana's PC"}
-  rc_mr_coffee_3{"Coffee station"}
-  rc_npc_dana_whitlock_4("Dana Whitlock")
-  rc_npc_eli_mensah_5("Eli Mensah")
-  rc_npc_fay_brennan_6("Fay Brennan")
-  rc_npc_gus_haddad_7("Gus Haddad")
-  rc_npc_hana_sato_8("Hana Sato")
+  rc_ivor_pc_3{"Ivor's PC"}
+  rc_mr_coffee_4{"Coffee station"}
+  rc_npc_dana_whitlock_5("Dana Whitlock")
+  rc_npc_eli_mensah_6("Eli Mensah")
+  rc_npc_fay_brennan_7("Fay Brennan")
+  rc_npc_gus_haddad_8("Gus Haddad")
+  rc_npc_hana_sato_9("Hana Sato")
+  rc_npc_ivor_rhys_10("Ivor Rhys")
+  rc_npc_lena_okafor_11("Lena Okafor")
 
   office --> store
   office --> rc_dana_pc_1
   office --> rc_hana_pc_2
-  office --> rc_mr_coffee_3
-  office --> rc_npc_dana_whitlock_4
-  office --> rc_npc_eli_mensah_5
-  office --> rc_npc_fay_brennan_6
-  office --> rc_npc_gus_haddad_7
-  office --> rc_npc_hana_sato_8
+  office --> rc_ivor_pc_3
+  office --> rc_mr_coffee_4
+  office --> rc_npc_dana_whitlock_5
+  office --> rc_npc_eli_mensah_6
+  office --> rc_npc_fay_brennan_7
+  office --> rc_npc_gus_haddad_8
+  office --> rc_npc_hana_sato_9
+  office --> rc_npc_ivor_rhys_10
+  office --> rc_npc_lena_okafor_11
 
   class office,store room
-  class rc_dana_pc_1,rc_hana_pc_2,rc_mr_coffee_3 item
-  class rc_npc_dana_whitlock_4,rc_npc_eli_mensah_5,rc_npc_fay_brennan_6,rc_npc_gus_haddad_7,rc_npc_hana_sato_8 npc
+  class rc_dana_pc_1,rc_hana_pc_2,rc_ivor_pc_3,rc_mr_coffee_4 item
+  class rc_npc_dana_whitlock_5,rc_npc_eli_mensah_6,rc_npc_fay_brennan_7,rc_npc_gus_haddad_8,rc_npc_hana_sato_9,rc_npc_ivor_rhys_10,rc_npc_lena_okafor_11 npc
   class node_start start
 ```
