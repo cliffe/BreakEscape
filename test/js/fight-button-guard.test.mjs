@@ -58,11 +58,12 @@ function setup() {
     const w = new JSDOM(HTML).window, d = w.document;
     const place = (el, left, size = 64) => {
         el.getBoundingClientRect = () => rect(left, 500, size);
-        Object.defineProperty(el, 'offsetWidth', { get: () => 64, configurable: true });
     };
     place(d.getElementById('hud-mythos-button'), 108);
     place(d.getElementById('hud-block-button'), 200);
     place(d.getElementById('hud-punch-button'), 292);
+    // the unthemed bezel (hud.css)
+    for (const el of d.querySelectorAll('.combat-button')) el.style.boxShadow = '0 0 0 9px #c8c8c8';
     const s = { t: 10000, fight: true, log: [], walked: [] };
     const block = d.getElementById('hud-block-button');
     const actions = {
@@ -70,7 +71,7 @@ function setup() {
         blockOn: (e) => { e.preventDefault(); block.classList.add('held'); s.log.push(`on:${e.type}`); },
         blockOff: () => { block.classList.remove('held'); s.log.push('off'); }
     };
-    w.roomHasActiveHostile = () => s.fight;
+    w.playerInCombat = () => s.fight;
     s.remove = G.installFightButtonGuard({ win: w, doc: d, actions: () => actions, now: () => s.t });
     const canvas = d.querySelector('canvas');
     // stands in for the game's own listeners: what reaches them
@@ -80,9 +81,11 @@ function setup() {
         target.dispatchEvent(e);
         return e;
     };
-    const touch = (type, id, x, y = 530, target = canvas) => {
+    const touch = (type, id, x, y = 530, target = canvas, more = []) => {
         const e = new w.Event(type, { bubbles: true, cancelable: true });
-        e.changedTouches = [{ identifier: id, clientX: x, clientY: y, target }];
+        const list = [{ identifier: id, clientX: x, clientY: y, target }, ...more.map(([i, mx]) => ({ identifier: i, clientX: mx, clientY: 530, target }))];
+        // a getter on the prototype, as a browser's TouchEvent has
+        Object.setPrototypeOf(e, Object.create(Object.getPrototypeOf(e), { changedTouches: { get: () => list } }));
         target.dispatchEvent(e);
         return e;
     };
@@ -136,7 +139,7 @@ test('exceptions: other controls, open windows, a right click on a hostile', () 
     w.npcAtClientPoint = () => ({ npcId: 'guard' });
     w.npcHostileSystem = { isNPCHostile: () => true, isNPCKO: () => false };
     assert.equal(passes(380, 530, canvas, 2), true);
-    assert.equal(passes(380, 530, canvas, 0), false);   // a left click never strikes
+    assert.equal(passes(380, 530, canvas, 0), true);    // past the near miss, as without the guard
     w.npcHostileSystem.isNPCHostile = () => false;
     assert.equal(passes(380, 530, canvas, 2), false);
     assert.deepEqual(s.log, []);
@@ -151,6 +154,8 @@ test('Mythos gets the dead area and no press', () => {
 test('a near Block held by the mouse ends on release, or on sliding off, once', () => {
     const { d, s, block, mouse } = setup();
     d.getElementById('hud-mythos-button').remove();
+    // the button's own release, as ui/hud.js wires it
+    block.addEventListener('mouseleave', () => { if (block.classList.contains('held')) { block.classList.remove('held'); s.log.push('off'); } });
     mouse('mousedown', 180);
     mouse('mousemove', 178);
     assert.deepEqual(s.log, ['on:mousedown']);
@@ -159,7 +164,8 @@ test('a near Block held by the mouse ends on release, or on sliding off, once', 
     s.log.length = 0;
     mouse('mousedown', 180);
     mouse('mousemove', 230, 530, block);   // onto the button
-    mouse('mousemove', 150);               // and off
+    block.dispatchEvent(new block.ownerDocument.defaultView.MouseEvent('mouseleave'));   // and off
+    mouse('mousemove', 150);
     mouse('mouseup', 150);
     assert.deepEqual(s.log, ['on:mousedown', 'off']);
     assert.equal(block.classList.contains('held'), false);
@@ -195,6 +201,69 @@ test("Full ahead: guarded while shown, pressed by a near miss through its own li
     assert.equal(passes(372 + 60), false);   // just used: 64 px
     s.t += 4001;
     assert.equal(passes(372 + 40), true);
+});
+
+test('a hostile in the room that is not fighting leaves taps alone', () => {
+    const { w, s, passes } = setup();
+    s.fight = false;
+    w.roomHasActiveHostile = () => true;
+    assert.equal(passes(390), true);
+});
+
+test('no bezel drawn, no extra 11 px; a drawn one scales with --hud-zoom', () => {
+    const { d, s, passes } = setup();
+    const punch = d.getElementById('hud-punch-button');   // box ends at 356
+    punch.style.boxShadow = 'none';
+    assert.equal(passes(356 + 12), false);
+    assert.deepEqual(s.log, ['punch']);
+    assert.equal(passes(356 + 13), false);
+    assert.equal(passes(356 + 33), true);
+    assert.deepEqual(s.log, ['punch']);
+    punch.style.boxShadow = '0 0 0 9px red';
+    punch.style.setProperty('--hud-zoom', '2');
+    assert.equal(passes(356 + 22 + 32), false);
+    assert.equal(passes(356 + 22 + 33 + 32), true);
+});
+
+test('a tap or click on a hostile beyond the near miss goes to the game; within it, Punch', () => {
+    const { w, s, passes, touch } = setup();
+    w.npcAtClientPoint = () => ({ npcId: 'guard' });
+    w.npcHostileSystem = { isNPCHostile: () => true, isNPCKO: () => false };
+    assert.equal(passes(390), true);
+    touch('touchstart', 1, 390);
+    assert.deepEqual(s.walked, ['mousedown', 'touchstart']);
+    assert.equal(passes(372), false);
+    assert.deepEqual(s.log, ['punch']);
+    w.npcHostileSystem.isNPCKO = () => true;
+    assert.equal(passes(390), false);
+});
+
+test('two fingers in one event are judged one by one', () => {
+    const { w, d, s, touch, canvas } = setup();
+    const seen = [];
+    d.addEventListener('touchstart', (e) => seen.push([e.defaultPrevented, Array.from(e.changedTouches, (t) => t.identifier)]));
+    touch('touchstart', 1, 700, 530, canvas, [[2, 372], [3, 390]]);
+    assert.deepEqual(seen, [[false, [1]]]);
+    assert.deepEqual(s.log, ['punch']);
+});
+
+test('a dead touch on the tray strip is not cancelled, so it can still swipe; on the game it is', () => {
+    const { d, s, touch } = setup();
+    const strip = touch('touchstart', 1, 390, 530, d.getElementById('inventory-container'));
+    assert.equal(strip.defaultPrevented, false);
+    assert.deepEqual(s.walked, []);
+    assert.equal(touch('touchstart', 2, 390).defaultPrevented, true);
+});
+
+test('a second install replaces the first', () => {
+    const { w, d, s, passes } = setup();
+    let punches = 0;
+    const remove = G.installFightButtonGuard({ win: w, doc: d, actions: () => ({ punch: () => punches++ }), now: () => s.t });
+    passes(372);
+    assert.equal(punches, 1);
+    assert.deepEqual(s.log, []);
+    remove();
+    assert.equal(passes(372), true);
 });
 
 test('removed, it changes nothing', () => {

@@ -6,8 +6,8 @@
  *   within 32 px           nothing happens; 64 px while a fight button was used in the last 4 seconds
  *   further                as before
  *
- * Distances are screen (CSS) px from the button's drawn edge: its box plus the bezel ring, which is a box-shadow and
- * so takes no presses of its own. Everything is measured at the press. Only presses on the game or on bare HUD
+ * Distances are screen (CSS) px from the button's drawn edge: its box, plus the bezel ring where one is drawn (a
+ * box-shadow, so it takes no presses of its own; the themed buttons have none). Everything is measured at the press. Only presses on the game or on bare HUD
  * backing are judged; any other element (a control, a window, a menu) keeps its press.
  *
  * One capture-phase check on the window (mousedown, touchstart, and pointerdown for the page's own listeners), no
@@ -19,7 +19,7 @@ export const DEAD_PX = 32;
 export const DEAD_RECENT_PX = 64;
 export const RECENT_MS = 4000;
 
-/** nearOk: a near miss presses it (never Mythos: it costs tokens). ring: the bezel's reach (hud.css), unzoomed px. */
+/** nearOk: a near miss presses it (never Mythos: it costs tokens). ring: the bezel's reach (hud.css), before --hud-zoom. */
 export const GUARDED = [
     { key: 'block', selector: '#hud-block-button', ring: 11, nearOk: true },
     { key: 'punch', selector: '#hud-punch-button', ring: 11, nearOk: true },
@@ -41,6 +41,17 @@ export function resetFightButtonUse() { lastUsedAt = -Infinity; }
 /** Distance from a point to a rect, 0 inside it. */
 export function distanceToRect(x, y, r) {
     return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+}
+
+/**
+ * The ring as the page draws it now: none without a box-shadow (ui-themes.css takes it off), else scaled by
+ * --hud-zoom, the zoom hud.css puts on the button row. Read from the styles, so no reliance on how a browser
+ * reports offsetWidth under CSS zoom.
+ */
+function ringOf(doc, el, ring) {
+    const style = ring ? doc.defaultView?.getComputedStyle(el) : null;
+    if (!style?.boxShadow || style.boxShadow === 'none') return 0;
+    return ring * (parseFloat(style.getPropertyValue('--hud-zoom')) || 1);
 }
 
 /** A button's box grown by its ring at the scale it is drawn at. */
@@ -74,8 +85,7 @@ export function measureButtons(doc, { fighting, recent }) {
         const box = el?.getBoundingClientRect();
         if (!box || !(box.width > 0 && box.height > 0)) continue;
         const active = g.ownFight || fighting || recent;
-        const scale = el.offsetWidth ? box.width / el.offsetWidth : 1;
-        out.push({ key: g.key, el, nearOk: g.nearOk, rect: drawnRect(box, g.ring, scale),
+        out.push({ key: g.key, el, nearOk: g.nearOk, rect: drawnRect(box, ringOf(doc, el, g.ring)),
             dead: active ? (recent ? DEAD_RECENT_PX : DEAD_PX) : 0 });
     }
     return out;
@@ -84,22 +94,24 @@ export function measureButtons(doc, { fighting, recent }) {
 const isBacking = (doc, t) => !!t && (t === doc.body || t === doc.documentElement
     || t.matches?.(BACKING) === true || (t.tagName === 'CANVAS' && !!t.closest('#game-container')));
 
+let removeCurrent = null;
+
 /**
+ * One guard a page: installing again removes the earlier one.
  * actions: () => ({ punch(e), blockOn(e), blockOff(e) }) from ui/hud.js, or null where there are no fight buttons.
  * @returns {Function} remove the listeners
  */
 export function installFightButtonGuard({ win, doc, actions = () => null, now = clock } = {}) {
     if (!win?.addEventListener || !doc?.querySelector) return () => {};
+    removeCurrent?.();
     let held = null;            // a Block held by a near miss: { mouse: true } or { touch: identifier }
     let swallowUp = null;       // the mouse button whose press was taken, so its release is taken too
 
     const fighting = () => {
-        try { return win.roomHasActiveHostile?.() === true || win.playerInCombat?.() === true; } catch (e) { return false; }
+        // not roomHasActiveHostile: a dormant or leashed hostile in the room is no fight
+        try { return win.playerInCombat?.() === true; } catch (e) { return false; }
     };
-    // A right click punches towards the pointer, so on a hostile person it is an attack and stays one.
-    // (A tap or left click never strikes: game.js E7.)
-    const attacks = (x, y, mouseButton) => {
-        if (mouseButton !== 2) return false;
+    const hostileAt = (x, y) => {
         const id = win.npcAtClientPoint?.(x, y)?.npcId;
         return !!id && win.npcHostileSystem?.isNPCHostile?.(id) === true && win.npcHostileSystem?.isNPCKO?.(id) !== true;
     };
@@ -113,10 +125,13 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
     /** null: leave the press alone. */
     const judge = (target, x, y, mouseButton = 0) => {
         if (win.MinigameFramework?.currentMinigame || win.gameConfirmOpen?.()) return null;
-        if (target?.closest?.(BUTTONS) || !isBacking(doc, target) || attacks(x, y, mouseButton)) return null;
+        if (target?.closest?.(BUTTONS) || !isBacking(doc, target)) return null;
+        // A right click punches towards the pointer, so on a hostile person it stays an attack
+        if (mouseButton === 2 && hostileAt(x, y)) return null;
         const buttons = measure();
         const verdict = judgePress(x, y, buttons);
-        if (verdict.kind === 'clear') return null;
+        // Beyond the near miss, a press on a hostile person goes to the game as it always did
+        if (verdict.kind === 'clear' || (verdict.kind === 'dead' && hostileAt(x, y))) return null;
         return { ...verdict, el: buttons.find((b) => b.key === verdict.key)?.el };
     };
 
@@ -131,10 +146,11 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
             actions().blockOn(e);
         }
     };
-    const release = (e) => {
+    // No event handed on: preventDefault on a shared touchend would lose another finger's lift
+    const release = () => {
         if (!held) return;
         held = null;
-        actions()?.blockOff(e);
+        actions()?.blockOff();
     };
     const take = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
 
@@ -154,36 +170,48 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
     };
     const onMouseMove = (e) => {
         if (!held?.mouse) return;
-        if (e.target?.closest?.('#hud-block-button')) return;
+        // On the button itself: its own mouseleave and mouseup end the Block from here
+        if (e.target?.closest?.('#hud-block-button')) { held = null; return; }
         const verdict = judgePress(e.clientX, e.clientY, measure());
-        if (!(verdict.kind === 'near' && verdict.key === 'block')) release(e);   // slid off
+        if (!(verdict.kind === 'near' && verdict.key === 'block')) release();   // slid off
     };
     const onMouseUp = (e) => {
-        if (held?.mouse && e.button === 0) release(e);
+        if (held?.mouse && e.button === 0) release();
         if (swallowUp === e.button) { swallowUp = null; e.stopPropagation(); }
     };
     const onTouchStart = (e) => {
         const touches = Array.from(e.changedTouches || []);
         const verdicts = touches.map((t) => judge(t.target || e.target, t.clientX, t.clientY));
-        // Fingers landing together on one element share the event: if any is clear of the buttons, all go on
-        if (!touches.length || verdicts.some((v) => !v)) return;
-        take(e);
-        verdicts.forEach((v, i) => { if (v.kind === 'near') press(v, e, { touch: touches[i].identifier }); });
+        if (!verdicts.some(Boolean)) return;
+        const rest = touches.filter((t, i) => !verdicts[i]);
+        let by = e;
+        if (rest.length) {
+            // Fingers landing together share the event: later listeners see only the ones clear of the buttons.
+            // The event itself goes on, so the button handlers get a stand-in they cannot cancel it with
+            Object.defineProperty(e, 'changedTouches', { configurable: true, value: rest });
+            by = { type: e.type, preventDefault() {} };
+        } else if (verdicts.every((v) => v.kind === 'dead') && touches.every((t) => (t.target || e.target)?.tagName !== 'CANVAS')) {
+            e.stopPropagation();   // bare backing: not cancelled, so a swipe there still scrolls the tray strip
+        } else take(e);
+        verdicts.forEach((v, i) => { if (v?.kind === 'near') press(v, by, { touch: touches[i].identifier }); });
     };
     // A finger's later events stay with the element it started on, so as on the button itself it holds until lifted
     const onTouchEnd = (e) => {
-        if (held && Array.from(e.changedTouches || []).some((t) => t.identifier === held.touch)) release(e);
+        if (held && Array.from(e.changedTouches || []).some((t) => t.identifier === held.touch)) release();
     };
-    const onBlur = (e) => { if (held?.mouse) release(e); };
+    const onBlur = () => { if (held?.mouse) release(); };
 
     const listeners = [['pointerdown', onPointerDown], ['mousedown', onMouseDown], ['mousemove', onMouseMove],
         ['mouseup', onMouseUp], ['touchstart', onTouchStart], ['touchend', onTouchEnd], ['touchcancel', onTouchEnd]];
     const options = { capture: true, passive: false };
     for (const [type, fn] of listeners) win.addEventListener(type, fn, options);
     win.addEventListener('blur', onBlur);
-    return () => {
+    const remove = () => {
         for (const [type, fn] of listeners) win.removeEventListener(type, fn, options);
         win.removeEventListener('blur', onBlur);
         held = null;
+        if (removeCurrent === remove) removeCurrent = null;
     };
+    removeCurrent = remove;
+    return remove;
 }
