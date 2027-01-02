@@ -1309,7 +1309,7 @@ async function mailRun(run, state) {
     }
 
     // The ending's list: a row for each part that passed or failed, and one row, naming them, for the parts that
-    // share "the email failed before ..." or "not tried yet"
+    // share "the email failed before ...", "not tried yet" or the same words once Mythos has given up
     function passedRows() {
         const rows = [];
         const shared = new Map(); // by kind: its row
@@ -1319,8 +1319,10 @@ async function mailRun(run, state) {
             rows.push(shared.set(kind, { label: PART_LABEL[st], text: text(false) }).get(kind));
         };
         for (const st of STEPS) {
-            const own = good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st) : null;
-            if (own !== null) rows.push({ label: PART_LABEL[st], text: own });
+            const end = gaveUp && !good[st] ? gaveUpText(st) : null;
+            const own = good[st] ? partText(st, good[st]) : failed.has(st) ? failedText(st) : null;
+            if (end !== null) share(end, st, () => end);
+            else if (own !== null) rows.push({ label: PART_LABEL[st], text: own });
             else if (judged.has(st)) share('judged', st, (many) => `${draftStays ? 'in the draft, but ' : ''}the email failed before ${many ? 'these' : 'this'} counted`);
             else share('untried', st, () => 'not tried yet');
         }

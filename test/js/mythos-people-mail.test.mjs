@@ -431,6 +431,9 @@ test('somebody no email can win: three paid tries, the plain line, then free and
     assert.match(list, /Reason: nothing that would get past Ruth/);
     assert.match(list, /From: .*Sam Okoro/, 'a sender Ruth does trust is never listed as one she does not');
     assert.doesNotMatch(list + stripText(), /yet|again|Find out|before this counted/);
+    // Reason stands between them in the list; the two that say the same still share one row
+    assert.ok(partRows().includes('Greeting, Request: made no difference'), partRows().join(' | '));
+    assert.equal(partRows().filter((r) => /made no difference/.test(r)).length, 1);
     assert.equal(sentCount(), 0);
     close();
     // workOnMail alone knows nothing of the feed: the run is allowed again, and costs nothing
