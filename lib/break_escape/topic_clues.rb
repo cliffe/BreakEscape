@@ -128,16 +128,23 @@ module BreakEscape
       i.is_a?(Integer) && i >= 0 ? i : DEFAULT_RELIC_INDEX
     end
 
-    # The suspects (in suspect order) whose quest is a relic quest, when the case has `relics`; else [].
+    # The suspects (in suspect order) whose quest or favour (kind 'favour') wants a keepsake, when the case has
+    # `relics`; else [].
     def relic_suspects(data, suspects = nil)
       tc = config(data)
       return [] unless tc && tc['relics'].is_a?(Hash)
 
-      quests = data.dig('social', 'deduction', 'quests')
-      return [] unless quests.is_a?(Hash)
-
       suspects ||= Array(data.dig('social', 'deduction', 'suspects')).grep(String).uniq
-      suspects.select { |s| quests[s].is_a?(Hash) && quests[s]['relic'] == true }
+      suspects.select { |s| relic_owner(data, s) }
+    end
+
+    # 'quest', 'favour' or nil: which of the suspect's asks the keepsake belongs to.
+    def relic_owner(data, suspect)
+      quest = data.dig('social', 'deduction', 'quests', suspect)
+      return 'quest' if quest.is_a?(Hash) && quest['relic'] == true
+
+      favour = data.dig('social', 'deduction', 'favours', suspect)
+      'favour' if favour.is_a?(Hash) && favour['kind'] == 'favour' && favour['relic'] == true
     end
 
     def relic_quest?(data, suspect)

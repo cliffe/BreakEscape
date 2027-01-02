@@ -438,7 +438,9 @@ module ValidateSocial
 
       favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
       routed = cell.is_a?(Hash) && Array(cell['routes']).any? { |r| r.is_a?(Hash) && (ignore_via.nil? || r['via'] != ignore_via) }
-      return true if routed || (cell.is_a?(Hash) && favours.key?(cell['suspect']))
+      errand = cell.is_a?(Hash) && favours.key?(cell['suspect']) &&
+               !(favours[cell['suspect']].is_a?(Hash) && favours[cell['suspect']].key?('kind'))
+      return true if routed || errand
 
       named = []
       walk(ded, '') do |h, _|

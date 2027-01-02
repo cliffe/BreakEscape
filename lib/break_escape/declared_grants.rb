@@ -18,6 +18,7 @@ module BreakEscape
   #   conditionalActions[k].actions[j]         esd-pushbutton-minigame.js
   #   <confirm_action>.onConfirm[j]            apply-actions.js, when the confirm_action
   #                                            itself sits on one of these paths
+  #   social.deduction.favours.<s>.reward[j]   deduction effects, for a kind "favour" entry
   #
   # Anything under flagRewards (server-delivered), eventMappings (never run) or
   # startItemsInInventory is not a grant, nor are notepad and decor cups.
@@ -116,6 +117,13 @@ module BreakEscape
       end
     end
 
+    # A gift in the reward of a favour of kind "favour" (quests CONTRACT.md), which the client runs from the
+    # deduction effects. An entry without that kind is the old evidence-case errand and is unchanged.
+    def favour_reward?(scenario_data, keys)
+      keys.length == 6 && keys[0, 3] == %w[social deduction favours] && keys[4] == 'reward' &&
+        scenario_data.dig(*keys[0, 4], 'kind') == 'favour'
+    end
+
     def collect(scenario_data)
       out = []
       return out unless scenario_data.is_a?(Hash)
@@ -129,7 +137,8 @@ module BreakEscape
         excluded = keys.any? { |k| SKIPPED_KEYS.include?(k) }
         never_run = keys.any? { |k| NEVER_RUN_KEYS.include?(k) }
         out << { path: path_string(keys), item: node['item'],
-                 excluded: excluded, executed: !excluded && !never_run && executed?(keys) }
+                 excluded: excluded,
+                 executed: !excluded && !never_run && (executed?(keys) || favour_reward?(scenario_data, keys)) }
       end
       out
     end
