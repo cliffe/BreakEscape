@@ -136,6 +136,8 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         // Phones stack the consequence panel under the map: the cue says the cost is below
         this._bodyCue = attachMoreBelowCue(this.container.querySelector('.nsm-body'),
             { footer: this.container.querySelector('.nsm-action-bar') });
+        // Below 500px tall the whole wrapper scrolls instead, and the body does not (the CSS)
+        this._wrapperCue = attachMoreBelowCue(this.container.querySelector('.nsm-wrapper'));
 
         // Reopened after the rules were reviewed: SEVER stays unlocked (sis01 reading R2 D5)
         const reviewedVar = this.params.rulesReviewedVar || 'network_rules_reviewed';
@@ -266,6 +268,8 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         this._moreBelow = null;
         this._bodyCue?.destroy();
         this._bodyCue = null;
+        this._wrapperCue?.destroy();
+        this._wrapperCue = null;
         super.cleanup();
     }
 
@@ -376,6 +380,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         this._drawConnections();
         this._updateConsequencePanel();
         this._bodyCue?.update();
+        this._wrapperCue?.update();
 
         if (window.playUISound) window.playUISound('toggle');
     }
