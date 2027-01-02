@@ -64,6 +64,10 @@ const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: 
 const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
+// m06 server room: a slow cold haze drifting through the two ceiling light shafts above the racks
+const M06_SERVER_ROOM = { mist: { area: [40, 80, 330, 95], alpha: 0.1 } };
+// m06 data centre: the desk monitor's glass, and a faint haze high in the light shafts (above the wall signs)
+const M06_DATA_CENTER = { screen: { area: [246, 230, 40, 25], strength: 0.5 }, mist: { area: [60, 40, 290, 55], alpha: 0.1, dir: -1 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -100,6 +104,10 @@ export const CHAT_FX = {
     'm04_battery_hall_2_vent.png': M04_BATTERY_HALL_VENT,
     'm04_battery_hall_2_vent_blended.png': M04_BATTERY_HALL_VENT,
     'm06_hq_night.png': M06_HQ_NIGHT,
+    'm06_server_room.png': M06_SERVER_ROOM,
+    'm06_server_room_blended.png': M06_SERVER_ROOM,
+    'm06_data_center.png': M06_DATA_CENTER,
+    'm06_data_center_blended.png': M06_DATA_CENTER,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,
     'm10_server_hall_left.png': M10_SERVER_HALL_LEFT,
