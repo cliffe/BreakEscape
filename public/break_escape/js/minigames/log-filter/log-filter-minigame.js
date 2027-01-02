@@ -56,6 +56,12 @@ export function logFilterCountText(matching, total) {
 // its own instructionText or flagCue: false. Flip this one constant to false to make it opt-in again.
 const DEFAULT_FLAG_CUE = true;
 
+// "Click" reads as "Tap" on a touch-first device, by the tutorial's own test
+function tapWords(text) {
+    if (globalThis.window?.getTutorialManager?.()?.touchFirst !== true) return text;
+    return String(text).replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+}
+
 export class LogFilterMinigame extends MinigameScene {
     // Draws in the shared console window (UI decision X8): title bar and X come from there
     static consoleWindow = true;
@@ -1581,7 +1587,7 @@ export class LogFilterMinigame extends MinigameScene {
             || (this._anomaly && this._flagCue ? `Select the entry that doesn't fit, then press [${this._flagActionLabel}].` : '');
         if (cueText && !this._sessionFlagged) {
             const cue = this._el('span', 'lf-status-bar-instruction');
-            cue.textContent = displayDashes(cueText);
+            cue.textContent = tapWords(displayDashes(cueText));
             sb.appendChild(cue);
         }
     }

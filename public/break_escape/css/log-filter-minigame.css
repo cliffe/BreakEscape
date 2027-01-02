@@ -462,6 +462,10 @@
     cursor: pointer;
     padding: 3px 8px;
     letter-spacing: 0.03em;
+    /* wrap between words only, never inside "INVESTIGATE" */
+    overflow-wrap: normal;
+    word-break: keep-all;
+    flex-shrink: 0;
 }
 
 .lf-detail-btn:hover {

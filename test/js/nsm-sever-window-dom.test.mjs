@@ -29,7 +29,7 @@ test('the cue sits in the scrolling text, follows the window opening, and goes w
     mg.init();
     mg.start();
     const body = mg.container.querySelector('.nsm-modal-body');
-    const cues = () => document.querySelectorAll('.scroll-cue-below');
+    const cues = () => document.querySelectorAll('.nsm-modal-body .scroll-cue-below, .nsm-modal .scroll-cue-below');
     assert.equal(cues().length, 1);
     assert.ok(body.contains(cues()[0]), 'the cue is in the text that scrolls');
     assert.equal(body.contains(mg.container.querySelector('#nsm-modal-yes')), false, 'YES does not scroll away');

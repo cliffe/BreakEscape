@@ -264,6 +264,7 @@
 /* ── Action bar ─────────────────────────────────────────────────────────────── */
 
 .nsm-action-bar {
+    position: relative;   /* the "more below" cue sits on its top edge */
     display: flex;
     align-items: center;
     justify-content: space-between;
