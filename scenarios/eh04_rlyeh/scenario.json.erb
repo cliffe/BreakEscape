@@ -511,52 +511,53 @@ v_mail = { 'solheim' => 'i.solheim@theorme.example', 'brooks' => 'a.brooks@theor
            'ito' => 'j.ito@theorme.example', 'karimi' => 'h.karimi@theorme.example' }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
-# D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
+# Each line holds at every grade: none says whether the Door opened. handed_cultist, helped_innocent and errand_open
+# are the quest outcomes (the other four are D3_CREDITS.md word for word).
 v_credit = {
   'solheim' => {
     'beaten' => "Ingrid Solheim was knocked out and taken to the brig. Her chain never went round the Orme's wheel.",
     'wronged' => "Ingrid Solheim was locked up for something she never did. Her only slip was leaving the bridge PC signed in.",
-    'handed_cultist' => 'Ingrid Solheim took the keepsake you found her and climbed the Door steps to watch.',
-    'helped_innocent' => "Ingrid Solheim kept the keepsake you found her by the Orme's wheel.",
+    'handed_cultist' => 'Ingrid Solheim had you talk the captain into sleeping, then left the wheel for the Door steps.',
+    'helped_innocent' => 'Ingrid Solheim got her quiet watch, and the captain got some sleep.',
     'standing' => "Ingrid Solheim was a cultist, and she was never caught. She brought a chain aboard for the Orme's wheel.",
     'untouched' => "Ingrid Solheim stood her watch at the Orme's wheel and checked every number on the screen.",
-    'errand_open' => 'Ingrid Solheim asked for a keepsake and never got it. She stood her watch without it.'
+    'errand_open' => 'Ingrid Solheim asked you to get the captain to bed. You never came back to her about it.'
   },
   'brooks' => {
     'beaten' => "Aaliyah Brooks ended the night in the brig, well away from the engine's trip switch.",
     'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
-    'handed_cultist' => 'Aaliyah Brooks took the keepsake you found her and walked up to the Door with it.',
-    'helped_innocent' => 'Aaliyah Brooks kept the keepsake you found her in the engine room, where she could see it.',
+    'handed_cultist' => 'Aaliyah Brooks took the spare start key you fetched her and walked up to the Door with it.',
+    'helped_innocent' => 'Aaliyah Brooks put the spare start key where nobody could start the engine by mistake.',
     'standing' => 'Aaliyah Brooks was a cultist, and she walked free. Nobody on the Orme ever found out.',
     'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
-    'errand_open' => 'Aaliyah Brooks asked for a keepsake and never got it. She minded the engine without it.'
+    'errand_open' => 'Aaliyah Brooks asked you for the spare start key. It never reached her.'
   },
   'bell' => {
     'beaten' => 'Dr Marcus Bell was knocked down and held in the brig. No false ranges reached the bridge from him.',
     'wronged' => "Dr Marcus Bell was locked up for something he never did. He still didn't trust that chart.",
-    'handed_cultist' => 'Dr Marcus Bell took the keepsake you found him and went to stand on the Door steps.',
-    'helped_innocent' => 'Dr Marcus Bell kept the keepsake you found him on the chart table and called his depths.',
+    'handed_cultist' => 'Dr Marcus Bell had you hold the old book up to the Door, then went to stand on the steps.',
+    'helped_innocent' => 'Dr Marcus Bell took his readings while you held the old book up, and wrote every one down.',
     'standing' => 'Dr Marcus Bell was a cultist, and he stayed free. He called his own depths to the bridge, unchecked.',
     'untouched' => 'Dr Marcus Bell called a depth every half minute and never lost count.',
-    'errand_open' => 'Dr Marcus Bell asked for a keepsake and never got it. He called the depths without it.'
+    'errand_open' => 'Dr Marcus Bell asked you about the old book. You never reported back to him.'
   },
   'ito' => {
     'beaten' => "Jun Ito was put in the brig. Nobody jammed the Orme's radio.",
     'wronged' => "Jun Ito was locked up for something he never did. He'd only been calling his daughter.",
-    'handed_cultist' => 'Jun Ito took the keepsake you found him and carried it up the Door steps.',
-    'helped_innocent' => 'Jun Ito kept the keepsake you found him by the radio and never missed a call.',
+    'handed_cultist' => 'Jun Ito had you send the Skerry away, then went up the Door steps.',
+    'helped_innocent' => 'Jun Ito got word to the Skerry through you, and nobody had to cross that swell.',
     'standing' => 'Jun Ito was a cultist, and nobody caught him. He sat at the radio and chose which calls went out.',
     'untouched' => 'Jun Ito answered every call that came in, and rang Hana when he could.',
-    'errand_open' => 'Jun Ito asked for a keepsake and never got it. He stayed at the radio without it.'
+    'errand_open' => 'Jun Ito asked you to stand the Skerry off. You never reported back to him.'
   },
   'karimi' => {
     'beaten' => 'Hamid Karimi spent the night in the brig. He showed nobody from the sea where to climb aboard.',
     'wronged' => "Hamid Karimi was locked up for something he never did. He'd only asked a forum about a rock.",
-    'handed_cultist' => 'Hamid Karimi took the keepsake you found him and climbed the Door steps with it.',
-    'helped_innocent' => 'Hamid Karimi kept the keepsake you found him at the rail and watched the water.',
+    'handed_cultist' => 'Hamid Karimi had you watch the water by his lamp, then climbed the Door steps.',
+    'helped_innocent' => 'Hamid Karimi had you watch the water by his lamp, and slept easier for it.',
     'standing' => 'Hamid Karimi was a cultist, and he was never caught. He watched the water for the ones from the sea.',
     'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
-    'errand_open' => 'Hamid Karimi asked for a keepsake and never got it. He kept the lookout without it.'
+    'errand_open' => 'Hamid Karimi asked you to watch the water from the rail. You never reported back to him.'
   }
 }
 
@@ -571,7 +572,7 @@ v_s.each do |s|
   v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "post_#{s}", 'deduction' => {'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'osint', 'id' => "post_#{s}", 'place' => "#{v_first[s]}'s crew page", 'room' => 'bridge' }] } }
   v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
-    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[s]}" }] } }
+    { 'via' => 'favour', 'id' => s, 'place' => "A job for #{v_first[s]}" }] } }
   v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
     { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
@@ -1709,12 +1710,12 @@ v_open_screen = lambda do |json|
     { 'eventPattern' => 'game_loaded', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } }]
   JSON.generate(h)
 end
-# FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
+# FB4: knocking out someone whose job the player took on (pq_<s>_taken) draws one short line from Kit, the same
 # words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
 # and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
 v_witness_rows = ["You've knocked them out! What for?", "Somebody help, they're out cold!"].then do |lines|
   %w[solheim brooks bell ito karimi].each_with_index.map do |victim, i|
-    { 'eventPattern' => "npc_ko:#{victim}", 'condition' => "globalVars.pq_#{victim}_wants !== ''", 'onceOnly' => true,
+    { 'eventPattern' => "npc_ko:#{victim}", 'condition' => "globalVars.pq_#{victim}_taken === true", 'onceOnly' => true,
       'bark' => lines[i % 2] }
   end
 end
@@ -1873,7 +1874,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's the Door up the steps." } },
             { "eventPattern": "doom_shown", "condition": "data.level < 35 && globalVars.r_door_said !== true", "onceOnly": true, "setGlobal": { "r_door_said": true },
               "sendTimedMessage": { "delay": 5000, "message": "It's shut for now. Keep it that way." } },
-            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and fights all open it further." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Break-ins, gunshots, fights and helping a cultist all open it further." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "If it opens all the way, the muster starts early, ready or not." } },
             { "eventPattern": "doom_threshold:ajar", "onceOnly": true, "delayMs": 600,
               "actions": [ { "type": "lighting_dip", "level": 0.85, "ms": 1200 } ] },
@@ -1927,7 +1928,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
                   { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
                     'setGlobal' => { 'r_relic_told' => true },
-                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>,
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'Some of the crew may ask for a keepsake. That small favour is safe. Their bigger jobs are another matter, so be sure who you help.' } }.to_json }.join(",\n            ") %>,
 <%# CAMP_FIX 4, appended last: the first time out on the open deck after the briefing, the Handler points ashore once.
     r_camp_told opens the optional "Ashore" aim. The camp stays optional. %>
             { "eventPattern": "room_entered:open_deck", "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true", "onceOnly": true,
@@ -2031,7 +2032,9 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     applies at load, so a reload finds her asleep, and it swaps back when cap_awake is set. Otherwise it is just her bunk. %>
       "objects": <%= (v_objs["captain_cabin"] + [
         { 'type' => 'spare_start_key', 'id' => 'spare_start_key', 'sprite' => 'key', 'name' => 'Spare start key', 'takeable' => true,
-          'observations' => 'A key on a float tag: ENGINE START, SPARE.', 'onPickup' => { 'setVariable' => { 'brooks_key_found' => true } } },
+          'observations' => 'A key on a float tag: ENGINE START, SPARE.',
+        # Along from the kettle, clear of its tap range. Worked out from the kettle's place, not rendered yet.
+        'position' => { 'x' => 4.45, 'y' => 2.45, 'elevation' => 16 }, 'onPickup' => { 'setVariable' => { 'brooks_key_found' => true } } },
         { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
           'position' => { 'x' => 7.96875, 'y' => 2.9375, 'elevation' => 46 }, # drawn above the map's bunk, or she's hidden
           'spriteVariants' => [{ 'condition' => 'globalVars.solheim_doing_done && !globalVars.cap_awake && !globalVars.pq_finale',
@@ -2292,7 +2295,7 @@ end
       "connections": { "west": "square" },
       "npcs": [],
       "objects": <%= (v_objs["lab_hut"] + [
-        { 'type' => 'hut_book', 'id' => 'hut_book', 'sprite' => 'book1', 'name' => "Expedition's old book", 'takeable' => true,
+        { 'type' => 'hut_book', 'id' => 'hut_book', 'sprite' => 'book1', 'name' => "Expedition's old book", 'takeable' => true, 'position' => { 'x' => 7.6, 'y' => 2.1, 'elevation' => 18 },
           'observations' => "An old book the expedition found on the island. Pencil notes in the margins say it was read aloud on the steps." } ]).to_json %>
     },
     "door_steps": {
@@ -2498,8 +2501,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n >= 3 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "One cultist is still free aboard.", "condition": "globalVars.r_standing_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_standing_n === 1 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "At least two cultists are still free aboard.", "condition": "globalVars.r_standing_n >= 2 && globalVars.r_none_stopped !== true || globalVars.r_standing_n >= 2 && globalVars.rlyeh_grade === 'fed'" },
-        { "text": "You fetched one cultist what they asked for.", "condition": "globalVars.r_altar_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_altar_n === 1 && globalVars.rlyeh_grade === 'fed'" },
-        { "text": "You fetched two or more cultists what they asked for.", "condition": "globalVars.r_altar_n >= 2 && globalVars.r_none_stopped !== true || globalVars.r_altar_n >= 2 && globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You did a job for one cultist.","condition": "globalVars.r_altar_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_altar_n === 1 && globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You did jobs for two or more cultists.","condition": "globalVars.r_altar_n >= 2 && globalVars.r_none_stopped !== true || globalVars.r_altar_n >= 2 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "The noise opened the Door all the way and started the muster early. SAFETYNET has filed it as a minor undersea earthquake. Nobody reported any damage.", "condition": "globalVars.s_door_full === true" },
         { "text": "SAFETYNET has filed it as a minor undersea earthquake. Nobody reported any damage.", "condition": "globalVars.s_door_full !== true" }
       ] },
