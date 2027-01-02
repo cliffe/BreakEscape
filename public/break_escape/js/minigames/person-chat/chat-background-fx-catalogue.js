@@ -53,6 +53,9 @@ const M04_SCADA = { screen: [{ area: [[97, 210, 16, 17], [[116, 210], [136, 210]
 const M04_BATTERY_HALL_VENT = { mist: { area: [150, 40, 250, 260], alpha: 0.12, dir: -1, colour: '#b89a88' }, flicker: { area: [318, 154, 82, 132], at: [385, 220], radius: 60, strength: 0.35 } };
 // The check-in kiosk's slanted screen, left of the desk (the desk monitors are off at night)
 const M04_MAIN_ENTRANCE = { screen: { area: [[27, 206], [38, 205], [47, 228], [37, 230]], strength: 0.5 } };
+// The security office's CCTV wall: eight camera screens in two rows (the desk monitors stay still)
+const M04_SECURITY_OFFICE = { screen: { area: [[108, 154, 26, 20], [138, 154, 26, 20], [168, 154, 26, 20], [198, 154, 26, 20],
+    [108, 179, 26, 19], [138, 179, 26, 19], [168, 179, 26, 19], [198, 179, 26, 19]], strength: 0.5 } };
 const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
 const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
 // Five screens above, nine below (the two behind the pink desk monitor cut short)
@@ -103,6 +106,8 @@ export const CHAT_FX = {
     'm04_battery_hall_2_vent_blended.png': M04_BATTERY_HALL_VENT,
     'm04_main_entrance.png': M04_MAIN_ENTRANCE,
     'm04_main_entrance_blended.png': M04_MAIN_ENTRANCE,
+    'm04_security_office.png': M04_SECURITY_OFFICE,
+    'm04_security_office_blended.png': M04_SECURITY_OFFICE,
     'm06_hq_night.png': M06_HQ_NIGHT,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,

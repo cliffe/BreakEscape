@@ -592,6 +592,42 @@
      "width": 36,
      "x": 252.0,
      "y": 210.0
+    },
+    {
+     "gid": 897,
+     "height": 45,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 36,
+     "y": 300
+    },
+    {
+     "gid": 914,
+     "height": 40,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 29,
+     "x": 180,
+     "y": 300
+    },
+    {
+     "gid": 294,
+     "height": 21,
+     "id": 40,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 58,
+     "y": 300
     }
    ],
    "opacity": 1,
@@ -723,6 +759,18 @@
      "width": 20,
      "x": 250.0,
      "y": 211.4
+    },
+    {
+     "gid": 1131,
+     "height": 8,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 8,
+     "x": 216,
+     "y": 101
     }
    ],
    "opacity": 1,
@@ -801,6 +849,28 @@
      "width": 32,
      "x": 254.0,
      "y": 200.0
+    },
+    {
+     "height": 8,
+     "id": 36,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 12,
+     "x": 40,
+     "y": 292
+    },
+    {
+     "height": 8,
+     "id": 38,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 182,
+     "y": 292
     }
    ],
    "opacity": 1,
@@ -811,7 +881,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 34,
+ "nextobjectid": 41,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3244,7 +3314,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 320,
+   "tilecount": 322,
    "tileheight": 60,
    "tiles": [
     {
@@ -5166,6 +5236,18 @@
      "image": "../objects/aes_office_chair1.png",
      "imageheight": 54,
      "imagewidth": 33
+    },
+    {
+     "id": 330,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 331,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
