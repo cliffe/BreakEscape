@@ -50,6 +50,9 @@ VAR solheim_doing_done = false
 VAR r_role_technician = false
 // Synced scenario global: set by whoever gives the player a capture log first (Jun or Ingrid), so nobody holds two.
 VAR r_log_given = false
+// Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
+VAR con_solheim = false
+VAR rap_solheim = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -127,6 +130,8 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
 * {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
+* {con_solheim and not solheim_done() and not pq_solheim_lost and not pq_finale} [Kit says you're the best hand at the wheel he's sailed with. #kind:con] -> say_con
+* {rap_solheim and not solheim_done() and not pq_solheim_lost and not pq_finale} [Saw your post about the watch log. A captain who reads it, rare. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -161,6 +166,20 @@ Ingrid Solheim: Done. I signed in and read it. Nothing in that log I didn't know
 === con_login ===
 Ingrid Solheim: Captain's orders. Fine. #give_item:notes:solheim_watch_login
 Ingrid Solheim: Sign out when you're done.
+-> hub.topics
+
+// Con (CONTRACT s12): a light bluff, a friend in common (Kit the bosun). Same words whatever her role; it wins her
+// over and tells nothing. Never repeats her good moment (the signed-in bridge PC).
+=== say_con ===
+Ingrid Solheim: Kit said that? He doesn't throw those about. #moment:solheim_con
+Ingrid Solheim: Hm. All right. You'll do.
+-> hub.topics
+
+// Rapport (CONTRACT s12): common ground from her crew-page post about keeping the watch log tidy. Same words
+// whatever her role.
+=== say_rapport ===
+Ingrid Solheim: You read that? She does, every watch. Most skippers don't. #moment:solheim_rapport
+Ingrid Solheim: Good to be noticed. You're welcome up here.
 -> hub.topics
 
 // The story mark (unlocked workstation). True whatever her role. A warning goes down well; blame does not.

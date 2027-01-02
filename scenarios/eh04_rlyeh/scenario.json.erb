@@ -455,6 +455,9 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "fav_<%= s %>_ready": false,
     "fav_<%= s %>_done": false,
     "fav_<%= s %>_refused": "",
+<%# Con and rapport (CONTRACT s12): server-written, true only while the exchange is on offer and not yet used. %>
+    "con_<%= s %>": false,
+    "rap_<%= s %>": false,
 <% end %>
     "brooks_key_yes": false,
     "brooks_key_found": false,
@@ -705,6 +708,10 @@ v_post_lines = {
                    'Another old sea chart for the box.']
 }
 
+# Con and rapport (CONTRACT s12): each suspect's rapport reads one of their own crew-page posts (r_mail_<s>, a fixed
+# fact, never a dealt clue). Entries are added here as each suspect's con and rapport lines are wired into their ink.
+v_conrap_posts = { 'solheim' => ['r_mail_solheim'] }
+
 v_tc = {
   'cultists' => { 'min' => 1, 'max' => 3 },
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
@@ -745,11 +752,20 @@ v_tc = {
   'influence' => {
     'start' => 1, 'startByRole' => { 'con_artist' => 2 }, 'cost' => { 'other' => 1, 'self' => 2 },
     'find' => 1, 'favour' => 2, 'falseAccusation' => -1,
+    # Con and rapport (CONTRACT s12): +1 each, once per person, beside the good moment. The con is on offer to the Con
+    # Artist from the start and to anyone else once they have ever reached level 2 with that person. The con/rapport
+    # rows below are added per suspect, keyed by v_conrap_posts, as each one's ink is wired.
+    'con' => { 'roles' => ['con_artist'], 'level' => 2 },
     'events' => v_s.to_h do |s|
       rows = [{ 'id' => "#{s}_moment", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
               { 'id' => "#{s}_lapse", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
       caught = { 'brooks' => 'r_ap_caught_brooks', 'bell' => 'lap_bell_laptop_warned', 'ito' => 'lap_ito_tablet_warned' }[s]
       rows << { 'id' => "#{s}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => caught } } if caught
+      if v_conrap_posts.key?(s)
+        rows << { 'id' => "#{s}_con", 'kind' => 'con', 'by' => 1, 'when' => { 'talk' => true } }
+        rows << { 'id' => "#{s}_rapport", 'kind' => 'rapport', 'by' => 1, 'when' => { 'talk' => true },
+                  'posts' => v_conrap_posts.fetch(s) }
+      end
       [s, rows]
     end
   },
