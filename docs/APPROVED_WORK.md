@@ -23,6 +23,7 @@ Work the owner has already said yes to, for later. **Look here first when you ha
 | A8 | **Phone calls to suspects.** A short, natural chat that uses what the player found online to trick someone. The person is seen answering, and the player has to be out of their sight. Suits the Con Artist. | 1 Jan 2027: "Yes, don't wait, plan and build this." Then, as A7: plans first. Then, the same evening: "Implement the calls as presented, with all the features." | L | Nothing | building (SE1) |
 | A9 | **People checking and answering email as part of their day**, on their phone or PC. A muffled buzz, unlike the player's own phone, brings a quicker reply. Replies are never slower than today. | 1 Jan 2027: "Checking and responding to email could be a need covered by the social needs of NPCs", then "Plus the emails as discussed" | M | After the first calls | building (SE1) |
 | A10 | **Joined outdoor areas load by themselves** when nothing between them is locked, so the grounds look like one place. | 1 Jan 2027: "Consider auto loading "rooms" in outdoor areas where they are unlocked and are just connecting outdoor areas." | M | Nothing | planning (BE0) |
+| A11 | **Calling somebody away from their desk**, by email, phone call or a word, or with food put down somewhere else. Some people lock their screen and some leave it open, the same in every game. A keylogger pays off with the careful ones. Goes in the mission skill and all four Eldritch Hacker missions. | 2 Jan 2027: "It's a good mechanism to draw them away, also dropping food like cake works, etc. It's good even if they log in, for things like keyloggers. If they aren't actively at a PC it does less, but that's fine." | M | After the 4 Jan release | planned (SE1) |
 
 ## 2. Fixes waiting, no approval needed
 
@@ -39,6 +40,8 @@ Small faults found in testing and left until after the 4 Jan release.
 | F7 | "Next mission" can open an old finished game, or sit behind EXIT MISSION | S | built, #1436 |
 | F8 | Lock screen on very small phones (320x568) | S | waiting |
 | F9 | People who turn back at a door while a popup is open | S | built, #1436 |
+| F10 | A reload while a delayed call, chat or other delayed reaction is waiting to start loses it, unless its event can happen again. It's lost for every mapping with `delayMs`. Save the waiting ones and start them again on load. Needs a small change to what the server accepts in a saved game, so it gets an Opus review first | M | waiting; SE1 has a plan. Missions can already cover a needed call with a second mapping on `game_loaded` |
+| F11 | The phone shows an empty Messages screen for a moment while it loads | S | waiting |
 
 ## 3. Told the owner, no clear yes yet
 
@@ -46,7 +49,6 @@ Ask before building these.
 
 | Id | Idea | Size |
 |---|---|---|
-| Q1 | An email that calls somebody away, so they leave their screen open. Needs unlocked screens as a feature first. | M |
 | Q2 | Mythos doing the fake sign-in page kind of phishing | M |
 | Q3 | Guests' own rooms in the lodge | L |
 
