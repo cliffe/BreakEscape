@@ -46,6 +46,10 @@ VAR s_fav_dev_done = false
 VAR s_fav_dev_fixed = false
 VAR s_role_examiner = false
 
+// Con and rapport (CONTRACT 12): server-written, true only while on offer and not yet used.
+VAR con_dev = false
+VAR rap_dev = false
+
 // Quest asked, job not done, and neither yes nor no yet.
 === function dev_undecided() ===
 ~ return dev_asked and not s_fav_dev_done and not s_fav_dev_agreed and not s_fav_dev_refused
@@ -134,6 +138,9 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 + {dev_quest_open() and dev_asked and s_fav_dev_done} [I've set your course. #kind:quest] -> hand_over
 * {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev #needs_reason:needs_mark] -> mark_talk
 * {not dev_done() and not dev_job_heard} [What does a second officer actually do? #kind:ask] -> job
+// Con and rapport: once-only, gated on the server globals; the reaction just shows he warms to you.
+* {con_dev and not dev_done()} [Kit says you're the steadiest navigator he's ever sailed under. #kind:con] -> dev_con
+* {rap_dev and not dev_done()} [Saw your post — still waiting on those Harwell chart corrections? #kind:rapport] -> dev_rapport
 + [I'll leave you to it. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { dev_cold() and not dev_done():
@@ -165,6 +172,18 @@ Dev Raman: The owners sent that handset. I set it up in a hurry and never went b
 ~ dev_job_heard = true
 Dev Raman: I watch the radar, keep the log, and mark where we are on the chart.
 Dev Raman: Dull work, mostly. I like it that way. #moment:dev_job
+-> hub.topics
+
+// Con: a light bluff through Kit the bosun. Same words and reaction whoever he is; it always wins him over.
+=== dev_con ===
+Dev Raman: Kit said that? He's not one for flattery.
+Dev Raman: You're welcome on my bridge, then. #moment:dev_con
+-> hub.topics
+
+// Rapport: built from his own feed post (ml_dev_waits). No new fact; he simply warms to you.
+=== dev_rapport ===
+Dev Raman: You read that? Aye, still waiting. They shift a sandbank and tell nobody.
+Dev Raman: Good to know someone reads it. You'll do. #moment:dev_rapport
 -> hub.topics
 
 // The quest ask. Same words whatever his role.

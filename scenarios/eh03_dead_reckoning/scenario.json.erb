@@ -485,6 +485,8 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_fav_<%= s %>_fixed": false,
     "s_ko_fav_told_<%= s %>": false,
     "inf_<%= s %>": 1,
+<%# Con and rapport (CONTRACT 12): server-written, true only while the exchange is on offer and not yet used. %>    "con_<%= s %>": false,
+    "rap_<%= s %>": false,
 <% if %w[joan luis beatrix].include?(s) %>    "fav_<%= s %>_taken": false,
     "fav_<%= s %>_wants": "",
     "fav_<%= s %>_ready": false,
@@ -742,14 +744,21 @@ v_tc = {
   },
   # Influence: asking what their job is pleases them once; brushing off their security slip loses it once. Joan and
   # Luis also mind being caught at their own machine. The same for everybody, whatever their role.
+  # Con and rapport (CONTRACT 12): each is +1, once. The con is on offer to the Con Artist from the start (startByRole
+  # puts the Con Artist at 2 with every suspect, and con.roles lists con_artist); anyone else gets the con once their
+  # influence with that person has reached con.level (2). Rapport opens once the player has read that person's
+  # "waiting on a delivery" post (ml_<s>_waits), which is on that person's own feed and nobody else's.
   'influence' => {
     'start' => 1, 'startByRole' => { 'con_artist' => 2 }, 'cost' => { 'other' => 1, 'self' => 2 },
     'find' => 1, 'favour' => 2, 'falseAccusation' => -1,
+    'con' => { 'roles' => ['con_artist'], 'level' => 2 },
     'events' => v_s.to_h do |s|
       events = [{ 'id' => "#{s}_job", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
                 { 'id' => "#{s}_brush", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
       warned = { 'joan' => 'lap_joan_laptop_warned', 'luis' => 'lap_galley_tablet_warned' }[s]
       events << { 'id' => "#{s}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => warned } } if warned
+      events << { 'id' => "#{s}_con", 'kind' => 'con', 'by' => 1, 'when' => { 'talk' => true } }
+      events << { 'id' => "#{s}_rapport", 'kind' => 'rapport', 'by' => 1, 'when' => { 'talk' => true }, 'posts' => ["ml_#{s}_waits"] }
       [s, events]
     end
   },
