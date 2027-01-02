@@ -352,6 +352,13 @@ registerRoomMaps(ROOM_MAPS);
 
 // Preload function - loads all game assets
 export function preload() {
+    // Which file each picture came from: Phaser's own blob: address is revoked after the load,
+    // and the container header needs the file again (container-item-image.js textureFileUrl)
+    window.textureFileUrls ||= new Map();
+    this.load.on?.('load', (file) => {
+        if (file?.type === 'image' && typeof file.src === 'string') window.textureFileUrls.set(file.key, file.src);
+    });
+
     // Show loading text
     document.getElementById('loading').style.display = 'block';
 

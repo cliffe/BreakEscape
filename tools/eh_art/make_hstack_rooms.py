@@ -4,7 +4,13 @@
 
 Shared column rule: the east room OWNS the shared column (logic), the west room PAINTS on top of it, so the
 west sheet's last column is what shows at the seam (seamDepthBias, utils/room-stacking.js)."""
-import json, copy
+import json, copy, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/room_gen"))
+import map_guard  # noqa: E402
+overwrite, _ = map_guard.take_flag(sys.argv[1:])
+left = []
 ROOMS = 'public/break_escape/assets/rooms/'
 src = json.load(open(ROOMS + 'room_reception.json'))
 H = 10
@@ -25,5 +31,9 @@ for w in (10, 11, 21):
             layer['width'] = w
         else:
             layer['objects'] = []
-    json.dump(m, open(f'{ROOMS}room_hstack_w{w}.json', 'w'))
-    print('wrote', w)
+    stem = f'room_hstack_w{w}'
+    if map_guard.write_maps(stem, {Path(ROOMS) / f'{stem}.json': json.dumps(m)}, overwrite):
+        print('wrote', w)
+    else:
+        left.append(stem)
+map_guard.exit_if_left(left)

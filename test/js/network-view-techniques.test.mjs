@@ -70,6 +70,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/msf-banner.js',
     'minigames/network-view/cli-gen/session-fs.js',
     'minigames/network-view/cli-gen/session-desktop.js',
+    'minigames/container/container-item-image.js',
     'minigames/network-view/cli-gen/session-machine.js',
     'minigames/network-view/cli-gen/session-tools.js',
     'minigames/network-view/cli-gen/pivot.js',
