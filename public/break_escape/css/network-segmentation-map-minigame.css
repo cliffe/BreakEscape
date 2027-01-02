@@ -453,6 +453,13 @@
     flex: none;
 }
 
+/* Landscape phones: less padding, so the authorisation sentence is not under the "more below" cue */
+@media (max-height: 500px) {
+    .nsm-modal {
+        padding: 12px 20px;
+    }
+}
+
 /* The confirm's X is the shared X look (30px drawn, 44px hit area from the shared ::after);
    only its place in the modal is set here */
 .nsm-modal-close {
