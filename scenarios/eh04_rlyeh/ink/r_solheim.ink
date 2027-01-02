@@ -103,7 +103,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 
 // Ask about, the quest, the favour, the story mark (greyed until found), the job and the log check (once each), the
 // exit. The Con Artist's login ask shows only once the job is heard, so it takes the job's place.
-// #quest_ask, #quest, #favour_ask and #favour wait for the server, so each ends a spoken line.
+// #quest, #favour_ask and #favour wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_solheim_handed and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
@@ -174,7 +174,7 @@ Ingrid Solheim: The bridge PC. Go on.
 
 // The quest: what she wants, what it pays, then the answer. Same words whoever is dealt.
 === ask_quest ===
-Ingrid Solheim: The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep. #quest_ask:solheim
+Ingrid Solheim: The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.
 Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. Got a Wi-Fi point already? Then take my thermos.
 If Ingrid's one of them, that leaves her alone with the wheel all night. And I'll have sent the captain to bed. #speaker:player
 + [I'll talk to her. #kind:quest]
@@ -183,6 +183,7 @@ If Ingrid's one of them, that leaves her alone with the wheel all night. And I'l
     #set_global:pq_solheim_taken:true
     ~ solheim_doing_yes = true
     ~ solheim_doing_no = false
+    ~ pq_solheim_taken = true
     Ingrid Solheim: Good. She won't listen if it comes from me. #unlock_task:r_quest_solheim
     -> hub.topics
 + [The captain should stay up. Sorry. #kind:say]

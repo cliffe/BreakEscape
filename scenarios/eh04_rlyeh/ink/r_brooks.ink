@@ -140,7 +140,7 @@ Aaliyah Brooks: The email. Right.
 
 // The quest: what she wants, what it pays, then the answer. Same words whoever is dealt.
 === ask_quest ===
-Aaliyah Brooks: The spare start key's in the captain's cabin. Bring it to me, would you? #quest_ask:brooks
+Aaliyah Brooks: The spare start key's in the captain's cabin. Bring it to me, would you?
 Aaliyah Brooks: I'll have my hands in that engine, and I don't want anyone turning it over.
 Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then you can have my sandwich.
 If Aaliyah's one of them, that key goes with her and this ship never starts. #speaker:player
@@ -150,6 +150,7 @@ If Aaliyah's one of them, that key goes with her and this ship never starts. #sp
     #set_global:pq_brooks_taken:true
     ~ brooks_key_yes = true
     ~ brooks_doing_no = false
+    ~ pq_brooks_taken = true
     Aaliyah Brooks: Ta. Float tag, can't miss it. #unlock_task:r_quest_brooks
     -> hub.topics
 + [Not yet. #kind:say]
