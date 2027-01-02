@@ -20,8 +20,8 @@ module BreakEscape
     # opened at `launcher` may show now: the launcher is an osint-workstation, unlocked, in a room the player has earned
     # and not shut in a closed container (or an osint app on a held laptop, below); the block is on a site it shows
     # (its minigameData.siteIds, or every site, and never a document site under the awareness profile, as the browser
-    # lists them), and every showIf on the way to the block is truthy (and no hideIf holds) in the server's copy of the
-    # globals, read as the browser reads it. Every refusal is the same 403 body, so an answer never tells launchers apart. Before the deal
+    # lists them), and every showIf on the way to the block is truthy in the server's copy of the globals, read as the
+    # browser reads it. Every refusal is the same 403 body, so an answer never tells launchers apart. Before the deal
     # the answer is { texts: {}, notDealt: true }; with no postTexts at all, an empty map.
     def topic_post_texts_for(launcher)
       return TOPIC_POST_REFUSED unless launcher.is_a?(String) && !launcher.empty? && launcher.length <= LAUNCHER_ID_MAX
@@ -153,7 +153,6 @@ module BreakEscape
         next if sites && !sites.include?(r['site'])
         next unless BreakEscape::TopicPostTexts.site_listed?(r['site_type'], topic_post_profile)
         next unless r['show_ifs'].all? { |g| topic_post_truthy?(global_variable_value(g)) }
-        next if r['hide_ifs'].any? { |names| names.all? { |g| topic_post_truthy?(global_variable_value(g)) } }
 
         out[id] = r['text']
       end

@@ -92,7 +92,7 @@ export function findingCli(finding, service, advisory = null) {
     // class off a hidden finding; one whose kind the player has opened keeps it beside the server's kindHidden
     const hidden = finding?.kindHidden === true && !finding.class;
     const out = {
-        title: ownField(cli.title) ?? `${(!hidden && classWord(finding?.class)) || 'Possible vulnerability'} on ${serviceName}`,
+        title: ownField(cli.title) ?? `${(!hidden && classWord(finding?.class)) || 'Possible weakness'} on ${serviceName}`,
         module: ownField(cli.module) ?? `auxiliary/scanner/${underscored(serviceWord)}/${hidden ? 'check' : cls}_${alias}`,
         script: ownField(cli.script) ?? `${serviceWord}-${hidden ? 'check' : dashed(cls)}`
     };

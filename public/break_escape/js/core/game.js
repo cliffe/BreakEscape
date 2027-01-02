@@ -35,6 +35,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
 import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
+import { createPhoneCallCamera } from '../systems/phone-call-camera.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
@@ -2735,6 +2736,7 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
     window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
+    window.phoneCallCamera = createPhoneCallCamera(this);   // brings the person on the phone into view
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
@@ -3065,10 +3067,7 @@ export async function create() {
                 onNpc: (n) => opaqueNear(n, worldX, worldY, alpha),
                 onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
                 inReach: (o) => isObjectInInteractionRange(o),
-                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } }),
-                // A person, where the mission casts at people: walked to as a tap on them would, and their talk reach
-                walkToPerson: (n) => walkTowardNpc(n, { tap: { x: worldX, y: worldY } }),
-                personInReach: (n) => tappedInRange(n)
+                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })
             })) return;
         }
 
@@ -4252,7 +4251,6 @@ const pendingNpcTalk = createPendingTapUse({
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },   // also drops a replan still in flight
     isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
     use: (npc, how) => {
-        if (window.mythosCast?.takeArrival?.(npc)) return;   // the walk was to cast Mythos at her
         window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();

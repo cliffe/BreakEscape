@@ -7292,18 +7292,6 @@
     "tomasz_wrona"
    ]
   },
-  "test_hack_people": {
-   "fightDifficulty": "story",
-   "hostile": {},
-   "defaultNpcs": [
-    "adeyemi",
-    "byrne",
-    "delgado",
-    "lund",
-    "petrov",
-    "shah"
-   ]
-  },
   "test_handed_notes": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8045,7 +8033,9 @@
     "eli",
     "fay",
     "gus",
-    "hana"
+    "hana",
+    "ivor",
+    "lena"
    ]
   },
   "test_missing_knot": {
@@ -8107,14 +8097,6 @@
     }
    },
    "defaultNpcs": []
-  },
-  "test_mythos_hints": {
-   "fightDifficulty": "story",
-   "hostile": {},
-   "defaultNpcs": [
-    "aroha",
-    "mateusz"
-   ]
   },
   "test_needs_attack": {
    "fightDifficulty": "standard",

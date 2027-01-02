@@ -171,7 +171,7 @@ test('a finding with no severity has no risk line and no stand-in word', () => {
 test('the title names the type and the risk line the severity, never the two together', () => {
     const view = { techniqueHints: 'ask', techniques: clone(CARDS), hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
         findings: [{ id: 'x1', alias: 'f1', service: 'web', class: 'default_creds', severity: 'high', status: 'unconfirmed' }] }] };
-    for (const [shown, title] of [[new Set(['x1']), 'Factory password still set on Admin page'], [new Set(), 'Possible vulnerability on Admin page']]) {
+    for (const [shown, title] of [[new Set(['x1']), 'Factory password still set on Admin page'], [new Set(), 'Possible weakness on Admin page']]) {
         const seen = M.maskKinds(view, shown);
         const f = seen.hosts[0].findings[0];
         assert.equal(D.findingCli(f, seen.hosts[0].services[0]).title, title);

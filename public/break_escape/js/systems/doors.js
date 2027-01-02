@@ -1935,9 +1935,6 @@ async function handleDoorInteraction(doorSprite) {
         return;
     }
 
-    // A near miss of an armed Mythos tap lands here: ask about the lock, don't try it (mythos-cast.js)
-    if (window.mythosCast?.takeUse?.(doorSprite)) return;
-
     // One click reaches two handlers: the door's own zone (above) and game.js's
     // scene pointerdown, which gathers the door as the one interactable near the
     // tap. If the first call opens no minigame at once (a lockpick catch, a

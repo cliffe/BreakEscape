@@ -32,7 +32,7 @@ module BreakEscape
 
     class BadConfig < TopicClues::BadConfig; end
 
-    Spot = Struct.new(:block, :site_id, :site_type, :show_ifs, :hide_ifs, keyword_init: true)
+    Spot = Struct.new(:block, :site_id, :site_type, :show_ifs, keyword_init: true)
 
     # The kinds of site the OSINT browser lists (osint-model.js SITE_TYPES, siteAllowed).
     SITE_TYPES = %w[company-site social document].freeze
@@ -45,8 +45,8 @@ module BreakEscape
       pt.is_a?(Hash) ? pt.select { |_, e| e.is_a?(Hash) } : {}
     end
 
-    # { block id => [Spot, ...] } for every block with an id in social.osint, with the site and the showIf and hideIf
-    # globals on the way to it (page or profile, then the block's own).
+    # { block id => [Spot, ...] } for every block with an id in social.osint, with the site and the showIf globals on
+    # the way to it (page or profile, then the block's own).
     def spots(data)
       social = data.is_a?(Hash) ? data['social'] : nil
       osint = social.is_a?(Hash) ? social['osint'] : nil
@@ -58,38 +58,25 @@ module BreakEscape
         at = [site['id'], site['type']]
         add_blocks(out, site['blocks'], at, [])
         Array(site['pages']).each do |pg|
-          add_blocks(out, pg['blocks'], at, [pg]) if pg.is_a?(Hash)
+          add_blocks(out, pg['blocks'], at, [pg['showIf']]) if pg.is_a?(Hash)
         end
         Array(site['profiles']).each do |pr|
           next unless pr.is_a?(Hash)
 
-          add_blocks(out, pr['blocks'], at, [pr])
-          add_blocks(out, pr['posts'], at, [pr])
+          add_blocks(out, pr['blocks'], at, [pr['showIf']])
+          add_blocks(out, pr['posts'], at, [pr['showIf']])
         end
       end
       out
     end
 
-    # `parents` are the pages or profiles the blocks sit in, which gate them too.
-    def add_blocks(out, list, site, parents)
+    def add_blocks(out, list, site, gates)
       Array(list).each do |b|
         next unless b.is_a?(Hash) && b['id'].is_a?(String)
 
         out[b['id']] << Spot.new(block: b, site_id: site[0], site_type: site[1],
-                                 show_ifs: gate_globals(parents + [b], 'showIf'),
-                                 hide_ifs: hide_groups(parents + [b]))
+                                 show_ifs: (gates + [b['showIf']]).grep(String).reject(&:empty?))
       end
-    end
-
-    def gate_globals(entries, key)
-      entries.map { |e| e[key] }.grep(String).reject(&:empty?)
-    end
-
-    # One list of names per hideIf on the way to the block: it hides when every name in a list is truthy. A list the
-    # browser would never hide on (empty, or holding a non-name) is left out.
-    def hide_groups(entries)
-      entries.map { |e| e['hideIf'].is_a?(Array) ? e['hideIf'] : [e['hideIf']] }
-             .select { |names| names.any? && names.all? { |n| n.is_a?(String) && !n.empty? } }
     end
 
     # Whether the browser lists a site of this type under the osint profile (osint-model.js siteAllowed): one of
@@ -107,7 +94,7 @@ module BreakEscape
       end.uniq
     end
 
-    # { block id => { 'text', 'site', 'show_ifs', 'hide_ifs', 'cell' } } for a deal (the stored `topicClues.dealt`). Raises BadConfig
+    # { block id => { 'text', 'site', 'show_ifs', 'cell' } } for a deal (the stored `topicClues.dealt`). Raises BadConfig
     # when an entry names no single block, its cell is not dealt, or there is no text for the dealt clue.
     def render(data, deal)
       found = spots(data)
@@ -121,7 +108,7 @@ module BreakEscape
         raise BadConfig, "postTexts '#{id}': its cell is not dealt" unless clue.is_a?(String)
 
         [id, { 'text' => text_for(spot.block, e, clue), 'site' => spot.site_id, 'site_type' => spot.site_type,
-               'show_ifs' => spot.show_ifs, 'hide_ifs' => spot.hide_ifs,
+               'show_ifs' => spot.show_ifs,
                'cell' => spot.block['fact'] }]
       end
     end

@@ -1,2 +1,2 @@
-[note|[*]] The target is not exploitable.
+[bad|[-]] The target is not exploitable.
 [bad|The check shows this finding is a false positive, so no attack will work on it. Try another finding.]

@@ -477,31 +477,3 @@ test('SocialFeed passes the toast context as the third argument', () => {
     feed.apply('jake', answer(0, 'p1'));
     assert.deepEqual(got[0][2], { npcId: 'jake', postId: 'p1', site: 'friendface', person: 'jake' });
 });
-
-test('liveDeps.profileShown: hideIf hides, and wins over showIf', () => {
-    const sites = [{ id: 'ff', profiles: [{ person: 'jake', showIf: 's', hideIf: 'h' }] }];
-    const w = { gameScenario: { social: { osint: { sites } } }, gameState: { globalVariables: { s: true } } };
-    const d = liveDeps({}, w);
-    assert.equal(d.profileShown('ff', 'jake'), true);
-    w.gameState.globalVariables.h = true;
-    assert.equal(d.profileShown('ff', 'jake'), false);
-});
-
-test('liveDeps: a hideIf list holds only when all are true, for a profile and for a post', () => {
-    const sites = [{ id: 'ff', profiles: [{ person: 'jake', hideIf: ['a', 'b'] }] }];
-    const w = { gameScenario: { social: { osint: { sites } } }, gameState: { globalVariables: { a: true } } };
-    const d = liveDeps({}, w);
-    assert.equal(d.profileShown('ff', 'jake'), true);
-    assert.equal(d.postShown({ hideIf: ['a', 'b'] }), true);
-    assert.equal(d.postShown({ hideIf: [] }), true);
-    assert.equal(d.postShown({ hideIf: 'a' }), false);
-    w.gameState.globalVariables.b = true;
-    assert.equal(d.profileShown('ff', 'jake'), false);
-    assert.equal(d.postShown({ hideIf: ['a', 'b'] }), false);
-});
-
-test('cleanPost keeps hideIf: a name, or a list cut to its names; dropped when nothing is left', () => {
-    assert.equal(cleanPost({ id: 'p', hideIf: 'a' }).hideIf, 'a');
-    assert.deepEqual(cleanPost({ id: 'p', hideIf: ['a', 5, '', 'b'] }).hideIf, ['a', 'b']);
-    for (const hideIf of ['', [], [5], 5, { a: 1 }, true]) assert.equal('hideIf' in cleanPost({ id: 'p', hideIf }), false, JSON.stringify(hideIf));
-});

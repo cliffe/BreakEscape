@@ -183,17 +183,6 @@ module BreakEscape
       refute_includes response.body, AccessSocialScenario::POSTS[1]
     end
 
-    test 'a post keeps its hideIf, one name or a list' do
-      data = AccessSocialScenario.scenario
-      posts = data['rooms']['office']['npcs'][0]['feed']['posts']
-      posts[0]['hideIf'] = %w[noted private]
-      posts[1]['hideIf'] = 'private'
-      build(scenario: data)
-      t = Time.current
-      assert_equal %w[noted private], travel_to(t) { ask('jake') }.dig('post', 'hideIf')
-      assert_equal 'private', travel_to(t + FLOOR + 1) { ask('jake') }.dig('post', 'hideIf')
-    end
-
     test 'a post keeps its mentionsTechniques, strings only' do
       data = AccessSocialScenario.scenario
       data['rooms']['office']['npcs'][0]['feed']['posts'][0]['mentionsTechniques'] = ['tailgate', 7, { 'a' => 'b' }]

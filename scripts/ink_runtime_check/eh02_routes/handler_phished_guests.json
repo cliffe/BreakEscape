@@ -1,0 +1,22 @@
+{
+  "globals": {"pq_finale": true, "v_on_promenade": true, "village_grade": "best", "v_rite_stopped": true},
+  "steps": [
+    {"note": "nobody typed a sign-in: the calls say nothing about mail"},
+    {"talk": "handler", "knot": "promenade_call", "picks": ["Run the debrief"]},
+    {"notSaid": ["your email", "password"]},
+    {"note": "Samira only"},
+    {"set": {"v_phish_samira_landed": true, "v_debrief_go": false}},
+    {"talk": "handler", "knot": "promenade_call", "picks": ["Run the debrief"]},
+    {"said": ["Samira fell for your email", "Samira's password changed"]},
+    {"notSaid": ["Grace"]},
+    {"note": "both"},
+    {"set": {"v_phish_grace_landed": true, "v_debrief_go": false}},
+    {"talk": "handler", "knot": "promenade_call", "picks": ["Run the debrief"]},
+    {"said": ["both fell for your emails", "Grace's passwords changed"]},
+    {"note": "Grace only"},
+    {"set": {"v_phish_samira_landed": false, "v_debrief_go": false}},
+    {"talk": "handler", "knot": "promenade_call", "picks": ["Run the debrief"]},
+    {"said": ["Grace fell for your email", "Grace's password changed"]},
+    {"notSaid": ["Samira"]}
+  ]
+}

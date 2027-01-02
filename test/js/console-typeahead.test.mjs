@@ -25,7 +25,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
+    'utils/container-read.js', 'utils/read-action.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -121,22 +121,20 @@ test('A: lines typed while a Run is out wait, then run in order once the session
     t.enter('run');
     assert.equal(t.calls.length, 1);
     const at = t.lines().length;
-    t.enter('whoami');
+    t.enter('sessions -i 1');
     t.enter('desktop');
     assert.equal(t.calls.length, 1, 'desktop has not run ahead of the answer');
     assert.equal(t.r.testState().shell, null, 'the shell is not entered yet');
     const echoed = t.lines().slice(at);
-    assert.equal(echoed.filter(l => /> whoami$/.test(l)).length, 1, echoed.join('\n'));
-    assert.equal(echoed.filter(l => /> desktop$/.test(l)).length, 1, echoed.join('\n'));
+    assert.equal(echoed.filter(l => /sessions -i 1$/.test(l)).length, 1, echoed.join('\n'));
+    assert.equal(echoed.filter(l => /desktop$/.test(l)).length, 1, echoed.join('\n'));
     await t.reply(0, 'session');
     assert.equal(t.calls.length, 2, t.lines().slice(at).join('\n'));
     assert.equal(t.calls[1][0].action, 'open');
     assert.equal(t.calls[1][0].target, 'web01');
     const after = t.lines().slice(at);
-    assert.equal(t.r.testState().shell, 1, 'in the session');
-    // Shown again under the session's prompt as they run there, in order
-    const again = after.filter(l => /\$ (whoami|desktop)$/.test(l));
-    assert.deepEqual(again.map(l => l.split(' ').at(-1)), ['whoami', 'desktop'], after.join('\n'));
+    assert.equal(after.filter(l => /sessions -i 1$/.test(l)).length, 1, 'echoed once');
+    assert.equal(after.filter(l => /desktop$/.test(l)).length, 1, 'echoed once');
 });
 
 for (const how of ['plain', 'null', 'reject']) {
