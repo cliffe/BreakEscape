@@ -832,3 +832,63 @@ test('a second quest_reveal for the same member while held adds no listeners and
         assert.equal(emitted.length, 2, 'one emit pair, not two');
     } finally { t.restore(); }
 });
+
+// Influence and favours: #favour_ask and #favour are awaited; #moment is not.
+function favourStubs(calls, answers = {}) {
+    const rt = window.deductionRuntime;
+    for (const name of ['favourAsk', 'doFavour', 'moment']) {
+        rt[name] = async (...a) => {
+            calls.push([`${name}:start`, ...a]);
+            await Promise.resolve();
+            calls.push([`${name}:end`]);
+            return answers[name] ?? { ok: true };
+        };
+    }
+}
+
+test('#favour_ask:<s> and #favour:<s> are awaited and write fav_<s>_refused; a bare tag names options.npcId', async () => {
+    const { calls, g } = setup();
+    favourStubs(calls);
+    const results = await run(['favour_ask:s3', 'favour:s3']);
+    assert.deepEqual(calls.map(c => c[0]), ['favourAsk:start', 'favourAsk:end', 'doFavour:start', 'doFavour:end']);
+    assert.equal(results[0].success, true);
+    assert.equal(g.fav_s3_refused, '');
+    calls.length = 0;
+    await run(['favour'], { npcId: 'npc_b' });
+    assert.deepEqual(calls[0], ['doFavour:start', 'npc_b']);
+});
+
+test('a refused favour writes the server word; with no board it is ignored', async () => {
+    const { calls, g } = setup();
+    favourStubs(calls, { favourAsk: { ok: false, reason: 'out_of_reach' }, doFavour: { ok: false, error: 'item not held' } });
+    await run(['favour_ask:s3']);
+    assert.equal(g.fav_s3_refused, 'out_of_reach');
+    await run(['favour:s3']);
+    assert.equal(g.fav_s3_refused, 'item not held');
+    setup({ runtime: false });
+    const none = await run(['favour_ask:s3', 'favour:s4', 'moment:joan_backed']);
+    assert.ok(none.every(r => r.success !== true));
+    assert.equal(window.gameState.globalVariables.fav_s3_refused, 'ignored');
+    assert.equal(window.gameState.globalVariables.fav_s4_refused, 'ignored');
+});
+
+test('#moment:<id> reports the id and is not awaited', async () => {
+    const { calls } = setup();
+    favourStubs(calls);
+    const p = run(['moment:joan_backed', 'set_global:y:true']);
+    assert.equal(window.gameState.globalVariables.y, true, 'the next tag ran in the same tick');
+    await p;
+    await drain();
+    assert.deepEqual(calls[0], ['moment:start', 'joan_backed']);
+});
+
+test('the old #deduction_favour tag still calls doFavour', async () => {
+    const { calls } = setup();
+    await run(['deduction_favour:s3']);
+    assert.deepEqual(calls, [['doFavour', 's3']]);
+});
+
+test('isVerdictTag waits for #favour and #favour_ask, not #moment', () => {
+    for (const t of ['favour', 'favour:joan', ' favour_ask:joan ']) assert.equal(isVerdictTag(t), true, t);
+    for (const t of ['moment:joan_backed', 'favoured:x', 'deduction_favour:s3']) assert.equal(isVerdictTag(t), false, t);
+});

@@ -1148,6 +1148,42 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     break;
                 }
 
+                case 'favour_ask':
+                case 'favour': {
+                    // #favour_ask[:<suspect>] and #favour[:<suspect>]: awaited, so the next line sees the server's
+                    // fav_<s>_taken / _wants / _done. fav_<s>_refused is "" when it landed, else the server's reason
+                    // or "request" offline; the ink reads it for the line it plays.
+                    const ask = action === 'favour_ask';
+                    const favNpcId = param || options.npcId || window.currentConversationNPCId;
+                    const run = ask ? window.deductionRuntime?.favourAsk : window.deductionRuntime?.doFavour;
+                    if (!favNpcId || typeof run !== 'function') {
+                        result.message = `⚠️ ${action} tag ignored: no suspect or no deduction board in this mission`;
+                        console.warn(result.message);
+                        if (favNpcId && window.gameState?.globalVariables) window.gameState.globalVariables[`fav_${favNpcId}_refused`] = 'ignored';
+                    } else {
+                        const r = await run(favNpcId);
+                        const why = r?.ok ? '' : String((ask ? r?.reason : r?.error || r?.reason) || 'request');
+                        const g = window.gameState?.globalVariables;
+                        if (g) g[`fav_${favNpcId}_refused`] = why;
+                        result.success = !!r?.ok;
+                        result.message = r?.ok ? `🤝 ${ask ? 'Favour heard from' : 'Favour done for'} ${favNpcId}`
+                            : `🤝 Favour ${ask ? 'request' : ''} refused (${why})`;
+                    }
+                    break;
+                }
+
+                case 'moment':
+                    // #moment:<event id>: the conversation reports something that moves influence. Not awaited.
+                    if (!param || typeof window.deductionRuntime?.moment !== 'function') {
+                        result.message = '⚠️ moment tag ignored: no id or no deduction board in this mission';
+                        console.warn(result.message);
+                    } else {
+                        window.deductionRuntime.moment(param);
+                        result.success = true;
+                        result.message = `🤝 Moment reported: ${param}`;
+                    }
+                    break;
+
                 case 'deduction_favour':
                     // #deduction_favour[:<suspect>]: not awaited; the bare form names the conversation's NPC
                     if (typeof window.deductionRuntime?.doFavour !== 'function') {
@@ -1297,14 +1333,15 @@ export function pushSetGlobalsToStory(tags, story) {
     }
 }
 
-/** True for a #verdict:<kind>[:<suspect>], #quest[:<suspect>], #quest_ask[:<suspect>] or #report_in: tag (the tags the ink's next line reads the answer of). */
+/** True for a #verdict:<kind>[:<suspect>], #quest[:<suspect>], #quest_ask[:<suspect>], #favour[:<suspect>],
+ * #favour_ask[:<suspect>] or #report_in: tag (the tags the ink's next line reads the answer of). */
 export function isVerdictTag(tag) {
-    return /^\s*(?:(verdict|report_in)\s*:|(quest|quest_ask)\s*(?::|$))/i.test(String(tag));
+    return /^\s*(?:(verdict|report_in)\s*:|(quest|quest_ask|favour|favour_ask)\s*(?::|$))/i.test(String(tag));
 }
 
 /**
  * Copy the server-written deduction globals (verdict, outcome, favour, the counts, and the personal-quest
- * pq_ hand-in globals) from gameState into the
+ * pq_ hand-in globals, and the fav_, inf_ and tc_open_ ones) from gameState into the
  * story being read. writeGlobal reaches the open chat's story itself; this is the belt for a phone chat
  * whose engine is not the minigame framework's current one, so a call beat never reads a stale "".
  */
@@ -1314,7 +1351,7 @@ export function pushDeductionGlobalsToStory(story) {
     if (!vars || !globals) return;
     const observer = vars.variableChangedEvent;
     for (const name of Object.keys(globals)) {
-        if (!(name.startsWith('deduction_') || name.startsWith('pq_')) || !vars.GlobalVariableExistsWithName(name)) continue;
+        if (!/^(deduction_|pq_|fav_|inf_|tc_open_)/.test(name) || !vars.GlobalVariableExistsWithName(name)) continue;
         try {
             vars.variableChangedEvent = null;
             if (vars[name] !== globals[name]) vars[name] = globals[name];
