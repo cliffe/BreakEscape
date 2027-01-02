@@ -15,6 +15,8 @@ VAR fav_nell_refused = ""
 VAR fav_gil_taken = false
 VAR fav_gil_done = false
 VAR demo_kettle_asked = false
+VAR con_nell = false
+VAR rap_nell = false
 
 === start ===
 Hello, love. Tea's just brewed.
@@ -30,6 +32,8 @@ Hello, love. Tea's just brewed.
 + {fav_gil_taken && not fav_gil_done && not demo_kettle_asked} [Can Gil have the kettle? #kind:favour] -> kettle
 * [How long have you done the teas?] -> moment
 * [Bit late for you, isn't it?] -> lapse
+* {con_nell} [I'm making the volunteer list. Can I check your hours? #kind:con] -> con
+* {rap_nell} [I saw your post. Is Pickle really nine? #kind:rapport] -> rapport
 + [Goodbye #kind:leave]
     Mind how you go.
     #exit_conversation
@@ -121,9 +125,20 @@ He can have it after the eight o'clock pot. Tell him that. #set_global:demo_kett
 Since the year the slipway went. Somebody had to keep the crews warm.
 + [That's a lot of cold mornings.]
     It is. Nice that someone's noticed. #moment:nell_moment
+    You're all right, you are.
     -> hub
 + [Right.]
     -> hub
+
+=== con ===
+Course you can. Put me down for Tuesdays and Sundays. #moment:nell_con
+Nice to be asked. You're all right, you are.
+-> hub
+
+=== rapport ===
+Nine! And still climbing the curtains. #moment:nell_rapport
+Nice that you read it. You're all right, you are.
+-> hub
 
 === lapse ===
 Late for me? I was up before you were born. #moment:nell_lapse

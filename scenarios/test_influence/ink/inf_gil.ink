@@ -87,6 +87,7 @@ That'll do me. #favour:gil
 Bit of a swell. Nothing she can't take.
 + [You know that boat well.]
     Twenty years. She's steadier than I am. #moment:gil_moment
+    You're all right.
     -> hub
 + [If you say so.]
     -> hub

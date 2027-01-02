@@ -246,10 +246,11 @@ flowchart TD
   rc_gil_bag_17{"Gil's bag"}
   rc_nell_shelf_18{"Bookshelf"}
   rc_npc_nell_19("Nell")
-  rc_inf_seed_cake_20{"Slice of seed cake"}
-  rc_npc_gil_21("Gil")
-  rc_inf_biscuits_22{"Tin of ginger biscuits"}
-  rc_npc_the_office_23("The Office")
+  rc_nell_phone_20{"Nell's phone"}
+  rc_inf_seed_cake_21{"Slice of seed cake"}
+  rc_npc_gil_22("Gil")
+  rc_inf_biscuits_23{"Tin of ginger biscuits"}
+  rc_npc_the_office_24("The Office")
 
   inf_hall --> rc_inf_desk_file_1
   inf_hall --> rc_inf_door_terminal_2
@@ -270,14 +271,15 @@ flowchart TD
   inf_hall --> rc_gil_bag_17
   inf_hall --> rc_nell_shelf_18
   inf_hall --> rc_npc_nell_19
-  rc_npc_nell_19 --> rc_inf_seed_cake_20
-  inf_hall --> rc_npc_gil_21
-  rc_npc_gil_21 --> rc_inf_biscuits_22
-  inf_hall --> rc_npc_the_office_23
+  rc_npc_nell_19 --> rc_nell_phone_20
+  rc_npc_nell_19 --> rc_inf_seed_cake_21
+  inf_hall --> rc_npc_gil_22
+  rc_npc_gil_22 --> rc_inf_biscuits_23
+  inf_hall --> rc_npc_the_office_24
 
   class inf_hall room
-  class rc_inf_desk_file_1,rc_inf_door_terminal_2,rc_inf_stills_terminal_3,rc_relic_bell_5,rc_relic_village_6,rc_relic_mask_7,rc_relic_songbook_8,rc_relic_pot_9,rc_relic_bottle_ship_10,rc_relic_lighthouse_photo_11,rc_relic_chart_12,rc_inf_hymn_book_14,rc_inf_tide_table_15,rc_nell_bag_16,rc_gil_bag_17,rc_nell_shelf_18,rc_inf_seed_cake_20,rc_inf_biscuits_22 item
+  class rc_inf_desk_file_1,rc_inf_door_terminal_2,rc_inf_stills_terminal_3,rc_relic_bell_5,rc_relic_village_6,rc_relic_mask_7,rc_relic_songbook_8,rc_relic_pot_9,rc_relic_bottle_ship_10,rc_relic_lighthouse_photo_11,rc_relic_chart_12,rc_inf_hymn_book_14,rc_inf_tide_table_15,rc_nell_bag_16,rc_gil_bag_17,rc_nell_shelf_18,rc_nell_phone_20,rc_inf_seed_cake_21,rc_inf_biscuits_23 item
   class rc_inf_cabinet_4,rc_inf_crate_13 container
-  class rc_npc_nell_19,rc_npc_gil_21,rc_npc_the_office_23 npc
+  class rc_npc_nell_19,rc_npc_gil_22,rc_npc_the_office_24 npc
   class node_start start
 ```
