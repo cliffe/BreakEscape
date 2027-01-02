@@ -71,6 +71,7 @@
   ],
   "globalVariables": {
     "se_intel_nell_cat": false,
+    "se_intel_gil_boat": false,
     "se_intel_tc_nell_location_0": false,
     "se_intel_tc_nell_interests_0": false,
     "se_intel_tc_nell_interests_1": false,
@@ -126,6 +127,7 @@
     "fav_gil_wants": "",
     "fav_gil_ready": false,
     "fav_gil_done": false,
+    "rap_gil": false,
     "gil_ko": false,
     "demo_kettle_asked": false,
     "demo_thanked_nell": false,
@@ -598,6 +600,12 @@
         "subject": "nell",
         "source": "nell_cat_post"
       },
+      "gil_boat": {
+        "label": "Gil: painted the boat",
+        "text": "Gil painted the ferry, the Marigold, green at the weekend.",
+        "subject": "gil",
+        "source": "gil_boat_post"
+      },
       "tc_nell_location_0": {
         "subject": "nell",
         "deduction": {
@@ -1025,6 +1033,17 @@
                 "when": {
                   "talk": true
                 }
+              },
+              {
+                "id": "gil_rapport",
+                "kind": "rapport",
+                "by": 1,
+                "when": {
+                  "talk": true
+                },
+                "posts": [
+                  "gil_boat"
+                ]
               }
             ]
           }
@@ -1558,7 +1577,16 @@
                   "fact": "tc_gil_interests_0"
                 }
               ],
-              "posts": []
+              "posts": [
+                {
+                  "id": "gil_boat_post",
+                  "kind": "post",
+                  "author": "gil",
+                  "date": "Monday",
+                  "text": "Gave the Marigold a coat of green at the weekend. She's back on the crossing this morning.",
+                  "fact": "gil_boat"
+                }
+              ]
             }
           ]
         }

@@ -132,12 +132,12 @@ Since the year the slipway went. Somebody had to keep the crews warm.
 
 === con ===
 Course you can. Put me down for Tuesdays and Sundays. #moment:nell_con
-Nice to be asked. You're all right, you are.
+Nice to be asked. Mostly I'm just told.
 -> hub
 
 === rapport ===
 Nine! And still climbing the curtains. #moment:nell_rapport
-Nice that you read it. You're all right, you are.
+I've got photos, if you have an hour.
 -> hub
 
 === lapse ===

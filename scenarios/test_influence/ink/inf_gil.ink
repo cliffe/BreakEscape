@@ -10,6 +10,7 @@ VAR fav_gil_taken = false
 VAR fav_gil_done = false
 VAR fav_gil_refused = ""
 VAR demo_kettle_asked = false
+VAR rap_gil = false
 
 === start ===
 Evening. Wet one.
@@ -23,6 +24,7 @@ Evening. Wet one.
 + {fav_gil_taken && not fav_gil_done && demo_kettle_asked} [Nell says after the eight o'clock pot. #kind:favour] -> favour_done
 * [Is the crossing bad tonight?] -> moment
 * [Sunk anything lately?] -> lapse
+* {rap_gil} [I saw your post. Is the Marigold dry yet? #kind:rapport] -> rapport
 + [Goodbye #kind:leave]
     Aye. Watch the step.
     #exit_conversation
@@ -87,10 +89,15 @@ That'll do me. #favour:gil
 Bit of a swell. Nothing she can't take.
 + [You know that boat well.]
     Twenty years. She's steadier than I am. #moment:gil_moment
-    You're all right.
+    Most folk only ask if she leaks.
     -> hub
 + [If you say so.]
     -> hub
+
+=== rapport ===
+Dry enough. One lad found the wet bit with his trousers. #moment:gil_rapport
+Didn't think anybody read that.
+-> hub
 
 === lapse ===
 Not funny, that. I lost a good boat off the bar. #moment:gil_lapse

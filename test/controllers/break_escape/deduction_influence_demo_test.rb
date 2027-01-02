@@ -98,7 +98,7 @@ module BreakEscape
       assert_response :success
     end
 
-    test 'the demo: buy, favour, con, rapport, both quests, then a reload that counts nothing twice' do
+    test 'the demo: buy, favour, con, both rapports, both quests, then a reload that counts nothing twice' do
       assert_equal [1, 1], PAIR.map { |s| have(s) }
 
       bought = ask('nell', 'gil', 'location')
@@ -134,6 +134,19 @@ module BreakEscape
       assert_equal true, moment('nell_rapport')['counted']
       assert_equal 2, have('nell')
 
+      # Gil's post is on Gil's profile page, so only a tap notes it
+      assert_equal false, moment('gil_rapport')['counted'], 'not before the post is tapped'
+      sync_global('se_feed_read_gil_boat')
+      assert_not global('rap_gil'), 'a profile post counts only when tapped'
+      sync_global('se_intel_gil_boat')
+      assert_equal true, global('rap_gil')
+      assert_equal 1, have('gil')
+      assert_equal true, moment('gil_rapport')['counted']
+      assert_equal 2, have('gil')
+      assert_not global('rap_gil')
+      assert_equal false, moment('gil_rapport')['counted'], 'it pays once'
+      assert_equal 2, have('gil')
+
       guilty, honest = PAIR.partition { |s| @game.reload.send(:deduction_guilty?, s) }.map(&:first)
       assert guilty && honest, 'one of the two is dealt guilty'
       open_container('inf_crate')
@@ -157,7 +170,9 @@ module BreakEscape
       post_for(deduction_favour_game_url(@game), { suspect: 'nell' })
       assert_equal false, moment('nell_con')['counted']
       assert_equal false, moment('nell_rapport')['counted']
+      assert_equal false, moment('gil_rapport')['counted']
       sync_global('se_feed_read_nell_cat')
+      sync_global('se_intel_gil_boat')
       PAIR.each { |s| post_for(deduction_quest_game_url(@game), { suspect: s }) }
       assert_equal before, snapshot
     end
