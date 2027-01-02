@@ -1,0 +1,13 @@
+{
+  "key": "ba3e416208594d18db89fe320b704eae",
+  "npc": "solheim",
+  "text": "Going out on deck to rest my legs. Back shortly.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:31:02Z"
+}

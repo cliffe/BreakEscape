@@ -1,0 +1,13 @@
+{
+  "key": "94a3114fb5a30bc0312cacfab2737ed0",
+  "npc": "bell",
+  "text": "Oh, you'd rather keep it? Do show me again if you change your mind.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T05:14:06Z"
+}

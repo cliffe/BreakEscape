@@ -79,7 +79,7 @@ v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth
 # The five and Kit keep to the bridge, mess and open deck.
 v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
 # x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
-# min_home: seconds at the post between trips (Marcus has five needs, so he stays longer each time).
+# min_home: seconds at the post between trips (Marcus has five needs and Ingrid a long sit-down, so they stay longer).
 v_habits = lambda do |room, x, y, levels, faster = {}, min_home = 30|
   { 'needs' => levels.to_h { |n, level|
       [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
@@ -109,6 +109,30 @@ end
 v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
   h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster, min_home)).merge(v_away)
   h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
+  JSON.generate(h)
+end
+# Ingrid's turn on deck (INGRID_WALK): she knows the open deck has air and the mess has seats, so she opens either door
+# herself even before the player has, and the bridge PC is left alone a while. Every time she leaves her post she says so, one line
+# per trip, heard only on the bridge: her going is the cue that her screen is open (M4_PLAYA). Not once only (play A:
+# once-only lines went quiet after the first trip of each kind). overMinigame: shown over an open minigame, and kept
+# through a chat, not dropped. Her walk to the PC itself (log) says nothing. Wraps her whole record: these rows go last;
+# the first two keep their places (older saves), the rest follow.
+# Then one early remark, heard on the bridge a while after the opening call, that she goes out on deck for air.
+v_deck_turn = lambda do |json|
+  h = JSON.parse(json).merge('needsKnownRooms' => { 'open_deck' => ['fresh_air'], 'mess' => ['rest'] })
+  cue = lambda do |condition, line|
+    { 'eventPattern' => 'npc_left_post:solheim', 'condition' => condition, 'cooldown' => 0,
+      'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => line }
+  end
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [cue.call("data.need === 'fresh_air'", "Stepping out on deck for some air. Won't be long."),
+                        cue.call("data.need === 'rest' && data.targetId === 'mess_bench_a'", "My knees have had enough. I'm going to sit in the mess for a bit."),
+                        cue.call("data.need === 'rest' && data.targetId !== 'mess_bench_a'", "Off to the mess to sit down. I'll be a few minutes."),
+                        cue.call("data.need === 'tea' && data.targetId === 'bridge_flask'", 'Just pouring a tea. Mind the wheel.'),
+                        cue.call("data.need === 'tea' && data.targetId !== 'bridge_flask'", "Off to put the kettle on. Won't be long."),
+                        { 'eventPattern' => 'global_variable_changed:r_call_answered', 'condition' => 'globalVars.r_call_answered === true',
+                          'delayMs' => 100_000, 'whenPerceivable' => true, 'onceOnly' => true, 'barkInRoomOnly' => true,
+                          'bark' => "Stuffy up here. I'll want some air on deck before long." }]
   JSON.generate(h)
 end
 # A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
@@ -152,7 +176,7 @@ end
   "lighting": { "enabled": true, "defaultMode": "on" },
   "colorGrade": {"saturation": -0.25, "contrast": 0.06},
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
-<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp and the city have none. %>
+<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp has its own open Wi-Fi in the square; the city has none. %>
   "techniqueHints": "ask",
   "unlimitedTries": true,
   "techniqueFamilies": {
@@ -184,8 +208,21 @@ end
       "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
-  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint": "You can learn more attacks in the camp." },
+  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
+                "camp_wifi": { "name": "Island Camp", "discovery": "scan", "wifi": { "ssid": "Island Camp" } } },
+<%# The island station's open share: its last three logs (atmosphere) and the survey plot Marcus's laptop synced, a second way to r_bell_mark. Never needed to finish; says nothing about guilt. %>
+  "resources": { "station_share": { "kind": "file_share", "name": "STATION", "host": "camp-station", "network": "camp_wifi", "contents": [
+    { "type": "text_file", "id": "station_log_1", "name": "log_0311.txt", "takeable": false, "readable": true, "observations": "The station's log, first of the last three.",
+      "text": "Third night of the hum. It comes up through the floor at the same hour each night. The instruments read nothing. The sea stays flat, flat as poured oil. No birds since Monday. Supply ship due Thursday. I've stopped sleeping in the hut." },
+    { "type": "text_file", "id": "station_log_2", "name": "log_0312.txt", "takeable": false, "readable": true, "observations": "The second of the last three.",
+      "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
+    { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
+      "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. It isn't a clue for the casebook. Copy it to inventory and it goes in your notes, then ask Marcus about it.",
+      "revealsFacts": ["r_bell_mark"],
+      "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
+  ] } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true }, "learnHint": "Have a look round the bridge." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask as soon as the keylogger is on. It opens what the captain's login note opens, and the captain
@@ -211,7 +248,8 @@ v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Cap
                   'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
 v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
                'droppable' => false,
-               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. ' \
+               'observations' => "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. " \
+                                 "It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. " \
                                  'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
                'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
                                'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
@@ -230,7 +268,7 @@ v_ap_console = {
       'knownClients' => [{ 'npcId' => 'bell', 'label' => 'Laptop (M. Bell)' }, { 'npcId' => 'brooks', 'label' => 'Phone (A. Brooks)' },
                          { 'npcId' => 'solheim', 'label' => 'Phone (I. Solheim)' }, { 'npcId' => 'ito', 'label' => 'Handset (J. Ito)' }] },
     { 'ssid' => 'Island Camp', 'security' => 'open', 'signal' => 1, 'clients' => 1, 'inScope' => false,
-      'refusal' => "Out of scope. That is the island camp's network, not the Orme's. Leave it alone." }
+      'refusal' => "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square." }
   ],
   'apPortal' => { 'templates' => [
     { 'id' => 'crew_signin', 'label' => 'Crew sign-in page', 'setGlobals' => { 'r_ap_portal_signin' => true },
@@ -276,7 +314,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items,
       'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {})
-                                                 .merge(id == 'technician' ? { 'mythos_tokens' => 6000 } : {}) } }) %>,
+                                                 .merge(%w[technician con_artist].include?(id) ? { 'mythos_tokens' => 6400 } : {}) }
+      .merge({ 'technician' => { 'assistantUses' => ['machines'] }, 'con_artist' => { 'assistantUses' => ['people'] } }.fetch(id, {})) }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -289,7 +328,10 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
       "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "type": "notes", "id": "app_osint", "name": "Web search", "takeable": false,
-                      "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } } ] },
+                      "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } },
+                    { "type": "notes", "id": "app_mail", "name": "Mail", "takeable": false,
+                      "observations": "Mail.", "laptopApp": { "kind": "mail" },
+                      "minigameData": { "accountIds": ["me"], "defaultAccount": "me" } } ] },
 <%# Remote exploit is the Hacker's (v_roles); every entry here is followed by the favour card, so each takes a comma. %>
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
     ['shared_accounts', 'Shared-account sign-in','technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
@@ -343,6 +385,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
+    "r_bridge_open": false,
     "r_ap_room": "",
     "r_ap_clone_crew": false,
     "r_ap_portal_signin": false,
@@ -373,6 +416,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_cast_off": false,
     "r_cast_wait": false,
     "r_door_said": false,
+    "r_camp_told": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -430,7 +474,13 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "doom_threshold_ajar": false,
     "doom_threshold_opening": false,
     "doom_threshold_gaping": false,
-    "doom_threshold_rite": false
+    "doom_threshold_rite": false,
+    "se_intel_r_mail_solheim": false, "se_intel_r_mail_brooks": false, "se_intel_r_mail_bell": false,
+    "se_intel_r_mail_ito": false, "se_intel_r_mail_karimi": false,
+    "phish_solheim_attempts": 0, "phish_brooks_attempts": 0, "phish_bell_attempts": 0,
+    "phish_ito_attempts": 0, "phish_karimi_attempts": 0,
+    "r_mail_solheim_landed": false, "r_mail_brooks_landed": false, "r_mail_bell_landed": false,
+    "r_mail_ito_landed": false, "r_mail_karimi_landed": false
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
   "tutorial": { "casebook": { "clueFacts": ["tc_solheim_interests_0", "tc_brooks_interests_0", "tc_bell_interests_0", "tc_ito_interests_0", "tc_karimi_interests_0"] } },
@@ -447,6 +497,8 @@ v_s = %w[solheim brooks bell ito karimi]
 v_first = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }
 v_full = { 'solheim' => 'Ingrid Solheim', 'brooks' => 'Aaliyah Brooks', 'bell' => 'Dr Marcus Bell', 'ito' => 'Jun Ito', 'karimi' => 'Hamid Karimi' }
 v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'ito' => 'Radio officer', 'karimi' => 'Lookout' }
+v_mail = { 'solheim' => 'i.solheim@theorme.example', 'brooks' => 'a.brooks@theorme.example', 'bell' => 'm.bell@theorme.example',
+           'ito' => 'j.ito@theorme.example', 'karimi' => 'h.karimi@theorme.example' }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
 # D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
@@ -520,12 +572,35 @@ end
 v_mark_text = {
   'solheim' => 'Left the bridge PC signed in when she went off watch.',
   'brooks' => 'Answered the 08:40 look-alike email.',
-  'bell' => 'His laptop sent his survey plot to the camp.',
-  'ito' => "His handset joined the camp's open network by itself.",
+  'bell' => "Marcus's laptop sent his survey plot to the camp.",
+  'ito' => "Jun's handset joined the camp's open network by itself.",
   'karimi' => "Posted the ship's position on a public forum."
 }
-v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+# CAMP_FIX 2: a mark is never a casebook cell, so its "Noted" toast (the label) says where it went and what it opens.
+v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s),
+                                          'label' => "#{v_mark_text.fetch(s)} It's in your notes: ask #{v_first[s]} about it." } }
 v_facts['r_karimi_mark']['source'] = 'forum_position'
+# MY4: the mail posts. Plain facts, never cells. Ingrid's names no sender: nothing lets a mail pass as the captain's.
+v_doc = ->(value, label) { { 'type' => 'document', 'value' => value, 'label' => label, 'kind' => 'distinctive' } }
+v_from = lambda do |p, full, address|
+  [{ 'type' => 'name', 'about' => 'sender', 'value' => "#{p}_full", 'label' => full, 'kind' => 'distinctive' },
+   { 'type' => 'address', 'value' => "#{p}_address", 'label' => address, 'kind' => 'distinctive' }]
+end
+{
+  'solheim' => ['Ingrid keeps the watch log tidy, and the captain reads it herself.', [v_doc.call('watch_log', 'the watch log')]],
+  'brooks' => ["Aaliyah is waiting on Kit's email with the new spares list.",
+               v_from.call('kit', 'Kit Barlow', 'kit.barlow@theorme.example') + [v_doc.call('spares_list', 'the spares list')]],
+  'bell' => ['Marcus is waiting on Kit to email him the deck plan.',
+             v_from.call('kit', 'Kit Barlow', 'kit.barlow@theorme.example') + [v_doc.call('deck_plan', 'the deck plan')]],
+  'ito' => ["Jun is waiting on the supply ship's radio clerk to email the new weather schedule.",
+            v_from.call('clerk', 'Supply ship radio', 'radio@supplyship.example') + [v_doc.call('weather_schedule', 'the weather schedule')]],
+  'karimi' => ['Hamid is waiting on Pilar, on the Skerry, to send photos of the old figurehead.',
+               v_from.call('pilar', 'Pilar Ocampo', 'p.ocampo@skerry.example') + [v_doc.call('figurehead_photos', 'the figurehead photos')]]
+}.each do |s, (text, provides)|
+  v_facts["r_mail_#{s}"] = { 'subject' => s, 'source' => "mail_#{s}", 'text' => text,
+                             'provides' => provides + [{ 'type' => 'name', 'about' => 'recipient', 'value' => "#{s}_first",
+                                                         'label' => v_first[s], 'kind' => 'generic' }] }
+end
 # CLUE_PLAN_eh04_V3 section 4; "the brig" location reads "the bunk room" (decision 16).
 v_tc_text = {
   # id => [text, said, saidSelf, x]
@@ -725,15 +800,23 @@ v_tc['objectTexts'] = v_ot_rows.to_h do |id, (s, topic, name, frame)|
          'place' => in_bag ? "#{v_first[s]}'s kit bag" : v_ot_container.fetch(id, name), 'inSight' => !in_bag, 'texts' => texts }]
 end
 
-# The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
-# The crew pages share one layout. The maker in the ship's photo caption is the camera recorder's (CR3B builds it).
-# The posts carry no author: the face and first name come from the staff row above them.
+# The laptop's web search: the ship's page, the crew's social feed and a public forum (CLUE_PLAN_eh04_V3 3b).
+# The crew pages are a social site, one profile per person, so Mythos can read them. The maker in the ship's photo
+# caption is the camera recorder's (CR3B builds it). The face and name come from the profile header.
 v_bio = {
   'solheim' => 'Officer of the watch. Keeps a careful log and a tidy bridge.',
   'brooks' => "Ship's engineer. Happiest with her hands in an engine.",
   'bell' => 'Marine scientist, aboard for the seabed survey.',
   'ito' => 'Radio officer. Looks after the radios and the bridge kit.',
   'karimi' => "Deckhand and lookout. Carved the Skerry's figurehead."
+}
+# MY4: one mail post per crew feed. Each says who the person expects mail from, and about what.
+v_mail_post = {
+  'solheim' => 'Tidied the watch log again. The captain reads it herself, every watch.',
+  'brooks' => "Kit says the new spares list comes by email tonight. If the fuel filter's not on it, I'm swimming home.",
+  'bell' => 'Kit promised to email me the deck plan, so I can finally find where the sonar cable runs.',
+  'ito' => "The supply ship's radio clerk is emailing the new weather schedule. Maybe now I'll stop ringing them.",
+  'karimi' => "Pilar on the Skerry is sending photos of the old figurehead. First I'll have seen it since I carved it."
 }
 v_staff = lambda do |id, person, name, role|
   { 'id' => id, 'kind' => 'staff', 'person' => person, 'name' => name, 'role' => role }
@@ -749,14 +832,13 @@ v_sites = [
         v_staff.call('ship_kit', 'kit', 'Kit Barlow', 'Bosun')
       ] + v_s.map { |s| v_staff.call("ship_#{s}", s, v_full[s].delete_prefix('Dr '), v_role[s]) } }
     ] },
-  { 'id' => 'orme_crew', 'name' => 'Orme crew pages', 'url' => 'crew.theorme.example', 'type' => 'company-site',
-    'pages' => v_s.map do |s|
-      { 'id' => s, 'title' => "#{v_first[s]}'s crew page", 'path' => "/#{v_first[s].downcase}", 'blocks' => [
-        v_staff.call("crew_#{s}", s, v_first[s], v_role[s]),
-        { 'id' => "bio_#{s}", 'text' => v_bio.fetch(s) },
+  { 'id' => 'orme_crew', 'name' => 'Orme crew pages', 'url' => 'crew.theorme.example', 'type' => 'social',
+    'profiles' => v_s.map do |s|
+      { 'person' => s, 'npc' => s, 'handle' => "crew.theorme.example/#{v_first[s].downcase}", 'bio' => v_bio.fetch(s), 'posts' => [
         # The shown words come from topicClues.postTexts; this text is never shown.
-        { 'id' => "post_#{s}", 'kind' => 'post', 'text' => 'Latest post.', 'fact' => "tc_#{s}_interests_0" }
-          .merge(s == 'solheim' ? { 'claimOnOpen' => true } : {})
+        { 'id' => "post_#{s}", 'text' => 'Latest post.', 'fact' => "tc_#{s}_interests_0" }
+          .merge(s == 'solheim' ? { 'claimOnOpen' => true } : {}),
+        { 'id' => "mail_#{s}", 'text' => v_mail_post.fetch(s), 'fact' => "r_mail_#{s}" }
       ] }
     end },
   { 'id' => 'sailors_forum', 'name' => "Sailors' forum", 'url' => 'deckhands.example', 'type' => 'company-site',
@@ -775,14 +857,75 @@ v_sites = [
     ] }
 ]
 
+# MY4: the player's mail. Data-only targets: the reply is replies.landed or a factor line; no ink, no lockout.
+v_mail_templates = {
+  'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>', 'slots' => [
+    { 'id' => 'sender_name', 'label' => 'Name', 'type' => 'name', 'about' => 'sender' },
+    { 'id' => 'sender_address', 'label' => 'Address', 'type' => 'address' }] },
+  'greet_generic' => { 'part' => 'greeting', 'text' => 'Hi,', 'slots' => [] },
+  'greet_named' => { 'part' => 'greeting', 'text' => 'Hi {name},', 'slots' => [
+    { 'id' => 'name', 'label' => 'Name', 'type' => 'name', 'about' => 'recipient' }] },
+  'pretext_doc' => { 'part' => 'pretext', 'text' => 'Here is {document} as promised.', 'urgency' => 'low', 'slots' => [
+    { 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+  'pretext_drill' => { 'part' => 'pretext', 'text' => 'Just checking you saw the note about the muster drill.', 'urgency' => 'low', 'slots' => [] },
+  'ask_click' => { 'part' => 'ask', 'text' => 'Can you open it and check it?', 'urgency' => 'low', 'slots' => [] }
+}
+v_mail_rows = {
+  # s => [trusts, document value, subject, topic, landed reply (the pointer), [refusal: sender, refusal: pretext]]
+  'solheim' => ['captain', 'watch_log', 'Watch log', 'bridge', nil,
+                ["Anything about my log comes from the captain, to my face. Not by email.",
+                 "My log is between me and the captain. She asks me in person."]],
+  'brooks' => ['kit', 'spares_list', 'Spares list', 'engine',
+               "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now.",
+               ["Aaliyah: I don't know who this is, so I'm not opening it.",
+                "Aaliyah: No idea what this is about. I've an engine to dry out."]],
+  'bell' => ['kit', 'deck_plan', 'Deck plan', 'survey',
+             "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?",
+             ["Marcus: I don't know you. I'm not opening a stranger's file out here.",
+              "Marcus: I don't know what this is about, so I'll leave it shut."]],
+  'ito' => ['clerk', 'weather_schedule', 'Weather schedule', 'radio',
+            "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me.",
+            ["Jun: Who is this? I don't open mail from people I don't know.",
+             "Jun: I wasn't expecting this. I'm leaving it alone."]],
+  'karimi' => ['pilar', 'figurehead_photos', 'Figurehead photos', 'skerry',
+               "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry.",
+               ["Hamid: I don't know this name, and I don't open things from strangers.",
+                "Hamid: I don't know what this is for. I've left it closed."]]
+}
+v_targets = v_mail_rows.map do |s, (trusts, doc, subject, topic, landed, (no_sender, no_pretext))|
+  { 'id' => s, 'address' => v_mail[s], 'displayName' => v_full[s].delete_prefix('Dr '),
+    'subjects' => [{ 'id' => "s_#{doc}", 'text' => subject, 'topic' => topic }, { 'id' => 's_quick', 'text' => 'Quick one', 'topic' => 'general' }],
+    'interests' => { 'topics' => [topic] },
+    'primedFor' => { 'distinctiveValues' => [doc], 'minDistinct' => 1, 'trusts' => [trusts] },
+    'requiredFactors' => %w[senderTrust pretextRelevant],
+    'templateSets' => { 'from' => ['from_named'], 'greeting' => %w[greet_generic greet_named],
+                        'pretext' => %w[pretext_doc pretext_drill], 'ask' => ['ask_click'] },
+    'factorStrings' => { 'senderTrust' => { 'fail' => no_sender }, 'pretextRelevant' => { 'fail' => no_pretext } },
+    'outcome' => { 'setGlobal' => { "r_mail_#{s}_landed" => true } },
+    'replies' => landed ? { 'landed' => landed } : {} }
+end
+v_mail_client = {
+  'mailboxes' => [{ 'id' => 'me' }],
+  'accounts' => [{ 'id' => 'me', 'address' => 'relay@fieldkit.example', 'displayName' => 'Your relay', 'kind' => 'given',
+                   'person' => nil, 'mailbox' => 'me', 'spoofsFrom' => true }],
+  'contacts' => v_s.map { |s| { 'id' => s, 'person' => s, 'name' => v_full[s].delete_prefix('Dr '),
+                               'addresses' => [v_mail[s]], 'role' => v_role[s], 'targetId' => s } }
+}
+
 v_case = {
-  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
+  'people' =>v_s.map { |s|
+                { 'id' => s, 'name' => v_full[s], 'role' => v_role[s], 'kind' => 'cast', 'address' => v_mail[s],
+                  'forms' => { 'first' => v_first[s], 'full' => v_full[s].delete_prefix('Dr ') } } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
-               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
-               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
-               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun', 'kind' => 'cast',
+                 'address' => 'kit.barlow@theorme.example', 'forms' => { 'first' => 'Kit', 'full' => 'Kit Barlow' } },
+               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun", 'kind' => 'outside',
+                 'address' => 'p.ocampo@skerry.example', 'forms' => { 'first' => 'Pilar', 'full' => 'Pilar Ocampo' } },
+               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio", 'kind' => 'outside',
+                 'address' => 'radio@supplyship.example', 'forms' => { 'full' => 'Supply ship radio' } }],
   'intelFacts' => v_facts,
   'osint' => { 'sites' => v_sites },
+  'templates' => v_mail_templates, 'phishTargets' => v_targets, 'mailClient' => v_mail_client,
   # RA3c: a capture's secret shows in the capture log (the rogue AP's catches).
   'captures' => { 'revealSecret' => true },
   'deduction' => {
@@ -1031,11 +1174,13 @@ v_bridge_pc_lock = {
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
+      # RF3: report only. A weakness with no grants is an error here (techniqueHints), so this is a decoy whose
+      # confirm says plainly that nothing here can be attacked. The way in is Ingrid's open screen or her login.
       'weaknesses' => [],
       'decoys' => [
-        { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
-          'summary' => 'The PC may still have an account from its maker.',
-          'falseBecause' => 'The maker\'s account was removed when the crew login was set up.' }
+        { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'low',
+          'summary' => 'Remote desktop is switched on.',
+          'falseBecause' => 'It takes only the bridge login, and nothing on it can be attacked from the network.' }
       ] }
   ]
 }
@@ -1060,6 +1205,29 @@ v_ito_tablet_lock = {
       ] }
   ]
 }
+# The camp's mast logger, on the camp's open Wi-Fi: no screen, so the network is the only way in. Account-only, like
+# the tablet; the logger is extra, never needed to finish, and no link leads on from it.
+v_mast_logger_password = SecureRandom.hex(8)
+v_mast_logger_lock = {
+  'lockType' => 'login', 'access' => { 'roles' => ['mast_logger'] }, 'policy' => 'laptop_target', 'network' => 'camp_wifi',
+  'host' => 'camp-mast-logger',
+  'services' => [
+    { 'name' => 'admin', 'label' => 'Logger admin page', 'port' => 80, 'product' => 'Saltmarsh MastLog', 'version' => '2.0',
+      'weaknesses' => [
+        { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
+          'summary' => 'The admin page still takes the sign-in the logger came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } },
+        { 'id' => 'old_admin', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => "The scan found admin page version 2.0 here. The maker's notes list a hole, fixed in 2.1, that let callers skip the sign-in.",
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc','access' => 'user' } } }
+      ],
+      'decoys' => [
+        { 'id' => 'plain_admin', 'class' => 'cleartext', 'severity' => 'medium',
+          'summary' => 'A password typed into the admin page may cross the network unprotected.',
+          'falseBecause' => 'Nobody is signing in to the logger, so there is no typed password crossing the network for you to catch.' }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -1069,7 +1237,7 @@ end
 # CR3B: the door log has two readers, the bridge PC and the engine controller. Both read one source, so they share the
 # one pick (TopicLogPick keys picks by the log source).
 v_door_log = lambda do |id, obs|
-  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => 'Door log', 'takeable' => false,
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => 'Door log', 'takeable' => false, 'sprite' => 'lodge_log_terminal1',
     'minigameData' => { 'logSource' => 'door_log' }, 'observations' => obs }
 end
 v_engine_mail = "08:40, from the charter firm: Engine alarm check today. Shared engine login: #{v_engine_login}"
@@ -1089,10 +1257,16 @@ v_items = {
 v_mark_note = lambda do |id, name, text, obs, fact|
   v_item.call(id, name, 'notes1', text, obs).merge('revealsFacts' => [fact])
 end
-# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The same last line on all
-# eight, so none of them says whose it is.
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The last line names the
+# interest it suits (the errand cell's), never a person, and says "if": in some deals nobody aboard has that interest.
+v_relic_keen = {
+  'relic_bell' => 'old chapel bells', 'relic_village' => 'drowned towns', 'relic_helmet' => 'diving',
+  'relic_concertina' => 'old songs', 'relic_amphora' => 'finds off the seabed', 'relic_bottle_ship' => 'ships in bottles',
+  'relic_lighthouse' => 'lighthouses', 'relic_chart' => 'old charts'
+}
 v_relic = lambda do |id, name, obs|
-  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => "#{obs} Somebody aboard may want this." }
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true,
+    'observations' => "#{obs} If anyone aboard is keen on #{v_relic_keen.fetch(id)}, they may ask for it." }
 end
 # RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
 # Every position is a guess from the map's furniture boxes: needs a render check.
@@ -1149,13 +1323,18 @@ v_objs = {
                                  "The bridge PC's list of who is signed in.", 'r_solheim_mark'),
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
-               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1])),
+               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1]))
+      # RF3 R2: Ingrid leaves it signed in every time she leaves her post (the same in every game); it locks itself
+      # 75 s after she goes, or after the last time the player opens it. Long enough that a tea or air trip never locks
+      # it, short enough that a look part way through her sit-down still leaves time for the lock before she's back.
+      # Her record carries the line as she goes (every trip) and the one as she comes back.
+      .merge('workstation' => true, 'owner' => 'solheim', 'lockChance' => 0, 'autoLockSeconds' => 75),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
     v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 1.6, 3.0,
                'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard. It\'s on the ship\'s Wi-Fi.',
-               [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false,
+               [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false, 'sprite' => 'lodge_log_terminal1',
                   'minigameData' => { 'logSource' => 'camera_stills' }, 'observations' => 'Stills from the ship\'s cameras.' },
                 { 'type' => 'notes', 'id' => 'recorder_upload_note', 'name' => 'Upload settings', 'takeable' => true, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => "The recorder's upload settings.",
@@ -1216,7 +1395,7 @@ v_objs = {
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in.' }] }, 5.8, 3.05),
+                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid keeps her watch on this PC.' }] }, 5.8, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -1278,10 +1457,12 @@ v_objs = {
                 'private' => true, 'owner' => 'brooks' }.merge(v_use.call(['online'], 80, 20, 1, [0, 1])), 11.0, 1.6),
     # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
     # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
-    # bench and sits facing north, towards the table.
-    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
-    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
-    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
+    # bench and sits facing north, towards the table. A sit-down lasts over twice the bridge PC's idle lock, so the
+    # screen Ingrid left open locks behind her even if somebody looks at it halfway through (a look starts the lock's
+    # clock again); her tea and air trips are shorter than the lock.
+    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
+    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
+    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
@@ -1346,7 +1527,7 @@ v_objs = {
   ),
   'open_deck' => [
     # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
-    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
+    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
     # FB4 favour (Hamid's doing): light the lamp on the rail and watch the water. The lamp hangs there unlit in every deal;
     # a tap offers the job only while the player has agreed and not yet done it. It lights on the confirm and stays lit
     # (also when Hamid lights it himself after a no).
@@ -1384,11 +1565,24 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 10.23, 4.44, "The camp's comms box. The router is inside. It has a small padlock.",
                [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
+    v_at.call({ 'type' => 'pc', 'id' => 'camp_ap', 'name' => 'Camp Wi-Fi box', 'sprite' => 'lw_guest_ap', 'takeable' => false, 'wifiAp' => true,
+                'network' => 'camp_wifi', 'ssid' => 'Island Camp', 'wifiOpen' => true, 'wifiSignal' => 2,
+                'observations' => "The camp's Wi-Fi box. Its light still blinks. No password, and once you've joined, the signal carries out to the ship." }, 9.2, 4.44),
+    # The mast logger: its client list is a second way to r_ito_mark, its relayed radio traffic a second way into the hut.
+    v_box.call('pc', 'mast_logger', 'Camp logger', 'pi_cluster1', 11.3, 4.44,
+               "The camp's logger board. No screen or keyboard. You could reach it over the camp's Wi-Fi.",
+               [v_mark_note.call('logger_clients', 'Client list',
+                                 "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
+                                 "The logger's list of what joined the camp Wi-Fi.", 'r_ito_mark'),
+                v_paper.call('logger_relay', 'Relayed radio traffic',
+                             "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: #{v_hut_box_code}",
+                             'Radio traffic passed on to the camp.')],
+               v_mast_logger_lock.merge('headless' => true)),
     # DF2c: ART1's key box (24 x 26) hangs on the wall panel east of the hut's crate, west of the hut doorway (px 458, 38,
     # foot on the wall's base), so it covers neither the hut nor the doorway. wallMounted: reached from the floor below.
     v_box.call('safe', 'hut_key_box', 'Key box', 'eh04_key_box', 14.3125, 1.1875, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')],
-               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note]))
+               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note logger_relay]))
       .merge('wallMounted' => true)
   ],
   'lab_hut' => [
@@ -1452,6 +1646,25 @@ v_keylog = lambda do |json|
                       'message' => "Ingrid's sign-in is in your capture log." }] }]
   JSON.generate(h)
 end
+# RF3 R2: Ingrid's open screen, LAST on her record (after v_deck_turn). The same rows whoever is guilty. Her going-out
+# line is v_deck_turn's (one per trip); here she says she's back as she sits down, which is what closes the player's
+# session. Back at a screen that locked, she types her login, so a keylogger on the lead catches it (the same catch as
+# asking her). A reload ends a claimed session and clears the flag.
+v_open_screen = lambda do |json|
+  h = JSON.parse(json)
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => 'workstation_owner_left:bridge_pc', 'condition' => 'data.screenLocked === false', 'cooldown' => 0,
+      'setGlobal' => { 'r_bridge_open' => true } },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'condition' => 'globalVars.r_bridge_open === true',
+      'cooldown' => 180_000, 'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => "I'm back. I need my screen." },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc',
+      'condition' => 'data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true',
+      'cooldown' => 0, 'setGlobal' => { 'r_bridge_pc_captured' => true } },
+    { 'eventPattern' => 'workstation_auto_locked:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
+    { 'eventPattern' => 'game_loaded', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } }]
+  JSON.generate(h)
+end
 # FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
 # words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
 # and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
@@ -1484,7 +1697,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_open_screen.call(v_deck_turn.call(v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1500,12 +1713,12 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                # The same id as the Hacker's own, as the box has.
                v_capture_log.merge('koDrop' => true,
                                    'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
-               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
+               { 'type' => 'coffee_thermos1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 }, 45)))) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
@@ -1529,6 +1742,9 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# CR6A: Jun's radio tablet account. Account-only, like the recorder's; its password is shown nowhere. %>
         { "id": "ito_tablet_svc", "displayName": "Screen service", "npcType": "person", "accountOnly": true,
           "role": "radio_tablet", "staff": false, "creds": { "username": "svc_screenshare", "password": <%= v_ito_tablet_password.to_json %> } },
+<%# The camp's mast logger account. Account-only; its password is shown nowhere. %>
+        { "id": "mast_logger_svc", "displayName": "Logger service", "npcType": "person", "accountOnly": true,
+          "role": "mast_logger", "staff": false, "creds": { "username": "svc_mastlog", "password": <%= v_mast_logger_password.to_json %> } },
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -1667,7 +1883,12 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
                   { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
                     'setGlobal' => { 'r_relic_told' => true },
-                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>,
+<%# CAMP_FIX 4, appended last: the first time out on the open deck after the briefing, the Handler points ashore once.
+    r_camp_told opens the optional "Ashore" aim. The camp stays optional. %>
+            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true", "onceOnly": true,
+              "setGlobal": { "r_camp_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "There's a research camp ashore, west over the basin then south. Its station logged the last few nights, and you can pick up new attacks there." } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1677,7 +1898,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
           "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done", "background": "assets/art_holding/eh04c/room_eh04g_open_deck.png" },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done", "background": "assets/backgrounds/rooms/eh04_open_deck_blended.png" },
           "eventMappings": [
             { "eventPattern": "conversation_closed:handler_here", "onceOnly": true,
               "condition": "globalVars.r_briefing_done === true && !globalVars.r_key_shown",
@@ -1947,10 +2168,10 @@ end
                # spare freeze spray is no longer a gift (the workbench can stays a find).
                # One id and type either way (type == id, picture in sprite), so r_karimi.ink's one give tag fits both.
                (if v_favour_mythos
-                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'notes', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'mythos_token1', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                     'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
                 else
-                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'cake1', 'name' => "Tin of ship's biscuits",
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'biscuit_tin1', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
               'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 })) %>
@@ -2262,7 +2483,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     ] },
     "strings": { "riseTitle": "The Door opens further", "fallTitle": "The Door eases back", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
     "riteStrings": { "title": "THE MUSTER", "tide": "The Door: <readout>", "why": "Why the Door moved",
-                     "noCauses": "Nothing you did moved the Door.", "start": "Where it stood when you arrived.",
+                     "noCauses": "Nothing you did moved it any further.", "start": "Where it stood when you arrived.",
                      "go": "GO BELOW", "below": "Any cultist you haven't caught is still free.",
                      "early": "Too much noise opened the Door all the way, so the captain is sailing now." },
     "sources": {
@@ -2375,17 +2596,23 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# Favours (FT): one bonus task per person, opened by #unlock_task on their yes (never #unlock_aim, which would open the
     first task too), ticked by #complete_task on their gift. Unscored, and endingCheck false, so score and ending don't
     move. Same rows and words for all five, whoever is dealt. %>
-    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
+<%# CAMP_FIX 4: the camp ashore, optional and unscored like the favours. The Handler's open-deck line sets r_camp_told. %>
+    { "aimId": "r_camp", "title": "Ashore (optional)", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "r_camp_told" },
+      "tasks": [ { "taskId": "r_reach_camp", "title": "Visit the camp (west over the basin, then south)", "type": "enter_room", "targetRoom": "square", "status": "active", "optional": true, "scored": false, "endingCheck": false } ] },
+    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
-          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
-          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one'],
-          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit'],
-          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one'],
-          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens']
+          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one', 'Ingrid: captain asleep, now the keepsake'],
+          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one', 'Aaliyah: fuse reset, now the keepsake'],
+          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit', 'Marcus: Door job done, now the keepsake'],
+          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one', 'Jun: Skerry called, now the keepsake'],
+          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens', 'Hamid: lamp lit, now the keepsake']
         }
-        JSON.generate(v_favour_tasks.map { |s, (title, reward)|
+        # Once the job half is done the row names only what is left. Handed over, it goes back to its usual words.
+        JSON.generate(v_favour_tasks.map { |s, (title, reward, half_title)|
           { 'taskId' => "r_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+            'titleWhenGlobal' => { "pq_#{s}_handed" => title, "#{s}_doing_done" => half_title },
             'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
             'lostWhenGlobal' => { "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } } }) %> }
   ],

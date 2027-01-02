@@ -78,8 +78,9 @@ function textureFileUrl(containerItem) {
 // missing from both.
 export const NOT_PRELOADED = new Set([
     'ble_scanner', 'chair-exec-sheet', 'chair-white-1-sheet', 'chair-white-2-sheet', 'code_device',
-    'drink_can_brandy', 'drink_can_hip_flask', 'eh_lodge_storm_lantern_flame4', 'fingerprint',
-    'first_aid_tin', 'hq_disposition_awaiting1', 'hq_disposition_handover1', 'hq_disposition_retained1',
+    'drink_can_brandy', 'drink_can_hip_flask', 'eh04_key_box', 'eh04d_mess_drawer', 'eh04g_captain_books',
+    'eh04h_carved', 'eh_lodge_storm_lantern_flame4', 'fingerprint', 'first_aid_tin',
+    'hq_disposition_awaiting1', 'hq_disposition_handover1', 'hq_disposition_retained1',
     'hq_evidence_wall_closed1', 'hq_evidence_wall_named1', 'hq_recording_on1', 'notes', 'pc', 'phone',
     'pnw_countdown_aborted1', 'pnw_countdown_armed1', 'pnw_countdown_running1', 'pnw_video_wall_running1',
     'private_eye', 'rlyeh_door_left_ajar', 'rlyeh_door_left_gaping', 'rlyeh_door_left_opening',
