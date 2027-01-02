@@ -195,6 +195,8 @@ export const POINTER_HOLD_MAX_MS = 3000;
 export const REFETCH_IDLE_MS = 15000;
 // Which trip each foothold's log belongs to, so a log left by an earlier trip never opens a new one
 const LOG_TRIPS = new Map();
+// The machine open on the map when this view handed over to a sign-in, a desktop or a share, by foothold: open again on the way back
+const HANDED_MACHINE = new Map();
 
 /**
  * Whether the view is one the switch and the Terminal are for: a block carries `ops: true` or `swept: true`, or the
@@ -344,6 +346,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.lastGrant = null;
         // The skin: Panels draws from rows and offers and hands a chosen offer back through ctx.perform
         this.renderer = this.newPanels();
+        this.openMachine = HANDED_MACHINE.get(this.footholdId) ?? null;
+        HANDED_MACHINE.delete(this.footholdId);
+        this.renderer.chosen = this.openMachine;
         this.mounted = 'gui';
         // The skin the player wants (the starter's choice, then each press of the switch). A scene
         // handed none is Panels only and draws no switch.
@@ -2098,6 +2103,8 @@ export class NetworkViewMinigame extends MinigameScene {
     cleanup() {
         this.stopHail();
         this.stopRefetchTimer();
+        const open = this.renderer.chosen ?? this.openMachine;
+        if (this.exitReason === 'handover' && this.footholdId && open) HANDED_MACHINE.set(this.footholdId, open);
         this.renderer.unmount();
         // The trip goes on through a handover (a sign-in, a share), so its log stays; any other ending closes it
         if (this.exitReason !== 'handover') {

@@ -425,7 +425,8 @@ export class PanelsRenderer {
         return id ? { id, action: btn.dataset.action, sub, card } : null;
     }
 
-    restoreFocus(target) {
+    /** Gives focus back after a redraw. Only the focus: the panel stays where the player had it, unless `scroll`. */
+    restoreFocus(target, { scroll = false } = {}) {
         if (!target) return;
         const match = [...(this.game?.querySelectorAll?.('[data-action]') || [])].find(btn => {
             if (target.id === TECHNIQUES_FOCUS) {
@@ -439,7 +440,7 @@ export class PanelsRenderer {
             return (li?.dataset.hostId || li?.dataset.resourceId || li?.dataset.networkId) === target.id && btn.dataset.action === target.action
                 && (target.sub ?? null) === sub;
         });
-        match?.focus?.();
+        match?.focus?.({ preventScroll: !scroll });
     }
 
     /** The host row an ops offer is about: a scan's target, a check's host, a confirm's finding's host. */
@@ -456,7 +457,7 @@ export class PanelsRenderer {
         const root = this.game;
         const hostId = this.hostOfOffer(offer);
         if (offer?.action === 'use') {
-            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null });
+            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null }, { scroll: true });
             return;
         }
         if (offer?.action === 'check' || offer?.action === 'confirm') {

@@ -818,6 +818,8 @@ export class MapRenderer extends PanelsRenderer {
                     <div class="network-view-notice">${escapeHtml(notice || '')}</div>
                 </div>
             </div>`;
+        // The words in "This machine" go in first: put in afterwards, they would push the panel from its place
+        this.fillLocal();
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
         this.showNewNets(blocks);
         this.paintBolts();

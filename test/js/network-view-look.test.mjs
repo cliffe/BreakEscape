@@ -957,6 +957,37 @@ test('a Test that finds something brings that vulnerability into view; a harmles
     assert.deepEqual(shown, [[h.confirms[0], true]], 'once, after it is drawn');
 });
 
+test('a redraw gives focus back without moving the panel, and keeps its place once the words are in', async () => {
+    const proto = window.HTMLElement.prototype;
+    const realFocus = proto.focus;
+    const asked = [];
+    const h = await openItems('linux', [jobLook(ROTA)], { looked: [] });
+    window.ApiClient.networkLook = async () => ({ success: true, looked: ['sudo', 'cron', 'perms', 'config'], findings: [] });
+    proto.focus = function (opts) { if (this.dataset?.action) asked.push([this.dataset.action, opts?.preventScroll]); return realFocus.call(this, opts); };
+    try {
+        const btn = h.li().querySelector('[data-action="look-round"]');
+        realFocus.call(btn);
+        btn.click();
+        await wait(50);
+        h.scene.renderer.restoreFocus({ id: PC, action: 'look-test', sub: jobItem(h, NIGHT).dataset.lookItem, card: null });
+        assert.ok(asked.length, 'focus was given back');
+        assert.deepEqual(asked.filter(([, still]) => still !== true), []);
+    } finally { proto.focus = realFocus; }
+    // The place is put back after the item's words, which change the height above it
+    const map = h.scene.renderer;
+    let words = null;
+    const box = () => map.game.querySelector('.nv-target');
+    box().scrollTop = 55;
+    const desc = Object.getOwnPropertyDescriptor(window.Element.prototype, 'scrollTop');
+    Object.defineProperty(window.Element.prototype, 'scrollTop', { ...desc, set(v) {
+        if (this.classList.contains('nv-target')) words ??= this.querySelector('.network-look-text')?.textContent ?? '';
+        desc.set.call(this, v);
+    } });
+    try { h.press(jobItem(h, NIGHT)); } finally { Object.defineProperty(window.Element.prototype, 'scrollTop', desc); }
+    assert.match(words, /\S/, 'the words were in when the scroll was put back');
+    assert.equal(box().scrollTop, 55);
+});
+
 test('two live mistakes and a third fixed untested: one press of Test finds one, and each line finds its own', async () => {
     const THIRD = { script: '/opt/third/third.sh', file: '/etc/cron.d/third' };
     for (const gone of [1, 3]) {

@@ -828,3 +828,26 @@ test('a compromised machine is marked Compromised, and Admin once its session is
         }
     }
 });
+
+test('the machine open on the map is open again after a desktop or a sign-in, and not after the view was closed', async () => {
+    const pcs = () => [EMPTY_PC, OTHER_PC];
+    for (const [reason, kept] of [['handover', 'full'], ['close', 'bare']]) {
+        const h = await bareView(pcs());
+        assert.equal(h.view().renderer.chosen, 'bare', 'the first listed, to start with');
+        await click(h, '[data-choose="full"]');
+        assert.equal(h.view().renderer.chosen, 'full');
+        h.view().exitReason = reason;
+        h.end();
+        const back = await bareView(pcs());
+        assert.equal(back.view().renderer.chosen, kept, reason);
+        back.end();
+    }
+    // A machine no longer listed is not held on to
+    const h = await bareView(pcs());
+    await click(h, '[data-choose="full"]');
+    h.view().exitReason = 'handover';
+    h.end();
+    const back = await bareView([EMPTY_PC]);
+    assert.equal(back.view().renderer.chosen, 'bare');
+    back.end();
+});
