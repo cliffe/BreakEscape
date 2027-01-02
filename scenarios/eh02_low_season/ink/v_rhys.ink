@@ -14,6 +14,9 @@ VAR fav_v_rhys_ready = false
 VAR fav_v_rhys_done = false
 VAR fav_v_rhys_refused = ""
 VAR inf_v_rhys = 1
+// Con and rapport (server-written, true only while on offer and not yet used).
+VAR con_v_rhys = false
+VAR rap_v_rhys = false
 // His good moment has happened (set beside its #moment tag).
 VAR moment_done = false
 
@@ -172,6 +175,10 @@ Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, wo
     -> mark_talk
 * [What are you taking pictures of, out here? #kind:ask]
     -> job
+* {con_v_rhys} [My editor rates your harbour work. Said to look you up. #kind:con]
+    -> rhys_con
+* {rap_v_rhys} [Still chasing Coastline for that shot list? Shooting it all, then. #kind:rapport]
+    -> rhys_rapport
 + [See you later. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -197,6 +204,16 @@ Rhys Morgan: The ballroom; somebody wants to do weddings here, so I'm doing the 
 + [Sounds good. #kind:say]
     Rhys Morgan: Should be.
 - -> hub.checks(false)
+
+// Con: a light bluff, a name in common that flatters him. Always works; the same words whether he is a cultist or not.
+=== rhys_con ===
+Rhys Morgan: Did they? Ha, about time someone noticed. Go on, what do you need? #moment:v_rhys_con
+-> hub.checks(false)
+
+// Rapport: from his Harbour Life post about the brochure job and the missing shot list.
+=== rhys_rapport ===
+Rhys Morgan: You've been reading my feed? Ha. Shoot everything, sort it later, that's the job. #moment:v_rhys_rapport
+-> hub.checks(false)
 
 // The story mark (physical recon). True whatever his role.
 === mark_talk ===
