@@ -9,6 +9,8 @@ import { applyHeadshotBox, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { refusalText } from '../network-view/ops-model.js';
 
 export const CACHED_ACCOUNTS_BUTTON_TEXT = 'Cached accounts';
+/** The same button while the list is open: it closes the list, which gives the icons their room back. */
+export const CACHED_ACCOUNTS_HIDE_TEXT = 'Hide accounts';
 export const CACHED_ACCOUNTS_NOTHING_NEW_TEXT = 'Nothing new is cached here.';
 export const CACHED_ACCOUNTS_HASH_TEXT = 'hash';
 export const CACHED_ACCOUNTS_CRACK_TEXT = 'Crack';
@@ -149,11 +151,25 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
         }
     };
 
+    const labelButton = () => {
+        button.textContent = list.hidden ? CACHED_ACCOUNTS_BUTTON_TEXT : CACHED_ACCOUNTS_HIDE_TEXT;
+        button.setAttribute('aria-expanded', String(!list.hidden));
+    };
+    labelButton();
+
     const showRows = (rows) => {
         list.replaceChildren();
         for (const r of (Array.isArray(rows) ? rows : [])) if (r && typeof r === 'object') list.appendChild(buildCachedAccountRow(doc, r, open));
         list.hidden = list.childElementCount === 0;
         note.hidden = list.hidden;
+        labelButton();
+    };
+
+    const hideRows = () => {
+        list.hidden = true;
+        note.hidden = true;
+        status.textContent = '';
+        labelButton();
     };
 
     async function collect() {
@@ -193,6 +209,6 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
             if (!gone) button.disabled = false;
         }
     }
-    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); collect(); });
+    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); if (list.hidden) collect(); else hideRows(); });
     return { el: root, collect, destroy() { gone = true; root.remove(); } };
 }
