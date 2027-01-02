@@ -175,7 +175,15 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   test 'one key, two shapes' do
     assert_issue(/mixes entries/) { |_, d| d['favours']['cy'] = { 'room' => 'hall' } }
     assert_issue(/have no "kind"/) { |_, d| d['favours'] = { 'ann' => { 'room' => 'hall' } } }
-    assert_issue(/no topicClues\.influence block/) { |_, _, tc| tc.delete('influence') }
+  end
+
+  test 'without influence a "kind" on a favour is not checked' do
+    assert_empty run_check { |_, _, tc| tc.delete('influence') }
+    mixed = run_check do |_, d, tc|
+      tc.delete('influence')
+      d['favours']['cy'] = { 'room' => 'hall' }
+    end
+    assert_empty mixed
   end
 
   test 'favours' do

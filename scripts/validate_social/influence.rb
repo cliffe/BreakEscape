@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 # Influence, favours and quests (CONTRACT §7 and §11). Everything here is opt-in: a mission gets these checks only
-# when social.deduction.topicClues.influence exists. The one exception is the shape of deduction.favours, where
-# `kind` tells the two meanings of an entry apart (§11.5), so a wrong mix is reported with or without influence.
+# when social.deduction.topicClues.influence exists.
 #
 # Called from ValidateSocial::Deduction.check with its Data object.
 module ValidateSocial
@@ -40,10 +39,9 @@ module ValidateSocial
     end
 
     def self.check(d)
-      on = on?(d.json)
-      issues = favour_shapes(d, on)
-      return issues unless on
+      return [] unless on?(d.json)
 
+      issues = favour_shapes(d)
       inf = d.ded['topicClues']['influence']
       unless inf.is_a?(Hash)
         return issues << D.err('INF1: topicClues.influence is an object ({"start": 1, "cost": {...}, "events": {...}})')
@@ -61,20 +59,15 @@ module ValidateSocial
     end
 
     # §11.5: an entry with `kind` is a small request; without it, today's evidence-case errand
-    def self.favour_shapes(d, on)
+    def self.favour_shapes(d)
       entries = d.hash_at('favours').reject { |k, _| k.start_with?('_') }
       kinded, plain = entries.partition { |_, v| v.is_a?(Hash) && v.key?('kind') }
-      return [] if kinded.empty? && !on
-
       issues = []
       if kinded.any? && plain.any?
         issues << D.err("INF2: deduction.favours mixes entries with \"kind\" (#{kinded.map(&:first).join(', ')}) and " \
                         "without (#{plain.map(&:first).join(', ')}); one case uses one shape")
       end
-      if !on && kinded.any?
-        issues << D.err("INF2: favours '#{kinded.map(&:first).join("', '")}' have \"kind\" but there is no " \
-                        'topicClues.influence block; add it, or drop "kind"')
-      elsif on && plain.any?
+      if plain.any?
         issues << D.err("INF2: favours '#{plain.map(&:first).join("', '")}' have no \"kind\"; with " \
                         'topicClues.influence every favours entry is "kind": "favour"')
       end
