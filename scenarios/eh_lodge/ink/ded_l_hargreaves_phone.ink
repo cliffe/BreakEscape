@@ -14,7 +14,8 @@ VAR hargreaves_call_said_folklore = false // Local to this call: reset on every 
 VAR hargreaves_call_noted = false // Contact-local, never reset: the call's note was added once
 
 === start ===
-+ [(No messages.)]
++ [(Close.)]
+    #exit_conversation
     -> start
 
 === hargreaves_call ===

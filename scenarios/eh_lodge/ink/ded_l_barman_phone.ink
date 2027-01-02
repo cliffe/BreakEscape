@@ -2,19 +2,23 @@
 // RESISTS: behind the bar, and nothing is done on a phone's say-so (the same care as his tryon story, in person).
 // Fixed by character, the same in every deal. Gives nothing; every end is friendly. No researched line (no noted
 // public fact; gap). Reads no scenario global: the bar never holds a grudge down the phone.
-// Every choice sticky; a topic hides for the rest of that call only.
-VAR barman_call_said_takings = false // Local to this call: reset on every dial
+// Every choice sticky; a topic hides for the rest of that call only, except the failed pretext, which stays spent.
+VAR barman_call_said_takings = false // Contact-local, never reset: the pretext failed
 VAR barman_call_said_tea = false // Local to this call: reset on every dial
 
 === start ===
-+ [(No messages.)]
++ [(Close.)]
+    #exit_conversation
     -> start
 
 === barman_call ===
 // lint: call-knot
-~ barman_call_said_takings = false
 ~ barman_call_said_tea = false
-Bar, Kwame speaking. Make it quick, there's a queue.
+{ barman_call_said_takings:
+    Bar, Kwame again. The takings are staying put. What else?
+- else:
+    Bar, Kwame speaking. Make it quick, there's a queue.
+}
 -> menu
 
 = menu

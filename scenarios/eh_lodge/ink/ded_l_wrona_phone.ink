@@ -2,22 +2,22 @@
 // He RESISTS: he is on call for the night tide and keeps the line clear for the harbour. Fixed by character, the
 // same in every deal. Gives a neutral note only; every end is friendly. No researched line (no noted public fact; gap).
 // This is the pilot's phone the harbour rings (his portal bio says so). Reads no deal fact.
-// Every choice sticky; a topic hides for the rest of that call only.
+// Every choice sticky; a topic hides for the rest of that call only, except the failed pretext, which stays spent.
 VAR ded_l_wrona_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_wrona_wronged = false // Synced scenario global: fought (read only together with _beaten)
 VAR pq_ded_l_wrona_lost = false // Synced scenario global: the player lost a fight with them
-VAR wrona_call_said_office = false // Local to this call: reset on every dial
+VAR wrona_call_said_office = false // Contact-local, never reset: he saw through the pretext
 VAR wrona_call_said_guest = false // Local to this call: reset on every dial
 VAR wrona_call_noted = false // Contact-local, never reset: the call's note was added once
 
 === start ===
-+ [(No messages.)]
++ [(Close.)]
+    #exit_conversation
     -> start
 
 === wrona_call ===
 // lint: call-knot
-~ wrona_call_said_office = false
 ~ wrona_call_said_guest = false
 // Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
 // "No answer" before this knot runs; _beaten stays here as a backstop.
@@ -31,7 +31,11 @@ VAR wrona_call_noted = false // Contact-local, never reset: the call's note was 
     #exit_conversation
     -> DONE
 }
-Wrona. Which ship?
+{ wrona_call_said_office:
+    Wrona. You rang before, and you're not the harbour office. What is it?
+- else:
+    Wrona. Which ship?
+}
 -> menu
 
 = menu
