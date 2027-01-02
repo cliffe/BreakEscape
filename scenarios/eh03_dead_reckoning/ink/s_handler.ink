@@ -116,7 +116,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_errand_n += 1
 { hx_errand_n:
 - 1: Trust what you find. Each of them has something you can break into: a phone, a laptop, a toolbox, a cash tin, a bag.
-- else: Check what you've found on someone before you hand anything over. If you're still not sure, keep it.
+- else: Check what you've found on someone before you do their job. If you're still not sure, leave it.
 }
 -> hub
 

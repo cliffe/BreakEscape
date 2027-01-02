@@ -73,7 +73,7 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
 * {not pq_last_bell} [What if I trust someone? #kind:ask]
-    Captain: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
+    Captain: If you trust someone, do their job for them, then tell them it's done. That's you vouching for them.
     -> hub
 * {not pq_last_bell} [How do I finish? #kind:ask]
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
