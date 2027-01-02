@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../lib/break_escape/topic_clues_test'
+require_relative '../../support/deduction_case_scenario'
 
 # Influence (quests CONTRACT.md): start by role, asking costs, what raises it, and what is never written.
 module BreakEscape
@@ -162,9 +163,131 @@ module BreakEscape
       assert_equal 4, shown.reload.influence_rows.count { |r| r['id'] == "wronged:#{innocent}" }
 
       auto, innocent = knocked_out_innocent
+      other = (SUSPECTS - [innocent]).first
+      auto.scenario_data['social']['deduction']['topicClues']['influence']['events'][other] =
+        [{ 'id' => 'later', 'kind' => 'moment', 'by' => 1, 'when' => { 'fact' => "tc_#{innocent}_location_0" } }]
+      auto.save!
+      before = [auto.influence_public_view, inf_values(auto)]
       assert_equal [innocent], auto.send(:deduction_settle_down_at_go_below!)
       auto.save!
-      assert_empty auto.reload.influence_rows
+      assert_includes auto.reload.player_state.dig('deduction', 'earned'), "tc_#{innocent}_location_0"
+      auto.save!
+      assert_empty auto.influence_rows
+      assert_equal before, [auto.influence_public_view, inf_values(auto)]
+    end
+
+    def inf_values(game)
+      game.player_state['globalVariables'].select { |k, _v| k.start_with?('inf_') }
+    end
+
+    # ------------------------------------------------------------------ CONTRACT section 11
+
+    test 'tc_open only means at least 1 influence now' do
+      game = make_game
+      assert_equal true, game.player_state.dig('globalVariables', 'tc_open_s1')
+      ask(game, 's1', 's3', 'location')
+      assert_equal false, game.reload.player_state.dig('globalVariables', 'tc_open_s1')
+    end
+
+    test 'the view carries the favour number and the newest row id' do
+      game = make_game
+      view = game.influence_public_view
+      assert_equal 2, view['favour']
+      assert_nil view.dig('people', 's1', 'last')
+      moment(game, 's1_warm')
+      assert_equal 'moment', game.reload.influence_public_view.dig('people', 's1', 'last')
+    end
+
+    test 'without influence a quest still needs two steps' do
+      data = favour_scenario
+      data['social']['deduction']['topicClues'].delete('influence')
+      data['social']['deduction'].delete('favours')
+      game = make_game(data: data, globalVariables: { 'bell_rung' => true })
+      assert_equal [true, false], game.deduction_quest_steps('s2')
+    end
+
+    test 'every answer the contract names carries case.influence' do
+      game = make_game(data: favour_scenario)
+      s1 = { suspect: 's1' }
+      replies = [ask(game, 's1', 's3', 'location'), ask(game, 's1', 's3', 'location'),
+                 post_for(game, deduction_favour_ask_game_url(game), s1),
+                 post_for(game, deduction_favour_ask_game_url(game), s1), moment(game, 's1_warm')]
+      sync_global(game, 'lamp_lit')
+      sync_global(game, 'bell_rung')
+      replies << post_for(game, deduction_favour_game_url(game), s1)
+      replies << post_for(game, deduction_quest_game_url(game), { suspect: 's2' })
+      replies.each { |r| assert r.dig('case', 'influence', 'people', 's1'), r.inspect }
+
+      settled, innocent = knocked_out_innocent
+      body = settled.send(:apply_settle!, innocent)[:body]
+      assert body.dig(:case, 'influence', 'people'), 'settle'
+    end
+
+    test 'a fact event raises once the fact is held' do
+      data = scenario
+      data['social']['deduction']['topicClues']['influence']['events']['s3'] =
+        [{ 'id' => 's3_told', 'kind' => 'moment', 'by' => 1, 'when' => { 'fact' => 'tc_s2_location_0' } }]
+      game = make_game(data: data)
+      assert_equal 1, have(game, 's3')
+      game.earn_cells!(['tc_s2_location_0'], origin: { 'how' => 'talk', 'from' => 's1' })
+      game.save!
+      game.save!
+      assert_equal 2, have(game, 's3')
+      assert_equal 2, game.player_state.dig('globalVariables', 'inf_s3')
+    end
+
+    test 'a client cannot change the chosen role, or pick one after spending' do
+      data = scenario
+      data['playerRoles'] = [{ 'id' => 'con_artist', 'name' => 'Con artist' }, { 'id' => 'other', 'name' => 'Other' }]
+      game = make_game(data: data)
+      game.player_state['playerRole'] = 'other'
+      game.save!
+      put sync_state_game_url(game), params: { playerRole: 'con_artist', globalVariables: { 'player_role' => 'con_artist' } }, as: :json
+      assert_equal 'other', game.reload.player_role_id
+      assert_equal 1, have(game, 's1')
+      assert_equal :conflict, game.choose_player_role!('con_artist')[:status]
+
+      unpicked = make_game(data: data)
+      ask(unpicked, 's1', 's3', 'location')
+      assert_equal :conflict, unpicked.reload.choose_player_role!('con_artist')[:status]
+    end
+
+    test 'every new answer has the same keys and reasons for the guilty and the innocent' do
+      data = keepsake_scenario
+      data['social']['deduction']['favours'].each_value { |f| f.delete('relic') }
+      data['social']['deduction']['topicClues']['influence']['events'] =
+        SUSPECTS.to_h { |x| [x, [{ 'id' => "#{x}_warm", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } }]] }
+      game = make_game(data: data)
+      assert_equal [false, true], SUSPECTS.map { |x| !!game.send(:deduction_guilty?, x) }.uniq.sort_by(&:to_s)
+      shapes = SUSPECTS.map do |x|
+        about = (SUSPECTS - [x]).first
+        body = { suspect: x }
+        replies = [ask(game, x, x, 'location'), ask(game, x, about, 'location'), ask(game, x, about, 'location'),
+                   ask(game, x, about, 'interests'),
+                   post_for(game, deduction_favour_game_url(game), body, status: :unprocessable_entity),
+                   post_for(game, deduction_favour_ask_game_url(game), body),
+                   post_for(game, deduction_favour_ask_game_url(game), body),
+                   moment(game, "#{x}_warm"), moment(game, "#{x}_warm"),
+                   post_for(game, deduction_favour_game_url(game), body),
+                   post_for(game, deduction_favour_game_url(game), body)]
+        replies.map { |r| [r.keys.sort, r.values_at('asked', 'repeat', 'reason', 'need', 'have', 'counted', 'error')] }
+      end
+      assert_equal 1, shapes.uniq.size, shapes.uniq.inspect
+    end
+
+    test 'an old evidence-case favour (no kind) behaves as before' do
+      data = DeductionCaseScenario.scenario
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: data,
+                                          state: { 'encounteredNPCs' => %w[ded_a ded_b witness],
+                                                   'inventory' => [{ 'type' => 'notes', 'id' => 'mug' }],
+                                                   'deduction' => { 'v' => 1, 'earned' => ['c_b_office'] } })
+      reply = post_for(game, deduction_favour_game_url(game), { suspect: 'ded_b' })
+      assert_equal %w[case effects facts serverGlobals], reply.keys.sort
+      assert_nil reply.dig('case', 'influence')
+      globals = game.reload.player_state['globalVariables']
+      assert_equal true, globals['deduction_favour_ded_b']
+      assert_empty globals.keys.grep(/\A(inf|fav)_/)
+      post_for(game, deduction_favour_ask_game_url(game), { suspect: 'ded_b' }, status: :not_found)
     end
 
     # ------------------------------------------------------------------ favours, keepsakes and quests
@@ -279,19 +402,13 @@ module BreakEscape
       assert_equal 1, shapes.uniq.size, shapes.uniq.inspect
     end
 
-    test 'an innocent accusation lowers everybody else once; people settled automatically change nothing' do
+    test 'an innocent accusation lowers everybody else once' do
       game = make_game
       game.note_influence_wronged!('s3')
       game.note_influence_wronged!('s3')
       game.save!
       assert_equal 0, have(game, 's1')
       assert_equal 1, have(game, 's3')
-
-      quiet = make_game
-      quiet.without_influence { quiet.note_influence_wronged!('s3') }
-      quiet.save!
-      assert_equal 1, have(quiet, 's1')
-      assert_empty quiet.influence_rows
     end
   end
 end

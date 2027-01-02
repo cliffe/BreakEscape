@@ -17,6 +17,8 @@ module BreakEscape
     MOMENT_ID_MAX = 64
     # player_state memo: the globals whose turning true the narrow sync must act on (no scenario_data on that row).
     WATCH_KEY = 'serverInfluenceGlobals'.freeze
+    # Record key: set when the end settles people by itself. Nothing but a spend moves a number after that.
+    FROZEN_KEY = 'influence_frozen'.freeze
 
     included do
       before_save :refresh_influence_before_save
@@ -111,7 +113,7 @@ module BreakEscape
 
     # Appends a row once per person and id. True when it did. Never saves.
     def add_influence!(suspect, id, delta)
-      return false if @influence_muted || !influence_on?
+      return false if !influence_on? || (influence_frozen? && !id.start_with?('ask:'))
       return false unless delta.is_a?(Integer) && !delta.zero? && deduction_suspects.include?(suspect)
       return false if influence_row?(suspect, id)
 
@@ -120,18 +122,18 @@ module BreakEscape
       true
     end
 
+    def influence_frozen?
+      deduction_record&.dig(FROZEN_KEY) == true
+    end
+
     def influence_spend!(speaker, key, cost)
       add_influence!(speaker, "ask:#{key}", -cost)
     end
 
-    # Runs the block recording nothing: people settled automatically at the end must not change anything the player
-    # sees, or it would tell them who was innocent (CONTRACT 11.2).
-    def without_influence
-      was = @influence_muted
-      @influence_muted = true
-      yield
-    ensure
-      @influence_muted = was
+    # People settled automatically at the end must not change anything the player sees, or it would tell them who was
+    # innocent (CONTRACT 11.2). The mark is stored, so a clue that settle earned can't fire an event on a later save.
+    def freeze_influence!
+      deduction_record![FROZEN_KEY] = true if influence_on?
     end
 
     # Called with the origin just written for `id`: the first clue about a suspect that the player found for
@@ -155,7 +157,7 @@ module BreakEscape
 
     # The events whose fact the server holds or whose variable is true. One of each kind counts per person.
     def apply_influence_events!
-      return if @influence_muted || !influence_on?
+      return if !influence_on? || influence_frozen?
 
       held = nil
       TopicInfluence.events_in(scenario_data).each do |e|
@@ -188,7 +190,7 @@ module BreakEscape
         refresh_topic_clue_globals!
         save!
       end
-      { status: :ok, body: { counted: counted } }
+      { status: :ok, body: with_influence_case({ counted: counted }) }
     end
 
     # POST deduction/favour_ask { suspect } (#favour_ask): the favour is now on. Shaped as deduction/quest_ask; the
@@ -204,7 +206,7 @@ module BreakEscape
 
       if favour_requests.include?(s)
         entry = topic_heard.find { |e| e['how'] == 'request' && e['from'] == s }
-        return { status: :ok, body: { asked: true, repeat: true, heard: entry ? [entry.deep_dup] : [] } }
+        return { status: :ok, body: with_influence_case({ asked: true, repeat: true, heard: entry ? [entry.deep_dup] : [] }) }
       end
       reason = relic_ask_refusal(s)
       return { status: :ok, body: { asked: false, reason: reason } } if reason
@@ -223,7 +225,7 @@ module BreakEscape
       rec['favour_requests'] = favour_requests + [s]
       refresh_topic_clue_globals!
       save!
-      { status: :ok, body: { asked: true, heard: heard.map(&:deep_dup) } }
+      { status: :ok, body: with_influence_case({ asked: true, heard: heard.map(&:deep_dup) }) }
     end
 
     # POST deduction/favour { suspect } for a favour of kind 'favour': influence and the reward, no clue. Nothing here
@@ -286,6 +288,12 @@ module BreakEscape
       return {} unless influence_on?
 
       deduction_suspects.to_h { |s| ["inf_#{s}", influence_of(s)] }
+    end
+
+    # An answer with the case beside it (CONTRACT 11.11), so the browser has every number. Unchanged without influence.
+    def with_influence_case(body)
+      body[:case] = deduction_client_case if influence_on?
+      body
     end
 
     # The browser's slice (CONTRACT 5 and 11.3). nil without influence.
