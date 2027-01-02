@@ -1,0 +1,317 @@
+{
+  "scenario_brief": "The Quayside Guest House. Three guests stayed last night, and the takings are gone from the safe.\n\nThe front desk PC holds the door records.",
+  "endGoal": "Find out who was at the safe.",
+  "startRoom": "front_office",
+  "startPosition": { "x": 5, "y": 7 },
+  "needsDebugOverlay": true,
+  "techniqueHints": "ask",
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["bea"],
+      "observations": "Your phone. Bea, who runs the guest house, is in the contacts."
+    },
+    {
+      "type": "capture_log",
+      "id": "capture_log_kit",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": { "captures": true },
+      "observations": "Keeps anything your tools collect along the way."
+    }
+  ],
+
+  "networks": {
+    "guest_house_lan": { "name": "Guest house network", "discovery": "scan" }
+  },
+
+  "policies": {
+    "desk_policy": { "remote": "allowed" }
+  },
+
+  "techniques": {
+    "missing_updates": {
+      "name": "Remote exploit",
+      "summary": "For a program that hasn't had its updates installed.",
+      "worksOn": { "class": "unpatched", "product": "Saltmarsh KeyDesk", "versions": ["3.1"] }
+    },
+    "default_logins": {
+      "name": "Default account sign-in",
+      "summary": "For equipment still using the password it arrived with.",
+      "worksOn": { "class": "default_creds" }
+    }
+  },
+
+  "credentials": {
+    "fd_desk_frontoffice": {
+      "kind": "hash",
+      "account": "frontoffice",
+      "label": "Stored record (front desk PC)",
+      "proof": { "harvested": "fd_desk" },
+      "crack": { "password": "strong" }
+    }
+  },
+
+  "accountProfiles": {
+    "frontoffice_files": {
+      "for": { "people": ["frontoffice"] },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "guest_records",
+          "name": "Guest records.txt",
+          "takeable": false,
+          "readable": true,
+          "onRead": { "setVariable": { "guest_log_read": true } },
+          "text": "DOOR KEY LOG, Monday night\nGuest keys open the front door and the luggage room.\n\n20:55  Luggage room   Key R2\n21:15  Front door     Key R1\n22:00  Luggage room   Manager\n22:40  Front door     Key R3\n23:18  Luggage room   Key R1\n23:21  Luggage room   Door closed\n07:00  Luggage room   Manager",
+          "observations": "The door key log."
+        }
+      ]
+    },
+    "ines_files": {
+      "for": { "people": ["ines"] },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "ines_notes",
+          "name": "Shift notes.txt",
+          "takeable": false,
+          "readable": true,
+          "text": "Bins go out on Thursday.\nRoom 2 would like a late breakfast.\nThe door records are kept under another account. My sign-in can't open them.",
+          "observations": "Ines's own shift notes."
+        }
+      ]
+    }
+  },
+
+  "globalVariables": {
+    "guest_log_read": false
+  },
+
+  "gameClock": { "start": "Tue 08:30", "rate": 1 },
+
+  "objectives": [
+    {
+      "aimId": "records",
+      "title": "Get the door records",
+      "description": "They are on the front desk PC.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "read_log", "title": "Read the guest records", "type": "custom", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "answer",
+      "title": "Tell Bea",
+      "description": "Ring Bea once you know who was at the safe.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "success", "title": "Case closed", "body": "The door log puts one guest at the safe. The desk PC was a way to it because an update had been left out." },
+      "tasks": [
+        { "taskId": "wrap_up", "title": "Tell Bea who was at the safe", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {},
+      "network": "guest_house_lan",
+      "objects": [
+        {
+          "type": "pc",
+          "id": "laptop_kit",
+          "name": "Your laptop",
+          "sprite": "laptop1",
+          "position": { "x": 5, "y": 6 },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "Your laptop. It needs a network cable."
+        },
+        {
+          "type": "pc",
+          "id": "office_port",
+          "name": "Wall network socket",
+          "sprite": "network_rack1",
+          "network": "guest_house_lan",
+          "position": { "x": 7, "y": 3 },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug your laptop into the guest house network?",
+          "plantedSprite": "laptop1",
+          "requiresItemHint": "A network socket. Your laptop could go on it.",
+          "observations": "A network socket on the wall."
+        },
+        {
+          "type": "pc",
+          "id": "fd_desk",
+          "name": "Front desk PC",
+          "host": "fd-desk-01",
+          "sprite": "pc_desktop",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "access": { "roles": ["reception", "it"] },
+          "cachedAccounts": [{ "npc": "frontoffice" }],
+          "policy": "desk_policy",
+          "observations": "The PC on the front desk.",
+          "services": [
+            {
+              "name": "keydesk", "port": 8090, "product": "Saltmarsh KeyDesk", "version": "3.1",
+              "weaknesses": [
+                {
+                  "id": "missed_update", "class": "unpatched", "severity": "high",
+                  "unconfirmed": "The door key program hasn't had its update installed.",
+                  "summary": "IT skipped this update, so any user of this PC can become its administrator. Fix: install it, and keep the program updated.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "deskadmin", "access": "admin" } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "bo_desk",
+          "name": "Back office PC",
+          "host": "bo-desk-01",
+          "sprite": "pc_desktop",
+          "position": { "x": 8, "y": 5 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "access": { "roles": ["reception", "it"] },
+          "policy": "desk_policy",
+          "observations": "The PC in the corner, used for the accounts.",
+          "services": [
+            { "name": "files", "port": 445, "product": "Saltmarsh ShareBox", "version": "5.4" }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "sign_start",
+          "name": "Sign: Start here",
+          "position": { "x": 4, "y": 7 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Pick up your laptop and plug it into the network socket on the wall. That shows you the machines on the guest house network. You can sign in to a PC from there, or at the PC itself.",
+          "observations": "A card propped up on a stand."
+        },
+        {
+          "type": "notes1",
+          "id": "keyboard_note",
+          "name": "Note under the keyboard",
+          "position": { "x": 3, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": true,
+          "text": "Front desk PC sign-in\nimoreau / Larkspur-Tide-88",
+          "observations": "A slip of paper poking out from under the keyboard."
+        },
+        {
+          "type": "notes1",
+          "id": "guest_register",
+          "name": "Guest register",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": true,
+          "text": "Last night\nRoom 1: Mr Pryce (key R1)\nRoom 2: Ms Haddad (key R2)\nRoom 3: Mr Boateng (key R3)",
+          "observations": "The guest register, open at last night."
+        },
+        {
+          "type": "filing_cabinet_locked1",
+          "id": "office_cabinet",
+          "name": "Filing cabinet",
+          "position": { "x": 2, "y": 7 },
+          "takeable": false,
+          "locked": false,
+          "observations": "A filing cabinet. The top drawer is open.",
+          "contents": [
+            {
+              "type": "technique_card",
+              "id": "card_updates",
+              "name": "Remote exploit",
+              "technique_card": "missing_updates",
+              "takeable": true,
+              "observations": "A page from a security course."
+            },
+            {
+              "type": "technique_card",
+              "id": "card_defaults",
+              "name": "Default account sign-in",
+              "technique_card": "default_logins",
+              "takeable": true,
+              "observations": "Another page from the same course."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "bea",
+          "displayName": "Bea Lindqvist",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_staff_desk/ink/bea.json",
+          "avatar": "assets/characters/female_blowse_v2_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "voice": { "name": "Kore", "style": "Worried guest house owner", "language": "en-GB" },
+          "call": { "knot": "wrap_call" },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:guest_log_read",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "read_log",
+              "sendTimedMessage": { "delay": 2000, "message": "Bea: Have you seen the door log? Ring me and tell me who it was." }
+            }
+          ]
+        },
+        {
+          "id": "ines",
+          "displayName": "Ines Moreau",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "reception",
+          "creds": { "username": "imoreau", "password": "Larkspur-Tide-88" }
+        },
+        {
+          "id": "frontoffice",
+          "displayName": "Front office account",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "reception",
+          "creds": { "username": "frontoffice", "password": "9vT-qm4K-Lr2x-Wd7p" }
+        },
+        {
+          "id": "deskadmin",
+          "displayName": "Desk administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": { "username": "deskadmin", "password": "Hq3-zN8f-Vt5c-Rk2m", "admin": true, "accountKind": "local", "localTo": ["fd_desk"] }
+        }
+      ]
+    }
+  }
+}

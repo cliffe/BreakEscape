@@ -26,7 +26,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
+    'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -1296,13 +1296,15 @@ test('D3b: the touch row has Ctrl+C and Ctrl+Z, and they act as the keys do', ()
     assert.equal(document.activeElement, t.input);
 });
 
-test('D3b: help in an administrator session adds our one line about the desktop; a user session does not', () => {
+test('D3b: help in an administrator session adds our one line about the desktop; a user session does not', async () => {
     const line = /^This is an administrator session: the machine's desktop \(type desktop\) also has the saved accounts screen\.$/;
     for (const [access, want] of [['admin', 1], ['user', 0]]) {
         const t = setup(sessionView({ username: 'sam', displayName: 'Sam', access }));
         t.enter('msfconsole');
         t.enter('sessions -i 1');
         t.enter('help');
+        // An administrator's `help` first asks the desktop whether it offers `records`
+        for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
         const last = t.log.lines[t.log.lines.length - 1];
         assert.equal(lineTexts(t).filter(l => line.test(l)).length, want, access);
         if (want) assert.ok(last.every(x => x.cls === 'note') && line.test(last.map(x => x.text).join('')));

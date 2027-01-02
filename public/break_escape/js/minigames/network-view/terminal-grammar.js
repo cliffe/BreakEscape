@@ -860,7 +860,8 @@ const heldIds = (st) => techniqueList(st.view).map(t => t.id);
 /**
  * What `use` is given for a module (a finding, and an attack or the first module of the finding): its path, never a
  * number. Where another module has the same path, `set RHOSTS` (and `set RPORT` where the host has two) moves it
- * to this target; null where even that would not tell them apart (two findings on one port: the game verb then).
+ * to this target; null where even that would not tell them apart (two findings on one port, or a local module, which
+ * has neither option: the game verb then).
  */
 function moduleName(view, findingId, attackId = null) {
     const all = allModules(view);
@@ -878,6 +879,8 @@ function moduleName(view, findingId, attackId = null) {
 
 function pathFor(view, all, m) {
     if (!m.shared) return m.module;
+    // A local module takes no RHOSTS or RPORT, so nothing typed after its path can pick one of several: the game verb
+    if (m.entry?.local) return null;
     // Every module on a shared path is written the same way, the first as the rest, so the form says nothing about which is which
     const same = all.filter(x => norm(x.module) === norm(m.module));
     const onHost = same.filter(x => x.row.id === m.row.id);
