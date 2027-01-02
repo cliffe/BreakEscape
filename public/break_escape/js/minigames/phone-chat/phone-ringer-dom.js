@@ -100,7 +100,20 @@ export function installPhoneRinger(win = window) {
         const el = doc.getElementById(id);
         return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
     });
-    const sceneActive = () => !!nm()?.scriptedConversationActive?.();
+    /** A call the player has answered: on hold, or connecting. */
+    const answeredCall = () => ['held', 'connected'].includes(ringer?.current?.()?.state);
+    /**
+     * A scripted voiced call the player has ended, its phone still open (the contact list, or a thread opened
+     * from it). NPCManager still counts the scene until that phone closes, so scripted scenes, held texts and
+     * the Mission Brief go on waiting for it. Only calls stop waiting, whichever phone they ring on. A scripted
+     * scene already queued still goes before a new call, but not before one the player has answered: that
+     * scene waits for this phone to close anyway, and the call would sit on Connecting until then.
+     */
+    const scriptedCallOver = () => {
+        const m = openMinigame();
+        return m?.scriptedCallOver === true && nm()?._scriptedCall?.minigame === m && (!queuedBeats() || answeredCall());
+    };
+    const sceneActive = () => !!nm()?.scriptedConversationActive?.() && !scriptedCallOver();
     const queuedBeats = () => (nm()?._scriptedCallQueue?.length || 0) > 0;
     const knockedOut = () => !!win.playerIsKnockedOut?.();
     /** The tutorial manager, or null if it is missing or throws. */
@@ -154,15 +167,16 @@ export function installPhoneRinger(win = window) {
      * Host phone open on a different contact, with a choice menu showing or a line still typing.
      * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
      * Once the player has picked a reply during the hold, wait only while that reply is typing:
-     * a new menu after the reply does not keep the call held.
+     * a new menu after the reply does not keep the call held. A call the player answered
+     * (answeredByPlayer) is never held by a menu, only by a typing line or a reply in flight.
      */
-    const phoneMenuHold = (npcId) => {
+    const phoneMenuHold = (npcId, answeredByPlayer) => {
         const phone = hostPhone(npcId);
         if (!phone) return false;
         const thread = phone.currentNPCId;
         if (!thread || thread === npcId) return false;
         try {
-            if (phone.incomingCallHoldChose?.() === true) {
+            if (answeredByPlayer || phone.incomingCallHoldChose?.() === true) {
                 if (typeof phone.incomingCallReplyBusy === 'function') {
                     return phone.incomingCallReplyBusy() === true;
                 }
@@ -308,6 +322,7 @@ export function installPhoneRinger(win = window) {
             forced: !!view.forced,
             connecting: !!view.connecting,
             menuHold: !!view.menuHold,
+            typingOnly: !!view.typingOnly,
             onAnswer: () => win.phoneRinger?.answer(view.npcId),
             onDecline: () => win.phoneRinger?.decline(view.npcId),
             // A3 R1 m3: an answered call that has not opened yet can still be hung up from hold
@@ -515,7 +530,7 @@ export function installPhoneRinger(win = window) {
             const open = openMinigame();
             if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
             if (sceneActive() || knockedOut()) return true;
-            return !(info && info.second) && queuedBeats();
+            return !(info && info.second) && queuedBeats() && !scriptedCallOver();
         },
         phoneHost: (npcId) => !!hostPhone(npcId),
         phoneMenuHold,
