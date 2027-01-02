@@ -1,0 +1,13 @@
+{
+  "key": "7d67aaa9990a7bc86aa30698d34df7f8",
+  "npc": "luis_phone",
+  "text": "My stores? I hardly know you yet, my friend. Get to know the others in the mess, then ring me again.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:55:20Z"
+}

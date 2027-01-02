@@ -1,0 +1,13 @@
+{
+  "key": "6066aff6f82800fbffb63adb1b1b7b1f",
+  "npc": "luis_phone",
+  "text": "You can smell it from there? Then I've done it right! Now, what can I get you?",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:56Z"
+}

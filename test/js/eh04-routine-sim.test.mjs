@@ -334,6 +334,17 @@ test("solheim's sit-down outlasts the bridge PC's lock, and tea and air trips do
     }
 });
 
+// Opening her screen starts the lock's clock again, and nobody can lock a borrowed session by hand. So a look taken
+// halfway through her sit-down must still leave the lock time to come round before she is back.
+test("a look at the bridge PC halfway through solheim's sit-down still lets it lock before she is back", () => {
+    const rests = runs.flatMap(({ seed, r }) => r.per.solheim.tripList.filter((t) => t.need === 'rest').map((t) => ({ seed, ...t })));
+    assert.ok(rests.length, 'no rest trips');
+    for (const t of rests) {
+        assert.ok(t.lengthS / 2 + lockS < t.lengthS, `${t.seed}: away ${Math.round(t.lengthS)} s, lock ${lockS} s`);
+    }
+    console.log(`# last look that still locks: ${Math.floor(Math.min(...rests.map((t) => t.lengthS)) - lockS)} s after she leaves`);
+});
+
 // The others who rest on the benches are made tired first, so they have taken their seats when she wants one. With
 // all three taken she waits for one (she avoids the brig, so the stool there is never hers).
 test("solheim's sit-down is still long when other people have the mess benches", () => {

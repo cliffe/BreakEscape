@@ -192,7 +192,10 @@ const STATIC_SEATS = {
     // the ships' mess (eh03, eh04): backless benches either side of a table, three places each, 38 px apart.
     // _an is north of the table (sitter faces south, legs under it); _as south of it (faces north, back to the room)
     eh03e_mess_bench_an: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
-    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
+    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] },
+    // the same benches at eh03's second table
+    eh03e_mess_bench_bn: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
+    eh03e_mess_bench_bs: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed

@@ -1,0 +1,13 @@
+{
+  "key": "a95272d3e07ee975204130a9409e21c1",
+  "npc": "kit",
+  "text": "It's getting up. Give it an hour and we'll all know about it.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:12Z"
+}

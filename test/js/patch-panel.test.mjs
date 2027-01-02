@@ -389,6 +389,26 @@ test('port security: the refusal shows the jack message in the footer and the pa
     assert.ok(events.some(([n, d]) => n === 'network_device_refused' && d.reason === 'port_security'));
 });
 
+test('refuseBeforeConfirm: a secured port refuses as it is chosen, with no confirm and no plant', async () => {
+    const m = setup();
+    m.panel.refuseBeforeConfirm = true;
+    try {
+        const r = await m.clickPort(4);
+        assert.deepEqual([r.action, r.reason], ['refused', 'port_security']);
+        assert.equal(footer(), 'The switch only takes registered machines.');
+        assert.equal(confirmButton('ok'), null, 'no question first');
+        assert.deepEqual(plants, []);
+        assert.deepEqual(toasts, []);
+        assert.ok(events.some(([n, d]) => n === 'network_device_refused' && d.reason === 'port_security'));
+        // an unsecured port still asks
+        const pending = m.clickPort(2);
+        await settle();
+        assert.ok(confirmButton('ok'), 'the open port asks');
+        confirmButton('ok').click();
+        assert.equal((await pending).action, 'planted');
+    } finally { delete m.panel.refuseBeforeConfirm; }
+});
+
 test('Esc on a confirm raised over the open panel closes the confirm only; a second Esc closes the panel', async () => {
     const m = setup();
     let completed = null;

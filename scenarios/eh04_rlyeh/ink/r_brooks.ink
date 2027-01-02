@@ -165,13 +165,23 @@ Aaliyah Brooks: Ooh, let me think. #quest_ask:brooks
 // Favour (FB4): the doing, the reward and the stand-in, then the player's own thought, then the answer. Same words
 // whoever is dealt.
 === doing_ask ===
+{ brooks_doing_done: -> already_done }
 Aaliyah Brooks: Oh, and the engine fuse has tripped. I can't leave this stove. Reset it for me? The box is at the far end of the engine room.
 Aaliyah Brooks: The door takes a key card. The captain's is in the lifejacket locker, out on the open deck.
 Aaliyah Brooks: Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.
 Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room first-aid kit.
 -> doing_choice
 
+// The fuse box works before she asks. Reset already: she never asks for it, and names the reward and where the
+// keepsake goes, as she would have.
+=== already_done ===
+Aaliyah Brooks: And you've already reset the engine fuse. Ta! #unlock_task:r_favour_brooks
+Aaliyah Brooks: Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.
+Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room first-aid kit.
+-> hub.topics
+
 === doing_choice ===
+{ brooks_doing_done: -> hub.topics }
 If Aaliyah's one of them, that goes on the engine and the ship loses its power tonight. And I'll be down there alone in the dark. #speaker:player
 -> answers
 = answers
@@ -243,7 +253,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 - pq_brooks_handed:
     -> speech
 - pq_brooks_refused == "kept":
-    Aaliyah Brooks: Hang on to it for now.
+    Aaliyah Brooks: Keeping it? Fine. Show me again if you change your mind.
 - else:
     Narrator: The hand-over didn't go through. Try again in a moment.
 }
