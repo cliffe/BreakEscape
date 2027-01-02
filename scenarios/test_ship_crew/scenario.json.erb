@@ -1,0 +1,140 @@
+{
+  "scenario_id": "test_ship_crew",
+  "scenario_name": "Test: ship crew art",
+  "scenario_brief": "Art check, not a mission. Open floor: Aaliyah, Hamid, the town young woman and a sleepwalker for comparison. South room: the first three seated.",
+  "endGoal": "Art check only.",
+  "startRoom": "crew_floor",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "rooms": {
+    "crew_floor": {
+      "type": "room_office",
+      "door_sign": "Floor",
+      "connections": {
+        "south": "crew_seated"
+      },
+      "npcs": [
+        {
+          "id": "aaliyah",
+          "displayName": "Aaliyah Brooks",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "aaliyah_brooks",
+          "spriteTalk": "assets/characters/aaliyah_brooks_talk.png",
+          "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "aaliyah"
+        },
+        {
+          "id": "hamid",
+          "displayName": "Hamid Karimi",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "hamid_karimi",
+          "spriteTalk": "assets/characters/hamid_karimi_talk.png",
+          "spriteVisemes": "assets/characters/hamid_karimi_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "hamid"
+        },
+        {
+          "id": "town",
+          "displayName": "Town Woman",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "spriteSheet": "town_young_woman",
+          "spriteTalk": "assets/characters/town_young_woman_talk.png",
+          "spriteVisemes": "assets/characters/town_young_woman_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "town"
+        },
+        {
+          "id": "walker",
+          "displayName": "Sleepwalker",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "spriteSheet": "sleepwalker_nightgown",
+          "spriteTalk": "assets/characters/sleepwalker_nightgown_talk.png",
+          "spriteVisemes": "assets/characters/sleepwalker_nightgown_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "walker"
+        }
+      ],
+      "objects": []
+    },
+    "crew_seated": {
+      "type": "room_se_engagement",
+      "door_sign": "Seated",
+      "connections": {
+        "north": "crew_floor"
+      },
+      "npcs": [
+        {
+          "id": "seat_aaliyah",
+          "displayName": "Aaliyah Brooks (seated)",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 8
+          },
+          "spriteSheet": "aaliyah_brooks",
+          "spriteTalk": "assets/characters/aaliyah_brooks_talk.png",
+          "spriteVisemes": "assets/characters/aaliyah_brooks_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "aaliyah",
+          "seated": {
+            "maxDistance": 56
+          }
+        },
+        {
+          "id": "seat_hamid",
+          "displayName": "Hamid Karimi (seated)",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "hamid_karimi",
+          "spriteTalk": "assets/characters/hamid_karimi_talk.png",
+          "spriteVisemes": "assets/characters/hamid_karimi_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "hamid",
+          "seated": {
+            "maxDistance": 56
+          }
+        },
+        {
+          "id": "seat_town",
+          "displayName": "Town Woman (seated)",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 8
+          },
+          "spriteSheet": "town_young_woman",
+          "spriteTalk": "assets/characters/town_young_woman_talk.png",
+          "spriteVisemes": "assets/characters/town_young_woman_visemes.png",
+          "storyPath": "scenarios/test_ship_crew/ink/crew.ink.json",
+          "currentKnot": "town",
+          "seated": {
+            "maxDistance": 56
+          }
+        }
+      ],
+      "objects": []
+    }
+  }
+}
