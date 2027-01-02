@@ -1090,7 +1090,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "loading_dock": {
       "type": "room_m09_dock",
       "chatBackground": "assets/backgrounds/rooms/m09_loading_dock_blended.png",
-      "lighting": {"mode": "on", "ambient": "#bab09c", "panels": false, "lights": [{"x": 5, "y": 3, "color": "#ffc070", "radius": 110, "intensity": 0.75}, {"x": 7.6, "y": 3.2, "color": "#ffc070", "radius": 80, "intensity": 0.75}], "emitters": {"aes_shutter_ctrl": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "cctv_camera": {"color": "#ff4040", "radius": 6, "intensity": 0.4, "above": true}}},
+      "lighting": {"mode": "on", "ambient": "#bab09c", "panels": false, "lights": [{"x": 5, "y": 3, "color": "#ffc070", "radius": 110, "intensity": 0.75}, {"x": 7.6, "y": 3.2, "color": "#ffc070", "radius": 80, "intensity": 0.75}], "emitters": {"aes_shutter_ctrl": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "cctv_camera": {"color": "#ff4040", "radius": 6, "intensity": 0.4, "above": true}}, "atmosphere": {"coldBreath": {"every": 6, "strength": 0.4}}},
       "door_sign": "Mountain States Records & Retention -- Deliveries",
       "connections": {
         "north": "open_stacks",
@@ -1662,7 +1662,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "x": [0, 0.5], "image": "assets/backgrounds/rooms/m09_open_stacks_west_blended.png" },
         { "x": [0.5, 1], "image": "assets/backgrounds/rooms/m09_open_stacks_east_blended.png" }
       ],
-      "lighting": {"mode": "motion", "startOn": false, "ambient": "#b0b6c4", "darkAmbient": "#141a2a", "emitters": {"fire_alarm_point": {"intensity": 0}}},
+      "lighting": {"mode": "motion", "startOn": false, "ambient": "#b0b6c4", "darkAmbient": "#141a2a", "emitters": {"fire_alarm_point": {"intensity": 0}}, "atmosphere": {"dust": {"count": 10}}},
       "door_sign": "Open Stacks -- Client Deposits",
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.15,
@@ -1982,7 +1982,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "server_closet": {
       "type": "room_m09_closet",
       "chatBackground": "assets/backgrounds/rooms/m09_server_closet_blended.png",
-      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}, "beta_uplink_lead": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 24, "intensity": 0.85, "effect": "pulse", "above": true}, {"intensity": 0}]}},
+      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}, "beta_uplink_lead": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 24, "intensity": 0.85, "effect": "pulse", "above": true}, {"intensity": 0}]}, "atmosphere": {"roomGrade": {"saturation": -0.15}}},
       "door_sign": "IT -- Authorised Contractors Only",
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.4,
@@ -2631,7 +2631,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "_comment": "Expected validator warning (alignment R2 n13): nothing has puzzle_graph_unlocks 'sorensen_office'. HaX's unlockDoor mapping on deck_choice_made opens it (with a retry and a game_loaded backstop); the answer_the_offer task carries the graph edge, which the check doesn't read.",
       "type": "room_m09_office",
       "chatBackground": "assets/backgrounds/rooms/m09_sorensen_office_blended.png",
-      "lighting": {"mode": "motion", "ambient": "#c4b8a6", "darkAmbient": "#14121c", "emitters": {"bankers_lamp": {"radius": 70, "offsetX": -8, "offsetY": 6}, "kettle": {"color": "#ff8a3a", "radius": 8, "intensity": 0.5, "above": true}}},
+      "lighting": {"mode": "motion", "ambient": "#c4b8a6", "darkAmbient": "#14121c", "emitters": {"bankers_lamp": {"radius": 70, "offsetX": -8, "offsetY": 6}, "kettle": {"color": "#ff8a3a", "radius": 8, "intensity": 0.5, "above": true}}, "atmosphere": {"steam": {"props": ["kettle"], "strength": 0.45}}},
       "door_sign": "Director -- M. Sorensen",
       "locked": true,
       "lockType": "password",
@@ -2872,7 +2872,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "tape_room": {
       "type": "room_m09_tape",
       "chatBackground": "assets/backgrounds/rooms/m09_tape_room_blended.png",
-      "lighting": {"mode": "motion", "ambient": "#a4b0c8", "darkAmbient": "#0a0f1c", "emitters": {"m09_reel_shelf": {"color": "#5cb8ff", "radius": 26, "intensity": 0.3, "leds": 0.35, "ledColor": "#4da6ff"}, "m09_tape_cabinet": {"color": "#5cb8ff", "radius": 26, "intensity": 0.3, "leds": 0.35, "ledColor": "#4da6ff"}, "office-misc-lamp": {"radius": 36, "intensity": 0.25, "color": "#cfe0ff"}}},
+      "lighting": {"mode": "motion", "ambient": "#a4b0c8", "darkAmbient": "#0a0f1c", "emitters": {"m09_reel_shelf": {"color": "#5cb8ff", "radius": 26, "intensity": 0.3, "leds": 0.35, "ledColor": "#4da6ff"}, "m09_tape_cabinet": {"color": "#5cb8ff", "radius": 26, "intensity": 0.3, "leds": 0.35, "ledColor": "#4da6ff"}, "office-misc-lamp": {"radius": 36, "intensity": 0.25, "color": "#cfe0ff"}}, "atmosphere": {"dust": {"count": 8}, "roomGrade": {"saturation": -0.1}}},
       "door_sign": "Tape Store",
       "locked": true,
       "lockType": "rfid",
@@ -2982,7 +2982,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "salvage_cage": {
       "type": "room_m09_salvage",
       "chatBackground": "assets/backgrounds/rooms/m09_salvage_cage_blended.png",
-      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 56, "intensity": 0.8, "effect": "pulse", "leds": 0.9, "ledColor": "#ff4a3a"}, {"condition": "globalVars.beta_wiped", "intensity": 0, "leds": 0}, {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}], "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}},
+      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 56, "intensity": 0.8, "effect": "pulse", "leds": 0.9, "ledColor": "#ff4a3a"}, {"condition": "globalVars.beta_wiped", "intensity": 0, "leds": 0}, {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}], "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}, "atmosphere": {"roomGrade": {"saturation": -0.2}}},
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
