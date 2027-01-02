@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: shoal21",
+                "text": "Bridge PC login: fathom33",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "shoal21"
+              "password": "fathom33"
             },
             "staff": false,
             "eventMappings": [
@@ -3973,7 +3973,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "869437a349efc625"
+              "password": "e17d588c2ec2a961"
             }
           },
           {
@@ -3985,7 +3985,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "ea72b799d6fea91c"
+              "password": "3a939ea4157ab171"
             }
           },
           {
@@ -3997,7 +3997,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "5b619631236789c1"
+              "password": "06765cc9ad79ae00"
             }
           },
           {
@@ -5061,7 +5061,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: reef05",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: sounding78",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5238,7 +5238,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "shoal21",
+            "requires": "fathom33",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5904,7 +5904,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: shoal21"
+                "text": "Bridge PC login: fathom33"
               }
             ]
           }
@@ -5966,7 +5966,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: reef05",
+                "text": "Engine controller login: sounding78",
                 "observations": "The captain's job note."
               },
               {
@@ -6040,7 +6040,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: shoal21\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: fathom33\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6293,7 +6293,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "reef05"
+                  "secret": "sounding78"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6388,7 +6388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: fathom59"
+                "text": "Survey laptop: ballast66"
               },
               {
                 "type": "notes",
@@ -6430,7 +6430,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "fathom59"
+              "password": "ballast66"
             },
             "staff": false,
             "eventMappings": [
@@ -7308,7 +7308,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "reef05",
+            "requires": "sounding78",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7702,7 +7702,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: fathom59",
+                "text": "Survey laptop: ballast66",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -14665,7 +14665,7 @@
         "title": "THE MUSTER",
         "tide": "The Door: <readout>",
         "why": "Why the Door moved",
-        "noCauses": "Nothing you did moved the Door.",
+        "noCauses": "Nothing you did moved it any further.",
         "start": "Where it stood when you arrived.",
         "go": "GO BELOW",
         "below": "Any cultist you haven't caught is still free.",
@@ -15777,7 +15777,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "869437a349efc625",
+        "password": "e17d588c2ec2a961",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15796,7 +15796,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "ea72b799d6fea91c",
+        "password": "3a939ea4157ab171",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15815,7 +15815,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "fathom59",
+        "password": "ballast66",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15834,7 +15834,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5b619631236789c1",
+        "password": "06765cc9ad79ae00",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15877,7 +15877,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "869437a349efc625",
+        "password": "e17d588c2ec2a961",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15896,7 +15896,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "ea72b799d6fea91c",
+        "password": "3a939ea4157ab171",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15915,7 +15915,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "fathom59",
+        "password": "ballast66",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15934,7 +15934,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5b619631236789c1",
+        "password": "06765cc9ad79ae00",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -16006,7 +16006,7 @@
               "early": "Too much noise opened the Door all the way, so the captain is sailing now.",
               "start": "Where it stood when you arrived.",
               "title": "THE MUSTER",
-              "noCauses": "Nothing you did moved the Door."
+              "noCauses": "Nothing you did moved it any further."
             },
             "thresholds": [
               {
@@ -36237,7 +36237,7 @@
               "early": "Too much noise opened the Door all the way, so the captain is sailing now.",
               "start": "Where it stood when you arrived.",
               "title": "THE MUSTER",
-              "noCauses": "Nothing you did moved the Door."
+              "noCauses": "Nothing you did moved it any further."
             },
             "thresholds": [
               {
