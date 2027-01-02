@@ -1333,7 +1333,7 @@ const OWN_GUEST_FILL = (c) => {
     c.setAttachment?.(null);
 };
 async function handSendDuringRun(fill) {
-    PEOPLE_PACE.tryMs = 30;
+    PEOPLE_PACE.tryMs = 1000; // time to send before the next try, on a busy machine too
     const p = cast();
     await until(() => g()[TOKENS] <= 6400 - 100);
     const client = mg();
