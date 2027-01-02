@@ -715,6 +715,7 @@
 
 .network-finding-alias,
 .network-finding-class,
+.network-finding-advisory,
 .network-finding-severity,
 .network-finding-status,
 .network-finding-fixed,
@@ -725,6 +726,12 @@
     max-width: 100%;
     box-sizing: border-box;
     overflow-wrap: anywhere;
+}
+
+/* An advisory id moves to a new line whole; only one wider than the line itself wraps, never cut */
+.network-finding-advisory {
+    display: inline-block;
+    max-width: 100%;
 }
 
 .network-severity-high { border-color: #a24b4b; }

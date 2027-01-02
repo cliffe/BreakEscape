@@ -58,6 +58,7 @@ import {
    
 } from './attack-words.js';
 import { SHAPES } from './cli-gen/local-look.js';
+import { advisoryTag, shownWords } from './advisory-tag.js';
 
 /** The tag on a machine a landed email attachment took. */
 const PHISH_OPENED_TEXT = 'Opened from your email';
@@ -534,6 +535,8 @@ export class PanelsRenderer {
         const focus = this.focusedControl() || this._carry;
         this._hadFocus = !!this.focusedControl();
         const unplugFocused = typeof document !== 'undefined' && !!document.activeElement?.hasAttribute?.(UNPLUG_HOOK);
+        // The masked view, once a draw: advisory numbers and a finding's own words are read from it only
+        this.seen = this.ctx?.maskedView?.() || null;
         this.draw(this.view);
         this.fillLocal();
         this.game.scrollTop = top;
@@ -760,9 +763,15 @@ export class PanelsRenderer {
             || li?.querySelector('[data-look-line="config"]') || null;
     }
 
+    /** The finding as the masked view holds it, or null (no number then, and no id left in its words). */
+    seenFinding(id) {
+        return findFinding(this.seen, id)?.finding ?? null;
+    }
+
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
     findingHtml(row, f) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
+        const masked = this.seenFinding(f.id);
         let body = '';
         if (offersConfirm(row, f)) {
             const { busy, text } = this.controlText('confirm', f.id);
@@ -775,7 +784,7 @@ export class PanelsRenderer {
         }
         // A found settings file is read, not attacked: its text (filled after the draw), and no attacks
         body += f.local === true && Array.isArray(f.lines) ? '<div class="network-finding-file"></div>' : this.knownHtml(row, f);
-        const reason = falseReason(f);
+        const reason = shownWords(this.seen, masked, falseReason(f));
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
         const workedTag = worked ? ` <span class="network-finding-worked-tag">${WORKED_TAG_TEXT}</span>` : '';
@@ -794,11 +803,13 @@ export class PanelsRenderer {
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
         const riskHtml = f.severity ? `<span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> ` : '';
+        const advisory = advisoryTag(this.seen, masked);
+        const advisoryHtml = advisory ? `<span class="network-finding-advisory">${escapeHtml(advisory)}</span> ` : '';
         // The alias is a select control only while a card is held; with none it is the plain chip
         const aliasHtml = techniqueList(this.view).length
             ? `<button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="${picked ? 'true' : 'false'}">${escapeHtml(f.alias ?? '')}</button>`
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
-        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}${workedTag}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${advisoryHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}${workedTag}</span><span class="network-finding-summary">${escapeHtml(shownWords(this.seen, masked, findingSummary(f)))}</span>${body}</li>`;
     }
 
     /** True when a renderer says what a technique got somewhere else (the map's result box). */

@@ -64,6 +64,10 @@ const consoleState = await imp('minigames/network-view/network-view-terminal.js'
 const { NetworkLinks } = await imp('systems/network-links.js');
 const { NetworkViewMinigame } = scene;
 
+// The saved drawings predate the advisory number chip (advisory-tag.js) and are never re-recorded, so exactly
+// that chip is taken out before comparing; any other difference still fails.
+const withoutAdvisoryChip = (html) => html.replace(/<span class="network-finding-advisory">[^<]*<\/span> /g, '');
+
 export const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -196,11 +200,11 @@ export async function mount(body, { unplug = false, hold = false, footholdId = n
         view: () => window.MinigameFramework.currentMinigame,
         dom: () => {
             const root = window.MinigameFramework.currentMinigame.container;
-            if (!dropSwitch) return root.innerHTML;
+            if (!dropSwitch) return withoutAdvisoryChip(root.innerHTML);
             // The skin switch is the one thing a game-started Panels view draws that the saved snapshots lack
             const copy = root.cloneNode(true);
             copy.querySelectorAll('[data-skin-switch]').forEach(e => e.remove());
-            return copy.innerHTML;
+            return withoutAdvisoryChip(copy.innerHTML);
         },
         controls: () => [...window.MinigameFramework.currentMinigame.container.querySelectorAll('[data-action], [data-unplug]')],
         controlKeys: () => h.controls().map(attrKey),

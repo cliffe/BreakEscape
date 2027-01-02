@@ -250,8 +250,8 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 - **Status**: on main; the last wording is landing (#1435).
 
 ### H4 Made-up flaw ids
-- **Does**: advisories show as `CVE-<current year>-9NNNNN`.
-- **Rules**: owner, 31 Dec 23:15: a 9 before the five digits, never a real id. Missions write `CVE-0000-NNNNN`; one display function converts.
+- **Does**: advisories show as `CVE-<current year>-9NNNNN`, the same one in the Console, the simple view (map and panels) and Mythos.
+- **Rules**: owner, 31 Dec 23:15: a 9 before the five digits, never a real id. Missions write `CVE-0000-NNNNN`; one display function converts. Only flaws in a product show a number; a local mistake shows none, and nothing shows while the kind of a finding is still hidden.
 - **Set**: write `CVE-0000-NNNNN` in the mission; `realism/advisory.js` shows it.
 - **Status**: on main.
 

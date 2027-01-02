@@ -52,6 +52,7 @@ copy('minigames/network-view/mythos.js');
 copy('minigames/network-view/view-texts.js');
 copy('minigames/network-view/view-controls.js');
 copy('minigames/network-view/network-view-panels.js');
+copy('minigames/network-view/advisory-tag.js');
 copy('minigames/network-view/network-view-map.js');
 copy('minigames/network-view/terminal-grammar.js');
 copy('minigames/network-view/terminal-format.js');

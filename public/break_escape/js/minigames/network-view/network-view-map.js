@@ -40,6 +40,7 @@ import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
+import { shownWords } from './advisory-tag.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -1343,7 +1344,7 @@ export class MapRenderer extends PanelsRenderer {
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
         // With two to choose between, the one this Run is for is said in its own words
-        const which = mine && findings.length > 1 ? `: ${findingSummary(mine.finding)}` : '';
+        const which = mine && findings.length > 1 ? `: ${shownWords(this.seen, this.seenFinding(mine.finding.id), findingSummary(mine.finding))}` : '';
         const line = mine && card ? `${card.name} on ${machine}${which}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
