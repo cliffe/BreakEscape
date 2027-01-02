@@ -2647,9 +2647,9 @@
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
-          "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.", "plantedSprite": "pi_cluster1",
-          "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
-          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
+          "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.", "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
         },
         <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
             stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets
