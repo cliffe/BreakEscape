@@ -14,15 +14,20 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
 
   setup do
     @dir = Dir.mktmpdir('influence')
-    ink('ann', "-> DONE\n")
-    ink('bo', "-> DONE\n")
-    ink('cy', "-> DONE\n")
+    offer_ink('ann', 'con')
+    offer_ink('bo', 'rap')
+    offer_ink('cy', 'con')
   end
 
   teardown { FileUtils.remove_entry(@dir) }
 
   def ink(id, text)
     File.write(File.join(@dir, "#{id}.ink"), text)
+  end
+
+  # the gated con or rapport choice the clean case's events need
+  def offer_ink(suspect, prefix)
+    ink(suspect, "{#{prefix}_#{suspect}: Go on. #moment:#{prefix}_#{suspect}}\n")
   end
 
   def quest(suspect)
@@ -41,9 +46,19 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     tasks = suspects.map { |s| { 'taskId' => "q_#{s}", 'kind' => 'quest', 'suspect' => s } } +
             %w[ann bo].map { |s| { 'taskId' => "f_#{s}", 'kind' => 'favour', 'suspect' => s } }
     events = suspects.to_h { |s| [s, [{ 'id' => "warm_#{s}", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } }]] }
+    offered = lambda do |s, kind, prefix|
+      events[s] << { 'id' => "#{prefix}_#{s}", 'kind' => kind, 'by' => 1, 'when' => { 'talk' => true } }
+    end
+    offered.call('ann', 'con', 'con')
+    offered.call('bo', 'rapport', 'rap')
+    offered.call('cy', 'con', 'con')
+    events['bo'].last['posts'] = ['p_bo']
+    npcs = suspects.map do |s|
+      { 'id' => s, 'storyPath' => "#{s}.ink", 'feed' => { 'posts' => [{ 'id' => "post_#{s}", 'fact' => "p_#{s}" }] } }
+    end
     {
       'playerRoles' => [{ 'id' => 'local' }],
-      'rooms' => { 'hall' => { 'npcs' => suspects.map { |s| { 'id' => s, 'storyPath' => "#{s}.ink" } } } },
+      'rooms' => { 'hall' => { 'npcs' => npcs } },
       'objectives' => [{ 'tasks' => tasks + [{ 'taskId' => 'errand', 'kind' => 'favour' }] }],
       'social' => {
         'intelFacts' => { 'f1' => { 'deduction' => { 'suspect' => 'ann', 'routes' => [{ 'via' => 'object', 'id' => 'o' }] } } },
@@ -51,7 +66,8 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
           'suspects' => suspects,
           'topicClues' => { 'influence' => { 'start' => 1, 'startByRole' => { 'local' => 2 },
                                              'cost' => { 'other' => 1, 'self' => 2 }, 'find' => 1, 'favour' => 2,
-                                             'falseAccusation' => -1, 'events' => events } },
+                                             'falseAccusation' => -1, 'con' => { 'roles' => ['local'], 'level' => 2 },
+                                             'events' => events } },
           'quests' => suspects.to_h { |s| [s, quest(s)] },
           'favours' => { 'ann' => favour('torch'), 'bo' => favour('map') }
         }
@@ -185,7 +201,7 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   # ---- ink and left-overs -----------------------------------------------------------------------------------------
 
   test 'ink tags name real things' do
-    ink('ann', "Hello. #moment:warm_ann\nPlease. #favour_ask\nThanks. #favour:bo\n")
+    ink('ann', "{con_ann: Go. #moment:con_ann}\nHello. #moment:warm_ann\nPlease. #favour_ask\nThanks. #favour:bo\n")
     assert_equal [], run_check
 
     ink('ann', "Hello. #moment:nope\n")
@@ -194,8 +210,8 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     ink('ann', "Please. #favour_ask:cy\n")
     assert_issue(/#favour_ask is for 'cy'/)
 
-    ink('ann', "-> DONE\n")
-    ink('cy', "Done. #favour\n")
+    offer_ink('ann', 'con')
+    ink('cy', "{con_cy: Go. #moment:con_cy}\nDone. #favour\n")
     assert_issue(/#favour is for 'cy'/)
   end
 
@@ -204,8 +220,33 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/askCost is ignored/, level: '⚠️') { |_, _, tc| tc['askCost'] = 1 }
     assert_issue(/openers is ignored/, level: '⚠️') { |_, _, tc| tc['openers'] = {} }
 
-    ink('ann', "{tc_open_ann: Yes.}\n")
+    ink('ann', "{tc_open_ann: Yes.}\n{con_ann: Go. #moment:con_ann}\n")
     assert_equal [], run_check { |_, _, tc| tc['openers'] = {} }
+  end
+
+  # ---- con and rapport (§12) --------------------------------------------------------------------------------------
+
+  test 'con settings' do
+    assert_issue(/influence\.con is \{/) { |j| influence(j)['con'] = [] }
+    assert_issue(/con\.level is a whole number of 1 or more/) { |j| influence(j)['con'] = { 'level' => 0 } }
+    assert_issue(/con\.roles is a list/) { |j| influence(j)['con'] = { 'roles' => 'local' } }
+    assert_issue(/'spy', not a role/) { |j| influence(j)['con'] = { 'roles' => ['spy'] } }
+  end
+
+  test 'con and rapport events' do
+    con = ->(j) { influence(j)['events']['ann'][1] }
+    rapport = ->(j) { influence(j)['events']['bo'][1] }
+    assert_issue(/'cy' has neither/, level: '⚠️') { |j| influence(j)['events']['cy'].pop }
+    assert_issue(/rapport event 'rap_bo' needs "posts"/) { |j| rapport.call(j).delete('posts') }
+    assert_issue(/'gone' is not the "fact" of a post on bo's/) { |j| rapport.call(j)['posts'] = ['gone'] }
+    assert_issue(/'p_cy' is not the "fact" of a post on bo's/) { |j| rapport.call(j)['posts'] = ['p_cy'] }
+    assert_issue(/con event 'con_ann' waits for a fact/) { |j| con.call(j)['when'] = { 'fact' => 'f1' } }
+    assert_issue(/rapport event 'rap_bo' waits for a fact/) { |j| rapport.call(j)['when'] = { 'fact' => 'f1' } }
+
+    ink('ann', "{con_ann: Trust me.}\n")
+    assert_issue(/no ink sends #moment:con_ann/, level: '⚠️')
+    ink('ann', "VAR con_ann = false\nTrust me. #moment:con_ann\n")
+    assert_issue(/no ink reads con_ann/, level: '⚠️')
   end
 
   # ---- the older checks -------------------------------------------------------------------------------------------
