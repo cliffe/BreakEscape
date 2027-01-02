@@ -148,5 +148,34 @@ module BreakEscape
         one("s_down_#{s}" => true, "s_ko_scene_#{s}" => false, 's_log_held' => true)
       end
     end
+
+    # PLAYB 3: once signed the log never asks again; it says it is signed (a toast and its label).
+    SIGNED_LINE = "The night's log is signed. The calls you made stand."
+
+    def hints(globals)
+      g = @data['globalVariables'].merge(globals)
+      @log['triggerOnInteract'].filter_map do |a|
+        next unless holds?(a['condition'], g)
+
+        g[a['key']] = a['value'] if a['type'] == 'set_global'
+        a['message'] if a['type'] == 'hint'
+      end
+    end
+
+    test 'a signed log shows no prompt and says it is signed, in every state; an unsigned one never says so' do
+      CREW.each do |s|
+        [{}, { "s_down_#{s}" => true }, { "s_ko_scene_#{s}" => true }, { "pq_#{s}_beaten" => true },
+         { "pq_#{s}_wronged" => true }, { "s_down_#{s}" => true, "s_ko_waited_#{s}" => true }].each do |extra|
+          assert_equal [], prompts(extra.merge('pq_last_bell' => true)), "#{s} #{extra}"
+          assert_equal [SIGNED_LINE], hints(extra.merge('pq_last_bell' => true)), "#{s} #{extra}"
+          assert_equal [], hints(extra), "#{s} #{extra}: not signed"
+        end
+      end
+      variants = @log['observationVariants']
+      assert_equal 1, variants.size
+      assert_equal 'globalVars.pq_last_bell === true', variants.first['condition']
+      assert_includes variants.first['value'], 'It is signed'
+      refute_includes @data['scenario_brief'], 'When you are done, sign off'
+    end
   end
 end

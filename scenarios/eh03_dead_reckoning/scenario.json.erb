@@ -196,7 +196,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. The night ends when the log on the bridge is signed.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -1100,6 +1100,9 @@ v_sign_off = [
   { 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
   { 'type' => 'set_global', 'key' => 's_log_held', 'value' => true, 'condition' => v_crew_ids.map { |s| "globalVars.s_ko_scene_#{s} === true" }.join(' || ') },
   { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 2, 'condition' => 'globalVars.s_log_held === true' },
+  # PLAYB 3: once signed, the log never asks again (s_adv_p 3 matches no prompt row); it says it is signed.
+  { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 3, 'condition' => 'globalVars.pq_last_bell === true' },
+  { 'type' => 'hint', 'title' => '', 'message' => "The night's log is signed. The calls you made stand.", 'condition' => 'globalVars.s_adv_p === 3' },
   *v_crew_ids.flat_map { |s|
     v_adv_step.call('s_adv_w', "globalVars.pq_#{s}_wronged === true") +
       v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_wronged === true") +
@@ -1180,6 +1183,9 @@ v_objs = {
                [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
+                # PLAYB 3: after sign-off the label says so
+                'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
+                                            'value' => "The bridge log for the night. It is signed at the foot of the page." }],
                 'triggerOnInteract' => v_sign_off }, 2.6, 5.2))
   ],
   'captain_cabin' => [
@@ -2627,8 +2633,9 @@ end
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+<%# PLAYB 3: once the log is signed the two "before you sign" tasks read struck through, "Log signed" (display only; a tick wins). %>
+        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false, "lostWhenGlobal": { "pq_last_bell": "Log signed" } },
+        { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false, "lostWhenGlobal": { "pq_last_bell": "Log signed" } },
         { "taskId": "s_sign_off", "title": "When you're sure, sign the night's log book (bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
@@ -2640,11 +2647,14 @@ end
         { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,
-      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
+<%# PLAYB 3: the scored tasks tick only at the end. Once the log is signed each reads "(log signed, scored at the end)", the
+    same for everyone whatever was done (display only, titleWhenGlobal: no status, count or tick changes). %>
+<% v_signed_title = ->(t) { { 'titleWhenGlobal' => { 'pq_last_bell' => "#{t} (log signed, scored at the end)" } } } %>
+      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' }.merge(v_signed_title.call(v_full[s])) }) %> },
     { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
-      "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+      "tasks": [ <%= { 'taskId' => 's_all_stopped', 'title' => 'Every cultist stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('Every cultist stopped')).to_json %> ] },
     { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
-      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
+      "tasks": [ <%= { 'taskId' => 's_rite_held', 'title' => 'The rite stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('The rite stopped')).to_json %> ] },
 <%# Favours (FR): one aim per person, opened by their yes (s_fav_<s>_agreed). The job row keeps the old id s_favour_<s>
     and the reward, so the player knows it before the work; triggers at the end tick it on the doing, and the item row on
     the relic held or handed. Same words and timing whoever is dealt. Unscored, never checked at the ending. %>
