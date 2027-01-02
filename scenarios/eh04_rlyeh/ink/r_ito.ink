@@ -99,7 +99,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 
 // Six at most: Ask about, the quest, the story mark (greyed until found), the drawer key and the job (once each), the
 // exit. The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
-// #quest_ask and #quest wait for the server, so each ends a spoken line.
+// #quest waits for the server, so it ends a spoken line.
 // con and rapport go here
 = topics
 + {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
@@ -130,7 +130,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 
 // The quest: what he wants, what it pays, then the answer. Same words whoever is dealt.
 === ask_quest ===
-Jun Ito: The Skerry keeps calling. Her skipper wants to come alongside in this swell, and we'd both be holed. #quest_ask:ito
+Jun Ito: The Skerry keeps calling. Her skipper wants to come alongside in this swell, and we'd both be holed.
 Jun Ito: Could you radio her and tell her to stand off? I'm no good at saying no.
 Jun Ito: You can have my spare keylogger. Got one already? Then have my first-aid kit instead.
 If Jun's one of them, I'll have sent away the only ship that could help us. #speaker:player
