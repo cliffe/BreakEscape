@@ -104,23 +104,23 @@ const measure = (page) => page.evaluate(() => {
 });
 
 for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
-    for (const attacks of [false, true, 'full']) {
-        test(`${w}x${h}, ${attacks === 'full' ? 'with the Mythos button beside it' : attacks ? 'with attacks' : 'the mail button alone'}: no three-line button, Open wholly in view`, async () => {
+    for (const attacks of [false, true, 'full', 'ended']) {
+        test(`${w}x${h}, ${attacks === 'ended' ? 'after a Mythos run' : attacks === 'full' ? 'with the Mythos button beside it' : attacks ? 'with attacks' : 'the mail button alone'}: no three-line button, Open wholly in view`, async () => {
             const page = await open(w, h, { attacks });
             // The rest of the assistant's bar, as hailParts draws it for a machine with something left to break
-            if (attacks === 'full') {
-                await page.evaluate(() => {
+            if (attacks === 'full' || attacks === 'ended') {
+                await page.evaluate((ended) => {
                     const mail = document.querySelector('[data-panel-host="web"] .nv-runbar [data-assistant-mail]');
-                    mail.insertAdjacentHTML('beforebegin', '<span class="nv-hail-status">One vulnerability left here.</span>'
+                    mail.insertAdjacentHTML('beforebegin', (ended ? '<span class="nv-hail-status" data-hail-result>Nothing more got in. Tried 3 attacks.</span>' : '<span class="nv-hail-status">One vulnerability left here.</span>')
                         + '<span class="nv-hail-meter" data-assistant-meter="">You have 12,000 tokens.</span>'
                         + '<button type="button" class="nv-hail-what" data-assistant-help>?</button>');
                     mail.insertAdjacentHTML('afterend', '<button type="button" class="minigame-button network-row-action nv-hail" data-hail>Mythos</button>');
-                });
+                }, attacks === 'ended');
                 await page.waitForTimeout(200);
             }
             const m = await measure(page);
             assert.ok(!m.noOpen, m.noOpen);
-            if (SHOTS) await page.screenshot({ path: join(SHOTS, `net-${w}x${h}-${attacks === 'full' ? 'full' : attacks ? 'both' : 'alone'}.png`) });
+            if (SHOTS) await page.screenshot({ path: join(SHOTS, `net-${w}x${h}-${typeof attacks === 'string' ? attacks : attacks ? 'both' : 'alone'}.png`) });
             const mail = m.buttons.find((b) => b.text === 'Mythos: Read its mail');
             assert.ok(mail, JSON.stringify(m.buttons));
             if (!attacks) assert.equal(mail.lines, w > 360 ? 1 : Math.min(mail.lines, 2), JSON.stringify(mail));
@@ -130,7 +130,10 @@ for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
                 assert.ok(b.right <= Math.min(m.panel.right, w) + 0.5, `${b.text} cut off on the right ${JSON.stringify(m)}`);
                 assert.ok(b.height >= 43.5, `${b.text} ${JSON.stringify(b)}`);
             }
-            if (h === 375 && attacks === 'full') assert.ok(m.open.bottom - m.bar.top <= 6, `Open covered ${JSON.stringify(m)}`); // its edge only
+            if (attacks === 'ended') {
+                const line = await page.evaluate(() => { const r = document.querySelector('[data-hail-result]').getBoundingClientRect(); return { width: r.width, height: r.height }; });
+                assert.ok(line.width > 200 && line.height >= 16, `the run's ending shown ${JSON.stringify(line)}`);
+            } else if (h === 375 && attacks === 'full') assert.ok(m.open.bottom - m.bar.top <= 6, `Open covered ${JSON.stringify(m)}`); // its edge only
             else if (w > h || !attacks) assert.ok(m.openSeen, `Open hidden ${JSON.stringify(m)}`);
             assert.deepEqual(page.errors, []);
             await page.close();

@@ -1467,7 +1467,8 @@ export class NetworkViewMinigame extends MinigameScene {
             && !!findFinding(this.view, action === 'use' ? parseUseTarget(target)?.finding : target);
         // With every matching attack tried, the notice (the Terminal's `show` draws it) says none fits
         const spent = action === 'use' && this.noneFits(target, answer);
-        this.showNotice(boxed ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
+        // Mythos says itself that nothing is listening (hail-runner.js): its run raises no second notice
+        this.showNotice(boxed || (empty && this.hail?.running) ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)

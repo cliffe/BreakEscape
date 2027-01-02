@@ -1154,10 +1154,10 @@
 }
 
 /* Both of the assistant's buttons, ready to press: no room for its words beside them, and a taller bar would
-   cover Open. Kept for screen readers; the question before a run and "?" both show the tokens left. With too
+   cover Open. What is left and the tokens are kept for screen readers; the question before a run and "?" both show the tokens left. With too
    few tokens its button is disabled, and the words stay, as they say why. */
 @media (orientation: landscape) and (max-height: 460px) {
-    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .nv-hail-status,
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .nv-hail-status:not([data-hail-result]),
     .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > [data-assistant-meter] {
         position: absolute;
         width: 1px;
@@ -1165,6 +1165,20 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+
+    /* How the last run ended is always shown, in a row of its own over the buttons (two lines, then it scrolls) */
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .nv-hail-status[data-hail-result] {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) {
+        grid-template-columns: minmax(0, 1fr) repeat(4, max-content);
+    }
+
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) > .nv-hail-what,
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) > .minigame-button {
+        grid-row: 2;
     }
 }
 
