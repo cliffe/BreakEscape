@@ -99,3 +99,21 @@ test('PQ S8 R1 M2: a timeout or failure clears a stale pq_<npc>_early (never the
         r.rt.uninstall();
     }
 });
+
+test('a quest is ready when its step list is non-empty and every step is ticked, with or without an item', async () => {
+    const held = [{ scenarioData: { id: 'tool_a', type: 'text_file' } }];
+    const cases = [[[false], false], [[true], true], [[true, false], false], [[false, true], false], [[true, true], true], [[], false]];
+    for (const [ticks, want] of cases) {
+        for (const item of [null, 'tool_a']) {
+            const r = setup({ ready: !want, item, inventory: item ? held : [], post: async () => ({ steps: { a: ticks } }) });
+            const label = `${JSON.stringify(ticks)} item ${item}`;
+            assert.equal(await r.rt.syncQuestReady('a'), want, label);
+            assert.equal(r.g[NAME], want, label);
+            if (item) assert.equal(r.g.pq_a_early === true, !want, `early ${label}`);
+            r.rt.uninstall();
+        }
+        const none = setup({ ready: false, item: 'tool_a', inventory: [], post: async () => ({ steps: { a: ticks } }) });
+        assert.equal(await none.rt.syncQuestReady('a'), false, `item not held ${JSON.stringify(ticks)}`);
+        none.rt.uninstall();
+    }
+});

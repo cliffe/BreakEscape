@@ -31,6 +31,8 @@ module BreakEscape
       return [] if steps.empty? && deduction_quests.dig(suspect, 'relic') == true
 
       two = steps.first(2).map { |step| deduction_quest_step_ticked?(step) }
+      return two if influence_on? && !two.empty? # one step is enough with influence
+
       two.fill(false, two.size...2)
     end
 
@@ -63,7 +65,10 @@ module BreakEscape
       rec = deduction_record
       return [] unless rec && deduction_config
 
-      ids = Array(rec['favours']).grep(String).map { |s| deduction_config.dig('favours', s, 'item') }
+      ids = Array(rec['favours']).grep(String).flat_map do |s|
+        keepsake = TopicClues.on?(scenario_data) && TopicClues.relic_owner(scenario_data, s) == 'favour'
+        keepsake ? relic_wanted_items(s) : [deduction_config.dig('favours', s, 'item')]
+      end
       deduction_quests_handed.each do |s|
         quest = deduction_quests[s]
         next unless quest.is_a?(Hash)
@@ -125,7 +130,7 @@ module BreakEscape
       rec = deduction_record!
       token = "q:#{s}"
       member = deduction_suspects.include?(s)
-      cells = member ? deduction_favour_cells(s) : []
+      cells = member ? deduction_quest_cells(s) : []
       if deduction_quests_handed.include?(s)
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }

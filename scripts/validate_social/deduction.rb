@@ -90,6 +90,7 @@ module ValidateSocial
       # A topic-clue case is dealt too (TC10 deals it): no authored clue counts for the evaluator
       issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json) && !ValidateSocial::TopicClues.on?(d.json)
       issues.concat(dl46(d)) if shape_ok
+      issues.concat(ValidateSocial::Influence.check(d))
       issues.concat(dl9(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
@@ -200,12 +201,17 @@ module ValidateSocial
         ded['favourGrants'] != 'reward'
       end
 
+      # The evidence-case errands: favours entries without "kind" (a "kind" entry is an influence favour)
+      def errand_favours
+        hash_at('favours').reject { |_, f| f.is_a?(Hash) && f.key?('kind') }
+      end
+
       # *Routes of a fact*: its authored routes, plus a favour route when its suspect has a favours entry and
       # favours grant cells
       def routes_of(fact)
         cell = cells[fact] || {}
         list = Array(cell['routes']).select { |r| r.is_a?(Hash) }
-        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if favour_cells? && hash_at('favours').key?(cell['suspect'])
+        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if favour_cells? && errand_favours.key?(cell['suspect'])
         list
       end
 
@@ -539,10 +545,16 @@ module ValidateSocial
       quests = d.ded['quests']
       return [] unless quests.is_a?(Hash)
 
+      influence = ValidateSocial::Influence.on?(d.json)
       quests.each_with_object([]) do |(id, quest), out|
         next if id.to_s.start_with?('_') || !quest.is_a?(Hash)
 
+        steps = Array(quest['steps']).grep(Hash).flat_map { |st| [st, st['or']] }.grep(Hash)
+        if !influence && steps.any? { |st| st['kind'] == 'global' }
+          out << err("DL62: quest '#{id}' has a \"global\" step, which needs topicClues.influence")
+        end
         n = Array(quest['steps']).size
+        next if influence # INF4 holds the one-or-two rule
         next if n >= 2 || (n.zero? && quest['relic'] == true)
 
         out << err("DL62: quest '#{id}' has #{n.zero? ? 'no steps' : 'one step'}; the server needs two, so it could never " \
@@ -802,7 +814,7 @@ module ValidateSocial
         want["deduction_outcome_#{s}"] = ''
         want["deduction_decidable_#{s}"] = false if d.ded['nudge'] == true
       end
-      d.hash_at('favours').each_key { |s| want["deduction_favour_#{s}"] = false }
+      d.errand_favours.each_key { |s| want["deduction_favour_#{s}"] = false }
       d.fadable.each { |f| want["deduction_faded_#{f}"] = false }
       d.cells.each_key { |f| want["se_intel_#{f}"] = false }
       READ_ONLY_IF_READ.each { |g, v| want[g] = v if read_anywhere?(d, g) }
@@ -1231,7 +1243,8 @@ module ValidateSocial
     def self.server_written_globals(d)
       server = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved]
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
-      d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
+      d.errand_favours.each_key { |s| server << "deduction_favour_#{s}" }
+      server.concat(ValidateSocial::Influence.server_globals(d.json))
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
       fg = d.hash_at('accusation')['finaleGlobals']
       fg.each_key { |k| server << k.to_s } if fg.is_a?(Hash)
@@ -1647,7 +1660,7 @@ module ValidateSocial
     def self.dl30(d)
       issues = []
       grants = client_grants(d)
-      favours = d.hash_at('favours')
+      favours = d.errand_favours
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
         ok = server_earned(d).include?(f) || (d.favour_cells? && favours.key?(cell['suspect'])) ||
@@ -1793,6 +1806,11 @@ module ValidateSocial
       issues.uniq
     end
 
+    def self.favour_reward?(d, name)
+      ValidateSocial::Influence.on?(d.json) &&
+        ValidateSocial::Influence.favour_entries(d).keys.any? { |s| name == "favours.#{s}.reward" }
+    end
+
     def self.dl14_list(d, name, list)
       issues = []
       flat_actions(list).each do |a|
@@ -1805,7 +1823,7 @@ module ValidateSocial
           issues << err("DL14: stakes list '#{name}' action type '#{type}' is unknown")
           next
         end
-        issues << err("DL14: stakes list '#{name}' holds give_item; give the item from ink or a triggerOnInteract") if type == 'give_item'
+        issues << err("DL14: stakes list '#{name}' holds give_item; give the item from ink or a triggerOnInteract") if type == 'give_item' && !favour_reward?(d, name)
         keys = ALWAYS_KEYS + Array(spec['required']) + Array(spec['optional'])
         a.each_key do |k|
           issues << err("DL14: stakes list '#{name}' action '#{type}' has unknown key '#{k}'") unless keys.include?(k) || k.start_with?('_')
@@ -1907,7 +1925,7 @@ module ValidateSocial
         issues << err("DL14: favours key '#{s}' is not a suspect") unless d.suspects.include?(s)
         uf = f['unlockFact']
         # favourGrants "reward" may leave unlockFact out (the favour is then offered once the suspect is met)
-        unless uf.nil? && !d.favour_cells?
+        unless uf.nil? && (!d.favour_cells? || f.key?('kind'))
           issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
         end
         room = rooms[f['room']]
@@ -2025,7 +2043,9 @@ module ValidateSocial
       end
       each_strings(d.hash_at('strings'), 'strings') { |w, t| out << [w, t] }
       each_strings(d.hash_at('debrief'), 'debrief') { |w, t| out << [w, t] }
-      d.hash_at('favours').each { |s, f| out << ["favour '#{s}' debriefLine", f['debriefLine']] if f.is_a?(Hash) }
+      d.hash_at('favours').each do |s, f|
+        %w[debriefLine title want].each { |k| out << ["favour '#{s}' #{k}", f[k]] if f.is_a?(Hash) && f.key?(k) }
+      end
       each_hash(ded) { |h| out << ["#{h['type']} action text", h['text']] if h['type'] && h.key?('text') }
       d.cells.each do |f, c|
         out << ["fact '#{f}' text", d.intel_facts[f]['text']] << ["fact '#{f}' label", d.intel_facts[f]['label']]
@@ -2047,7 +2067,8 @@ module ValidateSocial
       witnesses = d.cells.values.flat_map { |c| Array(c['routes']).grep(Hash).filter_map { |r| r['id'] if r['via'] == 'npc' } }
       d.npcs.select do |n|
         d.suspects.include?(n['id']) || witnesses.include?(n['id']) ||
-          story_source(d, n['storyPath']).match?(/#\s*(verdict|grant_fact|deduction_favour)/)
+          story_source(d, n['storyPath']).match?(/#\s*(verdict|grant_fact|deduction_favour)/) ||
+          (ValidateSocial::Influence.on?(d.json) && story_source(d, n['storyPath']).match?(ValidateSocial::Influence::TAG_RE))
       end
     end
 
@@ -2172,7 +2193,8 @@ module ValidateSocial
         Array(a['tasks']).grep(Hash).each { |t| texts << ["task '#{t['taskId']}' title", t['title']] }
       end
       d.npcs.each do |n|
-        next unless story_source(d, n['storyPath']).match?(/#\s*(verdict|deduction_favour)/)
+        next unless story_source(d, n['storyPath']).match?(/#\s*(verdict|deduction_favour)/) ||
+                    (ValidateSocial::Influence.on?(d.json) && story_source(d, n['storyPath']).match?(ValidateSocial::Influence::TAG_RE))
 
         lines = story_text(d, n['storyPath'])
         missing.concat(missing_ink(d, 'DL10', n['storyPath'])) if lines.nil?
@@ -2468,6 +2490,7 @@ module ValidateSocial
       globals << rounds if rounds.is_a?(String) && rounds.match?(/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/)
       # Clues by topic (plan B 5.7): the engine-set ink values (DeductionCase.deduction_global_names_in's twin)
       globals.concat(BreakEscape::TopicClues.ink_var_names(json))
+      globals.concat(ValidateSocial::Influence.server_globals(json))
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
       tasks << solved if text?(solved)
@@ -2603,7 +2626,7 @@ module ValidateSocial
     def self.dl14_favour_rooms(d)
       return [] unless d.favour_cells?
 
-      d.hash_at('favours').filter_map do |s, f|
+      d.errand_favours.filter_map do |s, f|
         next unless f.is_a?(Hash) && text?(f['room'])
 
         shared = d.cells.select { |_, c| c['suspect'] == s }.keys.select do |fact|
@@ -5191,11 +5214,19 @@ module ValidateSocial
       quest_taken(d, quests.reject { |_, v| v.is_a?(Hash) && v['relic'] == true })
     end
 
+    # With influence the server sets pq_<q>_taken on #quest_ask, for a keepsake (relic) quest only; the bare tag names
+    # the speaker, so only the giver's own ink may use it
+    def self.quest_asked?(texts, quest, giver)
+      bare = giver ? '|(?!\\s*:)' : ''
+      texts.match?(/#\s*quest_ask(?![\w-])(?:\s*:\s*#{Regexp.escape(quest)}(?![\w-])#{bare})/)
+    end
+
     def self.quest_taken(d, quests)
       issues = []
       all_texts = ink_texts(d).join("\n")
       globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
-      quests.each_key do |q|
+      influence = ValidateSocial::Influence.on?(d.json)
+      quests.each do |q, quest|
         g = "pq_#{q}_taken"
         issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
         # The giver is the NPC the quest id names: its own story must set the global, not another giver's
@@ -5204,7 +5235,8 @@ module ValidateSocial
         giver = d.npcs.find { |n| n['id'] == q }
         texts = giver ? npc_ink_texts(d, giver).join("\n") : all_texts
         where = giver ? "#{q}'s own ink" : 'ink'
-        issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+        issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/) ||
+                                                                                            (influence && quest.is_a?(Hash) && quest['relic'] == true && quest_asked?(texts, q, giver))
       end
       issues
     end
@@ -5660,3 +5692,6 @@ module ValidateSocial
     end
   end
 end
+
+# Influence rules: required here, after Deduction exists, so every caller of server_owned_names has them
+require_relative 'influence'

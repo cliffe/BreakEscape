@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Influence, favours and quests",
+  "description": "Two suspects in one parish hall. Ask them about each other for influence, do a favour, finish a quest, and see what either ending looks like. About five minutes.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "influence",
+  "test_objective": "Prove influence is spent and earned (find, moment, lapse, favour), a keepsake favour and a step favour finish, and a quest pays all that suspect's clues with the thank-you or the villain speech"
+}

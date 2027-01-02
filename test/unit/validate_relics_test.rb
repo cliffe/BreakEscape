@@ -334,6 +334,18 @@ class ValidateRelicsTest < ActiveSupport::TestCase
     assert_empty errors(run_check(json)), run_check(json).join("\n")
   end
 
+  test 'RQ4: a keepsake favour reward may give an item held by nobody; a quest beside it may not' do
+    rope = { 'type' => 'give_item', 'item' => { 'id' => 'bram_rope', 'type' => 'rope', 'name' => 'Rope' } }
+    json = scenario
+    ded(json)['topicClues']['influence'] = {}
+    ded(json)['quests'].delete('bram')
+    ded(json)['favours'] = { 'bram' => { 'kind' => 'favour', 'relic' => true, 'reward' => [rope] } }
+    assert_empty run_check(json).grep(/bram_rope/)
+
+    ded(json)['quests']['ash']['reward'] = [{ 'type' => 'give_item', 'item' => { 'id' => 'ash_rope', 'type' => 'rope', 'name' => 'Rope' } }]
+    assert_issue(run_check(json), "quest 'ash'", "reward give_item 'ash_rope'", 'server refuses')
+  end
+
   test 'RQ4: an ink #unlock_door counts as the gift only when gated on the hand-in' do
     json = scenario
     json['rooms']['hall']['connections']['north'] = 'museum'

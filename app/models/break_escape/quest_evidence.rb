@@ -78,6 +78,7 @@ module BreakEscape
       when 'held' then quest_item_held?(id)
       when 'log_read' then logs_read.include?(id)
       when 'feed_fact' then quest_feed_fact?(id)
+      when 'global' then global_true?(id)
       when 'talked' then global_true?(id) # the stored value: a scenario default of true must not tick at the start
       when 'cell' then deduction_case? && deduction_earned_cells.include?(id)
       else false

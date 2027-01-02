@@ -12,6 +12,7 @@ module BreakEscape
   # 200 { asked: false, reason } and spends
   # nothing (out_of_reach also covers a speaker knocked out, departed or accused; talk_closed a wrong-name close or
   # the scenario's talkClosed scene); 422 is for malformed input only. The question, cap and cost count per NEW answer; a replay costs nothing.
+  # With topicClues.influence (TopicInfluence) the opener, cap and askCost give way to a price in influence.
   # Nothing in any answer says whether it was true: truth and lie answers carry the same keys.
   module TopicAsk
     extend ActiveSupport::Concern
@@ -78,7 +79,10 @@ module BreakEscape
 
       key = "#{speaker}/#{about}/#{topic}"
       replay = topic_ask_replay(key)
-      return replay if replay
+      if replay
+        with_influence_case(replay[:body])
+        return replay
+      end
 
       reason = topic_ask_refusal(speaker, channel)
       return { status: :ok, body: { asked: false, reason: reason } } if reason
@@ -91,15 +95,27 @@ module BreakEscape
       # nothing left to tell: no entry, no cost, and nothing about any cell the player does not have
       return { status: :ok, body: { asked: false, reason: 'known' } } unless answer
 
+      # after `known`, so "nothing left to tell" never looks like a lack of influence
+      cost = influence_on? ? influence_cost(speaker == about ? 'self' : 'other') : nil
+      if cost && cost > influence_of(speaker)
+        return { status: :ok, body: { asked: false, reason: 'influence', need: cost, have: influence_of(speaker) } }
+      end
+
       clue = answer['clue'] # the only part of the answer that leaves this method
       entry = topic_heard_entry(deal, speaker, about, topic, channel, clue)
       rec = deduction_record!
       rec['heard'] = topic_heard + [entry]
       rec['asked'] = topic_asked.merge(key => entry['n'])
-      topic_ask_charge!
+      if cost
+        influence_spend!(speaker, key, cost) # saved with the answer, so a reload cannot refund it
+      else
+        topic_ask_charge!
+      end
       refresh_topic_clue_globals!
       save!
-      { status: :ok, body: { asked: true, heard: [entry.deep_dup], line: entry['line'] } }
+      body = { asked: true, heard: [entry.deep_dup], line: entry['line'] }
+      body[:influence] = { speaker: speaker, have: influence_of(speaker), spent: cost } if cost
+      { status: :ok, body: with_influence_case(body) }
     end
 
     # The cells the player has for certain: earned, and not only on someone's word (TOLD_HOWS).
@@ -149,12 +165,12 @@ module BreakEscape
       rec = deduction_record || {}
       return 'closed' if rec['closed'] == true || deduction_finale?
       return 'not_open' if channel == 'email' # asking by email is not built yet (review A minor 1)
-      return 'no_opener' unless topic_opener_held?(speaker)
+      return 'no_opener' unless influence_on? || topic_opener_held?(speaker)
       return 'out_of_reach' if topic_speaker_gone?(speaker) || !topic_ask_reachable?(speaker, channel)
       return 'talk_closed' if npc_talk_closed?(speaker) || topic_talk_closed_by_scene?(speaker, channel)
 
       cap = TopicClues.config(scenario_data).dig('askCap', 'perSpeaker')
-      return 'cap_reached' if cap.is_a?(Integer) && topic_ask_counts[speaker] >= cap
+      return 'cap_reached' if !influence_on? && cap.is_a?(Integer) && topic_ask_counts[speaker] >= cap
 
       nil
     end

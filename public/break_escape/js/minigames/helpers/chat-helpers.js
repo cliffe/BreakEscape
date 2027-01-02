@@ -1341,7 +1341,7 @@ export function isVerdictTag(tag) {
 
 /**
  * Copy the server-written deduction globals (verdict, outcome, favour, the counts, and the personal-quest
- * pq_ hand-in globals, and the fav_, inf_ and tc_open_ ones) from gameState into the
+ * pq_ hand-in globals, and the fav_, inf_, con_, rap_ and tc_open_ ones) from gameState into the
  * story being read. writeGlobal reaches the open chat's story itself; this is the belt for a phone chat
  * whose engine is not the minigame framework's current one, so a call beat never reads a stale "".
  */
@@ -1351,7 +1351,7 @@ export function pushDeductionGlobalsToStory(story) {
     if (!vars || !globals) return;
     const observer = vars.variableChangedEvent;
     for (const name of Object.keys(globals)) {
-        if (!/^(deduction_|pq_|fav_|inf_|tc_open_)/.test(name) || !vars.GlobalVariableExistsWithName(name)) continue;
+        if (!/^(deduction_|pq_|fav_|inf_|con_|rap_|tc_open_)/.test(name) || !vars.GlobalVariableExistsWithName(name)) continue;
         try {
             vars.variableChangedEvent = null;
             if (vars[name] !== globals[name]) vars[name] = globals[name];

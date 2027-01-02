@@ -2611,6 +2611,26 @@ export function installDeductionRuntime({
         }
         for (const [s, to, why] of changes) noteInfluence(s, to, { why });
     }
+    /**
+     * The block from a state sync's answer (StateSync#applyServerWrites, after inf_* is written and before it is
+     * announced). A person whose number differs from inf_<s> is from an older answer that landed late: left alone.
+     */
+    function applyInfluenceView(block) {
+        const live = influenceLive();
+        if (!installed || !live || !isObj(block?.people)) return;
+        const changes = [];
+        for (const [s, person] of Object.entries(live.people)) {
+            const theirs = Object.prototype.hasOwnProperty.call(block.people, s) ? block.people[s] : null;
+            if (!isObj(person) || !isObj(theirs) || !Number.isInteger(theirs.have)) continue;
+            const held = readG(`inf_${s}`);
+            if (Number.isInteger(held) && held !== theirs.have) continue;
+            if (isObj(theirs.raised)) person.raised = clone(theirs.raised);
+            if (theirs.last !== undefined) person.last = theirs.last;
+            person.have = theirs.have; // every number and mark is in before any event goes out
+            changes.push([s, theirs.have, typeof theirs.last === 'string' ? theirs.last : null]);
+        }
+        for (const [s, to, why] of changes) noteInfluence(s, to, { why });
+    }
     /** { have, costSelf, costOther, raised } for one suspect, or null without influence. */
     function influenceOf(s) {
         const live = influenceLive();
@@ -3132,8 +3152,8 @@ export function installDeductionRuntime({
     }
 
     /**
-     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
-     * are ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says every step
+     * (one or two) is ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
      * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
      * for the server; on a timeout or a failed request the flag stays as it was.
      */
@@ -3174,7 +3194,7 @@ export function installDeductionRuntime({
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
         const held = heldItemIds(window.inventory?.items).includes(item);
-        const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
+        const ready = Array.isArray(t) && t.length > 0 && t.every((x) => x === true) && (!item || held);
         const name = `pq_${npcId}_ready`;
         if (readG(name) !== ready) writeState(name, ready);
         // PQ S8 m2: the item is in hand but a step is open: pq_<npc>_early lets the member say so (no word of guilt)
@@ -3479,6 +3499,7 @@ export function installDeductionRuntime({
         favourAsk,
         moment,
         influenceOf,
+        applyInfluenceView,
         ask,
         breakIn,
         recordsPick,
