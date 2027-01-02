@@ -329,6 +329,10 @@ module BreakEscape
       MythosClues.rng = C::RIGHT
       assert_equal "Mythos read Cal Moss's mail, about Bea Lane. Why they did it: had motive 9",
                    label(answer(g, 'm_cal_clue', account: 'cal_found'), MAIL1)
+      g = game(scenario: data)
+      MythosClues.rng = C::WRONG
+      wrong = label(answer(g, 'm_cal_clue', account: 'cal_found'), MAIL1)
+      assert_match(/\AMythos read Cal Moss's mail, about Bea Lane\. Why they did it: had motive \d\z/, wrong, 'a wrong clue reads the same way')
     end
 
     test 'people side: the opened account is enough, with its mail program out of reach or nowhere at all' do
