@@ -111,6 +111,18 @@
       "optional": false
     },
     {
+      "id": "lock_reception_pc",
+      "label": "Reception computer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_guest_pc",
+      "label": "Lobby computer<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_desk_pc",
       "label": "Office PC<br/>Password lock",
       "kind": "lock",
@@ -488,6 +500,16 @@
       "soft": false
     },
     {
+      "from": "lobby",
+      "to": "lock_reception_pc",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_guest_pc",
+      "soft": false
+    },
+    {
       "from": "back_office",
       "to": "lock_desk_pc",
       "soft": false
@@ -579,12 +601,22 @@
     },
     {
       "from": "signin_v_samira",
+      "to": "lock_guest_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_v_samira",
       "to": "lock_samira_mail",
       "soft": false
     },
     {
       "from": "lounge",
       "to": "signin_v_rhys",
+      "soft": false
+    },
+    {
+      "from": "signin_v_rhys",
+      "to": "lock_guest_pc",
       "soft": false
     },
     {
@@ -605,6 +637,11 @@
     {
       "from": "lounge",
       "to": "signin_v_colin",
+      "soft": false
+    },
+    {
+      "from": "signin_v_colin",
+      "to": "lock_guest_pc",
       "soft": false
     },
     {
