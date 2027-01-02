@@ -10,6 +10,7 @@
 //   {"note": "..."}                    a heading in the output
 //   {"set": {...}}                     globals the engine or server would set
 //   {"answer": {...}}                  what the server writes back at the next #quest:<id> tag (refused defaults to "")
+//                                      or at a #favour_ask:<id> / #favour:<id> tag
 //   {"talk": "samira", "knot": "x", "picks": ["substr", 0], "reload": "page"|"wipe", "cutAfter": n}
 //       "page" keeps synced globals and ink locals, "wipe" keeps synced globals only.
 //       cutAfter stops the talk n lines after the last pick (a reload part-way through).
@@ -74,6 +75,8 @@ function run(s, onLine, limit) {
       tagCounts[tg] = (tagCounts[tg] || 0) + 1;
       if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); G[k] = v === 'true' ? true : v === 'false' ? false : v; syncIn(s); }
       if (tg === 'exit_conversation') exited = true;
+      // A favour's server writes (taken, wants, done) come from the same {"answer"}; without one, nothing changes.
+      if ((tg.startsWith('favour_ask:') || tg.startsWith('favour:')) && answer) { Object.assign(G, answer(tg.split(':')[1])); syncIn(s); }
       if (tg.startsWith('quest:')) {
         const id = tg.slice(6);
         if (!answer) check(false, `${tg} with no {"answer"} before it`);

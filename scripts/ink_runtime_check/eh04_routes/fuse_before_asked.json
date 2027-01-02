@@ -1,23 +1,20 @@
-{ "steps": [
-  {"note":"the fuse reset before Aaliyah is asked for a keepsake: she thanks the player, never asks for it, and the hand-in gives the gift once"},
-  {"talk":"brooks","knot":"start"},
-  {"set":{"brooks_doing_done":true}},
-  {"set":{"pq_brooks_wants":"int_charts","pq_brooks_ready":false}},
-  {"talk":"brooks","knot":"ask_relic"},
-  {"says":["The power's back, so you've already reset the engine fuse. Ta! Just bring me the keepsake and I'll keep it on the engine controller."]},
-  {"tags":{"unlock_task:r_favour_brooks":1}},
-  {"offered":["Where should I look for it?"]},
-  {"notOffered":["I'll reset the fuse for you.","I'm not going down there in the dark."]},
-  {"expect":{"brooks_doing_yes":false}},
-  {"set":{"pq_brooks_ready":true}},
-  {"answer":{"pq_brooks_handed":true}},
-  {"talk":"brooks","reload":"page","picks":["Here's the old chart of these waters."]},
-  {"says":["Here, my PIN cracker."]},
-  {"tags":{"complete_task:r_favour_brooks":1,"give_item:pin-cracker:brooks_pin_cracker":1,"give_item:first_aid_kit:brooks_first_aid":0}},
-  {"expect":{"pq_brooks_handed":true}},
-  {"talk":"brooks","reload":"page"},
-  {"notOffered":["Here's the old chart of these waters.","I'll reset the fuse for you.","Weren't you giving me something?"]},
-  {"talk":"brooks"},
-  {"notSays":["Here, my PIN cracker."]},
-  {"tags":{"complete_task:r_favour_brooks":1,"give_item:pin-cracker:brooks_pin_cracker":1,"give_item:first_aid_kit:brooks_first_aid":0}}
-] }
+{
+ "steps": [
+  {"note": "the fuse reset before Aaliyah asks for the favour: she takes it there and then, once; the quest is untouched"},
+  {"talk": "brooks", "knot": "start"},
+  {"set": {"brooks_doing_done": true}},
+  {"talk": "brooks"},
+  {"offered": ["Can I do you a favour?"]},
+  {"notOffered": ["Your engine fuse is reset."]},
+  {"answer": {"fav_brooks_taken": true, "fav_brooks_done": true}},
+  {"talk": "brooks", "picks": ["Can I do you a favour?"]},
+  {"says": ["you've reset my fuse already", "Here, the first aid kit."]},
+  {"notOffered": ["Can I do you a favour?", "Your engine fuse is reset.", "I'll reset it for you.", "Not right now."]},
+  {"offered": ["Anything you need a hand with?"]},
+  {"tags": {"complete_task:r_favour_brooks": 1}},
+  {"talk": "brooks", "reload": "page"},
+  {"notOffered": ["Can I do you a favour?", "Your engine fuse is reset."]},
+  {"notSays": ["Here, the first aid kit."]},
+  {"tags": {"complete_task:r_favour_brooks": 1}}
+ ]
+}

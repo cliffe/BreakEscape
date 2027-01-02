@@ -19,11 +19,11 @@
    ]
   },
   {
-   "note": "her ask unanswered: its two answers take two places, so the Skerry question waits (six at most)"
+   "note": "the quest and favour are one choice each now, so nothing pushes the Skerry question out"
   },
   {
    "set": {
-    "pq_solheim_wants": "int_charts"
+    "fav_solheim_wants": "int_charts"
    }
   },
   {
@@ -31,12 +31,14 @@
    "knot": "start"
   },
   {
-   "notOffered": [
-    "What happened on the Skerry?"
+   "offered": [
+    "What happened on the Skerry?",
+    "Anything you need done?",
+    "Can I do you a favour?"
    ]
   },
   {
-   "note": "answered: it is back"
+   "note": "after agreeing to the quest it is still there"
   },
   {
    "set": {
