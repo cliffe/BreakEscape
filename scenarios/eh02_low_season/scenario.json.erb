@@ -616,7 +616,9 @@ v_reveal = {
     "v_seen_<%= g %>_p": false,
 <%# Influence and favours: written by the server, only read by the ink. %>
     "inf_v_<%= g %>": 1,
-<% if %w[samira rhys colin].include?(g) %>    "fav_v_<%= g %>_taken": false,
+    "pq_v_<%= g %>_taken": false,
+<% if %w[samira rhys colin].include?(g) %>    "deduction_favour_v_<%= g %>": false,
+    "fav_v_<%= g %>_taken": false,
     "fav_v_<%= g %>_wants": "",
     "fav_v_<%= g %>_ready": false,
     "fav_v_<%= g %>_done": false,
