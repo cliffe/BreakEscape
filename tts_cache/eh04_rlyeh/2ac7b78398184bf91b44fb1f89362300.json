@@ -1,0 +1,13 @@
+{
+  "key": "2ac7b78398184bf91b44fb1f89362300",
+  "npc": "kit",
+  "text": "Only these spanners, and the pump needs them. You've brought your own kit, by the look of it.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:49Z"
+}

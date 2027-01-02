@@ -1,0 +1,13 @@
+{
+  "key": "f6c6bb7bd1dca27bccf5c6ba54ed457f",
+  "npc": "brooks",
+  "text": "The clay jar, great, thanks a lot!",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:59Z"
+}

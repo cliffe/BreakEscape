@@ -1,0 +1,13 @@
+{
+  "key": "f02dd29ceb8416e9a539ff3610473956",
+  "npc": "pilar",
+  "text": "They're crew. I've eaten with all of them for a week. That's all I can tell you.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:25Z"
+}

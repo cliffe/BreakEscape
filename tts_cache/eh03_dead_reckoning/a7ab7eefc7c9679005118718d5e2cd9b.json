@@ -1,0 +1,13 @@
+{
+  "key": "a7ab7eefc7c9679005118718d5e2cd9b",
+  "npc": "conor",
+  "text": "You moved the set. That tone's been going out the whole time.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:57Z"
+}

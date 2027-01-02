@@ -1,0 +1,13 @@
+{
+  "key": "45266dce2a23d888ee8af5242ad3ed52",
+  "npc": "joan",
+  "text": "Thanks for finding that for me. My engine's in steady hands till morning.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:51Z"
+}

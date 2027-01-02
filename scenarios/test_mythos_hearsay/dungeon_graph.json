@@ -1,0 +1,36 @@
+{
+  "scenario": "test_mythos_hearsay",
+  "start_room": "mh_office",
+  "nodes": [
+    {
+      "id": "mh_office",
+      "label": "Front office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mh_kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mh_studio",
+      "label": "Studio",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "mh_office",
+      "to": "mh_kitchen",
+      "soft": false
+    },
+    {
+      "from": "mh_kitchen",
+      "to": "mh_studio",
+      "soft": false
+    }
+  ]
+}

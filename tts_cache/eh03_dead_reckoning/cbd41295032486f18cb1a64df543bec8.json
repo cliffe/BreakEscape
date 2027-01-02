@@ -1,0 +1,13 @@
+{
+  "key": "cbd41295032486f18cb1a64df543bec8",
+  "npc": "beatrix",
+  "text": "Thank you, dear. My tablet's on the mess table. It's the button under the photo.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:56Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "fbbe35aad6a8e4106404cb658336259b",
+  "npc": "captain_run",
+  "text": "Thank you. Everyone we can trust is at a post.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:29Z"
+}

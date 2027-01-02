@@ -1,0 +1,13 @@
+{
+  "key": "f2b9534ee04e3e5b8340259a5992ee6f",
+  "npc": "captain",
+  "text": "And this scanner. Switch it on beside a Bluetooth padlock, then tap the padlock.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:10Z"
+}

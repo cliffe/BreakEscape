@@ -1,0 +1,13 @@
+{
+  "key": "9ca90586e990eb748527a23b88d0be4a",
+  "npc": "joan",
+  "text": "You felt that thrum? Governor goes back on, and it stays on.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:27Z"
+}

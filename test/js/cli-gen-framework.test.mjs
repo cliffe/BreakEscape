@@ -294,12 +294,13 @@ test('framework run: the why line shows a finding\'s placeholder id and date as 
     }
 });
 
-test('framework run: a repeat prints the whole run again', () => {
+test('framework run: a repeat prints the whole run again and says it has worked here before', () => {
     for (const kind of Object.keys(kinds)) {
         const won = { success: true, grant: 'session', session: { displayName: 'Sam' } };
         const first = plain(F.result(runOffer(kind), won, held, msfOn(kind), ENV));
         const again = plain(F.result(runOffer(kind), { ...won, already: true }, held, msfOn(kind), ENV));
-        assert.deepEqual(again, first, kind);
+        assert.deepEqual(again.filter(l => l !== 'Already worked here.'), first, kind);
+        assert.equal(again.length, first.length + 1, kind);
         assert.ok(first.some(l => l.includes('Command shell session 1 opened')));
         const end = first.indexOf(AUX_END[1]);
         assert.equal(end >= 0, kind === 'auxiliary');
@@ -625,9 +626,10 @@ test('creds: a count of held, uncracked hashes is one note after the list; no co
     const rows = [{ owner: 'R. Patel', source: 'captured', where: 'Phish page', value: 'never-printed' }];
     assert.ok(!flat(F.creds(rows)).some(l => /hash/.test(l)));
     const three = F.creds(rows, 3);
-    assert.deepEqual(three[three.length - 1], [{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }]);
+    assert.deepEqual(three.slice(-2), [[{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }],
+        [{ text: 'Crack a captured hash at the $ prompt: ls ~/loot, then john.', cls: 'note' }]]);
     assert.ok(!JSON.stringify(three).includes('never-printed'));
-    assert.equal(flat(F.creds(null, 1)).pop(), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
+    assert.equal(flat(F.creds(null, 1)).at(-2), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
     for (const bad of [0, -2, 1.5, '2', null]) assert.ok(!flat(F.creds([], bad)).some(l => /hash/.test(l)), String(bad));
 });
 

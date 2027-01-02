@@ -1,0 +1,13 @@
+{
+  "key": "6f3fdcf5f6f0903fb061c3c88a58d1a1",
+  "npc": "ito",
+  "text": "Who's on the radio now?",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:21:18Z"
+}

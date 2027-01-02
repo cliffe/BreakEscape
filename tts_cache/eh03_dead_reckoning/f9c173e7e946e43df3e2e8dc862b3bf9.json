@@ -1,0 +1,13 @@
+{
+  "key": "f9c173e7e946e43df3e2e8dc862b3bf9",
+  "npc": "joan",
+  "text": "Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:21Z"
+}

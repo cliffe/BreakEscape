@@ -1,0 +1,13 @@
+{
+  "key": "df63e1710968a93b62e8a99987ac784e",
+  "npc": "bell",
+  "text": "I'd dearly love the bell from a drowned chapel, if it turns up.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:29:15Z"
+}

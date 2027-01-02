@@ -38,6 +38,7 @@ copy('utils/sync-before-fetch.js');
 copy('utils/desktop-answer.js');
 copy('utils/container-read.js');
 copy('utils/read-action.js');
+copy('minigames/ops-cracker/ops-cracker-model.js');
 copy('systems/network-links.js');
 copy('minigames/framework/base-minigame.js');
 copy('minigames/network-view/ops-model.js');
@@ -46,6 +47,7 @@ copy('minigames/network-view/attack-fit.js');
 copy('minigames/network-view/attack-order.js');
 copy('minigames/network-view/hail-mary.js');
 copy('minigames/network-view/hail-runner.js');
+copy('minigames/network-view/mythos-step-up.js');
 copy('minigames/network-view/mythos.js');
 copy('minigames/network-view/view-texts.js');
 copy('minigames/network-view/view-controls.js');
@@ -54,6 +56,8 @@ copy('minigames/network-view/network-view-map.js');
 copy('minigames/network-view/terminal-grammar.js');
 copy('minigames/network-view/terminal-format.js');
 copy('minigames/network-view/skin-choice.js');
+copy('minigames/network-view/cracker-run.js');
+copy('minigames/network-view/cli-gen/cracker-console.js');
 copy('minigames/network-view/network-view-terminal.js');
 copy('minigames/network-view/terminal-suggest.js');
 copy('minigames/network-view/terminal-log-lines.js');
@@ -1376,16 +1380,21 @@ test('closing the view stops the timer', async () => {
 
 test('an answer that lands after the view closed draws nothing, completes nothing and starts no timer (R1 t2)', async () => {
     setup();
-    await openManual({ refetchMs: 5000 });
+    await openManual({ refetchMs: 600000 });
     const m = view();
-    let release;
+    // Every request is held and let go together: on a busy machine a second one can start, and a
+    // test that kept only the newest would wait for the first for ever
+    const held = [];
+    let open = false;
+    const release = () => { open = true; held.splice(0).forEach(r => r()); };
     window.ApiClient.network = async (id) => {
         requests.push(['network', id]);
-        await new Promise(r => { release = r; });
+        if (!open) await new Promise(r => held.push(r));
         return { footholds: [{ ...foothold, hosts: [] }] };
     };
     const pending = m.refetch();
-    await flush();
+    for (let i = 0; i < 500 && !held.length; i++) await flush(1);
+    assert.ok(held.length, 'the request is on its way before the view closes');
     let renders = 0, completes = 0;
     m.render = () => { renders++; };
     const landed = links.landed.bind(links);

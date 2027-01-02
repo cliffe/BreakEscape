@@ -73,6 +73,7 @@ module ValidateSocial
     issues.concat(Options.locked_hints(json)) # engine-wide option; nothing shipped authors it
     issues.concat(Exercises.check(ctx)) # exercise stations and openMinigame mappings; needs no social block
     issues.concat(DmApp.check(ctx)) # phone `app` blocks, NPC handle and profile; silent unless a scenario sets them
+    issues.concat(MailReaders.check(ctx)) # phishTargets inRoom; silent without one
     issues.concat(Triggers.check(ctx)) # top-level `triggers` (DL16) and DL25/DL26 over every object; needs no social block
     issues.concat(Deduction.check(ctx)) # social.deduction and deduction boards (DL20); silent unless a case or a board exists
     issues.concat(Relics.check(ctx)) # relic quests (RQ1 to RQ5); silent unless a quest has `relic` or topicClues.relics is set
@@ -726,6 +727,9 @@ require_relative 'validate_social/dm_app'
 
 # Scenario triggers (DL16) and the triggerOnInteract grant lints DL25, DL26 (run for every scenario, not an AREA)
 require_relative 'validate_social/triggers'
+
+# People seen reading their email (phishTargets inRoom; run for every scenario, not an AREA)
+require_relative 'validate_social/mail_readers'
 
 # The deduction board lints (deduction plan §8; run for every scenario, not an AREA, so DL20 sees a board with no social block)
 require_relative 'validate_social/deduction'

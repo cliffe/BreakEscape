@@ -1,0 +1,13 @@
+{
+  "key": "659e34bbf1d0e05e42c43bca2b55e5f3",
+  "npc": "kit",
+  "text": "Never seen water this flat.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:18Z"
+}

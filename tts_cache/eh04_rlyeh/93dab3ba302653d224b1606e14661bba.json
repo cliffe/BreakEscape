@@ -1,0 +1,13 @@
+{
+  "key": "93dab3ba302653d224b1606e14661bba",
+  "npc": "karimi",
+  "text": "Try the lab hut. That's where I last saw it.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:35:46Z"
+}

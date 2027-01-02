@@ -140,7 +140,9 @@ const TERMINAL_ALLOWED = Object.freeze({
         // The desktop list and its read: the fetch lives in the util, the terminal itself names none
         './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js',
         // Looking round: the local findings' moves, and the note a look prints
-        './local-console.js', './cli-gen/local-look.js'],
+        './local-console.js', './cli-gen/local-look.js',
+        // The $ prompt's john and its file reading
+        './cracker-run.js'],
     'terminal-log-lines.js': ['./cli-gen/explain.js', './explain-hint.js'],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });

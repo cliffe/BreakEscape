@@ -1,0 +1,13 @@
+{
+  "key": "dea5e1c185af31df7722be75547ecf04",
+  "npc": "dev",
+  "text": "What do you need now?",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:36:30Z"
+}

@@ -103,10 +103,10 @@ const READING_TEXT = 'Reading the file...';
 const LOOK_HEADING = 'This machine';
 const said = (v) => (typeof v === 'string' ? v : '');
 const LOOK_LINES = Object.freeze([
-    { via: 'sudo', label: 'Admin rules for this account', none: 'none, which is how it should be', value: (e) => said(e.rule) },
-    { via: 'cron', label: 'Timed jobs run as admin', none: 'set up properly, only admin can change the scripts they run', value: (e) => said(e.job) },
-    { via: 'perms', label: 'Programs run as admin', none: 'set up properly, only admin can change them', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
-    { via: 'config', label: 'Settings files', none: 'set up properly, no password in them', value: (e) => said(e.file) }
+    { via: 'sudo', label: 'Admin rules for this account', none: 'none', value: (e) => said(e.rule) },
+    { via: 'cron', label: 'Timed jobs run as admin', none: 'none this account can change', value: (e) => said(e.job) },
+    { via: 'perms', label: 'Programs run as admin', none: 'none this account can change', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
+    { via: 'config', label: 'Settings files', none: 'none with a password', value: (e) => said(e.file) }
 ]);
 
 /** The view's `looks` entry for a row: present only for a live PC session in a mission with the feature. */

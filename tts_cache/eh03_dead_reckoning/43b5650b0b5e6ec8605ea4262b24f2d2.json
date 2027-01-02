@@ -1,0 +1,13 @@
+{
+  "key": "43b5650b0b5e6ec8605ea4262b24f2d2",
+  "npc": "beatrix",
+  "text": "Oh, the chapel bell, that's very kind.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:08Z"
+}

@@ -16,13 +16,20 @@ const MAX_TEXT = 200;
 // As NetworkModel::LOOK_PATHS_MAX: the two must agree, or a path past the smaller one shows on the faulty PC alone
 const MAX_PATHS = 24;
 
-// What the Console says when the harmless things of a kind are on the screen: why they are fine
+// What the Console says when the harmless things of a kind are on the screen: what was seen, never a verdict
 export const LOOK_FINE = Object.freeze({
-    sudo: '(This account has no admin rules, which is how it should be.)',
-    cron: '(The timed jobs shown here are set up properly: only admin can change the scripts they run.)',
-    perms: '(The programs shown here that run as admin are set up properly: only admin can change them.)',
-    permsNone: '(This account can\'t change any program that runs as admin, which is how it should be.)',
-    config: '(This settings file is set up properly: there is no password in it.)'
+    sudo: '(This account has no admin rules.)',
+    cron: '(Only admin can change the scripts these timed jobs run.)',
+    perms: '(Only admin can change the programs shown here that run as admin.)',
+    permsNone: '(This account can\'t change any program that runs as admin.)',
+    config: '(There is no password in this settings file.)'
+});
+
+// Half of a mistake is on the screen: what is left to ask. The first is said of every timed job alike, sound or not;
+// the second only beside rights that already show the program can be changed
+export const LOOK_HALF = Object.freeze({
+    job: '(A timed job is only as safe as the script it runs.)',
+    rights: '(Ordinary accounts can change a program shown here. What runs it, and as whom?)'
 });
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -311,7 +318,7 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
         // and harmless alike. A thing's key is its path; `planted` has the mistakes' keys, each with what finds it
         admin: new Map(), adminPaths: [], services: [], configs: new Map(), jobs: [], planted: [],
         // What this line looked at: kinds, files listed with rights, rights asked for or searched by, settings files opened
-        touched: new Set(), listed: new Set(), asked: new Set(), searched: new Set(), covered: false, opened: new Set(), valueShown: false,
+        touched: new Set(), listed: new Set(), asked: new Set(), searched: new Set(), queried: new Set(), covered: false, opened: new Set(), valueShown: false,
         seen: new Set(Array.isArray(opts.lookSeen) ? opts.lookSeen : []), fined: new Set(Array.isArray(opts.lookFined) ? opts.lookFined : []) };
     const runs = (node, path) => { if (node) runsAsAdmin(t, node, path); };
     const next = { ...facts };
@@ -336,13 +343,15 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
             const script = put(system, root, l.script, body, owner || 'root', group || owner || 'root', /^-[rwxstST-]{9}$/.test(mode || '') ? mode : '-rwxr-xr-x');
             runs(script, l.script);
             if (script) t.rights.set(script, 'BUILTIN\\Users:(M)');
-            if (system === 'windows') next.cron = Object.freeze([...(next.cron || []), l.job]);
+            // The task's own text names its script, as on the other PCs: its rights are the other half of the mistake
+            const task = l.job.includes(l.script) ? l.job : `${l.script} (daily, SYSTEM)`;
+            if (system === 'windows') next.cron = Object.freeze([...(next.cron || []), task]);
             else {
                 // The size of its copies on the other PCs
                 const job = put(system, root, l.file, ['SHELL=/bin/sh', l.job]);
                 if (job) job.bytes = `SHELL=/bin/sh\n${copyJob(seed, l.script)}\n`.length;
             }
-            t.jobs.push({ key: l.script, line: system === 'windows' ? taskName(l.job) : l.job });
+            t.jobs.push({ key: l.script, line: system === 'windows' ? taskName(task) : l.job });
             t.planted.push({ shape: l.shape, key: l.script });
         } else if (l.shape === 'service_perms') {
             const path = serviceProgram(system, l.path, l.service);
@@ -365,6 +374,8 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
     }
     graftHarmless(system, root, next, seed, t);
     graftCopies(system, root, next, seed, t, looks, cleanLookPaths(opts.lookPaths, system));
+    // By name, as schtasks lists them: a planted task's place gives nothing away
+    if (system === 'windows') next.cron = Object.freeze([...(next.cron || [])].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)));
     return { tracker: t, facts: Object.freeze(next) };
 }
 
@@ -403,6 +414,8 @@ function viasOf(t, p, rights) {
  * `{ post, seen, fine, quiet }`. `post`: the kinds to send, each because a mistake's own line is on the screen.
  * With none: `seen` the keys on the screen so far, `fine` the kinds whose harmless things this line showed (said
  * once a PC), `quiet` the kinds with nothing wrong here and everything seen, to be marked as looked at.
+ * A timed job needs both its line and its script's rights shown, in either order, harmless or not (`fine` also carries
+ * the LOOK_HALF line for the first half); a service's program both its rights and its `sc qc`.
  * A harmless thing answers the same on every PC, so nothing here tells a faulty one before its mistake is shown.
  */
 export function judgeLook(fs, lines) {
@@ -416,30 +429,44 @@ export function judgeLook(fs, lines) {
     for (const node of t.listed) if (rows.some(r => r.includes(node.mode) && named(r, node.name))) now.add(`perms:${t.admin.get(node)}`);
     for (const node of t.asked) if (shows(USERS_RIGHTS(t, node))) now.add(`perms:${t.admin.get(node)}`);
     for (const node of t.searched) if (rows.some(r => r.includes('/') && named(r, node.name))) now.add(`perms:${t.admin.get(node)}`);
+    for (const s of t.queried) if (shows(`BINARY_PATH_NAME   : ${s.path}`)) now.add(`service:${s.path}`);
     for (const node of t.opened) {
         const own = t.planted.find(p => p.node === node);
         if (own ? t.valueShown : node.lines.filter(l => l.trim()).every(shows)) now.add(`config:${t.configs.get(node)}`);
     }
+    // `find` over every such program prints none that this account can change: that shows the rights of them all
+    const none = t.covered && !t.planted.some(p => viasOf(t, p).includes('perms'));
+    const shown = new Set([...t.seen, ...now, ...(none ? [...t.admin.values()].map(k => `perms:${k}`) : [])]);
+    // A timed job, or a service's program, says something only once what runs it and its rights have both been on the
+    // screen: the finding's text names both
+    const whole = (key, by = 'cron') => shown.has(`${by}:${key}`) && shown.has(`perms:${key}`);
+    const runBy = { root_job: 'cron', service_perms: 'service' };
     const post = new Set();
     for (const p of t.planted) {
         const on = p.shape === 'sudo_rule' ? t.touched.has('sudo') && shows(p.rule)
-            : viasOf(t, p).some(v => now.has(`${v}:${p.key}`));
+            : [...viasOf(t, p), 'service'].some(v => now.has(`${v}:${p.key}`)) && (!runBy[p.shape] || whole(p.key, runBy[p.shape]));
         const vias = viasOf(t, p, !now.has(`cron:${p.key}`));
         if (on && !vias.some(v => t.done.has(v))) post.add(vias[0]);
     }
     if (post.size) return { post: VIAS.filter(v => post.has(v)), seen: [], fine: [], quiet: [] };
     const wrong = (v) => t.planted.some(p => viasOf(t, p).includes(v));
     const mistakes = new Set(t.planted.flatMap(p => viasOf(t, p).map(v => `${v}:${p.key}`)));
-    const clean = (v) => [...now].some(k => k.startsWith(`${v}:`) && !mistakes.has(k));
-    // `find` over every such program prints none that this account can change
-    const none = t.covered && !wrong('perms');
+    // Nothing is called fine beside a mistake, or (a job) before its script's rights have been shown
+    const clean = (v) => {
+        const keys = [...now].filter(k => k.startsWith(`${v}:`));
+        return keys.length > 0 && keys.every(k => !mistakes.has(k) && (v !== 'cron' || whole(k.slice(5))));
+    };
     const noRules = t.touched.has('sudo') && rows.some(r => r.includes('may not run sudo'));
-    for (const k of now) t.seen.add(k);
+    for (const k of shown) t.seen.add(k);
     const keys = { cron: t.jobs.map(j => j.key), perms: [...t.admin.values()], config: [...t.configs.values()] };
-    const all = (v) => (v === 'sudo' ? noRules : (v === 'perms' && none) || keys[v].every(k => t.seen.has(`${v}:${k}`)));
+    const all = (v) => (v === 'sudo' ? noRules : (v === 'perms' && none) || keys[v].every(k => (v === 'cron' ? whole(k) : t.seen.has(`${v}:${k}`))));
     const open = VIAS.filter(v => !t.done.has(v) && !(v === 'sudo' && fs.system === 'windows'));
     const said = open.filter(v => !t.fined.has(v) && (v === 'sudo' ? noRules : clean(v) || (v === 'perms' && none)));
-    return { post: [], seen: [...t.seen], fine: said.map(v => ({ via: v, text: LOOK_FINE[v === 'perms' && !clean(v) ? 'permsNone' : v] })),
+    const half = [];
+    if (!t.done.has('cron') && [...now].some(k => k.startsWith('cron:') && !whole(k.slice(5)))) half.push('job');
+    if (t.planted.some(p => runBy[p.shape] && now.has(`perms:${p.key}`) && !whole(p.key, runBy[p.shape]))) half.push('rights');
+    const fine = said.map(v => ({ via: v, text: LOOK_FINE[v === 'perms' && !clean(v) ? 'permsNone' : v] }));
+    return { post: [], seen: [...t.seen], fine: [...fine, ...half.filter(v => !t.fined.has(v)).map(v => ({ via: v, text: LOOK_HALF[v] }))],
         quiet: open.filter(v => !wrong(v) && all(v)) };
 }
 
@@ -503,6 +530,7 @@ export function lookCommand(fs, cmd, args, resolve, whole = true) {
     if (name === 'sc' && (args[0] || '').toLowerCase() === 'qc') {
         const s = t.services.find(x => (args[1] || '').toLowerCase() === x.name.toLowerCase());
         if (!s) return null;
+        t.queried.add(s);
         return { lines: scConfig(s), code: 0 };
     }
     if (name === 'icacls' && plain.length === 1 && args.length === 1) {

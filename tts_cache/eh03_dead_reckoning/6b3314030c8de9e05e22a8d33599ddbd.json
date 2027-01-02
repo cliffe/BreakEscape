@@ -1,0 +1,13 @@
+{
+  "key": "6b3314030c8de9e05e22a8d33599ddbd",
+  "npc": "conor",
+  "text": "There's a clay pot off the seabed somewhere, and I'd give anything for it.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:42Z"
+}

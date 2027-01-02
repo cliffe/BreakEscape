@@ -10,8 +10,8 @@ module BreakEscape
     SUSPECTS = %w[dev joan conor luis beatrix].freeze
     TOOLS = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner].freeze
     ROLES = {
-      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
+      'technician' => ['The Hacker', %w[keylogger keylogger rogue_ap technique_card]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -93,14 +93,17 @@ module BreakEscape
         name, kit = ROLES.fetch(role['id'])
         assert_equal name, role['name']
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
-        expected = { "s_role_#{role['id']}" => true }
-        expected['s_has_copier'] = true if role['id'] == 'con_artist'
-        assert_equal expected, role['startGlobals'], role['id']
-        expected.each_key { |g| assert_equal false, data['globalVariables'][g], g }
+        flags = { "s_role_#{role['id']}" => true }
+        flags['s_has_copier'] = true if role['id'] == 'con_artist'
+        # The Hacker also starts with Mythos tokens for the assistant; no other role does.
+        tokens = role['id'] == 'technician' ? { 'mythos_tokens' => 6000 } : {}
+        assert_equal flags.merge(tokens), role['startGlobals'], role['id']
+        flags.each_key { |g| assert_equal false, data['globalVariables'][g], g }
+        assert_equal 3200, data['globalVariables']['mythos_tokens']
       end
     end
 
-    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+    test 'start screens on, each role has its icon, its cards, and only the Forensic Examiner has the PIN cracker' do
       assert_equal true, data['startScreens']
       shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
       assert_equal SHARED_CARDS, shared.sort
@@ -109,7 +112,7 @@ module BreakEscape
         cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
         assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
         crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
-        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+        assert_equal(role['id'] == 'examiner' ? 1 : 0, crackers, role['id'])
       end
       # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
       (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
@@ -147,15 +150,28 @@ module BreakEscape
 
     test "Conor holds his toolbox key and Kit the spares note, ungated, for the Con Artist's ask" do
       CON_GIFTS.each do |giver, (id, type)|
-        found = placed.select { |item, _| item['id'] == id }
-        assert_includes found.map(&:last), giver, id
         # The toolbox key also hangs on the hook board, with the same id (any role can take that copy).
-        found.reject { |_, holder| holder == 'hook_board' }.each do |item, holder|
-          assert_match(/\A#{giver}(_bow(_helped)?)?\z/, holder, id)
+        found = placed.select { |item, _| item['id'] == id }.reject { |_, holder| holder == 'hook_board' }
+        # Conor also has three stand-ins on the foredeck (at the bow, helped innocent by the door, other innocent by the
+        # door). They share his ink, so they carry what he carries. Nobody else may hold either gift.
+        figures = giver == 'conor' ? %w[conor_bow conor_bow_helped conor_crew] : []
+        assert_equal [giver, *figures].sort, found.map(&:last).sort, id
+        found.each do |item, _|
           assert_equal type, item['type'], id
           assert_nil item['giveRequires'], id
         end
+        # A stand-in is no second source: it cannot be knocked out, and only shows on the foredeck, which opens after the
+        # finale, when the ask below is gone.
+        figures.each do |figure_id|
+          figure = data.dig('rooms', 'foredeck', 'npcs').find { |n| n['id'] == figure_id } || flunk("no figure #{figure_id}")
+          assert_equal true, figure['nonCombatant'], figure_id
+          assert_equal true, figure.dig('behavior', 'initiallyHidden'), figure_id
+          shows = figure['eventMappings'].select { |m| m['setVisible'] }
+          assert_equal %w[room_entered:foredeck], shows.map { |m| m['eventPattern'] }.uniq, figure_id
+        end
       end
+      assert_equal({ 'name' => 'pq_finale', 'equals' => true },
+                   data.dig('rooms', 'foredeck', 'npcUnlockRequires', 'serverGlobal'))
       assert_equal 'conor_toolbox_key', object('conor_toolbox_key')['opens_lock']
       # Compared without printing: pins and codes are secrets.
       assert(object('conor_toolbox_key')['keyPins'] == object('conor_toolbox')['keyPins'], 'the key does not fit the toolbox')
@@ -167,6 +183,7 @@ module BreakEscape
         assert_ink(/^VAR s_role_con_artist = false$/, src)
         assert_ink(/^\* \{s_role_con_artist and [^}]*not pq_finale[^}]*\} \[Captain Owusu [^\]]+#kind:trick\]\n(?:[ \t]+[^\n]*\n)*?[ \t]+#give_item:\w+:#{give}$/,
                    src)
+        assert_equal 1, src.scan(/#give_item:\w+:#{give}\b/).size, "#{file} gives #{give} in more than the gated ask"
       end
       assert_ink(/^\* \{s_role_con_artist and[^}]*not conor_fought\(\)/, ink('s_conor'))
     end
@@ -193,12 +210,20 @@ module BreakEscape
       assert_equal [%w[s_found_revolver key_cabinet]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and a suspect holds one only as a thank-you' do
+    test 'the cabinet holds the copier, Conor and Joan give the other tools, and a suspect holds one only as a thank-you' do
       finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      assert_equal %w[fingerprint_kit key_cabinet], finds['s_found_prints']
       assert_equal %w[rfid_cloner key_cabinet], finds['s_found_copier']
-      assert_equal %w[keylogger conor_toolbox], finds['s_found_logger']
       assert_equal({ 's_has_copier' => true }, object('s_found_copier').dig('onPickup', 'setVariable'))
+      loose = placed.select { |_, where| %w[key_cabinet conor_toolbox].include?(where) }
+      assert_empty loose.select { |item, _| %w[fingerprint_kit keylogger].include?(item['type']) }.map { |item, _| item['id'] }
+      data['playerRoles'].each do |role|
+        own = role['items'].map { |i| i['type'] }
+        { 'fingerprint_kit' => 'conor', 'keylogger' => 'joan' }.each do |tool, giver|
+          next if own.include?(tool)
+
+          assert(npc(giver)['itemsHeld'].to_a.any? { |i| i['type'] == tool }, "#{role['id']} cannot get a #{tool}")
+        end
+      end
       SUSPECTS.each do |id|
         held = npc(id)['itemsHeld'].to_a.select { |i| TOOLS.include?(i['type']) }
         held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
@@ -215,14 +240,14 @@ module BreakEscape
     end
 
     # Which of a guest's tools the ink gives to which role is the ink's job; this checks there is one to give.
-    test 'every guest has a tool the role does not start with, save Joan for the technician' do
+    test 'every guest has something to give that the role does not start with' do
       only_doubles = data['playerRoles'].flat_map do |role|
         own = role['items'].map { |i| i['type'] }
         SUSPECTS.select { |id| npc(id)['itemsHeld'].to_a.all? { |i| own.include?(i['type']) } }
                 .map { |id| [role['id'], id] }
       end
-      # Known exception: Joan holds only a keylogger, and the technician starts with two.
-      assert_equal [%w[technician joan]], only_doubles
+      # Joan's stand-in covers the technician, who starts with two keyloggers.
+      assert_equal [], only_doubles
     end
 
     # Clue slice 2: roleSets (and requiredLocks) are gone. The footlockers and the log drawer lose their locks in a
@@ -259,19 +284,18 @@ module BreakEscape
       assert_ink(/\A\{ cap_range_told: -> hub \}\n#set_global:cap_range_told:true\n~ cap_range_told = true\nCaptain: /, start)
     end
 
-    test "the engine room takes the master card, the card Kit wears (no item) or Luis's pass card" do
+    test 'the engine room takes the master card or the card Kit wears (no item)' do
       kit = npc('kit')
       assert_not_empty kit_card_id
       assert_equal false, kit['staff']
       assert_empty((kit['itemsHeld'] || []).select { |i| i['type'] == 'keycard' }.map { |i| i['id'] })
       room = data['rooms']['engine_control']
       assert_equal 'rfid', room['lockType']
-      assert_equal 3, Array(room['requires']).size
+      assert_equal 2, Array(room['requires']).size
       # Compared without printing: card ids are a secret.
       assert(room['requires'].include?(kit_card_id), "engine_control does not take Kit's card")
       master = npc('captain')['itemsHeld'].find { |i| i['id'] == 'master_card' }['card_id']
-      pass = npc('luis')['itemsHeld'].find { |i| i['id'] == 'gift_steward_card' }['card_id']
-      assert(room['requires'].sort == [master, kit_card_id, pass].sort, 'engine_control takes some other card')
+      assert(room['requires'].sort == [master, kit_card_id].sort, 'engine_control takes some other card')
     end
 
     test "the con artist's copy of Kit's card opens engine control, and nothing opens it without one" do
@@ -305,25 +329,20 @@ module BreakEscape
       sets = spot['triggerOnInteract'].select { |a| a['type'] == 'set_global' }
       assert_equal [%w[s_mess_pc_bugged true]], sets.map { |a| [a['key'], a['value'].to_s] }
       assert_nil spot['lockType']
-      capture = object('mess_pc_capture')
-      assert_equal 's_mess_pc_captured', capture['revealOnGlobal']
-      # What it caught sits in the given item's contents, never on the object, whose text ships with the room.
-      %w[text textVariants contents].each { |f| refute capture.key?(f), "mess_pc_capture carries #{f}" }
-      give = capture['triggerOnInteract'].find { |a| a['type'] == 'give_item' }
-      assert_equal '!globalVars.s_mess_pc_log_taken', give['condition']
-      assert_not_equal 'keylogger', give['item']['type']
-      lines = give['item']['contents'].sole['text'].split("\n")
-      shape = lines.map { |l| l.split(':').first } == ['Typed on the mess PC.', 'User name', 'Password']
-      assert shape, 'the caught note is not laid out as a heading, a user name and a password'
-      assert_equal false, data['globalVariables']['s_mess_pc_log_taken']
-      # Marked as taken by the item itself once it is in the bag, so a failed give can be tried again.
-      assert_equal({ 's_mess_pc_log_taken' => true }, give['item'].dig('onPickup', 'setVariable'))
-      refute(capture['triggerOnInteract'].any? { |a| a['type'] == 'set_global' }, 'the tap itself marks the capture as taken')
-      again = capture['triggerOnInteract'].find { |a| a['type'] == 'hint' }
-      assert_equal 'globalVars.s_mess_pc_log_taken === true', again['condition']
+      # The catch is a real capture: one row on the signal, once, naming the PC's capture target and carrying no secret.
+      rows = data['rooms'].values.flat_map { |r| Array(r['npcs']) }.flat_map { |n| Array(n['eventMappings']) }
+                          .select { |m| m['addCapture'] }
+      row = rows.find { |m| m['eventPattern'] == 'global_variable_changed:s_mess_pc_captured' }
+      assert row, 'no capture row on the mess PC signal'
+      assert_equal 'mess_pc_keys', row['addCapture']['targetId']
+      assert_equal true, row['onceOnly']
+      assert_empty row['addCapture'].keys & %w[secret password], 'the row ships the secret'
       assert_ink(/\{s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done\(\) and not beatrix_fought\(\)\} \[[^\]]+\] -> check_posts/,
                  ink('s_beatrix'))
-      assert_ink(/=== check_posts ===\n~ s_mess_pc_captured = true/, ink('s_beatrix'))
+      # The keylogger can be taken back off the lead, so the login is caught only while it is still on it.
+      assert_equal({ 'clearGlobal' => 's_mess_pc_bugged' }, spot['takeBack'])
+      assert_ink(/=== check_posts ===\n\{ s_mess_pc_bugged:\n[ \t]+~ s_mess_pc_captured = true\n\}\nBeatrix Lund: /, ink('s_beatrix'))
+      assert_equal 1, ink('s_beatrix').scan('~ s_mess_pc_captured = true').size, 'the capture is set somewhere else too'
       placed.each do |item, _|
         next unless Array(item['requiresItem']).include?('keylogger')
 
@@ -343,7 +362,12 @@ module BreakEscape
       assert_includes close['condition'], 's_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => false }], close['actions']
       # The foredeck call's reload rings (CS19A) are game_loaded rows too; they open a call and never touch the hold.
-      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
+      reloads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
+      loads, others = reloads.partition { |m| m['setGlobal']&.key?('s_fight_hold') }
+      # The only other reload rows restart the rogue AP's two timed Log lines (Conor, Dev) and settle the foredeck lights
+      # after a reload part-way through. None of them may reach the hold by any key.
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark]], others.map { |m| m['setGlobal'].to_h.keys }
+      others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],
                    loads.map { |m| m['condition'].scan(/s_call_answered|s_briefing_done/) }
@@ -432,7 +456,7 @@ module BreakEscape
     end
 
     test 'found tools a role may already hold are one per type, and the cabinet says what opens it' do
-      %w[s_found_prints s_found_copier s_found_revolver s_found_logger].each do |id|
+      %w[s_found_copier s_found_revolver].each do |id|
         assert_equal true, object(id)['onePerType'], id
       end
       warded = object('key_cabinet')['wardedMessage']

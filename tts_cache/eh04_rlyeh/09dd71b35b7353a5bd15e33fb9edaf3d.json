@@ -1,0 +1,13 @@
+{
+  "key": "09dd71b35b7353a5bd15e33fb9edaf3d",
+  "npc": "brooks",
+  "text": "Grab me the little lighthouse model if you see it, would you?",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:28Z"
+}
