@@ -29,7 +29,7 @@ import {
     MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip, hostnameTool
 } from './session-tools.js';
 import { MAX_FETCHES, deskDirName } from './session-desktop.js';
-import { lookCommand, sawFile } from './local-look.js';
+import { lookCommand, sawFile, judgeLook, openedUnread, wipeLook } from './local-look.js';
 
 export const id = 'session-shell';
 
@@ -492,11 +492,14 @@ function histLines(history, args, base) {
     return done(shown.map((l, i) => O(`${String(first + i).padStart(5)}  ${l}`)));
 }
 
+/** True when a stage's standard output goes to a file. */
+const hidesOutput = (stage) => (stage?.redirects || []).some(x => x.op !== 'dup' && x.op !== '<' && x.fd !== 2);
+
 /** A Linux command: `{ items, status, action?, cwd?, history? }`. `alone` is false inside a pipe (no cd or exit there). */
 function linuxCommand(ctx, cmd, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
-    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p));
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p), alone && !hidesOutput(stage));
     if (seen) return done(seen.lines.map(O), seen.code);
     if (args.includes('--help') && helpEntry('linux', cmd)) return done(help(fs, [cmd]).map(O));
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 127);
@@ -562,7 +565,7 @@ function desktopCommand(fs, alone) {
 function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
-    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p));
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p), alone && !hidesOutput(stage));
     if (seen) return done(seen.lines.map(O), seen.code);
     if (/^[a-z]:$/.test(cmd) && !args.length) return done(cmd === 'c:' ? [] : [E(W.noDrive)], cmd === 'c:' ? 0 : 1);
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 9009);
@@ -820,7 +823,7 @@ function runText(fs, text, state, row, view, opts, long = false) {
         if (lines.length > MAX_LINES) { capped = true; break; }
         const a = r.effect.action;
         // What clear wiped never stayed on the screen: no read before it counts
-        if (a === 'clear') { lines = []; action = 'clear'; fs.desk?.reads.clear(); continue; }
+        if (a === 'clear') { lines = []; action = 'clear'; fs.desk?.reads.clear(); wipeLook(fs); continue; }
         if (a === 'desktop') { lines.push(bracketed(DESKTOP_OPENING)); action = 'desktop'; break; }
         if (a === 'background') {
             return { lines, state: { ...keep(ctx.cwd, hist, ctx.base), pending: 'background' }, action: action === 'clear' ? 'clear' : null };
@@ -843,7 +846,14 @@ export function run(line, state, row, view = null, opts = {}) {
         const yes = /^\s*y(es)?\s*$/i.test(text);
         return result([], stateFor(fs, state), yes ? 'background' : null);
     }
-    return deskOutcome(fs, runText(fs, text, state, row, view, opts, String(line ?? '').length > MAX_INPUT), state);
+    const long = String(line ?? '').length > MAX_INPUT;
+    const r = runText(fs, text, state, row, view, opts, long);
+    // A settings file whose password is not here yet: does this line put it on the screen? (local-look.js STAND_INS)
+    if (openedUnread(fs)) {
+        const other = runText(fsFor(row, view, { ...opts, standIn: 1 }), text, state, row, view, opts, long);
+        fs.look.valueShown = JSON.stringify(other.lines) !== JSON.stringify(r.lines);
+    }
+    return deskOutcome(fs, r, state);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -999,8 +1009,10 @@ function creditReads(fs, shown) {
  * ends with a note. No desktop: the result as it was.
  */
 function deskOutcome(fs, r, state) {
-    // A look not sent yet goes first; the line is run again once it has been
-    if (fs.look?.needs.size) return { lines: [], state, action: 'request', request: { kind: 'look', via: [...fs.look.needs] } };
+    // A mistake's own line is on the screen: the look goes first, and the line is run again once it has been sent
+    const look = judgeLook(fs, r.lines);
+    if (look?.post.length) return { lines: [], state, action: 'request', request: { kind: 'look', via: look.post } };
+    if (look && (look.fine.length || look.quiet.length || look.seen.length)) r = { ...r, look: { seen: look.seen, fine: look.fine, quiet: look.quiet } };
     const t = fs.desk;
     if (!t) return r;
     if (t.needs.length) return { lines: [], state, action: 'request', request: requestOf(t.needs[0]) };

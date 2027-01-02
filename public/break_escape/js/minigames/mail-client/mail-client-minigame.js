@@ -34,6 +34,7 @@ import { registerOpenClient, notifyAccountCreated } from './mail-notification.js
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { pageString } from '../landing-page-builder/landing-page-model.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
 import {
     resolveAccounts, visibleContacts, emptyMailState, ensureMailbox,
@@ -298,6 +299,30 @@ export class MailClientMinigame extends SocialOverlayScene {
             this.openCompose();
             if (kitId && this.composer) this.composer.attachLinkIfBuilt(kitId);
         }
+        // Attach pressed in a builder opened from the laptop desktop: an email with the page on it.
+        if (this.params.attachPageId) {
+            const pageId = this.params.attachPageId;
+            this.params.attachPageId = null;
+            const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
+            if (kit) {
+                this.openCompose();
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId, this.params.attachTargetName);
+                // Keyboard and touch users start inside the email, as with Compose
+                this.composer?.root?.querySelector?.('select, input, textarea, button')?.focus?.();
+            }
+            if (!this.composeOpen) this._sayWhyNoEmail(pageId, kit);
+        }
+    }
+
+    /** No email could be started for an attached page: Mail's notice line says why. */
+    _sayWhyNoEmail(pageId, kit) {
+        const key = !kit ? 'mailNoKit'
+            : !this.account ? 'mailNoAccount'
+            : this._sendCapReached() ? 'mailCapReached' : '';
+        if (!key) return;
+        const page = (this.social.landingPages || []).find((p) => p?.id === pageId);
+        this.notice = pageString(page, key);
+        if (this.noticeEl) this.noticeEl.textContent = this.notice;
     }
 
     /**
@@ -912,6 +937,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             keptDrafts: this.keptDrafts(),
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
+            pageText: (page, key) => pageString(page, key),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
@@ -1111,6 +1137,8 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     _handleComposeSend(message, composer) {
         if (this._sendCapReached()) return;
+        // News of an earlier email goes, or it heads the result of this one
+        this._clearNotice();
         this.lastComposed = message;
         let sendInfo = null;
         try {
@@ -1123,6 +1151,12 @@ export class MailClientMinigame extends SocialOverlayScene {
             // in, never the result, so the read looks the same whether or not the email worked.
             if (sendInfo.target) {
                 try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            } else {
+                // Nobody answers an unjudged contact, but one in the building still reads it
+                // (the message carries no contact id, so the composer says who it was written to)
+                const contact = composer?.contact;
+                try { window.mailReaders?.onSentToContact?.({ contact, msgId: sendInfo.record?.id }); }
                 catch (err) { console.warn('mail reader failed:', err); }
             }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed

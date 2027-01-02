@@ -236,6 +236,29 @@ module BreakEscape
       assert_empty PT.static_issues(base)
     end
 
+    test 'a hideIf the server holds truthy empties the post, even when the showIf holds' do
+      d = base
+      d['social']['osint']['sites'][0]['profiles'][0].merge!('showIf' => 'club_found', 'hideIf' => 'club_private')
+      g = game(d)
+      g.player_state['globalVariables'] = { 'club_found' => true, 'club_private' => false }
+      assert_equal({ 's2_post' => post_text(dealt_clue(g)) }, g.topic_post_texts_for('laptop')[:body][:texts])
+      g.player_state['globalVariables'] = { 'club_found' => true, 'club_private' => true }
+      assert_equal({}, g.topic_post_texts_for('laptop')[:body][:texts])
+    end
+
+    test 'a hideIf list empties the post only when every name is truthy' do
+      d = base
+      d['social']['osint']['sites'][0]['profiles'][0]['blocks'][0]['hideIf'] = %w[noted private]
+      g = game(d)
+      shown = { 's2_post' => post_text(dealt_clue(g)) }
+      [{}, { 'noted' => true }, { 'private' => true }].each do |globals|
+        g.player_state['globalVariables'] = globals
+        assert_equal(shown, g.topic_post_texts_for('laptop')[:body][:texts], globals.inspect)
+      end
+      g.player_state['globalVariables'] = { 'noted' => true, 'private' => true }
+      assert_equal({}, g.topic_post_texts_for('laptop')[:body][:texts])
+    end
+
     test 'validator TP8: a showIf the browser can write is an error, one on a server-owned global is not' do
       d = base
       d['social']['osint']['sites'][0]['profiles'][0]['showIf'] = 'club_found'

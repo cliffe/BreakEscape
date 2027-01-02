@@ -23,7 +23,7 @@ for (const rel of [
     'systems/mail-ink.js', 'minigames/mail-client/mail-client-minigame.js', 'systems/se-lure-send-client.js', 'minigames/mail-client/mail-reader.js',
     'minigames/mail-client/mail-data.js', 'minigames/mail-client/mail-notification.js',
     'minigames/mail-client/mail-composer.js', 'minigames/mail-client/mail-bridge.js', 'minigames/landing-page-builder/landing-page-model.js',
-    'systems/mail-readers.js'
+    'systems/mail-readers.js', 'systems/mail-runner.js', 'systems/ink/ink-engine.js', 'systems/npc-conversation-state.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -87,6 +87,17 @@ function message(overrides = {}) {
         slots: {}, attachment: 'kit_cv', attachmentKind: 'document', link: null, linkInfo: null,
         ...overrides
     };
+}
+
+/** Send as the composer does: its own message (which carries no contact id) and itself. */
+function sendTo(scene, contactId, msg = null) {
+    scene.closeCompose();
+    scene.openCompose({ presetContactId: contactId });
+    const composer = scene.composer;
+    assert.equal(composer.contact.id, contactId);
+    const built = msg || composer.buildMessage();
+    assert.ok(!('contactId' in built));
+    scene._handleComposeSend(built, composer);
 }
 
 let clock = 0;
@@ -223,3 +234,211 @@ for (const timing of ['onSend', 'withReply']) {
         assert.deepEqual([got.landed.delivered, got.missed.delivered, got.ignored.delivered, got.unopened.delivered], [1, 1, 0, 0]);
     });
 }
+
+// ── ordinary contacts ───────────────────────────────────────────────────────
+
+test('a send to an unjudged contact hands over the contact and the id; a judged one only the target', () => {
+    clock = 0;
+    const calls = [];
+    window.mailReaders = { onSent: a => calls.push(['sent', a]), onSentToContact: a => calls.push(['contact', a]), onMailClosed: () => {} };
+    try {
+        const pat = { id: 'pat', name: 'Pat', addresses: ['pat@ledgerwell.example'], inRoom: 'pat' };
+        const { scene, scheduler } = openClient({ se_intel_hampshire_careers: true }, (t, s) => { linked(t); s.mailClient.contacts.push(pat); });
+        sendTo(scene, 'pat');
+        const rec = scheduler.state.mailboxes.guest.messages.find(m => m.folder === 'sent');
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0][0], 'contact');
+        assert.equal(calls[0][1].contact.inRoom, 'pat');
+        assert.equal(calls[0][1].msgId, rec.id);
+        assert.equal(scheduler.state.jobs.length, 0, 'nobody answers');
+        calls.length = 0;
+        sendTo(scene, 'hampshire', message());
+        assert.deepEqual(calls.map(c => c[0]), ['sent']);
+        scene.cleanup();
+    } finally { delete window.mailReaders; }
+});
+
+// The real readers, with a stub phone moment
+function watch(scheduler, over = {}) {
+    const calls = [], listeners = new Map(), person = { state: 'free' };
+    const readers = new MailReaders({
+        scheduler, now: () => clock,
+        lookup: () => ({ state: 'free', nearDesk: false, noPhone: false }),
+        dispatcher: { on: (e, f) => listeners.set(e, f), off: e => listeners.delete(e) },
+        phoneMoment: {
+            stateOf: () => ({ state: person.state }),
+            buzz: id => calls.push({ buzz: id }),
+            start: (id, o) => { calls.push({ id, ...o }); return { id }; },
+            end: () => {}
+        },
+        ...over
+    });
+    const run = ms => { for (let i = 0; i < ms; i += 1000) { clock += 1000; readers.check(); } };
+    const finish = id => listeners.get(`npc_phone_moment_ended:${id}`)({ kind: 'read', owner: calls.filter(c => c.id === id).at(-1).owner, reason: 'done' });
+    return { readers, calls, person, run, finish, reads: () => calls.filter(c => c.kind === 'read') };
+}
+
+test('a judged send to a contact linked through its target reads once', () => {
+    clock = 0;
+    const { scene, scheduler } = openClient({ se_intel_hampshire_careers: true }, linked);
+    const w = watch(scheduler);
+    window.mailReaders = w.readers;
+    try {
+        sendTo(scene, 'hampshire', message());
+        assert.equal(w.readers.waiting.get('ann').msgIds.length, 1);
+        scene.cleanup();
+        w.run(8000);
+        assert.equal(w.reads().length, 1);
+    } finally { delete window.mailReaders; }
+});
+
+test('a contact nobody answers still reads', () => {
+    clock = 0;
+    const pat = { id: 'pat', name: 'Pat', addresses: ['pat@ledgerwell.example'], inRoom: 'pat' };
+    const { scene, scheduler } = openClient({}, (t, s) => s.mailClient.contacts.push(pat));
+    const w = watch(scheduler);
+    window.mailReaders = w.readers;
+    try {
+        sendTo(scene, 'pat');
+        assert.equal(w.readers.waiting.get('pat').D, 20000);
+        scene.cleanup();
+        w.run(3000);
+        assert.equal(w.reads()[0].id, 'pat');
+    } finally { delete window.mailReaders; }
+});
+
+// ── through the real sendPlainChoice ────────────────────────────────────────
+
+globalThis.inkjs = (await import('node:module')).createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const STORY = JSON.parse(readFileSync(join(here, 'fixtures/social/mail/hax_plain.json'), 'utf8').replace(/^\uFEFF/, ''));
+const { default: InkEngine } = await import(pathToFileURL(join(dir, 'systems/ink/ink-engine.js')));
+const { default: manager } = await import(pathToFileURL(join(dir, 'systems/npc-conversation-state.js')));
+const { installMailRunner } = await import(pathToFileURL(join(dir, 'systems/mail-runner.js')));
+const KEY = 'npc:hax_mail:agent';
+
+const tickOver = async scheduler => { for (let i = 0; i < 6; i++) { scheduler.tick(); await new Promise(r => setTimeout(r, 0)); } };
+
+async function plain({ contact = {}, targets = [], globals = {}, timed = null } = {}) {
+    clock = 0;
+    const ann = {
+        id: 'hax', name: 'Ann', addresses: ['ann@ledgerwell.example'], npc: 'hax_mail', replyDelaySeconds: 20,
+        emailRecord: { storyPath: 'x.json', displayName: 'Ann' }, ...contact
+    };
+    const scenario = {
+        rooms: {},
+        social: {
+            phishTargets: targets,
+            mailClient: {
+                accounts: [{ id: 'agent', address: 'agent@desk.example', displayName: 'Agent', mailbox: 'agent' }],
+                mailboxes: [{ id: 'agent' }], contacts: [ann]
+            }
+        }
+    };
+    window.gameScenario = scenario;
+    window.gameState = { globalVariables: { found_jump_log: false, report_sent_to_hax: false, contractor_laptop_found: false, ...globals } };
+    window.npcConversationStateManager = new manager.constructor();
+    const scheduler = new MailScheduler({ now: () => clock });
+    scheduler.init({ scenario, saved: null });
+    const runner = installMailRunner({
+        scheduler, getNpc: () => ({ id: 'hax_mail', storyPath: 'x.json' }), storyFor: () => STORY,
+        stateManager: window.npcConversationStateManager, influence: null, InkEngine,
+        processTags: async () => [], encounter: () => {}
+    });
+    const w = watch(scheduler);
+    window.mailReaders = w.readers;
+    // NPC-started, as a timed email: nothing the player wrote
+    scheduler.addJob({ jobId: 'start', kind: 'ink', plain: true, npcId: 'hax_mail', accountId: 'agent', thread: KEY, knot: timed || 'ask_for_log' }, 0);
+    await tickOver(scheduler);
+    const send = index => runner.sendPlainChoice({ threadKey: KEY, index, accountId: 'agent' });
+    const left = kind => scheduler.exportJobs().find(kind)?.remainingMs;
+    const inbox = () => scheduler.state.mailboxes.agent.messages.filter(m => m.folder !== 'sent');
+    return { ...w, scheduler, runner, send, left, inbox };
+}
+
+const sentJob = sent => j => j.msgId === sent.sentId;
+
+test('sendPlainChoice: the reply comes forward to the end of the read', async () => {
+    const p = await plain({ contact: { inRoom: 'ann' } });
+    try {
+        const sent = await p.send(1);                   // "Forwarding..." has its own reply_after:5
+        assert.equal(sent.ok, false, 'no seeded alert to forward in this fixture');
+        const s = await p.send(2);                      // "Ask where to look": the contact's delay
+        p.readers.onMailClosed();
+        assert.equal(p.left(sentJob(s)), 20000);
+        p.run(7000);
+        p.finish('ann');
+        assert.equal(p.left(sentJob(s)), 0);
+        await tickOver(p.scheduler);
+        assert.equal(p.inbox().length, 2);
+    } finally { delete window.mailReaders; }
+});
+
+test('sendPlainChoice: a reply_after delay is D, and the read never makes the reply later', async () => {
+    const p = await plain({ contact: { inRoom: 'ann' } });
+    try {
+        const s = await p.send(0);                      // reply_after:15
+        assert.equal(p.readers.waiting.get('ann').D, 15000);
+        assert.equal(p.left(sentJob(s)), 15000);
+        p.run(15000);                                   // the end of the read is never heard
+        assert.equal(p.left(sentJob(s)), 0);
+    } finally { delete window.mailReaders; }
+});
+
+test("sendPlainChoice: an unlinked contact's job keeps its time", async () => {
+    const p = await plain();
+    try {
+        const s = await p.send(2);
+        assert.equal(p.readers.waiting.size, 0);
+        p.run(8000);
+        assert.deepEqual(p.calls, []);
+        assert.equal(p.left(sentJob(s)), 20000 - 8000);
+    } finally { delete window.mailReaders; }
+});
+
+for (const [shape, wrap] of [['list', t => [t]], ['hash', t => ({ a: t })]]) {
+    test(`sendPlainChoice: the link is taken from the target (${shape})`, async () => {
+        const p = await plain({ contact: { targetId: 'ann_mail' }, targets: wrap({ id: 'ann_mail', inRoom: 'ann', readOn: 'phone' }) });
+        try {
+            await p.send(2);
+            assert.equal(p.readers.waiting.get('ann').phoneOnly, true);
+            p.run(7000);
+            assert.equal(p.reads().length, 1);
+        } finally { delete window.mailReaders; }
+    });
+}
+
+for (const state of ['busy', 'ko']) {
+    test(`sendPlainChoice: ${state} keeps the usual time`, async () => {
+        const p = await plain({ contact: { inRoom: 'ann' } });
+        try {
+            p.person.state = state;
+            const s = await p.send(2);
+            p.readers.onMailClosed();
+            p.run(19000);
+            assert.deepEqual(p.calls, []);
+            assert.equal(p.left(sentJob(s)), 20000 - 19000);
+        } finally { delete window.mailReaders; }
+    });
+}
+
+test('no read from a timed email or a chaser; a queued chaser does not move by itself', async () => {
+    const p = await plain({ contact: { inRoom: 'ann' }, globals: { found_jump_log: true }, timed: 'hax_chaser' });
+    try {
+        assert.equal(p.inbox().length, 1);
+        assert.equal(p.readers.waiting.size, 0);
+    } finally { delete window.mailReaders; }
+
+    const q = await plain({ contact: { inRoom: 'ann' }, globals: { found_jump_log: true } });
+    try {
+        await q.send(0);                                // the log: a reply, then mail_later:90
+        q.readers.onMailClosed();
+        q.run(7000);
+        q.finish('ann');
+        await tickOver(q.scheduler);
+        assert.equal(q.left(j => j.chaser), 90000, 'counts from the delivery');
+        assert.equal(q.readers.waiting.size, 0);
+        q.scheduler.addJob({ jobId: 'c', kind: 'ink', plain: true, chaser: true, npcId: 'hax_mail', accountId: 'agent', thread: KEY, knot: 'hax_chaser' }, 0);
+        await tickOver(q.scheduler);
+        assert.equal(q.readers.waiting.size, 0);
+    } finally { delete window.mailReaders; }
+});
