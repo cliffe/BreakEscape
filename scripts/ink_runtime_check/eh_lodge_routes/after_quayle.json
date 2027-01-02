@@ -1,0 +1,16 @@
+{"globals":{"lodge_topic_mode":true,"ded_l_quayle_cold":false,"quayle_ap_caught":false},
+ "steps":[
+ {"note":"(a) outcome false: no such choice"},
+ {"talk":"quayle","picks":[]},
+ {"said":["[choice] How was the lecture?"],"notSaid":["[choice] How are you finding tonight?"]},
+ {"note":"(b) the Wi-Fi copy caught her phone: the line takes the small-talk slot"},
+ {"set":{"quayle_ap_caught":true}},
+ {"talk":"quayle","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] How are you finding tonight?"],"notSaid":["[choice] How was the lecture?"]},
+ {"note":"(c) asked: what she noticed, then the small talk comes back"},
+ {"talk":"quayle","knot":"hub","picks":["How are you finding tonight"]},
+ {"said":["asked for my portal password","ask at the desk which one is ours","[choice] How was the lecture?"]},
+ {"note":"(d) asked once: gone, after a reload too"},
+ {"talk":"quayle","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] How was the lecture?"],"notSaid":["[choice] How are you finding tonight?"]}
+]}

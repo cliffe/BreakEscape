@@ -1169,9 +1169,12 @@
 .person-chat-choice-button[hidden] { display: none !important; }
 .person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
 /* A locked choice: greyed at once, its reason on the button under the label, in VT323 so it reads
-   smaller than the label and stays compact. It wraps; it is never clipped. */
-.person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }
-.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+   smaller than the label and stays compact. It wraps; it is never clipped. The fade is on the label's
+   colour, not the whole button, so the reason reads at full strength (as on the phone). */
+.person-chat-choice-button[data-greyed="true"][data-reason] { --greyed-ink: #fff; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 1; filter: grayscale(1); color: color-mix(in srgb, var(--greyed-ink) 60%, transparent); }
+[data-ui-theme] .person-chat-choice-button[data-greyed="true"][data-reason] { --greyed-ink: var(--ui-text); }
+.person-chat-choice-button[data-reason] .choice-kind-slot { opacity: 0.6; }
+.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; color: var(--greyed-ink); font-family: 'VT323', monospace; font-size: 18px; line-height: 18px; }
 /* with a kind column the label stays beside it, and only the reason takes the next row */
 .person-chat-choice-button.choice-kind-row[data-reason] .choice-kind-text { flex-basis: 0; }
 .person-chat-choices-container .choice-nudge,

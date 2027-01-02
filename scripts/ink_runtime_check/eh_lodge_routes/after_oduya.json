@@ -1,0 +1,22 @@
+{"globals":{"lodge_topic_mode":true,"se_intel_lodge_oduya_date":false,"tc_open_ded_l_oduya":false,"ded_l_oduya_cold":false,"oduya_ap_caught":false,"lodge_lure_collector_landed":false},
+ "steps":[
+ {"note":"(a) outcome false: no such choice"},
+ {"talk":"oduya","picks":[]},
+ {"said":["[choice] How's the book trade?"],"notSaid":["[choice] Enjoying the evening?"]},
+ {"note":"(b) the Wi-Fi copy caught her phone: the line takes the small-talk slot"},
+ {"set":{"oduya_ap_caught":true}},
+ {"talk":"oduya","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] Enjoying the evening?"],"notSaid":["[choice] How's the book trade?"]},
+ {"note":"(c) asked: what she noticed, then the small talk comes back"},
+ {"talk":"oduya","knot":"hub","picks":["Enjoying the evening"]},
+ {"said":["wanted my members' login","next time it does, I'll walk away","[choice] How's the book trade?"]},
+ {"note":"(d) asked once: gone, after a reload too"},
+ {"talk":"oduya","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] How's the book trade?"],"notSaid":["[choice] Enjoying the evening?"]},
+ {"note":"(e) rapport due as well: rapport first, this second"},
+ {"set":{"se_intel_lodge_oduya_date":true}},
+ {"talk":"oduya","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] Twenty years of the shop"],"notSaid":["[choice] Enjoying the evening?"]},
+ {"talk":"oduya","knot":"hub","picks":["Twenty years of the shop"]},
+ {"said":["[choice] Enjoying the evening?"],"notSaid":["[choice] How's the book trade?"]}
+]}
