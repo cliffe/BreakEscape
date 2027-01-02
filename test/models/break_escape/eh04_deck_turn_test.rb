@@ -17,9 +17,11 @@ module BreakEscape
     # RF3 R2's rows, appended after the cue rows
     OPEN_SCREEN_EVENTS = %w[workstation_owner_left:bridge_pc workstation_owner_returned:bridge_pc
                             workstation_auto_locked:bridge_pc game_loaded].freeze
-    # Every trip target she can carry: the deck's two, the bridge's flask and PC, the mess benches
+    # Every trip target she can carry: the deck's two, the bridge's flask and PC, the mess benches and kettles
     ALL_TRIPS = (DECK_NEEDS.product(DECK_TARGETS) + [%w[tea bridge_flask], %w[log bridge_pc], %w[rest mess_bench_a],
-                                                      %w[tea mess_kettle]]).freeze
+                                                      %w[rest mess_bench_c], %w[tea mess_kettle], %w[tea cabin_kettle]]).freeze
+    # Her walk to her own PC is not a trip out: she is at the screen
+    SILENT_TRIPS = [%w[log bridge_pc]].freeze
 
     def self.mission
       @mission ||= begin
@@ -45,14 +47,19 @@ module BreakEscape
       (ingrid['eventMappings'] || []).select { |m| m['eventPattern'] == 'npc_left_post:solheim' }
     end
 
-    # The condition's two terms, read as the engine reads them (safeEvaluateCondition, npc-manager.js)
+    # The condition's terms, read as the engine reads them (safeEvaluateCondition, npc-manager.js): && only
     def cue_fires?(row, need, target)
       row['condition'].split('&&').map(&:strip).all? do |term|
         if (m = term.match(/\Adata\.need === '(\w+)'\z/)) then m[1] == need
-        elsif (m = term.match(/\Adata\.targetId\.includes\('(\w+)'\)\z/)) then target.include?(m[1])
+        elsif (m = term.match(/\A(!?)data\.targetId\.includes\('(\w+)'\)\z/)) then target.include?(m[2]) == m[1].empty?
+        elsif (m = term.match(/\Adata\.targetId (===|!==) '(\w+)'\z/)) then (target == m[2]) == (m[1] == '===')
         else false
         end
       end
+    end
+
+    def remark_row
+      (ingrid['eventMappings'] || []).find { |m| m['eventPattern'] == 'global_variable_changed:r_call_answered' && m.key?('bark') }
     end
 
     test 'Ingrid alone knows the open deck holds her air and rest' do
@@ -97,33 +104,46 @@ module BreakEscape
       assert minutes <= FIRST_TRIP_MAX_MIN + 0.75, 'solheim fresh_air first trip too late'
     end
 
-    test 'she says she is going out, once for air and once for a rest, on the bridge only' do
+    # M4_PLAYA (play A): the lines were once only, so every later trip of a kind went out in silence. Every trip
+    # out now says one line, every time, over a minigame too; the early remark comes once.
+    test 'she says she is going out on every trip, on the bridge only' do
       rows = cue_rows
-      assert rows.size == 2, 'solheim cue rows'
+      assert rows.size == 5, "solheim cue rows: #{rows.size}"
       all = ingrid['eventMappings']
-      # The open screen's rows came later (RF3 R2), so they follow; every row before the cue rows is older
       at = all.index(rows.first)
-      assert all[at, 2] == rows, 'cue rows are not together'
-      assert all[(at + 2)..].all? { |m| OPEN_SCREEN_EVENTS.any? { |e| m['eventPattern'].start_with?(e) } },
+      assert all[at, rows.size] == rows, 'cue rows are not together'
+      assert all[at + rows.size] == remark_row, 'the early remark does not follow the cue rows'
+      # The open screen's rows came later (RF3 R2), so they follow; every row before the cue rows is older
+      assert all[(at + rows.size + 1)..].all? { |m| OPEN_SCREEN_EVENTS.any? { |e| m['eventPattern'].start_with?(e) } },
              'a row other than the open screen follows the cue rows'
       last_needs = all.rindex { |m| m.key?('needs') }
-      assert all.index(rows.first) > last_needs, 'cue rows sit before a needs row'
+      assert at > last_needs, 'cue rows sit before a needs row'
       rows.each_with_index do |row, i|
-        assert row['onceOnly'] == true, "cue row #{i + 1} onceOnly"
+        assert !row['onceOnly'] && !row['once'] && !row.key?('maxTriggers'), "cue row #{i + 1} is limited"
+        assert row['cooldown'] == 0, "cue row #{i + 1} cooldown"
+        assert row['overMinigame'] == true, "cue row #{i + 1} overMinigame"
         assert row['barkInRoomOnly'] == true, "cue row #{i + 1} barkInRoomOnly"
-        words = row['bark'].to_s.split
-        assert words.size.between?(3, 30), "cue row #{i + 1} length"
-        assert !row.key?('setGlobal') && !row.key?('knot'), "cue row #{i + 1} does more than speak"
+        assert row['bark'].to_s.split.size.between?(3, 30), "cue row #{i + 1} length"
+        assert !row.key?('setGlobal') && !row.key?('knot') && !row.key?('delayMs'), "cue row #{i + 1} does more than speak"
       end
-      assert rows.map { |r| r['bark'] }.uniq.size == 2, 'the two cue lines are the same'
+      assert rows.map { |r| r['bark'] }.uniq.size == rows.size, 'two cue lines are the same'
       DECK_NEEDS.each do |need|
         DECK_TARGETS.each do |target|
-          fired = rows.count { |r| cue_fires?(r, need, target) }
-          assert fired == 1, "#{need} to #{target}: #{fired} cue rows fire"
+          assert rows.count { |r| cue_fires?(r, need, target) } == 1, "#{need} to #{target}: not one cue row"
         end
-        assert rows.none? { |r| cue_fires?(r, need, 'bridge_flask') }, "#{need} cue fires for a bridge trip"
       end
-      assert rows.none? { |r| cue_fires?(r, 'tea', 'deck_rail') }, 'a cue fires for tea'
+    end
+
+    test 'one early remark that she goes out for air, once, a while after the call' do
+      row = remark_row
+      assert row, 'no early remark'
+      assert row['condition'] == 'globalVars.r_call_answered === true', 'remark condition'
+      assert row['onceOnly'] == true && row['barkInRoomOnly'] == true && row['whenPerceivable'] == true, 'remark flags'
+      assert row['delayMs'].is_a?(Integer) && row['delayMs'].between?(30_000, 150_000), 'remark delay'
+      assert row['bark'].to_s.split.size.between?(3, 30), 'remark length'
+      assert !row.key?('setGlobal') && !row.key?('knot'), 'remark does more than speak'
+      first_trip_ms = (ingrid['needs']['fresh_air']['initial'] - 40) / (4 * 1.12) * 60_000
+      assert row['delayMs'] < first_trip_ms - 60_000, 'remark comes too close to her first trip'
     end
 
     # One trip, one going-out line: only the cue rows speak on her leave, and none speaks on the PC's own leave event
@@ -131,11 +151,17 @@ module BreakEscape
       all = ingrid['eventMappings']
       leave_barks = all.select { |m| m['eventPattern'] == 'npc_left_post:solheim' && m.key?('bark') }
       assert leave_barks == cue_rows, 'a leave row speaks outside the cue rows'
-      assert leave_barks.all? { |r| r['condition'].to_s.match?(/\A(data\.need === '\w+'|data\.targetId\.includes\('\w+'\))( && \g<1>)*\z/) },
+      term = /(data\.need === '\w+'|!?data\.targetId\.includes\('\w+'\)|data\.targetId (===|!==) '\w+')/
+      assert leave_barks.all? { |r| r['condition'].to_s.match?(/\A#{term}( && #{term})*\z/) },
              'a cue condition this test cannot read'
       ALL_TRIPS.each do |need, target|
         fired = leave_barks.count { |r| cue_fires?(r, need, target) }
-        assert fired <= 1, "#{need} to #{target}: #{fired} going-out lines"
+        want = SILENT_TRIPS.include?([need, target]) ? 0 : 1
+        assert fired == want, "#{need} to #{target}: #{fired} going-out lines"
+      end
+      # Every need she has, to any other place: one line (the PC's log stop aside)
+      (ingrid['needs'].keys - ['log']).each do |need|
+        assert leave_barks.count { |r| cue_fires?(r, need, 'somewhere_else') } == 1, "#{need} elsewhere: not one line"
       end
       assert all.none? { |m| m['eventPattern'] == 'workstation_owner_left:bridge_pc' && m.key?('bark') },
              'the screen leave row speaks as well'

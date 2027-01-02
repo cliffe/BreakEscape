@@ -112,17 +112,27 @@ v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
   JSON.generate(h)
 end
 # Ingrid's turn on deck (INGRID_WALK): she knows the open deck has air and a rest, so she opens its door herself even
-# before the player has, and the bridge PC is left alone a while. As she goes she says so, once for air and once for a
-# rest, heard only on the bridge (a line missed is kept for the next trip). Wraps her whole record: these rows go last.
+# before the player has, and the bridge PC is left alone a while. Every time she leaves her post she says so, one line
+# per trip, heard only on the bridge: her going is the cue that her screen is open (M4_PLAYA). Not once only (play A:
+# once-only lines went quiet after the first trip of each kind). overMinigame: shown over an open minigame, and kept
+# through a chat, not dropped. Her walk to the PC itself (log) says nothing. Wraps her whole record: these rows go last;
+# the first two keep their places (older saves), the rest follow.
+# Then one early remark, heard on the bridge a while after the opening call, that she goes out on deck for air.
 v_deck_turn = lambda do |json|
   h = JSON.parse(json).merge('needsKnownRooms' => { 'open_deck' => %w[fresh_air rest] })
-  cue = lambda do |need, line|
-    { 'eventPattern' => 'npc_left_post:solheim', 'condition' => "data.need === '#{need}' && data.targetId.includes('deck')",
-      'onceOnly' => true, 'barkInRoomOnly' => true, 'bark' => line }
+  cue = lambda do |condition, line|
+    { 'eventPattern' => 'npc_left_post:solheim', 'condition' => condition, 'cooldown' => 0,
+      'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => line }
   end
   h['eventMappings'] = (h['eventMappings'] || []) +
-                       [cue.call('fresh_air', "Stepping out on deck for some air. Won't be long."),
-                        cue.call('rest', 'Going out on deck to rest my legs. Back shortly.')]
+                       [cue.call("data.need === 'fresh_air'", "Stepping out on deck for some air. Won't be long."),
+                        cue.call("data.need === 'rest' && data.targetId.includes('deck')", 'Going out on deck to rest my legs. Back shortly.'),
+                        cue.call("data.need === 'rest' && !data.targetId.includes('deck')", 'Off to the mess to sit down a minute. Back shortly.'),
+                        cue.call("data.need === 'tea' && data.targetId === 'bridge_flask'", 'Just pouring a tea. Mind the wheel.'),
+                        cue.call("data.need === 'tea' && data.targetId !== 'bridge_flask'", "Off to put the kettle on. Won't be long."),
+                        { 'eventPattern' => 'global_variable_changed:r_call_answered', 'condition' => 'globalVars.r_call_answered === true',
+                          'delayMs' => 100_000, 'whenPerceivable' => true, 'onceOnly' => true, 'barkInRoomOnly' => true,
+                          'bark' => "Stuffy up here. I'll want some air on deck before long." }]
   JSON.generate(h)
 end
 # A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
@@ -1315,7 +1325,7 @@ v_objs = {
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
                v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1]))
       # RF3 R2: Ingrid leaves it signed in every time she leaves her post (the same in every game); it locks itself
-      # 90 s after she goes. Her record carries the line as she goes out on deck and the one as she comes back.
+      # 90 s after she goes. Her record carries the line as she goes (every trip) and the one as she comes back.
       .merge('workstation' => true, 'owner' => 'solheim', 'lockChance' => 0, 'autoLockSeconds' => 90),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
@@ -1383,7 +1393,7 @@ v_objs = {
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in.' }] }, 5.8, 3.05),
+                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid keeps her watch on this PC.' }] }, 5.8, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
