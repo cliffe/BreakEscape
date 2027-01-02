@@ -31,7 +31,7 @@ module BreakEscape
       return [] if steps.empty? && deduction_quests.dig(suspect, 'relic') == true
 
       two = steps.first(2).map { |step| deduction_quest_step_ticked?(step) }
-      return two if influence_on? && two.any? # one step is enough with influence
+      return two if influence_on? && !two.empty? # one step is enough with influence
 
       two.fill(false, two.size...2)
     end

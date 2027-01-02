@@ -3974,7 +3974,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "fbf8869958496124"
+              "password": "f3a68a1af4f4ed75"
             }
           },
           {
@@ -3986,7 +3986,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "2d6590ef9f1ee72a"
+              "password": "a14a707769a0d3d7"
             }
           },
           {
@@ -3998,7 +3998,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "5c5d81997ee8fbc4"
+              "password": "870cc459039829ef"
             }
           },
           {
@@ -5062,7 +5062,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: lantern57",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: fathom89",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5967,7 +5967,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: lantern57",
+                "text": "Engine controller login: fathom89",
                 "observations": "The captain's job note."
               },
               {
@@ -6294,7 +6294,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "lantern57"
+                  "secret": "fathom89"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6389,7 +6389,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: reef95"
+                "text": "Survey laptop: lantern33"
               },
               {
                 "type": "notes",
@@ -6431,7 +6431,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "reef95"
+              "password": "lantern33"
             },
             "staff": false,
             "eventMappings": [
@@ -7309,7 +7309,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "lantern57",
+            "requires": "fathom89",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7703,7 +7703,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: reef95",
+                "text": "Survey laptop: lantern33",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -14541,7 +14541,7 @@
                 "condition": "globalVars.rlyeh_grade === 'best'"
               },
               {
-                "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.",
+                "text": "You made one or two mistakes about the five: a cultist missed or helped, or an innocent person hurt. Posts stood empty. The Orme won, but her bow split on the third ram.",
                 "condition": "globalVars.rlyeh_grade === 'middle'"
               },
               {
@@ -14549,7 +14549,7 @@
                 "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
               },
               {
-                "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                "text": "You made at least three mistakes about the five: cultists missed or helped, or innocent people hurt. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                 "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
               },
               {
@@ -14561,7 +14561,7 @@
                 "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
               },
               {
-                "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
+                "text": "You made a mistake about every one of the five. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
                 "condition": "globalVars.rlyeh_grade === 'fed'"
               },
               {
@@ -15798,7 +15798,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "fbf8869958496124",
+        "password": "f3a68a1af4f4ed75",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15817,7 +15817,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "2d6590ef9f1ee72a",
+        "password": "a14a707769a0d3d7",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15836,7 +15836,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "reef95",
+        "password": "lantern33",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15855,7 +15855,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5c5d81997ee8fbc4",
+        "password": "870cc459039829ef",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15898,7 +15898,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "fbf8869958496124",
+        "password": "f3a68a1af4f4ed75",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15917,7 +15917,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "2d6590ef9f1ee72a",
+        "password": "a14a707769a0d3d7",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15936,7 +15936,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "reef95",
+        "password": "lantern33",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15955,7 +15955,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "5c5d81997ee8fbc4",
+        "password": "870cc459039829ef",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -16133,7 +16133,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best'"
                     },
                     {
-                      "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.",
+                      "text": "You made one or two mistakes about the five: a cultist missed or helped, or an innocent person hurt. Posts stood empty. The Orme won, but her bow split on the third ram.",
                       "condition": "globalVars.rlyeh_grade === 'middle'"
                     },
                     {
@@ -16141,7 +16141,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
                     },
                     {
-                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "You made at least three mistakes about the five: cultists missed or helped, or innocent people hurt. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
                     },
                     {
@@ -16153,7 +16153,7 @@
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
-                      "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
+                      "text": "You made a mistake about every one of the five. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
                       "condition": "globalVars.rlyeh_grade === 'fed'"
                     },
                     {
@@ -36385,7 +36385,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best'"
                     },
                     {
-                      "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.",
+                      "text": "You made one or two mistakes about the five: a cultist missed or helped, or an innocent person hurt. Posts stood empty. The Orme won, but her bow split on the third ram.",
                       "condition": "globalVars.rlyeh_grade === 'middle'"
                     },
                     {
@@ -36393,7 +36393,7 @@
                       "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'"
                     },
                     {
-                      "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
+                      "text": "You made at least three mistakes about the five: cultists missed or helped, or innocent people hurt. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.",
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true"
                     },
                     {
@@ -36405,7 +36405,7 @@
                       "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true"
                     },
                     {
-                      "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
+                      "text": "You made a mistake about every one of the five. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.",
                       "condition": "globalVars.rlyeh_grade === 'fed'"
                     },
                     {

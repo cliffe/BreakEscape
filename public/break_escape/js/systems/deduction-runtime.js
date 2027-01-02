@@ -2611,6 +2611,26 @@ export function installDeductionRuntime({
         }
         for (const [s, to, why] of changes) noteInfluence(s, to, { why });
     }
+    /**
+     * The block from a state sync's answer (StateSync#applyServerWrites, after inf_* is written and before it is
+     * announced). A person whose number differs from inf_<s> is from an older answer that landed late: left alone.
+     */
+    function applyInfluenceView(block) {
+        const live = influenceLive();
+        if (!installed || !live || !isObj(block?.people)) return;
+        const changes = [];
+        for (const [s, person] of Object.entries(live.people)) {
+            const theirs = Object.prototype.hasOwnProperty.call(block.people, s) ? block.people[s] : null;
+            if (!isObj(person) || !isObj(theirs) || !Number.isInteger(theirs.have)) continue;
+            const held = readG(`inf_${s}`);
+            if (Number.isInteger(held) && held !== theirs.have) continue;
+            if (isObj(theirs.raised)) person.raised = clone(theirs.raised);
+            if (theirs.last !== undefined) person.last = theirs.last;
+            person.have = theirs.have; // every number and mark is in before any event goes out
+            changes.push([s, theirs.have, typeof theirs.last === 'string' ? theirs.last : null]);
+        }
+        for (const [s, to, why] of changes) noteInfluence(s, to, { why });
+    }
     /** { have, costSelf, costOther, raised } for one suspect, or null without influence. */
     function influenceOf(s) {
         const live = influenceLive();
@@ -3479,6 +3499,7 @@ export function installDeductionRuntime({
         favourAsk,
         moment,
         influenceOf,
+        applyInfluenceView,
         ask,
         breakIn,
         recordsPick,

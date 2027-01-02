@@ -406,6 +406,16 @@ module BreakEscape
       refresh_topic_clue_globals!
     end
 
+    # A sync that changed a number (a watched global, a feed read) carries the browser's block, so the page has
+    # `raised` and `last` with it. Its own key: an ask answer's `influence` is a different shape. Without influence
+    # nothing is added.
+    def add_influence_to_sync_answer!(body)
+      return unless server_write_record[:globals].any? { |name| name.to_s.start_with?('inf_') }
+      return unless has_attribute?(:scenario_data) && influence_on?
+
+      body[:influenceView] = influence_public_view
+    end
+
     # The suspect's favour (kind 'favour'), or nil.
     def favour_of(suspect)
       f = deduction_config&.dig('favours', suspect)
