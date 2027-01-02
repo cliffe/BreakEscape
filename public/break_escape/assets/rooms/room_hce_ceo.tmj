@@ -546,18 +546,6 @@
      "y": 160.0
     },
     {
-     "gid": 866,
-     "height": 26,
-     "id": 26,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 25,
-     "x": 190,
-     "y": 48
-    },
-    {
      "gid": 1170,
      "height": 22,
      "id": 27,

@@ -373,20 +373,20 @@
      "type": "",
      "visible": true,
      "width": 12,
-     "x": 100,
+     "x": 98,
      "y": 156
     },
     {
-     "gid": 116,
-     "height": 16,
+     "gid": 122,
+     "height": 19,
      "id": 15,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 13,
-     "x": 274,
-     "y": 158
+     "width": 16,
+     "x": 270.0,
+     "y": 158.0
     }
    ],
    "opacity": 1,
