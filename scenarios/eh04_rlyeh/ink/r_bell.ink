@@ -188,6 +188,8 @@ Dr Marcus Bell: You did? Let me check the meter. #quest:bell
     Dr Marcus Bell: Oh dear, too late, I'm afraid. The muster's been called.
 - pq_bell_refused == "accused":
     Dr Marcus Bell: You attacked me. Please, leave it.
+- pq_bell_refused == "kept":
+    Dr Marcus Bell: Oh, you'd rather hang on to the book for now? Tell me again when you're ready.
 - pq_bell_handed:
     -> speech
 - else:

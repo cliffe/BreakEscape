@@ -150,7 +150,7 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 Hamid Karimi: I've stared at that water since we anchored. My eyes are going.
 Hamid Karimi: Light the lamp on the rail, where the deck's open to the sea, and watch the water for me a minute.
 { r_favour_mythos:
-    Hamid Karimi: I'll pay you 1,400 Mythos tokens.
+    Hamid Karimi: I'll pay you 1,400 Mythos.
 - else:
     Hamid Karimi: I'll give you a tin of ship's biscuits.
 }
@@ -287,7 +287,7 @@ Hamid Karimi: Did you, now. Let me look. #quest:karimi
 // One give tag for both pays: the item's type and id are karimi_pay either way.
 ~ karimi_gift_taken = true
 { r_favour_mythos:
-    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_quest_karimi #complete_task:r_quest_karimi
+    Hamid Karimi: There you go. 1,400 Mythos, all yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_quest_karimi #complete_task:r_quest_karimi
 - else:
     Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_quest_karimi #complete_task:r_quest_karimi
 }
