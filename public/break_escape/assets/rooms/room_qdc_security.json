@@ -202,27 +202,27 @@
                  "y":138
                 }, 
                 {
-                 "gid":1213,
-                 "height":35,
+                 "gid":1214,
+                 "height":38,
                  "id":15,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":20,
-                 "x":168,
+                 "width":26,
+                 "x":163,
                  "y":216
                 }, 
                 {
-                 "gid":1213,
-                 "height":35,
+                 "gid":1214,
+                 "height":38,
                  "id":16,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":20,
-                 "x":202,
+                 "width":26,
+                 "x":196,
                  "y":216
                 }, 
                 {
@@ -3018,7 +3018,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":403,
+         "tilecount":404,
          "tileheight":64,
          "tiles":[
                 {
@@ -5438,6 +5438,12 @@
                  "image":"..\/objects\/hq_intel_chair_n1.png",
                  "imageheight":35,
                  "imagewidth":20
+                }, 
+                {
+                 "id":413,
+                 "image":"..\/objects\/visitor_chair_back1.png",
+                 "imageheight":38,
+                 "imagewidth":26
                 }],
          "tilewidth":252
         }],
