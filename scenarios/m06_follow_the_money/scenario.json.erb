@@ -2784,7 +2784,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         "mode": "motion",
         "ambient": "#a2bac8",
         "darkAmbient": "#0a0f1c",
+        <%# Rooms pass (be0/rooms-m06): a cold grade on the custody core (dark floor, petrol walls; colour is no
+            clue here) and the camera's red recording light, as at the checkpoint. %>
+        "atmosphere": { "roomGrade": { "saturation": -0.2 } },
         "emitters": {
+          "aes_cctv": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }],
           "cold_storage_console": [
             { "condition": "globalVars.found_architects_fund === true", "color": "#3dff7a", "radius": 40, "intensity": 0.8, "effect": "screen", "offsetY": -5, "above": true, "floorTint": 0.3 },
             { "condition": "globalVars.console_tripped === true", "color": "#ff3b30", "radius": 44, "intensity": 0.9, "effect": null, "offsetY": -5, "above": true, "floorTint": 0.4 },
