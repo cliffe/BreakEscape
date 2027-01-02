@@ -14,6 +14,9 @@ VAR fav_v_samira_ready = false
 VAR fav_v_samira_done = false
 VAR fav_v_samira_refused = ""
 VAR inf_v_samira = 1
+// Con and rapport (server-written, true only while on offer and not yet used).
+VAR con_v_samira = false
+VAR rap_v_samira = false
 // Her good moment has happened (set beside its #moment tag).
 VAR moment_done = false
 
@@ -195,6 +198,10 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 // Harbour Life: after the job question, in its place, with its guards. Same words every game.
 * {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (tc_mark_v_samira and not mark_talk and v_samira_mail_bugged and not v_samira_mail_captured)} [I saw your coach page. Whitby on Thursday? #kind:say]
     -> coach_talk
+* {con_v_samira} [My gran swears by your coach trips. Sent me to say hi. #kind:con]
+    -> samira_con
+* {rap_v_samira} [Glad it's Dave driving your lot again on Thursday. #kind:rapport]
+    -> samira_rapport
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -220,6 +227,16 @@ Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lu
 + [Sounds busy. #kind:say]
     Samira Haddad: It has its days.
 - -> hub.checks(false)
+
+// Con: a light bluff, a friend in common. Always works; the same words whether she is a cultist or not.
+=== samira_con ===
+Samira Haddad: Did she, now? Bless her. Any friend of my regulars is a friend of mine, love. #moment:v_samira_con
+-> hub.checks(false)
+
+// Rapport: from her Harbour Life post about Thursday's coach firm (Dave driving again).
+=== samira_rapport ===
+Samira Haddad: Oh, you follow us? He is, thank goodness, love. The rest of them get us lost. #moment:v_samira_rapport
+-> hub.checks(false)
 
 // Harbour Life: the player quotes her tour page. She warms up and over-shares where her spare bag key is (room 15 desk).
 === coach_talk ===
