@@ -1131,7 +1131,7 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `spoil.usesItem`, `mend.usesItem` | `true`: the player's entry takes its `needsItem` out of the bag. `needsItem` must then be one item's `id` (a type is a validator error), and only the item with that id is removed, never one that matches by type or name |
 | `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows. Also shown to a player who uses it (default "Something's wrong with it.") |
 | `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
-| `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |
+| `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, `"never"` (alone; also the default), or `"maintenance"` (alone or with `"player"`; see below) |
 | `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
 | `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30) |
 | `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
@@ -1166,7 +1166,37 @@ drops the visit without that counting against them. A visit that fails (no route
 passes to the next in `by`. Only when every listed mender has failed does the list wait 5 minutes;
 a single failure is also forgotten after 5 minutes. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
 `interests`, and their room rules (`needsRooms`, `needsAvoidRooms`, private rooms) still apply.
-There is no role form of `by`: NPC `role` is server-only, so list the ids.
+There is no role form of `by`: NPC `role` is server-only, so list the ids (or use
+`"maintenance"`, below).
+
+**Mended after a report (`mend.by: "maintenance"`).** Staff mend it, but only once somebody has
+said it is broken. Write:
+
+- on the object, `"mend": { "by": "maintenance" }` (or `["maintenance", "player"]`);
+- on each maintenance person, a need such as
+  `"maintenance": { "decayPerMin": 0.01, "urgentAt": 50, "initial": 100 }`. Having it makes them a
+  mender; no object has to satisfy it. No NPC may have the id `maintenance`;
+- `<id>_spoiled` and `<id>_reported`, both `false` in `globalVariables`.
+
+It is reported when `<id>_reported` becomes `true`: anyone who finds it spoiled sets it after their
+`triedLine`, and a talk choice, phone reply or mapping's `setGlobal` can too. `object_reported:<id>`
+fires once, and `afterSeconds` counts from then. The first person with the need, in registration
+order, goes. A maintenance person who finds it themselves starts the mend at once. Mending, by
+anyone, sets both globals `false`. A report on an object that isn't spoiled is undone.
+
+- Until it is reported, the "one try" stays open: pickers keep walking to it (so several may before
+  the first arrives), and a walk cut short or a reload can't leave it unfound.
+- A reload keeps both states. A reported one gets its delay again, with no event.
+- With nobody available it stays reported and is retried every 60 s.
+- **Tell the player their report worked.** The person told answers at once ("Right. I'll go and
+  look."), and a mapping on `object_reported:<id>` has the mender say a short line when somebody
+  else reported it.
+- **Give a "tell them" talk choice three states**, so nobody asked is silent: not spoiled (no
+  choice, or "all fine"); spoiled and unreported (sets `<id>_reported`); already reported ("already
+  on it").
+- A `maintenance` need puts the NPC under the needs loop even if it is their only one, so login-owner
+  claims and screen-lock graph rules apply to them (5.9). Keep `(initial - urgentAt) / decayPerMin`
+  at 120 minutes or more, and set no `maxUnmetMin`.
 
 The server does not check these globals against the block; the client writes them like any other.
 
@@ -1179,7 +1209,8 @@ The server does not check these globals against the block; the client writes the
 ```
 
 with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. Tests:
-`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`.
+`test/js/npc-break-mend.test.mjs`, `test/js/npc-mend-reported.test.mjs`,
+`test/unit/validate_needs_breakable_test.rb`, `test/unit/validate_needs_mend_reported_test.rb`.
 
 ### 5.14 Shared PCs (`affordance.shared`, `affordance.busyBlocksFitting`)
 
@@ -1326,6 +1357,7 @@ events.
 | `npc_workaround:<npcId>` | `{npcId, index, do, phase}`; `phase` is `started`, `done`, `dropped` or `ended` (with `reason`: `refused` after a 403, `gave_up` after six tries) (`systems/npc-workarounds.js`) |
 | `object_spoiled:<objectId>` | `{objectId, by}`; `by` is `player` or `script` (5.13). Not repeated after a reload |
 | `object_spoil_tried:<objectId>` | `{objectId, npcId}` (an NPC found it spoiled) |
+| `object_reported:<objectId>` | `{objectId, by}`; `by` is the NPC id that found it, or `script` (a talk choice, phone reply or mapping). `mend.by: "maintenance"` only; not repeated after a reload |
 | `object_mending:<objectId>` | `{objectId, npcId}` (a mender arrived) |
 | `object_mended:<objectId>` | `{objectId, by}`; `by` is an NPC id, `player` or `script` |
 | `door_propped:<roomId>` | `{roomId, npcId}` (a `prop_door` workaround is done and the room is open) |
