@@ -17,6 +17,7 @@ import { ipv4, hostAddressBook } from './host-address.js';
 import { SCREENLESS_KINDS, machineFor, kindFor, setKindOf } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
+import { graftLook } from './local-look.js';
 
 /** The made-up Linux release every Linux session reports. */
 export const OS_NAME = 'Brackmoor Linux';
@@ -41,9 +42,13 @@ export function hostSeed(row) {
 
 const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 
+/** What a mission may set as a PC's `system`; the server's NetworkModel::SYSTEMS and the schema hold the same list. */
+export const SYSTEMS = Object.freeze(['linux', 'windows']);
+
 /**
  * The system a row's session lands on, from what the page shows only. First a `machineKind` whose dressing is
  * built for one system only (session-machine.js `systems`): that system, whatever the words or a scan say.
+ * Next the system the mission set on the row (`system`, one of SYSTEMS), over the words and the scan.
  * Otherwise the row's own visible words (name,
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
@@ -54,6 +59,7 @@ const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 export function systemOf(row) {
     const set = setKindOf(row);
     if (set?.systems.length === 1) return set.systems[0];
+    if (SYSTEMS.includes(row?.system)) return row.system;
     const words = [row?.name, row?.label, row?.type, row?.host].map(str).join(' ').replace(/_/g, ' ');
     if (LINUX_WORDS.test(words)) return 'linux';
     if (/\bwindows\b/i.test(words)) return 'windows';
@@ -220,6 +226,14 @@ export function fsFor(live, view, opts = {}) {
         f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
+    // Looking round (local-look.js): the session's `look` in the machine, and copies at the mission's other planted
+    // paths (the row's `lookPaths`); nothing changes without `opts.looked`
+    const lookOpts = opts?.lookPaths || !isObj(row?.lookPaths) ? opts : { ...opts, lookPaths: row.lookPaths };
+    const look = graftLook(system, machine.root, f.facts, admin, lookOpts, f.seed);
+    if (look) {
+        f.facts = look.facts;
+        Object.defineProperty(f, 'look', { value: look.tracker });
+    }
     f.root = freezeDeep(machine.root);
     return Object.freeze(f);
 }

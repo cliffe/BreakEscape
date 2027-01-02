@@ -73,7 +73,10 @@ module BreakEscape
 
       registry = CredentialModel.registry(scenario_data)
       return true if registry.values.any? do |e|
-        e['kind'] == 'hash' || (e['kind'] == 'password' && CredentialModel.proof_kind(e['proof']) == 'held')
+        next true if e['kind'] == 'hash'
+        next false unless e['kind'] == 'password'
+
+        CredentialModel.proof_kind(e['proof']) == 'held' || local_config_proof(e)
       end
 
       !HelpdeskModel.forms(scenario_data).nil? &&
@@ -192,27 +195,46 @@ module BreakEscape
       values
     end
 
-    # Registry password entries (CredentialKeyring) with a `held` proof that holds now and whose
-    # `foundIn` item states the account's password word for word. Other proofs can hold before
+    # Registry password entries (CredentialKeyring) whose proof holds now and whose text states the
+    # account's password word for word: a `held` proof with its `foundIn` item, or a settings file the
+    # player has read on a PC (its lines were sent with that finding). Other proofs can hold before
     # the file was ever sent to the player, and nothing records that it was, so they list nothing.
     # A file the player must work the password out from is never listed (the spoiler rule).
     def registry_found_passwords
       CredentialModel.registry(scenario_data).filter_map do |id, entry|
-        next unless entry['kind'] == 'password' && CredentialModel.proof_kind(entry['proof']) == 'held' &&
-                    credential_proof_holds?(id, entry)
+        next unless entry['kind'] == 'password' && credential_proof_holds?(id, entry)
 
-        npc = CredentialModel.account_npc(scenario_data, entry['account'])
+        source = registry_password_source(entry)
+        npc = source && CredentialModel.account_npc(scenario_data, entry['account'])
         next unless npc
 
         value = effective_password(npc)
-        definition = CredentialModel.item_definition(scenario_data, entry['foundIn'])
-        next unless CredentialModel.present_string?(value) && definition.is_a?(Hash)
-        next unless wifi_object_text(definition).include?(value)
+        next unless CredentialModel.present_string?(value) && source[:text].include?(value)
 
-        name = definition['name']
-        { value: value, where: CredentialModel.present_string?(name) ? name : 'A file',
+        { value: value, where: CredentialModel.present_string?(source[:name]) ? source[:name] : 'A file',
           owner: npc['displayName'] || npc['id'], account_id: npc['id'] }
       end
+    end
+
+    # { text:, name: } of the file a registry password is written in, or nil for a proof that lists nothing.
+    def registry_password_source(entry)
+      if CredentialModel.proof_kind(entry['proof']) == 'held'
+        definition = CredentialModel.item_definition(scenario_data, entry['foundIn'])
+        return definition.is_a?(Hash) ? { text: wifi_object_text(definition), name: definition['name'] } : nil
+      end
+
+      found = local_config_proof(entry)
+      return nil unless found
+
+      look = found[:entry]['look']
+      lines = look.is_a?(Hash) ? ops_look_strings(look['lines']) : nil
+      { text: Array(lines).join("\n"), name: entry['label'].presence || entry['foundIn'] }
+    end
+
+    # The settings-file weakness a registry entry's proof names, or nil.
+    def local_config_proof(entry)
+      proof = entry['proof']
+      CredentialModel.proof_kind(proof) == 'technique_card' ? local_config_found(proof['technique_card']) : nil
     end
 
     def captured_password_id(source, value)

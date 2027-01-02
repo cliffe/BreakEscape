@@ -56,8 +56,12 @@ test('a console entry is complete; a talk or page entry has no module', () => {
         assert.ok(e.title, id);
         for (const code of REFUSALS) assert.ok(e.failures[code], `${id} ${code}`);
         if (!e.console) { assert.equal(e.module, null); continue; }
+        // A move made from inside a session has no host, port or product to name
+        if (e.local) { assert.match(e.module, /^exploit\/multi\/local\/[a-z0-9_]+$/, id); assert.deepEqual(e.options, [], id); }
+        else {
         assert.match(fill(e.module, VALUES), /^(exploit|auxiliary|post)\/[a-z0-9_/]+corvane_printdesk[a-z0-9_]*$/);
         assert.ok(e.options.some(o => o.name === 'RHOSTS') && e.options.some(o => o.name === 'RPORT'), id);
+        }
         assert.ok(e.checking.length && e.running.length, id);
         for (const grant of ['session', 'credential', 'record']) assert.ok(e.success[grant]?.length, `${id} ${grant}`);
     }

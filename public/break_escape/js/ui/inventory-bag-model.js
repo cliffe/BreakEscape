@@ -134,7 +134,8 @@ export function groupBagItems(items, keyOf = (it) => it?.scenarioData?.id || '')
 export function bagItemWords(data) {
     for (const k of ['observations', 'description', 'shortDescription']) {
         const v = data?.[k];
-        if (typeof v === 'string' && v.trim()) return v.trim();
+        // A link item's words put "Your " before the device's name, which may start with it already
+        if (typeof v === 'string' && v.trim()) return v.trim().replace(/^your (?=your )/i, '');
     }
     return TOOL_USE_LINES[typeOf(data)] || '';
 }
