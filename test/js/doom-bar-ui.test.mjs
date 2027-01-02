@@ -81,6 +81,14 @@ test('measureHud: the rail is not in topBarBottom, reports rightRailLeft; a hori
   assert.equal(L.measureHud(doc, win).rightRailLeft, 1280);
 });
 
+// R'lyeh final playtest, 2 Jan: the open bag, at the left, squashed the rail at the right to a stub
+test('dockTopOf: an open bag counts for the lanes, but not for a rail wholly to the right of it', () => {
+  const { win, doc } = hudRig({ '#inventory-container': [300, 620, 900, 720], '#bag-panel': [20, 250, 560, 600] });
+  assert.equal(L.measureHud(doc, win).dockTop, 250, 'speech stays above the bag');
+  assert.equal(L.dockTopOf(doc, 720, 1194), 620, 'the rail only minds the strip');
+  assert.equal(L.dockTopOf(doc, 720, 500), 250, 'a bag that reaches the rail still counts');
+});
+
 test('measureHud: hearts fixed above the strip are the dock\'s top, but not under 320px high (P131)', () => {
   const at = (w, h, hearts, strip) => {
     const { win, doc } = hudRig({ '#inventory-container': strip, '#health-ui-container': hearts });
