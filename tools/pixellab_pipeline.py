@@ -72,7 +72,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from viseme_touchups import (apply_touchups, bust_patch_path, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
-                             wants_mirror)  # per-character viseme fixes
+                             recolour, wants_mirror)  # per-character viseme fixes
 
 API = "https://api.pixellab.ai/v2"
 REPO = Path(__file__).resolve().parent.parent
@@ -1411,7 +1411,7 @@ def write_viseme_sheet(run, job, assets, backup, face=None, swaps=None, omit=Non
                 cell = frames[name]
             else:
                 cell.paste(frames[name].crop(box), box[:2])  # hard paste, as build_talk_sheet does
-        sheet.paste(cell, (i * size, 0))
+        sheet.paste(recolour(run.name, cell), (i * size, 0))
     png = backup(assets / f"{run.name}_visemes.png")
     sheet.save(png)
     meta = backup(assets / f"{run.name}_visemes.json")
@@ -2565,6 +2565,10 @@ def cmd_pick(args):
         if patch.exists():  # hand-corrected talk init (tools/pixellab_overrides/<key>/bust/)
             shutil.copy(patch, dest)
             print(f"installed the corrected talk init {patch}")
+        img = Image.open(dest).convert("RGBA")
+        fixed = recolour(run.name, img)
+        if fixed is not img:  # only keys with a recolour.json are rewritten
+            fixed.save(dest)
         run.state["picks"]["bust"] = vid
         print(f"bust {vid} -> {dest}")
         print(f"next: pixellab_pipeline.py talk {run.name} --variants 2")
@@ -2599,6 +2603,17 @@ def cmd_pick(args):
         if args.mouth:
             cmd += ["--mouth", args.mouth]
         subprocess.run(cmd, check=True)
+        sheet = Image.open(dest).convert("RGBA")  # recolour.json, frame by frame of the 2x2 sheet
+        w, h = sheet.width // 2, sheet.height // 2
+        changed = False
+        for x, y in ((0, 0), (w, 0), (0, h), (w, h)):
+            cell = sheet.crop((x, y, x + w, y + h))
+            fixed = recolour(run.name, cell)
+            if fixed is not cell:
+                sheet.paste(fixed, (x, y))
+                changed = True
+        if changed:
+            sheet.save(dest)
         check = subprocess.run([sys.executable, str(TALK_SCRIPTS / "check_talk_sheet.py"), str(dest)])
         run.state["picks"]["talk"] = {"variant": vid, "frames": args.frames or "auto",
                                       "check": "pass" if check.returncode == 0 else "warnings"}

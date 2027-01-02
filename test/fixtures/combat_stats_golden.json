@@ -6597,6 +6597,15 @@
     "guard"
    ]
   },
+  "test_clue_confirm": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cc_dara",
+    "cc_nell",
+    "cc_owen"
+   ]
+  },
   "test_collect_wait": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -10155,6 +10164,19 @@
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
+   ]
+  },
+  "test_ship_crew": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aaliyah",
+    "hamid",
+    "seat_aaliyah",
+    "seat_hamid",
+    "seat_town",
+    "town",
+    "walker"
    ]
   },
   "test_shot_target": {

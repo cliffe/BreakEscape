@@ -1,0 +1,24 @@
+{
+ "startRoom": "a",
+ "rooms": {
+  "a": {
+   "type": "clash",
+   "connections": {
+    "north": "b",
+    "east": "c"
+   }
+  },
+  "b": {
+   "type": "clean",
+   "connections": {
+    "south": "a"
+   }
+  },
+  "c": {
+   "type": "clean",
+   "connections": {
+    "west": "a"
+   }
+  }
+ }
+}
