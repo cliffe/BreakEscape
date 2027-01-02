@@ -986,6 +986,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   "rooms": {
     "reception_lobby": {
       "type": "room_qdc_lobby",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m05_reception_lobby_blended.png",
       "lighting": {
         "ambient": "#d2d0d0",
@@ -2262,6 +2263,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "main_corridor": {
       "type": "room_camp_k_qdc_hall",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m05_main_corridor_blended.png",
       "lighting": {
         "atmosphere": {
@@ -2443,6 +2445,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "break_room": {
       "type": "room_qdc_break",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "x": [0, 0.6], "image": "assets/backgrounds/rooms/m05_break_room_left_blended.png" },
         { "x": [0.6, 1], "image": "assets/backgrounds/rooms/m05_break_room_blended.png" }
@@ -2672,6 +2675,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "open_office_area": {
       "type": "room_qdc_open",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m05_open_office_area_blended.png",
       "lighting": {
         "atmosphere": { "dropShadows": { "skip": ["zds_desk", "i", "fire_alarm_point", "fire_extinguisher", "sanitiser_dispenser"] } },
@@ -2822,6 +2826,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "server_hallway": {
       "type": "room_qdc_server_hall_art",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m05_server_hallway_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 60,
@@ -2859,6 +2864,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "server_room": {
       "type": "room_qdc_servers_art",
+      "doorStyle": "lth_secure",
+      "doors": [
+        { "connectedRoom": "server_hallway", "direction": "south", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m05_server_room_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 60,
@@ -2971,6 +2980,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "torres_office": {
       "type": "room_qdc_torres",
+      "doorStyle": "lth_wood",
+      "doors": [
+        { "connectedRoom": "open_office_area", "direction": "south", "doorStyle": "lth_wood" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m05_torres_office_blended.png",
       "lighting": {
         "mode": "motion",
@@ -3054,6 +3067,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "research_lab": {
       "type": "room_qdc_lab",
+      "doorStyle": "lth_secure",
+      "doors": [
+        { "connectedRoom": "open_office_area", "direction": "east", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m05_research_lab_blended.png",
       "lighting": {
         "ambient": "#ccd2dc",
@@ -3172,6 +3189,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 
     "patricia_office": {
       "type": "room_qdc_security",
+      "doorStyle": "lth_steel",
       "chatBackground": [
         { "x": [0, 0.55], "image": "assets/backgrounds/rooms/m05_patricia_office_left_blended.png" },
         { "x": [0.55, 1], "image": "assets/backgrounds/rooms/m05_patricia_office_blended.png" }
@@ -3316,6 +3334,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "data_center": {
       "_comment": "Expected validator warning (server trust S10): requiresSample names Dr Ruth Halloran, but no node carries her print, so her owner can never pass. Torres' print on torres_mug (torres_office, a locked room) is the only liftable one, so the vault opens on his print alone, as authored.",
       "type": "room_qdc_vault",
+      "doorStyle": "lth_secure",
       "chatBackground": "assets/backgrounds/rooms/m05_data_center_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 60,
