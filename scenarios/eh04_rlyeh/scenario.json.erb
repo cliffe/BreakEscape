@@ -1779,6 +1779,10 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     },
     "mess": {
       "type": "room_eh04g_mess", "door_sign": "Mess", "doorStyle": "eh_ship",
+      "chatBackground": [
+        { "x": [0.5, 1], "image": "assets/backgrounds/rooms/eh04_mess_blended.png" },
+        { "x": [0, 0.5], "image": "assets/backgrounds/rooms/eh04_mess_left_blended.png" }
+      ],
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
