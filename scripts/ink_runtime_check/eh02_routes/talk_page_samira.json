@@ -1,7 +1,7 @@
 { "steps": [
   {"set":{"v_role_technician":false,"v_role_examiner":false,"v_role_con_artist":false}},
   {"note":"asked about the tour, but her page not noted: not offered"},
-  {"talk":"samira","picks":["You run a tour"]},
+  {"talk":"samira","picks":["You run a tour","Sounds busy."]},
   {"notOffered":["Whitby"]},
   {"note":"noted: offered"},
   {"set":{"se_intel_hl_samira_coach":true}},

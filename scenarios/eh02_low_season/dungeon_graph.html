@@ -139,13 +139,13 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
-      <tr><th>Total tasks</th><td class="val">16</td></tr>
-      <tr><th>Optional tasks</th><td class="val">5 / 16</td></tr>
+      <tr><th>Total tasks</th><td class="val">19</td></tr>
+      <tr><th>Optional tasks</th><td class="val">8 / 19</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">30</td></tr>
       <tr><th>Rooms</th><td class="val">16</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">70 / 93</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">73 / 96</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">6 / 0</td></tr>
     </table>
   </div>
@@ -206,6 +206,9 @@
   lock_grace_chest["Grace's sample chest<br/>PIN lock"]
   lock_colin_finder["Colin's fish-finder<br/>Sign-in"]
   lock_lorna_locker["Lorna's locker<br/>Key lock"]
+  grant_v_gift_biscuits{"Oat biscuits<br/>(granted)"}
+  grant_v_gift_tea{"Mug of tea<br/>(granted)"}
+  grant_v_gift_sandwich{"Cheese sandwich<br/>(granted)"}
   signin_v_frontdesk{"Relief staff sign-in<br/>(frontdesk)"}
   back_office("Back Office")
   signin_v_booking_admin{"Bookings laptop administrator sign-in<br/>(bookadmin)"}
@@ -276,6 +279,9 @@
   kitchen --> lock_kitchen_hatch
   laundry --> lock_colin_finder
   laundry --> lock_lorna_locker
+  lobby -.-> grant_v_gift_biscuits
+  lobby -.-> grant_v_gift_tea
+  lobby -.-> grant_v_gift_sandwich
   back_office --> signin_v_frontdesk
   signin_v_frontdesk --> lock_booking_pc
   back_office --> signin_v_booking_admin
@@ -343,8 +349,8 @@
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_reception_pc,lock_guest_pc,lock_desk_pc,lock_booking_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_booking_pc_screen_booking_screen,weak_booking_pc_this_machine_backup_job,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_lobby_ap,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,back_office,lounge,net_hotel_wifi,landing_1,kitchen,laundry,landing_2,room_12,landing_3 room
   class pick_set_the_forensic_examiner_only,pick_set_the_con_artist_only,signin_v_frontdesk,signin_v_booking_admin,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour,tech_local_misconfig,admin_at_booking_pc key
+  class grant_v_gift_biscuits,grant_v_gift_tea,grant_v_gift_sandwich,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour,cred_src_card_local_misconfig item
   class log_door_log,log_camera_stills note
-  class reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour,cred_src_card_local_misconfig item
 
   classDef optional stroke-dasharray:5 2
   class pick_set_the_con_artist_only optional
@@ -371,7 +377,7 @@
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
-  aim_v_favours{{"Favours"}}
+  aim_v_favours{{"Quests and favours"}}
 
 
   class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
@@ -430,6 +436,9 @@
   lock_grace_chest["Grace's sample chest<br/>PIN lock"]
   lock_colin_finder["Colin's fish-finder<br/>Sign-in"]
   lock_lorna_locker["Lorna's locker<br/>Key lock"]
+  grant_v_gift_biscuits{"Oat biscuits<br/>(granted)"}
+  grant_v_gift_tea{"Mug of tea<br/>(granted)"}
+  grant_v_gift_sandwich{"Cheese sandwich<br/>(granted)"}
   signin_v_frontdesk{"Relief staff sign-in<br/>(frontdesk)"}
   back_office("Back Office")
   signin_v_booking_admin{"Bookings laptop administrator sign-in<br/>(bookadmin)"}
@@ -474,7 +483,7 @@
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
-  aim_v_favours{{"Favours"}}
+  aim_v_favours{{"Quests and favours"}}
 
   door_staff_room --> staff_room
   door_room_15 --> room_15
@@ -506,6 +515,9 @@
   kitchen --> lock_kitchen_hatch
   laundry --> lock_colin_finder
   laundry --> lock_lorna_locker
+  lobby -.-> grant_v_gift_biscuits
+  lobby -.-> grant_v_gift_tea
+  lobby -.-> grant_v_gift_sandwich
   back_office --> signin_v_frontdesk
   signin_v_frontdesk --> lock_booking_pc
   back_office --> signin_v_booking_admin
@@ -574,8 +586,8 @@
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_reception_pc,lock_guest_pc,lock_desk_pc,lock_booking_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_booking_pc_screen_booking_screen,weak_booking_pc_this_machine_backup_job,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_lobby_ap,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,back_office,lounge,net_hotel_wifi,landing_1,kitchen,laundry,landing_2,room_12,landing_3 room
   class pick_set_the_forensic_examiner_only,pick_set_the_con_artist_only,signin_v_frontdesk,signin_v_booking_admin,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour,tech_local_misconfig,admin_at_booking_pc key
+  class grant_v_gift_biscuits,grant_v_gift_tea,grant_v_gift_sandwich,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour,cred_src_card_local_misconfig item
   class log_door_log,log_camera_stills note
-  class reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour,cred_src_card_local_misconfig item
   class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
 
   classDef optional stroke-dasharray:5 2
@@ -842,6 +854,9 @@
   rc_room_18_bed_170{"Bed"}
   rc_npc_figure_on_the_shingle_171("Figure on the shingle")
   rc_npc_figure_on_the_shingle_172("Figure on the shingle")
+  rc_grant_v_gift_biscuits_173{"Oat biscuits<br/>(granted)"}
+  rc_grant_v_gift_tea_174{"Mug of tea<br/>(granted)"}
+  rc_grant_v_gift_sandwich_175{"Cheese sandwich<br/>(granted)"}
 
   lobby --> back_office
   lobby --> landing_1
@@ -1029,10 +1044,13 @@
   room_18 --> rc_room_18_bed_170
   promenade --> rc_npc_figure_on_the_shingle_171
   promenade --> rc_npc_figure_on_the_shingle_172
+  lobby -.-> rc_grant_v_gift_biscuits_173
+  lobby -.-> rc_grant_v_gift_tea_174
+  lobby -.-> rc_grant_v_gift_sandwich_175
 
   class lobby,back_office,lounge,kitchen,laundry,landing_1,landing_2,landing_3,room_12 room
   class staff_room,room_15,room_16,room_17,room_18,promenade lock
-  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_ot_samira_notebook_5,rc_ot_rhys_magazine_6,rc_relic_bell_8,rc_relic_village_9,rc_samira_bag_10,rc_guest_register_11,rc_lobby_plant_12,rc_lorna_phone_13,rc_lobby_ap_14,rc_reception_screen_16,rc_lobby_pc_table_17,rc_lobby_pc_chair_18,rc_guest_pc_pitch_20,rc_guest_pc_tides_21,rc_guest_pc_letter_22,rc_lobby_tea_table_23,rc_lobby_tea_tray_24,rc_v_reward_pin_cracker_26,rc_v_reward_supper_27,rc_v_water_list_28,rc_v_door_log_view_32,rc_maintenance_file_33,rc_relief_note_35,rc_card_local_misconfig_36,rc_v_stills_view_38,rc_camera_manual_40,rc_recorder_sticky_42,rc_relief_login_43,rc_ot_samira_parcel_45,rc_ot_colin_newsletter_46,rc_ot_lorna_newsletter_47,rc_locker_key_48,rc_relic_bottle_ship_50,rc_relic_concertina_51,rc_ot_lorna_photo_52,rc_lantern_lounge_w_55,rc_lantern_lounge_e_56,rc_lounge_seascape_57,rc_p_samira_59,rc_ot_samira_snap_60,rc_p_rhys_62,rc_ot_rhys_photo_63,rc_samira_mail_bug_64,rc_p_grace_66,rc_ot_grace_snap_67,rc_relic_chart_69,rc_relic_amphora_70,rc_ot_rhys_print_71,rc_ot_grace_book_72,rc_rhys_camera_73,rc_grace_chest_74,rc_p_colin_76,rc_ot_colin_photo_77,rc_rhys_tablet_78,rc_planted_rogue_ap_79,rc_rhys_table_80,rc_rhys_table_chair_81,rc_colin_chair_82,rc_sofa_book_83,rc_lounge_radiator_84,rc_lounge_window_85,rc_kit_rogue_ap_87,rc_v_reward_capture_log_88,rc_v_reward_cake_89,rc_v_reward_mythos_91,rc_v_reward_prints_93,rc_v_reward_first_aid_94,rc_v_reward_pick_96,rc_drink_can_flask_97,rc_lantern_kitchen_w_98,rc_lantern_kitchen_e_99,rc_p_lorna_101,rc_ot_grace_bottle_103,rc_kitchen_kettle_104,rc_kitchen_fridge_105,rc_kitchen_radiator_106,rc_kitchen_stool_107,rc_zadok_seat_108,rc_lantern_laundry_e_110,rc_relic_lighthouse_112,rc_relic_helmet_113,rc_card_default_logins_found_114,rc_ot_colin_log_115,rc_colin_finder_116,rc_lorna_locker_117,rc_laundry_washer_118,rc_laundry_linen_119,rc_hatch_key_120,rc_ot_lorna_bag_121,rc_lantern_landing_1_w_122,rc_lantern_landing_1_e_123,rc_hk_clipboard_125,rc_ot_lorna_round_126,rc_hotel_ap_127,rc_sign_room_12_128,rc_lantern_landing_2_w_129,rc_lantern_landing_2_e_130,rc_sign_to_back_stairs_131,rc_master_key_133,rc_v_hk_logger_134,rc_v_hk_capture_log_135,rc_lantern_landing_3_w_136,rc_sign_back_stairs_137,rc_fire_door_bar_138,rc_bed_139,rc_room_12_drawers_140,rc_room_12_bedside_141,rc_samira_bag_key_143,rc_luggage_tag_144,rc_room_15_chair_145,rc_room_15_bedside_146,rc_room_15_bed_147,rc_room_15_drawers_148,rc_room_15_coats_149,rc_bag_lid_150,rc_ot_rhys_case_151,rc_room_16_chair_152,rc_room_16_bed_153,rc_room_16_bedside_154,rc_room_16_drawers_155,rc_grace_chest_note_157,rc_grace_letter_158,rc_case_label_159,rc_room_17_drawers_160,rc_room_17_chair_161,rc_room_17_bed_162,rc_room_17_bedside_163,rc_room_17_coats_164,rc_tackle_key_165,rc_ot_colin_case_166,rc_room_18_drawers_167,rc_room_18_chair_168,rc_room_18_bedside_169,rc_room_18_bed_170 item
+  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_ot_samira_notebook_5,rc_ot_rhys_magazine_6,rc_relic_bell_8,rc_relic_village_9,rc_samira_bag_10,rc_guest_register_11,rc_lobby_plant_12,rc_lorna_phone_13,rc_lobby_ap_14,rc_reception_screen_16,rc_lobby_pc_table_17,rc_lobby_pc_chair_18,rc_guest_pc_pitch_20,rc_guest_pc_tides_21,rc_guest_pc_letter_22,rc_lobby_tea_table_23,rc_lobby_tea_tray_24,rc_v_reward_pin_cracker_26,rc_v_reward_supper_27,rc_v_water_list_28,rc_v_door_log_view_32,rc_maintenance_file_33,rc_relief_note_35,rc_card_local_misconfig_36,rc_v_stills_view_38,rc_camera_manual_40,rc_recorder_sticky_42,rc_relief_login_43,rc_ot_samira_parcel_45,rc_ot_colin_newsletter_46,rc_ot_lorna_newsletter_47,rc_locker_key_48,rc_relic_bottle_ship_50,rc_relic_concertina_51,rc_ot_lorna_photo_52,rc_lantern_lounge_w_55,rc_lantern_lounge_e_56,rc_lounge_seascape_57,rc_p_samira_59,rc_ot_samira_snap_60,rc_p_rhys_62,rc_ot_rhys_photo_63,rc_samira_mail_bug_64,rc_p_grace_66,rc_ot_grace_snap_67,rc_relic_chart_69,rc_relic_amphora_70,rc_ot_rhys_print_71,rc_ot_grace_book_72,rc_rhys_camera_73,rc_grace_chest_74,rc_p_colin_76,rc_ot_colin_photo_77,rc_rhys_tablet_78,rc_planted_rogue_ap_79,rc_rhys_table_80,rc_rhys_table_chair_81,rc_colin_chair_82,rc_sofa_book_83,rc_lounge_radiator_84,rc_lounge_window_85,rc_kit_rogue_ap_87,rc_v_reward_capture_log_88,rc_v_reward_cake_89,rc_v_reward_mythos_91,rc_v_reward_prints_93,rc_v_reward_first_aid_94,rc_v_reward_pick_96,rc_drink_can_flask_97,rc_lantern_kitchen_w_98,rc_lantern_kitchen_e_99,rc_p_lorna_101,rc_ot_grace_bottle_103,rc_kitchen_kettle_104,rc_kitchen_fridge_105,rc_kitchen_radiator_106,rc_kitchen_stool_107,rc_zadok_seat_108,rc_lantern_laundry_e_110,rc_relic_lighthouse_112,rc_relic_helmet_113,rc_card_default_logins_found_114,rc_ot_colin_log_115,rc_colin_finder_116,rc_lorna_locker_117,rc_laundry_washer_118,rc_laundry_linen_119,rc_hatch_key_120,rc_ot_lorna_bag_121,rc_lantern_landing_1_w_122,rc_lantern_landing_1_e_123,rc_hk_clipboard_125,rc_ot_lorna_round_126,rc_hotel_ap_127,rc_sign_room_12_128,rc_lantern_landing_2_w_129,rc_lantern_landing_2_e_130,rc_sign_to_back_stairs_131,rc_master_key_133,rc_v_hk_logger_134,rc_v_hk_capture_log_135,rc_lantern_landing_3_w_136,rc_sign_back_stairs_137,rc_fire_door_bar_138,rc_bed_139,rc_room_12_drawers_140,rc_room_12_bedside_141,rc_samira_bag_key_143,rc_luggage_tag_144,rc_room_15_chair_145,rc_room_15_bedside_146,rc_room_15_bed_147,rc_room_15_drawers_148,rc_room_15_coats_149,rc_bag_lid_150,rc_ot_rhys_case_151,rc_room_16_chair_152,rc_room_16_bed_153,rc_room_16_bedside_154,rc_room_16_drawers_155,rc_grace_chest_note_157,rc_grace_letter_158,rc_case_label_159,rc_room_17_drawers_160,rc_room_17_chair_161,rc_room_17_bed_162,rc_room_17_bedside_163,rc_room_17_coats_164,rc_tackle_key_165,rc_ot_colin_case_166,rc_room_18_drawers_167,rc_room_18_chair_168,rc_room_18_bedside_169,rc_room_18_bed_170,rc_grant_v_gift_biscuits_173,rc_grant_v_gift_tea_174,rc_grant_v_gift_sandwich_175 item
   class rc_lost_property_3,rc_history_case_7,rc_reception_pc_15,rc_guest_pc_19,rc_desk_pc_31,rc_booking_pc_34,rc_stills_pc_37,rc_desk_drawer_39,rc_cabinet_drawer_41,rc_filing_tray_44,rc_locked_cabinet_49,rc_samira_mail_58,rc_rhys_phone_61,rc_grace_laptop_65,rc_lounge_bookcase_68,rc_tackle_box_75,rc_kitchen_hatch_100,rc_water_crates_102,rc_gear_cupboard_111,rc_hk_trolley_124,rc_desk_samira_142,rc_desk_grace_156 container
   class rc_npc_lorna_petrie_25,rc_npc_handler_29,rc_npc_handler_30,rc_npc_relief_staff_53,rc_npc_bookings_laptop_administrator_54,rc_npc_samira_haddad_86,rc_npc_rhys_morgan_90,rc_npc_grace_adeyemi_92,rc_npc_colin_thwaite_95,rc_npc_zadok_allen_109,rc_npc_housekeeper_132,rc_npc_figure_on_the_shingle_171,rc_npc_figure_on_the_shingle_172 npc
   class node_start start`

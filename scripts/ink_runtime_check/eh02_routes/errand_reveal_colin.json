@@ -8,7 +8,7 @@
   {"expect":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
   {"visits":{"quest_speech":1}},
   {"said":["never have gone for me","Zadok's off the slipway, and that was you"]},
-  {"visits":{"found_out_lines":1}},
+  {"said":["It's too late to stop him now"]},
   {"talk":"colin"},
   {"notOffered":["Zadok's off the slipway watch","Anything you need doing","Anything I can find"]},
   {"visits":{"quest_speech":1}},

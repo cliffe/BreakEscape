@@ -151,7 +151,7 @@ function explore({ talk: name, events = [], never = [], reaches = [], maxChoices
   };
   const onLine = (t) => { if (wordsIn(t) > CAP) check(false, `over ${CAP} words: ${t}`); };
   syncIn(s); s.ChoosePathString('start'); run(s, onLine); visit(['start']);
-  const LIMIT = 20000;
+  const LIMIT = 400000;
   for (let i = 0; i < queue.length && seen.size < LIMIT; i++) {
     const node = queue[i];
     const restore = () => { s.state.LoadJson(node.state); G = Object.assign({}, node.g); };

@@ -1,7 +1,7 @@
 { "steps": [
   {"set":{"v_role_examiner":false,"v_role_private_eye":false}},
   {"note":"asked about her work, but the letter not read: not offered"},
-  {"talk":"grace","picks":["What are you working on"]},
+  {"talk":"grace","picks":["What are you working on","Right. I see."]},
   {"notOffered":["Ruth Kendal"]},
   {"note":"read: offered"},
   {"set":{"se_intel_hl_grace_lab":true}},
