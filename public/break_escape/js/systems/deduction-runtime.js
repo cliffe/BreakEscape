@@ -1151,7 +1151,8 @@ export function installDeductionRuntime({
         if (!D.cellsOf(deduction, intelFacts()).some((c) => c.clue && c.fact === id)) return;
         const key = srcKeyOf(d);
         // a restored mail or page claim no longer says which one it was: keep nothing, so the next one met is taken silently
-        if (!key || (d.source === 'deduction_restore' && (key === 'mail:' || key === 'osint:'))) return;
+        if (!key || key === 'deduction_restore' || key === 'deduction_reconcile') return;
+        if (d.source === 'deduction_restore' && (key === 'mail:' || key === 'osint:')) return;
         writeGlobal(`${SRC}${id}`, [key], { openChat: false }); // no sync of its own: the shared writer's later one carries it
     }
     /** A held cell met again (social-intel's flip-only return): the small popup once per new source. */

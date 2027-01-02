@@ -499,6 +499,18 @@ test('m3: a restored mail claim cannot say which mail, so the next one is taken 
     assert.deepEqual(p.g['ded_src:a2'], ['mail:m1:h1']);
 });
 
+test('m3: a restore or reconcile that names no source keeps none, so the real first source is not "confirmed"', async () => {
+    for (const source of ['deduction_restore', 'deduction_reconcile']) {
+        const p = await page();
+        p.rt.grantFact('a2', { source });
+        await p.drain();
+        assert.equal(p.g['ded_src:a2'], undefined, source);
+        again(p, OBJ('locker'));
+        assert.deepEqual(await p.drain(), [], source);
+        assert.deepEqual(p.g['ded_src:a2'], ['object:locker']);
+    }
+});
+
 test('m4: ded_src is a listed prefix, keeps the first twelve sources and then says nothing', async () => {
     assert.equal(RT.PREFIX.src, 'ded_src:');
     const first = Array.from({ length: 12 }, (_, i) => `object:o${i}`);
