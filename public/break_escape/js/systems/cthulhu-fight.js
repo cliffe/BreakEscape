@@ -31,7 +31,7 @@
  * fake clock without Phaser. Pure maths at the top.
  *
  * Callout keys (cthulhuFight.callouts, each a string or { speaker, text }; a missing key is silent): miss, sonar,
- * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out: in the
+ * lookout_port, lookout_starboard, foghorn, run_up (a Full ahead run-up starts), hit1, hit2, hit3, respawn (the cycle starts again after a knock-out: in the
  * page, or on the load a KO Respawn makes, once), and in the ending ending_mist (beat 2 starts: the fog
  * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
  * pillars have closed on him). Each ending line is said once per page load, though leaving the room replays the ending.
@@ -673,6 +673,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const from = startOf(runUp);
         if (from === S.SINKING || from === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
         sound('roar');
+        say('run_up');
         if (!reduced()) env.shake(2, ms);
         view?.runUp?.(true, { at: runUp.at, ms });   // the streaming sea follows the real run-up, on the fight clock
         log.push({ t: now(), what: 'runup', state, ms, cued: runUp.cued });

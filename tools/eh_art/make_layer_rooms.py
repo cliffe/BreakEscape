@@ -14,6 +14,11 @@ import json
 import os
 import shutil
 import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/room_gen"))
+import map_guard  # noqa: E402
 
 BASE_DIR = os.path.join(os.path.dirname(__file__), "..", "..")
 ROOMS = os.path.join(BASE_DIR, "public", "break_escape", "assets", "rooms")
@@ -40,11 +45,8 @@ def retile(room, name):
     assert hits == 1, (name, hits)
 
 
-def write(room, name):
-    for ext in (".json", ".tmj"):
-        with open(os.path.join(ROOMS, name + ext), "w") as f:
-            json.dump(room, f)
-    print("wrote", name)
+def maps_of(room, name):
+    return {Path(ROOMS) / (name + ext): json.dumps(room) for ext in (".json", ".tmj")}
 
 
 def layer(room, name):
@@ -89,24 +91,37 @@ def build_layer(room, variant, placement, props):
 
 
 def main():
+    overwrite, _ = map_guard.take_flag(sys.argv[1:])
     with open(os.path.join(ROOMS, BASE + ".json")) as f:
         base = json.load(f)
-    shutil.copyfile(os.path.join(SRC, "l1_shell.png"), os.path.join(TILES, SHELL + ".png"))
     with open(os.path.join(SRC, "props", "placement.json")) as f:
         placement = json.load(f)
     for n in placement:
-        shutil.copyfile(os.path.join(SRC, "props", n + ".png"), os.path.join(OBJECTS, n + ".png"))
-        assert png_size(os.path.join(OBJECTS, n + ".png")) == (placement[n]["w"], placement[n]["h"]), n
+        assert png_size(os.path.join(SRC, "props", n + ".png")) == (placement[n]["w"], placement[n]["h"]), n
 
     room = copy.deepcopy(base)
     retile(room, SHELL)
-    write(room, SHELL)
+    rooms = {SHELL: room}
     for v in ("a", "c", "d"):
         room = copy.deepcopy(base)
         name = "room_eh_layer_" + v
         retile(room, name)
         build_layer(room, v, placement, {n: s for n, s in placement.items() if s["room"] == v})
-        write(room, name)
+        rooms[name] = room
+
+    # Check every map before copying art: a kept map keeps its props, and the one shell sheet they all share
+    left = [name for name, r in rooms.items() if map_guard.kept(name, maps_of(r, name), overwrite)]
+    if not left:
+        shutil.copyfile(os.path.join(SRC, "l1_shell.png"), os.path.join(TILES, SHELL + ".png"))
+    kept_rooms = {name.rsplit("_", 1)[-1] for name in left}
+    for n, spec in placement.items():
+        if spec["room"] not in kept_rooms:
+            shutil.copyfile(os.path.join(SRC, "props", n + ".png"), os.path.join(OBJECTS, n + ".png"))
+    for name, r in rooms.items():
+        if name not in left:
+            map_guard.write_maps(name, maps_of(r, name), True)
+            print("wrote", name)
+    map_guard.exit_if_left(left)
 
 
 if __name__ == "__main__":
