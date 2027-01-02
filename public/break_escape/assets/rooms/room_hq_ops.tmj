@@ -594,6 +594,18 @@
      "y": 120,
      "width": 15,
      "height": 19
+    },
+    {
+     "gid": 1630,
+     "height": 44,
+     "id": 51,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 150.0,
+     "y": 106.0
     }
    ],
    "opacity": 1,
@@ -940,6 +952,17 @@
      "width": 20,
      "x": 216.0,
      "y": 246.0
+    },
+    {
+     "height": 10,
+     "id": 52,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 152,
+     "y": 96
     }
    ],
    "opacity": 1,
@@ -950,7 +973,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 51,
+ "nextobjectid": 53,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3383,7 +3406,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 752,
+   "tilecount": 753,
    "tileheight": 64,
    "tiles": [
     {
@@ -7897,6 +7920,12 @@
      "image": "../objects/chair-duty-rotate3.png",
      "imageheight": 64,
      "imagewidth": 38
+    },
+    {
+     "id": 829,
+     "image": "../objects/m08_chart_table1.png",
+     "imageheight": 44,
+     "imagewidth": 30
     }
    ],
    "tilewidth": 60

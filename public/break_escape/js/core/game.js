@@ -652,6 +652,7 @@ export function preload() {
     this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
     this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
     this.load.image('m08_map_rack1', 'objects/m08_map_rack1.png');
+    this.load.image('m08_chart_table1', 'objects/m08_chart_table1.png');
     this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
     this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
