@@ -219,6 +219,9 @@ def sheet_servers():
             d.line([x, y, x + rng.choice((0, 1, 1, 2)), y], fill=(r - 20, g - 20, b - 18))
     wash(out, [88, 2, 180, 46], (70, 100, 140), 0.6, 10)
     wash(out, [190, 0, 256, 40], (110, 70, 130), 0.5, 10)
+    # the white wall top along the bottom edge, as on the base sheet (its last 11 rows)
+    base = Image.open(ASSETS / "tiles/rooms/room_qdc_server_hall.png").convert("RGB")
+    out.paste(base.crop((0, 309, 320, 320)), (0, 181))
     return out
 
 
