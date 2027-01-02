@@ -196,7 +196,7 @@ export function evidenceNoteTitle(subject, fact) {
  * @param {string} [opts.source]    label for the intel_collected event
  * @param {string} [opts.objectId]  the object whose triggerOnInteract granted it (a cell claim's route)
  * @param {Object} [opts.batch]     a grant_facts batch: the claim's answer counts into it, no toast of its own
- * @param {string} [opts.via]      a source key for intel_met_again when npcId/objectId name none (a log's place)
+ * @param {string} [opts.via]      a source key for intel_met_again when npcId/objectId name none (a log's place, a mail, a page)
  * @param {boolean} [opts.heard]    a dealt hearsay entry the server has just sent in a claim answer: noted even when
  *                                  its se_intel_ global is already true (the ink that says it sets the global itself)
  * @returns {{ granted: boolean, pending?: boolean, id: string, label?: string, subject?: string,
@@ -223,7 +223,7 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
             console.warn(`[social-intel] Cell "${bare}": no claim for source "${source}"; not granted`);
             return { granted: false, id: bare };
         }
-        rt.claimCell(bare, claim, batch ? { source, npcId, objectId, batch } : { source, npcId, objectId });
+        rt.claimCell(bare, claim, { source, npcId, objectId, ...(batch ? { batch } : {}), ...(via ? { via } : {}) });
         return { granted: false, pending: true, id: bare };
     }
     // A dealt hearsay item the server may still withhold (roleSets): no id is listed here, since an id names the deal.
@@ -236,7 +236,7 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
         const rt = (typeof window !== 'undefined') ? window.deductionRuntime : null;
         const claim = (rt && typeof rt.claimFor === 'function') ? rt.claimFor({ source, npcId, objectId }) : null;
         if (rt && typeof rt.claimCell === 'function' && claim && claim.via === 'npc') {
-            rt.claimCell(bare, claim, { source, npcId, objectId });
+            rt.claimCell(bare, claim, { source, npcId, objectId, ...(via ? { via } : {}) });
             return { granted: false, pending: true, id: bare };
         }
     }

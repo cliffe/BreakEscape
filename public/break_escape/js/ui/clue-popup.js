@@ -79,8 +79,17 @@ export const headingOf = (info) => (info?.confirmed === 'note' ? 'NOTE CONFIRMED
     : (toldOf(info) ? 'HEARD' : 'NEW CLUE'));
 /** The small popup (kind 'again'): a clue held for certain, met again from another source. */
 export const AGAIN_HEADING = 'CONFIRMED';
-/** The second line of the small popup: who it is about and the clue, in the casebook's words. */
-export const againLine = (info) => [info?.name, info?.clueLabel].filter((x) => typeof x === 'string' && x).join(': ');
+export const AGAIN_LABELS = 2; // clue names written out; the rest are counted
+const labelsOf = (i) => (Array.isArray(i?.clueLabels) ? i.clueLabels : [i?.clueLabel]).filter((x) => typeof x === 'string' && x);
+/** The second line of the small popup: who it is about and the clue or clues, in the casebook's words. */
+export function againLine(info) {
+    const all = labelsOf(info);
+    const more = all.length > AGAIN_LABELS ? ` +${all.length - AGAIN_LABELS}` : '';
+    return [info?.name, `${all.slice(0, AGAIN_LABELS).join(', ')}${more}`].filter((x) => typeof x === 'string' && x).join(': ');
+}
+const factsOf = (i) => (Array.isArray(i?.facts) ? i.facts : [i?.fact]).filter(Boolean);
+/** Two small popups about one person as one. */
+const mergedAgain = (a, b) => ({ ...a, facts: [...new Set([...factsOf(a), ...factsOf(b)])], clueLabels: [...new Set([...labelsOf(a), ...labelsOf(b)])] });
 /** A card that never merges into another (and no other card merges into it): a confirmed card or the small popup. */
 const standsAlone = (info) => !!info && (info.kind === 'again' || !!info.confirmed);
 
@@ -493,8 +502,21 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     function show(info) {
         if (!info) return false;
         // A confirmed card or small popup for a fact already on screen or waiting is the same notice: said once
-        const twin = (a) => a && standsAlone(a) && standsAlone(info) && a.kind === info.kind && a.fact === info.fact && !!a.fact;
+        const twin = (a) => a && standsAlone(a) && standsAlone(info) && a.kind === info.kind && !!info.fact && factsOf(a).includes(info.fact);
         if ((current && !current.leaving && twin(current.info)) || queue.some(twin)) return true;
+        // Small popups for one person are one popup, on screen or waiting. The one on screen keeps its own time.
+        if (info.kind === 'again') {
+            const samePerson = (a) => a?.kind === 'again' && !!info.suspect && a.suspect === info.suspect;
+            if (current && !current.leaving && samePerson(current.info)) {
+                current.info = mergedAgain(current.info, info);
+                current.el.querySelector('.clue-popup-title').textContent = againLine(current.info);
+                relayout(); // a longer line may wrap: the toasts below move with it
+                watchYield(current);
+                return true;
+            }
+            const at = queue.findIndex(samePerson);
+            if (at >= 0) { queue[at] = mergedAgain(queue[at], info); return true; }
+        }
         // The same person's cards merge: into the card on screen while it is held, else into one waiting. A confirmed card
         // and the small popup never merge either way, so a confirm and a new clue for one person both show.
         const same = (a, b) => a && b && a.kind === 'cell' && b.kind === 'cell' && a.suspect === b.suspect && !standsAlone(a) && !standsAlone(b);

@@ -4,7 +4,7 @@
 // Run with: bin/test-js test/js/clue-popup-confirm.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, cpSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -31,14 +31,19 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
 const entries = await import(entriesUrl);
 const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
 
+// the whole engine as real files, so the mail and OSINT minigames import as they do in the game
 const dir = mkdtempSync(join(tmpdir(), 'clue-confirm-'));
+cpSync(js, dir, { recursive: true });
+if (oldDir) cpSync(oldDir, dir, { recursive: true });
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['utils/npc-headshot.js', 'ui/clue-popup.js']) {
-    mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    writeFileSync(join(dir, rel), read(rel));
-}
 const { startCluePopup } = await import(pathToFileURL(join(dir, 'ui/clue-popup.js')));
 const { JSDOM } = await import('jsdom');
+const boot = new JSDOM('<!doctype html><body></body>');
+globalThis.window = boot.window;
+globalThis.document = boot.window.document;
+const { MailClientMinigame } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-client-minigame.js')));
+const { applyActions } = await import(pathToFileURL(join(dir, 'systems/apply-actions.js')));
+const { OsintBrowserMinigame } = await import(pathToFileURL(join(dir, 'minigames/osint-browser/osint-browser-minigame.js')));
 
 const sleep = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -56,7 +61,7 @@ const FACTS = {
 };
 const note = (clue) => ({ label: 'A note', text: 'The note says Erik had something.', hearsay: { suspect: 's2', clue, source: 'mythos' } });
 
-function scenario(facts, { cluePopup = true, people, clues } = {}) {
+function scenario(facts, { cluePopup = true, people, clues, extra = {} } = {}) {
     return {
         social: {
             people: people || [{ id: 's1', name: 'Ngozi Okoro' }, { id: 's2', name: 'Erik Lindqvist' }],
@@ -68,7 +73,8 @@ function scenario(facts, { cluePopup = true, people, clues } = {}) {
                 clues: clues || { c_a: { slot: 'one', label: 'Dock' }, c_b: { slot: 'two', label: 'Badge' }, c_x: { slot: 'two', label: 'Torch' } },
                 profiles: [{ id: 'p', label: 'P', text: 't', rule: { all: [{ has: 'c_a' }] } }],
                 verdicts: { allowed: ['accuse', 'report'], when: 'anytime', reveal: 'end' },
-                ...(cluePopup === undefined ? {} : { cluePopup })
+                ...(cluePopup === undefined ? {} : { cluePopup }),
+                ...extra
             }
         }
     };
@@ -82,11 +88,12 @@ async function page({ facts = clone(FACTS), held = [], globals = null, popup = t
     const g = globals || {};
     for (const f of held) g[`se_intel_${f}`] = true;
     const toasts = [];
+    const syncs = { count: 0 };
     const dispatcher = new Dispatcher();
     delete globalThis.document;
     globalThis.window = {
         gameState: { globalVariables: g }, gameScenario: sc, eventDispatcher: dispatcher,
-        stateSync: { sync() {}, nextClientTs: () => 1 }, addEventListener() {}, removeEventListener() {},
+        stateSync: { sync() { syncs.count += 1; }, nextClientTs: () => 1 }, addEventListener() {}, removeEventListener() {},
         gameAlert: (...a) => toasts.push(a)
     };
     const rt = RT.installDeductionRuntime({ scenario: sc, dispatcher, api: { post: post || (async () => ({})) } });
@@ -102,7 +109,7 @@ async function page({ facts = clone(FACTS), held = [], globals = null, popup = t
         });
         window.__cluePopupStarted = api;
     }
-    const run = (ms) => { for (const t of timers.filter((x) => x.ms === ms)) { timers.splice(timers.indexOf(t), 1); t.fn(); } };
+    const run = (ms) => { for (const t of timers.filter((x) => x.ms === ms)) { if (!timers.includes(t)) continue; timers.splice(timers.indexOf(t), 1); t.fn(); } };
     const text = (el, cls) => el.querySelector(cls)?.textContent;
     /** Every card shown and waiting, in order, dismissing each. */
     const drain = async () => {
@@ -116,7 +123,7 @@ async function page({ facts = clone(FACTS), held = [], globals = null, popup = t
         }
         return out;
     };
-    live = { rt, g, sc, toasts, dispatcher, api, dw, run, drain };
+    live = { rt, g, sc, toasts, dispatcher, api, dw, run, drain, syncs };
     await sleep(); // the casebook-entries import: the told states are read from here
     return live;
 }
@@ -345,6 +352,190 @@ test('names and clue words are set as text, never as markup', async () => {
     assert.equal(small[0].title, `${bad}: ${bad}`);
     for (const c of [...full, ...small]) assert.equal(c.el.querySelector('img[src="x"]'), null);
     assert.ok(full.some((c) => c.title === bad));
+});
+
+// ---- review fixes ------------------------------------------------------------------------------
+
+const answering = (answer) => async () => clone(answer);
+const FOUND_ENTRY = { ...FACTS.a1, origin: FOUND };
+const popups = async (p) => (await p.drain()).map((c) => [c.heading, c.title]);
+
+test('M1: a favour answer with a find origin confirms a held told clue, once', async () => {
+    const post = answering({ facts: { a1: FOUND_ENTRY } });
+    const p = await page({ held: ['a1'], post, extra: { favours: { s1: {} } } });
+    await p.rt.doFavour('s1');
+    assert.deepEqual(await popups(p), [['CLUE CONFIRMED', 'Ngozi at the dock']]);
+    assert.equal(entries.factTold(p.sc.social.intelFacts.a1), null, 'the casebook is in ink too');
+});
+
+test('M1: a search that confirms a told clue does not also say it was already held', async () => {
+    const post = answering({ settled: true, facts: { a1: FOUND_ENTRY } });
+    const p = await page({ held: ['a1'], post });
+    await p.rt.doSettle('s1', { search: true });
+    assert.deepEqual((await p.drain()).map((c) => c.heading), ['CLUE CONFIRMED']);
+    assert.deepEqual(p.toasts.map((t) => t[0]).filter((m) => /already/.test(m)), []);
+});
+
+// Held for certain, each met once from somewhere else, so a search is another source for all of them
+const THREE = () => ({
+    a1: { label: 'Dock pass', deduction: { suspect: 's1', clue: 'c_a' }, origin: FOUND },
+    a2: { label: 'Ngozi badge', deduction: { suspect: 's1', clue: 'c_b' }, origin: FOUND },
+    a3: { label: 'Ngozi torch', deduction: { suspect: 's1', clue: 'c_x' }, origin: FOUND },
+    b1: clone(FACTS.b1)
+});
+const seen = (...facts) => Object.fromEntries(facts.map((f) => [`ded_src:${f}`, ['object:desk']]));
+
+test('M2: a search of several held clues gives one small popup and no "already have" toast', async () => {
+    const facts = THREE();
+    const post = answering({ settled: true, facts: { a1: facts.a1, a2: facts.a2, a3: facts.a3 } });
+    const p = await page({ facts, held: ['a1', 'a2', 'a3'], globals: seen('a1', 'a2', 'a3'), post });
+    await p.rt.doSettle('s1', { search: true });
+    assert.deepEqual(await popups(p), [['CONFIRMED', 'Ngozi Okoro: Dock, Badge +1']]);
+    assert.deepEqual(p.toasts, []);
+});
+
+test('M2: popups merge while waiting too, and never across people', async () => {
+    const facts = THREE();
+    const p = await page({ facts, held: ['a1', 'a2', 'b1'], globals: seen('a1', 'a2', 'b1') });
+    p.dw.MinigameFramework = { currentMinigame: {} };
+    for (const f of ['a1', 'b1', 'a2']) p.rt.grantFact(f, OBJ('locker'));
+    assert.equal(p.api.pending(), 2);
+    p.dw.MinigameFramework.currentMinigame = null;
+    p.dispatcher.emit('minigame_ended', {});
+    p.run(2);
+    assert.deepEqual((await p.drain()).map((c) => c.title), ['Ngozi Okoro: Dock, Badge', 'Erik Lindqvist: Dock']);
+});
+
+test('M2: merging into the popup on screen keeps its own timer', async () => {
+    const p = await page({ facts: THREE(), held: ['a1', 'a2'], globals: seen('a1', 'a2') });
+    p.rt.grantFact('a1', OBJ('locker'));
+    const first = p.api.current();
+    const title = first.querySelector('.clue-popup-title');
+    p.rt.grantFact('a2', OBJ('locker'));
+    assert.equal(p.api.current(), first);
+    assert.equal(title.textContent, 'Ngozi Okoro: Dock, Badge');
+    assert.equal(p.api.pending(), 1);
+    p.run(2100);
+    p.run(1);
+    assert.equal(p.api.current(), null, 'gone on the first popup\'s own hold');
+});
+
+test('M2: with the popup off a search says today\'s toast', async () => {
+    const facts = THREE();
+    const post = answering({ settled: true, facts: { a1: facts.a1 } });
+    const p = await page({ facts, held: ['a1'], globals: seen('a1'), post, cluePopup: false });
+    await p.rt.doSettle('s1', { search: true });
+    assert.deepEqual(await p.drain(), []);
+    assert.equal(p.toasts.filter((t) => /already/.test(t[0])).length, 1);
+});
+
+test('m1: two found cells of one told clue in one round confirm it once', async () => {
+    const facts = clone(FACTS);
+    facts.a1g = { label: 'Dock camera', deduction: { suspect: 's1', clue: 'c_a' }, origin: FOUND };
+    const p = await page({ facts, held: ['a1'] });
+    p.rt.grantReadFacts({ a1f: facts.a1f, a1g: facts.a1g }, 'the door log');
+    assert.deepEqual(heads(await p.drain()), ['CLUE CONFIRMED: Dock pass', 'NEW CLUE: Dock camera']);
+});
+
+test('m2: two mails are two sources; the same highlight again is silent', async () => {
+    const p = await page();
+    const save = (mail) => MailClientMinigame.prototype._saveHighlight.call({ _refresh() {} }, { id: 'h1', grants: 'a2' }, { id: mail });
+    save('m1');
+    assert.deepEqual((await p.drain()).map((c) => c.heading), ['NEW CLUE']);
+    save('m1');
+    assert.deepEqual(await p.drain(), []);
+    save('m2');
+    assert.deepEqual((await p.drain()).map((c) => c.heading), ['CONFIRMED']);
+    assert.deepEqual(p.g['ded_src:a2'], ['mail:m1:h1', 'mail:m2:h1']);
+});
+
+test('m2: a withheld clue claimed from a mail keeps which mail', async () => {
+    const facts = clone(FACTS);
+    const entry = facts.a2;
+    delete facts.a2;
+    const p = await page({ facts, post: answering({ granted: true, facts: { a2: entry } }), extra: { skeleton: { a2: { suspect: 's1', slot: 'two' } } } });
+    window.applyActions = applyActions; // the real one: the claimed entry is granted through it
+    p.rt.grantFact('a2', { source: 'mail', via: 'mail:m1:h1' });
+    await sleep(60);
+    assert.deepEqual(p.g['ded_src:a2'], ['mail:m1:h1']);
+});
+
+test('m2: a second OSINT page is another source', async () => {
+    const p = await page({ held: ['a2'], globals: { 'ded_src:a2': ['object:desk'] } });
+    const note = (pageId) => {
+        const view = Object.create(OsintBrowserMinigame.prototype);
+        Object.assign(view, { params: {}, place: { view: 'page', site: { id: 'club' }, pageId }, _collected: [], _openClaimed: new Set() });
+        const via = view._pageVia?.().via;
+        p.rt.grantFact('a2', { source: 'osint', ...(via ? { via } : {}) });
+    };
+    note('ngozi');
+    note('archive');
+    assert.deepEqual(p.g['ded_src:a2'], ['object:desk', 'osint:club.ngozi', 'osint:club.archive']);
+    const src = readFileSync(join(dir, 'minigames/osint-browser/osint-browser-minigame.js'), 'utf8');
+    assert.equal(src.split("source: 'osint', ...this._pageVia() }").length - 1, 2, 'both grant calls pass it');
+});
+
+test('m3: a pocket search after a favour from the same person is another source', async () => {
+    const facts = THREE();
+    const post = answering({ settled: true, facts: { a2: facts.a2 } });
+    const p = await page({ facts, held: ['a2'], globals: { 'ded_src:a2': ['deduction_favour:s1'] }, post });
+    await p.rt.doSettle('s1', { search: true });
+    assert.deepEqual((await p.drain()).map((c) => c.heading), ['CONFIRMED']);
+});
+
+test('m3: a first grant by restore keeps its source, silently', async () => {
+    const p = await page();
+    p.rt.grantFact('a2', { source: 'deduction_restore', objectId: 'locker' });
+    assert.deepEqual(await p.drain(), []);
+    again(p, OBJ('rota'));
+    assert.deepEqual((await p.drain()).map((c) => c.heading), ['CONFIRMED']);
+});
+
+test('m3: a restored mail claim cannot say which mail, so the next one is taken silently', async () => {
+    const p = await page();
+    p.rt.grantFact('a2', { source: 'deduction_restore', via: 'mail:' });
+    again(p, { source: 'mail', via: 'mail:m1:h1' });
+    assert.deepEqual(await p.drain(), []);
+    assert.deepEqual(p.g['ded_src:a2'], ['mail:m1:h1']);
+});
+
+test('m4: ded_src is a listed prefix, keeps the first twelve sources and then says nothing', async () => {
+    assert.equal(RT.PREFIX.src, 'ded_src:');
+    const first = Array.from({ length: 12 }, (_, i) => `object:o${i}`);
+    const p = await page({ held: ['a2'], globals: { 'ded_src:a2': [...first] } });
+    again(p, OBJ('rota'));
+    again(p, OBJ('rota'));
+    assert.deepEqual(await p.drain(), []);
+    assert.deepEqual(p.g['ded_src:a2'], first);
+});
+
+test('m4: keeping the first source asks for no sync of its own', async () => {
+    const p = await page();
+    const count = async (cluePopup) => {
+        const q = cluePopup ? p : await page({ cluePopup: false });
+        q.syncs.count = 0;
+        q.rt.grantFact('a2');
+        await sleep();
+        return q.syncs.count;
+    };
+    const on = await count(true);
+    assert.equal(on, await count(false));
+});
+
+const lateNote = async (clue) => {
+    const facts = clone(FACTS);
+    facts.mythos_b2 = note(clue);
+    const p = await page({ facts, held: ['b2'] });
+    p.rt.grantFact('mythos_b2', { source: 'ink', npcId: 's1' });
+    return (await p.drain()).map((c) => [c.kind, c.heading, c.title]);
+};
+
+test('HACK1: a late Mythos note that is right about a certain clue is the small popup only', async () => {
+    assert.deepEqual(await lateNote('c_b'), [['again', 'CONFIRMED', 'Erik Lindqvist: Badge']]);
+});
+
+test('HACK1: a late Mythos note that is wrong gets today\'s HEARD card and nothing new', async () => {
+    assert.deepEqual((await lateNote('c_x')).map((c) => c.slice(0, 2)), [['hearsay', 'HEARD']]);
 });
 
 test.after(() => live?.rt.uninstall());
