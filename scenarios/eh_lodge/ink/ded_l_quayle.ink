@@ -500,9 +500,9 @@ Prof. Harriet Quayle: Who did you have in mind?
 
 === quayle_fav_undone ===
 { player_role == "con_artist":
-    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the whole strip is yours.
+    Prof. Harriet Quayle: You haven't read from the sea prayers at the lectern yet, dear. Do that and the whole strip is yours.
 - else:
-    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the cards are yours.
+    Prof. Harriet Quayle: You haven't read from the sea prayers at the lectern yet, dear. Do that and the cards are yours.
 }
 + [I'll do that first. #kind:say]
     // After an earlier no, this is the yes.
@@ -562,8 +562,8 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === quayle_fav_offer ===
 ~ quayle_fav_heard = true
-Prof. Harriet Quayle: Bring me that if you find it. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
-Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
+Prof. Harriet Quayle: Bring me that if you find it. There is one thing more. The Athenaeum has an old book of sea prayers, older than the building, somewhere in the library.
+Prof. Harriet Quayle: Read a page of it aloud at the lectern, and let my recorder catch it. My voice shakes too much these days.
 { player_role == "con_artist":
     Prof. Harriet Quayle: Do that, and when you bring me the piece, my whole unsold strip of raffle cards is yours. More cards than you've got.
 - else:
@@ -599,7 +599,7 @@ Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. 
 
 === quayle_fav_back ===
 { not quayle_fav_heard: -> quayle_fav_offer }
-Prof. Harriet Quayle: Changed your mind, dear? Just the old words, read aloud at the lectern.
+Prof. Harriet Quayle: Changed your mind, dear? Just a page of the sea prayers, read aloud at the lectern.
 -> quayle_fav_choices
 
 // The tool line (A: two raffle cards, B: the Con Artist's whole strip of four). Only if the words were read before

@@ -4373,7 +4373,9 @@
         {"type": "sideboard", "id": "lodge_bar_spirits", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
         {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.3}}},
         {"type": "sideboard", "id": "lodge_bar_cask", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
-        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}}
+        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}},
+        <%# Influence plan 2.2: Menon's photo needs this lantern at the terrace rail. In the open, in the room that leads out. %>
+        {"type": "lantern", "id": "lodge_signal_lantern", "name": "Old signal lantern", "takeable": true, "position": {"x": 7.9, "y": 2.2}, "sprite": "eh_lodge_caged_lantern_out", "observations": "Brass, green glass, a wick that still smells of paraffin. A box of matches is tied to the handle with string.", "onPickup": {"setVariable": {"lodge_lantern_held": true}}}
       ]
     },
     "lodge_terrace": {
@@ -4654,11 +4656,11 @@
               ] }
           ]
         },
-        <%# Favours v4 (Menon, M1): the rail above the water. The photo needs the piece held (pq_ded_l_menon_ready) and a quiet
+        <%# Favours v4 (Menon, M1): the rail above the water. The photo needs the signal lantern held (lodge_lantern_held) and a quiet
             terrace (no tide creature, guest or finale). It raises ded_l_menon_deep (handler rows, M3). Plain wall_rail2 sprite. %>
         <% menon_free = "!globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale"
            # A knock-out never sets _off (only a fight that ends in a calm does), so each job place checks ded_l_<s>_down too.
-           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready"
+           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.lodge_lantern_held"
            menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
         {
           "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 6.5, "y": 7.6 },
@@ -4667,11 +4669,11 @@
           "triggerOnInteract": [
             { "type": "hint", "title": "Terrace rail", "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
               "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed || globalVars.lodge_fav_menon_off || globalVars.ded_l_menon_down" },
-            { "type": "hint", "title": "Terrace rail", "message": "Menon wants the piece in the photo. Bring it here first.",
-              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && !globalVars.pq_ded_l_menon_ready" },
+            { "type": "hint", "title": "Terrace rail", "message": "Ravi wanted the old signal lantern held up here.",
+              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && !globalVars.lodge_lantern_held" },
             { "type": "hint", "title": "Terrace rail", "message": "Not now. Wait till the terrace is quiet.", "condition": <%= menon_busy.to_json %> },
             { "type": "confirm_action", "condition": <%= "#{menon_ready} && #{menon_free}".to_json %>,
-              "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
+              "text": "The rail above the water, with the sea steps behind. Ravi wanted a photo of the lantern here.",
               "confirmLabel": "Take the photo", "cancelLabel": "Not yet",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_menon_deep_up", "value": true, "condition": <%= "!globalVars.pq_ded_l_menon_handed && #{menon_free}".to_json %> },
@@ -4679,7 +4681,7 @@
                 { "type": "reveal_hostiles", "npcs": ["ded_l_menon_deep"], "condition": "globalVars.lodge_menon_deep_up" },
                 { "type": "lighting_dip", "condition": "globalVars.lodge_menon_deep_up" },
                 { "type": "play_sound", "sound": "body_fall", "condition": "globalVars.lodge_menon_deep_up" },
-                { "type": "hint", "title": "Terrace rail", "condition": "globalVars.lodge_menon_deep_up", "message": "You hold it up at the rail and take the photo, with the sea steps behind. Something wet hauls itself up the steps towards you. It's slow. You can run for the bar, shut the door on it, or fight." }
+                { "type": "hint", "title": "Terrace rail", "condition": "globalVars.lodge_menon_deep_up", "message": "You strike a match and hold the lantern up. Green light spills over the rail onto the water. Ravi's phone clicks. Something wet hauls itself up the steps towards you. It's slow. You can run for the bar, shut the door on it, or fight." }
               ] }
           ]
         },
@@ -5323,13 +5325,15 @@
           "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns.",
           "_why_trigger": "Favours v4 (Quayle Q2): while her favour is open, a tap offers the read-aloud; at every other time the page opens in the reader as before. Not onRead (once per page). The two Narrator toasts are joined: two hint toasts from one tap can push each other off.",
           "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
+          "requiresItem": "lodge_sea_prayers",
+          "requiresItemHint": "You've nothing to read from. Professor Quayle said the book is somewhere in the library.",
           "triggerOnInteract": [
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
-              "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
+              "text": "You lay the book of sea prayers open on the lectern. Prof. Quayle's recorder is running in your hand.",
               "confirmLabel": "Read it aloud", "cancelLabel": "Not now",
               "onConfirm": [
                 { "type": "set_global", "key": "lodge_fav_quayle_done", "value": true, "condition": "!globalVars.pq_ded_l_quayle_handed" },
-                { "type": "hint", "title": "The lectern", "condition": "globalVars.lodge_fav_quayle_done", "message": "You read the old words aloud, slowly, with her recorder running. Under the floor, something knocks back. Three slow knocks." },
+                { "type": "hint", "title": "The lectern", "condition": "globalVars.lodge_fav_quayle_done", "message": "You read the page aloud, slowly. The recorder's red light stays on to the end. Under the floor, something knocks back. Three slow knocks." },
                 { "type": "play_sound", "sound": "lock_interact_3", "times": 3, "gapMs": 700, "condition": "globalVars.lodge_fav_quayle_done" },
                 { "type": "lighting_dip", "condition": "globalVars.lodge_fav_quayle_done" }
               ] }
@@ -5367,6 +5371,8 @@
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
           "sprite": "notes_ledger1"
         },
+        <%# Influence plan 2.1: Quayle's lectern read needs this book. In the open on the reading table. %>
+        {"type": "book", "id": "lodge_sea_prayers", "name": "Book of sea prayers", "takeable": true, "position": {"x": 3.75, "y": 6.25, "elevation": 32}, "sprite": "book1", "observations": "Swollen with salt, the spine gone soft. A strip of dried kelp marks a page headed 'For Those Who Go Down to the Sea'."},
         {
           "type": "notes",
           "id": "lodge_society_shelf",
@@ -10331,6 +10337,7 @@ CREDITS
     "ded_hs_struck": false,
     "lodge_snacks_out": false,
     "hargreaves_gwen_asked": false,
+    "lodge_lantern_held": false,
     "lodge_taught_bags": false,
     "lodge_taught_devices": false,
     "lodge_taught_raffle": false,

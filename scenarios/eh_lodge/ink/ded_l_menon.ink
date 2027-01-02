@@ -441,11 +441,11 @@ Ravi Menon: Who are you thinking of?
 === menon_fav_undone ===
 {
 - player_role == "con_artist":
-    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the two blank cards are yours.
+    Ravi Menon: We still haven't done the lantern photo at the terrace rail. Do that and the two blank cards are yours.
 - player_role == "examiner":
-    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the Mythos tokens are yours.
+    Ravi Menon: We still haven't done the lantern photo at the terrace rail. Do that and the Mythos tokens are yours.
 - else:
-    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the copier's yours.
+    Ravi Menon: We still haven't done the lantern photo at the terrace rail. Do that and the copier's yours.
 }
 + [I'll do that first. #kind:say]
     Ravi Menon: Cool. I'll be here. #exit_conversation
@@ -511,14 +511,15 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === menon_fav_offer ===
 ~ menon_fav_heard = true
-Ravi Menon: Bring me that if you find it. And one favour: hold it up at the terrace rail first, so I can get a photo with the sea behind.
+Ravi Menon: Bring me that if you find it. And there is one thing. There's an old signal lantern lying about the lodge.
+Ravi Menon: Light it and hold it up at the terrace rail, and I'll get a photo with the sea behind.
 { player_role == "con_artist":
-    Ravi Menon: Do the photo, then hand it over, and I'll find you two more blank raffle cards. Your card copier can write to them.
+    Ravi Menon: Do the photo, then bring me the piece, and I'll find you two more blank raffle cards. Your card copier can write to them.
 - else:
     { player_role == "examiner":
-        Ravi Menon: Do the photo, then hand it over, and my Mythos tokens are yours. They buy Mythos's help on the network screens.
+        Ravi Menon: Do the photo, then bring me the piece, and my Mythos tokens are yours. They buy Mythos's help on the network screens.
     - else:
-        Ravi Menon: Do the photo, then hand it over, and my card copier's yours. It's what I enrol the hatch cards with.
+        Ravi Menon: Do the photo, then bring me the piece, and my card copier's yours. It's what I enrol the hatch cards with.
     }
 }
 Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
@@ -552,7 +553,7 @@ Ravi Menon: Legend. You hold it up at the rail, and I'll take the photo. #set_gl
 
 === menon_fav_back ===
 { not menon_fav_heard: -> menon_fav_offer }
-Ravi Menon: Still up for holding it at the rail for me? Same deal.
+Ravi Menon: Still up for holding the lantern at the rail for me? Same deal.
 -> menon_fav_choices
 
 // The tool line (A: the card copier, B: the Con Artist's two blank cards). Only if the photo was taken before the
