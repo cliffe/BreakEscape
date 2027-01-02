@@ -5916,7 +5916,7 @@ Defaults the owner may change. This is the one place they are listed.
 - Asking again, a refusal, and talk with no clue in it are free. Nothing is spent when there isn't enough, or when the person has nothing left to tell.
 - A quest and a favour cost nothing to start.
 
-**Talking alone must not solve a case.** Deal each mission 200 times with the real dealing and answering code, with a near-perfect player and quests left out. Compare:
+**Talking alone must not solve a case.** Deal each mission 200 times with the real dealing and answering code, with a near-perfect player and quests left out. There is no ready-made script for this: write a short one for the mission that calls the case code directly, without a browser. Compare:
 
 | Playing | All five suspects settled |
 |---|---|
