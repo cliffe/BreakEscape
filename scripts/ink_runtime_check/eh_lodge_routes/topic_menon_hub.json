@@ -2,7 +2,7 @@
  "steps":[
  {"note":"menon, topic mode: greeting only, then the new hub (five choices, none of the old ones)"},
  {"talk":"menon","picks":["lecture going"]},
- {"said":["Hi! Ravi.","(5 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] About something you found","[choice-tag] needs:tc_mark_ded_l_menon","[choice] I'll let you get on.","Forty slides of coral"],
+ {"said":["Hi! Ravi.","(5 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] Raise a clue you found","[choice-tag] needs:tc_mark_ded_l_menon","[choice] I'll let you get on.","Forty slides of coral"],
   "notSaid":["stick","Could you get","radio mic","forum works behind the scenes","drink on the quiet","other members"]},
  {"expect":{"pq_ded_l_menon_taken":false}},
  {"talk":"menon","knot":"hub","picks":[]},

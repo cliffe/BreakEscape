@@ -3,7 +3,7 @@
 // whatever the ink cannot see, and beaten alone reads the same as wronged alone; (iii) yielders give a note, refusers
 // give none or a refusal note only; (iv) tags are add_note, set_global (lodge_hargreaves_going_private only),
 // exit_conversation and needs*; (v) every path ends on the goodbye and a second dial offers every topic again,
-// except a pretext that failed.
+// except a pretext that failed or a question answered; (vi) a later call greets differently and keeps a refused request.
 // Plain node: node test/js/eh-lodge-phone-calls.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ function allowed(p, name) {
         'lodge_hargreaves_going_private'];
     if (shared.includes(name)) return true;
     if (p === 'barman') return new RegExp(`^${p}_call_(said_\\w+|noted)$`).test(name);
-    return new RegExp(`^(ded_l_${p}_cold|pq_ded_l_${p}_(beaten|wronged|lost)|${p}_call_(said_\\w+|noted))$`).test(name);
+    return new RegExp(`^(ded_l_${p}_cold|pq_ded_l_${p}_(beaten|wronged|lost)|${p}_call_(said_\\w+|heard_\\w+|noted|rang|again))$`).test(name);
 }
 
 const source = (p) => readFileSync(join(inkDir, `ded_l_${p}_phone.ink`), 'utf8');
@@ -138,7 +138,7 @@ test('(iv) only add_note, set_global (going private), exit_conversation and need
     for (const p of Object.keys(PEOPLE)) {
         const code = source(p).split('\n').map((l) => l.replace(/\/\/.*$/, '')).join('\n');
         for (const m of code.matchAll(/^\s*~\s*(\w+)\s*=/gm)) {
-            assert.match(m[1], /^(\w+_call_(said_\w+|noted)|lodge_hargreaves_going_private)$/, `${p} writes ${m[1]}`);
+            assert.match(m[1], /^(\w+_call_(said_\w+|heard_\w+|noted|rang|again)|lodge_hargreaves_going_private)$/, `${p} writes ${m[1]}`);
         }
         for (const m of code.matchAll(/#\s*(\w+)(:[^#\]\n]*)?/g)) {
             assert.ok(['add_note', 'set_global', 'exit_conversation', 'needs', 'needs_reason'].includes(m[1]), `${p}: #${m[1]}`);
@@ -148,10 +148,22 @@ test('(iv) only add_note, set_global (going private), exit_conversation and need
     }
 });
 
-// Pretexts that fail stay spent; everything else is offered again.
+// Pretexts that fail stay spent, and a question the guest answered stays gone; a refused or put-off one is offered
+// again. Oduya's chart question is only put off once the collector lure has landed.
 const SPENT = { wrona: /harbour office/, quayle: /lodge office|speaker's asking/, barman: /committee/ };
+const ANSWERED = {
+    menon: () => /set up the readers/,
+    oduya: (w) => (w.lodge_lure_collector_landed ? /Twenty years/ : /sea chart|Twenty years/),
+    wrona: () => /guest at the lodge/,
+    quayle: () => /see the library/,
+    hargreaves: () => /sea folklore/
+};
+// A guest's way out: the first-call-only "wrong number" exit becomes a thank-you on a later call, so exits are
+// compared apart (exactly one each time). The barman is unchanged and compared whole.
+const EXIT = /wrong number|wrong shop|Thanks, Ravi|Thank you, Delphine|leave the line clear|Sorry to bother|I'll let you go/;
+const dropped = (p, w) => (t) => SPENT[p]?.test(t) || (ANSWERED[p] && (ANSWERED[p](w).test(t) || EXIT.test(t)));
 
-test('(v) every path ends on the goodbye, and a second dial offers every topic again but a failed pretext', () => {
+test('(v) every path ends on the goodbye, and a second dial offers every topic again but a spent or answered one', () => {
     for (const [p, { knot }] of Object.entries(PEOPLE)) {
         for (const w of WORLDS) {
             const first = paths(withGlobals(p, w), knot);
@@ -171,10 +183,13 @@ test('(v) every path ends on the goodbye, and a second dial offers every topic a
             const s = withGlobals(p, after);
             s.ChoosePathString(knot);
             run(s, []);
-            const offered = s.currentChoices.map((c) => c.text).filter((t) => !SPENT[p]?.test(t));
+            const keep = (t) => !dropped(p, w)(t);
+            const offered = s.currentChoices.map((c) => c.text).filter(keep);
             again.ChoosePathString(knot);
             run(again, []);
-            assert.deepEqual(again.currentChoices.map((c) => c.text), offered, `${p}: second dial offers a different menu`);
+            const texts = again.currentChoices.map((c) => c.text);
+            assert.deepEqual(texts.filter(keep), offered, `${p}: second dial offers a different menu`);
+            if (ANSWERED[p]) assert.equal(texts.filter((t) => EXIT.test(t)).length, 1, `${p}: second dial has ${texts} as its exits`);
         }
     }
 });
@@ -191,6 +206,60 @@ test('(v) the call note goes in once, however often the player rings', () => {
         }
         assert.ok(notes <= 1, `${p}: ${notes} notes over three dials`);
     }
+});
+
+// One dial: greeting, the menu it opens on, then each pick in turn and the exit. Returns the state to ring again.
+function dial(p, world, state, picks, varsOnly = false) {
+    const s = withGlobals(p, world);
+    if (state && varsOnly) {
+        // As a real reload: the ink variables come back, visit and read counts do not.
+        const saved = Object.entries(JSON.parse(state).variablesState);
+        assert.ok(saved.length, `${p}: no saved variables to restore`);
+        for (const [k, v] of saved) s.variablesState[k] = v;
+    } else if (state) s.state.LoadJson(state);
+    s.ChoosePathString(PEOPLE[p].knot);
+    const log = [];
+    run(s, log);
+    const greeting = log.map((l) => l.text).join(' ');
+    const menu = s.currentChoices.map((c) => c.text);
+    for (const re of [...picks, EXIT]) {
+        const i = s.currentChoices.findIndex((c) => re.test(c.text) && !isGreyed(c));
+        assert.ok(i >= 0, `${p}: no choice ${re} in ${s.currentChoices.map((c) => c.text)}`);
+        s.ChooseChoiceIndex(i);
+        run(s, log);
+    }
+    return { greeting, menu, state: s.state.toJson() };
+}
+
+// The honest question each guest answers, and the request they refuse (kept on offer). Only Menon refuses one.
+const REPEAT = {
+    menon: { asked: /set up the readers/, refused: /open one for me/ },
+    oduya: { asked: /sea chart/ },
+    wrona: { asked: /guest at the lodge/ },
+    quayle: { asked: /see the library/ },
+    hargreaves: { asked: /sea folklore/ }
+};
+
+test('(vi) a repeat call: new greeting, the answered question gone, a refused one still there', () => {
+    for (const [p, { asked, refused }] of Object.entries(REPEAT)) {
+        const one = dial(p, {}, null, refused ? [asked, refused] : [asked]);
+        // Once with the whole ink state kept, once with variables only.
+        for (const varsOnly of [false, true]) {
+            const two = dial(p, {}, one.state, [], varsOnly);
+            const how = varsOnly ? ' (variables only)' : '';
+            assert.notEqual(two.greeting, one.greeting, `${p}: the same greeting on a later call${how}`);
+            assert.ok(!two.menu.some((t) => asked.test(t)), `${p}: the answered question is offered again${how}`);
+            if (refused) assert.ok(two.menu.some((t) => refused.test(t)), `${p}: the refused request is gone${how}`);
+            assert.ok(two.menu.length >= 1 && two.menu.length <= 6, `${p}: ${two.menu.length} choices${how}`);
+        }
+        // A call that only said goodbye still counts: the next greeting knows them.
+        const quick = dial(p, {}, dial(p, {}, null, []).state, []);
+        assert.notEqual(quick.greeting, one.greeting, `${p}: the same greeting after a goodbye-only call`);
+    }
+    // Oduya puts the chart off once the lure has landed: it stays on offer.
+    const lure = { lodge_lure_collector_landed: true };
+    const put = dial('oduya', lure, dial('oduya', lure, null, [/sea chart/]).state, []);
+    assert.ok(put.menu.some((t) => /sea chart/.test(t)), 'oduya: the put-off chart question is gone');
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
