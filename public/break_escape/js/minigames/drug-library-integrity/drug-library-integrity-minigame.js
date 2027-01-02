@@ -1,7 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
-import { attachScrollCue } from '../../utils/scroll-cue.js';
+import { attachMoreBelowCue, attachScrollCue } from '../../utils/scroll-cue.js';
 
 // Scenario text is plain text: escape it once before it goes into HTML
 
@@ -752,6 +752,7 @@ ${c.warning ? `<div class="dli-modal-warning">${escapeHtml(displayDashes(c.warni
         this.gameContainer.appendChild(overlay);
         this._sourceOverlay = overlay;
         this._hideSceneX(true);
+        this._moreBelow = attachMoreBelowCue(overlay.querySelector('.dli-modal-body'), { anySize: true });
 
         this.addEventListener(overlay.querySelector('.dli-modal-close'), 'click', () => this._closeSourceModal());
 
@@ -767,6 +768,8 @@ ${c.warning ? `<div class="dli-modal-warning">${escapeHtml(displayDashes(c.warni
     }
 
     _closeSourceModal() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
         if (this._sourceOverlay) this._sourceOverlay.remove();
         this._sourceOverlay = null;
         this._hideSceneX(false);

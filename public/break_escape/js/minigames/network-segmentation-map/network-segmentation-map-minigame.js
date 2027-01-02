@@ -48,6 +48,12 @@ import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 /** Beside the hidden SEVER after SEVER, unless the scenario sets severedHint (UI text, never voiced). */
 const DEFAULT_SEVERED_HINT = 'Link severed. Read the results, then close the map with the X to carry on.';
 
+// "Click" reads as "Tap" on a touch-first device, by the tutorial's own test
+function tapWords(text) {
+    if (globalThis.window?.getTutorialManager?.()?.touchFirst !== true) return text;
+    return String(text).replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+}
+
 export class NetworkSegmentationMapMinigame extends MinigameScene {
     // Draws in the shared console window (UI decision X8): title bar and X come from there
     static consoleWindow = true;
@@ -126,6 +132,12 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
                 </div>
             </div>
         `;
+
+        // Phones stack the consequence panel under the map: the cue says the cost is below
+        this._bodyCue = attachMoreBelowCue(this.container.querySelector('.nsm-body'),
+            { footer: this.container.querySelector('.nsm-action-bar') });
+        // Below 500px tall the whole wrapper scrolls instead, and the body does not (the CSS)
+        this._wrapperCue = attachMoreBelowCue(this.container.querySelector('.nsm-wrapper'));
 
         // Reopened after the rules were reviewed: SEVER stays unlocked (sis01 reading R2 D5)
         const reviewedVar = this.params.rulesReviewedVar || 'network_rules_reviewed';
@@ -223,7 +235,9 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         if (this.severed) this._showSevered();
 
         // The confirm's text scrolls when the window is short; the title and YES stay in view
-        this._moreBelow = attachMoreBelowCue(this.container.querySelector('.nsm-modal-body'), { anySize: true });
+        // (the cue sits beside YES, on the buttons' row, so it never lies over the warning)
+        this._moreBelow = attachMoreBelowCue(this.container.querySelector('.nsm-modal-body'),
+            { anySize: true, footer: this.container.querySelector('.nsm-modal-actions') });
 
         this._resizeHandler = () => this._drawConnections();
         window.addEventListener('resize', this._resizeHandler);
@@ -254,6 +268,10 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         }
         this._moreBelow?.destroy();
         this._moreBelow = null;
+        this._bodyCue?.destroy();
+        this._bodyCue = null;
+        this._wrapperCue?.destroy();
+        this._wrapperCue = null;
         super.cleanup();
     }
 
@@ -363,6 +381,8 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
         this.ruleStates[ruleId] = !this.ruleStates[ruleId];
         this._drawConnections();
         this._updateConsequencePanel();
+        this._bodyCue?.update();
+        this._wrapperCue?.update();
 
         if (window.playUISound) window.playUISound('toggle');
     }
@@ -409,7 +429,7 @@ export class NetworkSegmentationMapMinigame extends MinigameScene {
                 <div class="nsm-cons-intro">
                     ${rulesIntro}
                     <br/><br/>
-                    Click each orange dashed line on the map (or its ! marker) to see what it carries and what cutting it would cost. SEVER unlocks once you have opened one.
+                    ${tapWords('Click each orange dashed line on the map (or its ! marker) to see what it carries and what cutting it would cost. SEVER unlocks once you have opened one.')}
                 </div>
             `;
         }

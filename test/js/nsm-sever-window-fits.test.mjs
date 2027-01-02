@@ -24,6 +24,6 @@ assert.match(rule('.nsm-modal > *'), /flex: none/, 'the title and YES keep their
 const markup = js.slice(js.indexOf('<div class="nsm-modal">'), js.indexOf('id="nsm-modal-yes"'));
 assert.ok(/nsm-modal-body">\s*\$\{this\._buildModalBodyHTML\(\)\}\s*<\/div>\s*<div class="nsm-modal-actions">/.test(markup),
     'YES sits after the scrolling text, not in it');
-assert.match(js, /attachMoreBelowCue\([^)]*nsm-modal-body[^)]*\), \{ anySize: true \}\)/, 'a cue shows when text is below');
+assert.match(js, /attachMoreBelowCue\([^)]*nsm-modal-body[^)]*\),\s*\{ anySize: true, footer: [^}]*nsm-modal-actions[^}]*\}\)/, 'a cue shows when text is below');
 assert.match(js, /_moreBelow\?\.destroy\(\)/, 'the cue is removed with the window');
 console.log('nsm-sever-window-fits: OK');

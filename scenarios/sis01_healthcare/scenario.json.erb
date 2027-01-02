@@ -465,7 +465,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "tasks": [
         {
           "taskId": "initiate_backup",
-          "title": "Choose a restore source at the backup console (Major Incident Room)",
+          "title": "Choose a restore source on the backup laptop, left end of the incident room table",
           "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
           "failedWhenGlobal": "backup_reinfected",
           "type": "manual",
@@ -610,27 +610,27 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
 <%# Debrief tally: "of 7" only when all seven questions were asked; a debrief that skipped one
     (no HC-001 review, no restore) says "of 6" or "of 5", and a run with no tally shows neither line. %>
-          { "text": "Strong calls: 0 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 0" },
-          { "text": "Strong calls: 1 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 1" },
-          { "text": "Strong calls: 2 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 2" },
-          { "text": "Strong calls: 3 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 3" },
-          { "text": "Strong calls: 4 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 4" },
-          { "text": "Strong calls: 5 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 5" },
-          { "text": "Strong calls: 6 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 6" },
-          { "text": "Strong calls: 7 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 7" },
-          { "text": "Strong calls: 0 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 0" },
-          { "text": "Strong calls: 1 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 1" },
-          { "text": "Strong calls: 2 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 2" },
-          { "text": "Strong calls: 3 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 3" },
-          { "text": "Strong calls: 4 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 4" },
-          { "text": "Strong calls: 5 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 5" },
-          { "text": "Strong calls: 6 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 6" },
-          { "text": "Strong calls: 0 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 0" },
-          { "text": "Strong calls: 1 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 1" },
-          { "text": "Strong calls: 2 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 2" },
-          { "text": "Strong calls: 3 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 3" },
-          { "text": "Strong calls: 4 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 4" },
-          { "text": "Strong calls: 5 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Priya's debrief questions answered well: 0 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Priya's debrief questions answered well: 1 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Priya's debrief questions answered well: 2 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Priya's debrief questions answered well: 3 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Priya's debrief questions answered well: 4 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Priya's debrief questions answered well: 5 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Priya's debrief questions answered well: 6 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 6" },
+          { "text": "Priya's debrief questions answered well: 7 of 7", "style": "entry", "condition": "globalVars.debrief_calls_asked === 7 && globalVars.debrief_strong_calls === 7" },
+          { "text": "Priya's debrief questions answered well: 0 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Priya's debrief questions answered well: 1 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Priya's debrief questions answered well: 2 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Priya's debrief questions answered well: 3 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Priya's debrief questions answered well: 4 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Priya's debrief questions answered well: 5 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 5" },
+          { "text": "Priya's debrief questions answered well: 6 of 6", "style": "entry", "condition": "globalVars.debrief_calls_asked === 6 && globalVars.debrief_strong_calls === 6" },
+          { "text": "Priya's debrief questions answered well: 0 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 0" },
+          { "text": "Priya's debrief questions answered well: 1 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 1" },
+          { "text": "Priya's debrief questions answered well: 2 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 2" },
+          { "text": "Priya's debrief questions answered well: 3 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 3" },
+          { "text": "Priya's debrief questions answered well: 4 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 4" },
+          { "text": "Priya's debrief questions answered well: 5 of 5", "style": "entry", "condition": "globalVars.debrief_calls_asked === 5 && globalVars.debrief_strong_calls === 5" },
           { "text": "Weakest call: the pump warning. The prescription outranks a changed library.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'pump'" },
           { "text": "Weakest call: who decides on isolation. IT and clinical engineering, together.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'isolation'" },
           { "text": "Weakest call: the recovery trade. Speed against how clean the copy was.", "style": "entry", "condition": "globalVars.debrief_calls_asked > 0 && globalVars.debrief_weakest_call === 'recovery'" },
@@ -768,7 +768,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# Pre-deploy blind (3 Dec): Ravi's "I'll shout" bark registers only while his room is loaded,
     so after a reload the scan finished silently. The toast tells the player wherever they are. %>
       "actions": [
-        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console." }
+        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice on the backup laptop." }
       ],
       "showCountdown": false,
       "onceOnly": true
@@ -2756,7 +2756,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         {
           "type": "backup_recovery",
           "id": "backup_console",
-          "name": "Backup Recovery Console",
+          "name": "Backup recovery laptop (left end of table)",
           "position": "as-type:laptop",
           "takeable": false,
           "puzzle_graph_role": "lock",
@@ -2908,7 +2908,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           },
           "postitNote": "NAS: fast, ask Ravi to scan it first | Cloud: clean, 18 h | Tape: clean, days | Isolate the network before you restore anything",
           "showPostit": true,
-          "observations": "The backup recovery console. Pick one of three restore sources.",
+          "observations": "The backup recovery laptop, at the left end of the table. Pick one of three restore sources.",
           "contents": [
             {
               "type": "notes",
@@ -3145,8 +3145,11 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "minigameData": { "timerRef": "ico_deadline" },
-          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left. The countdown runs fast: those 63 hours take about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
-          "observations": "The ICO checklist and deadline. The same countdown runs in the top-right corner."
+          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
+          "observations": "The ICO checklist. The countdown top right runs fast: 63 hours is about 45 minutes of play.",
+          "textVariants": [
+            { "condition": "globalVars.ico_notified", "value": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST: CLOSED\n  Submitted to the ICO. Further facts can follow in phases (Article 33).\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems." }
+          ]
 <%# TODO[MINIGAME]: Replace this tablet with MG-16 Disclosure & Regulatory Notification Console
     (HTML/CSS). MG-16 would embed a live countdown, editable notification templates, and a
     consequence log per recipient (ICO / NHS England / patients/public).

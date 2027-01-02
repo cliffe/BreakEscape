@@ -20,6 +20,11 @@
     flex: 1 1 auto;
 }
 
+/* The panel keeps its full height in the window body, so the "more below" cue comes after it */
+html .minigame-container .console-body.sis-threshold-minigame-game-container > .sis-threshold {
+    flex-shrink: 0;
+}
+
 /* The table and buttons keep a readable width inside the wide window; the pop-up overlay
    covers the whole body */
 .sis-threshold-main {
@@ -218,8 +223,16 @@
 }
 
 .sis-modal {
-    background: #161c26;
-    border: 2px solid #5b7399;
+    /* The theme's pixel frame, as on the game's other panels: the overlay is black, so a
+       plain border reads as no frame at all */
+    border: var(--ui-frame-px, 18px) solid #5b7399;
+    border-image-source: var(--ui-frame-image);
+    border-image-slice: var(--ui-frame-slice, 9);
+    border-image-width: var(--ui-frame-px, 18px);
+    border-image-repeat: var(--ui-frame-repeat, stretch);
+    background-color: #161c26;
+    background-clip: padding-box;
+    image-rendering: pixelated;
     font-family: 'GNF', 'VT323', monospace;
     max-width: 720px;
     width: 100%;

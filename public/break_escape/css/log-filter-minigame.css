@@ -462,6 +462,10 @@
     cursor: pointer;
     padding: 3px 8px;
     letter-spacing: 0.03em;
+    /* wrap between words only, never inside "INVESTIGATE" */
+    overflow-wrap: normal;
+    word-break: keep-all;
+    flex-shrink: 0;
 }
 
 .lf-detail-btn:hover {
@@ -1096,7 +1100,7 @@
         /* The buttons come first, two by two, so [FLAG SESSION] is in view when a row is picked;
            the fields follow and scroll */
         display: grid;
-        grid-template-columns: 6fr 5fr; /* [INVESTIGATE needs the wider one */
+        grid-template-columns: minmax(min-content, 6fr) minmax(0, 5fr); /* never narrower than "[INVESTIGATE" */
         gap: 4px;
         align-content: start;
     }
@@ -1127,7 +1131,9 @@
         padding: 0 2px;
         letter-spacing: 0;
         line-height: 16px;
-        overflow-wrap: anywhere;
+        /* between words only: this rule outranks the one on .lf-detail-btn */
+        overflow-wrap: normal;
+        word-break: keep-all;
     }
 
     .lf-detail-back {

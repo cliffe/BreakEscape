@@ -620,7 +620,10 @@ export class SiemDashboardMinigame extends MinigameScene {
         this.queueListEl.appendChild(sourcesSection);
         this.queueListEl.appendChild(sourcesBox);
 
-        this.queueCountEl.textContent = queuedAlertsText(escalated.length);
+        // Reopened after the triage was decided, the queue is empty but not "0 queued": say nothing
+        const globals = window.gameState?.globalVariables || {};
+        const decided = globals.siem_escalated === true || globals.siem_missed_alerts === true;
+        this.queueCountEl.textContent = (decided && !escalated.length) ? '' : queuedAlertsText(escalated.length);
     }
 
     renderSeverityChart() {

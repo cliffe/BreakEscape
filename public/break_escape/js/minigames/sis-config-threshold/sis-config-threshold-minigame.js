@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // Scenario text is plain text: escape it once before it goes into HTML
 
@@ -139,6 +140,8 @@ export class SisConfigThresholdMinigame extends MinigameScene {
         `;
 
         this.gameContainer.appendChild(container);
+        // On a landscape phone Compare and Confirm start below the fold: the window body scrolls
+        this._moreBelow = attachMoreBelowCue(this.gameContainer);
 
         // The pop-up layer covers the whole window (not the scrolling body), so a pop-up
         // opened on a scrolled form is always on screen
@@ -180,6 +183,8 @@ export class SisConfigThresholdMinigame extends MinigameScene {
             window.eventDispatcher.off(this._certEvent, this._certHandler);
         }
         this._certHandler = null;
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
         super.cleanup();
     }
 
