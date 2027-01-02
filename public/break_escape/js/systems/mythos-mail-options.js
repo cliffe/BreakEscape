@@ -134,6 +134,7 @@ export function buildMailOptions(d) {
     for (const part of ['greeting', 'pretext', 'ask']) {
         for (const id of setOf(part)) {
             const tpl = templates[id];
+            if (tpl.callAway === true) continue; // sends them off their desk (call-away.js): the player's own send only
             for (const f of fillings(tpl.slots, optionsFor, aboutValue)) {
                 const base = { template: id, slots: slotValues(f), label: fillText(tpl, f), about: aboutAny(f), aboutLabels: aboutLabels(f) };
                 const k = `${id}|${fillKey(f)}`;

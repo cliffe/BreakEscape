@@ -442,7 +442,11 @@ export function personMailStatus(target, { sentMark = false } = {}) {
     const stuck = (j) => j.kind === 'ink' && queue?._due?.has(j.jobId) && queue.now() - queue._due.get(j.jobId) > INK_GIVE_UP_MS;
     for (const st of states) {
         for (const box of Object.values(st.mailboxes && typeof st.mailboxes === 'object' ? st.mailboxes : {})) {
-            for (const m of listOf(box?.messages)) if (m.targetId === target.id && typeof m.id === 'string') sends.push(m);
+            // A call-away ask (call-away.js) moves them off their desk; it says nothing about winning them
+            for (const m of listOf(box?.messages)) {
+                if (m.targetId === target.id && typeof m.id === 'string'
+                    && social().templates?.[m.templates?.ask]?.callAway !== true) sends.push(m);
+            }
         }
         for (const j of listOf(st.jobs)) if (typeof j.msgId === 'string') (stuck(j) ? givenUp : jobIds).add(j.msgId);
     }
