@@ -14,6 +14,7 @@ const { safeEvaluateCondition } = await import('../../public/break_escape/js/sys
 const { CallAwaySystem, canCallAway, WAIT_MS, NO_JOB_MS } = await import('../../public/break_escape/js/systems/call-away.js');
 const { default: NPCEventDispatcher } = await import('../../public/break_escape/js/systems/npc-events.js');
 const { makeWorld } = await import('./fixtures/needs-stub-world.mjs');
+const { performSend } = await import('../../public/break_escape/js/minigames/mail-client/mail-bridge.js');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = join(root, 'scenarios/test_call_away');
@@ -37,7 +38,7 @@ test('the fixture: three people who can be called, their screens, the hold and t
     }
     assert.equal(npc('careless_carol').habits.locksScreen, 'never');
     assert.equal(npc('careful_colin').habits.locksScreen, 'always');
-    assert.deepEqual(office.objects.map(o => o.id), ['carol_pc', 'colin_pc']);
+    assert.deepEqual(office.objects.map(o => o.id), ['carol_pc', 'colin_pc', 'call_mail_terminal']);
     assert.equal(scenario.globalVariables.needs_hold_held_hana, true);
     const rack = scenario.rooms.server_room.objects.find(o => o.id === 'call_point');
     assert.deepEqual(rack.affordance, { satisfies: 'called_away', restores: 100, useSeconds: 60, capacity: 2 });
@@ -136,6 +137,72 @@ test('each outcome is exactly one line, by either route', () => {
             assert.deepEqual(busy('already_away'), [via === 'chat' ? "I'm already on that." : `${who} is already out.`]);
         }
     }
+});
+
+test('the three phone lines stay quiet for an emailed request; coming back still completes the task', () => {
+    for (const [id] of PEOPLE) {
+        const holds = (m, data) => !m.condition || safeEvaluateCondition(m.condition, data);
+        const fromDesk = (name, reason) => mappings(desk, `${name}:${id}`).filter(m => holds(m, { npcId: id, via: 'email', reason }));
+        for (const reason of ['busy', 'no_route', 'already_away']) {
+            assert.deepEqual(fromDesk('call_away_busy', reason), [], `${id} ${reason}`);
+        }
+        assert.deepEqual(fromDesk('call_away_silent', 'no_answer'), [], id);
+        assert.equal(fromDesk('call_away_back', null).filter(m => m.completeTask).length, 1, id);
+    }
+});
+
+/** One real send of `pretext` + `ask` to a target: the sent record, the reply job and the globals written. */
+function mailed(target, pretext, ask) {
+    const { social } = scenario;
+    const account = social.mailClient.accounts[0];
+    const globals = structuredClone(scenario.globalVariables);
+    const jobs = [];
+    window.gameState.globalVariables = globals;
+    const out = performSend({
+        scheduler: { commitSent() {}, scheduleTextJob: job => jobs.push(job) },
+        social, globals, account, config: social.mailClient,
+        mailState: { mailboxes: { [account.mailbox]: { messages: [] } }, metrics: {} }
+    }, {
+        fromAccount: account.id, to: target.address, targetId: target.id, subject: 's_check',
+        templates: { from: 'from_own', greeting: 'greet_plain', pretext, ask }, slots: {}
+    });
+    return { out, jobs };
+}
+
+test('email: Carol and Hana are each offered a marked ask and an ordinary one, with replies for both', () => {
+    const { templates, phishTargets } = scenario.social;
+    assert.equal(templates.ask_server_room.callAway, true);
+    assert.match(templates.ask_server_room.text, /server room/);
+    assert.notEqual(templates.ask_reply.callAway, true);
+    assert.deepEqual(phishTargets.map(t => t.inRoom), ['careless_carol', 'held_hana']);
+    for (const t of phishTargets) {
+        assert.deepEqual(t.templateSets.ask, ['ask_reply', 'ask_server_room'], t.id);
+        assert.ok(t.replies.landed && t.replies.missed && t.replies.busy && t.replies.byChoice.ask_server_room, t.id);
+        assert.ok(t.emailReplyDelay <= 10, t.id);
+        assert.equal(scenario.globalVariables[`phish_${t.id}_landed`], false);
+    }
+});
+
+test('email: the ordinary ask sets the outcome global, the marked one does not, and the wrong opening misses', () => {
+    for (const t of scenario.social.phishTargets) {
+        const cases = [
+            ['pretext_check', 'ask_reply', 'landed', t.replies.landed, `phish_${t.id}_landed`],
+            ['pretext_check', 'ask_server_room', 'called_away', t.replies.byChoice.ask_server_room, null],
+            ['pretext_other', 'ask_reply', 'failed', t.replies.missed, `phish_${t.id}_landed`],
+            ['pretext_other', 'ask_server_room', 'failed', t.replies.missed, null]
+        ];
+        for (const [pretext, ask, outcome, reply, global] of cases) {
+            const { out, jobs } = mailed(t, pretext, ask);
+            const at = `${t.id} ${pretext} ${ask}`;
+            assert.equal(out.gameResult.outcome, outcome, at);
+            assert.equal(jobs.length, 1, at);
+            assert.equal(jobs[0].text, reply, at);
+            // The scheduler sets a job's outcomeGlobal only when the send landed
+            if (outcome !== 'failed') assert.equal(jobs[0].outcomeGlobal, global, at);
+            assert.equal(jobs[0].landed, outcome !== 'failed', at);
+        }
+    }
+    window.gameState.globalVariables = {};
 });
 
 test('the module is installed by the game and ticked after the mail scheduler', () => {

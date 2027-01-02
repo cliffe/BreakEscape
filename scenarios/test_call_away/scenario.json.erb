@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Call away\n\nThrowaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first. There is also a cake in the corridor, which you can pick up and put down somewhere else.",
+  "scenario_brief": "TEST: Call away\n\nThrowaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first. There is also a cake in the corridor, which you can pick up and put down somewhere else. You can also email Carol or Hana from the mail terminal in the office: pick the equipment check opening, then either ask.",
   "endGoal": "Test only: watch who leaves, and what their screen does.",
   "show_scenario_brief": "on_start",
   "startRoom": "office",
@@ -24,7 +24,12 @@
     "chat_colin_count": 0,
     "out_hana": false,
     "chat_hana_count": 0,
-    "cake_servings": 2
+    "cake_servings": 2,
+    "se_intel_equipment_check": false,
+    "phish_carol_mail_attempts": 0,
+    "phish_hana_mail_attempts": 0,
+    "phish_carol_mail_landed": false,
+    "phish_hana_mail_landed": false
   },
   "objectives": [
     {
@@ -55,6 +60,89 @@
       "observations": "Your work phone."
     }
   ],
+  "social": {
+    "people": [
+      { "id": "carol", "kind": "cast", "address": "carol@callaway.example", "forms": { "full": "Carol" } },
+      { "id": "hana", "kind": "cast", "address": "hana@callaway.example", "forms": { "full": "Hana" } }
+    ],
+    "intelFacts": {
+      "equipment_check": {
+        "text": "Staff are expecting today's equipment check.",
+        "subject": "carol",
+        "source": "test_brief",
+        "provides": [
+          { "type": "document", "value": "check_note", "label": "today's equipment check", "kind": "distinctive" }
+        ]
+      }
+    },
+    "templates": {
+      "from_own": { "part": "from", "text": "{account_name} <{account_address}>", "slots": [] },
+      "greet_plain": { "part": "greeting", "text": "Hello,", "slots": [] },
+      "pretext_other": { "part": "pretext", "text": "I'm writing about something else.", "slots": [], "urgency": "low" },
+      "pretext_check": { "part": "pretext", "text": "I'm doing today's equipment check.", "slots": [],
+        "implies": [ { "type": "document", "value": "check_note" } ], "urgency": "low" },
+      "ask_reply": { "part": "ask", "text": "Please reply to say you've had this.", "slots": [] },
+      "ask_server_room": { "part": "ask", "callAway": true, "text": "Please come to the server room.", "slots": [] }
+    },
+    "mailClient": {
+      "accounts": [
+        { "id": "tester", "address": "tester@callaway.example", "displayName": "Tester",
+          "kind": "given", "person": null, "mailbox": "tester", "spoofsFrom": false }
+      ],
+      "mailboxes": [ { "id": "tester" } ],
+      "contacts": [
+        { "id": "carol", "person": "carol", "name": "Carol", "addresses": ["carol@callaway.example"], "role": "Can leave her desk", "targetId": "carol_mail" },
+        { "id": "hana", "person": "hana", "name": "Hana", "addresses": ["hana@callaway.example"], "role": "Held at her post", "targetId": "hana_mail" }
+      ],
+      "checklistTiming": "onSend",
+      "bodyMode": "templates",
+      "showRedFlagMeter": false
+    },
+    "phishTargets": [
+      {
+        "id": "carol_mail",
+        "inRoom": "careless_carol",
+        "address": "carol@callaway.example",
+        "displayName": "Carol",
+        "subjects": [ { "id": "s_check", "text": "Equipment check", "topic": "check" } ],
+        "emailReplyDelay": 6,
+        "interests": { "topics": ["check"] },
+        "templateSets": { "from": ["from_own"], "greeting": ["greet_plain"],
+                          "pretext": ["pretext_other", "pretext_check"], "ask": ["ask_reply", "ask_server_room"] },
+        "primedFor": { "distinctiveValues": ["check_note"], "minDistinct": 1, "trusts": ["*"],
+                       "story": "expecting today's equipment check" },
+        "requiredFactors": ["pretextRelevant"],
+        "replies": {
+          "landed": "Got it. I've seen your message.",
+          "missed": "I'm not sure what this is about.",
+          "byChoice": { "ask_server_room": "I've seen your message about the server room. Let me see." },
+          "busy": "Sorry, I can't manage that just now."
+        },
+        "outcome": { "setGlobal": { "phish_carol_mail_landed": true } }
+      },
+      {
+        "id": "hana_mail",
+        "inRoom": "held_hana",
+        "address": "hana@callaway.example",
+        "displayName": "Hana",
+        "subjects": [ { "id": "s_check", "text": "Equipment check", "topic": "check" } ],
+        "emailReplyDelay": 6,
+        "interests": { "topics": ["check"] },
+        "templateSets": { "from": ["from_own"], "greeting": ["greet_plain"],
+                          "pretext": ["pretext_other", "pretext_check"], "ask": ["ask_reply", "ask_server_room"] },
+        "primedFor": { "distinctiveValues": ["check_note"], "minDistinct": 1, "trusts": ["*"],
+                       "story": "expecting today's equipment check" },
+        "requiredFactors": ["pretextRelevant"],
+        "replies": {
+          "landed": "Got it. I've seen your message.",
+          "missed": "I'm not sure what this is about.",
+          "byChoice": { "ask_server_room": "I've seen your message about the server room. Let me see." },
+          "busy": "Sorry, I can't manage that just now."
+        },
+        "outcome": { "setGlobal": { "phish_hana_mail_landed": true } }
+      }
+    ]
+  },
   "rooms": {
     "office": {
       "type": "room_office",
@@ -93,6 +181,21 @@
           "locked": true,
           "lockType": "login",
           "observations": "Colin's desk PC."
+        },
+        {
+          "type": "mail_terminal",
+          "id": "call_mail_terminal",
+          "name": "Mail Terminal",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A test mailbox, for emailing Carol or Hana.",
+          "minigameData": { "accountIds": ["tester"], "defaultAccount": "tester" }
         }
       ],
       "npcs": [
@@ -468,7 +571,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Carol can't get away just now.",
                 "delay": 0,
@@ -479,7 +582,7 @@
             {
               "eventPattern": "call_away_busy:careless_carol",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Carol is already out.",
                 "delay": 0,
@@ -496,7 +599,7 @@
                 "overMinigame": true,
                 "urgent": true
               },
-              "condition": "data.via !== 'chat'"
+              "condition": "data.via !== 'chat' && data.via !== 'email'"
             },
             {
               "eventPattern": "call_away_back:careless_carol",
@@ -515,7 +618,7 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Colin can't get away just now.",
                 "delay": 0,
@@ -526,7 +629,7 @@
             {
               "eventPattern": "call_away_busy:careful_colin",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Colin is already out.",
                 "delay": 0,
@@ -543,7 +646,7 @@
                 "overMinigame": true,
                 "urgent": true
               },
-              "condition": "data.via !== 'chat'"
+              "condition": "data.via !== 'chat' && data.via !== 'email'"
             },
             {
               "eventPattern": "call_away_back:careful_colin",
@@ -562,7 +665,7 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
               "sendTimedMessage": {
                 "message": "Hana can't get away just now.",
                 "delay": 0,
@@ -573,7 +676,7 @@
             {
               "eventPattern": "call_away_busy:held_hana",
               "cooldown": 0,
-              "condition": "data.via !== 'chat' && data.reason === 'already_away'",
+              "condition": "data.via !== 'chat' && data.via !== 'email' && data.reason === 'already_away'",
               "sendTimedMessage": {
                 "message": "Hana is already out.",
                 "delay": 0,
@@ -590,7 +693,7 @@
                 "overMinigame": true,
                 "urgent": true
               },
-              "condition": "data.via !== 'chat'"
+              "condition": "data.via !== 'chat' && data.via !== 'email'"
             },
             {
               "eventPattern": "call_away_back:held_hana",
@@ -609,6 +712,30 @@
               "cooldown": 0,
               "condition": "data.roomId === 'server_room' && !globalVars.out_carol && !globalVars.out_colin && !globalVars.out_hana",
               "bark": "More people would see it in the office."
+            },
+            {
+              "eventPattern": "global_variable_changed:phish_carol_mail_landed",
+              "cooldown": 0,
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "message": "Test: Carol's ordinary ask landed.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:phish_hana_mail_landed",
+              "cooldown": 0,
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "message": "Test: Hana's ordinary ask landed.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
             }
           ]
         }
