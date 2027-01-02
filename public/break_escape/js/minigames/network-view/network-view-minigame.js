@@ -923,7 +923,9 @@ export class NetworkViewMinigame extends MinigameScene {
      * Every item of a looked-round PC with what the scene alone knows: `{ line, key, planted, findingId, ... }` by line
      * (lookItems, as the Console has them). A planted item is paired with the PC's held finding by order: both lists
      * come from the same server list, fixed ones and settings files left out; when the counts differ (the
-     * story fixed a mistake still untested) an item keeps the pairing it had, or has none.
+     * story fixed a mistake still untested) an item keeps the pairing it had, or has none. The page can hold one
+     * more than the PC lists, as the server marks a fixed one only once it is tested; an item with no pairing then
+     * carries the findings it could be (`maybe`), by the same order.
      */
     lookPlan(pcId, row, held = this.lookHeldAt(pcId, row)) {
         const got = lookItems({ system: systemFor(row), seed: hostSeed(row), admin: adminAt(row), look: held.look, lookPaths: row?.lookPaths });
@@ -936,13 +938,19 @@ export class NetworkViewMinigame extends MinigameScene {
             const id = Number.isInteger(entry) ? this.lookPairs.get(nameOf(entry)) : null;
             return id && found.some(f => f.id === id) ? id : null;
         };
+        const extra = found.length - others.length;
+        const which = (entry) => {
+            const findingId = paired(entry);
+            const maybe = !findingId && extra > 0 && Number.isInteger(entry) ? found.slice(entry, entry + extra + 1) : [];
+            return { findingId, maybe: maybe.map(f => ({ id: f.id, open: f.status === 'unconfirmed' })) };
+        };
         const mine = new Set(looks.filter(l => l.shape === 'settings').map(l => l.file));
         const served = settingsPaths(row);
         const out = [];
         // The Console shows no rule in an administrator's session
-        if (!adminAt(row)) got.rules.forEach((r, i) => out.push({ line: 'sudo', key: `sudo:${i}`, rule: r.rule, planted: true, findingId: paired(r.entry) }));
-        got.jobs.forEach((j, i) => out.push({ line: 'cron', key: `cron:${i}`, job: j.line, planted: j.planted, findingId: j.planted ? paired(j.entry) : null }));
-        got.programs.forEach((p, i) => out.push({ line: 'perms', key: `perms:${i}`, path: p.path, rights: p.rights, planted: p.planted, findingId: p.planted ? paired(p.entry) : null }));
+        if (!adminAt(row)) got.rules.forEach((r, i) => out.push({ line: 'sudo', key: `sudo:${i}`, rule: r.rule, planted: true, ...which(r.entry) }));
+        got.jobs.forEach((j, i) => out.push({ line: 'cron', key: `cron:${i}`, job: j.line, planted: j.planted, ...which(j.planted ? j.entry : null) }));
+        got.programs.forEach((p, i) => out.push({ line: 'perms', key: `perms:${i}`, path: p.path, rights: p.rights, planted: p.planted, ...which(p.planted ? p.entry : null) }));
         // A settings file the server reads (the mission's planted paths, on every PC alike) or one read here
         got.settings.forEach((c, i) => out.push({ line: 'config', key: `config:${i}`, file: c.file, lines: c.lines || null,
             served: served.includes(c.file) || mine.has(c.file), here: mine.has(c.file) }));
@@ -962,13 +970,35 @@ export class NetworkViewMinigame extends MinigameScene {
             if (!busy && i.line === 'config') {
                 if (i.served ? !unread.length : this.lookTested.has(k)) state = i.here ? 'done' : 'read';
             } else if (!busy) {
-                if (i.planted && settled(i.findingId)) state = 'done';
+                if (i.planted && (settled(i.findingId) || (i.maybe.length && i.maybe.every(f => settled(f.id))))) state = 'done';
                 else if (!i.planted && this.lookTested.has(k)) state = 'fine';
             }
             const words = i.line === 'sudo' ? { rule: i.rule } : i.line === 'cron' ? { job: i.job }
                 : i.line === 'perms' ? { path: i.path, rights: i.rights } : { file: i.file, ...(state === 'read' && i.lines ? { lines: i.lines } : {}) };
             return { line: i.line, key: i.key, state, ...words };
         });
+    }
+
+    /** One item of a PC as it is now, or null. */
+    lookItem(pcId, key) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        return row ? this.lookPlan(pcId, row).find(i => i.key === key) ?? null : null;
+    }
+
+    /** Send the Confirm for a held finding with the shared wait. A job and its script can be one mistake: the second waits on the first's answer. */
+    async lookConfirm(id, hold) {
+        if (!this.lookOut.has(id)) {
+            const offer = { action: 'confirm', target: id, ids: { findingId: id }, label: CONTROLS.confirm.label, title: CONTROLS.confirm.title, command: null };
+            this.lookHeld.add(id);
+            this.lookConfirming.add(id);
+            this.lookOut.set(id, Promise.all([this.perform(offer), hold]).finally(() => {
+                this.lookHeld.delete(id);
+                this.lookConfirming.delete(id);
+                this.lookOut.delete(id);
+            }));
+        }
+        const [[out]] = await Promise.all([this.lookOut.get(id), hold]);
+        return out;
     }
 
     /**
@@ -978,7 +1008,7 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     async lookTest(pcId, key) {
         const row = this.lookRows().find(r => r.id === pcId);
-        const item = row && this.lookState(pcId, row).done ? this.lookPlan(pcId, row).find(i => i.key === key) : null;
+        const item = row && this.lookState(pcId, row).done ? this.lookItem(pcId, key) : null;
         const k = lookKey(pcId, key);
         if (!item || this.lookBusy.has(k) || !this.gameState?.isActive || this.status !== 'ready') return { sent: false };
         if (item.line === 'config' && item.served) return this.readSettings(pcId, key);
@@ -992,26 +1022,22 @@ export class NetworkViewMinigame extends MinigameScene {
             if (!item.planted) {
                 await hold;
                 this.lookTested.add(k);
-            } else if (!item.findingId) {
+            } else if (!item.findingId && !item.maybe.length) {
                 // Nothing paired (the lists differ): ask for the view again, and never say a real one is fine
                 await Promise.all([hold, Promise.resolve().then(() => this.refetchAfterOps?.()).catch(() => {})]);
                 failed = true;
             } else {
-                const id = item.findingId;
-                const offer = { action: 'confirm', target: id, ids: { findingId: id }, label: CONTROLS.confirm.label, title: CONTROLS.confirm.title, command: null };
-                // A job and its script can be one mistake: the second Test waits on the first one's answer
-                if (!this.lookOut.has(id)) {
-                    this.lookHeld.add(id);
-                    this.lookConfirming.add(id);
-                    this.lookOut.set(id, Promise.all([this.perform(offer), hold]).finally(() => {
-                        this.lookHeld.delete(id);
-                        this.lookConfirming.delete(id);
-                        this.lookOut.delete(id);
-                    }));
+                // With no pairing, test what it could be, in order: the one the story fixed says so, and the rest pair up
+                const tried = new Set();
+                for (let now = item; now; now = this.lookItem(pcId, key)) {
+                    const id = now.findingId ?? now.maybe.find(f => f.open && !tried.has(f.id))?.id;
+                    if (!id || tried.has(id)) break;
+                    tried.add(id);
+                    out = await this.lookConfirm(id, hold);
+                    if (out?.sent && out.answer && out.answer.success !== false) this.lookShown.add(id);
+                    else { failed = !out?.sent; break; }
+                    if (now.findingId) break;
                 }
-                [[out]] = await Promise.all([this.lookOut.get(id), hold]);
-                if (out?.sent && out.answer && out.answer.success !== false) this.lookShown.add(id);
-                else if (!out?.sent) failed = true;
             }
         } finally {
             this.lookBusy.delete(k);

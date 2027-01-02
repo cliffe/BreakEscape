@@ -896,3 +896,35 @@ test('after a reload an administrator still has no rule listed', async () => {
     }
     assert.deepEqual(lines, ['Admin rules for this account: none', 'Admin rules for this account: none']);
 });
+
+// ---- A reload after the story fixed a mistake nobody had tested: the server lists one fewer, and the held row does not say why ----
+
+for (const [which, fixed, live] of [['first', NIGHT, ROTA], ['second', ROTA, NIGHT]]) {
+    test(`reload with the ${which} mistake fixed and untested: Test on the other still finds it`, async () => {
+        const goneId = findingN(which === 'first' ? 1 : 2).id;
+        const liveId = findingN(which === 'first' ? 2 : 1).id;
+        const h = await openItems('linux', [jobLook(live)], { findings: [findingN(1), findingN(2)] });
+        window.ApiClient.networkConfirm = async (f, p) => {
+            const id = typeof p === 'string' ? p : p?.finding_id ?? p?.findingId ?? f;
+            h.confirms.push(id);
+            const at = rowOnServer(h).localFindings.findIndex(x => x.id === id);
+            const row = { ...rowOnServer(h).localFindings[at], status: 'confirmed', kindHidden: undefined, ...(id === goneId ? { fixed: true } : {}) };
+            rowOnServer(h).localFindings[at] = row;
+            return { success: true, finding: clone(row) };
+        };
+        assert.equal(h.li().querySelectorAll('[data-finding]').length, 0);
+        h.press(jobItem(h, live));
+        await wait(900);
+        assert.ok(h.confirms.includes(liveId), h.confirms.join());
+        assert.equal(new Set(h.confirms).size, h.confirms.length, 'each is sent once');
+        assert.equal(jobItem(h, live).dataset.state, 'done');
+        assert.notEqual(h.scene.notice, 'No reply came back. Nothing finished.');
+        assert.equal(h.row().localFindings.find(f => f.id === liveId).status, 'confirmed');
+        // The mended job is an ordinary one now: it is still listed, and its Test says it is fine
+        const sent = h.confirms.length;
+        h.press(jobItem(h, fixed));
+        await wait(900);
+        assert.ok(jobItem(h, fixed).querySelector('.network-look-fine'));
+        assert.equal(h.confirms.length, sent);
+    });
+}
