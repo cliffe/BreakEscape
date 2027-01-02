@@ -83,7 +83,7 @@ VAR hargreaves_ap_caught = false // Synced scenario global: her phone gave its l
 VAR hargreaves_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was said (once)
 VAR tc_open_ded_l_hargreaves = false // Synced scenario global, server-owned: she will take questions about the others
 VAR lodge_mythos_hargreaves_landed = false // Synced scenario global: the Mythos mail to her landed
-VAR hargreaves_gwen_asked = false // NPC-local, saved with her variables: the Gwen question was asked
+VAR hargreaves_gwen_asked = false // Synced scenario global (Gwen's ink reads it): the Gwen question was asked
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -243,7 +243,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 // The landed Mythos mail: she was told to expect the question. Same words in every deal.
 === hargreaves_gwen ===
 ~ hargreaves_gwen_asked = true
-Mei Lin Hargreaves: She did. Ask me whatever you like. #grant_fact:lodge_ask_ded_l_hargreaves
+Mei Lin Hargreaves: She did. Ask me whatever you like. #grant_fact:lodge_ask_ded_l_hargreaves #set_global:hargreaves_gwen_asked:true
 -> hub.topics
 
 // Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.

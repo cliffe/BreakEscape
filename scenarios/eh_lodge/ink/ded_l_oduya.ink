@@ -263,7 +263,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool and not lodge_fav_oduya_forfeit} [Did you have something for me? #kind:ask] -> oduya_fav_tool
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
-+ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not oduya_rapport_gave and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
++ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not oduya_gwen_asked and not oduya_rapport_gave and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
 + [I'll leave you to your drink. #kind:leave]
     Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
     -> hub.topics
@@ -358,7 +358,7 @@ Delphine Oduya: She did. Sit down. What would you like to know? #grant_fact:lodg
 }
 Delphine Oduya: {oduya_trade_heard:You looked it up? Hardly anyone here reads Tidings. Thank you.|You saw that? Hardly anyone here reads it. Thank you.} #delivery: pleased, a little surprised
 // Not after a failed push: that choice says she refuses for the night
-{ not tc_open_ded_l_oduya and not oduya_trick_done and not oduya_trick_won:
+{ not oduya_gwen_asked and not oduya_trick_done and not oduya_trick_won:
     ~ oduya_rapport_gave = true
     Delphine Oduya: Ask me about the others, if you like. I've sold books to most of them. #grant_fact:lodge_ask_ded_l_oduya
 }

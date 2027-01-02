@@ -239,7 +239,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [{lodge_fav_quayle_no and not lodge_fav_quayle_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> quayle_where
 + {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool and not lodge_fav_quayle_forfeit} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|Raise a clue you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
-+ {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
++ {not quayle_done() and not quayle_show_won and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
     Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
     -> hub.topics

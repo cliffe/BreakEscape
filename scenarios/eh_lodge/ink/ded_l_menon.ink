@@ -80,6 +80,7 @@ VAR se_intel_lodge_forum_host = false // Synced scenario global: set by saving t
 VAR lodge_lure_forum_landed = false // Synced scenario global (the forum lure landed; read for one line only)
 VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: he will take questions about the others
 VAR menon_rapport_done = false // NPC-local, saved with his variables: the rapport choice was taken (a reload keeps it)
+VAR menon_rapport_gave = false // NPC-local, saved with his variables: the rapport offer itself opened his questions
 VAR menon_after_said = false // NPC-local, saved: his after-the-lure line was said (once)
 VAR lodge_mythos_menon_landed = false // Synced scenario global: the Mythos mail to him landed
 VAR menon_gwen_asked = false // NPC-local, saved with his variables: the Gwen question was asked
@@ -252,13 +253,14 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 {
 - lodge_lure_forum_landed:
     Ravi Menon: After tonight's fake renewal email? Kind of you, but I'll do it myself. #delivery: wry, a bit wary
-- tc_open_ded_l_menon:
+- menon_rapport_gave or menon_gwen_asked:
     // He takes questions already, so the offer warms him instead
     { not ded_l_menon_cold:
         ~ se_influence(5, "talk")
     }
     Ravi Menon: Would you? Brilliant. I'll shout if it fights me.
 - else:
+    ~ menon_rapport_gave = true
     Ravi Menon: Would you? Brilliant. I'll shout when it's due. Ask me anything meanwhile. #grant_fact:lodge_ask_ded_l_menon
 }
 -> hub.topics

@@ -38,6 +38,7 @@ VAR lodge_push_steward_trick = 0 // Synced scenario global (the claim-ticket pus
 VAR lodge_cloak_ticket_found = false // Synced scenario global (the player has picked up the cloakroom ticket)
 VAR steward_trick_done = false // Synced scenario global (the claim-ticket trick was tried and lost; she keeps the ticket)
 VAR steward_trick_won = false // Synced scenario global (the claim-ticket trick worked; the bag's page was handed over)
+VAR hargreaves_gwen_asked = false // Synced scenario global: Mei Lin already takes questions (the Gwen question), so the ticket trick is not needed
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
@@ -291,7 +292,7 @@ Gwen Pryce: It wants signing in. The card's in my drawer, just there.
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?} #kind:ask] -> gwen_favours
 * {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 7} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going? #kind:ask] -> gwen_raffle
-+ {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not tc_open_ded_l_hargreaves} [I've come for Mei Lin's bag. Here's her ticket. #kind:trick] -> gwen_trick
++ {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not hargreaves_gwen_asked} [I've come for Mei Lin's bag. Here's her ticket. #kind:trick] -> gwen_trick
 + {gwen_open_offered()} [Could you help me open something? #kind:ask] -> gwen_open
 + [Anything in lost property? #kind:ask] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you. #kind:help] -> gwen_hand_over
@@ -419,7 +420,7 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 { gwen_open_offered():
     ~ n = n + 1
 }
-{ not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not tc_open_ded_l_hargreaves:
+{ not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not hargreaves_gwen_asked:
     ~ n = n + 1
 }
 { pq_ded_l_steward_ready and not pq_ded_l_steward_handed:
