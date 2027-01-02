@@ -567,3 +567,192 @@ test('with no planted settings path for the system, Look round still posts all f
     assert.deepEqual(look.calls, [ALL]);
     assert.deepEqual(h.handed().view.looks[PC].unread, []);
 });
+
+// ---------------------------------------------------------------------------------------------
+// "This machine" items: the player finds the mistake by comparing, then testing it
+// ---------------------------------------------------------------------------------------------
+
+const ROTA = { script: '/opt/rota/sync.sh', file: '/etc/cron.d/rota' };
+const NIGHT = { script: '/opt/night/pack.sh', file: '/etc/cron.d/night' };
+const jobLook = (j) => ({ via: 'cron', shape: 'root_job', file: j.file, job: `*/5 * * * * root ${j.script}`, script: j.script, mode: '-rwxrwxrwx root root' });
+const WIN_JOB = { script: 'C:\\Rota\\sync.cmd', file: 'unused' };
+const WIN_JOB_LOOK = { via: 'cron', shape: 'root_job', file: 'unused', job: 'C:\\Rota\\sync.cmd (hourly)', script: WIN_JOB.script, mode: '-rwxrwxr-x root frontdesk' };
+const WIN_SVC_LOOK = { via: 'perms', shape: 'service_perms', service: 'BookingSync (runs as LocalSystem)', path: 'C:\\Deskbook\\Sync\\sync.exe', acl: 'BUILTIN\\Users:(OI)(CI)(M)' };
+const DESK_INI = 'C:\\ProgramData\\Deskbook\\deskbook.ini';
+const WIN_SETTINGS = { via: 'config', shape: 'settings', file: DESK_INI };
+
+/** The mission's planted paths (the same on every PC) and the mistakes one PC of each system may have. */
+const CASES = {
+    linux: {
+        paths: { linux: { jobs: [ROTA, NIGHT], settings: [FILE] } },
+        faults: { 'a job': [jobLook(ROTA)], 'a settings file': [SETTINGS] }
+    },
+    windows: {
+        paths: { windows: { jobs: [WIN_JOB], services: [{ path: WIN_SVC_LOOK.path, service: WIN_SVC_LOOK.service }], settings: [DESK_INI] } },
+        faults: { 'a task': [WIN_JOB_LOOK], 'a service': [WIN_SVC_LOOK], 'a settings file': [WIN_SETTINGS] }
+    }
+};
+const itemBody = (system, paths, findings = []) => serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01', system,
+    session: { ...SESSION }, lookPaths: paths, ...(findings.length ? { localFindings: clone(findings) } : {}) }] });
+const findingN = (n, over = {}) => ({ ...FINDING, id: `${PC}.this_machine.m${n}`, alias: `f${n}`, ...over });
+/** The mistakes of a look list that the server holds an untested finding for before "Read the file". */
+const held = (look) => look.filter(l => l.shape !== 'settings').map((l, i) => findingN(i + 1));
+const ROUND = ['sudo', 'cron', 'perms'];
+
+async function openItems(system, look, { findings = held(look), paths = CASES[system].paths, looked = ROUND } = {}) {
+    const h = await open({ body: itemBody(system, paths, findings), look: look.length ? look : null, looked });
+    h.li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    h.items = (line) => [...h.li().querySelectorAll(`[data-look-line="${line}"] + ul [data-look-item]`)];
+    h.item = (text) => [...h.li().querySelectorAll('[data-look-item]')].find(e => e.querySelector('.network-look-text').textContent.includes(text));
+    h.press = (el) => el.querySelector('[data-action="look-test"]').click();
+    h.confirms = [];
+    window.ApiClient.networkConfirm = async (foothold, p) => {
+        h.confirms.push(p.findingId);
+        const row = h.body.footholds[0].hosts[0];
+        row.localFindings = row.localFindings.map(f => (f.id === p.findingId ? { ...f, status: 'confirmed', kindHidden: false } : f));
+        return { success: true, finding: clone(row.localFindings.find(f => f.id === p.findingId)) };
+    };
+    return h;
+}
+/** The whole PC row as drawn, with only the items' own words (the job line, paths and rights) taken out. */
+function shape(h) {
+    const copy = h.li().cloneNode(true);
+    copy.querySelectorAll('.network-look-text').forEach(e => { e.textContent = ''; });
+    return copy.outerHTML.replace(/nv-panel-title-\d+/g, 'nv-panel-title');
+}
+const wait = async (ms) => { await new Promise(r => setTimeout(r, ms)); await settle(12); };
+
+for (const [system, { faults }] of Object.entries(CASES)) {
+    for (const [what, look] of Object.entries(faults)) {
+        test(`${system}: before any Test, a PC with ${what} wrong draws the same row as a clean one`, async () => {
+            const clean = await openItems(system, []);
+            const words = (h) => [...h.li().querySelectorAll('[data-look-item] .network-look-text')].map(e => e.textContent);
+            const cleanShape = shape(clean);
+            const cleanWords = words(clean);
+            const faulty = await openItems(system, look);
+            assert.equal(shape(faulty), cleanShape);
+            assert.ok(cleanWords.length >= 4, cleanWords.join(' | '));
+            assert.equal(faulty.li().querySelector('[data-finding]'), null);
+            // A mistake in a job or program is there to be seen in the words alone
+            if (look[0].shape !== 'settings') assert.notDeepEqual(words(faulty), cleanWords);
+        });
+    }
+
+    test(`${system}: the items are the same, in the same order, after a reload`, async () => {
+        const look = Object.values(faults).flat();
+        const words = (h) => [...h.li().querySelectorAll('[data-look-item]')].map(e => [e.dataset.lookItem, e.querySelector('.network-look-text').textContent]);
+        const first = words(await openItems(system, look));
+        assert.deepEqual(words(await openItems(system, clone(look))), first);
+    });
+
+    test(`${system}: Test on a harmless item sends nothing, waits, then says why it is fine`, async () => {
+        const look = Object.values(faults)[0];
+        const h = await openItems(system, look);
+        const fine = { cron: 'Only admin can change this script, so you can\'t use the job.', perms: 'Only admin can change this program, so you can\'t use it.' };
+        for (const line of ['cron', 'perms']) {
+            const plan = h.scene.lookPlan(PC, h.row()).find(i => i.line === line && !i.planted);
+            const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+            const before = h.calls.length;
+            h.press(el());
+            await settle(12);
+            assert.equal(el().dataset.state, 'busy');
+            assert.equal(el().querySelector('button').disabled, true);
+            await wait(450);
+            assert.equal(el().dataset.state, 'busy', 'still waiting before 700 ms');
+            await wait(350);
+            assert.equal(el().dataset.state, 'fine');
+            assert.equal(el().querySelector('button'), null);
+            assert.equal(el().querySelector('.network-look-fine').textContent, fine[line]);
+            assert.deepEqual(h.confirms, []);
+            assert.equal(h.calls.length, before);
+            assert.equal(h.li().querySelector('[data-finding]'), null);
+        }
+    });
+
+    test(`${system}: Test on the real item sends the confirm, and the row shows only after the same wait`, async () => {
+        const look = Object.values(faults)[0];
+        const h = await openItems(system, look);
+        const id = findingN(1).id;
+        const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+        assert.equal(plan.findingId, id);
+        const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+        h.press(el());
+        await wait(100);
+        assert.deepEqual(h.confirms, [id]);
+        assert.equal(el().dataset.state, 'busy');
+        assert.equal(h.li().querySelector('[data-finding]'), null, 'answered, but not drawn yet');
+        h.scene.redraw();
+        assert.equal(h.li().querySelector('[data-finding]'), null, 'nor by a redraw');
+        await wait(700);
+        assert.ok(h.li().querySelector('[data-finding="f1"]'));
+        assert.equal(el().dataset.state, 'done');
+        assert.equal(el().querySelector('[data-action]'), null);
+    });
+}
+
+for (const [how, answer] of [['throws', async () => { throw Object.assign(new Error('no'), { status: 500, body: {} }); }],
+    ['says no', async () => ({ success: false, reason: 'x' })]]) {
+    test(`a confirm that ${how} shows no row, and the item can be tested again`, async () => {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        const before = shape(h);
+        const calls = [];
+        window.ApiClient.networkConfirm = async (f, p) => { calls.push(p.findingId); return answer(); };
+        const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+        h.press(h.li().querySelector(`[data-look-item="${plan.key}"]`));
+        await wait(800);
+        assert.deepEqual(calls, [findingN(1).id]);
+        assert.equal(h.li().querySelector('[data-finding]'), null);
+        assert.equal(h.li().querySelector(`[data-look-item="${plan.key}"]`).dataset.state, 'open');
+        assert.equal(h.li().querySelector('.network-look-fine'), null);
+        assert.equal(h.scene.lookShown.size, 0);
+        assert.equal(h.scene.lookHeld.size, 0);
+        // Nothing new in the row but what the answer itself said
+        assert.equal(shape(h).includes('data-finding'), false);
+        assert.equal((shape(h).match(/data-state="open"/g) || []).length, (before.match(/data-state="open"/g) || []).length);
+    });
+}
+
+test('when the find list and the look list differ in number, nothing is confirmed and no item is called fine', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)], { findings: [] });
+    const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
+    assert.equal(plan.findingId, null);
+    const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+    h.press(el());
+    await wait(800);
+    assert.deepEqual(h.confirms, []);
+    assert.equal(el().dataset.state, 'open');
+    assert.equal(el().querySelector('.network-look-fine'), null);
+    assert.equal(h.scene.notice, 'No reply came back. Nothing finished.');
+});
+
+test('two mistakes on one PC: each item confirms its own finding, and shows only its own row', async () => {
+    for (const [system, look] of [['linux', [jobLook(ROTA), jobLook(NIGHT)]], ['windows', [WIN_SVC_LOOK, WIN_JOB_LOOK]]]) {
+        const h = await openItems(system, look);
+        const path = (l) => l.script ?? l.path;
+        const line = system === 'linux' ? ['cron', 'cron'] : ['perms', 'cron'];
+        const pick = (n) => h.scene.lookPlan(PC, h.row()).find(i => i.planted && i.line === line[n] && (i.job ?? i.path).includes(path(look[n])));
+        const first = pick(1);
+        assert.equal(first.findingId, findingN(2).id, system);
+        h.press(h.li().querySelector(`[data-look-item="${first.key}"]`));
+        await wait(800);
+        assert.deepEqual(h.confirms, [findingN(2).id], system);
+        assert.deepEqual([...h.li().querySelectorAll('[data-finding]')].map(e => e.dataset.finding), ['f2'], system);
+        h.press(h.li().querySelector(`[data-look-item="${pick(0).key}"]`));
+        await wait(800);
+        assert.deepEqual(h.confirms, [findingN(2).id, findingN(1).id], system);
+        assert.equal(h.li().querySelectorAll('[data-finding]').length, 2, system);
+    }
+});
+
+test('with one of two mistakes fixed, the other still pairs with its own finding', async () => {
+    // The server's look list drops the fixed one; the finding stays in the list, marked fixed
+    const fixed = findingN(1, { status: 'confirmed', fixed: true, kindHidden: false });
+    const h = await openItems('linux', [jobLook(NIGHT)], { findings: [fixed, findingN(2)] });
+    const plan = h.scene.lookPlan(PC, h.row()).filter(i => i.planted);
+    // The job and the script it runs: both are the mistake still there
+    assert.deepEqual(plan.map(i => [i.line, i.findingId]), [['cron', findingN(2).id], ['perms', findingN(2).id]]);
+    assert.deepEqual([...h.li().querySelectorAll('[data-finding]')].map(e => e.dataset.finding), ['f1']);
+    h.press(h.li().querySelector(`[data-look-item="${plan[0].key}"]`));
+    await wait(800);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+});
