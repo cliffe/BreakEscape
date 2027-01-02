@@ -50,6 +50,21 @@ export const NUDGES = [[0, 0], [-28, 0], [28, 0], [0, 16], [0, -16]];
 
 const HALF = 16; // half the 32 px icon
 
+/**
+ * How far above the bottom of its room the spot must stay. The drawn body lies about 49 px below where the person
+ * stood, and the player cannot step past the wall: their middle stops 51 px above the room's bottom edge (8 px wall
+ * strip, 36 px down to their feet, up to 7 px of path grid) and reach is 32 px. 30 leaves the walk its slack.
+ */
+export const BOTTOM_REACH = 30;
+
+/** `at`, moved up if need be to where the player can reach it from inside `room`. Pure. */
+export function withinReach(at, room) {
+    const map = room?.map;
+    const h = map?.heightInPixels ?? (map?.height > 0 ? map.height * (map.tileHeight ?? 32) : NaN);
+    const lowest = (room?.position?.y ?? NaN) + h - BOTTOM_REACH;
+    return Number.isFinite(lowest) && at.y > lowest ? { x: at.x, y: Math.round(lowest) } : at;
+}
+
 /** An object's box on the floor, whatever its origin. Pure. */
 function boxOf(o) {
     const w = o.displayWidth || o.width || 32, h = o.displayHeight || o.height || 32;
@@ -61,11 +76,11 @@ const inPlay = (o) => !!o && o.active !== false && o.visible !== false && !!o.sc
 const isUsable = (o) => inPlay(o) && !!(o.takeable || o.scenarioData.takeable || o.interactable || o.scenarioData.interactable);
 
 /** The place near `at` that covers the least of the things that can be used or picked up; `at` itself on a tie. Pure. */
-export function clearestPlace(at, objects) {
+export function clearestPlace(at, objects, room = null) {
     const boxes = objects.filter(isUsable).map(boxOf);
     let best = null;
     for (const [dx, dy] of NUDGES) {
-        const x = at.x + dx, y = at.y + dy;
+        const { x, y } = withinReach({ x: at.x + dx, y: at.y + dy }, room);
         const covered = boxes.reduce((sum, b) => sum
             + Math.max(0, Math.min(b.right, x + HALF) - Math.max(b.left, x - HALF))
             * Math.max(0, Math.min(b.bottom, y + HALF) - Math.max(b.top, y - HALF)), 0);
@@ -138,7 +153,7 @@ export function installBodySearch({
         const roomId = roomOfBody(s, body);
         const room = roomId ? window.rooms?.[roomId] : null;
         if (!room) return null;
-        const at = spotCentre(body);
+        const at = withinReach(spotCentre(body), room);
         const sprite = scene.add.sprite(at.x, at.y, BODY_SEARCH_TEXTURE);
         sprite.setOrigin(0.5, 0.5);
         const name = label(s);
@@ -180,7 +195,8 @@ export function installBodySearch({
     function stepAside(s, sprite, at) {
         const spot = spots.get(s);
         if (!installed || !spot || spot.sprite !== sprite) return;
-        const to = clearestPlace(at, neighbours(window.rooms?.[spot.roomId], sprite));
+        const room = window.rooms?.[spot.roomId];
+        const to = clearestPlace(at, neighbours(room, sprite), room);
         if (to.x === sprite.x && to.y === sprite.y) return;
         try { window.clearObjectHighlight?.(sprite); } catch (e) { /* gone */ }
         sprite.x = to.x;

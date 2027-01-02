@@ -734,3 +734,18 @@ test('the spot names the room the body lies in, so a sleeping room below cannot 
     await until(() => spotOf(t, 'ded_a'), 'the spot');
     assert.equal(spotOf(t, 'ded_a').dormancyRoom, t.world.npcs.ded_a.roomId);
 });
+
+test('against the bottom wall the spot moves up to where the player can reach it, and its step aside does too', () => {
+    const room = { position: { x: 0, y: 0 }, map: { heightInPixels: 320 } };
+    const lowest = 320 - BS.BOTTOM_REACH;
+    assert.deepEqual(BS.withinReach({ x: 50, y: 310 }, room), { x: 50, y: lowest });
+    assert.deepEqual(BS.withinReach({ x: 50, y: 200 }, room), { x: 50, y: 200 }, 'mid room: left alone');
+    assert.deepEqual(BS.withinReach({ x: 50, y: 310 }, {}), { x: 50, y: 310 }, 'room not known: left alone');
+    // the player's middle stops 51 px above the edge; reach is 32
+    assert.ok(lowest - (320 - 51) <= 32);
+    const drop = (x, y) => ({ active: true, visible: true, x: x - 16, y: y - 16, originX: 0, originY: 0, displayWidth: 32, displayHeight: 32,
+        width: 32, height: 32, takeable: true, scenarioData: { takeable: true } });
+    const at = { x: 50, y: lowest };
+    const to = BS.clearestPlace(at, [drop(50, lowest), drop(22, lowest), drop(78, lowest)], room);
+    assert.ok(to.y <= lowest, 'never stepped down past the reach');
+});
