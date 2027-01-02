@@ -401,7 +401,14 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_adv_m": 0,
     "s_adv_p": 0,
 <% %w[dev joan conor luis beatrix].each do |s| %>    "s_ko_waited_<%= s %>": false,
-<% end %>    "s_mess_pc_bugged": false,
+    "s_lost_fav_told_<%= s %>": false,
+    "s_ko_scene_<%= s %>": false,
+<% end %><%# PLAYB 2: the log was opened while a knock-out scene was due or open; shown when it closes. %>
+    "s_log_held": false,
+<%# PLAYB 1: lost fights that moved the course (server, onLost, 0-3) and how many of them the waking line has told. %>
+    "s_lost_n": 0,
+    "s_lost_told": 0,
+    "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
 <%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
     "s_beatrix_away": false,
@@ -953,7 +960,13 @@ v_case = {
       'finaleRoom' => 'foredeck',
       'reportIn' => false,
       # Off Course: a lost fight pushes the bar (server-run, the lost_fight source).
-      'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
+      # PLAYB 1: s_lost_n counts the losses that moved it (lost_fight repeats 3; nothing moves once the finale is on), one step
+      # a loss (the server reads the globals afresh each action, so the rows go high to low; the first loss may find it unset).
+      # The waking line reads it.
+      'onLost' => [[3, 'globalVars.s_lost_n === 2'], [2, 'globalVars.s_lost_n === 1'],
+                   [1, 'globalVars.s_lost_n !== 1 && globalVars.s_lost_n !== 2 && globalVars.s_lost_n !== 3']].map { |v, cond|
+                    { 'type' => 'set_global', 'key' => 's_lost_n', 'value' => v, 'condition' => "#{cond} && globalVars.pq_finale !== true" }
+                  } + [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar',
@@ -1082,6 +1095,11 @@ v_sign_off = [
   { 'type' => 'set_global', 'key' => 's_adv_m', 'value' => 0 },
   { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 0 },
   *v_crew_ids.map { |s| { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 1, 'condition' => v_adv_pending.call(s) } },
+  # PLAYB 2: a knock-out's scene still to open or still open (s_ko_scene_<s>): hold the prompt (s_adv_p 2 matches no row
+  # below). The handler shows it when that scene has closed (the s_ko_scene rows after FR_SIGNOFF).
+  { 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
+  { 'type' => 'set_global', 'key' => 's_log_held', 'value' => true, 'condition' => v_crew_ids.map { |s| "globalVars.s_ko_scene_#{s} === true" }.join(' || ') },
+  { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 2, 'condition' => 'globalVars.s_log_held === true' },
   *v_crew_ids.flat_map { |s|
     v_adv_step.call('s_adv_w', "globalVars.pq_#{s}_wronged === true") +
       v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_wronged === true") +
@@ -2134,6 +2152,41 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                   set = { 'delayMs' => 20000, 'fireDuringMinigame' => true, 'setGlobal' => { "s_ko_waited_#{s}" => true } }
                   [{ 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true }.merge(set),
                    { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true" }.merge(set)]
+                }.map(&:to_json).join(",\n            ") %>,
+<%# PLAYB 1, appended last (check_mapping_index_drift): on waking from a lost fight, say what it cost. The course line only
+    when that loss moved the bar (s_lost_n, set by onLost); the favour line only when an agreed favour was still open (its
+    aim then reads "Too late"). Each is told once. Either event may come first: the load after the respawn, or the server's
+    write reaching the page. %>
+            <%= ((1..3).flat_map { |k|
+                   row = { 'condition' => "globalVars.s_lost_n === #{k} && globalVars.s_lost_told !== #{k}", 'delayMs' => 2000,
+                           'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => 'You lost that fight. Word got round, and the ship has drifted further off course.' },
+                                         { 'type' => 'set_global', 'key' => 's_lost_told', 'value' => k }] }
+                   [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => 'global_variable_changed:s_lost_n' }.merge(row)]
+                 } +
+                 %w[dev joan conor luis beatrix].flat_map { |s|
+                   pron = v_fav_obj.fetch(s) == 'him' ? 'he' : 'she'
+                   base = "globalVars.pq_#{s}_lost === true && globalVars.s_lost_fav_told_#{s} !== true && globalVars.s_fav_#{s}_agreed === true && " \
+                          "globalVars.s_fav_#{s}_refused !== true && globalVars.pq_finale !== true"
+                   # Still open: the keepsake not handed in, or handed in with the job not done (mappings take no ||).
+                   ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
+                     row = { 'condition' => "#{base} && #{open}", 'delayMs' => 2500,
+                             'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => "#{v_first[s]} won't take your help after that. The favour #{pron} asked of you is off." },
+                                           { 'type' => 'set_global', 'key' => "s_lost_fav_told_#{s}", 'value' => true }] }
+                     [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => "global_variable_changed:pq_#{s}_lost" }.merge(row)]
+                   end
+                 }).map(&:to_json).join(",\n            ") %>,
+<%# PLAYB 2, appended last (check_mapping_index_drift): the log's prompt never covers a knock-out's scene. s_ko_scene_<s> is on
+    from the knock-out until its scene (v_ko, 3 s) has closed: the clearing row waits, as any delayed row does, for an open chat
+    or minigame to close. A log opened meanwhile is held (v_sign_off) and shown here as the flag clears. A load clears it, and
+    drops a hold with it (the scene is gone, and the player can open the log again). %>
+            <%= v_crew_ids.flat_map { |s|
+                  [{ 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'setGlobal' => { "s_ko_scene_#{s}" => true } },
+                   { 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'delayMs' => 4500, 'setGlobal' => { "s_ko_scene_#{s}" => false } },
+                   { 'eventPattern' => "global_variable_changed:s_ko_scene_#{s}", 'condition' => 'value === false && globalVars.s_log_held === true',
+                     'actions' => v_sign_off },
+                   { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_ko_scene_#{s} === true",
+                     'actions' => [{ 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
+                                   { 'type' => 'set_global', 'key' => "s_ko_scene_#{s}", 'value' => false }] }]
                 }.map(&:to_json).join(",\n            ") %>
           ] },
 <%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
