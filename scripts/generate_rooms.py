@@ -4649,6 +4649,11 @@ def room_qdc_vault():
     r.on(bench, "notes4", 0.80, 0.40, layer="conditional_table_items")   # 37 px from the schedule (c3 Q11)
     r.solid("suppression_cylinders1", 34.0, 176.0)
     r.item("suppression_panel1", 14.0, 210.0)
+    # rooms pass (Jan 2027): clutter kept off the door lane, Torres' post, the route to him and the safes
+    r.item("cable_tangle1", 182.0, 108.0)            # patch leads spilling from the rack base
+    r.item("m09_box_open1", 286.0, 92.0)             # spare tapes in the corner by the tape library
+    r.item("bin3", 80.0, 192.0)                      # beside the suppression cylinders
+    r.item("aw_chair_north_slate1", 90.0, 252.0)     # tucked under the west bench, clear of its tower
     return r.build("room_qdc_vault")
 
 

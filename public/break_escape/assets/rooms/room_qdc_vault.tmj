@@ -544,6 +544,54 @@
      "width": 14,
      "x": 14.0,
      "y": 210.0
+    },
+    {
+     "gid": 1031,
+     "height": 19,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 182,
+     "y": 108
+    },
+    {
+     "gid": 1212,
+     "height": 14,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 286,
+     "y": 92
+    },
+    {
+     "gid": 124,
+     "height": 21,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 80,
+     "y": 192
+    },
+    {
+     "gid": 1213,
+     "height": 30,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 90,
+     "y": 252
     }
    ],
    "opacity": 1,
@@ -749,7 +797,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 29,
+ "nextobjectid": 33,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3182,7 +3230,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 401,
+   "tilecount": 403,
    "tileheight": 60,
    "tiles": [
     {
@@ -5590,6 +5638,18 @@
      "image": "../objects/qdc_hsm1.png",
      "imageheight": 58,
      "imagewidth": 32
+    },
+    {
+     "id": 411,
+     "image": "../objects/m09_box_open1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 412,
+     "image": "../objects/aw_chair_north_slate1.png",
+     "imageheight": 26,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
