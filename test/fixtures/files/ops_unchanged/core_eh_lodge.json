@@ -479,7 +479,7 @@
             "type": "blank_card",
             "id": "lodge_blank_card",
             "name": "QR code scam",
-            "sprite": "qr_card",
+            "sprite": "eh_lodge_raffle_card",
             "takeable": true,
             "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
           },
@@ -487,7 +487,7 @@
             "type": "blank_card",
             "id": "lodge_blank_card",
             "name": "QR code scam",
-            "sprite": "qr_card",
+            "sprite": "eh_lodge_raffle_card",
             "takeable": true,
             "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
           },
@@ -3154,7 +3154,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 7-2-3-0. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 9-4-7-8. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -5788,7 +5788,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_menon_a",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -5800,7 +5800,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_menon_b",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -5881,7 +5881,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "freedom"
+              "password": "cookie"
             },
             "captureProof": [
               {
@@ -6697,7 +6697,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "freedom",
+            "requires": "cookie",
             "contents": [
               {
                 "type": "notes",
@@ -6962,7 +6962,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: freedom"
+                "text": "AV laptop: cookie"
               },
               {
                 "type": "notes",
@@ -7457,7 +7457,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "penguin7"
+              "password": "superman8"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9479,7 +9479,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "penguin7",
+            "requires": "superman8",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -11241,7 +11241,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_quayle_a",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -11253,7 +11253,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_quayle_b",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -11265,7 +11265,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_quayle_c",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -11277,7 +11277,7 @@
                 "type": "blank_card",
                 "id": "lodge_blank_quayle_d",
                 "name": "QR code scam",
-                "sprite": "qr_card",
+                "sprite": "eh_lodge_raffle_card",
                 "takeable": true,
                 "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
                 "giveRequires": {
@@ -11965,7 +11965,7 @@
                 "type": "drink_can_brandy",
                 "id": "lodge_brandy_hargreaves",
                 "name": "Flask of brandy",
-                "sprite": "eh_lodge_thermos",
+                "sprite": "eh_lodge_brandy",
                 "takeable": true,
                 "healAmount": 30,
                 "observations": "Mei Lin's little flask of brandy, for the cold.",
@@ -13325,7 +13325,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 3 March.'",
+            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 26 March.'",
             "observations": "A photo propped against Hargreaves's phone on her desk."
           },
           {
@@ -13541,7 +13541,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "amberstar"
+              "password": "anchorgarden"
             },
             "captureProof": [
               {
@@ -14043,7 +14043,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "amberstar",
+            "requires": "anchorgarden",
             "contents": [
               {
                 "type": "notes",
@@ -14170,7 +14170,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: amberstar"
+                "text": "PC: anchorgarden"
               },
               {
                 "type": "notes",
@@ -14203,7 +14203,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: freedom. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cookie. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -14245,7 +14245,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: amberstar"
+            "text": "S. Doyle. PC: anchorgarden"
           },
           {
             "type": "ops_log_terminal",
@@ -17281,7 +17281,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "3 March",
+                    "date": "26 March",
                     "fact": "lodge_hargreaves_date",
                     "hideIf": [
                       "lodge_hargreaves_going_private",
@@ -18459,7 +18459,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 3 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 26 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -29514,7 +29514,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "penguin7",
+        "password": "superman8",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29533,7 +29533,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29552,7 +29552,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29641,7 +29641,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "penguin7",
+        "password": "superman8",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29660,7 +29660,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29679,7 +29679,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29769,7 +29769,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "penguin7",
+        "password": "superman8",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -29788,7 +29788,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -29807,7 +29807,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "amberstar",
+        "password": "anchorgarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -31948,7 +31948,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "3 March",
+                          "date": "26 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -33561,7 +33561,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 3 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 26 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -46394,7 +46394,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -46404,7 +46404,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -51356,7 +51356,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -51366,7 +51366,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -51376,7 +51376,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -51386,7 +51386,7 @@
                     "name": "QR code scam",
                     "type": "blank_card",
                     "koDrop": true,
-                    "sprite": "qr_card",
+                    "sprite": "eh_lodge_raffle_card",
                     "takeable": true,
                     "giveRequires": true,
                     "observations": "One of Prof. Quayle's unsold raffle cards, with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page."
@@ -52044,7 +52044,7 @@
                     "name": "Flask of brandy",
                     "type": "drink_can_brandy",
                     "koDrop": true,
-                    "sprite": "eh_lodge_thermos",
+                    "sprite": "eh_lodge_brandy",
                     "takeable": true,
                     "healAmount": 30,
                     "giveRequires": true,
@@ -53185,7 +53185,7 @@
               {
                 "id": "lodge_hargreaves_cat_photo",
                 "name": "Cat photo",
-                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 3 March.'",
+                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 26 March.'",
                 "type": "notes",
                 "sprite": "eh_photo_print",
                 "position": {
@@ -53869,7 +53869,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: amberstar",
+                    "text": "PC: anchorgarden",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -53905,7 +53905,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: freedom. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cookie. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -53944,7 +53944,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: amberstar",
+                "text": "S. Doyle. PC: anchorgarden",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -59215,7 +59215,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "3 March",
+                          "date": "26 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -60828,7 +60828,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 3 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 26 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
