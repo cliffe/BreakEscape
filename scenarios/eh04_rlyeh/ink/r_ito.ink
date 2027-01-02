@@ -53,7 +53,8 @@ VAR ito_con_said = false
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
 
-// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job.
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, job, con (so nobody needs the
+// con to hear the backstory).
 === function rapport_up() ===
 ~ return rap_ito and not ito_rapport_said and not ito_done() and not pq_ito_lost and not pq_finale
 
@@ -111,24 +112,23 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 }
 -> topics
 
-// Six at most: Ask about, the quest, the story mark (greyed until found), the drawer key and the job (once each), the
-// exit. The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
-// #quest waits for the server, so it ends a spoken line.
-// con and rapport go here
+// Six at most: Ask about, the quest, the story mark (greyed until found), the drawer key and one optional choice
+// (once each: rapport, job, then con), the exit. The drawer request is once-only (*): the key goes into the inventory
+// and the ask cannot fail. #quest waits for the server, so it ends a spoken line.
 = topics
 + {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_ito_handed and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
     -> ito_gift ->
     -> topics
-+ {quest_open() and not ito_doing_yes} [Anything you need done? #kind:quest] -> ask_quest
++ {quest_open() and not ito_doing_yes} [Got a job that needs doing? #kind:quest] -> ask_quest
 + {quest_open() and ito_doing_yes and ito_doing_done} [I've told the Skerry to stand off. #kind:quest] -> hand_in
 + {quest_open() and ito_doing_yes and not ito_doing_done} [How do I reach the Skerry? #kind:ask]
     Jun Ito: Use the radio here on the bridge. They call every few minutes.
     -> topics
 + {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
 * {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
-* {not ito_done() and not ito_job_heard and not rapport_up() and not con_up()} [What do you do aboard? #kind:ask] -> job
-* {con_up() and not rapport_up()} [The supply ship's clerk says you run the cleanest watch on the radio. #kind:con] -> say_con
+* {not ito_done() and not ito_job_heard and not rapport_up()} [What do you do aboard? #kind:ask] -> job
+* {con_up() and not rapport_up() and ito_job_heard}[The supply ship's clerk says you run the cleanest watch on the radio. #kind:con] -> say_con
 * {rapport_up()} [Read your post about the weather schedule. Hope it saves you those calls. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
@@ -156,7 +156,7 @@ If Jun's one of them, I'll have sent away the only ship that could help us. #spe
     #set_global:pq_ito_taken:true
     ~ ito_doing_yes = true
     ~ ito_doing_no = false
-    Jun Ito: Thank you. The set's on the bridge. They call every few minutes. #unlock_task:r_quest_ito
+    Jun Ito: Thank you. The set's right here. They call every few minutes. #unlock_task:r_quest_ito
     -> hub.topics
 + [I'm not sending the Skerry away. #kind:say]
     #set_global:ito_doing_no:true
@@ -185,13 +185,13 @@ Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six
 === say_con ===
 ~ ito_con_said = true
 Jun Ito: The clerk said that? Ha, that's made my night. #moment:ito_con
-Jun Ito: You're all right, you.
+Jun Ito: Pull up a chair, if you like.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from his crew-page post about the weather schedule. Same words whatever his role.
 === say_rapport ===
 ~ ito_rapport_said = true
-Jun Ito: You read that? Ha, fingers crossed. #moment:ito_rapport
+Jun Ito: Fingers crossed. My ear's sore from ringing them. #moment:ito_rapport
 Jun Ito: Good to have someone listening for once.
 -> hub.topics
 

@@ -201,8 +201,8 @@
       "optional": false
     },
     {
-      "id": "grant_karimi_biscuits",
-      "label": "Tin of ship's biscuits<br/>(granted)",
+      "id": "grant_karimi_snacks",
+      "label": "Bowl of snacks<br/>(granted)",
       "kind": "item",
       "optional": false
     },
@@ -647,7 +647,7 @@
     },
     {
       "from": "bridge",
-      "to": "grant_karimi_biscuits",
+      "to": "grant_karimi_snacks",
       "soft": true
     },
     {

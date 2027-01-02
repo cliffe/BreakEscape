@@ -1,7 +1,7 @@
 // Hamid Karimi: sculptor working his passage, on lookout on the open deck. Quiet, few words, eyes on the water.
 // Same words whoever is dealt.
 // Quest: light the lamp on the rail and watch the water, then tell him; his pay is Mythos tokens when the setting is
-// on, ship's biscuits if not. Favour (optional): bring him the keepsake dealt to him (fav_karimi_wants) for biscuits.
+// on, ship's biscuits if not. Favour (optional): bring him the keepsake dealt to him (fav_karimi_wants) for snacks.
 // Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 
 // Story mark: the ship's position he posted on a public forum (written by the server)
@@ -53,8 +53,9 @@ VAR karimi_con_said = false
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
 
-// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job. None of them shows
-// while the locker key is still to be asked for and both the quest and the favour are open.
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, job, con (so nobody needs the
+// con to hear the backstory). None of them shows while the locker key is still to be asked for and both the quest and
+// the favour are open.
 === function extra_room() ===
 ~ return karimi_key_given or not (quest_open() and favour_open())
 
@@ -119,16 +120,15 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 -> topics
 
 // Six at most, in order: Ask about, the quest (the ask, the reminder or the report), the favour, the story mark
-// (greyed until found), the locker key and the job (once each), the exit.
+// (greyed until found), the locker key and one optional choice (once each: rapport, job, then con), the exit.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 // #quest, #favour_ask and #favour wait for the server, so each ends a spoken line.
-// con and rapport go here
 = topics
 + {not karimi_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_karimi_handed and not karimi_gift_taken and not pq_karimi_beaten and not pq_karimi_wronged} [Still got that for me? #kind:help]
     -> karimi_gift ->
     -> topics
-+ {quest_open() and not karimi_doing_yes} [Anything you need done? #kind:quest] -> ask_quest
++ {quest_open() and not karimi_doing_yes} [Got a job that needs doing? #kind:quest] -> ask_quest
 + {quest_open() and karimi_doing_yes and karimi_doing_done} [I lit your lamp and watched the water. #kind:quest] -> hand_in
 + {quest_open() and karimi_doing_yes and not karimi_doing_done} [Where's that lamp? #kind:ask]
     Hamid Karimi: On the rail, where the deck's open to the sea.
@@ -147,9 +147,9 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 + {favour_open() and fav_karimi_ready and fav_karimi_wants == "int_charts"} [Here's the old chart of these waters. #kind:favour] -> give_favour
 + {not karimi_done()} [{tc_mark_karimi: About your post|About something you found} #kind:show #needs:tc_mark_karimi] -> mark_talk
 * {not karimi_key_given} [Can I have the distress locker key? #kind:ask] -> key
-* {not karimi_done() and not karimi_job_heard and extra_room() and not rapport_up() and not con_up()} [What do you do aboard? #kind:ask] -> job
-* {con_up() and extra_room() and not rapport_up()} [You've got the sharpest eyes on this ship. Everyone says so. #kind:con] -> say_con
-* {rapport_up() and extra_room()} [Saw your post — Pilar's sending photos of that figurehead you carved? #kind:rapport] -> say_rapport
+* {not karimi_done() and not karimi_job_heard and extra_room() and not rapport_up()} [What do you do aboard? #kind:ask] -> job
+* {con_up() and extra_room() and not rapport_up() and karimi_job_heard} [You've got the sharpest eyes on this ship. Everyone says so. #kind:con] -> say_con
+* {rapport_up() and extra_room()} [Saw your post. Is Pilar really sending photos of that figurehead you carved? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
@@ -185,7 +185,7 @@ If Hamid's one of them, that lamp shows them where to climb aboard. And I'll be 
 + [Light it yourself. I've things to do. #kind:say]
     #set_global:karimi_doing_no:true
     ~ karimi_doing_no = true
-    Hamid Karimi: Suit yourself. Ask me again if you like.
+    Hamid Karimi: Fair enough. Ask me again if you like.
     -> hub.topics
 
 // The favour: optional, the same for everybody.
@@ -204,14 +204,14 @@ Hamid Karimi: Maybe. #favour_ask:karimi
     Hamid Karimi: No. Nothing.
     -> hub.topics
 }
-Hamid Karimi: There's a tin of ship's biscuits in it for you. #unlock_task:r_favour_karimi
+Hamid Karimi: There's a bowl of snacks in it for you. #unlock_task:r_favour_karimi
 -> hub.topics
 
 === give_favour ===
 Hamid Karimi: Show me. #favour:karimi
 {
 - fav_karimi_done:
-    Hamid Karimi: You found it. That means a lot to me. Here, your biscuits. #complete_task:r_favour_karimi
+    Hamid Karimi: You found it. That means a lot to me. Here, your snacks. #complete_task:r_favour_karimi
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
@@ -253,15 +253,15 @@ Hamid Karimi: Ship's Wi-Fi keeps dropping, so I turned Wi-Fi off on my phone. I 
 // nothing. Not cruel, does not contradict the story, and never repeats his good moment (taking the post down).
 === say_con ===
 ~ karimi_con_said = true
-Hamid Karimi: Mm. Do they. #moment:karimi_con
+Hamid Karimi: Mm. Kind of them. #moment:karimi_con
 Hamid Karimi: Good of you to say. Stay a bit, if you like.
 -> hub.topics
 
 // Rapport (CONTRACT s12): common ground from his crew-page post about Pilar's figurehead photos. Same words whatever his role.
 === say_rapport ===
 ~ karimi_rapport_said = true
-Hamid Karimi: Mm. First I'll have seen it since spring. #moment:karimi_rapport
-Hamid Karimi: You read that? People don't, usually.
+Hamid Karimi: Mm. People don't usually read those. #moment:karimi_rapport
+Hamid Karimi: First I'll have seen it since spring.
 -> hub.topics
 
 // The story mark (oversharing). True whatever his role. A warning goes down well; blame does not.

@@ -10,7 +10,7 @@
   {"talk": "brooks", "picks": ["Can I do you a favour?"]},
   {"says": ["you've reset my fuse already", "Here, the first aid kit."]},
   {"notOffered": ["Can I do you a favour?", "Your engine fuse is reset.", "I'll reset it for you.", "Not right now."]},
-  {"offered": ["Anything you need a hand with?"]},
+  {"offered": ["Got a job that needs doing?"]},
   {"tags": {"complete_task:r_favour_brooks": 1}},
   {"talk": "brooks", "reload": "page"},
   {"notOffered": ["Can I do you a favour?", "Your engine fuse is reset."]},

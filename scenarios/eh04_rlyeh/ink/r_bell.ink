@@ -54,7 +54,8 @@ VAR bell_locker_asked = false
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
 
-// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, locker ask, job.
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, job, locker ask, con (so
+// nobody needs the con to hear the backstory).
 === function rapport_up() ===
 ~ return rap_bell and not bell_rapport_said and not bell_done() and not pq_bell_lost and not pq_finale
 
@@ -62,7 +63,7 @@ VAR bell_locker_asked = false
 ~ return con_bell and not bell_con_said and not bell_done() and not pq_bell_lost and not pq_finale
 
 === function locker_up() ===
-~ return r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_locker_asked and not bell_done() and not pq_bell_lost and not pq_finale
+~ return r_role_con_artist and bell_job_heard and not bell_locker_asked and not bell_done() and not pq_bell_lost and not pq_finale
 
 // The quest is open: not settled, not fought, not handed in, and the finale not started.
 === function quest_open() ===
@@ -110,27 +111,25 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 -> topics
 
 // Six at most, in order: Ask about, the quest (the ask, the reminder or the report), the story mark (greyed until
-// found), the laptop and the job (once each), the exit.
+// found), the laptop and one optional choice (once each: rapport, job, locker ask, then con), the exit.
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
-// The Con Artist's locker ask shows only once the laptop or the job has been asked, so it takes that one's place.
-// #quest waits for the server, so it ends a spoken line.
-// con and rapport go here
+// The Con Artist's locker ask shows only once the job is heard. #quest waits for the server, so it ends a spoken line.
 = topics
 + {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_bell_handed and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [Didn't you have something for me? #kind:help]
     -> bell_gift ->
     -> topics
-+ {quest_open() and not bell_doing_yes} [Anything you need done? #kind:quest] -> ask_quest
++ {quest_open() and not bell_doing_yes} [Got a job that needs doing? #kind:quest] -> ask_quest
 + {quest_open() and bell_doing_yes and bell_doing_done} [I held the book up at the top step. #kind:quest] -> hand_in
 + {quest_open() and bell_doing_yes and not bell_doing_done} [Where's that book again? #kind:ask]
     Dr Marcus Bell: In the expedition's lab hut. Then up to the top step with it.
     -> topics
 + {not bell_done()} [{tc_mark_bell: About your survey plot|About something you found} #kind:show #needs:tc_mark_bell] -> mark_talk
 * {not bell_pw_given} [Could I get into your laptop? #kind:ask] -> password
-* {not bell_done() and not bell_job_heard and not rapport_up() and not con_up()} [What are you surveying? #kind:ask] -> job
-* {locker_up() and not rapport_up() and not con_up()} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
-* {con_up() and not rapport_up()} [I read your seabed survey papers back at college. Proper admirer, me. #kind:con] -> say_con
-* {rapport_up()} [Saw your post — any luck finding where that sonar cable runs? #kind:rapport] -> say_rapport
+* {not bell_done() and not bell_job_heard and not rapport_up()} [What are you surveying? #kind:ask] -> job
+* {locker_up() and not rapport_up()} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
+* {con_up() and not rapport_up() and bell_job_heard and not locker_up()} [I read your seabed survey papers back at college. Proper admirer, me. #kind:con] -> say_con
+* {rapport_up()} [Saw your post. Any luck finding where that sonar cable runs? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -200,7 +199,7 @@ Dr Marcus Bell: My survey plot? What about it?
 === ask_quest ===
 Dr Marcus Bell: There's an old book in the expedition's lab hut. Would you hold it up at the top of the Door steps?
 Dr Marcus Bell: I'm logging the hum from the Door, and I'd love to know if something that old changes it.
-Dr Marcus Bell: You'd have my sample brush and powder, for fingerprints. If you carry a kit, have my flask of brandy.
+Dr Marcus Bell: You'd have my sample brush and powder, for fingerprints. Got a fingerprint kit already? Then have my flask of brandy.
 If Marcus is one of them, I'll have held that book up to the Door for him. Alone, on those steps, in the fog. #speaker:player
 + [I'll hold the book up at the top of the steps. #kind:quest]
     #set_global:bell_doing_yes:true
@@ -208,7 +207,7 @@ If Marcus is one of them, I'll have held that book up to the Door for him. Alone
     #set_global:pq_bell_taken:true
     ~ bell_doing_yes = true
     ~ bell_doing_no = false
-    Dr Marcus Bell: Wonderful. The book's in the lab hut. Go carefully, the steps are slippery. #unlock_task:r_quest_bell
+    Dr Marcus Bell: Wonderful. Go carefully, the steps are slippery. #unlock_task:r_quest_bell
     -> hub.topics
 + [I'm not taking that book up to the Door. #kind:say]
     #set_global:bell_doing_no:true

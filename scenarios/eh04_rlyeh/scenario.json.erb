@@ -1070,9 +1070,9 @@ v_case = {
                     'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'first_aid_kit', 'id' => 'brooks_first_aid', 'sprite' => 'first_aid_kit1',
                                                                      'name' => 'Engine room first aid kit', 'takeable' => true, 'healAmount' => 40,
                                                                      'observations' => 'A small first aid kit from the engine room.' } }] },
-      'karimi' => { 'kind' => 'favour', 'title' => "Hamid's keepsake", 'want' => "Bring Hamid his keepsake. He'll give you a tin of ship's biscuits.", 'room' => 'open_deck', 'relic' => true,
-                    'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'karimi_biscuits', 'id' => 'karimi_biscuits', 'sprite' => 'biscuit_tin1', 'name' => "Tin of ship's biscuits",
-                                                                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." } }] }
+      'karimi' => { 'kind' => 'favour', 'title' => "Hamid's keepsake", 'want' => "Bring Hamid his keepsake. He'll give you a bowl of snacks.", 'room' => 'open_deck', 'relic' => true,
+                    'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'karimi_snacks', 'id' => 'karimi_snacks', 'sprite' => 'eh_lodge_snack_bowl', 'name' => 'Bowl of snacks',
+                                                                     'healAmount' => 20, 'takeable' => true, 'observations' => 'A bowl of snacks. Eat them if you get hurt.' } }] }
     },
     'accusation' => {
       'reportIn' => false,
@@ -1951,7 +1951,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
                   { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
                     'setGlobal' => { 'r_relic_told' => true },
-                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'Some of the crew may ask for a keepsake. That small favour is safe. Their bigger jobs are another matter, so be sure who you help.' } }.to_json }.join(",\n            ") %>,
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'You can offer the crew small favours, like finding a keepsake. Those are safe. Their bigger jobs are another matter, so be sure who you help.' } }.to_json }.join(",\n            ") %>,
 <%# CAMP_FIX 4, appended last: the first time out on the open deck after the briefing, the Handler points ashore once.
     r_camp_told opens the optional "Ashore" aim. The camp stays optional. %>
             { "eventPattern": "room_entered:open_deck", "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true", "onceOnly": true,

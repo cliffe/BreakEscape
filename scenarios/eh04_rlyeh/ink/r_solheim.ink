@@ -62,7 +62,8 @@ VAR solheim_login_asked = false
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
 
-// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, login ask, job.
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, job, login ask, con (so
+// nobody needs the con to hear the backstory).
 // While the log check is waiting only the job shows (the greyed mark and, once the mark is found, the favour wait).
 === function check_waiting() ===
 ~ return r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost
@@ -124,15 +125,15 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 }
 -> topics
 
-// Ask about, the quest, the favour, the story mark (greyed until found), the job and the log check (once each), the
-// exit. The Con Artist's login ask shows only once the job is heard, so it takes the job's place.
+// Ask about, the quest, the favour, the story mark (greyed until found), one optional choice (once each: rapport,
+// job, login ask, then con), the log check, the exit. The Con Artist's login ask needs the job heard.
 // #quest, #favour_ask and #favour wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_solheim_handed and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
     -> solheim_gift ->
     -> topics
-+ {quest_open() and not solheim_doing_yes} [Anything you need done? #kind:quest] -> ask_quest
++ {quest_open() and not solheim_doing_yes} [Got a job that needs doing? #kind:quest] -> ask_quest
 + {quest_open() and solheim_doing_yes and solheim_doing_done} [The captain's gone to sleep. #kind:quest] -> hand_in
 + {favour_open() and not fav_solheim_taken} [Can I do you a favour? #kind:favour] -> ask_favour
 + {favour_open() and fav_solheim_taken and not fav_solheim_ready} [Where should I look for your keepsake? #kind:ask]
@@ -148,11 +149,11 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {favour_open() and fav_solheim_ready and fav_solheim_wants == "int_charts"} [Here's the old chart of these waters. #kind:favour] -> give_favour
 // The greyed placeholder also steps aside for the log check.
 + {not solheim_done() and (tc_mark_solheim or not check_waiting())} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
-* {not solheim_done() and not solheim_job_heard and (check_waiting() or (not rapport_up() and not con_up()))} [What happened on the Skerry? #kind:ask] -> job
-* {login_up() and not check_waiting() and not rapport_up() and not con_up()} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
+* {not solheim_done() and not solheim_job_heard and (check_waiting() or not rapport_up())} [What happened on the Skerry? #kind:ask] -> job
+* {login_up() and not check_waiting() and not rapport_up()} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {check_waiting()} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
-* {con_up() and not check_waiting() and not rapport_up()} [Kit says you're the best hand at the wheel he's sailed with. #kind:con] -> say_con
-* {rapport_up() and not check_waiting()} [Saw your post about the watch log. A captain who reads it, rare. #kind:rapport] -> say_rapport
+* {con_up() and not check_waiting() and not rapport_up() and solheim_job_heard and not login_up()} [Kit says you're the best hand at the wheel he's sailed with. #kind:con] -> say_con
+* {rapport_up() and not check_waiting()} [Saw your post about the watch log. Not many captains read it. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -202,7 +203,7 @@ Ingrid Solheim: Hm. All right. You'll do.
 // whatever her role.
 === say_rapport ===
 ~ solheim_rapport_said = true
-Ingrid Solheim: You read that? She does, every watch. Most skippers don't. #moment:solheim_rapport
+Ingrid Solheim: So somebody reads my posts as well. #moment:solheim_rapport
 Ingrid Solheim: Good to be noticed. You're welcome up here.
 -> hub.topics
 
@@ -232,7 +233,7 @@ If Ingrid's one of them, that leaves her alone with the wheel all night. And I'l
 + [The captain should stay up. Sorry. #kind:say]
     #set_global:solheim_doing_no:true
     ~ solheim_doing_no = true
-    Ingrid Solheim: Your call. Ask me again if you change it.
+    Ingrid Solheim: Your call. Ask me again if you change your mind.
     -> hub.topics
 
 // The favour: optional, the same for everybody.
@@ -258,7 +259,7 @@ Ingrid Solheim: Bring it and I'll make you a mug of cocoa. #unlock_task:r_favour
 Ingrid Solheim: Let me see. #favour:solheim
 {
 - fav_solheim_done:
-    Ingrid Solheim: Oh, that's kind. Thank you, truly. Your cocoa. #complete_task:r_favour_solheim
+    Ingrid Solheim: That's kind of you. Thanks. Here's your cocoa. #complete_task:r_favour_solheim
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

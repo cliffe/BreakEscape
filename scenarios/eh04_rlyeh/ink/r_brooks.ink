@@ -54,7 +54,8 @@ VAR brooks_con_said = false
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
 
-// Optional choices, shown one at a time in this order so the hub stays at six: rapport, con, job.
+// Optional choices, shown one at a time in this order so the hub stays at six: rapport, job, con (so nobody needs the
+// con to hear the backstory).
 === function rapport_up() ===
 ~ return rap_brooks and not brooks_rapport_said and not brooks_done() and not pq_brooks_lost and not pq_finale
 
@@ -108,13 +109,14 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 }
 -> topics
 
-// Six at most: Ask about, the quest, the favour, the story mark (greyed until found), the job (once), the exit.
+// Six at most: Ask about, the quest, the favour, the story mark (greyed until found), one optional choice (once each:
+// rapport, job, then con), the exit.
 = topics
 + {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_brooks_handed and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
     -> brooks_gift ->
     -> topics
-+ {quest_open() and not brooks_key_yes} [Anything you need a hand with? #kind:quest] -> ask_quest
++ {quest_open() and not brooks_key_yes} [Got a job that needs doing? #kind:quest] -> ask_quest
 + {quest_open() and brooks_key_yes and brooks_key_found} [I've got your spare start key. #kind:quest] -> hand_in
 + {quest_open() and brooks_key_yes and not brooks_key_found} [Where's that spare key again? #kind:ask]
     Aaliyah Brooks: Captain's cabin. It's on a float tag.
@@ -122,9 +124,9 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 + {favour_open() and not fav_brooks_taken} [Can I do you a favour? #kind:favour] -> ask_favour
 + {favour_open() and fav_brooks_taken and brooks_doing_done} [Your engine fuse is reset. #kind:favour] -> give_favour
 + {not brooks_done()} [{tc_mark_brooks: About the 08:40 email|About something you found} #kind:show #needs:tc_mark_brooks] -> mark_talk
-* {not brooks_done() and not brooks_job_heard and not rapport_up() and not con_up()} [What's wrong with the engine? #kind:ask] -> job
-* {con_up() and not rapport_up()} [Pilar on the Skerry says you're the best engineer she's worked with. #kind:con] -> say_con
-* {rapport_up()} [Saw your post — if that fuel filter's not listed, I'll swim with you. #kind:rapport] -> say_rapport
+* {not brooks_done() and not brooks_job_heard and not rapport_up()} [What's wrong with the engine? #kind:ask] -> job
+* {con_up() and not rapport_up() and brooks_job_heard} [Pilar on the Skerry says you're the best engineer she's worked with. #kind:con] -> say_con
+* {rapport_up()} [Saw your post. If that fuel filter's not on the list, I'll swim home with you. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - brooks_done():
@@ -156,8 +158,8 @@ Aaliyah Brooks: Ta, though. You're all right, you.
 // Rapport (CONTRACT s12): common ground from her crew-page post about the spares list. Same words whatever her role.
 === say_rapport ===
 ~ brooks_rapport_said = true
-Aaliyah Brooks: Ha, you read that? #moment:brooks_rapport
-Aaliyah Brooks: Get your trunks ready, then. Good to know someone's paying attention.
+Aaliyah Brooks: Ha! Get your trunks ready, then. #moment:brooks_rapport
+Aaliyah Brooks: Good to know someone's paying attention.
 -> hub.topics
 
 // The story mark (phishing). True whatever her role. Blaming the sender goes down well; rubbing it in does not.
@@ -253,7 +255,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     Aaliyah Brooks: That's my job done. I'm off up the steps. #set_global:pq_brooks_seen:true
 - else:
     ~ brooks_told = true
-    Aaliyah Brooks: Now nobody can start her while my arm's in the works. You've saved me a hand.
+    Aaliyah Brooks: Now nobody can start her while my arm's in the works. Thanks for that.
 }
 -> hub.topics
 
