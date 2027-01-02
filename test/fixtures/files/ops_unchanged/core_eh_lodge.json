@@ -2203,9 +2203,9 @@
                 ]
               },
               {
-                "_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. object_interacted is emitted bare, hence the objectId test. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.",
-                "eventPattern": "object_interacted",
-                "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed",
+                "_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Close the mail file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.",
+                "eventPattern": "pc_desktop_opened:front_desk_pc",
+                "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true",
                 "onceOnly": true,
                 "cooldown": 0,
                 "setGlobal": {
@@ -3127,7 +3127,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 0-5-0-3. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 4-1-3-2. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -3835,6 +3835,7 @@
                 "name": "Gwen's slip: collection store",
                 "takeable": true,
                 "readable": true,
+                "withholdTextUntilGiven": true,
                 "text": "Collection store: 4154\n\nIn Gwen's hand."
               },
               {
@@ -3844,6 +3845,7 @@
                 "name": "Gwen's card: robing chest",
                 "takeable": true,
                 "readable": true,
+                "withholdTextUntilGiven": true,
                 "text": "Robing chest: 7503\n\nIn Gwen's hand."
               },
               {
@@ -4435,6 +4437,35 @@
                 }
               }
             ]
+          },
+          {
+            "id": "lodge_frontdesk",
+            "displayName": "Desk staff",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "lodge_desk_shared",
+            "creds": {
+              "username": "frontdesk",
+              "password": "Cloakroom-Teapot-58"
+            }
+          },
+          {
+            "id": "lodge_desk_admin",
+            "displayName": "Desk administrator",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "lodge_desk_it",
+            "creds": {
+              "username": "deskadmin",
+              "password": "Vq7-hR3m-Tz9k-Wd2p",
+              "admin": true,
+              "accountKind": "local",
+              "localTo": [
+                "front_desk_pc"
+              ]
+            }
           }
         ],
         "objects": [
@@ -4591,6 +4622,7 @@
             "type": "pc",
             "id": "lodge_portal_pc",
             "name": "Members' portal PC",
+            "system": "windows",
             "host": "ATHENAEUM-PORTAL",
             "networkHost": "portal01",
             "takeable": false,
@@ -4685,30 +4717,74 @@
             "type": "pc",
             "id": "front_desk_pc",
             "name": "Front-desk PC",
+            "host": "ATHENAEUM-DESK",
+            "network": "office_lan",
             "sprite": "pc4",
             "takeable": false,
-            "locked": false,
+            "locked": true,
+            "lockType": "login",
+            "loginPicker": "accounts",
+            "system": "windows",
+            "access": {
+              "roles": [
+                "lodge_desk_shared",
+                "lodge_desk_it"
+              ]
+            },
+            "sharedTile": "lodge_frontdesk",
+            "codeFoundIn": [
+              "lodge_desk_signin_card"
+            ],
+            "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+            "showPostit": true,
+            "services": [
+              {
+                "name": "this_machine",
+                "local": true,
+                "weaknesses": [
+                  {
+                    "id": "desk_conf_password",
+                    "class": "misconfig",
+                    "severity": "high",
+                    "foundBy": "config",
+                    "look": {
+                      "file": "C:\\ProgramData\\DeskLink\\desklink.ini",
+                      "lines": [
+                        "[Sync]",
+                        "server = ATHENAEUM-DESK",
+                        "admin_user = deskadmin",
+                        "admin_password = Vq7-hR3m-Tz9k-Wd2p"
+                      ]
+                    },
+                    "summary": "The administrator's password is written in a settings file the desk account can read. Fix: take it out of the file, let only administrators read the file, and change the password.",
+                    "grants": {
+                      "credential": "lodge_desk_admin_password"
+                    }
+                  }
+                ]
+              }
+            ],
             "position": {
               "x": 3.53125,
               "y": 2.25,
               "elevation": 20
             },
-            "observations": "Gwen's desk PC, still signed in on her counter.",
+            "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
             "observationVariants": [
               {
                 "condition": "globalVars.lodge_fav_mail_open === true",
-                "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it."
+                "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it."
               }
             ],
-            "_comment": "Favours v4 G3-G5: opening this PC while Gwen's favour is live (taken, not handed) sets lodge_fav_mail_open (handler mapping on object_interacted); the Lock the screen file puts it right. A triggerOnInteract here would replace the tap and could stop the PC opening, so the lock is a file inside.",
+            "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer, at the other end of the counter so one tap can't mean both. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
             "contents": [
               {
                 "type": "text_file",
                 "id": "lodge_desk_lock_screen",
-                "name": "Lock the screen",
+                "name": "Close the mail",
                 "takeable": false,
                 "readable": true,
-                "text": "The screen locks. The mail is out of sight.",
+                "text": "The office mail is closed now. The next person at the desk won't see it.",
                 "onRead": {
                   "setVariable": {
                     "lodge_fav_mail_open": false
@@ -4735,7 +4811,7 @@
                 "name": "Robing chest, from Siobhan",
                 "takeable": false,
                 "readable": true,
-                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+                "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
               },
               {
                 "type": "ops_log_terminal",
@@ -4777,6 +4853,14 @@
                     "lodge_gwen_mail"
                   ]
                 }
+              },
+              {
+                "type": "text_file",
+                "id": "lodge_desk_pc_notes",
+                "name": "Desk notes",
+                "takeable": false,
+                "readable": true,
+                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too."
               }
             ]
           },
@@ -4788,10 +4872,10 @@
             "takeable": false,
             "locked": false,
             "position": {
-              "x": 3.875,
+              "x": 5.6,
               "y": 3.0
             },
-            "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+            "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
             "contents": [
               {
                 "type": "lockpick",
@@ -4809,6 +4893,15 @@
                 "sprite": "relic_chart",
                 "takeable": true,
                 "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\"."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_desk_signin_card",
+                "name": "Desk PC card",
+                "takeable": true,
+                "readable": true,
+                "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+                "observations": "A card kept in the drawer for whoever is on the desk."
               }
             ]
           },
@@ -5761,7 +5854,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "tiger"
+              "password": "letmein"
             },
             "captureProof": [
               {
@@ -6269,10 +6362,10 @@
             "takeable": false,
             "networkJack": true,
             "network": "office_lan",
-            "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
+            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "A spare network port. Something small with a lead would fit.",
-            "observations": "A spare network port in the skirting, behind the signing table."
+            "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
           },
           {
             "type": "pc",
@@ -6577,7 +6670,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "tiger",
+            "requires": "letmein",
             "contents": [
               {
                 "type": "notes",
@@ -6842,7 +6935,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: tiger"
+                "text": "AV laptop: letmein"
               },
               {
                 "type": "notes",
@@ -7337,7 +7430,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "thunder0"
+              "password": "silver0"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9213,6 +9306,7 @@
           {
             "type": "pc",
             "id": "lodge_bar_pc",
+            "system": "windows",
             "name": "Taproom PC",
             "takeable": false,
             "position": {
@@ -9358,15 +9452,17 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "thunder0",
+            "requires": "silver0",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
               {
-                "type": "hint",
-                "title": "Till screen",
-                "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                "condition": "!globalVars.lodge_fav_till_in"
+                "type": "confirm_action",
+                "condition": "!globalVars.lodge_fav_till_in",
+                "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                "confirmLabel": "OK",
+                "closeX": true,
+                "onConfirm": []
               },
               {
                 "type": "confirm_action",
@@ -9822,7 +9918,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 26 June.'",
+            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 28 June.'",
             "observations": "A bookmark on the shelf beside Oduya's phone."
           },
           {
@@ -13202,7 +13298,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 12 March.'",
+            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 28 March.'",
             "observations": "A photo propped against Hargreaves's phone on her desk."
           },
           {
@@ -13418,7 +13514,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "northbell"
+              "password": "saltbrook"
             },
             "captureProof": [
               {
@@ -13675,6 +13771,7 @@
           {
             "type": "pc",
             "id": "lodge_forum_pc",
+            "system": "windows",
             "name": "Forum admin PC",
             "host": "forum01",
             "sprite": "pc4",
@@ -13722,6 +13819,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_log",
                 "name": "Forum sign-in log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's sign-in history.",
                 "minigameData": {
@@ -13745,6 +13843,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_mail_log",
                 "name": "Forum mailer log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
                 "minigameData": {
@@ -13775,6 +13874,7 @@
           {
             "type": "pc",
             "id": "lodge_doorctl_pc",
+            "system": "linux",
             "name": "Door controller PC",
             "host": "doorctl01",
             "sprite": "m09_door_controller1",
@@ -13848,6 +13948,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_doorctl_log",
                 "name": "Reader log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The door controller's reader log.",
                 "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
@@ -13915,7 +14016,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "northbell",
+            "requires": "saltbrook",
             "contents": [
               {
                 "type": "notes",
@@ -14042,7 +14143,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: northbell"
+                "text": "PC: saltbrook"
               },
               {
                 "type": "notes",
@@ -14075,7 +14176,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: tiger. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: letmein. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -14117,7 +14218,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: northbell"
+            "text": "S. Doyle. PC: saltbrook"
           },
           {
             "type": "ops_log_terminal",
@@ -17121,7 +17222,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "26 June",
+                    "date": "28 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -17142,7 +17243,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "12 March",
+                    "date": "28 March",
                     "fact": "lodge_hargreaves_date",
                     "hideIf": [
                       "lodge_hargreaves_going_private",
@@ -18207,13 +18308,13 @@
           "source": "lodge_post_menon_mark"
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 28 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -18634,13 +18735,13 @@
           },
           "ded_l_barman": {
             "title": "Kwame's till",
-            "want": "Get Kwame back into the till's admin screen.",
+            "want": "Get Kwame back into his till: the drawer and the admin screen.",
             "room": "lodge_bar",
             "steps": [
               {
                 "kind": "unlocked",
                 "id": "lodge_till",
-                "label": "Open the till"
+                "label": "Open the till drawer"
               },
               {
                 "kind": "cracked",
@@ -19361,6 +19462,19 @@
           ]
         },
         "topicClues": {
+          "staffRecords": [
+            {
+              "pc": "front_desk_pc",
+              "name": "the front desk's cloakroom and visitors' log",
+              "topics": [
+                "location",
+                "belongings"
+              ],
+              "lines": {
+                "done": "Copied. The desk log notes the export."
+              }
+            }
+          ],
           "cultists": {
             "min": 1,
             "max": 2
@@ -21270,6 +21384,14 @@
         "crack": {
           "password": "common",
           "difficulty": "easy"
+        }
+      },
+      "lodge_desk_admin_password": {
+        "kind": "password",
+        "account": "lodge_desk_admin",
+        "foundIn": "Front-desk PC settings file",
+        "proof": {
+          "technique_card": "front_desk_pc.this_machine.desk_conf_password"
         }
       }
     },
@@ -28340,6 +28462,8 @@
       "ded_l_steward",
       "ded_l_tide_caller",
       "ded_l_tide_deep",
+      "lodge_frontdesk",
+      "lodge_desk_admin",
       "ded_l_menon",
       "tide_guest_tregear_in",
       "tide_guest_tregear_hurt",
@@ -28520,13 +28644,32 @@
       }
     },
     {
+      "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
       "id": "signin_jack_lodge_hall_jack_lodge_bar_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "thunder0",
+        "password": "silver0",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28545,7 +28688,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28564,7 +28707,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28628,13 +28771,32 @@
       }
     },
     {
+      "id": "signin_jack_lodge_bar_jack_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
       "id": "signin_jack_lodge_bar_jack_lodge_bar_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "thunder0",
+        "password": "silver0",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28653,7 +28815,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28672,7 +28834,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28737,13 +28899,32 @@
       }
     },
     {
+      "id": "signin_wifi_guest_wifi_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_guest_wifi_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
       "id": "signin_wifi_guest_wifi_lodge_bar_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "thunder0",
+        "password": "silver0",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28762,7 +28943,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28781,7 +28962,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "northbell",
+        "password": "saltbrook",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30897,7 +31078,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "26 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -30911,7 +31092,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "12 March",
+                          "date": "28 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -31443,10 +31624,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
@@ -32163,7 +32344,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -32183,7 +32364,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 28 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -41152,11 +41333,11 @@
                   {
                     "cooldown": 0,
                     "onceOnly": true,
-                    "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed",
+                    "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true",
                     "setGlobal": {
                       "lodge_fav_mail_open": true
                     },
-                    "eventPattern": "object_interacted"
+                    "eventPattern": "pc_desktop_opened:front_desk_pc"
                   },
                   {
                     "cooldown": 0,
@@ -42765,20 +42946,20 @@
                   {
                     "id": "lodge_note_store_code",
                     "name": "Gwen's slip: collection store",
-                    "text": "Collection store: 4154\n\nIn Gwen's hand.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
-                    "noticeStyle": "paper"
+                    "noticeStyle": "paper",
+                    "textWithheld": true
                   },
                   {
                     "id": "lodge_note_chest_code",
                     "name": "Gwen's card: robing chest",
-                    "text": "Robing chest: 7503\n\nIn Gwen's hand.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
-                    "noticeStyle": "paper"
+                    "noticeStyle": "paper",
+                    "textWithheld": true
                   },
                   {
                     "id": "lodge_key_lectern",
@@ -43556,6 +43737,7 @@
                 },
                 "locked": true,
                 "sprite": "pc4",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 4.9375,
@@ -43637,99 +43819,40 @@
               },
               {
                 "id": "front_desk_pc",
+                "host": "ATHENAEUM-DESK",
                 "name": "Front-desk PC",
                 "type": "pc",
-                "locked": false,
+                "access": {
+                  "roles": [
+                    "lodge_desk_shared",
+                    "lodge_desk_it"
+                  ]
+                },
+                "locked": true,
                 "sprite": "pc4",
-                "contents": [
-                  {
-                    "id": "lodge_desk_lock_screen",
-                    "name": "Lock the screen",
-                    "text": "The screen locks. The mail is out of sight.",
-                    "type": "text_file",
-                    "onRead": {
-                      "setVariable": {
-                        "lodge_fav_mail_open": false
-                      }
-                    },
-                    "readable": true,
-                    "takeable": false
-                  },
-                  {
-                    "id": "lodge_desk_signins",
-                    "name": "Recent sign-ins",
-                    "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
-                    "type": "text_file",
-                    "onRead": {
-                      "setVariable": {
-                        "lodge_read_signins": true
-                      }
-                    },
-                    "readable": true,
-                    "takeable": false
-                  },
-                  {
-                    "id": "lodge_robing_chest_memo",
-                    "name": "Robing chest, from Siobhan",
-                    "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
-                    "type": "text_file",
-                    "readable": true,
-                    "takeable": false,
-                    "referenced": true
-                  },
-                  {
-                    "id": "lodge_proxy_log",
-                    "name": "Mail link log",
-                    "type": "ops_log_terminal",
-                    "sprite": "lodge_log_terminal1",
-                    "takeable": false,
-                    "minigameData": {
-                      "anomaly": {
-                        "rowId": "s1"
-                      },
-                      "flagCue": true,
-                      "logSource": "members_proxy",
-                      "wrongNotes": {
-                        "named": "It doesn't show a click made before the notice went out.",
-                        "unnamed": "It doesn't show a click made before the notice went out."
-                      },
-                      "flagActions": [
-                        {
-                          "key": "lodge_proxy_log_done",
-                          "type": "set_global",
-                          "value": true
-                        }
-                      ],
-                      "flaggedNote": "Flagged. Someone opened it before the notice went out.",
-                      "flagActionLabel": "Flag it",
-                      "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead."
-                    },
-                    "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer."
-                  },
-                  {
-                    "id": "lodge_front_desk_mail",
-                    "name": "Mail",
-                    "type": "mail_terminal",
-                    "takeable": false,
-                    "minigameData": {
-                      "accountIds": [
-                        "lodge_gwen_mail"
-                      ]
-                    },
-                    "observations": "Gwen's mail."
-                  }
-                ],
+                "system": "windows",
+                "lockType": "login",
                 "position": {
                   "x": 3.53125,
                   "y": 2.25,
                   "elevation": 20
                 },
                 "takeable": false,
-                "observations": "Gwen's desk PC, still signed in on her counter.",
+                "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+                "showPostit": true,
+                "loginPicker": "accounts",
+                "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
                 "observationVariants": [
                   {
-                    "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it.",
+                    "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it.",
                     "condition": "globalVars.lodge_fav_mail_open === true"
+                  }
+                ],
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "frontdesk",
+                    "displayName": "Desk staff"
                   }
                 ],
                 "referenced": true
@@ -43759,14 +43882,24 @@
                     "takeable": true,
                     "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\".",
                     "referenced": true
+                  },
+                  {
+                    "id": "lodge_desk_signin_card",
+                    "name": "Desk PC card",
+                    "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "observations": "A card kept in the drawer for whoever is on the desk.",
+                    "referenced": true
                   }
                 ],
                 "position": {
-                  "x": 3.875,
+                  "x": 5.6,
                   "y": 3.0
                 },
                 "takeable": false,
-                "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs."
+                "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC."
               },
               {
                 "id": "lodge_phone",
@@ -45130,11 +45263,11 @@
                   "y": 4.1
                 },
                 "takeable": false,
-                "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
+                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\".",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "A spare network port. Something small with a lead would fit.",
+                "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
                 "jackPlanted": false
               },
               {
@@ -47802,6 +47935,7 @@
                 },
                 "locked": true,
                 "sprite": "pc3",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 4.53,
@@ -47894,10 +48028,12 @@
                 "observations": "The till's admin screen. Cellar pump: ON.",
                 "triggerOnInteract": [
                   {
-                    "type": "hint",
-                    "title": "Till screen",
-                    "message": "You're signed in. The pump controls stay off until the till itself is open.",
-                    "condition": "!globalVars.lodge_fav_till_in"
+                    "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+                    "type": "confirm_action",
+                    "closeX": true,
+                    "condition": "!globalVars.lodge_fav_till_in",
+                    "onConfirm": [],
+                    "confirmLabel": "OK"
                   },
                   {
                     "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
@@ -48238,7 +48374,7 @@
               {
                 "id": "lodge_oduya_bookmark",
                 "name": "Bookmark",
-                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 26 June.'",
+                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 28 June.'",
                 "type": "notes",
                 "position": {
                   "x": 2.75,
@@ -51384,7 +51520,7 @@
               {
                 "id": "lodge_hargreaves_cat_photo",
                 "name": "Cat photo",
-                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 12 March.'",
+                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 28 March.'",
                 "type": "notes",
                 "sprite": "eh_photo_print",
                 "position": {
@@ -51904,6 +52040,7 @@
                 },
                 "locked": true,
                 "sprite": "pc4",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 6.15,
@@ -51941,6 +52078,7 @@
                 },
                 "locked": true,
                 "sprite": "m09_door_controller1",
+                "system": "linux",
                 "headless": true,
                 "lockType": "login",
                 "position": {
@@ -52066,7 +52204,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: northbell",
+                    "text": "PC: saltbrook",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -52102,7 +52240,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: tiger. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: letmein. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -52141,7 +52279,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: northbell",
+                "text": "S. Doyle. PC: saltbrook",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -54262,7 +54400,8 @@
         "status": 200,
         "body": {
           "footholds": [],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -54337,7 +54476,8 @@
               ]
             }
           ],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -54366,19 +54506,188 @@
         }
       },
       {
-        "id": "signin_jack_lodge_hall_jack_lodge_bar_pc",
-        "status": 403,
+        "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+        "status": 200,
         "body": {
-          "success": false,
-          "message": "PC not reachable"
+          "success": true,
+          "npcId": "lodge_frontdesk",
+          "username": "frontdesk",
+          "displayName": "Desk staff",
+          "via": "password",
+          "remote": true,
+          "footholdId": "jack_lodge_hall_jack",
+          "host": "ATHENAEUM-DESK",
+          "look": [
+            {
+              "via": "config",
+              "shape": "settings",
+              "file": "C:\\ProgramData\\DeskLink\\desklink.ini"
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+        "status": 200,
+        "body": {
+          "container_id": "front_desk_pc",
+          "contents": [
+            {
+              "id": "lodge_desk_lock_screen",
+              "name": "Close the mail",
+              "text": "The office mail is closed now. The next person at the desk won't see it.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_fav_mail_open": false
+                }
+              },
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_desk_signins",
+              "name": "Recent sign-ins",
+              "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_read_signins": true
+                }
+              },
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_robing_chest_memo",
+              "name": "Robing chest, from Siobhan",
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan",
+              "type": "text_file",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_proxy_log",
+              "name": "Mail link log",
+              "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
+              "takeable": false,
+              "minigameData": {
+                "anomaly": {
+                  "rowId": "s1"
+                },
+                "flagCue": true,
+                "logSource": "members_proxy",
+                "wrongNotes": {
+                  "named": "It doesn't show a click made before the notice went out.",
+                  "unnamed": "It doesn't show a click made before the notice went out."
+                },
+                "flagActions": [
+                  {
+                    "key": "lodge_proxy_log_done",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ],
+                "flaggedNote": "Flagged. Someone opened it before the notice went out.",
+                "flagActionLabel": "Flag it",
+                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead."
+              },
+              "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer."
+            },
+            {
+              "id": "lodge_front_desk_mail",
+              "name": "Mail",
+              "type": "mail_terminal",
+              "takeable": false,
+              "minigameData": {
+                "accountIds": [
+                  "lodge_gwen_mail"
+                ]
+              },
+              "observations": "Gwen's mail."
+            },
+            {
+              "id": "lodge_desk_pc_notes",
+              "name": "Desk notes",
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too.",
+              "type": "text_file",
+              "readable": true,
+              "takeable": false
+            }
+          ],
+          "session": {
+            "npcId": "lodge_frontdesk",
+            "username": "frontdesk",
+            "displayName": "Desk staff",
+            "via": "password",
+            "remote": true,
+            "footholdId": "jack_lodge_hall_jack",
+            "host": "ATHENAEUM-DESK",
+            "look": [
+              {
+                "via": "config",
+                "shape": "settings",
+                "file": "C:\\ProgramData\\DeskLink\\desklink.ini"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "signin_jack_lodge_hall_jack_lodge_bar_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "ded_l_barman",
+          "username": "k.mensah",
+          "displayName": "Kwame Mensah",
+          "via": "password",
+          "portrait": "assets/characters/kwame_mensah_talk.png",
+          "remote": true,
+          "footholdId": "jack_lodge_hall_jack",
+          "host": "taproom01"
         }
       },
       {
         "id": "desktop_jack_lodge_hall_jack_lodge_bar_pc",
-        "status": 403,
+        "status": 200,
         "body": {
-          "error": "Not signed in: lodge_bar_pc",
-          "reason": "no_session"
+          "container_id": "lodge_bar_pc",
+          "contents": [
+            {
+              "id": "lodge_saltgate_visit_sheet",
+              "name": "saltgate_visit.txt",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_saltgate_sheet_read": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "A job sheet the alarm engineer saved on the bar PC."
+            },
+            {
+              "id": "lodge_files",
+              "type": "network_share",
+              "name": "Lodge-Files (\\\\LODGE-FS01\\Lodge-Files)",
+              "takeable": false,
+              "locked": false,
+              "hasContents": true
+            }
+          ],
+          "session": {
+            "npcId": "ded_l_barman",
+            "username": "k.mensah",
+            "displayName": "Kwame Mensah",
+            "via": "password",
+            "portrait": "assets/characters/kwame_mensah_talk.png",
+            "remote": true,
+            "footholdId": "jack_lodge_hall_jack",
+            "host": "taproom01"
+          }
         }
       },
       {
@@ -54406,6 +54715,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54429,6 +54739,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54492,6 +54803,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -54517,6 +54829,8 @@
         "body": {
           "success": true,
           "endedPcIds": [
+            "lodge_bar_pc",
+            "front_desk_pc",
             "lodge_forum_pc",
             "lodge_doorctl_pc"
           ],
@@ -54594,6 +54908,14 @@
                   "host": "taproom01",
                   "sprite": "pc3",
                   "headless": false,
+                  "system": "windows",
+                  "lookPaths": {
+                    "windows": {
+                      "settings": [
+                        "C:\\ProgramData\\DeskLink\\desklink.ini"
+                      ]
+                    }
+                  },
                   "remoteSignIn": true
                 },
                 {
@@ -54629,6 +54951,14 @@
                       "host": "taproom01",
                       "sprite": "pc3",
                       "headless": false,
+                      "system": "windows",
+                      "lookPaths": {
+                        "windows": {
+                          "settings": [
+                            "C:\\ProgramData\\DeskLink\\desklink.ini"
+                          ]
+                        }
+                      },
                       "remoteSignIn": true
                     },
                     {
@@ -54657,7 +54987,8 @@
               ]
             }
           ],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -54682,6 +55013,22 @@
         "status": 403,
         "body": {
           "error": "Not signed in: lodge_portal_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
           "reason": "no_session"
         }
       },
@@ -54766,6 +55113,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54789,6 +55137,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54852,6 +55201,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -54986,7 +55336,8 @@
               ]
             }
           ],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -55011,6 +55362,22 @@
         "status": 403,
         "body": {
           "error": "Not signed in: lodge_portal_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
           "reason": "no_session"
         }
       },
@@ -57158,7 +57525,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "26 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -57172,7 +57539,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "12 March",
+                          "date": "28 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -57704,10 +58071,10 @@
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
-                  "want": "Get Kwame back into the till's admin screen.",
+                  "want": "Get Kwame back into his till: the drawer and the admin screen.",
                   "room": "lodge_bar",
                   "stepLabels": [
-                    "Open the till",
+                    "Open the till drawer",
                     "Crack the admin password on your laptop"
                   ]
                 },
@@ -58424,7 +58791,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -58444,7 +58811,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 28 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -65807,9 +66174,10 @@
           "savedCurrentRoom": "lodge_quay",
           "sessions": {},
           "signedInPcs": [
+            "front_desk_pc",
+            "lodge_bar_pc",
             "lodge_forum_pc",
-            "lodge_doorctl_pc",
-            "lodge_bar_pc"
+            "lodge_doorctl_pc"
           ],
           "sessionLockingSupported": true,
           "credentialsDeclared": true,
@@ -66308,9 +66676,10 @@
       "opsFindings": {},
       "room_states": {},
       "signedInPcs": [
+        "front_desk_pc",
+        "lodge_bar_pc",
         "lodge_forum_pc",
-        "lodge_doorctl_pc",
-        "lodge_bar_pc"
+        "lodge_doorctl_pc"
       ],
       "crackStarted": {},
       "droppedItems": [],
@@ -66362,6 +66731,8 @@
         "ded_l_steward",
         "ded_l_tide_caller",
         "ded_l_tide_deep",
+        "lodge_frontdesk",
+        "lodge_desk_admin",
         "ded_l_menon",
         "tide_guest_tregear_in",
         "tide_guest_tregear_hurt",

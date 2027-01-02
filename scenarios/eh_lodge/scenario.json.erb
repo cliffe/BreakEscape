@@ -953,7 +953,7 @@
                 {"type": "screen_shake", "strength": 3, "durationMs": 500},
                 {"type": "lighting_dip"}
               ]},
-              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. object_interacted is emitted bare, hence the objectId test. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.", "eventPattern": "object_interacted", "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
+              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Close the mail file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true","onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
               {"_why": "Favours v4 G5: leaving the foyer with the mail still open (before the hand-in) is remembered; Gwen says so at her next menu and locks it. room_exited is emitted bare, hence the roomId test. Appended last.", "eventPattern": "room_exited", "condition": "data.roomId === 'lodge_foyer' && globalVars.lodge_fav_mail_open === true && !globalVars.pq_ded_l_steward_handed && !globalVars.lodge_fav_mail_left", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_left": true}},
               {"_why": "Favours v4 (Oduya, O5): the world answers her speech. pq_ded_l_oduya_seen is set only on its last line. A rattle from the bar and the lights dip. No glass sound exists, so the plain interact sound. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_oduya_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "item_interact_1"},
@@ -1436,6 +1436,7 @@
               "name": "Gwen's slip: collection store",
               "takeable": true,
               "readable": true,
+              "withholdTextUntilGiven": true,
               "text": "Collection store: <%= lodge_store_pin %>\n\nIn Gwen's hand."
             },
             {
@@ -1444,6 +1445,7 @@
               "name": "Gwen's card: robing chest",
               "takeable": true,
               "readable": true,
+              "withholdTextUntilGiven": true,
               "text": "Robing chest: <%= lodge_robe_pin %>\n\nIn Gwen's hand."
             },
             {
@@ -1679,6 +1681,17 @@
             { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
             { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } }
           ]
+        },
+        <%# EH1 front desk: the desk PC's two accounts, no body in the room. The shared desk login (card in Gwen's drawer) and the PC's own local administrator. %>
+        {
+          "id": "lodge_frontdesk", "displayName": "Desk staff", "npcType": "person",
+          "accountOnly": true, "staff": false, "role": "lodge_desk_shared",
+          "creds": { "username": "frontdesk", "password": "Cloakroom-Teapot-58" }
+        },
+        {
+          "id": "lodge_desk_admin", "displayName": "Desk administrator", "npcType": "person",
+          "accountOnly": true, "staff": false, "role": "lodge_desk_it",
+          "creds": { "username": "deskadmin", "password": "Vq7-hR3m-Tz9k-Wd2p", "admin": true, "accountKind": "local", "localTo": ["front_desk_pc"] }
         }
       ],
       "objects": [
@@ -1799,6 +1812,7 @@
           "type": "pc",
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
+          "system": "windows",
           "host": "ATHENAEUM-PORTAL",
           "networkHost": "portal01",
           "takeable": false,
@@ -1869,26 +1883,56 @@
           "type": "pc",
           "id": "front_desk_pc",
           "name": "Front-desk PC",
+          "host": "ATHENAEUM-DESK",
+          "network": "office_lan",
           "sprite": "pc4",
           "takeable": false,
-          "locked": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "system": "windows",
+          "access": { "roles": ["lodge_desk_shared", "lodge_desk_it"] },
+          "sharedTile": "lodge_frontdesk",
+          "codeFoundIn": ["lodge_desk_signin_card"],
+          "postitNote": "ATHENAEUM-DESK. Sign-in card is in the desk drawer. Gwen",
+          "showPostit": true,
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "desk_conf_password",
+                  "class": "misconfig",
+                  "severity": "high",
+                  "foundBy": "config",
+                  "look": {
+                    "file": "C:\\ProgramData\\DeskLink\\desklink.ini",
+                    "lines": ["[Sync]", "server = ATHENAEUM-DESK", "admin_user = deskadmin", "admin_password = Vq7-hR3m-Tz9k-Wd2p"]
+                  },
+                  "summary": "The administrator's password is written in a settings file the desk account can read. Fix: take it out of the file, let only administrators read the file, and change the password.",
+                  "grants": { "credential": "lodge_desk_admin_password" }
+                }
+              ]
+            }
+          ],
           "position": {
             "x": 3.53125,
             "y": 2.25, "elevation": 20
           },
-          "observations": "Gwen's desk PC, still signed in on her counter.",
+          "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it." }
+            { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it." }
           ],
-          "_comment": "Favours v4 G3-G5: opening this PC while Gwen's favour is live (taken, not handed) sets lodge_fav_mail_open (handler mapping on object_interacted); the Lock the screen file puts it right. A triggerOnInteract here would replace the tap and could stop the PC opening, so the lock is a file inside.",
+          "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer, at the other end of the counter so one tap can't mean both. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
           "contents": [
             {
               "type": "text_file",
               "id": "lodge_desk_lock_screen",
-              "name": "Lock the screen",
+              "name": "Close the mail",
               "takeable": false,
               "readable": true,
-              "text": "The screen locks. The mail is out of sight.",
+              "text": "The office mail is closed now. The next person at the desk won't see it.",
               "onRead": { "setVariable": { "lodge_fav_mail_open": false } }
             },
             {
@@ -1907,7 +1951,7 @@
               "name": "Robing chest, from Siobhan",
               "takeable": false,
               "readable": true,
-              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now, and that's the number on your card, so the card's up to date. Please don't write it on the noticeboard this time.\n\nSiobhan"
             },
             {
               "type": "ops_log_terminal",
@@ -1938,6 +1982,14 @@
                   "lodge_gwen_mail"
                 ]
               }
+            },
+            {
+              "type": "text_file",
+              "id": "lodge_desk_pc_notes",
+              "name": "Desk notes",
+              "takeable": false,
+              "readable": true,
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too."
             }
           ]
         },
@@ -1949,10 +2001,10 @@
           "takeable": false,
           "locked": false,
           "position": {
-            "x": 3.875,
+            "x": 5.6,
             "y": 3.0
           },
-          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
           "contents": [
             {
               "type": "lockpick",
@@ -1969,6 +2021,15 @@
               "sprite": "relic_chart",
               "takeable": true,
               "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\"."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_desk_signin_card",
+              "name": "Desk PC card",
+              "takeable": true,
+              "readable": true,
+              "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+              "observations": "A card kept in the drawer for whoever is on the desk."
             }
           ]
         },
@@ -2611,9 +2672,9 @@
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
-          "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
-          "requiresItemHint": "A spare network port. Something small with a lead would fit.",
-          "observations": "A spare network port in the skirting, behind the signing table."
+          "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.", "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+          "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
         },
         <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
             stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets
@@ -3835,7 +3896,7 @@
         },
         {
           "type": "pc",
-          "id": "lodge_bar_pc",
+          "id": "lodge_bar_pc", "system": "windows",
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
@@ -3908,7 +3969,9 @@
           "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
           "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Till screen", "message": "You're signed in. The pump controls stay off until the till itself is open.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "confirm_action", "condition": "!globalVars.lodge_fav_till_in",
+              "text": "Till admin screen.\nAccount: k.mensah. Signed in.\n\nThe till drawer is still locked. Kwame needs that open too.\nThe pump controls stay off until it is.",
+              "confirmLabel": "OK", "closeX": true, "onConfirm": [] },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
               "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
               "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
@@ -5837,7 +5900,7 @@
         {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
         {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
-          "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
+          "type": "pc", "id": "lodge_forum_pc", "system": "windows", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
           "services": [
             {
@@ -5851,7 +5914,7 @@
           "observations": "The PC Siobhan runs the members' forum from.",
           "contents": [
             {
-              "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The forum's sign-in history.",
               "minigameData": {
                 "logSource": "forum_signins",
@@ -5863,7 +5926,7 @@
               }
             },
             {
-              "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
               "minigameData": {
                 "logSource": "oduya_mail_relay",
@@ -5880,7 +5943,7 @@
           ]
         },
         {
-          "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
+          "type": "pc", "id": "lodge_doorctl_pc", "system": "linux", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint", "lodge_doorctl_admin" ] },
           "services": [
             {
@@ -5907,7 +5970,7 @@
           "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
           "contents": [
             {
-              "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
+              "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "sprite": "lodge_log_terminal1", "takeable": false,
               "observations": "The door controller's reader log.",
               "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
               "minigameData": { "logSource": "lodge_door_log" }
@@ -8177,13 +8240,13 @@ CREDITS
         },
         "ded_l_barman": {
           "title": "Kwame's till",
-          "want": "Get Kwame back into the till's admin screen.",
+          "want": "Get Kwame back into his till: the drawer and the admin screen.",
           "room": "lodge_bar",
           "steps": [
             {
               "kind": "unlocked",
               "id": "lodge_till",
-              "label": "Open the till"
+              "label": "Open the till drawer"
             },
             {
               "kind": "cracked",
@@ -8443,6 +8506,7 @@ CREDITS
         "tc_ded_l_hargreaves_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ]
       },
       "topicClues": {
+        "staffRecords": [ { "pc": "front_desk_pc", "name": "the front desk's cloakroom and visitors' log", "topics": ["location", "belongings"], "lines": { "done": "Copied. The desk log notes the export." } } ],
         "cultists": { "min": 1, "max": 2 },
         "openers": {
           "ded_l_quayle": ["lodge_ask_ded_l_quayle", "tc_ded_l_quayle_interests_1", "tc_ded_l_quayle_belongings_1"],
@@ -9507,6 +9571,12 @@ CREDITS
       "label": "Stored record: till admin",
       "proof": { "held": "lodge_till_slip" },
       "crack": { "password": "common", "difficulty": "easy" }
+    },
+    "lodge_desk_admin_password": {
+      "kind": "password",
+      "account": "lodge_desk_admin",
+      "foundIn": "Front-desk PC settings file",
+      "proof": { "technique_card": "front_desk_pc.this_machine.desk_conf_password" }
     }
   },
   "policies": {
