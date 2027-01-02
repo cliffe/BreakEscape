@@ -114,6 +114,11 @@ export class NpcPhoneMoment {
         return out('free');
     }
 
+    /** The world's side alone, for a caller that treats our own moments separately (call-away.js). */
+    worldStateOf(npcId) {
+        return this._worldState(npcId);
+    }
+
     _inChat(npcId) {
         const w = win();
         const world = w.npcNeedsSystem?.world;
