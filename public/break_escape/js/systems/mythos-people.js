@@ -138,10 +138,16 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
-    // fold: { host, onFold }. Once the run has ended, on a screen up to 500px high, the strip folds to one row
-    // at the player's first touch or focus in host outside it; "Details" opens and closes the rest. The line
-    // keeps its full text (the cut is CSS only). Never while running; a taller screen unfolds it.
+    // fold: { host, onFold, onRunning }. On a screen up to 500px high the strip is folded while the run is on,
+    // and "Details" opens and closes it at any time. A player who pressed Details keeps their choice; else it
+    // opens when the run ends and folds again at their first touch or focus in host outside it. The line
+    // keeps its full text (the cut is CSS only). A taller screen has no Details and never folds.
     let folded = false;
+    let choice = null; // folded or not, as the player last set it with Details
+    const setRunning = (r) => {
+        root.classList.toggle('ob-mythos--running', r);
+        try { fold?.onRunning?.(r); } catch (e) { /* the run goes on */ }
+    };
     let ended = false;
     let details = null;
     let armed = null;
@@ -161,10 +167,14 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     const short = () => { try { return !!mq?.matches; } catch (e) { return false; } };
     const syncFold = () => {
         if (!root.isConnected && ended) { disarm(); mq?.removeEventListener?.('change', syncFold); return; }
-        if (!ended || !details) return;
-        if (!short()) { disarm(); details.hidden = true; if (folded) setFolded(false); return; }
+        if (!details) return;
+        const s = short();
+        setRunning(s && !ended);
+        if (!s) { disarm(); details.hidden = true; if (folded) setFolded(false); return; }
         details.hidden = false;
-        if (folded || armed || !fold.host?.addEventListener) return;
+        const want = choice ?? (ended ? folded : true);
+        if (want !== folded) setFolded(want);
+        if (!ended || choice !== null || folded || armed || !fold.host?.addEventListener) return;
         const h = (e) => {
             if (root.contains(e.target)) return;
             disarm();
@@ -183,10 +193,11 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
         details.type = 'button';
         details.hidden = true;
         details.setAttribute('aria-expanded', 'true');
-        details.addEventListener('click', (e) => { e.preventDefault?.(); disarm(); setFolded(!folded); });
+        details.addEventListener('click', (e) => { e.preventDefault?.(); disarm(); choice = !folded; setFolded(choice); });
         buttons.append(details);
         try { mq = doc.defaultView?.matchMedia?.('(max-height: 500px)') || null; } catch (e) { mq = null; }
         mq?.addEventListener?.('change', syncFold);
+        syncFold();
     }
     // The mail half: the parts of the email, one row each, so the wording judged is on screen with the result
     let partsBox = null;
@@ -246,6 +257,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
             stop.hidden = true;
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
             ended = true;
+            if (details && choice === null && folded) setFolded(false);
             syncFold();
             syncMore();
         }
@@ -784,6 +796,7 @@ export async function workOnMail(run, state) {
     if (!settings || typeof run.targetId !== 'string' || !run.targetId) return; // a feed-only person
     try { await mailRun(run, state); } catch (err) {
         console.error('Mythos mail run failed:', err);
+        window.MinigameFramework?.currentMinigame?.root?.classList?.remove('mail-client--mythos-running');
         state.ended = state.ended || 'failed';
     }
 }
@@ -821,7 +834,12 @@ async function mailRun(run, state) {
         onSkip: () => { if (replyWait) skipWait = true; else { skipping = true; state.skipped = true; } },
         skipLabel: 'Skip, show the finished email',
         withParts: true,
-        fold: { host: client.root, onFold: (f) => client.root?.classList?.toggle('mail-client--mythos-folded', f) }
+        fold: {
+            host: client.root,
+            onFold: (f) => client.root?.classList?.toggle('mail-client--mythos-folded', f),
+            // The composer's Back and Send bar give the form their room (css); Stop is the way out
+            onRunning: (r) => client.root?.classList?.toggle('mail-client--mythos-running', r)
+        }
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
@@ -1048,9 +1066,42 @@ async function mailRun(run, state) {
         return true;
     };
     // The parts in the draft now, with the one just set marked (item 18: the wording judged stays in view)
-    const showDraft = (parts, now) => strip.parts('In the draft:', STEPS.map((st) => ({
-        label: PART_LABEL[st], text: parts?.[st] ? partText(st, parts[st]) : '...', now: st === now
-    })));
+    const showDraft = (parts, now) => {
+        strip.parts('In the draft:', STEPS.map((st) => ({
+            label: PART_LABEL[st], text: parts?.[st] ? partText(st, parts[st]) : '...', now: st === now
+        })));
+        if (now) revealRow(shownRow = now);
+    };
+    let shownRow = null;
+    // The row of the form a part went into, brought into view inside the composer's own scroll box only
+    function revealRow(st) {
+        const box = client.composer?.root;
+        if (!box?.querySelector || !st) return;
+        const all = (sel) => [...box.querySelectorAll(`:scope > ${sel}`)];
+        let main = all(`[data-part="${st === 'sender' ? 'from' : st}"]`);
+        if (st === 'sender') main = [...all('.mail-compose-part:not([data-part])'), ...main];
+        const extra = st === 'sender' ? all('.mail-compose-sendas')
+            : st === 'pretext' ? [box.querySelector('.mail-compose-subject, .mail-compose-subject-fixed')?.closest('.mail-compose-row')].filter(Boolean) : [];
+        if (!main.length) main = extra;
+        if (!main.length) return;
+        const view = box.getBoundingClientRect();
+        const foot = box.querySelector('.mail-compose-foot')?.offsetHeight ? box.querySelector('.mail-compose-foot') : box.querySelector('.mail-compose-send-bar');
+        // A pinned foot (and "More below" on its top edge) lies over the bottom of the box
+        const height = box.clientHeight - (foot?.offsetHeight ? foot.offsetHeight + (foot.querySelector('.mail-more:not([hidden])')?.offsetHeight || 0) : 0);
+        const span = (nodes) => {
+            const rects = nodes.map((n) => n.getBoundingClientRect());
+            const at = (y) => y - view.top + box.scrollTop;
+            return { top: at(Math.min(...rects.map((r) => r.top))), bottom: at(Math.max(...rects.map((r) => r.bottom))) };
+        };
+        let { top, bottom } = span([...main, ...extra]);
+        if (bottom - top > height) ({ top, bottom } = span(main));
+        let to = null;
+        if (top < box.scrollTop) to = top;
+        else if (bottom > box.scrollTop + height) to = Math.min(top, bottom - height);
+        if (to === null) return;
+        if (!reducedMotion() && typeof box.scrollTo === 'function') box.scrollTo({ top: to, behavior: 'smooth' });
+        else box.scrollTop = to;
+    }
     const keysOf = (parts) => Object.fromEntries(STEPS.map((s) => [s, parts[s]?.key]).filter(([, k]) => typeof k === 'string'));
 
     const stoppedLine = () => {
@@ -1206,6 +1257,7 @@ async function mailRun(run, state) {
             plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
             continue;
         }
+        revealRow(shownRow); // the apply above redrew the form
         // The page this request goes out with already needs work: not paid for again (the plan stops or moves on)
         if (plan.page(pageNow(), step.parts.ask)) continue;
         if (over()) continue;

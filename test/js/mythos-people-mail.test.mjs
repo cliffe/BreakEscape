@@ -2183,11 +2183,12 @@ test('fold: a short screen folds the ended strip at the first touch outside it; 
     const t = makeStrip();
     t.s.say('A long last line that a short screen cuts to one row.');
     t.s.parts('What passed:', [{ label: 'From', text: 'none that fit yet' }]);
-    assert.equal(t.details().hidden, true, 'no Details while running');
-    touch(t.outside);
-    await tick();
-    assert.equal(t.folded(), false, 'never while running');
+    assert.equal(t.details().hidden, false, 'Details from the start');
+    assert.equal(t.folded(), true, 'folded while running');
+    assert.equal(t.s.root.classList.contains('ob-mythos--running'), true);
     t.s.done();
+    assert.equal(t.folded(), false, 'opens at the end');
+    assert.equal(t.s.root.classList.contains('ob-mythos--running'), false);
     assert.equal(t.details().hidden, false);
     assert.equal(t.details().textContent, 'Details');
     assert.equal(t.details().getAttribute('aria-expanded'), 'true', 'the last line shows in full until a touch');
@@ -2197,7 +2198,7 @@ test('fold: a short screen folds the ended strip at the first touch outside it; 
     assert.equal(t.folded(), false, 'a touch on the strip itself does not fold it');
     touch(t.outside);
     assert.equal(t.folded(), true, 'folds at the first touch outside');
-    assert.deepEqual(t.folds, [true], 'the host is told');
+    assert.deepEqual(t.folds, [true, false, true], 'the host is told');
     assert.equal(t.details().getAttribute('aria-expanded'), 'false');
     assert.equal(t.s.root.querySelector('.ob-mythos-line').textContent, 'A long last line that a short screen cuts to one row.', 'the line keeps its whole text');
     assert.equal(t.s.root.querySelector('.ob-mythos-parts').hidden, false, 'nothing is removed');
@@ -2216,6 +2217,34 @@ test('fold: a short screen folds the ended strip at the first touch outside it; 
     assert.equal(t.details().hidden, false);
     touch(t.outside);
     assert.equal(t.folded(), true, 'back on its side: folds again at a touch');
+    t.host.remove();
+    delete window.matchMedia;
+});
+
+test('fold while running: Details opens and closes, and the choice is kept at the end', async () => {
+    for (const presses of [1, 2]) {
+        const mq = shortScreen(true);
+        const t = makeStrip();
+        for (let i = 0; i < presses; i++) t.details().click();
+        assert.equal(t.folded(), presses === 2);
+        t.s.done();
+        await tick();
+        assert.equal(t.folded(), presses === 2, `${presses} presses: kept`);
+        touch(t.outside);
+        assert.equal(t.folded(), presses === 2, 'a touch changes nothing once chosen');
+        mq.turn(false);
+        assert.equal(t.folded(), false);
+        t.host.remove();
+    }
+    const mq = shortScreen(false);
+    const t = makeStrip();
+    assert.equal(t.folded(), false, 'a tall screen: unchanged');
+    assert.equal(t.details().hidden, true);
+    mq.turn(true);
+    assert.equal(t.folded(), true, 'turned short mid-run: folds');
+    mq.turn(false);
+    assert.equal(t.folded(), false);
+    assert.equal(t.s.root.classList.contains('ob-mythos--running'), false);
     t.host.remove();
     delete window.matchMedia;
 });
@@ -2247,22 +2276,23 @@ test('fold: a tall screen never folds and shows no Details; the feed\'s strip ha
     delete window.matchMedia;
 });
 
-test('fold in the mail program: not while waiting for the reply; after the end a touch folds; the next run starts unfolded', async () => {
+test('fold in the mail program: folded while the run is on, the reply wait too; open at the end, then a touch folds', async () => {
     shortScreen(true);
     setup({ s: { target: { character: 'ruth_npc' } } });
     const p = cast();
     await until(() => /Waiting for Ruth's reply/.test(stripText()));
     const details = () => strip().querySelector('.ob-mythos-details');
     await tick();
-    touch(mg().root.querySelector('.mail-composer') || mg().root);
-    assert.equal(strip().classList.contains('ob-mythos--folded'), false, 'waiting for a reply counts as running');
-    assert.equal(details().hidden, true);
+    assert.equal(strip().classList.contains('ob-mythos--folded'), true, 'waiting for a reply counts as running');
+    assert.equal(mg().root.classList.contains('mail-client--mythos-running'), true);
+    assert.equal(details().hidden, false);
     assert.equal(strip().querySelector('.ob-mythos-stop').hidden, false, 'Stop stays while waiting');
     await deliver();
     await p;
     assert.match(stripText(), /^Sent\. It worked because/);
     assert.equal(details().hidden, false);
     assert.equal(mg().root.classList.contains('mail-client--mythos-folded'), false, 'unfolded until a touch');
+    assert.equal(mg().root.classList.contains('mail-client--mythos-running'), false);
     await tick();
     touch(mg().root);
     assert.equal(strip().classList.contains('ob-mythos--folded'), true);
@@ -2276,7 +2306,7 @@ test('fold in the mail program: not while waiting for the reply; after the end a
     delete window.matchMedia;
 });
 
-test('fold CSS: the short screen sets the strip height after the phone rule; folded rows; no 168px column in the phone frame', () => {
+test('fold CSS: the short screen sets the strip height after the phone rule; folded rows; Done beside the text only outside the phone frame', () => {
     const css = readFileSync(join(here, '../../public/break_escape/css/mail-client-minigame.css'), 'utf8');
     const phone = css.indexOf('.mail-client.mail-client--phone { --mail-mythos-h: 232px;');
     const short = css.indexOf('@media (max-height: 500px) {\n    .mail-client.mail-client--mythos { --mail-mythos-h: 140px;');
@@ -2284,7 +2314,7 @@ test('fold CSS: the short screen sets the strip height after the phone rule; fol
     assert.match(css, /\.mail-client\.mail-client--mythos\.mail-client--mythos-folded \{ --mail-mythos-h: 56px; \}/);
     assert.match(css, /\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-parts,\n\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-more \{ display: none; \}/);
     assert.match(css, /white-space: nowrap; text-overflow: ellipsis;/);
-    assert.match(css, /\.mail-client\.mail-client--mythos:not\(\.mail-client--phone\) \.mail-checklist > \* \{ margin-right: 168px; \}/);
-    assert.doesNotMatch(css, /\.mail-client\.mail-client--mythos \.mail-checklist > \* \{ margin-right/);
+    assert.match(css, /\.mail-client\.mail-client--mythos:not\(\.mail-client--phone\) \.mail-checklist \{ flex-direction: row;/);
+    assert.doesNotMatch(css, /\.mail-client\.mail-client--mythos \.mail-checklist \{ flex-direction: row/);
     assert.match(css, /\.mail-client:not\(\.mail-client--phone\) \.ob-mythos \{ grid-template-rows: 54px minmax\(0, 1fr\); \}/, 'the top row keeps its height as the line changes');
 });

@@ -1342,6 +1342,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
         this.root.appendChild(panel);
         this.checklistPanel = panel;
+        this._fitChecklist(panel);
         this._syncCovered();
         // Esc/× on the checklist closes the whole client, the same as the overlay's own Close
         // button, so "Close" means one thing across the three (lab R4 F4/A5). Before, Esc popped
@@ -1381,7 +1382,32 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
     }
 
+    /**
+     * The verdict scrolls in its own box with the button under it, so no line ever lies behind the
+     * button, and "More below" has a row of its own between the two (css).
+     */
+    _fitChecklist(panel) {
+        const button = panel.querySelector(':scope > .mail-checklist-edit, :scope > .mail-checklist-done');
+        if (!button) return;
+        const doc = panel.ownerDocument;
+        const body = doc.createElement('div');
+        body.className = 'mail-checklist-body';
+        const scroll = doc.createElement('div');
+        scroll.className = 'mail-checklist-scroll';
+        scroll.append(...[...panel.childNodes].filter((n) => n !== button));
+        body.appendChild(scroll);
+        panel.insertBefore(body, button);
+        const Watch = doc.defaultView?.ResizeObserver;
+        const fits = () => panel.classList.toggle('mail-checklist--scrolls', scroll.scrollHeight > scroll.clientHeight + 2);
+        const watch = typeof Watch === 'function' ? new Watch(fits) : null;
+        watch?.observe(scroll);
+        const more = attachMoreBelow(scroll);
+        this._checklistMore = { destroy() { watch?.disconnect(); more.destroy(); } };
+    }
+
     _dismissChecklist() {
+        this._checklistMore?.destroy();
+        this._checklistMore = null;
         if (this._popChecklist) { this._popChecklist(); this._popChecklist = null; }
         this.checklistPanel?.remove?.();
         this.checklistPanel = null;
