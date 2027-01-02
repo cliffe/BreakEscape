@@ -36,7 +36,7 @@ export const TRY_NEXT = Object.freeze({
     no_grant: 'Try another finding.',
     fixed: 'Look for another way in.',
     wrong_class: 'Read the finding again, then pick another attack.',
-    wrong_family: 'Pick an attack made for this variant.',
+    wrong_family: 'Pick an attack made for this mistake.',
     wrong_product: 'Pick an attack made for this product.',
     wrong_version: 'Pick an attack made for this version, or another finding.',
     need_unmet: 'Get that first, then try again.',

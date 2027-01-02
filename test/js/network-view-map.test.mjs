@@ -102,7 +102,7 @@ test('the Run bar: disabled until an attack is picked, then names it and its wea
     assert.equal(run().disabled, true);
     await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(run().disabled, false);
-    assert.match(root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent, /^Phishing note on Web gateway \(f1\)$/);
+    assert.equal(root(h).querySelector("[data-techniques] .nv-runbar-pick").textContent, "Phishing note on Web gateway");
     h.end();
 });
 
@@ -347,11 +347,13 @@ test('a pick on another finding moves the pick, and Run acts on the finding the 
     await click(h, '[data-finding="f10"] [data-more]');
     await click(h, '[data-finding="f10"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(root(h).querySelector(PHISH).getAttribute('aria-pressed'), 'false');
-    assert.match(bar(), /\(f10\)$/);
+    assert.equal(bar(), "Phishing note on Web gateway two");
+    assert.equal(root(h).querySelector("[data-finding=\"f10\"]").dataset.selected, "true");
     await click(h, '[data-choose="web"]');
     assert.equal(root(h).querySelector('[data-techniques] [data-action="use"]').disabled, true, 'the pick is not this machine\'s');
     await click(h, '[data-choose="web01"]');
-    assert.match(bar(), /\(f10\)$/);
+    assert.equal(bar(), "Phishing note on Web gateway two");
+    assert.equal(root(h).querySelector("[data-finding=\"f10\"]").dataset.selected, "true");
     await click(h, '[data-techniques] [data-action="use"]');
     assert.deepEqual(h.calls.filter(c => c[0] === 'technique').map(c => c[2].findingId), ['web01.web.old_banner']);
     h.end();
@@ -436,8 +438,12 @@ test('CSS: on an upright phone the panel head, with Back in it, is shown and sta
     assert.match(CSS, /\.nv-target \.nv-panel-head \{\s*display: flex;\s*position: sticky;\s*top: 0;/);
 });
 
-test('CSS: on touch screens the weak spot name and the landscape machine buttons are 44px', () => {
-    assert.match(CSS, /button\.network-finding-alias \{\s*min-height: 44px;\s*min-width: 44px;/);
+test('CSS: the Console name of a finding (f1) is not shown on the map screen', () => {
+    assert.match(CSS, /\.nv-target \.network-finding-head \.network-finding-alias \{\s*display: none;/);
+    assert.equal(CSS.match(/network-finding-alias/g).length, 1, 'nothing shows it again');
+});
+
+test('CSS: on touch screens the landscape machine buttons are 44px', () => {
     assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 8px;/);
 });
 

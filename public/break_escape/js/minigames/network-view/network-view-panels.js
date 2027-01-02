@@ -695,6 +695,17 @@ export class PanelsRenderer {
         return el ? this.scrollIntoViewSoft(el) : false;
     }
 
+    /** After "Look round": the "This machine" block, so its first buttons are not cut off by the panel's edge. */
+    showLooked(hostId) {
+        const el = this.lookedElement(hostId);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    lookedElement(hostId) {
+        return [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'))
+            ?.querySelector('.network-local-block') || null;
+    }
+
     readElement(hostId) {
         const li = [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'));
         return li?.querySelector('.network-finding-file')?.closest('[data-finding]') || li?.querySelector('.network-look-file')?.closest('[data-look-item]')

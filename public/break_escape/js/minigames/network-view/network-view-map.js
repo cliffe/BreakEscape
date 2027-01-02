@@ -939,6 +939,9 @@ export class MapRenderer extends PanelsRenderer {
     /** What "Read the file" found, at the top of the panel. */
     showRead(hostId) { return this.showStep(this.readElement(hostId)); }
 
+    /** What "Look round" listed, at the top of the panel. */
+    showLooked(hostId) { return this.showStep(this.lookedElement(hostId)); }
+
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
         const head = this.panelElement(this.chosen)?.querySelector?.('.nv-panel-head');
@@ -1242,7 +1245,7 @@ export class MapRenderer extends PanelsRenderer {
         const ready = !!mine && !!card && !phase && !pending;
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
-        const line = mine && card ? `${card.name} on ${machine} (${mine.finding.alias ?? ''})` : MAP_TEXT.pickAttack;
+        const line = mine && card ? `${card.name} on ${machine}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`

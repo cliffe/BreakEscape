@@ -928,3 +928,16 @@ for (const [which, fixed, live] of [['first', NIGHT, ROTA], ['second', ROTA, NIG
         assert.equal(h.confirms.length, sent);
     });
 }
+
+test('Look round brings its list into view once it is drawn; a failed look moves nothing', async () => {
+    for (const fail of [false, true]) {
+        const h = await openItems('linux', [jobLook(ROTA)], { looked: [] });
+        const shown = [];
+        const real = h.scene.renderer.showLooked.bind(h.scene.renderer);
+        h.scene.renderer.showLooked = (id) => { shown.push([id, !!h.scene.renderer.lookedElement(id)]); return real(id); };
+        window.ApiClient.networkLook = async () => (fail ? { success: false } : { success: true, looked: ['sudo', 'cron', 'perms', 'config'], findings: [] });
+        h.li().querySelector('[data-action="look-round"]').click();
+        await wait(50);
+        assert.deepEqual(shown, fail ? [] : [[PC, true]]);
+    }
+});

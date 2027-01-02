@@ -606,20 +606,9 @@
     font-size: 16px;
 }
 
+/* The Console's short name for a finding ("f1"): nothing to type it into here, and the attacks sit under each finding */
 .nv-target .network-finding-head .network-finding-alias {
-    order: 9;
-    min-height: 0;
-    padding: 0 4px;
-    border: 2px solid #2d3a44;
-    background: none;
-    color: #868d93;
-    font-size: 16px;
-    line-height: 16px;
-}
-
-.nv-target .network-finding-head .network-finding-alias[aria-pressed="true"] {
-    color: #ffe680;
-    border-color: #ffe680;
+    display: none;
 }
 
 /* -------------------------------------------- the result of the last Run */
@@ -1009,12 +998,6 @@
     .nv-details-close,
     .network-view-minigame .nv-back {
         min-height: 44px;
-    }
-
-    /* The weak spot's short name is a button too */
-    .nv-target .network-finding-head button.network-finding-alias {
-        min-height: 44px;
-        min-width: 44px;
     }
 }
 
