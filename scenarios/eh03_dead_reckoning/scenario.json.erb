@@ -251,7 +251,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
       "sentence": "Uses a published fault in a machine on the crew Wi-Fi that was never updated.",
       "worksOn": { "class": "unpatched" } },
     "favour": { "name": "Favour for a favour", "group": "social", "worksOn": { "class": "talk" },
-      "summary": "People who owe you a favour hand things over.",
+      "summary": "People you've helped hand things over.",
       "sentence": "Help someone out, and they hand over things they would normally keep." },
     "borrowed_authority": { "name": "Authority impersonation", "group": "social", "worksOn": { "class": "talk" },
       "summary": "Uses the name of someone in charge, so people do what you ask.",
@@ -378,7 +378,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
 <% end %>
 <%# Start screens: Missing updates is the Hacker's (v_roles); everyone else finds a copy on the Radio Room desk. %>
     { "type": "technique_card", "id": "card_favour", "name": "Technique: Favour for a favour", "technique_card": "favour",
-      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People who owe you a favour hand things over." },
+      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People you've helped hand things over." },
 <%# Every role can read a catch (the mess PC keylogger or the rogue AP). Nobody aboard hands over a second one. %>
     { "type": "capture_log", "id": "ship_capture_log", "sprite": "notes2","name": "Capture log", "takeable": true,
       "observations": "Your capture log. Sign-ins your kit catches are listed here.",
@@ -2399,7 +2399,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                    # Still open: the keepsake not handed in, or handed in with the job not done (mappings take no ||).
                    ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
                      row = { 'condition' => "#{base} && #{open}", 'delayMs' => 2500,
-                             'actions' => [{ 'type' => 'hint', 'title' => 'Favour off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the favour #{pron} asked of you is off." },
+                             'actions' => [{ 'type' => 'hint', 'title' => 'Quest off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the job #{pron} asked of you is off." },
                                            { 'type' => 'set_global', 'key' => "s_lost_fav_told_#{s}", 'value' => true }] }
                      [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => "global_variable_changed:pq_#{s}_lost" }.merge(row)]
                    end
@@ -2425,7 +2425,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                          "globalVars.s_fav_#{s}_agreed === true && globalVars.s_fav_#{s}_refused !== true && globalVars.pq_finale !== true"
                   ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
                     row = { 'delayMs' => 2500,
-                            'actions' => [{ 'type' => 'hint', 'title' => 'Favour off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the favour #{pron} asked of you is off." },
+                            'actions' => [{ 'type' => 'hint', 'title' => 'Quest off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the job #{pron} asked of you is off." },
                                           { 'type' => 'set_global', 'key' => "s_ko_fav_told_#{s}", 'value' => true }] }
                     [row.merge('eventPattern' => "npc_ko:#{s}", 'condition' => "#{base} && #{open}"),
                      row.merge('eventPattern' => 'game_loaded', 'condition' => "globalVars.s_down_#{s} === true && #{base} && #{open}")]
@@ -2851,7 +2851,7 @@ end
     "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
     "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What you did to our course",
                      "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
-                     "go": "GO FORWARD", "below": "Our course only shows your noise and the jobs you did.Who you stopped decides how tonight ends. Any cultist you haven't caught will be waiting on the foredeck.",
+                     "go": "GO FORWARD", "below": "Our course only shows your noise and the jobs you did. Who you stopped decides how tonight ends. Any cultist you haven't caught will be waiting on the foredeck.",
                      "early": "We're too far off our line. The rite has started early." },
     "sources": {
       "quest_cultist": { "amount": 20, "repeat": 5, "reason": "A job you did took us further off." },
