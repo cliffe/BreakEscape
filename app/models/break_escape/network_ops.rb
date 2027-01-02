@@ -348,6 +348,14 @@ module BreakEscape
         (ops_hinted.include?(finding_id) || ops_wrong_picks(finding_id).length >= WRONG_PICKS_NAME_KIND)
     end
 
+    # "ask" mode: a mistake found by looking round, once tested, whose author wrote an explanation. The
+    # player has then read what is wrong, so the kind counts as shown. No card is marked as the one that
+    # fits, and without an explanation the kind stays back.
+    def ops_kind_told?(found, letter)
+      text = found[:entry]['summary']
+      technique_hints_mode == 'ask' && found[:local] && letter == 'c' && text.is_a?(String) && !text.strip.empty?
+    end
+
     def ops_hinted
       list = player_state.is_a?(Hash) ? player_state['opsHinted'] : nil
       list.is_a?(Array) ? list : []
@@ -484,7 +492,8 @@ module BreakEscape
       # neither is sent before the confirm. The type stays back after it as well, until a hint, a second
       # wrong pick or a technique that worked. Every `cli` key names the type too. An authored summary is
       # sent on the confirm: it is the clue the player reasons from.
-      kind_hidden = letter != 'f' && !ops_family_shown?(found[:finding_id]) &&
+      told = ops_kind_told?(found, letter)
+      kind_hidden = letter != 'f' && !told && !ops_family_shown?(found[:finding_id]) &&
                     !(letter == 'c' && technique_finding_used?(found[:finding_id]))
       row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id], 'service' => found[:service_name] }
       # H7b L1: a finding on the PC's own local service says so
@@ -518,11 +527,11 @@ module BreakEscape
       end
       # EH1 knack: settled rows only, so an unconfirmed weakness and decoy keep the same keys. Only a
       # scenario that opts in has a `family` key on an entry.
-      family = letter != 'u' && ops_family_shown?(found[:finding_id]) ? ops_family(entry['family']) : nil
+      family = letter != 'u' && (told || ops_family_shown?(found[:finding_id])) ? ops_family(entry['family']) : nil
       row['family'] = family if family
-      # "ask" mode: tells the browser that a hint or wrong picks have opened this kind (the
-      # browser draws the family and kind line on this).
-      row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
+      # "ask" mode: tells the browser that a hint, wrong picks or the written explanation have opened
+      # this kind (the browser draws the family and kind line on this).
+      row['kindShown'] = true if told || ops_kind_opened?(found[:finding_id])
       worked = ops_worked_with(found)
       row['workedWith'] = worked if worked
       grant = ops_worked_grant(found)

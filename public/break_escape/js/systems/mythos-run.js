@@ -17,7 +17,7 @@
  *                                  A refusal for a machine seen only on a network that is down says
  *                                  which (`network`: its name as the player's view shows it), unless
  *                                  a link has not answered or has a network still to sweep.
- *   mythosFetch()                  fetches the view of each held link that has none yet (for the glow)
+ *   mythosFetch()                  fetches the view of each held link that has none yet, or lacks only an attack (for the glow)
  *   mythosGlance(hostId)           'reach' | 'taken' | 'maybe' | 'none', at once, from the views
  *                                  already fetched: what the room's outline shows (no request).
  *   mythosAsk({ machine, price, unseen }) Promise of true to go on: asks once what the run can cost
@@ -121,12 +121,24 @@ export function mythosGlance(hostId) {
 }
 
 let fetching = null;
-/** Fetch the view of each held link that has none yet, once (the tap's own fetch). A failure leaves none. */
+/** A machine held on this view has a found mistake and no attack for it: a card picked up since changes that. */
+function wantsAttack(s, view) {
+    return viewRows(view).some(r => r.session && mythosOffer(s, view, r, seenMachine(view, r.id)).noAttack === true);
+}
+
+/**
+ * Fetch the view of each held link that has none yet, once (the tap's own fetch), and again one where only
+ * an attack is missing (wantsAttack), so the glow follows a card picked up. A failure leaves what was there.
+ */
 export function mythosFetch() {
     mailbox();
     const links = win().networkLinks;
-    if (!settings() || typeof links?.list !== 'function' || typeof links.view !== 'function') return Promise.resolve();
-    const missing = links.list().filter(f => !links.lastView?.(f.id));
+    const s = settings();
+    if (!s || typeof links?.list !== 'function' || typeof links.view !== 'function') return Promise.resolve();
+    const missing = links.list().filter(f => {
+        const view = links.lastView?.(f.id);
+        return !view || wantsAttack(s, view);
+    });
     if (!missing.length) return Promise.resolve();
     fetching ??= (async () => {
         try {
@@ -156,6 +168,27 @@ function glanceIn(s, view, hostId) {
     return kept.hosts.get(hostId);
 }
 
+/**
+ * Whether a held machine has a step up to admin on offer, from the views already fetched: the room's
+ * cast then goes ahead where it would say "already in". 'noAttack' (not true) where a mistake the
+ * player found there has no attack held for it: the cast says that instead of "already in".
+ */
+export function mythosStepUp(hostId) {
+    const s = settings();
+    const links = win().networkLinks;
+    if (!s || typeof hostId !== 'string' || !hostId || typeof links?.list !== 'function' || typeof links.lastView !== 'function') return false;
+    let none = false;
+    const on = links.list().some(f => {
+        const view = links.lastView(f.id);
+        const row = view ? viewRows(view).find(r => r.id === hostId) : null;
+        if (!row?.session) return false;
+        const offer = mythosOffer(s, view, row, seenMachine(view, hostId));
+        if (offer.noAttack) none = true;
+        return offer.offer;
+    });
+    return on || (none ? 'noAttack' : false);
+}
+
 /** The design's limit on working out the reach: after this the cast says there was no answer yet. */
 export const REACH_LIMIT_MS = 1500;
 
@@ -166,9 +199,9 @@ export async function mythosReach(hostId) {
     if (!s || typeof hostId !== 'string' || !hostId || typeof links?.list !== 'function' || typeof links.view !== 'function') {
         return { ok: false, reason: 'no_route' };
     }
-    const enough = (row) => canStart(assistantWallet(s).left(), { looking: owesLooking(s, hostId, row) });
+    const enough = (row, view = null) => canStart(assistantWallet(s).left(), { looking: owesLooking(s, hostId, row, view) });
     // The refusal says what is left and what beginning on this machine takes
-    const tooFew = (row) => ({ ok: false, reason: 'no_tokens', left: assistantWallet(s).left(), need: largestCost(1, { started: !owesLooking(s, hostId, row) }) });
+    const tooFew = (row, view = null) => ({ ok: false, reason: 'no_tokens', left: assistantWallet(s).left(), need: largestCost(1, { started: !owesLooking(s, hostId, row, view) }) });
     let timer = null;
     const LATE = Symbol('late');
     const late = new Promise(resolve => { timer = setTimeout(() => resolve(LATE), links.reachLimitMs ?? REACH_LIMIT_MS); });
@@ -191,13 +224,13 @@ export async function mythosReach(hostId) {
         if (!answer?.ok) continue;
         const row = viewRows(answer.view).find(r => r.id === hostId);
         if (row) {
-            // A machine already broken into opens as usual and costs nothing, so tokens do not matter
-            if (row.session) return { ok: true, footholdId: id, session: true };
-            // Nothing left (the glow's own rule, mythosOffer): nothing to buy, and nothing opens
             const seen = seenMachine(answer.view, hostId);
             const offer = mythosOffer(s, answer.view, row, seen);
+            // A machine already broken into, with no step up on offer, opens as usual and costs nothing
+            if (row.session && !offer.offer) return { ok: true, footholdId: id, session: true, ...(offer.noAttack ? { noAttack: true } : {}) };
+            // Nothing left (the glow's own rule, mythosOffer): nothing to buy, and nothing opens
             if (!offer.offer) return { ok: true, footholdId: id, taken: true, price: null, ...(typeof offer.waits === 'string' ? { waits: offer.waits } : {}) };
-            return enough(row) ? { ok: true, footholdId: id, price: withHeld(runPrice(s, seen.view, seen.row, hostId), answer.view) } : tooFew(row);
+            return enough(row, answer.view) ? { ok: true, footholdId: id, price: withHeld(runPrice(s, seen.view, seen.row, hostId), answer.view) } : tooFew(row, answer.view);
         }
         if (canSweep(answer.view)) unseen.push(id);
         downAt ??= downNetwork(answer.view, hostId);

@@ -766,3 +766,18 @@ test('next step with a settings file and looking round', () => {
     assert.equal(next(row(), looks({ done: true, unread: ['/etc/a.conf'] })), 'Next: read the settings file, or press Open to use this machine.');
     for (const view of [{}, looks({ done: true, unread: [] })]) assert.equal(next(row(), view), 'Next: open the session to look around.');
 });
+
+test('a compromised machine is marked Compromised, and Admin once its session is an administrator\'s', async () => {
+    for (const [access, word] of [[undefined, 'Compromised'], ['admin', 'Admin']]) {
+        const body = loadFixture('techniques');
+        const row = body.footholds[0].hosts[0];
+        row.session = { npcId: null, via: 'technique', ...(access ? { access } : {}) };
+        for (const params of [{ assistant: { tokens: 1000 } }, {}]) {
+            const h = await mount(body, { params });
+            const badge = root(h).querySelector('.nv-node .nv-badge-in');
+            // Without the assistant, other missions' maps keep the word they had
+            assert.equal(badge?.textContent, params.assistant ? word : 'Compromised');
+            h.end();
+        }
+    }
+});

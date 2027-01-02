@@ -13,7 +13,8 @@
  *   - no attack is ever singled out: with findings listed the bar offers `search` and `vulns`, and
  *     inside a module the player picked, that module's `show options`, `check`, `run` and `back`;
  *   - a module loaded with RHOSTS unset (a path several targets share) offers `set RHOSTS <address>` for
- *     every machine on that path, in address order, none marked, then `show options` and `back`.
+ *     every machine on that path, in address order, none marked, then `show options` and `back`; one that runs
+ *     inside a session offers `set SESSION <n>` for every open session in the same way.
  *
  * `suggestions(view, offers, mode)` is pure. `SuggestBar` draws the chips (buttons, so keyboard and
  * touch both work) with `textContent` only. `SUGGEST_BAR_ON` is the one switch: false and the
@@ -21,7 +22,7 @@
  */
 
 import { rowFindings, isHostRow } from './ops-model.js';
-import { parse, commandFor, numberedSessions, rhostsTargets } from './terminal-grammar.js';
+import { parse, commandFor, numberedSessions, rhostsTargets, sessionChoices } from './terminal-grammar.js';
 
 /** The one setting: true shows the suggestion bar (mock-up C1); false leaves the Terminal without it. */
 export const SUGGEST_BAR_ON = true;
@@ -69,13 +70,22 @@ export function suggestions(view, offers, mode) {
 
     let cap = SUGGEST_MAX;
     let targets = [];
-    if (msf && mode.module) { try { targets = rhostsTargets(view, mode); } catch (e) { targets = []; } }
+    let picks = [];
+    let choices = [];
+    if (msf && mode.module) {
+        try { targets = rhostsTargets(view, mode); picks = sessionChoices(view, mode); } catch (e) { targets = []; picks = []; }
+    }
     if (targets.length) {
         // A path several targets share, loaded with RHOSTS unset: every one of them to set, in address order, none
         // marked, then the way out (check and run would only say RHOSTS is required)
         targets.forEach(a => add(`set RHOSTS ${a}`));
         ['show options', 'back'].forEach(add);
         cap = lines.length; // all of them: the way out is never cut
+    } else if (picks.length) {
+        choices = picks.map(n => `set SESSION ${n}`);
+        choices.forEach(add);
+        ['show options', 'sessions', 'back'].forEach(add);
+        cap = lines.length;
     } else if (msf && mode.module) {
         // Inside the module the player picked: what it needs, test it, run it, or leave it
         ['show options', 'check', 'run', 'back'].forEach(add);
@@ -105,7 +115,8 @@ export function suggestions(view, offers, mode) {
         if (out.length >= cap) break;
         let r;
         try { r = parse(command, list, view, mode); } catch (e) { r = null; }
-        if (!r || r.kind === 'message') continue;
+        // A session pick stays even where it is the wrong one: dropping it would point at the right one
+        if (!r || (r.kind === 'message' && !choices.includes(command))) continue;
         out.push({ command });
     }
     return out;
