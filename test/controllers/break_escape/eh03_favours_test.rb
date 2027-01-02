@@ -211,14 +211,14 @@ module BreakEscape
 
     # Interests clue => [relic item, room id, the words for the room].
     WHERE = {
-      'key_bells' => ['relic_bell', 'captain_cabin', "Try the captain's cabin."],
-      'key_towns' => ['relic_village', 'captain_cabin', "Try the captain's cabin."],
-      'int_diving' => ['relic_helmet', 'open_deck', 'Look on the open deck.'],
-      'int_finds' => ['relic_amphora', 'radio_room', 'Try the radio room.'],
-      'int_songs' => ['relic_concertina', 'mess', 'Try the mess.'],
-      'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the captain's cabin."],
-      'int_lighthouses' => ['relic_lighthouse', 'radio_room', 'Try the radio room.'],
-      'int_charts' => ['relic_chart', 'bridge', 'Try the bridge.']
+      'key_bells' => ['relic_bell', 'captain_cabin', "Try the glass case in the captain's cabin."],
+      'key_towns' => ['relic_village', 'captain_cabin', "Try the bookcase in the captain's cabin."],
+      'int_diving' => ['relic_helmet', 'open_deck', 'Try the gear chest on the open deck.'],
+      'int_finds' => ['relic_amphora', 'radio_room', 'Try the spares locker in the radio room.'],
+      'int_songs' => ['relic_concertina', 'mess', "Try the bosun's locker in the mess."],
+      'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the glass case in the captain's cabin."],
+      'int_lighthouses' => ['relic_lighthouse', 'radio_room', 'Try the spares locker in the radio room.'],
+      'int_charts' => ['relic_chart', 'bridge', 'Try the chart drawer on the bridge.']
     }.freeze
 
     def strings(node, found = [])
@@ -249,21 +249,41 @@ module BreakEscape
       end
     end
 
-    def favour_aim
-      @data['objectives'].last
+    # FR: one aim per person, opened by their yes; the job row (old id, with the reward) and the keepsake row.
+    def favour_aims
+      @data['objectives'].last(PEOPLE.size)
     end
 
-    test 'each favour is an optional unscored task with a reward, and closes on a knock-out or a no' do
-      assert_equal ['s_favours', 'locked', true, false], favour_aim.values_at('aimId', 'status', 'optional', 'scored')
-      assert_equal PEOPLE.map { |p| "s_favour_#{p}" }, favour_aim['tasks'].map { |t| t['taskId'] }
-      PEOPLE.zip(favour_aim['tasks']).each do |person, task|
-        assert_equal ['manual', 'locked', true, false, false],
-                     task.values_at('type', 'status', 'optional', 'scored', 'endingCheck'), person
-        assert_operator task['title'].length, :<=, 40, person
+    def trigger(id)
+      @data['triggers'].find { |t| t['id'] == id } || flunk("no trigger #{id}")
+    end
+
+    test 'each favour is its own optional unscored aim, opened by the yes, and closes on a knock-out or a no' do
+      assert_not(@data['objectives'].any? { |a| a['aimId'] == 's_favours' }, 'the old shared aim is gone')
+      assert_equal PEOPLE.map { |p| "s_fav_#{p}" }, favour_aims.map { |a| a['aimId'] }
+      PEOPLE.zip(favour_aims).each do |person, aim|
+        assert_equal ['locked', true, false], aim.values_at('status', 'optional', 'scored'), person
+        assert_equal({ 'globalVariable' => "s_fav_#{person}_agreed" }, aim['unlockCondition'], person)
+        task, item = aim['tasks']
+        assert_equal ["s_favour_#{person}", "s_favitem_#{person}"], [task['taskId'], item['taskId']], person
+        assert_nil item['reward'], "#{person}: the reward sits on the job row"
+        [task, item].each do |row|
+          assert_equal ['manual', 'active', true, false, false],
+                       row.values_at('type', 'status', 'optional', 'scored', 'endingCheck'), person
+          assert_operator row['title'].length, :<=, 40, person
+          assert_equal person, row['lostWhenKO'], person
+          assert_equal({ "s_fav_#{person}_refused" => 'You said no', "pq_#{person}_lost" => 'Too late',
+                         'pq_finale' => 'Too late' }, row['lostWhenGlobal'], person)
+        end
         assert_operator task['reward'].length, :<=, 60, person
-        assert_equal person, task['lostWhenKO'], person
-        assert_equal({ "s_fav_#{person}_refused" => 'You said no', "pq_#{person}_lost" => 'Too late',
-                       'pq_finale' => 'Too late' }, task['lostWhenGlobal'], person)
+
+        # The job ticks on the doing; the keepsake on held or handed, but only after the yes (else the aim would show early)
+        assert_equal [{ 'type' => 'complete_task', 'taskId' => task['taskId'] }], trigger("t_fav_job_#{person}")['actions']
+        %W[t_fav_item_#{person} t_fav_item_handed_#{person}].each do |id|
+          assert_equal "globalVars.s_fav_#{person}_agreed === true", trigger(id)['condition'], id
+          assert_equal [item['taskId']], trigger(id)['actions'].map { |a| a['taskId'] }, id
+        end
+        assert_equal [item['taskId'], task['taskId']], trigger("t_fav_yes_#{person}")['actions'].map { |a| a['taskId'] }
 
         ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
         unlock = "#unlock_task:#{task['taskId']}"
@@ -299,7 +319,7 @@ module BreakEscape
     end
 
     test 'the favour tasks do not change the possible score' do
-      totals = [@data, @data.merge('objectives' => @data['objectives'][0...-1])].map do |data|
+      totals = [@data, @data.merge('objectives' => @data['objectives'][0...-PEOPLE.size])].map do |data|
         game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                             scenario_data: data.deep_dup)
         [game.total_tasks, game.total_aims]

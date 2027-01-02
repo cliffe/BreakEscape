@@ -1,0 +1,13 @@
+{
+  "key": "5b9bcc02c6be2cd97489c15f795aae6c",
+  "npc": "luis",
+  "text": "Try the bosun's locker in the mess. That's where I last saw it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:11Z"
+}

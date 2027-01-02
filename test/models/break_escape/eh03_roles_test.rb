@@ -11,7 +11,7 @@ module BreakEscape
     TOOLS = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner].freeze
     ROLES = {
       'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
-      'technician' => ['The Hacker', %w[keylogger keylogger rogue_ap technique_card]],
+      'technician' => ['The Hacker', %w[drop_box keylogger keylogger rogue_ap technique_card]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -276,7 +276,9 @@ module BreakEscape
       assert_equal ['beatrix'], object('mess_pc').dig('access', 'people')
       assert_not_empty npc('beatrix').dig('creds', 'password').to_s
       assert(npc('beatrix').dig('creds', 'password').to_s != ship, 'the mess PC takes the ship login')
-      assert(object('engine_pc')['requires'].to_s == ship, 'the engine PC no longer takes the ship login')
+      # The engine PC is a sign-in for the bridge watch account, which is the ship login.
+      assert_equal 'login', object('engine_pc')['lockType']
+      assert_equal 'bridge_watch', object('engine_pc').dig('access', 'people')&.first
     end
 
     test 'the captain cannot be fought, and her first line tells the game the player has met her' do
@@ -368,8 +370,10 @@ module BreakEscape
       reloads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
       loads, others = reloads.partition { |m| m['setGlobal']&.key?('s_fight_hold') }
       # The only other reload rows restart the rogue AP's two timed Log lines (Conor, Dev) and settle the foredeck lights
-      # after a reload part-way through. None of them may reach the hold by any key.
-      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark]], others.map { |m| m['setGlobal'].to_h.keys }
+      # after a reload part-way through, and restart the night log's wait for each person knocked out (sign-off).
+      # None of them may reach the hold by any key.
+      waits = %w[dev joan conor luis beatrix].map { |s| ["s_ko_waited_#{s}"] }
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits], others.map { |m| m['setGlobal'].to_h.keys }
       others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],

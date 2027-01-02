@@ -230,14 +230,14 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === joan_where ===
 {
-- pq_joan_wants == "key_bells": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "key_towns": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "int_diving": Joan Kettering: Look on the open deck. That's where I last saw it.
-- pq_joan_wants == "int_finds": Joan Kettering: Try the radio room. That's where I last saw it.
-- pq_joan_wants == "int_songs": Joan Kettering: Try the mess. That's where I last saw it.
-- pq_joan_wants == "int_bottles": Joan Kettering: Try the captain's cabin. That's where I last saw it.
-- pq_joan_wants == "int_lighthouses": Joan Kettering: Try the radio room. That's where I last saw it.
-- pq_joan_wants == "int_charts": Joan Kettering: Try the bridge. That's where I last saw it.
+- pq_joan_wants == "key_bells": Joan Kettering: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "key_towns": Joan Kettering: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_diving": Joan Kettering: Try the gear chest on the open deck. That's where I last saw it.
+- pq_joan_wants == "int_finds": Joan Kettering: Try the spares locker in the radio room. That's where I last saw it.
+- pq_joan_wants == "int_songs": Joan Kettering: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_joan_wants == "int_bottles": Joan Kettering: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_joan_wants == "int_lighthouses": Joan Kettering: Try the spares locker in the radio room. That's where I last saw it.
+- pq_joan_wants == "int_charts": Joan Kettering: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
@@ -339,7 +339,7 @@ Joan Kettering: Let's have a look. #quest:joan
 === joan_gift ===
 ~ joan_gift_taken = true
 { s_role_technician:
-    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
+    Joan Kettering: You've a keylogger already, so have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 - else:
     Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 }

@@ -255,7 +255,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
 === doing_ask ===
-Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
+Beatrix Lund: And the grandchildren want to see where Gran is tonight, dear, but my hands are too shaky for the little mouse.
 Beatrix Lund: My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.
 Beatrix Lund: If you've picks already, have my pizza from the galley instead. It'll put you right if you're hurt.
 -> doing_choice
@@ -273,14 +273,14 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === beatrix_where ===
 {
-- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_diving": Beatrix Lund: Look on the open deck. That's where I last saw it.
-- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
-- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the bridge. That's where I last saw it.
+- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Try the gear chest on the open deck. That's where I last saw it.
+- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
