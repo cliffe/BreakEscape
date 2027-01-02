@@ -937,7 +937,7 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     /** What "Read the file" found, at the top of the panel. */
-    showRead(hostId) { return this.showStep(this.readElement(hostId)); }
+    showRead(hostId) { return hostId === this.chosen && this.showStep(this.readElement(hostId)); }
 
     /** What "Look round" listed, at the top of the panel. Nothing moves once another machine is chosen. */
     showLooked(hostId) { return hostId === this.chosen && this.showStep(this.lookedElement(hostId)); }

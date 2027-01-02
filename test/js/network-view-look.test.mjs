@@ -982,3 +982,14 @@ test('two live mistakes and a third fixed untested: one press of Test finds one,
         assert.deepEqual(live.map(j => jobItem(h, j).dataset.state), ['done', 'done']);
     }
 });
+
+test('a mistake tested before a reload, and a later one fixed untested: its line is done, and no other is tested for it', async () => {
+    const h = await openItems('linux', [jobLook(NIGHT), jobLook(ROTA)],
+        { findings: [findingN(1, { status: 'confirmed', kindHidden: false }), findingN(2), findingN(3)] });
+    assert.equal(jobItem(h, NIGHT).dataset.state, 'done');
+    assert.equal(jobItem(h, ROTA).dataset.state, 'open');
+    h.press(jobItem(h, ROTA));
+    await wait(900);
+    assert.deepEqual(h.confirms, [findingN(2).id]);
+    assert.equal(jobItem(h, ROTA).dataset.state, 'done');
+});

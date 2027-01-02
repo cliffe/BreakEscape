@@ -940,7 +940,10 @@ export class NetworkViewMinigame extends MinigameScene {
         };
         const extra = found.length - others.length;
         const which = (entry) => {
-            const findingId = paired(entry);
+            // Every one up to this tested and still live: the fixed one comes later, so the order holds this far
+            const upTo = extra > 0 && Number.isInteger(entry) ? found.slice(0, entry + 1) : [];
+            const sure = upTo.length && upTo.every(f => f.status !== 'unconfirmed') ? upTo[entry]?.id : null;
+            const findingId = paired(entry) ?? sure ?? null;
             const maybe = !findingId && extra > 0 && Number.isInteger(entry) ? found.slice(entry, entry + extra + 1) : [];
             return { findingId, maybe: maybe.map(f => ({ id: f.id, open: f.status === 'unconfirmed' })), name: nameOf(entry) };
         };
