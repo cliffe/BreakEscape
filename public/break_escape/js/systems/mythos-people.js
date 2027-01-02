@@ -1025,8 +1025,7 @@ async function mailRun(run, state) {
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st)
-                    : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
+            strip.parts('What passed:', passedRows());
         }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
@@ -1332,6 +1331,25 @@ async function mailRun(run, state) {
             if (over()) return true;
         }
         return true;
+    }
+
+    // The ending's list: a row for each part that passed or failed, and one row, naming them, for the parts that
+    // share "the email failed before ..." or "not tried yet"
+    function passedRows() {
+        const rows = [];
+        const shared = new Map(); // by kind: its row
+        const share = (kind, st, text) => {
+            const row = shared.get(kind);
+            if (row) { row.label = `${row.label}, ${PART_LABEL[st]}`; row.text = text(true); return; }
+            rows.push(shared.set(kind, { label: PART_LABEL[st], text: text(false) }).get(kind));
+        };
+        for (const st of STEPS) {
+            const own = good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st) : null;
+            if (own !== null) rows.push({ label: PART_LABEL[st], text: own });
+            else if (judged.has(st)) share('judged', st, (many) => `${draftStays ? 'in the draft, but ' : ''}the email failed before ${many ? 'these' : 'this'} counted`);
+            else share('untried', st, () => 'not tried yet');
+        }
+        return rows;
     }
 
     // The list's words once Mythos has given up: nothing here hints that a better one exists

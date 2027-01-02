@@ -1089,8 +1089,8 @@ test('parts list at a failed ending: what passed, what failed and what was never
     assert.equal(partsTitle(), 'What passed:');
     const rows = partRows();
     assert.equal(rows[0], 'From: no one Ruth trusts yet');
-    assert.equal(rows.length, 4);
-    assert.equal(rows[1], 'Greeting: the email failed before this counted');
+    assert.equal(rows.length, 2);
+    assert.equal(rows[1], 'Greeting, Reason, Request: the email failed before these counted');
     close();
 });
 
@@ -1820,18 +1820,18 @@ test('18b: a real saved page: the same page is not paid for again, a changed one
     close();
 });
 
-const NOT_COUNTED = 'the email failed before this counted';
+const NOT_COUNTED = /the email failed before (this|these) counted$/;
 
 test('parts list: a part in a judged draft that was never judged says so; one in no draft is "not tried yet"', async () => {
-    // Every sender fails (Colm)
+    // Every sender fails (Colm); the parts that share a line share its row, and all four are named
     setup({ s: { trusts: [], names: ['sam'] } });
     await cast();
-    assert.deepEqual(partRows(), ['From: no one Ruth trusts yet', `Greeting: ${NOT_COUNTED}`, `Reason: ${NOT_COUNTED}`, `Request: ${NOT_COUNTED}`]);
+    assert.deepEqual(partRows(), ['From: no one Ruth trusts yet', 'Greeting, Reason, Request: the email failed before these counted']);
     close();
     // The link fails first (Petrov)
     setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
     await cast();
-    assert.equal(partRows().filter((r) => r.endsWith(NOT_COUNTED)).length >= 3, true, partRows().join(' | '));
+    assert.equal(partRows().some((r) => NOT_COUNTED.test(r)), true, partRows().join(' | '));
     assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false);
     close();
     // Stopped before the first try: no draft was judged
@@ -1841,7 +1841,7 @@ test('parts list: a part in a judged draft that was never judged says so; one in
     await until(() => strip()?.querySelector('.ob-mythos-parts-title')?.textContent === 'In the draft:');
     strip().querySelector('.ob-mythos-stop').click();
     assert.equal((await p).drafts, 0);
-    assert.deepEqual(partRows(), ['From', 'Greeting', 'Reason', 'Request'].map((x) => `${x}: not tried yet`));
+    assert.deepEqual(partRows(), ['From, Greeting, Reason, Request: not tried yet']);
     close();
     // Out of tokens partway, and subjects failing: what was judged and what wasn't
     for (const [tokens, s] of [[150, { trusts: ['helpdesk'], distinct: ['office_party'] }], [6400, { trusts: [], distinct: ['nothing_held'], names: ['sam'] }]]) {
@@ -1849,7 +1849,7 @@ test('parts list: a part in a judged draft that was never judged says so; one in
         const out = await cast();
         assert.ok(out.drafts >= 1);
         assert.equal(partRows().some((r) => r.endsWith('not tried yet')), false, partRows().join(' | '));
-        assert.ok(partRows().some((r) => r.endsWith(NOT_COUNTED)), partRows().join(' | '));
+        assert.ok(partRows().some((r) => NOT_COUNTED.test(r)), partRows().join(' | '));
         close();
     }
 });
