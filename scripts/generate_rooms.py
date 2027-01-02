@@ -5050,7 +5050,8 @@ def main():
     art_builders = lodge_rooms.register_art(sys.modules[__name__])
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
-    requested = sys.argv[1:]
+    overwrite = m10_rooms.OVERWRITE_FLAG in sys.argv[1:]
+    requested = [a for a in sys.argv[1:] if a != m10_rooms.OVERWRITE_FLAG]
     # --check: validate the existing .json maps (incl. hand-maintained ones)
     # without regenerating, e.g.  python3 scripts/generate_rooms.py --check room_hospital_office
     if requested and requested[0] == "--check":
@@ -5065,6 +5066,8 @@ def main():
         rooms = {k: named[k] for k in requested}
     else:
         rooms = builders
+    if not overwrite:
+        rooms = m10_rooms.guard_hand_edits(requested, rooms)
 
     for stem, builder in rooms.items():
         print(f"\nGenerating {stem}...")

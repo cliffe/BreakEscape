@@ -357,6 +357,7 @@ const SWITCHED = {
     m03_ghost_in_the_machine: { sets: ['m03_hall'], rooms: 1, type: /^room_zds_hall_art$/ },
     m05_insider_trading: { sets: ['m05_server', 'm05_corridor', 'm05_server_hall'], rooms: 3, type: /^room_(camp_k_qdc_hall|qdc_(server_hall|servers)_art)$/ },
     m06_follow_the_money: { sets: ['m06_server', 'm06_checkpoint'], rooms: 2, type: /^room_hce_(hall|servers)_art$/ },
+    m10_full_disclosure: { sets: ['m10_security'], rooms: 1, type: /^room_m10_security_art$/ },
 };
 const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};

@@ -31,10 +31,37 @@ Decor never uses the base type of a scenario slot in the same room (the engine
 searches items and table_items before the conditional layers, so decor of that base
 type would take the scenario object).
 
-  python3 scripts/generate_rooms.py room_m10_forward      # one room
+  python3 scripts/generate_rooms.py room_m10_core         # one room
+
+Hand edits: the committed maps of the rooms in HAND_EDITED hold changes (made with
+room_gen/room_edit.py) that these builders do not reproduce, so regenerating would
+wipe them. generate_rooms refuses when one is named, and leaves them out of a run
+with no names, unless --overwrite-hand-edits is given. Change them with room_edit.py.
 """
 
 G = None   # the generate_rooms module, set by register()
+
+OVERWRITE_FLAG = "--overwrite-hand-edits"
+HAND_EDITED = (
+    "room_m10_forward", "room_m10_tunnel", "room_m10_security", "room_m10_workshop",
+    "room_m10_power", "room_m10_hall", "room_m10_gallery",
+)
+
+
+def guard_hand_edits(requested, rooms):
+    """The builders to run. `requested` is the room names on the command line (flag
+    removed), `rooms` the {name: builder} about to run. Called before anything is
+    written: exits if a hand-edited room was named, and drops them from a bare run."""
+    edited = [stem for stem in rooms if stem in HAND_EDITED]
+    if not edited:
+        return rooms
+    message = (f"{', '.join(edited)}: the map has hand edits that the builder does not "
+               f"reproduce. Edit it with scripts/room_gen/room_edit.py, or pass "
+               f"{OVERWRITE_FLAG} to regenerate and lose them.")
+    if requested:
+        raise SystemExit(f"Refusing to regenerate {message}")
+    print(f"Skipping {message}")
+    return {stem: f for stem, f in rooms.items() if stem not in edited}
 
 M10_SHEETS = {
     "room_m10_forward": ("room_m10_forward_w", "room_m10_forward_e"),
