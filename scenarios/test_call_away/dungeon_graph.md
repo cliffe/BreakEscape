@@ -4,7 +4,7 @@
 
 TEST: Call away
 
-Throwaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first.
+Throwaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first. There is also a cake in the corridor, which you can pick up and put down somewhere else.
 
 ## Scenario Statistics
 
@@ -248,7 +248,8 @@ flowchart TD
   rc_npc_colin_4("Colin")
   rc_npc_hana_5("Hana")
   rc_npc_call_desk_6("Call desk")
-  rc_call_point_7{"Test rack"}
+  rc_cake_7{"Cake"}
+  rc_call_point_8{"Test rack"}
 
   office --> corridor
   office --> server_room
@@ -258,10 +259,11 @@ flowchart TD
   office --> rc_npc_colin_4
   office --> rc_npc_hana_5
   office --> rc_npc_call_desk_6
-  server_room --> rc_call_point_7
+  corridor --> rc_cake_7
+  server_room --> rc_call_point_8
 
   class office,corridor,server_room room
-  class rc_carol_pc_1,rc_colin_pc_2,rc_call_point_7 item
+  class rc_carol_pc_1,rc_colin_pc_2,rc_cake_7,rc_call_point_8 item
   class rc_npc_carol_3,rc_npc_colin_4,rc_npc_hana_5,rc_npc_call_desk_6 npc
   class node_start start
 ```

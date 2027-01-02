@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Call away\n\nThrowaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first.",
+  "scenario_brief": "TEST: Call away\n\nThrowaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first. There is also a cake in the corridor, which you can pick up and put down somewhere else.",
   "endGoal": "Test only: watch who leaves, and what their screen does.",
   "show_scenario_brief": "on_start",
   "startRoom": "office",
@@ -10,6 +10,9 @@
   "npcNeedsSeed": "test_call_away",
   "needsDebugOverlay": true,
   "disableAttacks": true,
+  "chatter": {
+    "news_cake": ["There's cake going!"]
+  },
   "globalVariables": {
     "call_carol_count": 0,
     "call_colin_count": 0,
@@ -17,7 +20,8 @@
     "needs_hold_held_hana": true,
     "chat_carol_count": 0,
     "chat_colin_count": 0,
-    "chat_hana_count": 0
+    "chat_hana_count": 0,
+    "cake_servings": 2
   },
   "objectives": [
     {
@@ -121,6 +125,12 @@
               "jitterPct": 0,
               "decayPerMin": 0.01,
               "urgentAt": 50
+            },
+            "hunger": {
+              "initial": 60,
+              "jitterPct": 0,
+              "decayPerMin": 0.01,
+              "urgentAt": 40
             }
           },
           "eventMappings": [
@@ -133,6 +143,7 @@
             {
               "eventPattern": "npc_return_warning:careless_carol",
               "cooldown": 0,
+              "condition": "data.objectId !== 'cake'",
               "bark": "Heading back to my desk now.",
               "overMinigame": true
             },
@@ -200,6 +211,12 @@
               "jitterPct": 0,
               "decayPerMin": 0.01,
               "urgentAt": 50
+            },
+            "hunger": {
+              "initial": 60,
+              "jitterPct": 0,
+              "decayPerMin": 0.01,
+              "urgentAt": 40
             }
           },
           "eventMappings": [
@@ -212,6 +229,7 @@
             {
               "eventPattern": "npc_return_warning:careful_colin",
               "cooldown": 0,
+              "condition": "data.objectId !== 'cake'",
               "bark": "Heading back to my desk now.",
               "overMinigame": true
             },
@@ -481,7 +499,33 @@
       "connections": {
         "south": "office"
       },
-      "objects": []
+      "objects": [
+        {
+          "type": "cake1",
+          "id": "cake",
+          "name": "Cake",
+          "takeable": true,
+          "droppable": true,
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "observations": "A cake. Click it in your inventory and choose Drop here to put it down where people will see it.",
+          "affordance": {
+            "satisfies": "hunger",
+            "restores": 40,
+            "useSeconds": 20,
+            "capacity": 2,
+            "useSound": "eat_snack",
+            "magnet": {
+              "tempt": 30,
+              "servings": 2,
+              "perPerson": 1,
+              "announce": "news_cake"
+            }
+          }
+        }
+      ]
     },
     "server_room": {
       "type": "room_servers",

@@ -2,7 +2,7 @@
 VAR chat_hana_count = 0
 
 === start ===
-Just working.
+Just working. I don't eat cake, by the way.
 -> hub
 
 === hub ===
