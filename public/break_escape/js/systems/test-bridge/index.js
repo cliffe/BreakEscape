@@ -1011,7 +1011,7 @@ function placeNpcBodyAt(sprite, x, y) {
 function holdNpcHome(id, pin) {
     const behavior = window.npcBehaviorManager?.getBehavior?.(id);
     if (!behavior) return;
-    if (!('home' in pin)) pin.home = behavior.homePosition ? { x: behavior.homePosition.x, y: behavior.homePosition.y } : null;
+    if (!('home' in pin)) pin.home = behavior.homePosition ? { ...behavior.homePosition } : null;
     if (behavior.homePosition) behavior.homePosition = { x: pin.x, y: pin.y };
     if (behavior.returningHome) behavior.returningHome = false;
 }

@@ -32,7 +32,7 @@
  * npc-action-icons.js; the seated typing bob is in seating.js.
  */
 import { TILE_SIZE } from '../utils/constants.js';
-import { hearingLevel, THROUGH_DOOR, openDoorHearing } from './room-hearing.js';
+import { hearingLevel, THROUGH_DOOR, openDoorHearing, joinedByOpenJoin } from './room-hearing.js';
 
 // Moved to room-hearing.js (the chatter voice needs it too); kept exported from here for its callers
 export { openDoorHearing };
@@ -119,8 +119,8 @@ export function ownRoomHearing(roomId, playerRoom) {
 }
 
 /** Pure: a use sound's volume. `distance` in px from the player; `hearing` 0..1. */
-export function useVolume({ effects = 1, distance = 0, hearing = 1 } = {}) {
-    const reach = HEAR_TILES * TILE_SIZE;
+export function useVolume({ effects = 1, distance = 0, hearing = 1, tiles = HEAR_TILES } = {}) {
+    const reach = tiles * TILE_SIZE;
     const fall = Math.max(0, 1 - Math.max(0, distance) / reach);
     return Math.max(0, effects * USE_SOUND_SCALE * fall * hearing);
 }
@@ -286,7 +286,8 @@ export class NpcOfficeVisuals {
      * rate-limited or unavailable). opts: openDoorOnly (own room 1, an adjacent room through an open door 0.4, else 0: the ring), ownRoomOnly (heard only in a known room that is the
      * player's; hearingLevel alone trusts a missing room id), channel (limiter channel, default
      * 'use'), scale (default USE_SOUND_SCALE), synth (a function(volume) that plays the sound
-     * itself, for run-time chimes with no audio file).
+     * itself, for run-time chimes with no audio file), reach (tiles) and openDoorLevel: for the
+     * player's room and one joined through an open door or open join; a shut door is unchanged.
      */
     playAt(key, x, y, roomId, meta = {}, opts = {}) {
         const scene = this.scene;
@@ -296,11 +297,18 @@ export class NpcOfficeVisuals {
         if (roomId && w.roomDormancy?.isDormant?.(roomId)) return 0;   // a previewed room is silent until it wakes (S3a R1 audio)
         const player = w.player;
         const distance = player ? Math.hypot(player.x - x, player.y - y) : Infinity;
-        const hearing = opts.openDoorOnly ? openDoorHearing(roomId, w.currentPlayerRoom, w.rooms, w.gameScenario?.rooms?.[w.currentPlayerRoom]?.connections)
+        const here = w.currentPlayerRoom;
+        const wider = opts.reach !== undefined || opts.openDoorLevel !== undefined;
+        const own = !roomId || roomId === here;
+        const open = wider && !own && (openDoorHearing(roomId, here, w.rooms, w.gameScenario?.rooms?.[here]?.connections) > 0
+            || joinedByOpenJoin(here, roomId));
+        const tiles = own || open ? opts.reach : undefined;   // undefined: HEAR_TILES
+        const hearing = open ? opts.openDoorLevel ?? THROUGH_DOOR
+            : opts.openDoorOnly ? openDoorHearing(roomId, w.currentPlayerRoom, w.rooms, w.gameScenario?.rooms?.[w.currentPlayerRoom]?.connections)
             : opts.ownRoomOnly ? ownRoomHearing(roomId, w.currentPlayerRoom) : hearingLevel(roomId);
         const effects = sm ? (sm.volumeSettings?.effects ?? 1) * (sm.masterVolume ?? 1) : 1;
         const scale = typeof opts.scale === 'number' ? opts.scale / USE_SOUND_SCALE : 1;
-        const volume = useVolume({ effects, distance, hearing }) * scale;
+        const volume = useVolume({ effects, distance, hearing, tiles }) * scale;
         const entry = { t: Date.now(), key, roomId, distance: Math.round(distance), hearing, volume: Math.round(volume * 1000) / 1000, played: false, ...(opts.channel ? { channel: opts.channel } : {}), ...meta };
         this.playLog.push(entry);
         if (this.playLog.length > 200) this.playLog.shift();

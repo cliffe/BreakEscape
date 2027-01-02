@@ -456,6 +456,18 @@ function saySkipped(scene, row, queue) {
 }
 
 /**
+ * Take away any finished mail strip still showing (another Mythos run is starting: mythos-mailbox.js puts
+ * the strip up). A run still going is left. Here because every kind of run already imports this module.
+ */
+export function closeFinishedMail(doc = typeof document === 'undefined' ? null : document) {
+    if (!doc?.querySelectorAll) return;
+    for (const b of doc.querySelectorAll('[data-mythos-mailbox]')) {
+        if ([...b.querySelectorAll('.ob-mythos-stop')].some((x) => !x.hidden)) continue;
+        if (b.__gone) b.__gone(); else b.remove();
+    }
+}
+
+/**
  * Every matching attack on one machine, one at a time, each through the Run button's own path
  * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
  * 'out' (no tokens left, or the next attack would go past `cap`), 'absent' (not on a network held),
@@ -524,6 +536,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     // Without the assistant, the button only starts on a machine with something to run
     if (!assistant && !queue.length) return null;
     const h = scene.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
+    if (assistant) closeFinishedMail();
     scene.redraw();
     drawMeter(scene);
     let why = null;

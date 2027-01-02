@@ -123,6 +123,7 @@ export function mythosGlance(hostId) {
 let fetching = null;
 /** Fetch the view of each held link that has none yet, once (the tap's own fetch). A failure leaves none. */
 export function mythosFetch() {
+    mailbox();
     const links = win().networkLinks;
     if (!settings() || typeof links?.list !== 'function' || typeof links.view !== 'function') return Promise.resolve();
     const missing = links.list().filter(f => !links.lastView?.(f.id));
@@ -428,6 +429,96 @@ export async function mythosPersonOpen(run) {
     if (!run) return null;
     const { runOnPerson } = await import('./mythos-people.js');
     return runOnPerson(run);
+}
+
+// ---- Mythos reads mail on a held machine or an opened account (systems/mythos-mailbox.js, loaded on demand) ----
+//
+//   mythosMailWaiting(hostId, { held })  unread mail on a machine the player holds (`held`: by hand; else a held
+//                                  link's fetched view shows a session on it), 0 otherwise. For a PC
+//                                  the page knows nothing about, a free quote is asked in the background
+//   mythosMailUnloaded(hostId)     true when only the server knows what is unread there. No request.
+//   mythosMailDevice(hostId)       true when the machine has a mail device giving a usable account. No request.
+//   mythosOfferMail(source, name)  mythos-mailbox.js offerMail: 'none' | 'empty' | 'no' | 'started' | 'busy'
+//   mythosPersonMail(npcId)        the same for a person whose account the player opened: 'none' when there is none
+//   mythosBusyNow()                true, with the busy line said, while another Mythos run is on
+// Each is today's nothing (0, false, 'none') where people is off or the role lacks the side. The module
+// loads the first time one is asked where people is on, so the first glow tick may still read 0.
+
+let MAILBOX = null;
+let mailboxLoading = null;
+function mailbox() {
+    if (MAILBOX || !mythosUses()) return MAILBOX;
+    mailboxLoading ??= import('./mythos-mailbox.js').then((m) => { MAILBOX = m; return m; })
+        .catch((e) => { console.warn('[mythos] mail module failed to load', e); mailboxLoading = null; return null; });
+    return null;
+}
+const mailboxNow = async () => mailbox() || (mythosUses() ? mailboxLoading : null);
+
+/** A held link's fetched view shows the player's own session on this machine. */
+function sessionInViews(hostId) {
+    const links = win().networkLinks;
+    if (typeof links?.list !== 'function' || typeof links.lastView !== 'function') return false;
+    return links.list().some((f) => viewRows(links.lastView(f.id)).some((r) => r.id === hostId && r.session));
+}
+
+export function mythosMailWaiting(hostId, { held = false } = {}) {
+    const m = mailbox();
+    if (!m || typeof hostId !== 'string' || !hostId) return 0;
+    if (!held && !sessionInViews(hostId)) return 0;
+    return m.mailWaiting(hostId);
+}
+
+export function mythosMailUnloaded(hostId) {
+    const m = mailbox();
+    return !!m && typeof hostId === 'string' && !!hostId && m.mailUnloaded(hostId);
+}
+
+export function mythosMailDevice(hostId) {
+    const m = mailbox();
+    return !!m && typeof hostId === 'string' && !!hostId && m.mailDevice(hostId);
+}
+
+export async function mythosOfferMail(source, name) {
+    const m = await mailboxNow();
+    return m ? m.offerMail(source, name) : 'none';
+}
+
+export function mythosBusyNow() {
+    const m = mailbox();
+    return !!m && m.sayBusy();
+}
+
+/** The person's opened accounts: kind 'found', theirs, with the unlocking global true, in list order. */
+function openedAccounts(npcId) {
+    const found = typeof npcId === 'string' ? profileOf(npcId) : null;
+    const person = found?.profile?.person;
+    if (typeof person !== 'string' || !person) return [];
+    const g = globals();
+    return listOf(social().mailClient?.accounts).filter((a) => a.kind === 'found' && a.person === person
+        && typeof a.id === 'string' && a.id && typeof a.unlockedBy === 'string' && g[a.unlockedBy] === true);
+}
+
+/** Whether a person has an opened account Mythos could read (the glow and the tap). No request. */
+export function mythosPersonMailOpen(npcId) {
+    return !!mailbox() && mythosUses()?.includes('people') === true && openedAccounts(npcId).length > 0;
+}
+
+export async function mythosPersonMail(npcId) {
+    const accounts = openedAccounts(npcId);
+    if (!accounts.length || mythosUses()?.includes('people') !== true) return 'none';
+    const m = await mailboxNow();
+    if (!m) return 'none';
+    if (m.sayBusy()) return 'busy';
+    const name = personName(npcId, profileOf(npcId));
+    // The first that quotes a count above 0; all at 0 says the last one's line
+    let empty = null;
+    for (const a of accounts) {
+        const quote = await m.quoteMail({ account: a.id });
+        if (!quote) continue;
+        if (quote.count > 0) return m.offerMail({ account: a.id }, name, { quote });
+        empty = { account: a.id, quote };
+    }
+    return empty ? m.offerMail({ account: empty.account }, name, { quote: empty.quote }) : 'none';
 }
 
 // ---- a hint at a locked door or object (systems/mythos-hints.js, loaded on demand) ----

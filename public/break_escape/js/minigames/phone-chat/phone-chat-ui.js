@@ -323,6 +323,28 @@ export default class PhoneChatUI {
     }
 
     /**
+     * The voiced call is over and this phone goes on to its contact list: take the call screen down, so
+     * the next thread opened here is an ordinary one. Undoes _renderCallChrome. No-op without a call screen.
+     */
+    leaveCallMode() {
+        if (!this.isCallMode) return;
+        this.stopCallTimer();
+        this.isCallMode = false;
+        this.container?.querySelector('.phone-messages-container')?.classList.remove('phone-call-mode');
+        // The Skip slot sits in the status bar and goes with it
+        for (const id of ['call-status-bar', 'call-caption', 'call-speaking', 'call-controls']) {
+            this.container?.querySelector(`#${id}`)?.remove();
+        }
+        const { conversationView: view, messagesContainer: messages } = this.elements || {};
+        view?.classList.remove('call-has-choices', 'call-speaking-now', 'call-panel-buttons', 'call-panel-casebook');
+        view?.style?.removeProperty?.('--call-last-line-h');
+        messages?.removeAttribute?.('aria-live');
+        for (const key of ['callTimer', 'callEndButton', 'callNotesButton', 'callCasebookButton']) {
+            if (this.elements) this.elements[key] = null;
+        }
+    }
+
+    /**
      * The Skip slot: a box that keeps its place and size for the whole conversation, holding the Skip
      * button while lines play and nothing (but still taking taps) otherwise, so a late tap meant for Skip
      * never rings the contact, opens a panel or hangs up. Both labels sit in one grid cell, so the box is
@@ -489,16 +511,19 @@ export default class PhoneChatUI {
 
     /**
      * Item L: a stub-only thread whose contact can be rung gets one UI row above the stub,
-     * "Call to talk". UI text, not NPC speech: built with textContent, never in thread history.
+     * "Call to talk": a button for the same call as the header's. UI text, not NPC speech: built
+     * with textContent, never in thread history.
      */
     syncCallHint() {
         const box = this.elements?.choicesContainer;
         if (!box) return;
         box.querySelector?.('.phone-call-hint')?.remove();
         if (!this._homeStubMenu || !this._callState || this.isCallMode) return;
-        const hint = document.createElement('div');
+        const hint = document.createElement('button');
+        hint.type = 'button';
         hint.className = 'phone-call-hint';
-        hint.setAttribute('role', 'note');
+        if (this._callState.ariaLabel) hint.setAttribute('aria-label', `${this._callState.ariaLabel} to talk`);
+        hint.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this._callPress?.(); });
         const glyph = document.createElement('span');
         glyph.className = 'phone-call-hint-glyph';
         glyph.setAttribute('aria-hidden', 'true');

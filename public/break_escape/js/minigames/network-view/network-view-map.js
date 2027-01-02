@@ -353,6 +353,12 @@ export class MapRenderer extends PanelsRenderer {
             if (!(e.detail > 1)) this.ctx?.hailPress?.(hail.closest('[data-panel-host]')?.dataset.panelHost);
             return;
         }
+        const mail = t?.closest?.('[data-mythos-mail]');
+        if (mail && game.contains(mail)) {
+            e.preventDefault?.();
+            if (!(e.detail > 1)) this.ctx?.readMail?.(mail.closest('[data-panel-host]')?.dataset.panelHost);
+            return;
+        }
         const more = t?.closest?.('[data-more]');
         if (more && game.contains(more)) {
             e.preventDefault?.();
@@ -606,11 +612,15 @@ export class MapRenderer extends PanelsRenderer {
                 + `<div class="nv-hail-about-box" id="${helpId}-about" data-assistant-about-box role="region" tabindex="-1" hidden>`
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>'
                 + '<button type="button" class="nv-hail-about-close" data-assistant-help-close aria-label="Close help">&times;</button></div>' : '');
-        if (!offered && !running) return { button: '', lines };
+        // "Read its mail": a held machine with unread mail, whether or not there is anything left to attack.
+        // The scene counts 0 while a run is on, and hands no count at all with people off (fillAssistant labels it)
+        const mail = !running && this.ctx?.mailWaiting?.(row.id) > 0
+            ? '<button type="button" class="minigame-button network-row-action nv-hail" data-mythos-mail data-assistant-mail></button>' : '';
+        if (!offered && !running) return { button: mail, lines };
         const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
         const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
             + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
-        return { button, lines };
+        return { button: mail + button, lines };
     }
 
     /** The assistant's words, put in through textContent: its name on the button, the tokens, the help. */
@@ -619,6 +629,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!a || !this.game?.querySelectorAll) return;
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
+        this.game.querySelectorAll('[data-assistant-mail]').forEach(el => set(el, `${a.name}: Read its mail`));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
             const most = Number(el.getAttribute('data-assistant-meter') || NaN);
             const left = tokensText(a.tokens);

@@ -52,14 +52,18 @@ function aboutMatches(entryAbout, slotAbout) {
     return (entryAbout ?? null) === (slotAbout ?? null);
 }
 
+/** A note Mythos made itself (hearsay with source 'mythos') is not checked intel: it never goes into an email.
+ *  What a person told the player is used as any other fact. */
+const isFromMythos = (fact) => isObject(fact) && isObject(fact.hearsay) && fact.hearsay.source === 'mythos';
+
 /**
  * The bare ids of the facts the player holds: the `social.intelFacts` ids whose
  * `se_intel_<id>` global is true (00 §5; docs write bare ids, the engine the
- * prefixed name).
+ * prefixed name). Mythos's own notes are left out.
  */
 export function heldFactIds(intelFacts, globals = {}) {
     const facts = isObject(intelFacts) ? intelFacts : {};
-    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true);
+    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true && !isFromMythos(facts[id]));
 }
 
 /** Every `provides` entry of the held facts, flattened (each tagged with its factId). */
@@ -67,6 +71,7 @@ export function heldProvides(factIds, intelFacts) {
     const facts = isObject(intelFacts) ? intelFacts : {};
     const out = [];
     for (const id of arr(factIds)) {
+        if (isFromMythos(facts[id])) continue;
         for (const p of arr(facts[id] && facts[id].provides)) {
             if (isObject(p) && isStr(p.type)) out.push({ ...p, factId: id });
         }
@@ -318,6 +323,10 @@ export class MailComposer {
         this._restoreDraft(opts.draft);
         this._selectDefaultContact();
         this._pruneStaleDraft();
+        // A fresh message with no stored draft takes up what was kept for its recipient
+        const fresh = !this._draftRestored && !isObject(opts.carryDraft) && !opts.forceTargetId
+            && !opts.presetContactId && !Number.isInteger(opts.inkChoice);
+        if (fresh) this._takeKept(this.contactId);
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
@@ -325,6 +334,7 @@ export class MailComposer {
         // back untouched reopens that account's own draft, and a send clears both.
         this.carryNotice = '';
         this.edited = false;
+        this.filled = false; // filled in by Mythos, or left by a failed send: see _keepForContact
         this.carriedFrom = null;
         if (isObject(opts.carryDraft)) {
             this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
@@ -524,6 +534,45 @@ export class MailComposer {
             return;
         }
         this.selectContact(first.id, false);
+    }
+
+    /**
+     * The player picked someone else in "To". The draft for the person left behind is kept (in
+     * opts.keptDrafts, page memory only) and comes back when they are picked again; anyone new
+     * starts as selectContact leaves them.
+     */
+    changeContact(id) {
+        if (id === this.contactId) return;
+        this._keepForContact();
+        this.filled = false;
+        this.selectContact(id, false);
+        this._takeKept(id);
+        this._emitChange();
+        this.render();
+        this._startInk();
+    }
+
+    _keepForContact() {
+        const kept = this.opts.keptDrafts;
+        if (!kept || !this.contactId || this.opts.forceTargetId || this._inkActive()) return;
+        // Only what the player wrote here may replace a kept draft: not one a program filled in (`filled`
+        // also marks a failed email left in the form to send again)
+        if (!this.edited && (kept.has(this.contactId) || !(this._draftRestored || this.carriedFrom || this.filled))) return;
+        kept.set(this.contactId, this.draft());
+    }
+
+    _takeKept(id) {
+        const draft = id && !this.opts.forceTargetId ? this.opts.keptDrafts?.get(id) : null;
+        if (!draft) return false;
+        this._restoreDraft(draft);
+        this._pruneStaleDraft();
+        // The account may have changed since: a part no longer offered takes its usual default
+        for (const part of PARTS) {
+            if (this.choice[part] || this._deliberate(part)) continue;
+            const set = this.templateSet(part);
+            if (set.length) this.choice[part] = this._defaultTemplate(set);
+        }
+        return true;
     }
 
     selectContact(id, rerender = true) {
@@ -1310,7 +1359,7 @@ export class MailComposer {
         }
         if (this.contact && !this.target) {
             this.root.appendChild(el('p', 'mail-compose-note',
-                'This recipient is not a phishing target: the message is kept in Sent but is not judged and delivers nothing.'));
+                "They won't reply. Your message is kept in Sent."));
         }
         if (this.target) {
             this._renderFrom();
@@ -1444,7 +1493,7 @@ export class MailComposer {
             if (c.id === this.contactId) opt.selected = true;
             select.appendChild(opt);
         }
-        select.addEventListener('change', () => this.selectContact(select.value));
+        select.addEventListener('change', () => this.changeContact(select.value));
         row.append(label, wholeChoice(select));
         this.root.appendChild(row);
         this._renderBackToResearch();
