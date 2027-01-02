@@ -104,13 +104,42 @@ module BreakEscape
         agreed = lost.merge("s_fav_#{s}_agreed" => true)
         shown, after = wake(agreed)
         assert_equal 1, shown.size, "#{s}: agreed and open"
-        assert shown.first.start_with?(s.capitalize), s
+        assert_includes shown.first, "You accused #{s.capitalize},", s
         assert_equal [], wake(after).first, "#{s}: reloaded"
         assert_equal 1, wake(agreed.merge("pq_#{s}_handed" => true)).first.size, "#{s}: keepsake in, job open"
         assert_equal 1, wake(agreed.merge("s_fav_#{s}_done" => true)).first.size, "#{s}: job done, keepsake open"
         assert_equal [], wake(agreed.merge("pq_#{s}_handed" => true, "s_fav_#{s}_done" => true)).first, "#{s}: all done"
         assert_equal [], wake(agreed.merge("s_fav_#{s}_refused" => true)).first, "#{s}: said no"
         assert_equal [], wake(agreed.merge('pq_finale' => true)).first, "#{s}: finale"
+      end
+    end
+
+    test 'a won fight against someone with an agreed favour says it is off, in the same words, once' do
+      rows = @sc['rooms']['bridge']['npcs'].find { |n| n['id'] == 'handler' }['eventMappings'].select do |m|
+        Array(m['actions']).any? { |a| a['type'] == 'set_global' && a['key'].to_s.start_with?('s_ko_fav_told_') }
+      end
+      assert_equal 4 * CREW.size, rows.size
+      said = lambda do |event, g|
+        rows.select { |m| m['eventPattern'] == event && ActionCondition.evaluate(m['condition'], g) }
+            .map { |m| m['actions'].find { |a| a['type'] == 'hint' }['message'] }
+      end
+      CREW.each do |s|
+        agreed = @sc['globalVariables'].merge("s_fav_#{s}_agreed" => true, "s_down_#{s}" => true)
+        lost_line = wake(agreed.merge("pq_#{s}_lost" => true)).first
+        ["npc_ko:#{s}", 'game_loaded'].each do |event|
+          assert_equal lost_line, said.call(event, agreed), "#{s}: #{event}, the same words as a lost fight"
+          assert_equal [], said.call(event, agreed.merge("s_ko_fav_told_#{s}" => true)), "#{s}: #{event}, told"
+          assert_equal [], said.call(event, agreed.merge("s_lost_fav_told_#{s}" => true)), "#{s}: #{event}, told at a loss"
+          assert_equal [], said.call(event, agreed.merge("s_fav_#{s}_agreed" => false)), "#{s}: #{event}, no favour"
+        end
+        assert_equal false, @sc['globalVariables']["s_ko_fav_told_#{s}"], s
+      end
+    end
+
+    test 'a favour marked too late after a loss stays so once a knock-out clears the lost flag' do
+      CREW.each do |s|
+        tasks = @sc['objectives'].find { |a| a['aimId'] == "s_fav_#{s}" }['tasks']
+        tasks.each { |t| assert_equal 'Too late', t['lostWhenGlobal']["s_lost_fav_told_#{s}"], t['taskId'] }
       end
     end
 

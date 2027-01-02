@@ -268,6 +268,8 @@ module BreakEscape
     end
 
     NOBODY_REASON = "You didn't stop a single cultist."
+    NOBODY_REASONS = [NOBODY_REASON, "You didn't stop a single cultist, and you knocked out someone innocent.",
+                      "You didn't stop a single cultist, and you knocked out innocent people."].freeze
 
     test 'a night with nobody stopped takes the mildest lost grade, and the card says why' do
       cfg = @sc.dig('social', 'deduction', 'accusation')
@@ -278,12 +280,12 @@ module BreakEscape
         label = "#{hurt} hurt"
         missed = night(stopped: false, hurt: hurt)
         assert_equal [lost_grades.first, true], ending_of(missed), label
-        assert_equal [NOBODY_REASON], card_reasons(missed), label
+        assert_equal [NOBODY_REASONS[hurt]], card_reasons(missed), label
 
         stopped = night(stopped: true, hurt: hurt)
         assert_equal [old_grade, false], ending_of(stopped), label
         assert_equal 1, card_reasons(stopped).size, "#{label}: one reason"
-        refute_includes card_reasons(stopped), NOBODY_REASON, label
+        assert_empty card_reasons(stopped) & NOBODY_REASONS, label
       end
     end
 
@@ -291,7 +293,7 @@ module BreakEscape
       game = night(stopped: false, hurt: 4)
       assert_equal ['fed', true], ending_of(game)
       refute_empty card_reasons(game)
-      refute_includes card_reasons(game), NOBODY_REASON
+      assert_empty card_reasons(game) & NOBODY_REASONS
     end
 
     test 'the foredeck is a story door, open once the night ends and still open after a reload' do

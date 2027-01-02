@@ -273,7 +273,8 @@ module BreakEscape
           assert_operator row['title'].length, :<=, 40, person
           assert_equal person, row['lostWhenKO'], person
           assert_equal({ "s_fav_#{person}_refused" => 'You said no', "pq_#{person}_lost" => 'Too late',
-                         'pq_finale' => 'Too late' }, row['lostWhenGlobal'], person)
+                         "s_lost_fav_told_#{person}" => 'Too late', 'pq_finale' => 'Too late' },
+                       row['lostWhenGlobal'], person)
         end
         assert_operator task['reward'].length, :<=, 60, person
 

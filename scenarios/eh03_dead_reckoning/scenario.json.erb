@@ -483,6 +483,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_fav_<%= s %>_refused": false,
     "s_fav_<%= s %>_done": false,
     "s_fav_<%= s %>_fixed": false,
+    "s_ko_fav_told_<%= s %>": false,
     "se_intel_s_mark_<%= s %>": false,
     "tc_mark_<%= s %>": false,
     "tc_open_<%= s %>": false,
@@ -2346,7 +2347,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
     write reaching the page. %>
             <%= ((1..3).flat_map { |k|
                    row = { 'condition' => "globalVars.s_lost_n === #{k} && globalVars.s_lost_told !== #{k}", 'delayMs' => 2000,
-                           'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => 'You lost that fight. Word got round, and the ship has drifted further off course.' },
+                           'actions' => [{ 'type' => 'hint', 'title' => 'Further off course', 'immediate' => true, 'message' => 'You lost that fight. Word got round, and the ship has drifted further off course.' },
                                          { 'type' => 'set_global', 'key' => 's_lost_told', 'value' => k }] }
                    [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => 'global_variable_changed:s_lost_n' }.merge(row)]
                  } +
@@ -2357,7 +2358,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                    # Still open: the keepsake not handed in, or handed in with the job not done (mappings take no ||).
                    ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
                      row = { 'condition' => "#{base} && #{open}", 'delayMs' => 2500,
-                             'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => "#{v_first[s]} won't take your help after that. The favour #{pron} asked of you is off." },
+                             'actions' => [{ 'type' => 'hint', 'title' => 'Favour off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the favour #{pron} asked of you is off." },
                                            { 'type' => 'set_global', 'key' => "s_lost_fav_told_#{s}", 'value' => true }] }
                      [{ 'eventPattern' => 'game_loaded' }.merge(row), { 'eventPattern' => "global_variable_changed:pq_#{s}_lost" }.merge(row)]
                    end
@@ -2374,6 +2375,20 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                    { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_ko_scene_#{s} === true",
                      'actions' => [{ 'type' => 'set_global', 'key' => 's_log_held', 'value' => false },
                                    { 'type' => 'set_global', 'key' => "s_ko_scene_#{s}", 'value' => false }] }]
+                }.map(&:to_json).join(",\n            ") %>,
+<%# PLAY1, appended last (check_mapping_index_drift): an accusation cancels that person's favour. A lost fight says so in
+    PLAYB 1; this is the same notice after a won one. The words are the same for everyone, so they say nothing of guilt. %>
+            <%= %w[dev joan conor luis beatrix].flat_map { |s|
+                  pron = v_fav_obj.fetch(s) == 'him' ? 'he' : 'she'
+                  base = "globalVars.s_ko_fav_told_#{s} !== true && globalVars.s_lost_fav_told_#{s} !== true && " \
+                         "globalVars.s_fav_#{s}_agreed === true && globalVars.s_fav_#{s}_refused !== true && globalVars.pq_finale !== true"
+                  ["globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_handed === true && globalVars.s_fav_#{s}_done !== true"].flat_map do |open|
+                    row = { 'delayMs' => 2500,
+                            'actions' => [{ 'type' => 'hint', 'title' => 'Favour off', 'immediate' => true, 'message' => "You accused #{v_first[s]}, so the favour #{pron} asked of you is off." },
+                                          { 'type' => 'set_global', 'key' => "s_ko_fav_told_#{s}", 'value' => true }] }
+                    [row.merge('eventPattern' => "npc_ko:#{s}", 'condition' => "#{base} && #{open}"),
+                     row.merge('eventPattern' => 'game_loaded', 'condition' => "globalVars.s_down_#{s} === true && #{base} && #{open}")]
+                  end
                 }.map(&:to_json).join(",\n            ") %>
           ] },
 <%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
@@ -2564,7 +2579,8 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#767990", "darkAmbient": "#383c53"}
         ]},
-      "objects": <%= v_objs['crew_corridor'].to_json %>
+<%# The network cabinet says a port is secured as soon as it is chosen, with no "Plug it in?" first. %>
+      "objects": <%= v_objs['crew_corridor'].map { |o| o['panelPorts'] ? o.merge('refuseBeforeConfirm' => true) : o }.to_json %>
     },
 <%# The five cabins, one footlocker each (v_objs). Door signs name whose cabin it is, as the record places do. %>
 <% v_cabin_light = {
@@ -2745,7 +2761,10 @@ end
     credits name who got a keepsake, so the card no longer lists them one by one. %>
             { "text": "You stopped every cultist, and hurt nobody else.", "condition": "globalVars.ship_grade === 'best'" },
 <%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
-            { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
+<%# An innocent knocked out is named here too, on this first card. %>
+            { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 0 && globalVars.ship_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist, and you knocked out someone innocent.", "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 1 && globalVars.ship_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist, and you knocked out innocent people.", "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n >= 2 && globalVars.ship_grade !== 'fed'" },
 <%# PLAYB 6: plainer words, same counts and conditions. %>
 <% v_why ={ 's_wronged_n' => ['knocked out someone innocent', 'knocked out innocent people'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
@@ -2798,7 +2817,7 @@ end
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried across the water." },
-      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
+      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight.", "toast": false },
       "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
     },
     "witness": { "source": "seen_fight", "line": "Someone saw that. Word goes round the ship." },
@@ -2854,7 +2873,8 @@ end
                  ['conor', 'Conor', 'Move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
                  ['luis', 'Luis', 'Tip the pail over the stern', v_favour_mythos ? '1,400 Mythos tokens' : 'A sponge cake'],
                  ['beatrix', 'Beatrix', 'Post her photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
-     lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+     # s_lost_fav_told_[id] keeps "Too late" after a later knock-out clears pq_[id]_lost.
+     lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', "s_lost_fav_told_#{s}" => 'Too late', 'pq_finale' => 'Too late' } }
      { 'aimId' => "s_fav_#{s}", 'title' => "Favour for #{name}", 'description' => "What #{name} asked you to do, and the keepsake to bring.",
        'status' => 'locked', 'order' => 6 + i, 'optional' => true, 'scored' => false,
        'unlockCondition' => { 'globalVariable' => "s_fav_#{s}_agreed" },

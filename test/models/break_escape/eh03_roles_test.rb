@@ -377,8 +377,11 @@ module BreakEscape
       waits = crew.map { |s| ["s_ko_waited_#{s}"] }
       woke = [%w[s_lost_told]] * 3 + crew.flat_map { |s| [["s_lost_fav_told_#{s}"]] * 2 }
       held = crew.map { |s| ['s_log_held', "s_ko_scene_#{s}"] }
+      # PLAY1: the reload twins of the "favour off" notice after a fight the player won (two per person).
+      ko_told = crew.flat_map { |s| [["s_ko_fav_told_#{s}"]] * 2 }
       keys = ->(m) { m['setGlobal'].to_h.keys + Array(m['actions']).select { |a| a['type'] == 'set_global' }.map { |a| a['key'] } }
-      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits, *woke, *held], others.map(&keys)
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits, *woke, *held, *ko_told],
+                   others.map(&keys)
       others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],

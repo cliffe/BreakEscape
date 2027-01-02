@@ -109,11 +109,11 @@ module BreakEscape
         refute load['onceOnly'], 'the load row must run on every load'
         assert_equal "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true", load['condition']
       end
-      # appended last: only the later PLAYB rows (the waking line, the held prompt) come after them
+      # appended last: only the later PLAYB and PLAY1 rows (waking line, held prompt, favour off) come after them
       last = rows.rindex { |m| m['eventPattern'] == 'game_loaded' && m.dig('setGlobal', 's_ko_waited_beatrix') == true }
       rows[(last + 1)..].each do |m|
         keys = Array(m['actions']).map { |a| a['key'] } + (m['setGlobal'] || {}).keys
-        assert keys.any? { |k| k.to_s.start_with?('s_lost_', 's_ko_scene_', 's_log_held', 's_adv_') }, m['eventPattern']
+        assert keys.any? { |k| k.to_s.start_with?('s_lost_', 's_ko_scene_', 's_ko_fav_told_', 's_log_held', 's_adv_') }, m['eventPattern']
       end
     end
 
