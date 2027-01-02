@@ -8,8 +8,8 @@ module BreakEscape
   # `ask:<speaker/about/topic>`.
   #
   # `con` and `rapport` (section 12) count only while on offer, which the server decides (influence_offered?): a con
-  # from the role the server holds or an influence level ever reached, rapport from a post the server served and the
-  # player read. Their globals con_<s> and rap_<s> are true only while on offer and unused.
+  # from the role the server holds or an influence level ever reached, rapport from a post on their live feed (served
+  # and read) or on their profile page (tapped). Their globals con_<s> and rap_<s> are true only while on offer and unused.
   #
   # Nothing here reads a suspect's guilt, except falseAccusation, which is recorded only once the player is shown that
   # the accused person was innocent.
@@ -200,8 +200,9 @@ module BreakEscape
       end
     end
 
-    # Whether a con or rapport event is on offer now. Nothing here reads guilt. The role is the server's own record,
-    # and a post counts only by feed_fact_read? (served by the server and read).
+    # Whether a con or rapport event is on offer now. Nothing here reads guilt. The role is the server's own record. A
+    # post counts by feed_fact_read? (a live feed post, served by the server and read) or by topic_mark_noted? (a post on
+    # the person's own profile page, tapped).
     def influence_offered?(event)
       s = event['s']
       return false if influence_closed? || influence_row?(s, event['kind'])
@@ -213,7 +214,7 @@ module BreakEscape
         level = con['level'].is_a?(Integer) && con['level'] >= 1 ? con['level'] : CON_LEVEL
         (!player_role_id.nil? && Array(con['roles']).include?(player_role_id)) || influence_reached?(s, level)
       when 'rapport'
-        Array(event['posts']).grep(String).any? { |fact| feed_fact_read?(fact) }
+        Array(event['posts']).grep(String).any? { |fact| feed_fact_read?(fact) || topic_mark_noted?(s, fact) }
       else
         false
       end
@@ -406,11 +407,12 @@ module BreakEscape
       refresh_topic_clue_globals!
     end
 
-    # A sync that changed a number (a watched global, a feed read) carries the browser's block, so the page has
+    # A sync that changed a number or an offer (a watched global, a read post) carries the browser's block, so the page has
     # `raised` and `last` with it. Its own key: an ask answer's `influence` is a different shape. Without influence
     # nothing is added.
     def add_influence_to_sync_answer!(body)
-      return unless server_write_record[:globals].any? { |name| name.to_s.start_with?('inf_') }
+      prefixes = ['inf_', *OFFER_GLOBALS.values.map { |p| "#{p}_" }]
+      return unless server_write_record[:globals].any? { |name| name.to_s.start_with?(*prefixes) }
       return unless has_attribute?(:scenario_data) && influence_on?
 
       body[:influenceView] = influence_public_view

@@ -15,6 +15,7 @@ module ValidateSocial
     # §12: kinds the player chooses. The ink choice is gated on a server-written global: kind => its prefix
     OFFERED_KINDS = { 'con' => 'con', 'rapport' => 'rap' }.freeze
     WHEN_KEYS = %w[talk fact global].freeze
+    CON_ARTIST = 'con_artist'
     STEP_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked cell global].freeze
     # Things a favour never carries: a favour makes nobody angry, moves no tide and confirms no clue
     FAVOUR_FORBIDDEN_KEYS = %w[onReveal onBackfire clue unlockFact].freeze
@@ -50,6 +51,7 @@ module ValidateSocial
       end
 
       issues.concat(block(d, inf))
+      issues.concat(con_artist(d, inf))
       issues.concat(events(d, inf))
       issues.concat(offers(d, inf))
       issues.concat(quests(d))
@@ -174,22 +176,51 @@ module ValidateSocial
       issues
     end
 
-    # Rapport opens once the player has read one of these: facts of posts on the person's own feed
+    # Rapport opens once the player has read one of these: facts of posts on the person's own feed or profile page
     def self.posts(d, suspect, where, posts)
       unless posts.is_a?(Array) && !posts.empty?
-        return [D.err("#{where} needs \"posts\": the fact ids of posts on #{suspect}'s feed")]
+        return [D.err("#{where} needs \"posts\": the fact ids of posts on #{suspect}'s feed or profile page")]
       end
 
       own = d.npcs.select { |n| n['id'] == suspect }
              .flat_map { |n| BreakEscape::AccessWork.feed_posts(n) }
              .filter_map { |p| p['fact'].to_s.delete_prefix('se_intel_') if p['fact'] }
+      own += profile_facts(d.json, suspect)
       issues = posts.reject { |f| own.include?(f.to_s.delete_prefix('se_intel_')) }.map do |f|
-        D.err("#{where}: '#{f}' is not the \"fact\" of a post on #{suspect}'s own feed")
+        D.err("#{where}: '#{f}' is not the \"fact\" of a post on #{suspect}'s own feed or profile page")
       end
       issues + shared_posts(d, suspect, where, posts)
     end
 
-    # The server matches a read post by its fact id, whoever's feed it is on
+    # The facts on profile pages that are the suspect's: the server's owner rule (topic_case_pack_owners)
+    def self.profile_facts(json, suspect)
+      sites = json.dig('social', 'osint', 'sites')
+      profiles = Array(sites).grep(Hash).flat_map { |s| Array(s['profiles']).grep(Hash) }
+      profiles.flat_map do |pr|
+        (Array(pr['blocks']) + Array(pr['posts'])).grep(Hash).filter_map do |b|
+          who = b['author'].to_s.empty? ? pr['person'] : b['author']
+          b['fact'].to_s.delete_prefix('se_intel_') if who == suspect && b['fact']
+        end
+      end
+    end
+
+    # §12: the Con Artist's advantage. Only for a mission whose playerRoles has that role.
+    def self.con_artist(d, inf)
+      return [] unless role_ids(d).include?(CON_ARTIST)
+
+      issues = []
+      unless inf['startByRole']
+        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence has no \"startByRole\", " \
+                          'so the Con Artist starts no better off than anyone else')
+      end
+      unless inf['con'].is_a?(Hash) && inf['con']['roles']
+        issues << D.warn_("INF10: playerRoles has '#{CON_ARTIST}' but influence.con has no \"roles\", " \
+                          'so the Con Artist has no con on offer from the start')
+      end
+      issues
+    end
+
+    # A live feed is matched by fact id, whoever's it is (the server checks the owner of a profile post itself)
     def self.shared_posts(d, suspect, where, posts)
       others = d.npcs.reject { |n| n['id'] == suspect }
       posts.flat_map do |f|

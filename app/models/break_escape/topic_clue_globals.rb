@@ -74,10 +74,12 @@ module BreakEscape
     # block's `author`, else the profile's `person`) on a site the scenario ships, so a forged read of a fact no
     # case-pack post carries, or of someone else's post, opens nothing.
     def topic_mark_noted?(suspect, fact)
-      global_true?("#{BreakEscape::EarnedFacts::FEED_FACT_PREFIX}#{fact}") && topic_case_pack_owners(fact).include?(suspect)
+      prefix = BreakEscape::EarnedFacts::FEED_FACT_PREFIX
+      fact = fact.delete_prefix(prefix)
+      global_true?("#{prefix}#{fact}") && topic_case_pack_owners(fact).include?(suspect)
     end
 
-    # The people whose case-pack blocks or posts carry `fact`, from the scenario's osint sites.
+    # The people whose case-pack blocks or posts carry `fact` (bare id), from the scenario's osint sites.
     def topic_case_pack_owners(fact)
       owners = []
       Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
@@ -87,7 +89,7 @@ module BreakEscape
           next unless pr.is_a?(Hash)
 
           (Array(pr['blocks']) + Array(pr['posts'])).each do |b|
-            next unless b.is_a?(Hash) && b['fact'] == fact
+            next unless b.is_a?(Hash) && bare_fact(b['fact']) == fact
 
             who = b['author'].is_a?(String) && !b['author'].empty? ? b['author'] : pr['person']
             owners << who if who.is_a?(String)
@@ -95,11 +97,16 @@ module BreakEscape
         end
         Array(site['pages']).each do |pg|
           Array(pg.is_a?(Hash) ? pg['blocks'] : nil).each do |b|
-            owners << b['author'] if b.is_a?(Hash) && b['fact'] == fact && b['author'].is_a?(String)
+            owners << b['author'] if b.is_a?(Hash) && bare_fact(b['fact']) == fact && b['author'].is_a?(String)
           end
         end
       end
       owners.uniq
+    end
+
+    # A post may list its fact with or without the global's prefix.
+    def bare_fact(fact)
+      fact.to_s.delete_prefix(BreakEscape::EarnedFacts::FEED_FACT_PREFIX)
     end
 
     # Whether this game's stored globals already hold the engine-set values (a topic-clue case after its deal). Reads

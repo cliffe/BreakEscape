@@ -199,6 +199,42 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_empty run_check { |json| other.call(json, 'p_else') }.grep(/also posted/)
   end
 
+  test 'a rapport post on the suspect\'s profile page counts; one on somebody else\'s page does not' do
+    page = lambda do |json, person, block|
+      json['social']['osint'] = { 'sites' => [{ 'profiles' => [{ 'person' => person, 'posts' => [block] }] }] }
+      influence(json)['events']['bo'][1]['posts'] = ['prof']
+    end
+    wrong = /'prof' is not the "fact" of a post on bo's own feed or profile page/
+    assert_empty run_check { |j| page.call(j, 'bo', { 'fact' => 'prof' }) }
+    assert_empty run_check { |j| page.call(j, 'bo', { 'fact' => 'se_intel_prof' }) }
+    assert_empty run_check { |j| page.call(j, 'ann', { 'fact' => 'prof', 'author' => 'bo' }) }
+    assert_issue(wrong) { |j| page.call(j, 'ann', { 'fact' => 'prof' }) }
+    assert_issue(wrong) { |j| page.call(j, 'bo', { 'fact' => 'prof', 'author' => 'ann' }) }
+  end
+
+  test 'a con artist with no startByRole or con roles is warned once for each' do
+    with_role = ->(j) { j['playerRoles'] << { 'id' => 'con_artist' } }
+    assert_empty run_check { |j| with_role.call(j) }.grep(/INF10/)
+    assert_issue(/no "startByRole"/, level: '⚠️') do |j|
+      with_role.call(j)
+      influence(j).delete('startByRole')
+    end
+    assert_issue(/influence\.con has no "roles"/, level: '⚠️') do |j|
+      with_role.call(j)
+      influence(j).delete('con')
+    end
+    both = run_check do |j|
+      with_role.call(j)
+      influence(j).delete('startByRole')
+      influence(j)['con'].delete('roles')
+    end
+    assert_equal 2, both.grep(/INF10/).size, both.join("\n")
+
+    no_artist = run_check { |j| influence(j).delete('startByRole') && influence(j).delete('con') }
+    assert_empty no_artist.grep(/INF10/)
+    assert_empty run_check { |j| j.delete('playerRoles') && influence(j).delete('startByRole') && influence(j).delete('con') }.grep(/INF10/)
+  end
+
   # ---- favours ----------------------------------------------------------------------------------------------------
 
   test 'one key, two shapes' do

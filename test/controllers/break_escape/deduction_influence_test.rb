@@ -611,6 +611,45 @@ module BreakEscape
       end
     end
 
+    # s1's and s2's rapport posts sit on s1's profile page: only s1_post is s1's own
+    def profile_post_scenario(post_fact: 's1_post', listed: post_fact)
+      data = con_rapport_scenario(post_fact: listed)
+      data['rooms']['lobby']['npcs'][0].delete('feed')
+      data['social']['osint'] = { 'sites' => [
+        { 'id' => 'club', 'type' => 'social', 'name' => 'Club', 'profiles' => [
+          { 'person' => 's1', 'name' => 'S1', 'posts' => [
+            { 'id' => 's1_post_1', 'text' => 'Rain again.', 'fact' => post_fact }
+          ] }
+        ] }
+      ] }
+      data
+    end
+
+    test 'rapport: a tapped profile post opens it for its owner only, in the answer of that sync' do
+      game = make_game(data: profile_post_scenario)
+      assert_equal 'locked', raised(game, 's1', 'rapport')
+      assert_equal false, moment(game, 's1_rapport')['counted']
+      read_post(game, 'se_feed_read_s1_post')
+      assert_nil global(game, 'rap_s1'), 'a profile post counts only when tapped'
+
+      body = read_post(game)
+      assert_equal true, body.dig('serverGlobals', 'rap_s1'), body.inspect
+      assert_equal 'open', body.dig('influenceView', 'people', 's1', 'raised', 'rapport'), body.inspect
+      refute body['serverGlobals'].key?('inf_s1'), 'the view rides on the offer alone'
+      assert_nil global(game, 'rap_s2'), 'the same fact does nothing for another suspect'
+      assert_equal 'locked', raised(game, 's2', 'rapport')
+      assert_equal false, moment(game, 's2_rapport')['counted']
+      assert_equal true, moment(game, 's1_rapport')['counted']
+    end
+
+    test 'rapport: a profile post fact matches with or without the se_intel_ prefix' do
+      [['s1_post', 'se_intel_s1_post'], ['se_intel_s1_post', 's1_post'],
+       ['se_intel_s1_post', 'se_intel_s1_post']].each do |on_post, listed|
+        game = make_game(data: profile_post_scenario(post_fact: on_post, listed: listed))
+        assert_equal true, read_post(game).dig('serverGlobals', 'rap_s1'), "post #{on_post}, listed #{listed}"
+      end
+    end
+
     test 'a favour gift is a declared grant and stays in the bag after a sync' do
       data = favour_scenario
       gift = { 'type' => 'key', 'id' => 'favour_gift', 'name' => 'Small key', 'key_id' => 'favour_gift_lock' }
