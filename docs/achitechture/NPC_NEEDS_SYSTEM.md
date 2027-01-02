@@ -1335,7 +1335,10 @@ Write one fixed "can't come" line per person for `busy`, `no_route` and `turned_
   "emitEvent": "call_away:careless_carol", "emitEventData": { "via": "chat" } },
 { "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
   "condition": "data.via === 'chat' && data.reason !== 'already_away'",
-  "bark": "I can't get away just now.", "overMinigame": true }
+  "bark": "I can't get away just now.", "overMinigame": true },
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.via === 'chat' && data.reason === 'already_away'",
+  "bark": "I'm already on that.", "overMinigame": true }
 ```
 
 **What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`):

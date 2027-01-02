@@ -98,7 +98,8 @@ test('each person can be asked in their own talk; only they answer a chat reques
         assert.deepEqual([ask.emitEvent, ask.emitEventData], [`call_away:${id}`, { via: 'chat' }]);
         const barks = data => mappings(n, `call_away_busy:${id}`).filter(m => holds(m, data)).map(m => m.bark);
         assert.deepEqual(barks({ via: 'chat', reason: 'busy' }), ["I can't get away just now."]);
-        assert.deepEqual(barks({ via: 'chat', reason: 'already_away' }), []);
+        assert.deepEqual(barks({ via: 'chat', reason: 'already_away' }), ["I'm already on that."]);
+        assert.equal(n.eventMappings.at(-1).bark, "I'm already on that.", `${id}: appended last`);
         assert.deepEqual(barks({ via: 'call', reason: 'busy' }), []);
         for (const outcome of ['busy', 'silent', 'back']) {
             const fromDesk = mappings(desk, `call_away_${outcome}:${id}`);
@@ -185,6 +186,29 @@ test('real needs system: Carol walks there and back', () => {
     assert.deepEqual(o.lines, [['call_away_busy:careless_carol', 'already_away']]);
     assert.equal(o.calls.stateFor('careless_carol'), null);
     assert.equal(o.needs.states.get('careless_carol').atPost, true);
+});
+
+test('real needs system: asked in their own talk while already out, they say so and the call desk stays quiet', () => {
+    for (const [id, short] of PEOPLE) {
+        const o = office3();
+        o.run(2);
+        o.needs.control('held_hana', 'resume');
+        const answers = [];
+        o.dispatcher.on(`call_away_busy:${id}`, data => answers.push(data));
+        o.dispatcher.emit(`call_away:${id}`, { via: 'call' });
+        o.run(30);
+        assert.equal(o.calls.stateFor(id)?.phase, 'away', id);
+        const [ask] = mappings(npc(id), `global_variable_changed:chat_${short}_count`);
+        o.dispatcher.emit(ask.emitEvent, ask.emitEventData);
+        assert.deepEqual(answers.map(a => [a.via, a.reason]), [['chat', 'already_away']], id);
+        const hits = record => mappings(record, `call_away_busy:${id}`)
+            .filter(m => !m.condition || safeEvaluateCondition(m.condition, answers[0]));
+        assert.deepEqual(hits(npc(id)).map(m => m.bark), ["I'm already on that."], id);
+        assert.deepEqual(hits(desk), [], `${id}: the call desk says nothing`);
+        o.run(150);
+        assert.equal(o.count(`call_away_started:${id}`), 1, id);
+        assert.equal(o.count(`call_away_back:${id}`), 1, id);
+    }
 });
 
 test('real needs system: Hana is called while held, released, and does not leave', () => {

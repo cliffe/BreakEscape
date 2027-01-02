@@ -151,7 +151,7 @@ test('the fixture: the cake, who has an appetite, and the line that says who has
     const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
     const story = new Story(readFileSync(join(root, npc(HANA).storyPath), 'utf8'));
     story.ChoosePathString('start');
-    assert.match(story.ContinueMaximally(), /I don't eat cake/);
+    assert.match(story.ContinueMaximally(), /Everyone here lives on cake except me\./);
 });
 
 test('nobody goes for cake left where it was found, and nobody gets hungry enough to need it', () => {
@@ -173,9 +173,25 @@ test('Carol and Colin come and Hana does not: two slices, two at once, the scree
     assert.equal(o.count(`npc_left_post:${HANA}`), 0);
     for (const id of [CAROL, COLIN]) {
         assert.equal(o.count(`npc_left_post:${id}`), 1, id);
-        assert.deepEqual(o.warnings(id), [], `${id}: no return warning for cake`);
+        assert.equal(o.warnings(id).length, 1, `${id}: one return warning for the cake trip`);
     }
     assert.deepEqual(o.names('call_away_'), [], 'a cake trip is no call-away');
+    assert.ok(o.everyoneHome());
+});
+
+test('a cake trip warns once for each of them, while they are still eating', () => {
+    const o = world();
+    o.drop('office');
+    for (const id of [CAROL, COLIN]) {
+        o.until(() => o.count(`npc_return_warning:${id}`) === 1, `${id} warned`);
+        assert.ok(o.eating(id), `${id}: still at the cake`);
+        assert.equal(o.names(`npc_return_warning:${id}`)[0][1].objectId, 'cake');
+    }
+    o.run(200);
+    for (const id of [CAROL, COLIN]) {
+        assert.equal(o.warnings(id).length, 1, id);
+        assert.equal(o.warnings(id)[0].bark, 'Heading back to my desk now.');
+    }
     assert.ok(o.everyoneHome());
 });
 

@@ -143,7 +143,6 @@
             {
               "eventPattern": "npc_return_warning:careless_carol",
               "cooldown": 0,
-              "condition": "data.objectId !== 'cake'",
               "bark": "Heading back to my desk now.",
               "overMinigame": true
             },
@@ -173,6 +172,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat'",
               "completeTask": "watch_the_walk"
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason === 'already_away'",
+              "bark": "I'm already on that.",
+              "overMinigame": true
             }
           ],
           "awayTiming": {
@@ -229,7 +235,6 @@
             {
               "eventPattern": "npc_return_warning:careful_colin",
               "cooldown": 0,
-              "condition": "data.objectId !== 'cake'",
               "bark": "Heading back to my desk now.",
               "overMinigame": true
             },
@@ -259,6 +264,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat'",
               "completeTask": "watch_the_walk"
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason === 'already_away'",
+              "bark": "I'm already on that.",
+              "overMinigame": true
             }
           ],
           "awayTiming": {
@@ -334,6 +346,13 @@
               "cooldown": 0,
               "condition": "data.via === 'chat'",
               "completeTask": "watch_the_walk"
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.via === 'chat' && data.reason === 'already_away'",
+              "bark": "I'm already on that.",
+              "overMinigame": true
             }
           ],
           "awayTiming": {
