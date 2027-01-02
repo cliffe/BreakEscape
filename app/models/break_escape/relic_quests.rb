@@ -25,7 +25,19 @@ module BreakEscape
 
     # Whether `suspect`'s quest is a relic quest of a dealt topic-clue case.
     def relic_quest_case?(suspect)
-      deduction_case? && TopicClues.on?(scenario_data) && TopicClues.relic_quest?(scenario_data, suspect)
+      deduction_case? && TopicClues.on?(scenario_data) && TopicClues.relic_owner(scenario_data, suspect) == 'quest'
+    end
+
+    # Who asked for a keepsake: the quest's `requests`, or `favour_requests` where the keepsake is a favour's.
+    def relic_asked_list
+      return [] unless deduction_record
+
+      relic_requests.select { |s| TopicClues.relic_owner(scenario_data, s) == 'quest' } |
+        favour_requests.select { |s| TopicClues.relic_owner(scenario_data, s) == 'favour' }
+    end
+
+    def favour_requests
+      Array(deduction_record&.dig('favour_requests')).grep(String)
     end
 
     # POST deduction/quest_ask { suspect }. Returns { status:, body: }; saves on a new request.
@@ -59,7 +71,7 @@ module BreakEscape
 
     # For the hand-in of a relic quest: [item id, nil] (the first held id of the wanted relic), or [nil, refusal].
     def relic_hand_in_item(suspect)
-      return [nil, 'not asked'] unless relic_requests.include?(suspect)
+      return [nil, 'not asked'] unless relic_asked_list.include?(suspect)
 
       clue = TopicClues.wanted_relic(scenario_data, suspect)
       relic = clue && TopicClues.relic_for(scenario_data, clue)
@@ -69,7 +81,7 @@ module BreakEscape
 
     # The wanted relic's display name, once asked (nil before: nothing names it until the suspect does).
     def relic_wanted_name(suspect)
-      return nil unless relic_requests.include?(suspect)
+      return nil unless relic_asked_list.include?(suspect)
 
       clue = TopicClues.wanted_relic(scenario_data, suspect)
       clue && TopicClues.relic_for(scenario_data, clue)&.dig('name')
@@ -77,7 +89,7 @@ module BreakEscape
 
     # The item ids of the wanted relic, once asked; [] before.
     def relic_wanted_items(suspect)
-      return [] unless relic_requests.include?(suspect)
+      return [] unless relic_asked_list.include?(suspect)
 
       clue = TopicClues.wanted_relic(scenario_data, suspect)
       (clue && TopicClues.relic_for(scenario_data, clue)&.dig('items')) || []
@@ -90,7 +102,7 @@ module BreakEscape
     def sync_relic_ready_globals!
       return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
 
-      suspects = TopicClues.relic_suspects(scenario_data)
+      suspects = TopicClues.relic_suspects(scenario_data).select { |s| TopicClues.relic_owner(scenario_data, s) == 'quest' }
       return if suspects.empty?
 
       asked = relic_requests
@@ -106,14 +118,14 @@ module BreakEscape
     # The pq_<s>_wants, pq_<s>_taken and pq_<s>_ready names of a scenario's relic quests, for the server-global memo (a client sync
     # never writes one).
     def self.wants_global_names_in(data)
-      TopicClues.relic_suspects(data).flat_map { |s| ["pq_#{s}_wants", "pq_#{s}_taken", "pq_#{s}_ready"] }
+      TopicClues.relic_suspects(data).select { |s| TopicClues.relic_owner(data, s) == 'quest' }.flat_map { |s| ["pq_#{s}_wants", "pq_#{s}_taken", "pq_#{s}_ready"] }
     end
 
     private
 
     def relic_ask_param_ok?(suspect)
       suspect.is_a?(String) && !suspect.empty? && suspect.length <= RELIC_PARAM_MAX &&
-        deduction_suspects.include?(suspect) && TopicClues.relic_quest?(scenario_data, suspect)
+        deduction_suspects.include?(suspect) && TopicClues.relic_owner(scenario_data, suspect) == 'quest'
     end
 
     def relic_request_replay(suspect)
