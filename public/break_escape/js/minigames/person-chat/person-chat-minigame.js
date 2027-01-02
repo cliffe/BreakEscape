@@ -3128,6 +3128,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     showConversationOverMessage(message) {
         this._skipBlock = false;
+        this._skipStopDue = false; // no stop is owed to a line after this
         // A pretext call finalises here: outcome, debrief, session closed (06 §6).
         // The "press ESC" line is for an ordinary conversation, and so is the 2 s
         // auto-close below: a finished pretext must never reach either (the card may still
@@ -3190,6 +3191,7 @@ export class PersonChatMinigame extends MinigameScene {
             console.warn('jumpToKnot: No knot name provided');
             return false;
         }
+        this._skipStopDue = false; // the stop belonged to the knot being left
 
         if (!this.conversation || !this.conversation.engine || !this.conversation.engine.story) {
             console.warn('jumpToKnot: Conversation engine not initialized', {

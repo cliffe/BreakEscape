@@ -584,14 +584,16 @@ export class PlayerCombat {
   }
 
   /**
-   * The press only turned the player to the calm foe beside them: say so, on cueFacingAway's own gap and
-   * timestamp, so the two never stack. Only words.
+   * The press only turned the player to the calm foe beside them: say so, at most once every FACING_AWAY_GAP_MS.
+   * cueFacingAway does not follow it within that gap, so the two never stack that way round. Only words.
    */
   cueTurned() {
     const now = Date.now();
     const { player } = window;
-    if (now - (this.facingAwayAt || 0) < FACING_AWAY_GAP_MS) return;
-    this.facingAwayAt = now;
+    // Its own gap: a recent "Turn to face them" must not leave this turn without words
+    if (now - (this.turnedCueAt || 0) < FACING_AWAY_GAP_MS) return;
+    this.turnedCueAt = now;
+    this.facingAwayAt = now; // and that one does not follow straight after
     window.damageNumbers?.show?.(player.x, player.y - 40, 'Facing them. Press again', 'blocked');
   }
 

@@ -103,8 +103,18 @@ test('the press that only turns the player says "Facing them. Press again", once
     assert.equal(shown.length, 1, '"Turn to face them" does not stack on it');
     combat.calmTurnAt = 0;
     combat.facingAwayAt -= 2500;
+    combat.turnedCueAt -= 2500;
     PlayerCombat.prototype.attack.call(combat);
     assert.equal(shown.length, 2);
+});
+
+test('a turn straight after "Turn to face them" still says so', () => {
+    shown.length = 0;
+    setRoom(behind);
+    const combat = turningCombat();
+    combat.facingAwayAt = Date.now();
+    PlayerCombat.prototype.attack.call(combat);
+    assert.deepEqual(shown.map(s => s[2]), ['Facing them. Press again']);
 });
 
 test('no words when the settle time swallows the press, or there is no calm foe to turn to', () => {
