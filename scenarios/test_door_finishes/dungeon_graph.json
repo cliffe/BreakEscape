@@ -1,0 +1,273 @@
+{
+  "scenario": "test_door_finishes",
+  "start_room": "link_0",
+  "nodes": [
+    {
+      "id": "door_vault_locked",
+      "label": "Vault store (locked)<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "vault_locked",
+      "label": "Vault store (locked)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_0",
+      "label": "Link 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops",
+      "label": "Operations office (m04)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_1",
+      "label": "Link 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_control",
+      "label": "Control room (m04)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Plain office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_2",
+      "label": "Link 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "exec",
+      "label": "Executive office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_3",
+      "label": "Link 4",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vault",
+      "label": "Vault",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_4",
+      "label": "Link 5",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_office",
+      "label": "Sloped side, office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_5",
+      "label": "Link 6",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_wood",
+      "label": "Sloped side, wood",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_6",
+      "label": "Link 7",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_secure",
+      "label": "Sloped side, secure",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_7",
+      "label": "Link 8",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_north",
+      "label": "Operations office (m04), north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_north",
+      "label": "Plain office, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "exec_north",
+      "label": "Executive office, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vault_north",
+      "label": "Vault, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_office_north",
+      "label": "Sloped side, office, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_wood_north",
+      "label": "Sloped side, wood, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s_secure_north",
+      "label": "Sloped side, secure, north",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_vault_locked",
+      "to": "vault_locked",
+      "soft": false
+    },
+    {
+      "from": "link_0",
+      "to": "ops",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "ops_control",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "office",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "office",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "exec",
+      "soft": false
+    },
+    {
+      "from": "link_3",
+      "to": "exec",
+      "soft": false
+    },
+    {
+      "from": "link_3",
+      "to": "vault",
+      "soft": false
+    },
+    {
+      "from": "link_4",
+      "to": "vault",
+      "soft": false
+    },
+    {
+      "from": "link_4",
+      "to": "s_office",
+      "soft": false
+    },
+    {
+      "from": "link_5",
+      "to": "s_office",
+      "soft": false
+    },
+    {
+      "from": "link_5",
+      "to": "s_wood",
+      "soft": false
+    },
+    {
+      "from": "link_6",
+      "to": "s_wood",
+      "soft": false
+    },
+    {
+      "from": "link_6",
+      "to": "s_secure",
+      "soft": false
+    },
+    {
+      "from": "link_7",
+      "to": "s_secure",
+      "soft": false
+    },
+    {
+      "from": "ops",
+      "to": "ops_control",
+      "soft": false
+    },
+    {
+      "from": "ops",
+      "to": "ops_north",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "office_north",
+      "soft": false
+    },
+    {
+      "from": "exec",
+      "to": "exec_north",
+      "soft": false
+    },
+    {
+      "from": "vault",
+      "to": "vault_north",
+      "soft": false
+    },
+    {
+      "from": "s_office",
+      "to": "s_office_north",
+      "soft": false
+    },
+    {
+      "from": "s_wood",
+      "to": "s_wood_north",
+      "soft": false
+    },
+    {
+      "from": "s_secure",
+      "to": "s_secure_north",
+      "soft": false
+    }
+  ]
+}
