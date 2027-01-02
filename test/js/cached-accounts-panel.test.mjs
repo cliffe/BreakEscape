@@ -188,9 +188,31 @@ test('a repeat says nothing new is cached and keeps the rows', async () => {
   await keyboardDesktop('adelwick');
   await press();
   answers.collect = 'collect_desk_a_repeat';
+  await press(); // closes the list
   await press();
   assert.equal(status(), 'Nothing new is cached here.');
   assert.equal(rows().length, privilegeAnswer('collect_desk_a_repeat').held.length);
+});
+
+test('the button closes an open list without asking the server, and opens it again', async () => {
+  setup();
+  await keyboardDesktop('adelwick');
+  const list = () => document.querySelector('.cached-accounts-list');
+  assert.equal(btn().getAttribute('aria-expanded'), 'false');
+  await press();
+  assert.equal(list().hidden, false);
+  assert.equal(btn().textContent, 'Hide accounts');
+  assert.equal(btn().getAttribute('aria-expanded'), 'true');
+  await press();
+  assert.equal(list().hidden, true);
+  assert.equal(document.querySelector('.cached-accounts-note').hidden, true);
+  assert.equal(status(), '');
+  assert.equal(btn().textContent, 'Cached accounts');
+  assert.equal(btn().getAttribute('aria-expanded'), 'false');
+  assert.equal(requests.length, 1, 'closing asks nothing');
+  await press();
+  assert.equal(list().hidden, false);
+  assert.equal(requests.length, 2);
 });
 
 test('Crack opens the cracker for that hash', async () => {

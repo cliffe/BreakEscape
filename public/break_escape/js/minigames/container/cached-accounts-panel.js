@@ -9,6 +9,8 @@ import { applyHeadshotBox, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { refusalText } from '../network-view/ops-model.js';
 
 export const CACHED_ACCOUNTS_BUTTON_TEXT = 'Cached accounts';
+/** The same button while the list is open: it closes the list, which gives the icons their room back. */
+export const CACHED_ACCOUNTS_HIDE_TEXT = 'Hide accounts';
 export const CACHED_ACCOUNTS_NOTHING_NEW_TEXT = 'Nothing new is cached here.';
 export const CACHED_ACCOUNTS_HASH_TEXT = 'hash';
 export const CACHED_ACCOUNTS_CRACK_TEXT = 'Crack';
@@ -23,7 +25,7 @@ const STYLE = `
 .cached-accounts-btn { border-radius: 0; border: 2px solid #8a8a8a; }
 .cached-accounts-status { min-height: 14px; }
 .cached-accounts-list { list-style: none; margin: 4px 0; padding: 0; }
-.cached-account-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
+.cached-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
 .cached-account-headshot { flex: 0 0 32px; width: 32px; height: 32px; border: 2px solid #8a8a8a; box-sizing: content-box; image-rendering: pixelated; background-repeat: no-repeat; background-position: center; }
 .cached-account-name { font-weight: bold; }
 .cached-account-username { opacity: 0.8; }
@@ -153,7 +155,10 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
     const syncOpen = () => {
         root.classList.toggle('cached-accounts-open', !list.hidden);
         root.classList.toggle('cached-accounts-said', list.hidden && !!status.textContent);
+        button.textContent = list.hidden ? CACHED_ACCOUNTS_BUTTON_TEXT : CACHED_ACCOUNTS_HIDE_TEXT;
+        button.setAttribute('aria-expanded', String(!list.hidden));
     };
+    syncOpen();
     const say = (line) => { status.textContent = line; syncOpen(); };
 
     const showRows = (rows) => {
@@ -162,6 +167,12 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
         list.hidden = list.childElementCount === 0;
         note.hidden = list.hidden;
         syncOpen();
+    };
+
+    const hideRows = () => {
+        list.hidden = true;
+        note.hidden = true;
+        say('');
     };
 
     async function collect() {
@@ -201,6 +212,6 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
             if (!gone) button.disabled = false;
         }
     }
-    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); collect(); });
+    button.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); if (list.hidden) collect(); else hideRows(); });
     return { el: root, collect, destroy() { gone = true; root.remove(); } };
 }
