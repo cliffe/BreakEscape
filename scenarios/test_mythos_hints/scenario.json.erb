@@ -1,0 +1,468 @@
+{
+  "scenario_brief": "TEST: Mythos hints\n\nSeveral things are locked. Their names say what each one is for. Ask Mythos for a pointer about any of them. Everyone here is invented.",
+  "endGoal": "Test only: try a hint on each locked thing.",
+  "startRoom": "lobby",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "globalVariables": {
+    "tm_tokens": 1000,
+    "tm_message_passed": false,
+    "tm_aroha_refused": false,
+    "player_role": ""
+  },
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 1000,
+      "tokensGlobal": "tm_tokens",
+      "hintGivers": [
+        {
+          "giver": "aroha",
+          "item": "lockpick",
+          "how": "favour",
+          "closedBy": "tm_aroha_refused"
+        },
+        {
+          "giver": "mateusz",
+          "item": "keycard",
+          "how": "ask",
+          "roles": ["generalist", "short"],
+          "opens": ["tm_records_card"]
+        }
+      ]
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "technique_card",
+      "id": "tm_technique_card",
+      "name": "Technique card: factory accounts",
+      "takeable": true,
+      "technique_card": "factory_accounts",
+      "observations": "Devices often ship with a published account that nobody changes."
+    },
+    {
+      "type": "pc",
+      "id": "tm_dropbox",
+      "name": "Network drop box (for the reader)",
+      "sprite": "network_dropbox",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "Plug it into the lobby wall port to reach the networked reader."
+    }
+  ],
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "name": "Lobby",
+      "connections": {
+        "north": "store",
+        "east": "canteen",
+        "west": "records",
+        "south": "archive"
+      },
+      "objects": [
+        {
+          "type": "safe",
+          "id": "tm_safe",
+          "name": "4: PIN safe (no lockout)",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "4729",
+          "pinLength": 4,
+          "maxAttempts": 0,
+          "codeFoundIn": ["tm_letter"],
+          "contents": [
+            {
+              "type": "notes",
+              "id": "tm_safe_slip",
+              "name": "Slip from the PIN safe",
+              "takeable": true,
+              "readable": true,
+              "text": "You opened the PIN safe."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "tm_strict_safe",
+          "name": "4: PIN safe (three tries)",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "8163",
+          "pinLength": 4,
+          "maxAttempts": 3,
+          "codeFoundIn": ["tm_letter"],
+          "contents": [
+            {
+              "type": "notes",
+              "id": "tm_strict_slip",
+              "name": "Slip from the strict safe",
+              "takeable": true,
+              "readable": true,
+              "text": "You opened the strict safe."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "tm_quiet_box",
+          "name": "7: Quiet locker (no hint)",
+          "position": { "x": 7, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "tm_quiet_key",
+          "keyPins": [35, 55, 45, 25],
+          "mythosHint": false,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "tm_quiet_slip",
+              "name": "Slip from the quiet locker",
+              "takeable": true,
+              "readable": true,
+              "text": "You opened the quiet locker."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tm_net_reader",
+          "name": "6: Networked badge reader (hackable)",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "requires": ["tm_records_card"],
+          "networkHost": "tm_reader_host",
+          "observations": "A badge reader with a network cable running out of it."
+        },
+        {
+          "type": "pc",
+          "id": "tm_wall_jack",
+          "name": "6: Wall network port",
+          "sprite": "network_rack1",
+          "network": "tm_lan",
+          "position": { "x": 8, "y": 2.4 },
+          "takeable": false,
+          "networkJack": true,
+          "affordance": false,
+          "linkName": "Drop box: lobby",
+          "jackConfirm": "Plug the drop box into the wall port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A live network port. You need the drop box in hand to plug it in.",
+          "observations": "A live network port."
+        }
+      ]
+    },
+    "canteen": {
+      "type": "room_office",
+      "name": "Canteen",
+      "connections": {
+        "west": "lobby"
+      },
+      "npcs": [
+        {
+          "id": "aroha",
+          "displayName": "Aroha Ngata",
+          "npcType": "person",
+          "position": { "x": 3, "y": 4 },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+          "storyPath": "scenarios/test_mythos_hints/ink/aroha.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true, "immovable": true },
+          "itemsHeld": [
+            {
+              "type": "lockpick",
+              "id": "tm_pick",
+              "name": "Lock pick set",
+              "puzzle_graph_unlocks": ["store", "tm_quiet_box"],
+              "takeable": true,
+              "observations": "Aroha's spare picks."
+            }
+          ]
+        },
+        {
+          "id": "mateusz",
+          "displayName": "Mateusz Wiśniewski",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "jun_watanabe",
+          "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+          "spriteVisemes": "assets/characters/jun_watanabe_visemes.png",
+          "storyPath": "scenarios/test_mythos_hints/ink/mateusz.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true, "immovable": true },
+          "rfidCard": {
+            "card_id": "tm_records_card",
+            "rfid_protocol": "EM4100",
+            "name": "Records badge"
+          },
+          "itemsHeld": [
+            {
+              "type": "keycard",
+              "id": "tm_records_badge",
+              "name": "Records badge",
+              "puzzle_graph_unlocks": "records",
+              "card_id": "tm_records_card",
+              "rfid_protocol": "EM4100",
+              "takeable": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tm_canteen_ap",
+          "name": "5: Canteen WiFi point",
+          "sprite": "network_rack1",
+          "network": "tm_wifi",
+          "position": { "x": 8, "y": 2.4 },
+          "takeable": false,
+          "wifiAp": true
+        },
+        {
+          "type": "notes",
+          "id": "tm_letter",
+          "name": "4: Letter from Kwame (has the safe codes)",
+          "position": { "x": 2, "y": 7 },
+          "takeable": true,
+          "readable": true,
+          "text": "Dear both,\nThe no-lockout safe is 4729. The three-tries safe is 8163. The box in the store room is 3058.\nKwame"
+        },
+        {
+          "type": "suitcase",
+          "id": "tm_key_case",
+          "name": "2 and 3: Key case (spare store key, archive key)",
+          "position": { "x": 5, "y": 7 },
+          "takeable": false,
+          "locked": false,
+          "contents": [
+            {
+              "type": "key",
+              "id": "tm_store_key_item",
+              "name": "Spare store room key",
+              "opens_lock": "tm_store_key",
+              "keyPins": [40, 30, 50, 35],
+              "takeable": true
+            },
+            {
+              "type": "key",
+              "id": "tm_archive_key_item",
+              "name": "Archive key",
+              "puzzle_graph_unlocks": "archive",
+              "opens_lock": "tm_archive_key",
+              "keyPins": [55, 25, 45, 35, 50],
+              "takeable": true
+            }
+          ]
+        }
+      ]
+    },
+    "store": {
+      "type": "room_office",
+      "name": "Store Room",
+      "connections": {
+        "south": "lobby"
+      },
+      "locked": true,
+      "lockType": "key",
+      "requires": "tm_store_key",
+      "keyPins": [40, 30, 50, 35],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "tm_inner_box",
+          "name": "8: Box behind the store door",
+          "position": { "x": 5, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "3058",
+          "pinLength": 4,
+          "codeFoundIn": ["tm_letter"],
+          "contents": [
+            {
+              "type": "notes",
+              "id": "tm_inner_slip",
+              "name": "Slip from the store box",
+              "takeable": true,
+              "readable": true,
+              "text": "You opened the store box."
+            }
+          ]
+        }
+      ]
+    },
+    "archive": {
+      "type": "room_office",
+      "name": "Archive",
+      "connections": {
+        "north": "lobby"
+      },
+      "locked": true,
+      "lockType": "key",
+      "requires": "tm_archive_key",
+      "keyPins": [55, 25, 45, 35, 50],
+      "pickable": false,
+      "objects": [
+        {
+          "type": "notes",
+          "id": "tm_archive_note",
+          "name": "3: Archive note",
+          "position": { "x": 5, "y": 5 },
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the warded door."
+        }
+      ]
+    },
+    "records": {
+      "type": "room_office",
+      "name": "Records Room",
+      "connections": {
+        "east": "lobby"
+      },
+      "locked": true,
+      "lockType": "rfid",
+      "requires": ["tm_records_card"],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "tm_records_note",
+          "name": "5: Records note",
+          "position": { "x": 5, "y": 5 },
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the badge door."
+        }
+      ]
+    }
+  },
+  "networks": {
+    "tm_wifi": {
+      "name": "Canteen WiFi",
+      "wifi": {
+        "ssid": "Canteen-Open",
+        "psk": ""
+      }
+    },
+    "tm_lan": {
+      "name": "Lobby network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.41.0.0/24",
+        "hosts": {
+          "tm_reader_host": {
+            "address": "10.41.0.30"
+          }
+        }
+      }
+    }
+  },
+  "hosts": {
+    "tm_reader_host": {
+      "name": "Badge reader",
+      "network": "tm_lan",
+      "services": [
+        {
+          "name": "admin_page",
+          "label": "Admin page",
+          "port": 80,
+          "product": "Doorline Panel",
+          "version": "1.4",
+          "cli": {
+            "protocol": "tcp",
+            "service": "http",
+            "banner": "Doorline Panel 1.4 ready"
+          },
+          "weaknesses": [
+            {
+              "id": "factory_login",
+              "class": "default_creds",
+              "severity": "high",
+              "summary": "The admin page still accepts the account it shipped with.",
+              "grants": {
+                "record": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "techniques": {
+    "factory_accounts": {
+      "name": "Factory accounts",
+      "summary": "Devices often ship with a published account that nobody changes.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    }
+  },
+  "playerRoles": [
+    {
+      "id": "generalist",
+      "name": "Generalist (1,000 tokens)",
+      "summary": "No special kit.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "tm_generalist_note",
+          "name": "Test note",
+          "takeable": true,
+          "readable": true,
+          "text": "Ask Mythos about each locked thing."
+        }
+      ],
+      "startGlobals": {
+        "tm_tokens": 1000
+      }
+    },
+    {
+      "id": "cloner",
+      "name": "Cloner (carries a card cloner)",
+      "summary": "Starts with a card cloner.",
+      "items": [
+        {
+          "type": "rfid_cloner",
+          "id": "tm_cloner",
+          "name": "Card cloner",
+          "takeable": true,
+          "saved_cards": []
+        }
+      ],
+      "startGlobals": {
+        "tm_tokens": 1000
+      }
+    },
+    {
+      "id": "short",
+      "name": "Short of tokens (50)",
+      "summary": "Too few tokens for a hint.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "tm_short_note",
+          "name": "Test note",
+          "takeable": true,
+          "readable": true,
+          "text": "Ask Mythos about each locked thing."
+        }
+      ],
+      "startGlobals": {
+        "tm_tokens": 50
+      }
+    }
+  ]
+}

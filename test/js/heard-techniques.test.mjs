@@ -96,5 +96,8 @@ test('the notes viewer, the file reader and a profile report what was opened', (
     const read = (p) => readFileSync(new URL(`../../public/break_escape/js/minigames/${p}`, import.meta.url), 'utf8');
     assert.match(read('notes/notes-minigame.js'), /missionBrief !== true\) window\.heardTechniques\?\.mentioned/);
     assert.match(read('text-file/text-file-minigame.js'), /heardTechniques\?\.mentioned\(this\.params\?\.lockable\?\.scenarioData\)/);
-    assert.match(read('osint-browser/osint-browser-minigame.js'), /profile\.posts \|\| \[\]\) \{ heard\(post\)/);
+    // A post on show is reported; one that hideIf or showIf keeps off the page isn't
+    const browser = read('osint-browser/osint-browser-minigame.js');
+    assert.match(browser, /profile\.posts \|\| \[\]\) \{ heardIfShown\(post\)/);
+    assert.match(browser, /heardIfShown = \(b\) => \{ if \(entryShown\(b, this\.globals\)\) heard\(b\); \}/);
 });

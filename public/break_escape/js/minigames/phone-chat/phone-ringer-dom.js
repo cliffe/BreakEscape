@@ -24,6 +24,28 @@ import { normaliseRing, normaliseCall, pickButtonCall, pickPlacedCall } from './
 const POPUP_IDS = ['laptop-popup', 'lab-popup'];
 const SLOT_SYNC_DEBOUNCE_MS = 500;
 
+/**
+ * Why a call to someone in the building is refused at the press, before any dial or call row:
+ * 'fighting' (the player is in a fight), 'angry' (they are hostile but calm down on their own,
+ * behavior.hostile.calmAfterLeashMs with leash) or 'angryForGood'. Null: nothing of the kind.
+ * Anger comes before being seen: moving out of sight would not help. A contact who isn't in the
+ * building (no personId) is never refused here, not even in a fight.
+ * @param {{ personId?: string|null }|null} answer - suspectCalls.check's answer
+ */
+export function callRefusal(win, answer) {
+    const id = answer?.personId;
+    if (!id) return null;
+    if (win.playerInFight?.() === true) return 'fighting';
+    // Knocked out, hidden or gone: nobody is there to be angry, so it rings out as before
+    if (answer.result === 'noAnswer') return null;
+    const hostiles = win.npcHostileSystem;
+    if (!hostiles?.isNPCHostile?.(id) || hostiles.isNPCKO?.(id)) return null;
+    // Nobody calms down in a room that isn't running yet
+    if (win.roomDormancy?.isNpcDormant?.(id)) return 'angryForGood';
+    const cfg = win.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile || win.npcManager?.getNPC?.(id)?.behavior?.hostile;
+    return cfg?.leash === true && cfg.calmAfterLeashMs > 0 ? 'angry' : 'angryForGood';
+}
+
 export function installPhoneRinger(win = window) {
     // The slot last handed to savePendingCall per contact, and the pending debounced sync (m1)
     const slotSent = new Map();
@@ -468,6 +490,7 @@ export function installPhoneRinger(win = window) {
     }
 
     // ---- the adapter -------------------------------------------------------------
+    let endingBusy = false;   // the call ending now was refused as busy (onOutcome)
     const adapter = {
         // A non-conversation minigame or a popup does not block: the call rings over it
         // The player's own phone does not block either: the call rings inside it (row 10)
@@ -589,7 +612,7 @@ export function installPhoneRinger(win = window) {
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
                     ...((!outgoing && info.resume && npc.storyState) ? { resume: true, ...(offer.resume ? { resumeKnot: offer.knot } : {}) } : {}),
                     title: shownName(npc, null) || 'Phone',
-                    theme: npc.phoneTheme,
+                    theme: npc.inRoom ? undefined : npc.phoneTheme,   // inRoom: always the call screen
                     disableClose: !!offer.disableClose,
                     voiced: true,
                     callLabel: offer.callLabel || null,
@@ -599,7 +622,8 @@ export function installPhoneRinger(win = window) {
                         knot: offer.knot || null, replay: !!offer.heldByHit || !!offer.cutReplay,
                         attempts: Array.isArray(offer.attempts) ? offer.attempts : [] },
                     // An outgoing call: the entry's `when` is checked as it connects (A5)
-                    ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback } } : {})
+                    ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback,
+                        ...(info.dial?.suspect ? { suspect: info.dial.suspect } : {}) } } : {})
                 });
             } catch (err) {
                 console.error('phone ringer: the call failed to open', err);
@@ -809,7 +833,7 @@ export function installPhoneRinger(win = window) {
                     inkStoryPath: npc.storyPath,
                     startKnot: null,
                     phoneId: npc.phoneId,
-                    theme: npc.phoneTheme,
+                    theme: npc.inRoom ? undefined : npc.phoneTheme,   // inRoom: always the call screen
                     onInit: () => { if (dialled) return; dialled = true; setTimeout(dial, 0); },
                 });
             };
@@ -919,7 +943,7 @@ export function installPhoneRinger(win = window) {
                 || (kind === 'dropped' && extra && extra.missed)) {
                 mgr.addCallRow(offer.npcId, 'missed', { withheld, attempt: extra && extra.attempt });
             } else if (kind === 'no_answer') {
-                mgr.addCallRow(offer.npcId, 'no_answer');
+                mgr.addCallRow(offer.npcId, 'no_answer', { busy: endingBusy });
             } else if (kind === 'ended') {
                 mgr.addCallRow(offer.npcId, offer.direction === 'outgoing' ? 'outgoing' : 'incoming',
                     { seconds: extra && extra.seconds, withheld, attempt: extra && extra.attempt, fold: extra && extra.fold });
@@ -1060,10 +1084,16 @@ export function installPhoneRinger(win = window) {
             const callback = liveCallback(npcId);
             const pick = knot ? pickPlacedCall(entries, holds, knot, callback) : pickButtonCall(entries, holds, callback);
             if (!pick) return false;
+            // Someone in the building: no dial while they can see the player; a busy one is told to the dial
+            const answer = win.suspectCalls?.check?.(npcId);
+            const suspect = answer?.result;
+            const refusal = callRefusal(win, answer);
+            if (refusal) { open.showCallRefusal?.(npcId, refusal); return false; }
+            if (suspect === 'seen') { open.showSeenNotice?.(npcId); return false; }
             const result = ringer.dial(npcId,
                 { knot: pick.entry.knot,
                     callLabel: (pick.kind === 'callback' && callback?.callLabel) || (typeof npc.callLabel === 'string' ? npc.callLabel : null) },
-                { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when } });
+                { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when, ...(suspect === 'busy' ? { suspect } : {}) } });
             return result === 'dialling';
         },
         /** A minigame opened: the HUD lanes hide a ringing banner while it is open. */
@@ -1076,15 +1106,22 @@ export function installPhoneRinger(win = window) {
             relayoutLanes();   // the ringing banner is hidden while a panel is open: show it again if still ringing
             const rc = ending?.params?.ringerCall;
             if (rc && rc.id) {
-                ringer.callEnded(ending.params.npcId, {
-                    id: rc.id,
-                    endedByCall: ending._endedByCall === true,
-                    callFinished: ending._callFinished === true,
-                    noAnswer: ending._noAnswer === true,
-                    noReopen: ending._noReopen === true,
-                    hungUpEarly: ending._hungUpEarly === true,
-                });
+                endingBusy = ending._busy === true;   // read by onOutcome, inside callEnded
+                try {
+                    ringer.callEnded(ending.params.npcId, {
+                        id: rc.id,
+                        endedByCall: ending._endedByCall === true,
+                        callFinished: ending._callFinished === true,
+                        noAnswer: ending._noAnswer === true,
+                        noReopen: ending._noReopen === true,
+                        hungUpEarly: ending._hungUpEarly === true,
+                    });
+                } finally {
+                    endingBusy = false;
+                }
             }
+            // However a call closed (goodbye, Hang up, X, Esc, forced), the person called is let go
+            if (rc) win.suspectCalls?.release?.(ending.params.npcId, 'callEnded');
             ringer.onMinigameEnded();
         },
         /** The workstation popups' close hook; the ringer's own close for row 11 is not a player close. */

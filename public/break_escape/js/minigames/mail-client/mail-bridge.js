@@ -858,8 +858,9 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required') continue;
-        const calm = calmPressureRow(f, result);
+        // `show`: an advisory row worth reading when it passes (what the hurry did to a rushed person).
+        if (f.mode !== 'required' && !(f.show && f.pass)) continue;
+        const calm = f.mode === 'required' && calmPressureRow(f, result);
         if (calm && !result.landed) continue;
         list.appendChild(checkRow(f.pass, calm ? CALM_HELPED : f.line || ''));
     }
