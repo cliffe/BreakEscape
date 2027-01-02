@@ -230,6 +230,15 @@ function listedMode(target, id) {
   return null;
 }
 
+/**
+ * True when the chosen ask is marked `callAway`: it calls the person away from their desk
+ * (call-away.js). ctx needs only `templates`; message is a composed message or a sent record.
+ */
+export function callAwayAsk(ctx, message) {
+  const t = template(ctx, ((message && message.templates) || {}).ask);
+  return !!(t && t.callAway === true);
+}
+
 /** required / advisory / null (not evaluated) for one factor of one send. */
 function modeFor(target, id, message, ctx) {
   const listed = listedMode(target, id);
@@ -251,6 +260,8 @@ function modeFor(target, id, message, ctx) {
   if (id === 'linkCredible') {
     // An executable attack carries no link, so the link factor must not gate it for a link target.
     if (exeAttack) return null;
+    // A call-away ask needs no link. The mark decides it: any other ask with no link still fails.
+    if (callAwayAsk(ctx, message) && !isStr(message.link)) return null;
     if (target.expectedLink) return listed || 'required';
     if (listed) return isStr(message.link) ? listed : null;
     return isStr(message.link) ? 'advisory' : null;
