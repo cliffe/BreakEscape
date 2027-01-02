@@ -1133,9 +1133,12 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
 | `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, `"never"` (alone; also the default), or `"maintenance"` (alone or with `"player"`; see below) |
 | `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
-| `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30) |
+| `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30; 5 for `"maintenance"`) |
 | `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
 | `mend.result` | Shown after the player mends; said by an NPC mender on finishing, if the player can hear them |
+
+The `needsItem` of a spoil or mend must not be something the player can eat or drink: set
+`"consumable": false` on a cup or food type, or using it from the bag uses it up.
 
 With `usesItem`, spoiling a second time can leave the player with no way to mend (the item for it is gone), so name an NPC in `mend.by` as well, or place a second item.
 
@@ -1180,9 +1183,13 @@ said it is broken. Write:
 
 It is reported when `<id>_reported` becomes `true`: anyone who finds it spoiled sets it after their
 `triedLine`, and a talk choice, phone reply or mapping's `setGlobal` can too. `object_reported:<id>`
-fires once, and `afterSeconds` counts from then. The first person with the need, in registration
-order, goes. A maintenance person who finds it themselves starts the mend at once. Mending, by
-anyone, sets both globals `false`. A report on an object that isn't spoiled is undone.
+fires once, and `afterSeconds` counts from then. The mender is the first free one, in the order
+the engine registered them; it can differ after a reload. One who is in a talk when the delay ends
+goes as soon as it closes. A maintenance person who finds it themselves starts the mend at once. Mending, by
+anyone, sets both globals `false`. A report on an object that isn't spoiled is undone,
+  so a script that sets both globals must set `<id>_spoiled` before `<id>_reported`.
+  If the object's room isn't loaded, `object_reported` does not fire, then or later: the global keeps
+  the report, and the mender is sent (after the delay) once the room loads.
 
 - Until it is reported, the "one try" stays open: pickers keep walking to it (so several may before
   the first arrives), and a walk cut short or a reload can't leave it unfound.
@@ -1190,7 +1197,9 @@ anyone, sets both globals `false`. A report on an object that isn't spoiled is u
 - With nobody available it stays reported and is retried every 60 s.
 - **Tell the player their report worked.** The person told answers at once ("Right. I'll go and
   look."), and a mapping on `object_reported:<id>` has the mender say a short line when somebody
-  else reported it.
+  else reported it:
+  `{ "eventPattern": "object_reported:office_coffee", "condition": "data.by !== 'script'", "cooldown": 0, "bark": "I'll go and look." }`.
+  The condition is there because the person told has already answered (a talk's report is by `script`).
 - **Give a "tell them" talk choice three states**, so nobody asked is silent: not spoiled (no
   choice, or "all fine"); spoiled and unreported (sets `<id>_reported`); already reported ("already
   on it").
@@ -1357,7 +1366,7 @@ events.
 | `npc_workaround:<npcId>` | `{npcId, index, do, phase}`; `phase` is `started`, `done`, `dropped` or `ended` (with `reason`: `refused` after a 403, `gave_up` after six tries) (`systems/npc-workarounds.js`) |
 | `object_spoiled:<objectId>` | `{objectId, by}`; `by` is `player` or `script` (5.13). Not repeated after a reload |
 | `object_spoil_tried:<objectId>` | `{objectId, npcId}` (an NPC found it spoiled) |
-| `object_reported:<objectId>` | `{objectId, by}`; `by` is the NPC id that found it, or `script` (a talk choice, phone reply or mapping). `mend.by: "maintenance"` only; not repeated after a reload |
+| `object_reported:<objectId>` | `{objectId, by}`; `by` is the NPC id that found it, or `script` (a talk choice, phone reply or mapping). `mend.by: "maintenance"` only; not repeated after a reload, and not fired for an object whose room isn't loaded |
 | `object_mending:<objectId>` | `{objectId, npcId}` (a mender arrived) |
 | `object_mended:<objectId>` | `{objectId, by}`; `by` is an NPC id, `player` or `script` |
 | `door_propped:<roomId>` | `{roomId, npcId}` (a `prop_door` workaround is done and the room is open) |

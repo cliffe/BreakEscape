@@ -1143,7 +1143,9 @@ export class NPCNeedsSystem {
 
     _mendDue(b) {
         const after = Number(b.mend?.afterSeconds);
-        return this.clockMs + (Number.isFinite(after) ? clamp(after, 0, 3600) : 30) * 1000;
+        // Somebody has just been told (or seen it), so a maintenance mender is quick to set off
+        const wait = mendersOf(b).maintenance ? 5 : 30;
+        return this.clockMs + (Number.isFinite(after) ? clamp(after, 0, 3600) : wait) * 1000;
     }
 
     /** Spoiled and closed to new picks (the one try after a spoiling is still open). */
@@ -1289,7 +1291,7 @@ export class NPCNeedsSystem {
     _mendDropped(s, v, reason) {
         // Passed to another mender is no failure of this one
         const e = v?.kind === 'mend' && reason !== 'other_mender' ? this._spoil.get(v.data?.objectId) : null;
-        if (!e || (e.maint && !e.reported)) return;
+        if (!e) return;
         if (reason !== 'unavailable' && this.isAvailable(s.npcId)) (e.failed || (e.failed = new Map())).set(s.npcId, this.clockMs);
         e.mendAt = this.clockMs;
     }

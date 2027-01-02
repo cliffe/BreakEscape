@@ -316,7 +316,7 @@ test('M4: a mender using it when it is spoiled does the same', () => {
     assert.equal(o.emitted('npc_used:office_coffee').length, 0);
 });
 
-test('two menders: the first in scenario order goes; the other if they cannot; one mends', () => {
+test('two menders: the first free one, in the order the engine registered them, goes; the other if they cannot; one mends', () => {
     const o = office({ priya, sam, dev });
     o.spoil();
     o.tell();
@@ -344,4 +344,74 @@ test('unchanged: an afterSeconds object with a named mender is sent from the spo
     assert.equal(o.globals.office_coffee_spoiled, false);
     assert.deepEqual(o.writes, [['office_coffee_spoiled', false]]);
     assert.deepEqual(o.emitted('object_reported:'), []);
+});
+
+test('the default delay is 5 s for maintenance, 30 s for a named mender; an authored one wins', () => {
+    const due = mend => {
+        const o = office({ priya, dev }, { objects: [officeMachine({ mend }), kitchenMachine()] });
+        o.spoil();
+        o.tell();
+        return (o.sys._spoil.get('office_coffee').mendAt - o.sys.clockMs) / 1000;
+    };
+    assert.equal(due({ by: 'maintenance' }), 5);
+    assert.equal(due({ by: 'dev' }), 30);
+    assert.equal(due({ by: 'maintenance', afterSeconds: 40 }), 40);
+});
+
+test('the mender in a talk when the delay ends goes as soon as it closes', () => {
+    const o = office();
+    o.w.setChat('dev');
+    o.spoil();
+    o.tell();
+    o.ticks(secs(25));
+    assert.notEqual(o.job('dev')?.visitKind, 'mend');
+    o.w.setChat(null);
+    o.ticks(3);
+    assert.equal(o.job('dev')?.visitKind, 'mend');
+});
+
+test('found by a second mender while a colleague is on the way: they leave it to the colleague', () => {
+    const o = office({ sam, dev: { pos: { x: 400, y: 500 }, rec: { needs: { ...upkeep(), ...coffee() } } } });
+    o.spoil();
+    o.want('dev');
+    o.ticks(1);
+    assert.equal(o.job('dev').targetId, 'office_coffee');
+    o.tell();
+    o.ticks(secs(11));
+    assert.equal(o.job('sam')?.visitKind, 'mend');
+    o.arrive('dev');
+    assert.equal(o.job('dev').targetId, 'kitchen_coffee');
+    assert.equal(o.job('sam')?.visitKind, 'mend', 'not cancelled');
+    o.arrive('sam');
+    o.ticks(secs(6));
+    assert.deepEqual(o.emitted('object_mended:'), [{ objectId: 'office_coffee', by: 'sam' }]);
+});
+
+test('mended by the player while the mender walks over: the visit ends, nothing is left reported', () => {
+    const o = office();
+    o.spoil();
+    o.tell();
+    o.ticks(secs(11));
+    assert.equal(o.job('dev')?.visitKind, 'mend');
+    o.spoil(false);
+    o.ticks(2);
+    assert.notEqual(o.job('dev')?.visitKind, 'mend');
+    assert.equal(o.globals.office_coffee_reported, false);
+    assert.ok(!o.sys._spoil.has('office_coffee'));
+    o.ticks(secs(90));
+    assert.equal(o.sent('dev'), 1);
+});
+
+test('the mender knocked out mid-walk after a report is sent again at the retry', () => {
+    const o = office();
+    o.spoil();
+    o.tell();
+    o.ticks(secs(11));
+    assert.equal(o.job('dev')?.visitKind, 'mend');
+    o.unavailable.add('dev');
+    o.ticks(secs(5));
+    assert.equal(o.globals.office_coffee_reported, true);
+    o.unavailable.delete('dev');
+    o.ticks(secs(MEND_RETRY_MS / 1000) + 2);
+    assert.equal(o.job('dev')?.visitKind, 'mend');
 });

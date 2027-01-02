@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { consumableHealAmount } from '../../public/break_escape/js/systems/consumables.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -74,6 +75,13 @@ test('the report bark is last, and skips a report made in talk or by Dev', () =>
     assert.equal(fires('script'), false);
     assert.equal(fires('dev'), false);
     assert.ok(m.bark);
+});
+
+test('the salt is not something the player can drink from the bag', () => {
+    const salt = sc.rooms.office.objects.find((o) => o.id === 'salt');
+    assert.equal(salt.consumable, false);
+    assert.equal(consumableHealAmount(salt, { inInventory: true }), 0);
+    assert.equal(coffee.affordance.breakable.spoil.needsItem, salt.id);
 });
 
 test('the cabinet has a second way in', () => {

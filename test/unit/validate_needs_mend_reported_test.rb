@@ -97,4 +97,13 @@ class ValidateNeedsMendReportedTest < ActiveSupport::TestCase
   test 'no person is called maintenance' do
     assert_issue check(dev: { 'id' => 'maintenance' }), 'ERROR', "NPC id 'maintenance' is a reserved word"
   end
+
+  test 'the id is allowed when no object is mended by maintenance' do
+    assert_no_match(/reserved word/, check(by: 'player', dev: { 'id' => 'maintenance' }).join)
+  end
+
+  test 'the messages say what to write' do
+    assert_issue check(upkeep: nil), 'ERROR', '"decayPerMin": 0.01'
+    assert_issue check(priya: nil), 'WARNING', 'setGlobal of it'
+  end
 end

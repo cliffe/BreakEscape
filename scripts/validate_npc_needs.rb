@@ -92,7 +92,7 @@ module ValidateNpcNeeds
   # Mission-wide: the word is no NPC id; an ordinary need of that name is allowed (a note); a
   # mender's need takes no maxUnmetMin and should not turn urgent early with nothing to meet it.
   def self.check_maintenance(npcs, objs, issues)
-    if npcs.any? { |_r, n| n['id'] == MAINTENANCE }
+    if objs.any? { |o| maintained?(o) } && npcs.any? { |_r, n| n['id'] == MAINTENANCE }
       issues << "❌ ERROR: NPC id 'maintenance' is a reserved word in mend.by; give this person another id."
     end
     staff = maintenance_staff(npcs)
@@ -175,7 +175,7 @@ module ValidateNpcNeeds
       issues << "❌ ERROR: #{where} mend.by 'maintenance' can only be combined with 'player'."
     end
     if maintenance_staff(npcs).empty?
-      issues << "❌ ERROR: #{where} mend.by is 'maintenance', but no room NPC has a 'maintenance' need, so nobody comes."
+      issues << "❌ ERROR: #{where} mend.by is 'maintenance', but no room NPC has a 'maintenance' need, so nobody comes. Give the maintenance person \"maintenance\": { \"decayPerMin\": 0.01, \"urgentAt\": 50, \"initial\": 100 } in needs."
     end
     return if obj.id.to_s.empty?
 
@@ -187,7 +187,7 @@ module ValidateNpcNeeds
     finder = npcs.any? { |_r, n| n['needs'].is_a?(Hash) && (n['needs'].keys & satisfies).any? }
     return if finder || global_set_somewhere?(json, global)
 
-    issues << "⚠️ WARNING: #{where}: nobody has a need it satisfies and nothing sets '#{global}' (ink is not checked), so a spoiling may never be reported."
+    issues << "⚠️ WARNING: #{where}: nobody has a need it satisfies and nothing sets '#{global}' (ink is not checked), so a spoiling may never be reported. Give a talk choice or mapping a setGlobal of it, or give somebody a need the object satisfies."
   end
 
   def self.check_menders(json, where, obj, mend, by_id, objs, issues)
