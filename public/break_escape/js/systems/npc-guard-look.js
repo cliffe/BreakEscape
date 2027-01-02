@@ -3,7 +3,7 @@
  * shows the player what the guard did:
  *  - up: a small grey shield over the fighter's head for as long as the guard holds (the pose itself is
  *    npc-behavior.js showGuardPose, polled each frame while isGuarding)
- *  - counter owed: the shield is red, with spikes and a "!", from the first punch into a guard that will counter until
+ *  - counter owed: the shield is red, with spikes and a white bar (stop), from the first punch into a guard that will counter until
  *    the counter's wind-up starts or it is called off (npcCombat.counterOwed); grey means none is owed
  *  - held (pressed on red): the red shield swells and the clink sounds an octave down; no "!" answer breaks it
  *  - hit: a clink (a lockpick sound pitched well up, higher with each punch on the same guard) and a small spark
@@ -22,7 +22,7 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { overheadLift } from '../utils/constants.js';
 
 export const GUARD_TIP_KEY = 'guard_tip_shown';
-export const GUARD_TIP_TEXT = 'Blocked. Wait for their swing, then hit back.';
+export const GUARD_TIP_TEXT = 'Red shield: stop. Hit when you see the !';
 export const GUARD_TIP_MS = 5000;
 // All eight lockpick_* files are the same click. The revolver's empty chamber is that click at rate 1, so the clink is pitched
 // far above it; a second name lets the break's low click overlap a clink
@@ -56,15 +56,16 @@ export const SHIELD = [
   '...#o#...',
   '....#....'
 ];
-// A counter is owed: red, and another shape for those who can't tell by colour (spiked top, a white "!")
+// A counter is owed: red, and another shape for those who can't tell by colour (spiked top, a white bar across as on a
+// no-entry sign). No "!" in it: that is the sign to hit
 export const SHIELD_OWED = [
   '#..###..#',
-  '##oohoo##',
-  '#ooohooo#',
-  '#ooohooo#',
-  '#ooohooo#',
+  '##ooooo##',
+  '#ooooooo#',
+  '#ohhhhho#',
+  '#ohhhhho#',
   '.#ooooo#.',
-  '.#oohoo#.',
+  '.#ooooo#.',
   '..#ooo#..',
   '...#o#...',
   '....#....'

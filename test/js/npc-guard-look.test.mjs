@@ -452,6 +452,9 @@ test('the red shield differs in shape as well as colour, at the same size', () =
   for (const row of L.SHIELD_OWED) assert.equal(row.length, L.SHIELD[0].length);
   const silhouette = (rows) => rows.map((r) => r.replace(/[^.]/g, 'x'));
   assert.notDeepEqual(silhouette(L.SHIELD_OWED), silhouette(L.SHIELD));
+  // A bar across, never a "!" (the sign to hit): a wide run of white, and the tip names both signs
+  assert.ok(L.SHIELD_OWED.some((r) => r.includes('hhhhh')));
+  assert.match(L.GUARD_TIP_TEXT, /^Red shield: stop\..*!$/);
 });
 
 test('no tip with hints off, and another game on the same browser gets its own', () => {
