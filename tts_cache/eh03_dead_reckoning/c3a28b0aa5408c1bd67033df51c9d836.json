@@ -1,0 +1,13 @@
+{
+  "key": "c3a28b0aa5408c1bd67033df51c9d836",
+  "npc": "luis",
+  "text": "Try the bookcase in the captain's cabin. That's where I last saw it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:53:58Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "dbf2a16f7aec58527a0b7da11e55d354",
+  "npc": "conor",
+  "text": "Grand. It's the Channel switch on the scanner PC.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:53:42Z"
+}

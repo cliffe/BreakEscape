@@ -1,0 +1,13 @@
+{
+  "key": "ab7f918410579b8ba724f7cb300cc20d",
+  "npc": "captain",
+  "text": "Not now. I've a ship to hold.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:04Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "b29fb9dbdd096138cd483fea88622357",
+  "npc": "luis",
+  "text": "I'm going to feed them this at the rail.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:19Z"
+}
