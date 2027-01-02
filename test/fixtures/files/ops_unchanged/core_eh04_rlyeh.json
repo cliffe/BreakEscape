@@ -3452,7 +3452,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: sounding82",
+                "text": "Bridge PC login: swell87",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3518,7 +3518,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "sounding82"
+              "password": "swell87"
             },
             "staff": false,
             "eventMappings": [
@@ -3628,7 +3628,7 @@
                 "cooldown": 0,
                 "overMinigame": true,
                 "barkInRoomOnly": true,
-                "bark": "Going out on deck to rest my legs. Back shortly."
+                "bark": "My knees have had enough. I'll lean on the rail a bit."
               },
               {
                 "eventPattern": "npc_left_post:solheim",
@@ -3971,7 +3971,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "5f3050e8b5374ed4"
+              "password": "7a54c36713bfa5e2"
             }
           },
           {
@@ -3983,7 +3983,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "533b781582cfdb86"
+              "password": "af2277b00a97f775"
             }
           },
           {
@@ -3995,7 +3995,7 @@
             "staff": false,
             "creds": {
               "username": "svc_mastlog",
-              "password": "934305eabee47dbf"
+              "password": "746fc77b78282cca"
             }
           },
           {
@@ -5059,7 +5059,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: ballast36",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: hawser73",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -5234,7 +5234,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "sounding82",
+            "requires": "swell87",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5900,7 +5900,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: sounding82"
+                "text": "Bridge PC login: swell87"
               }
             ]
           }
@@ -5962,7 +5962,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: ballast36",
+                "text": "Engine controller login: hawser73",
                 "observations": "The captain's job note."
               },
               {
@@ -6036,7 +6036,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: sounding82\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: swell87\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6289,7 +6289,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "ballast36"
+                  "secret": "hawser73"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -6384,7 +6384,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: swell45"
+                "text": "Survey laptop: sounding68"
               },
               {
                 "type": "notes",
@@ -6426,7 +6426,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "swell45"
+              "password": "sounding68"
             },
             "staff": false,
             "eventMappings": [
@@ -7304,7 +7304,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "ballast36",
+            "requires": "hawser73",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -7697,7 +7697,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: swell45",
+                "text": "Survey laptop: sounding68",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15773,7 +15773,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "5f3050e8b5374ed4",
+        "password": "7a54c36713bfa5e2",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15792,7 +15792,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "533b781582cfdb86",
+        "password": "af2277b00a97f775",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15811,7 +15811,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "swell45",
+        "password": "sounding68",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15830,7 +15830,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "934305eabee47dbf",
+        "password": "746fc77b78282cca",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15873,7 +15873,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "5f3050e8b5374ed4",
+        "password": "7a54c36713bfa5e2",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15892,7 +15892,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "533b781582cfdb86",
+        "password": "af2277b00a97f775",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15911,7 +15911,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "swell45",
+        "password": "sounding68",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -15930,7 +15930,7 @@
       "params": {
         "pc_id": "mast_logger",
         "username": "svc_mastlog",
-        "password": "934305eabee47dbf",
+        "password": "746fc77b78282cca",
         "foothold": "wifi_camp_wifi"
       }
     },
@@ -25114,7 +25114,7 @@
                     "barkInRoomOnly": true
                   },
                   {
-                    "bark": "Going out on deck to rest my legs. Back shortly.",
+                    "bark": "My knees have had enough. I'll lean on the rail a bit.",
                     "cooldown": 0,
                     "condition": "data.need === 'rest' && data.targetId.includes('deck')",
                     "eventPattern": "npc_left_post:solheim",
