@@ -52,6 +52,10 @@ VAR s_fav_conor_refused = false
 VAR s_fav_conor_done = false
 VAR s_fav_conor_fixed = false
 
+// Con and rapport (CONTRACT 12): server-written, true only while on offer and not yet used.
+VAR con_conor = false
+VAR rap_conor = false
+
 // Quest asked, job not done, and neither yes nor no yet.
 === function conor_undecided() ===
 ~ return conor_asked and not s_fav_conor_done and not s_fav_conor_agreed and not s_fav_conor_refused
@@ -139,6 +143,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 + {conor_quest_open() and conor_asked and s_fav_conor_done} [The set's off sixteen. #kind:quest] -> hand_over
 * {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor #needs_reason:needs_mark] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
+// Con and rapport: once-only, gated on the server globals; the reaction just shows he warms to you.
+* {con_conor and not conor_done()} [Heard you wired the whole comms deck single-handed. Proper legend. #kind:con] -> conor_con
+* {rap_conor and not conor_done()} [Read your post — did Seaspan ever send those firmware notes? #kind:rapport] -> conor_rapport
 // Start screens: the Con Artist only. Held back while an unclaimed gift is on offer, so the hub stays at six.
 * {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (pq_conor_handed and s_fav_conor_done and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
     Conor Devlin: The captain sent you? Fair enough, mate. Here.
@@ -178,6 +185,18 @@ Conor Devlin: All right, the Wi-Fi's mine. A little earner on the side, and the 
 ~ conor_job_heard = true
 Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
 Conor Devlin: And the crew Wi-Fi, when it behaves. #moment:conor_job
+-> hub.topics
+
+// Con: a light flattery bluff. Same words and reaction whoever he is; it always wins him over.
+=== conor_con ===
+Conor Devlin: Who've you been talking to? Ha.
+Conor Devlin: Go on, don't stop there, I like this game. #moment:conor_con
+-> hub.topics
+
+// Rapport: built from his own feed post (ml_conor_waits). No new fact; he simply warms to you.
+=== conor_rapport ===
+Conor Devlin: Ha, you actually read that? Course they didn't, typical.
+Conor Devlin: Nice to have someone keeping up, mate. #moment:conor_rapport
 -> hub.topics
 
 // The quest ask. Same words whatever his role.
