@@ -3,7 +3,8 @@
 
 The painted sheet (art_holding/camp_k/room_camp_k_aes_ops.png) is 10 columns wide; room_aes_ops is 11, because its
 last column is shared with the control room (aes_side_walls.py SHARED). The new tiles/rooms/room_aes_ops_sw.png is
-built by copying whole 32 px columns, nothing resized or repainted (the floor vent is then covered, see FLOOR_PATCH):
+built by copying whole 32 px columns, nothing resized or repainted (the floor vent is then covered and the strip light
+moved, see FLOOR_PATCH and LIGHT):
   new columns 0-8  = painted columns 0-8 (west band, floor, back wall with its strip light and vent)
   new column 9     = painted column 5 (plain back wall and floor; no vent, crack or light)
   new column 10    = painted column 9 (the east band; same outline as the generated band it replaces)
@@ -32,6 +33,9 @@ COLUMNS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 5, 9]   # painted column for each new colu
 # The painted floor vent lands just in front of the kitchen counter and reads as a floating panel: cover its two floor
 # tiles with the two clean ones below (same columns, so the tile joints line up). (source box, destination corner).
 FLOOR_PATCH = ((192, 128, 256, 160), (192, 96))
+# The painted strip light sits half behind filing cabinet 1, with no room between it and the door: move it to the
+# bare wall right of the clock. (painted box, new corner, bare wall of the same size to cover the old place).
+LIGHT = ((56, 16, 91, 21), (296, 16), (112, 16, 147, 21))
 
 FIRSTGID = 6000
 TILESET = [  # (image, width, height)
@@ -65,6 +69,10 @@ def build_sheet():
     for new, old in enumerate(COLUMNS):
         sheet.paste(painted.crop((old * T, 0, old * T + T, painted.height)), (new * T, 0))
     sheet.paste(sheet.crop(FLOOR_PATCH[0]), FLOOR_PATCH[1])
+    box, to, bare = LIGHT
+    light = sheet.crop(box)
+    sheet.paste(sheet.crop(bare), box[:2])
+    sheet.paste(light, to)
     if not os.path.exists(SHEET) or Image.open(SHEET).convert('RGBA').tobytes() != sheet.tobytes():
         sheet.save(SHEET)
         print('  wrote', os.path.relpath(SHEET, ROOT))
