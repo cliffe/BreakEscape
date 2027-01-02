@@ -3943,6 +3943,8 @@ export class NPCBehavior {
         // A red guard holds its ground (npc-combat.js holdsGround): out of reach after a push-back or the player stepping
         // off, it stands facing the player in its guard until the guard drops, then walks in with its counter. A push still
         // under way, or a wall escape, keeps its velocity, so it is never held inside a wall.
+        // Settle first, so an expired guard owes its counter before this walks it (whatever ran first this frame)
+        window.npcCombat?.settleGuard?.(this.npcId);
         if (window.npcCombat?.holdsGround?.(this.npcId)) {
             if (!this.sprite.knockbackTimer && !this.stuckInWall) this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;

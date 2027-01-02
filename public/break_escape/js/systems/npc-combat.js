@@ -345,7 +345,7 @@ export class NPCCombat {
     window.npcAreaAttacks?.cancel?.(npcId, sprite, { restartCooldown: true });
     this.punishEnd.delete(npcId);
     this.restOpenUntil.delete(npcId);
-    this.counterDueAt.delete(npcId);
+    this.forgetCounter(npcId);
     this.dropReactiveGuard(npcId, 'beat', false);
     if (running !== undefined && now < running) {
       this.beatFrom.set(npcId, runningFrom);
@@ -503,6 +503,7 @@ export class NPCCombat {
     if (this.inPhaseBeat(npcId)) return { guarded: true, scale: cfg.phaseBeatDamageScale, broke: false, raised: false };
     const now = this.sceneNow();
     this.lastPunchAt.set(npcId, now);
+    this.expireCounter(npcId); // the player may be back in reach before the next attemptAttack
     const style = this.styleFor(npcId);
     this.hitsSinceSwing.set(npcId, (this.hitsSinceSwing.get(npcId) || 0) + 1);
     // Caught dropping: the punch that answers a counter-jab's "!" (any kind, notePunchThrown) landing before the counter
@@ -753,6 +754,17 @@ export class NPCCombat {
     this.guardHeld.delete(npcId);
   }
 
+  /** Drop a counter-jab that will not be thrown. The red goes with it: a red guard never breaks under strain. */
+  forgetCounter(npcId) {
+    if (this.counterDueAt.delete(npcId)) this.forgetRed(npcId);
+  }
+
+  /** A counter-jab not started within counterWindowMs of its guard dropping is forgotten. */
+  expireCounter(npcId) {
+    const due = this.counterDueAt.get(npcId);
+    if (due !== undefined && this.sceneNow() - due > COMBAT_CONFIG.npc.counterWindowMs) this.forgetCounter(npcId);
+  }
+
   /**
    * A red guard holds its ground: while its shield is red and the guard is up, the fighter stands (npc-behavior.js) rather
    * than walk in after a push-back or the player stepping off, which would drop the guard as 'moved' with no counter.
@@ -920,7 +932,7 @@ export class NPCCombat {
     this.restOpenUntil.set(npcId, now + ms);
     this.npcOpenUntil.set(npcId, Math.max(this.npcOpenUntil.get(npcId) || 0, now + ms));
     this.dropReactiveGuard(npcId, 'rest', false);
-    this.counterDueAt.delete(npcId);
+    this.forgetCounter(npcId);
   }
 
   isInPunishWindow(npcId) {
@@ -1261,8 +1273,7 @@ export class NPCCombat {
   attemptAttack(npcId, npcSprite) {
     this.tickReactiveGuard(npcId);
     // A counter-jab owed after a reactive guard: it skips the rest and the first-swing wait, and is forgotten if not started soon
-    const due = this.counterDueAt.get(npcId);
-    if (due !== undefined && this.sceneNow() - due > COMBAT_CONFIG.npc.counterWindowMs) this.counterDueAt.delete(npcId);
+    this.expireCounter(npcId);
     const counter = this.counterDueAt.has(npcId);
     if (!this.canAttack(npcId, { counter })) {
       return false;

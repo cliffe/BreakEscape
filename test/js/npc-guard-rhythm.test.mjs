@@ -454,7 +454,7 @@ test('a counter is owed from the moment a cover-up rises until the counter start
     assert.equal(combat.counterOwed(N), true, 'dropped, not yet thrown');
     combat.attemptAttack(N, fighters[N].sprite);
     assert.equal(combat.attackRecord(N).kind, 'counter');
-    assert.equal(combat.attackRecord(N).windupMs, difficulty === 'hard' ? 450 : 570);
+    assert.equal(combat.attackRecord(N).windupMs, difficulty === 'hard' ? 500 : 570);
     assert.equal(combat.counterOwed(N), false, 'thrown');
   }
   setup({ difficulty: 'story' });

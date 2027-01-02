@@ -114,8 +114,19 @@ test('a punch pressed after the "!" breaks the guard before the counter lands, a
   }
 });
 
+test('Tough: a touch player answering 300 to 350 ms after the "!" still breaks the guard', () => {
+  toCounter({ difficulty: 'hard' }); // room for a press at 350 ms, even with the slowest punch
+  assert.ok(counter().windupMs + NPC_SWING_MS >= 350 + pc.hitDelayMs() + COMBAT_CONFIG.npc.counterAnswerMarginMs);
+  for (const rate of [20, 60, 144]) {
+    for (const after of [300, 350]) {
+      assert.equal(answer(after, { difficulty: 'hard', rate }), true, `${after} ms at ${rate} fps`);
+      assert.equal(lost, 0, `${after} ms: the counter never landed`);
+    }
+  }
+});
+
 test('a press too late does not break it, and the counter lands', () => {
-  for (const [difficulty, after] of [['standard', 900], ['hard', 700]]) {
+  for (const [difficulty, after] of [['standard', 900], ['hard', 800]]) {
     assert.equal(answer(after, { difficulty }), false, difficulty);
     assert.ok(lost > 0, difficulty);
   }

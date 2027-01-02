@@ -2097,7 +2097,7 @@ When the player is knocked out and presses Respawn, the page reloads with their 
 
 #### Guarding: fighters who cover up (`combat.npcGuard`)
 
-An ordinary fighter does not stand and take a run of quick punches. The pattern the player learns:
+**Blocking is on by default.** A mission that says nothing about `combat.npcGuard` has it in every fight with a fighter that guards; set `"off"` to turn it off. An ordinary fighter does not stand and take a run of quick punches. The pattern the player learns:
 
 1. Punch once. It lands as usual.
 2. Land a combo while the fighter is open (after their swing). It lands in full, and when the opening closes they cover up. This is where the guard mostly rises.
@@ -2105,6 +2105,8 @@ An ordinary fighter does not stand and take a run of quick punches. The pattern 
 4. On Normal and Tough the shield is red as soon as it goes up: stop. A counter is coming, whether you punch or not, and punching cannot break a red guard. The fighter stands its ground until the guard drops.
 5. Then they counter, with a "!". Hit just after the "!" to break the guard and stagger them.
 6. On Story the shield is grey: no counter follows, and punching into it breaks it.
+
+A fighter with an area attack starts none while its shield is red.
 
 A fighter is open while staggered, winding up a ring attack or pausing after their own swing. They don't cover up then, so a player who waits for the opening gets their full combo in. In a group, only one fighter covers up at a time.
 
@@ -2119,7 +2121,7 @@ Set it for the whole scenario:
 - `"off"`: nobody covers up in this way.
 - `"light"`: Story's version, on every difficulty.
 - `"full"`: the normal pattern on Normal and Tough. Story still gets the light one.
-- Left out: decided by the fight difficulty, so light on Story and full on Normal and Tough.
+- Left out (the default, blocking on): decided by the fight difficulty, so light on Story and full on Normal and Tough.
 
 | Difficulty | What the player meets |
 |---|---|

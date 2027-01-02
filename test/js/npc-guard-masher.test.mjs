@@ -109,11 +109,11 @@ for (const [rate, reach] of [[16.6, false], [60, false], [16.6, true], [60, true
     // A guard still up when the fighter is knocked out was never given its time
     const judged = mash.flatMap((r) => r.guards.filter((g) => g.endAt < r.timeMs));
     const seenRed = judged.filter((g) => g.redAt !== null && g.endAt - g.redAt >= RED_SEEN_MS - 1000 / rate).length;
-    t.diagnostic(`red ${RED_SEEN_MS} ms on ${seenRed}/${judged.length}; time ${Math.round(mean(mash))} v ${Math.round(mean(rule))} ms; health lost ${mean(mash, 'lost')} v ${mean(rule, 'lost')}`);
+    t.diagnostic(`red ${RED_SEEN_MS} ms on ${seenRed}/${judged.length}; time ${Math.round(mean(mash))} v ${Math.round(mean(rule))} ms; (ratio ${(mean(mash) / mean(rule)).toFixed(3)}); health lost ${mean(mash, 'lost')} v ${mean(rule, 'lost')}`);
     assert.ok(seenRed >= 0.7 * judged.length, `red for ${RED_SEEN_MS} ms on ${seenRed} of ${judged.length} guards`);
     assert.equal(guards.filter((g) => g.redAt !== null && g.broken).length, 0, 'red guards broken');
     assert.equal(guards.filter((g) => !g.redAtRise).length, 0, 'guards not red as they rose');
-    assert.ok(mean(mash) >= mean(rule) * (reach ? 0.95 : 1), `masher ${Math.round(mean(mash))} ms, rule player ${Math.round(mean(rule))} ms`);
+    assert.ok(mean(mash) >= mean(rule) * (reach && rate === 16.6 ? 0.95 : 1), `masher ${Math.round(mean(mash))} ms, rule player ${Math.round(mean(rule))} ms`);
     assert.ok(mean(mash, 'lost') >= mean(rule, 'lost') * 1.25, `health lost: masher ${mean(mash, 'lost')}, rule player ${mean(rule, 'lost')}`);
   });
 }

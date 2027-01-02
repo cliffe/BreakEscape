@@ -140,3 +140,46 @@ test('real engine, Story (the Light row): never red, walks in and the guard drop
     assert.equal(combat.reactiveGuardActive(N), false);
     assert.equal(combat.counterOwed(N), false);
 });
+
+test('behaviour running first on the frame the guard expires still owes the counter', () => {
+    const { scene, combat, b } = covered('standard');
+    b.updateHostileBehavior(FAR, 50); // holds, isMoving false
+    scene.time.now = combat.reactiveGuardUntil.get(N) + 1;
+    b.updateHostileBehavior(FAR, 50); // no look has settled it
+    assert.equal(combat.counterDueAt.has(N), true);
+});
+
+/** A guarded fighter's counter is dropped unthrown (`lose`); the player then lands jab, jab, cross on its own guard. */
+function breaksAfterLostCounter(dial, lose) {
+    const { scene, combat, b } = covered(dial);
+    b.config.hostile.fightStyle = 'guarded';
+    const sprite = { x: 0, y: 0, active: true, scene };
+    window.player = { x: 300, y: 0 };
+    lose({ scene, combat, sprite });
+    window.player = { x: 20, y: 0 };
+    const before = combat.eventsFor(N).guardBreaks;
+    for (const kind of ['jab', 'jab', 'cross']) { scene.time.now += 200; combat.guardIntake(N, kind, { pressedAt: scene.time.now }); }
+    return combat.eventsFor(N).guardBreaks - before;
+}
+const ticks = (scene, fn) => { for (let i = 0; i < 60; i++) { scene.time.now += 50; fn(); } };
+
+for (const dial of ['standard', 'hard']) {
+    test(`${dial}: a counter forgotten out of reach leaves no red behind: jab, jab, cross breaks the grey guard`, () => {
+        assert.equal(breaksAfterLostCounter(dial, ({ scene, combat, sprite }) =>
+            ticks(scene, () => { combat.settleGuard(N); combat.attemptAttack(N, sprite); })), 1);
+    });
+
+    test(`${dial}: the same when no attack tick has run since the window passed`, () => {
+        assert.equal(breaksAfterLostCounter(dial, ({ scene, combat }) => ticks(scene, () => combat.settleGuard(N))), 1);
+    });
+
+    test(`${dial}: the same for a counter dropped by an area attack's rest`, () => {
+        assert.equal(breaksAfterLostCounter(dial, ({ scene, combat }) => {
+            ticks(scene, () => {}); combat.settleGuard(N);
+            assert.equal(combat.counterDueAt.has(N), true);
+            combat.openForRest(N, 500);
+            assert.equal(combat.shieldRedAt.has(N), false);
+            scene.time.now += 2000;
+        }), 1);
+    });
+}
