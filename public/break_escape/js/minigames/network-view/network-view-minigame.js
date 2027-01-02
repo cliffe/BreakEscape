@@ -1030,6 +1030,10 @@ export class NetworkViewMinigame extends MinigameScene {
         // The Test goes once it is answered: a player on the keyboard is moved on to the next control
         const focused = this.focusedControl();
         const at = focused?.action === 'look-test' && focused.id === pcId && focused.sub === key ? { keys: this.renderer.byKeyboard?.() === true } : null;
+        // A player who goes elsewhere meanwhile is not fetched back, even if a redraw then drops their focus
+        let moved = false;
+        const onMove = (e) => { if (e.target?.closest?.('[data-look-item]')?.dataset.lookItem !== key) moved = true; };
+        if (at) document.addEventListener('focusin', onMove);
         this.lookBusy.add(k);
         this._safely('redraw', () => this.redraw());
         const hold = new Promise(r => setTimeout(r, READING_HOLD_MS));
@@ -1061,6 +1065,7 @@ export class NetworkViewMinigame extends MinigameScene {
             }
         } finally {
             this.lookBusy.delete(k);
+            document.removeEventListener('focusin', onMove);
         }
         if (this._reported || this._ending) return out;
         if (this.view?.localLook === true) this.view = keepKinds(this.foldLocal(this.view), this.kinds, this.risks);
@@ -1068,8 +1073,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (failed) this.showNotice(REQUEST_FAILED_TEXT, pcId, pendingKey('look-test', pcId));
         // What the test found is drawn below the whole list, often out of sight on a small screen
         if (found && !failed) this._safely('scroll', () => this.renderer.showFinding?.(found));
-        else if (!failed) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
-        if (at) this._safely('focus', () => this.renderer.focusAfterLook?.(pcId, key, found, { scroll: at.keys }));
+        else if (!item.planted) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
+        if (at && !moved) this._safely('focus', () => this.renderer.focusAfterLook?.(pcId, key, found, { scroll: at.keys }));
         return out;
     }
 

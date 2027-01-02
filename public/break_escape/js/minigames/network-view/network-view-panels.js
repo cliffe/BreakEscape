@@ -464,7 +464,7 @@ export class PanelsRenderer {
         const free = (b) => !b.disabled && !b.closest('[hidden]');
         const hit = found ? this.findingElement(findFinding(this.view, found)?.finding.alias) : null;
         const all = [...li.querySelectorAll('[data-action]')].filter(free);
-        const next = (hit && all.find(b => hit.contains(b))) || all.find(b => item.compareDocumentPosition(b) & 4)
+        const next = (hit && [...hit.querySelectorAll('[data-action], [data-hint]')].find(free)) || all.find(b => item.compareDocumentPosition(b) & 4)
             || all.filter(b => item.compareDocumentPosition(b) & 2).pop();
         next?.focus?.({ preventScroll: !scroll });
     }

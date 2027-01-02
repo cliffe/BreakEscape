@@ -1012,6 +1012,24 @@ test('after a Test its focus goes on to the next control, and to the vulnerabili
     await wait(900);
     assert.equal(document.activeElement, box);
     box.remove();
+    // Back is drawn again with the answer, which drops its focus: the list does not take it
+    const gone = await openItems('linux', [jobLook(ROTA)]);
+    keyed(jobItem(gone, NIGHT));
+    gone.scene.container.querySelector('[data-back]').focus();
+    await wait(900);
+    assert.equal(document.activeElement.closest('[data-look-item], [data-finding]'), null);
+});
+
+test('only a harmless answer asks for its place: a refused or failed Test moves nothing', async () => {
+    for (const [answer, which, times] of [[null, NIGHT, 1], [{ success: false, error: 'no' }, ROTA, 0], ['throw', ROTA, 0]]) {
+        const h = await openItems('linux', [jobLook(ROTA)]);
+        if (answer) window.ApiClient.networkConfirm = async () => { if (answer === 'throw') throw new Error('offline'); return answer; };
+        const shown = [];
+        h.scene.renderer.showAnswer = (...a) => { shown.push(a); };
+        h.press(jobItem(h, which));
+        await wait(900);
+        assert.equal(shown.length, times, JSON.stringify(answer));
+    }
 });
 
 test('a harmless answer cut off below is brought up by just that much; one in view moves nothing', async () => {
