@@ -198,6 +198,21 @@ module BreakEscape
       assert_equal 'moment', game.reload.influence_public_view.dig('people', 's1', 'last')
     end
 
+    test 'a one-step influence quest has one step before and after it is ticked; an empty list is not complete' do
+      data = favour_scenario
+      game = make_game(data: data)
+      assert_equal [false], game.deduction_quest_steps('s2')
+      refute game.deduction_quest_steps_done?('s2', data['social']['deduction']['quests']['s2'], false)
+      sync_global(game, 'bell_rung')
+      assert_equal [true], game.reload.deduction_quest_steps('s2')
+
+      data = favour_scenario
+      data['social']['deduction']['quests']['s2']['steps'] = []
+      game = make_game(data: data)
+      assert_equal [false, false], game.deduction_quest_steps('s2')
+      refute game.deduction_quest_steps_done?('s2', data['social']['deduction']['quests']['s2'], false)
+    end
+
     test 'without influence a quest still needs two steps' do
       data = favour_scenario
       data['social']['deduction']['topicClues'].delete('influence')
