@@ -686,3 +686,8 @@ test('2b: the button stays with a recipient noted (ca06 M2), and is absent witho
     const none = makeComposer({}, { contacts: [] });
     assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });
+
+test('a contact nobody answers says the message is kept in Sent', () => {
+    const { host } = makeComposer({}, { contacts: [{ id: 'lena', name: 'Lena Okafor', addresses: ['lena@ledgerwell.example'] }] });
+    assert.equal(host.querySelector('.mail-compose-note').textContent, "They won't reply. Your message is kept in Sent.");
+});

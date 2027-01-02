@@ -8039,7 +8039,9 @@
     "eli",
     "fay",
     "gus",
-    "hana"
+    "hana",
+    "ivor",
+    "lena"
    ]
   },
   "test_missing_knot": {
@@ -8900,6 +8902,16 @@
    "hostile": {},
    "defaultNpcs": [
     "kit"
+   ]
+  },
+  "test_phone_suspect": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia",
+    "nadia_phone",
+    "tom",
+    "tom_phone"
    ]
   },
   "test_pin_dust": {
