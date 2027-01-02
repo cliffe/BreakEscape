@@ -152,7 +152,7 @@ end
   "lighting": { "enabled": true, "defaultMode": "on" },
   "colorGrade": {"saturation": -0.25, "contrast": 0.06},
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
-<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp and the city have none. %>
+<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp has its own open Wi-Fi in the square; the city has none. %>
   "techniqueHints": "ask",
   "unlimitedTries": true,
   "techniqueFamilies": {
@@ -184,7 +184,20 @@ end
       "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
-  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
+                "camp_wifi": { "name": "Island Camp", "discovery": "scan", "wifi": { "ssid": "Island Camp" } } },
+<%# The island station's open share: its last three logs (atmosphere) and the survey plot Marcus's laptop synced, a second way to r_bell_mark. Never needed to finish; says nothing about guilt. %>
+  "resources": { "station_share": { "kind": "file_share", "name": "STATION", "host": "camp-station", "network": "camp_wifi", "contents": [
+    { "type": "text_file", "id": "station_log_1", "name": "log_0311.txt", "takeable": false, "readable": true, "observations": "The station's log, first of the last three.",
+      "text": "Third night of the hum. It comes up through the floor at the same hour each night. The instruments read nothing. The sea stays flat, flat as poured oil. No birds since Monday. Supply ship due Thursday. I've stopped sleeping in the hut." },
+    { "type": "text_file", "id": "station_log_2", "name": "log_0312.txt", "takeable": false, "readable": true, "observations": "The second of the last three.",
+      "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
+    { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
+      "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. Close it and pick Copy to inventory to keep it.",
+      "revealsFacts": ["r_bell_mark"],
+      "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
+  ] } },
   "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true, "people": true }, "learnHint": "You can learn more attacks in the camp." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
@@ -211,7 +224,8 @@ v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Cap
                   'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
 v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
                'droppable' => false,
-               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. ' \
+               'observations' => "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. " \
+                                 "It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. " \
                                  'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
                'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
                                'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
@@ -230,7 +244,7 @@ v_ap_console = {
       'knownClients' => [{ 'npcId' => 'bell', 'label' => 'Laptop (M. Bell)' }, { 'npcId' => 'brooks', 'label' => 'Phone (A. Brooks)' },
                          { 'npcId' => 'solheim', 'label' => 'Phone (I. Solheim)' }, { 'npcId' => 'ito', 'label' => 'Handset (J. Ito)' }] },
     { 'ssid' => 'Island Camp', 'security' => 'open', 'signal' => 1, 'clients' => 1, 'inScope' => false,
-      'refusal' => "Out of scope. That is the island camp's network, not the Orme's. Leave it alone." }
+      'refusal' => "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square." }
   ],
   'apPortal' => { 'templates' => [
     { 'id' => 'crew_signin', 'label' => 'Crew sign-in page', 'setGlobals' => { 'r_ap_portal_signin' => true },
@@ -377,6 +391,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_cast_off": false,
     "r_cast_wait": false,
     "r_door_said": false,
+    "r_camp_told": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -532,11 +547,13 @@ end
 v_mark_text = {
   'solheim' => 'Left the bridge PC signed in when she went off watch.',
   'brooks' => 'Answered the 08:40 look-alike email.',
-  'bell' => 'His laptop sent his survey plot to the camp.',
-  'ito' => "His handset joined the camp's open network by itself.",
+  'bell' => "Marcus's laptop sent his survey plot to the camp.",
+  'ito' => "Jun's handset joined the camp's open network by itself.",
   'karimi' => "Posted the ship's position on a public forum."
 }
-v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+# CAMP_FIX 2: a mark is never a casebook cell, so its "Noted" toast (the label) says where it went and what it opens.
+v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s),
+                                          'label' => "#{v_mark_text.fetch(s)} It's in your notes: ask #{v_first[s]} about it." } }
 v_facts['r_karimi_mark']['source'] = 'forum_position'
 # MY4: the mail posts. Plain facts, never cells. Ingrid's names no sender: nothing lets a mail pass as the captain's.
 v_doc = ->(value, label) { { 'type' => 'document', 'value' => value, 'label' => label, 'kind' => 'distinctive' } }
@@ -1161,6 +1178,29 @@ v_ito_tablet_lock = {
       ] }
   ]
 }
+# The camp's mast logger, on the camp's open Wi-Fi: no screen, so the network is the only way in. Account-only, like
+# the tablet; the logger is extra, never needed to finish, and no link leads on from it.
+v_mast_logger_password = SecureRandom.hex(8)
+v_mast_logger_lock = {
+  'lockType' => 'login', 'access' => { 'roles' => ['mast_logger'] }, 'policy' => 'laptop_target', 'network' => 'camp_wifi',
+  'host' => 'camp-mast-logger',
+  'services' => [
+    { 'name' => 'admin', 'label' => 'Logger admin page', 'port' => 80, 'product' => 'Saltmarsh MastLog', 'version' => '2.0',
+      'weaknesses' => [
+        { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
+          'summary' => 'The admin page still takes the sign-in the logger came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } },
+        { 'id' => 'old_admin', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => "The scan found admin page version 2.0 here. The maker's notes list a hole, fixed in 2.1, that let callers skip the sign-in.",
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc','access' => 'user' } } }
+      ],
+      'decoys' => [
+        { 'id' => 'plain_admin', 'class' => 'cleartext', 'severity' => 'medium',
+          'summary' => 'A password typed into the admin page may cross the network unprotected.',
+          'falseBecause' => 'Nobody is signing in to the logger, so there is no typed password crossing the network for you to catch.' }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -1190,10 +1230,16 @@ v_items = {
 v_mark_note = lambda do |id, name, text, obs, fact|
   v_item.call(id, name, 'notes1', text, obs).merge('revealsFacts' => [fact])
 end
-# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The same last line on all
-# eight, so none of them says whose it is.
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The last line names the
+# interest it suits (the errand cell's), never a person, and says "if": in some deals nobody aboard has that interest.
+v_relic_keen = {
+  'relic_bell' => 'old chapel bells', 'relic_village' => 'drowned towns', 'relic_helmet' => 'diving',
+  'relic_concertina' => 'old songs', 'relic_amphora' => 'finds off the seabed', 'relic_bottle_ship' => 'ships in bottles',
+  'relic_lighthouse' => 'lighthouses', 'relic_chart' => 'old charts'
+}
 v_relic = lambda do |id, name, obs|
-  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => "#{obs} Somebody aboard may want this." }
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true,
+    'observations' => "#{obs} If anyone aboard is keen on #{v_relic_keen.fetch(id)}, they may ask for it." }
 end
 # RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
 # Every position is a guess from the map's furniture boxes: needs a render check.
@@ -1485,11 +1531,24 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 10.23, 4.44, "The camp's comms box. The router is inside. It has a small padlock.",
                [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
+    v_at.call({ 'type' => 'pc', 'id' => 'camp_ap', 'name' => 'Camp Wi-Fi box', 'sprite' => 'lw_guest_ap', 'takeable' => false, 'wifiAp' => true,
+                'network' => 'camp_wifi', 'ssid' => 'Island Camp', 'wifiOpen' => true, 'wifiSignal' => 2,
+                'observations' => "The camp's Wi-Fi box. Its light still blinks. No password, and once you've joined, the signal carries out to the ship." }, 9.2, 4.44),
+    # The mast logger: its client list is a second way to r_ito_mark, its relayed radio traffic a second way into the hut.
+    v_box.call('pc', 'mast_logger', 'Camp logger', 'pi_cluster1', 11.3, 4.44,
+               "The camp's logger board. No screen or keyboard. You could reach it over the camp's Wi-Fi.",
+               [v_mark_note.call('logger_clients', 'Client list',
+                                 "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
+                                 "The logger's list of what joined the camp Wi-Fi.", 'r_ito_mark'),
+                v_paper.call('logger_relay', 'Relayed radio traffic',
+                             "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: #{v_hut_box_code}",
+                             'Radio traffic passed on to the camp.')],
+               v_mast_logger_lock.merge('headless' => true)),
     # DF2c: ART1's key box (24 x 26) hangs on the wall panel east of the hut's crate, west of the hut doorway (px 458, 38,
     # foot on the wall's base), so it covers neither the hut nor the doorway. wallMounted: reached from the floor below.
     v_box.call('safe', 'hut_key_box', 'Key box', 'eh04_key_box', 14.3125, 1.1875, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')],
-               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note]))
+               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note logger_relay]))
       .merge('wallMounted' => true)
   ],
   'lab_hut' => [
@@ -1600,7 +1659,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                # The same id as the Hacker's own, as the box has.
                v_capture_log.merge('koDrop' => true,
                                    'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
-               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
+               { 'type' => 'coffee_thermos1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
@@ -1629,6 +1688,9 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# CR6A: Jun's radio tablet account. Account-only, like the recorder's; its password is shown nowhere. %>
         { "id": "ito_tablet_svc", "displayName": "Screen service", "npcType": "person", "accountOnly": true,
           "role": "radio_tablet", "staff": false, "creds": { "username": "svc_screenshare", "password": <%= v_ito_tablet_password.to_json %> } },
+<%# The camp's mast logger account. Account-only; its password is shown nowhere. %>
+        { "id": "mast_logger_svc", "displayName": "Logger service", "npcType": "person", "accountOnly": true,
+          "role": "mast_logger", "staff": false, "creds": { "username": "svc_mastlog", "password": <%= v_mast_logger_password.to_json %> } },
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -1767,7 +1829,12 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
                   { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
                     'setGlobal' => { 'r_relic_told' => true },
-                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>,
+<%# CAMP_FIX 4, appended last: the first time out on the open deck after the briefing, the Handler points ashore once.
+    r_camp_told opens the optional "Ashore" aim. The camp stays optional. %>
+            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true", "onceOnly": true,
+              "setGlobal": { "r_camp_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "There's a research camp ashore, west over the basin then south. Its station logged the last few nights, and you can pick up new attacks there." } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -2468,7 +2535,11 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# Favours (FT): one bonus task per person, opened by #unlock_task on their yes (never #unlock_aim, which would open the
     first task too), ticked by #complete_task on their gift. Unscored, and endingCheck false, so score and ending don't
     move. Same rows and words for all five, whoever is dealt. %>
-    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
+<%# CAMP_FIX 4: the camp ashore, optional and unscored like the favours. The Handler's open-deck line sets r_camp_told. %>
+    { "aimId": "r_camp", "title": "Ashore", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "r_camp_told" },
+      "tasks": [ { "taskId": "r_reach_camp", "title": "Visit the camp (west over the basin, then south)", "type": "enter_room", "targetRoom": "square", "status": "active", "optional": true, "scored": false, "endingCheck": false } ] },
+    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
           'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
