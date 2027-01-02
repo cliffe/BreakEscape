@@ -4309,6 +4309,14 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
+        // A voiced call ended by the player: the phone stays open, and whatever is opened next is a text
+        // thread, not a call (it drew ON CALL over the next contact's messages, and would have voiced them)
+        if (this.ui.isCallMode) {
+            this.params.voiced = false;
+            this.ui.leaveCallMode?.();
+            this._registerWithRinger();   // skipped when it opened as a call: a call now rings inside it
+        }
+
         // Show contact list
         this.ui.showContactList(this.phoneId);
         window.MinigameFramework?.viewSwapped?.(this);   // nor does a double tap on Back open a row
