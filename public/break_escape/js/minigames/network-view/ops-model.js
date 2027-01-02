@@ -570,8 +570,8 @@ export function parseUseTarget(target) {
 }
 
 /** A finding's own words as the end of "This one: ...", or ''. */
-function ownWords(finding) {
-    const words = findingSummary(finding).trim().replace(/[.\s]+$/, '');
+function ownWords(finding, shownText = (words) => words) {
+    const words = shownText(findingSummary(finding)).trim().replace(/[.\s]+$/, '');
     return words.replace(/^(The|A|An|It|This) /, (m) => m.toLowerCase());
 }
 
@@ -579,12 +579,12 @@ function ownWords(finding) {
  * "X didn't fit. It's for A. This one: B." from the `about` of each of the card's families and the
  * finding's own words, or '' when either is missing. Names no family.
  */
-function whyLine(view, target, findingShown = false) {
+function whyLine(view, target, findingShown = false, shownText = undefined) {
     const use = parseUseTarget(target);
     const card = use ? view?.techniques?.[use.card] : null;
     const families = Array.isArray(card?.families) ? card.families : [];
     const abouts = families.map(f => (typeof f?.about === 'string' ? f.about.trim().replace(/[.\s]+$/, '') : ''));
-    const words = use ? ownWords(findFinding(view, use.finding)?.finding) : '';
+    const words = use ? ownWords(findFinding(view, use.finding)?.finding, shownText) : '';
     if (typeof card?.name !== 'string' || !card.name || !abouts.length || !abouts.every(Boolean) || !words) return '';
     const why = `${card.name} didn't fit. It's for ${abouts.join(', or ')}.`;
     // With the finding's own sentence on screen beside it, saying it again teaches nothing
@@ -683,6 +683,8 @@ function familyLine(view, target) {
  * need by name when the server sent `need.label` (a session need as its own sentence). For `wrong_class` and `wrong_family`, given the view
  * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
  * kinds by name when the view holds them; failing that, `namedRefusal`. No other part of a body is drawn.
+ * `opts.ownText` changes how the finding's own sentence is shown inside the line (the advisory number rule);
+ * card words and need labels are never passed to it.
  */
 export function refusalLine(body, view = null, target = null, opts = {}) {
     const line = refusalWords(body, view, target, opts);
@@ -697,8 +699,8 @@ function refusalWords(body, view, target, opts = {}) {
     return body && WRONG_PICKS.includes(body.reason) ? `${REAL_FINDING_TEXT} ${line}` : line;
 }
 
-function refusalReason(body, view, target, { findingShown = false } = {}) {
-    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
+function refusalReason(body, view, target, { findingShown = false, ownText = undefined } = {}) {
+    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown, ownText) : '';
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
     if (kinds) return kinds;

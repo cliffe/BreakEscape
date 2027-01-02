@@ -716,11 +716,10 @@
     overflow-wrap: anywhere;
 }
 
-/* An advisory id stays whole: never broken at its hyphens, and cut short before it overflows */
+/* An advisory id moves to a new line whole; only one wider than the line itself wraps, never cut */
 .network-finding-advisory {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: inline-block;
+    max-width: 100%;
 }
 
 .network-severity-high { border-color: #a24b4b; }

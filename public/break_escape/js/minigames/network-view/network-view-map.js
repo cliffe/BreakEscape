@@ -1396,16 +1396,14 @@ export class MapRenderer extends PanelsRenderer {
     /** A Run's answer, kept under its finding: what it got and what next, or why not and what to try. */
     noteRunResult(action, offer, answer, findingId, seen) {
         if (this._said) this._said.result = '';
-        // A refusal can repeat the finding's own words: shown as the finding shows them
-        const words = (line) => shownWords(seen, findFinding(seen, findingId)?.finding ?? null, line);
         const hostId = findFinding(this.view, findingId)?.row.id ?? null;
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
             if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
             const falseFound = answer?.finding?.status === 'false';
             const lines = falseFound
-                ? [words(refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId))]
-                : [words(refusalLine(answer, seen, findingId))];
+                ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
+                : [refusalLine(answer, seen, findingId)];
             this.results.set(findingId, { ok: false, falseFound, lines });
             return;
         }
@@ -1417,8 +1415,8 @@ export class MapRenderer extends PanelsRenderer {
             return;
         }
         // `bare`: a wrong pick's line without its try-next, for when no other attack is left to try
-        const bare = isWrongPick(answer) ? words(refusalLine(answer, seen, offer.target, { findingShown: true, next: false })) : '';
-        this.results.set(findingId, { ok: false, bare, lines: [words(refusalLine(answer, seen, offer.target, { findingShown: true }))] });
+        const bare = isWrongPick(answer) ? refusalLine(answer, seen, offer.target, { findingShown: true, next: false }) : '';
+        this.results.set(findingId, { ok: false, bare, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
     }
 
     // -----------------------------------------------------------------------------------------

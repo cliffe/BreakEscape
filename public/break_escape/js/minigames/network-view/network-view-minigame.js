@@ -1706,8 +1706,9 @@ export class NetworkViewMinigame extends MinigameScene {
         // Mythos says itself that nothing is listening (hail-runner.js): its run raises no second notice
         const seen = this.terminalView();
         const aimed = findFinding(seen, parseUseTarget(target)?.finding ?? target)?.finding ?? null;
-        const words = (line) => shownWords(seen, aimed, line);
-        this.showNotice(boxed || (empty && this.hail?.running) ? null : spent ? `${words(refusalLine(answer, this.view, target, { next: false }))} ${NONE_FIT_TEXT}` : words(refusalLine(answer, this.view, target)),
+        // Only the finding's own sentence takes the number rule; card words and need labels stay as written
+        const ownText = (words) => shownWords(seen, aimed, words);
+        this.showNotice(boxed || (empty && this.hail?.running) ? null : spent ? `${refusalLine(answer, this.view, target, { next: false, ownText })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target, { ownText }),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
@@ -2191,7 +2192,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * status, `fixed`, `needs` ({ kind, label, met }), `reason` (a false finding's) and the
      * selector of its Confirm, only while offered.
      */
-    findingsState(r) {
+    findingsState(r, seen = this.terminalView()) {
         const out = {};
         if (offersCheck(r)) {
             const checks = {};
@@ -2203,7 +2204,6 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         const findings = rowFindings(r);
         if (findings.length) {
-            const seen = this.terminalView();
             const masked = (id) => findFinding(seen, id)?.finding ?? null;
             out.findings = findings.map(f => ({
                 advisory: advisoryTag(seen, masked(f.id)) || null,
@@ -2222,7 +2222,7 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     /** One row of getTestState; a host or device row in an ops block adds `scanned`, `services` and `scan`. */
-    rowState(r, block, action) {
+    rowState(r, block, action, seen) {
         const ops = isOpsBlock(block);
         if (r.kind === 'pc' || r.kind === 'device') {
             return { id: r.id, kind: r.kind, host: r.host || null, name: r.name || null,
@@ -2235,7 +2235,7 @@ export class NetworkViewMinigame extends MinigameScene {
                     scanned: r.scanned === true,
                     services: rowServices(r),
                     ...(offersScan(r, block) ? { scan: `[data-host-id="${r.id}"] [data-action="scan"]` } : {}),
-                    ...this.findingsState(r)
+                    ...this.findingsState(r, seen)
                 } : {}) };
         }
         return { id: r.id, kind: r.kind || null, name: r.name || null, host: r.host || null,
@@ -2243,6 +2243,8 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     getTestState() {
+        // The masked view, once a read: every row's advisory numbers come from it
+        const seen = this.terminalView();
         return {
             ...super.getTestState(),
             footholdId: this.footholdId,
@@ -2264,11 +2266,11 @@ export class NetworkViewMinigame extends MinigameScene {
             ...this.ownOpsState(),
             ...this.renderer.testState(),
             ...(this.hasOps() ? { skin: this.mounted } : {}),
-            rows: this.rows().map(r => this.rowState(r, this.ownOpsBlock(), hostAction(r))),
+            rows: this.rows().map(r => this.rowState(r, this.ownOpsBlock(), hostAction(r), seen)),
             networks: this.networkBlocks().map(b => ({
                 id: b.id, name: b.name || null, route: b.route || 'up', via: b.via?.hostId ?? null,
                 ...this.blockOpsState(b),
-                rows: this.blockRows(b).map(r => this.rowState(r, b, b.route === 'down' ? 'off' : hostAction(r)))
+                rows: this.blockRows(b).map(r => this.rowState(r, b, b.route === 'down' ? 'off' : hostAction(r), seen))
             }))
         };
     }

@@ -696,7 +696,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
                     why = 'already';
                     // "Nothing spent" only when this run spent nothing (its looking may have cost tokens)
                     const row = scene.allRows().find(r => r.id === rowId);
-                    const finding = rowFindings(row).find(f => f.id === next.findingId)?.alias ?? 'That vulnerability';
+                    const got = rowFindings(row).find(f => f.id === next.findingId);
+                    const finding = got ? namer(scene, rowId)(got, 'That vulnerability') : 'That vulnerability';
                     const [k, vars] = spent ? ['used', { finding }] : ['taken', { machine: machineName(row) }];
                     ending = fillLine(k, vars);
                     say(scene, k, vars);

@@ -179,7 +179,6 @@ for (const ask of [false, true]) {
         }
         await h.release({ success: true, finding });
         await tick(); await settle();
-        process.stdout.write('DBG2 ' + JSON.stringify(h.calls) + ' ' + root().querySelector('[data-finding="f10"]')?.outerHTML + '\n');
         assert.ok(root().querySelector('[data-finding="f10"] .network-finding-reason'));
         clean();
         // The test has settled the finding, so its kind is open: the chip and its words carry one id
@@ -194,4 +193,38 @@ test('a hostile written id is drawn as text', async () => {
     await mount(body((f) => { if (f.id === FLAW) f.cli = { advisories: [nasty] }; }));
     assert.deepEqual(chips('f10'), [nasty]);
     assert.equal(root().querySelector('.network-finding-advisory img'), null);
+});
+
+const CARD_ABOUT = 'servers still open to CVE-0000-11111';
+/** A Run refused with `answer`: the view, and the card and finding it was aimed with. */
+async function refused(skin, findingId, edit, answer) {
+    const b = body((f) => { f.status = 'confirmed'; edit(f); });
+    b.techniques.a1.families = [{ id: 'fam', name: 'Family', about: CARD_ABOUT }];
+    const h = await mount(b, { params: { skin } });
+    window.ApiClient.networkTechnique = async () => answer;
+    await h.view().dispatch({ action: 'use', target: `a1|${findingId}`, ids: { findingId } });
+    await settle(); await tick(); await settle();
+    return h;
+}
+
+test('a refusal line: the card keeps its own id, the finding its number', async () => {
+    const edit = (f) => { if (f.id === FLAW) f.summary = `Old build (${PLACEHOLDER}).`; };
+    const h = await refused('cli', FLAW, edit, { success: false, reason: 'wrong_family' });
+    const id = advisoryTag(h.view().terminalView(), h.view().terminalView().networks.flatMap(x => x.hosts)
+        .concat(h.view().terminalView().hosts || []).flatMap(x => x.findings || []).find(f => f.id === FLAW));
+    assert.match(id, /^CVE-\d{4}-9\d{5}$/);
+    assert.ok(h.view().notice.includes(CARD_ABOUT), h.view().notice);
+    assert.deepEqual(h.view().notice.match(ID), [id]);
+    assert.doesNotMatch(h.view().notice, /31416/);
+});
+
+test('a need label is unchanged when the finding has no number, in the notice and on the map', async () => {
+    const answer = { success: false, reason: 'need_unmet', need: { kind: 'item', label: 'badge TRN-0000-0101' } };
+    let h = await refused('cli', 'web.web.factory_login', () => {}, answer);
+    assert.ok(h.view().notice.includes('Missing: badge TRN-0000-0101'), h.view().notice);
+    h.end();
+    dropLog('jack_a');
+    h = await refused('gui', 'web.web.factory_login', () => {}, answer);
+    const box = root().querySelector('[data-finding="f1"] .nv-result');
+    assert.ok(box.textContent.includes('Missing: badge TRN-0000-0101'), box.textContent);
 });
