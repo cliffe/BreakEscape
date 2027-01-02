@@ -64,6 +64,10 @@ const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: 
 const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
+// The forward post's centre and east views: the lit laptops only (the big monitor on the trestle is off; the
+// west view's one laptop sits where the chat covers it, so that picture stays still)
+const M10_FORWARD_POST_CENTRE = { screen: { area: [[211, 305, 18, 15], [291, 168, 14, 11]], strength: 0.45 } };
+const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 14, 11]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -107,6 +111,10 @@ export const CHAT_FX = {
     'sis02_scada_control_room.png': SIS02_SCADA,
     'sis02_scada_control_room_blended.png': SIS02_SCADA,
     'hq4.png': HQ4,
+    'm10_forward_post_centre.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_centre_blended.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_east.png': M10_FORWARD_POST_EAST,
+    'm10_forward_post_east_blended.png': M10_FORWARD_POST_EAST,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
 };
