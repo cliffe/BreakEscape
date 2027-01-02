@@ -336,8 +336,8 @@ test('the cake put down where nobody is gets one line saying so, and nothing in 
             .filter(m => !m.condition || safeEvaluateCondition(m.condition, { roomId }))
             .map(m => m.bark);
     };
-    assert.deepEqual(lines('corridor'), ['Nobody in here to see it.']);
-    assert.deepEqual(lines('server_room'), ['Nobody in here to see it.']);
+    assert.deepEqual(lines('corridor'), ['More people would see it in the office.']);
+    assert.deepEqual(lines('server_room'), ['More people would see it in the office.']);
     assert.deepEqual(lines('office'), []);
     for (const [id, short] of PEOPLE) {
         const flag = `out_${short}`;

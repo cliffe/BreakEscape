@@ -289,12 +289,23 @@ for (const [name, fail] of failures) {
         const h = setup();
         h.sys.request('hana');
         h.walk();
+        h.wait(1000);   // seen leaving: started
         fail(h);
         h.wait(1000);
         oneLine(h, 'busy', 'turned_back');
         assert.equal(h.level(), 100);
     });
 }
+
+test('called while out eating, the trip fails before they set off: one busy line, no_route', () => {
+    const h = setup();
+    Object.assign(h.states.get('hana'), { atPost: false, job: { need: 'hunger', kind: 'use', phase: 'using' } });
+    h.sys.request('hana', { via: 'call' });
+    h.wait(1000);
+    h.dispatcher.emit('npc_need_parked:hana', { npcId: 'hana', need: 'called_away' });
+    oneLine(h, 'busy', 'no_route');
+    assert.deepEqual(h.names(), ['call_away_busy:hana'], 'no started');
+});
 
 test('job failed then the visit dropped (the needs system raises both): still one line', () => {
     const h = setup();
@@ -463,6 +474,20 @@ test('a return that never comes: the trip is forgotten, so nobody is "already ou
     assert.equal(h.sys.stateFor('hana').phase, 'away');
     h.wait(LOST_RETURN_MS);
     assert.equal(h.sys.stateFor('hana'), null);
+});
+
+test('a talk on the walk back does not count towards giving up on the return', () => {
+    const h = setup();
+    h.sys.request('hana');
+    h.arrive();
+    h.states.get('hana').job = null;
+    h.wait(1000);
+    h.world.set('hana', { state: 'busy', why: 'chat' });
+    for (let i = 0; i < 130; i++) h.wait(1000);
+    h.world.delete('hana');
+    h.wait(1000);
+    h.goHome();
+    assert.deepEqual(h.names(), ['call_away_started:hana', 'call_away_back:hana']);
 });
 
 test('installing again (a new game) keeps no trip and no second set of listeners', () => {

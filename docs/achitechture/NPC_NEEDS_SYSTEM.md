@@ -1303,7 +1303,7 @@ A source outside the home room also needs that room listed in the person's `need
 | `call_away_started:<npcId>` | null | They have left their desk |
 | `call_away_busy:<npcId>` | `busy` | Can't leave |
 | | `no_route` | No way to the place |
-| | `turned_back` | Stopped on the way |
+| | `turned_back` | Stopped on the way, after `started` (before it the reason is `no_route`) |
 | | `already_away` | Already on a call-away trip |
 | `call_away_silent:<npcId>` | `no_answer` | Knocked out, gone or hostile |
 | `call_away_back:<npcId>` | null | At their desk again |

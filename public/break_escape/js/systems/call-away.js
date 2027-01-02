@@ -208,7 +208,7 @@ export class CallAwaySystem {
 
     /**
      * Something stopped a trip. Before they arrive the player is told once: `kind` 'silent', or 'busy'
-     * with no_route (still at the desk) or turned_back (on the way). 'silent' after `started` says
+     * with no_route (before `started`) or turned_back (after it, on the way). 'silent' after `started` says
      * nothing. Once they have arrived the trip happened, so it is only cleared. A request still
      * waiting is left to the tick.
      */
@@ -228,7 +228,8 @@ export class CallAwaySystem {
             if (!trip.started) this._emit('silent', npcId, trip.via, 'no_answer');
             return;
         }
-        const reason = left ? 'turned_back' : 'no_route';
+        // Away from the desk isn't enough: they may have been out already, and never said they were off
+        const reason = trip.started && left ? 'turned_back' : 'no_route';
         console.warn(`[call-away] ${npcId}: trip stopped (${reason})`);
         this._emit('busy', npcId, trip.via, reason);
     }
@@ -274,7 +275,8 @@ export class CallAwaySystem {
         } else if (s.atPost) {
             this._back(npcId);
         } else {
-            if (trip.idleSince === null) trip.idleSince = now;
+            // Time in a talk with them doesn't count: they are held where they stand
+            if (trip.idleSince === null || world.why === 'chat') trip.idleSince = now;
             if (now - trip.idleSince >= LOST_RETURN_MS) this.trips.delete(npcId);
         }
     }
