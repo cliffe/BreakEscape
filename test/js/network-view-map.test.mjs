@@ -447,6 +447,47 @@ test('CSS: on touch screens the landscape machine buttons are 44px', () => {
     assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 8px;/);
 });
 
+test('a vulnerability a Test found: no jump when it is all in view, or when another machine was chosen', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-choose="web01"]');
+    const renderer = h.view().renderer;
+    const el = root(h).querySelector('[data-finding="f10"]');
+    const id = h.view().view.hosts?.flatMap(r => r.findings || []).find(f => f.alias === 'f10')?.id ?? 'web01.web.old_banner';
+    const rect = (top, height) => () => ({ top, bottom: top + height, height });
+    const box = root(h).querySelector('.nv-target');
+    box.getBoundingClientRect = rect(100, 300);
+    root(h).querySelector('[data-techniques]').getBoundingClientRect = rect(350, 50);
+    for (const [top, chosen, moves] of [[150, true, false], [300, true, true], [90, true, true], [300, false, false]]) {
+        if (!chosen) await click(h, '[data-choose="web"]');
+        root(h).querySelector('[data-techniques]') && (root(h).querySelector('[data-techniques]').getBoundingClientRect = rect(350, 50));
+        box.scrollTop = 40;
+        el.getBoundingClientRect = rect(top, 100);
+        assert.equal(renderer.showFinding(id), moves, `${top} ${chosen}`);
+        assert.equal(box.scrollTop, moves ? 40 + top - 100 - 4 : 40);
+    }
+    h.end();
+});
+
+test('two vulnerabilities on one machine take the same attack: the Run bar says in words which one Run is for', async () => {
+    const fx = loadFixture('techniques');
+    for (const b of [fx.footholds[0], ...fx.footholds[0].networks]) {
+        for (const r of b.hosts || []) if (r.id === 'web') r.findings.push({ ...structuredClone(r.findings[0]), id: 'web.web.second', alias: 'f2', summary: 'Another thing <b>here</b>.' });
+    }
+    const h = await mount(fx);
+    const bar = () => root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent;
+    await click(h, '[data-choose="web"]');
+    for (const [alias, words] of [['f1', 'Summary for f1.'], ['f2', 'Another thing <b>here</b>.']]) {
+        const more = root(h).querySelector(`[data-finding="${alias}"] [data-more]`);
+        if (more) await click(h, `[data-finding="${alias}"] [data-more]`);
+        await click(h, `[data-finding="${alias}"] [data-technique="phish"] [data-action="select-technique"]`);
+        assert.equal(bar(), `Phishing note on Web gateway: ${words}`);
+        const pressed = [...root(h).querySelectorAll('.nv-panel [data-action="select-technique"][aria-pressed="true"], .nv-target [data-action="select-technique"][aria-pressed="true"]')];
+        assert.equal(new Set(pressed).size, 1, 'one pressed attack');
+        assert.ok(pressed[0].closest(`[data-finding="${alias}"]`), 'under the picked vulnerability');
+    }
+    h.end();
+});
+
 test('a win box too tall for the room keeps its Open button clear of the Run bar', async () => {
     const h = await mount(loadFixture('techniques'));
     const renderer = h.view().renderer;

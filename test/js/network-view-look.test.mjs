@@ -917,6 +917,8 @@ for (const [which, fixed, live] of [['first', NIGHT, ROTA], ['second', ROTA, NIG
         await wait(900);
         assert.ok(h.confirms.includes(liveId), h.confirms.join());
         assert.equal(new Set(h.confirms).size, h.confirms.length, 'each is sent once');
+        // The held order says the first could be either; once a live one is found, no other is tested
+        assert.deepEqual(h.confirms, which === 'first' ? [goneId, liveId] : [liveId]);
         assert.equal(jobItem(h, live).dataset.state, 'done');
         assert.notEqual(h.scene.notice, 'No reply came back. Nothing finished.');
         assert.equal(h.row().localFindings.find(f => f.id === liveId).status, 'confirmed');
@@ -953,4 +955,30 @@ test('a Test that finds something brings that vulnerability into view; a harmles
     h.press(jobItem(h, ROTA));
     await wait(900);
     assert.deepEqual(shown, [[h.confirms[0], true]], 'once, after it is drawn');
+});
+
+test('two live mistakes and a third fixed untested: one press of Test finds one, and each line finds its own', async () => {
+    const THIRD = { script: '/opt/third/third.sh', file: '/etc/cron.d/third' };
+    for (const gone of [1, 3]) {
+        const ids = [1, 2, 3].map(n => findingN(n).id);
+        const jobs = [NIGHT, ROTA, THIRD];
+        const live = jobs.filter((_, i) => i !== gone - 1);
+        const h = await openItems('linux', live.map(j => jobLook(j)), { findings: [findingN(1), findingN(2), findingN(3)] });
+        window.ApiClient.networkConfirm = async (f, p) => {
+            const id = typeof p === 'string' ? p : p?.finding_id ?? p?.findingId ?? f;
+            h.confirms.push(id);
+            const at = rowOnServer(h).localFindings.findIndex(x => x.id === id);
+            const row = { ...rowOnServer(h).localFindings[at], status: 'confirmed', kindHidden: undefined, ...(id === ids[gone - 1] ? { fixed: true } : {}) };
+            rowOnServer(h).localFindings[at] = row;
+            return { success: true, finding: clone(row) };
+        };
+        const liveSent = () => h.confirms.filter(id => id !== ids[gone - 1]);
+        h.press(jobItem(h, live[0]));
+        await wait(900);
+        assert.deepEqual(liveSent(), [ids[jobs.indexOf(live[0])]], 'only its own');
+        h.press(jobItem(h, live[1]));
+        await wait(900);
+        assert.deepEqual(liveSent(), live.map(j => ids[jobs.indexOf(j)]));
+        assert.deepEqual(live.map(j => jobItem(h, j).dataset.state), ['done', 'done']);
+    }
 });

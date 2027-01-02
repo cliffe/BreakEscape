@@ -942,7 +942,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const which = (entry) => {
             const findingId = paired(entry);
             const maybe = !findingId && extra > 0 && Number.isInteger(entry) ? found.slice(entry, entry + extra + 1) : [];
-            return { findingId, maybe: maybe.map(f => ({ id: f.id, open: f.status === 'unconfirmed' })) };
+            return { findingId, maybe: maybe.map(f => ({ id: f.id, open: f.status === 'unconfirmed' })), name: nameOf(entry) };
         };
         const mine = new Set(looks.filter(l => l.shape === 'settings').map(l => l.file));
         const served = settingsPaths(row);
@@ -983,6 +983,12 @@ export class NetworkViewMinigame extends MinigameScene {
     lookItem(pcId, key) {
         const row = this.lookRows().find(r => r.id === pcId);
         return row ? this.lookPlan(pcId, row).find(i => i.key === key) ?? null : null;
+    }
+
+    /** Whether the story has fixed a PC's held finding, as far as the server has said. */
+    lookFixed(pcId, id) {
+        const held = this.allRows().find(r => r?.id === pcId)?.localFindings;
+        return (Array.isArray(held) ? held : []).some(f => f?.id === id && isFixed(f));
     }
 
     /** Send the Confirm for a held finding with the shared wait. A job and its script can be one mistake: the second waits on the first's answer. */
@@ -1038,6 +1044,8 @@ export class NetworkViewMinigame extends MinigameScene {
                     if (out?.sent && out.answer && out.answer.success !== false) { this.lookShown.add(id); found = id; }
                     else { failed = !out?.sent; break; }
                     if (now.findingId) break;
+                    // A live one is what this line found: one press tests no other
+                    if (!this.lookFixed(pcId, id)) { this.lookPairs.set(now.name, id); break; }
                 }
             }
         } finally {
@@ -1932,7 +1940,7 @@ export class NetworkViewMinigame extends MinigameScene {
         let text;
         if (!finding) text = 'The attack did not run: that finding is no longer listed. Scan the machine again.';
         else if (!techniqueItemId(this.view, use.card)) text = 'The attack did not run: you no longer have it. Pick another attack.';
-        else if (busy) text = `Still checking ${alias}. Wait for it, then run.`;
+        else if (busy) text = `Still checking ${this.mounted === 'gui' ? 'a vulnerability' : alias}. Wait for it, then run.`;
         else text = `The attack did not run${when === 'after-check' ? ' after the check' : ''}. Run it again.`;
         const log = this.opsLog(true);
         if (log) appendLine(log, [{ text, cls: 'note' }]);

@@ -28,7 +28,7 @@ import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
-    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
+    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn, findingSummary,
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick, accessTag
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
@@ -939,11 +939,25 @@ export class MapRenderer extends PanelsRenderer {
     /** What "Read the file" found, at the top of the panel. */
     showRead(hostId) { return this.showStep(this.readElement(hostId)); }
 
-    /** What "Look round" listed, at the top of the panel. */
-    showLooked(hostId) { return this.showStep(this.lookedElement(hostId)); }
+    /** What "Look round" listed, at the top of the panel. Nothing moves once another machine is chosen. */
+    showLooked(hostId) { return hostId === this.chosen && this.showStep(this.lookedElement(hostId)); }
 
-    /** The vulnerability a Test found, at the top of the panel. */
-    showFinding(id) { return this.showStep(this.findingElement(findFinding(this.view, id)?.finding.alias)); }
+    /** The vulnerability a Test found, at the top of the panel: nothing moves if it is all in view, or another machine is chosen. */
+    showFinding(id) {
+        const hit = findFinding(this.view, id);
+        const el = hit?.row.id === this.chosen ? this.findingElement(hit.finding.alias) : null;
+        return !!el && !this.inClear(el) && this.showStep(el);
+    }
+
+    /** Whether all of an element is in the panel's view, clear of its stuck head and the Run bar. */
+    inClear(el) {
+        const box = this.game?.querySelector?.('.nv-target')?.getBoundingClientRect?.();
+        const at = el.getBoundingClientRect?.();
+        if (!box || !at || !(at.height > 0)) return false;
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, box.bottom) : box.bottom;
+        return at.top >= box.top + this.headRoom() && at.bottom <= floor;
+    }
 
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
@@ -1248,7 +1262,9 @@ export class MapRenderer extends PanelsRenderer {
         const ready = !!mine && !!card && !phase && !pending;
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
-        const line = mine && card ? `${card.name} on ${machine}` : MAP_TEXT.pickAttack;
+        // With two to choose between, the one this Run is for is said in its own words
+        const which = mine && findings.length > 1 ? `: ${findingSummary(mine.finding)}` : '';
+        const line = mine && card ? `${card.name} on ${machine}${which}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`
