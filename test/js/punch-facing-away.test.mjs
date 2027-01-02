@@ -79,3 +79,38 @@ test('attack() asks only on a fresh throw, and only when "Too far away" stayed q
     const src = readFileSync(new URL('../../public/break_escape/js/systems/player-combat.js', import.meta.url), 'utf8');
     assert.match(src, /if \(thrown && !queued && !this\.cueTooFar\(\)\) this\.cueFacingAway\(\);/);
 });
+
+// attack() as far as the calm turn: the press that only turns the player
+const turningCombat = () => Object.assign(Object.create(PlayerCombat.prototype), {
+    isBlocking: false, isPunching: false, queuedPress: false, comboStep: 0, lastPunchEndedAt: 0, pressLog: [], pressSeq: 0,
+    fightingPaused: () => false, isStunned: () => false, registerPress: () => {}, dropQueuedPress: () => {},
+    settleStrain: () => {}, canPunch: () => true, faceNearestHostile: () => false,
+    faceCalmFoe() { this.calmTurnAt = Date.now(); return true; },
+});
+
+test('the press that only turns the player says "Facing them. Press again", once within the gap, and never with the other cue', () => {
+    shown.length = 0;
+    setRoom(behind);
+    const combat = turningCombat();
+    assert.equal(PlayerCombat.prototype.attack.call(combat), false);
+    assert.deepEqual(shown, [[0, -40, 'Facing them. Press again', 'blocked']]);
+    assert.equal(PlayerCombat.prototype.attack.call(combat), false, 'a double tap is ignored');
+    assert.equal(shown.length, 1);
+    combat.calmTurnAt = 0;
+    PlayerCombat.prototype.attack.call(combat);
+    assert.equal(shown.length, 1, 'within the gap');
+    cue({ combat });
+    assert.equal(shown.length, 1, '"Turn to face them" does not stack on it');
+    combat.calmTurnAt = 0;
+    combat.facingAwayAt -= 2500;
+    PlayerCombat.prototype.attack.call(combat);
+    assert.equal(shown.length, 2);
+});
+
+test('no words when the settle time swallows the press, or there is no calm foe to turn to', () => {
+    shown.length = 0;
+    const combat = turningCombat();
+    combat.calmTurnAt = Date.now();
+    assert.equal(PlayerCombat.prototype.attack.call(combat), false);
+    assert.equal(shown.length, 0);
+});
