@@ -391,7 +391,7 @@ test('the finished strip stays until X, or until another Mythos run starts', asy
 test('offerMail: yes starts the run, in the cast price question\'s yes/no', async () => {
     offerSetup();
     assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'started');
-    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens.', yes: 'Use Mythos', no: 'Not now' }]);
+    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens. You have 1,000.', yes: 'Use Mythos', no: 'Not now' }]);
     await until(() => !mythosBusy());
     assert.equal(stripLine(), 'Read 3 messages on PC-1. 1 note for the casebook.');
 });

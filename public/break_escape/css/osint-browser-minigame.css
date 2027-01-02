@@ -594,7 +594,7 @@
 .mythos-mailbox-box .ob-mythos-who { grid-area: who; }
 .mythos-mailbox-box .ob-mythos-tokens { grid-area: tokens; }
 .mythos-mailbox-box .ob-mythos-buttons { grid-area: buttons; }
-/* The shared window X (.minigame-close-button), in the buttons' place instead of a corner; its unseen reach
+/* The shared window X (.minigame-close-button), part of the grid so it never covers the words; its unseen reach
    keeps the target over 44px */
 .mythos-mailbox-box .mythos-mailbox-close {
     position: relative; top: auto; right: auto; flex: none; margin-left: auto;
@@ -610,6 +610,15 @@
     .mythos-mailbox-box .ob-mythos { grid-template-areas: "who tokens" "line line" "buttons buttons"; padding: 8px 10px; }
     .mythos-mailbox-box .ob-mythos-tokens { justify-self: end; }
     .mythos-mailbox-box .ob-mythos-line { max-height: max(60px, calc(var(--mythos-box-max) - 112px)); }
+}
+/* Finished: only the X is left of the buttons, and it sits top right as in every other window */
+.mythos-mailbox-box--done .ob-mythos {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "line who buttons" "line tokens buttons";
+}
+.mythos-mailbox-box--done .ob-mythos-buttons { align-self: start; }
+@media (max-width: 560px) {
+    .mythos-mailbox-box--done .ob-mythos { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "who tokens buttons" "line line line"; }
 }
 @media (prefers-reduced-motion: reduce) {
     .ob-mythos, .ob-mythos * { transition: none; animation: none; }

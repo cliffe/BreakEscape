@@ -470,6 +470,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             x.setAttribute('aria-label', 'Close');
             x.addEventListener('click', (e) => { e.preventDefault?.(); close(); });
             strip.root.querySelector('.ob-mythos-buttons')?.appendChild(x);
+            box.classList.add('mythos-mailbox-box--done'); // the X goes top right
             box.__place(); // Skip and Stop have gone and X has come: another height
         }
         try { onDone?.(state); } catch (e) { /* the caller's own trouble */ }
@@ -551,11 +552,12 @@ export async function offerMail(source, name, { quote = null, onDone } = {}) {
     const q = isObj(quote) ? quote : await quoteMail(s);
     if (!q) return 'none';
     const st = settings();
-    const text = mailQuestion(q, name);
-    const sayLine = () => w?.gameAlert?.(text, 'info', st?.name, 6000);
+    const line = mailQuestion(q, name);
+    const sayLine = () => w?.gameAlert?.(line, 'info', st?.name, 6000);
     if (q.count === 0) { sayLine(); return 'empty'; }
     if (q.afford === 0) { w?.healthUI?.blinkTokens?.(); sayLine(); return 'no'; }
     if (typeof w?.gameConfirm === 'function') {
+        const text = `${line} You have ${tokensText(assistantWallet(st).left())}.`;
         let yes = false;
         try { yes = (await w.gameConfirm(text, fillLine('askYes', { name: st.name }), fillLine('askNo', { name: st.name }), { armMs: 300 })) === true; } catch (e) { yes = false; }
         if (!yes) return 'no';

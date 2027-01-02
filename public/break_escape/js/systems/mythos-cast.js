@@ -539,7 +539,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 if (reach?.reason === 'already_landed' && typeof api.mythosPersonMail === 'function'
                     && (await api.mythosPersonMail(npc.npcId)) !== 'none') return;
                 if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.();
-                sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
+                // Never cut on a phone: these end in what was sent or what to do next
+                sayText(reach?.text, { whole: ['no_tokens', 'needs_more', 'given_up'].includes(reach?.reason) });
                 return;
             }
             if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;

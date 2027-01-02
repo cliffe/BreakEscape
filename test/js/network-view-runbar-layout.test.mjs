@@ -37,6 +37,11 @@ async function open(w, h, { attacks, fresh = false }) {
             if (!fresh) row.session = { displayName: 'Agnes Whitcombe', via: 'technique', openHere: true };
             // Not looked over yet: a panel with little above its bar
             if (fresh) { delete row.session; row.scanned = false; row.services = []; row.findings = []; }
+            // Signed in as an ordinary user, with a mistake found on the machine itself that an attack held fits
+            if (attacks === 'stepup') {
+                row.localFindings = [{ ...row.findings[0], id: 'web.local.step', alias: 'f2', class: 'weak_setting', service: undefined, summary: 'Summary for f2.', needs: [] }];
+                body.techniques.a1.worksOn = { class: 'weak_setting' };
+            }
             if (!attacks) { row.findings = []; for (const s of row.services || []) s.findings = []; }
         }
     }
@@ -141,6 +146,72 @@ for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
             await page.close();
         });
     }
+}
+
+// A held machine with unread mail and something left to attack: the scene draws both Mythos buttons itself.
+for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) {
+    test(`${w}x${h}, unread mail and an attack left: both Mythos buttons whole, apart and ready to press`, async () => {
+        const page = await open(w, h, { attacks: 'stepup' });
+        const m = await page.evaluate(() => {
+            const bar = document.querySelector('[data-panel-host="web"] .nv-runbar');
+            const at = (sel) => {
+                const b = bar.querySelector(sel);
+                if (!b) return null;
+                const r = b.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(b);
+                const seen = [[r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4], [r.left + r.width / 2, r.top + r.height / 2]]
+                    .every(([x, y]) => b.contains(document.elementFromPoint(x, y)));
+                return { text: b.textContent, disabled: b.disabled, left: r.left, top: r.top, right: r.right, bottom: r.bottom, height: r.height, seen,
+                    lines: new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size };
+            };
+            return { mail: at('[data-mythos-mail]'), hail: at('[data-hail]'), html: bar.outerHTML };
+        });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `net-${w}x${h}-mail-and-attack.png`) });
+        assert.equal(m.mail?.text, 'Mythos: Read its mail', m.html);
+        assert.equal(m.hail?.text, 'Mythos', m.html);
+        for (const b of [m.mail, m.hail]) {
+            assert.equal(b.disabled, false, JSON.stringify(b));
+            assert.ok(b.seen, `${b.text} covered ${JSON.stringify(m)}`);
+            assert.ok(b.left >= 0 && b.right <= w && b.bottom <= h && b.height >= 43.5, JSON.stringify(b));
+            assert.ok(b.lines <= 2, JSON.stringify(b));
+        }
+        const apart = m.mail.right <= m.hail.left || m.hail.right <= m.mail.left || m.mail.bottom <= m.hail.top || m.hail.bottom <= m.mail.top;
+        assert.ok(apart, JSON.stringify(m));
+        const o = await measure(page);
+        assert.ok(o.openSeen, `Open hidden ${JSON.stringify(o)}`);
+        assert.deepEqual(page.errors, []);
+        await page.close();
+    });
+}
+
+// The finished mail box (mythos-mailbox.js): its X is top right, covering none of the words.
+for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) {
+    test(`${w}x${h}, Mythos has read the mail: the box's X is top right and covers nothing`, async () => {
+        const page = await open(w, h, { attacks: false });
+        const m = await page.evaluate(async () => {
+            window.gameScenario = { networkView: { assistant: { name: 'Mythos', tokens: 6400, tokensGlobal: 'tk', people: true } } };
+            window.gameState = { globalVariables: { tk: 5200 } };
+            window.stateSync = { syncConfirmed: async () => {} };
+            window.applyActions = async () => {};
+            window.ApiClient.mythosRead = async (body) => ({ read: true, message: body.message, charged: true, facts: {} });
+            const mb = await import('/break_escape/js/systems/mythos-mailbox.js');
+            Object.keys(mb.MAILBOX_PACE).forEach((k) => { mb.MAILBOX_PACE[k] = 0; });
+            await mb.runMail({ host: 'web' }, { count: 1, cost: 100, messages: ['m1'] }, "Agnes's PC");
+            const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+            const root = document.querySelector('.mythos-mailbox-box');
+            return { box: box(root), x: box(root.querySelector('.mythos-mailbox-close')),
+                words: ['who', 'line', 'tokens'].map((k) => ({ k, text: root.querySelector(`.ob-mythos-${k}`).textContent, ...box(root.querySelector(`.ob-mythos-${k}`)) })) };
+        });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `mailbox-${w}x${h}.png`) });
+        assert.ok(m.box.right - m.x.right <= 16 && m.x.top - m.box.top <= 14, JSON.stringify(m));
+        for (const t of m.words) {
+            assert.ok(t.text.trim(), t.k);
+            assert.ok(t.right <= m.x.left || t.top >= m.x.bottom, `${t.k} under the X ${JSON.stringify(m)}`);
+        }
+        assert.deepEqual(page.errors, []);
+        await page.close();
+    });
 }
 
 // The "?" help opens from the bar. On a machine not looked over yet there is little above the bar, and the box

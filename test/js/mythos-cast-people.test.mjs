@@ -245,7 +245,7 @@ test('turned hostile on the way: the arrival says and spends nothing', async () 
 // ---- refusals, tokens and the question ----
 
 test('each free refusal is said as the api words it; no question, no run', async () => {
-    for (const reason of ['needs_more', 'locked_out', 'no_computer']) {
+    for (const reason of ['nothing_new', 'locked_out', 'no_computer']) {
         const t = setup({ uses: ['people'], reach: () => ({ ok: false, reason, text: `refused: ${reason}` }) });
         t.cast.arm();
         t.tapOn(t.ruth);
@@ -253,6 +253,16 @@ test('each free refusal is said as the api words it; no question, no run', async
         assert.deepEqual(t.s.lines, [`refused: ${reason}`]);
         assert.deepEqual([t.s.asked, t.s.ran], [[], []]);
         assert.equal(t.s.options[0], undefined);
+    }
+});
+
+test('a free answer that ends in "Nothing sent" is never cut on a phone', async () => {
+    for (const reason of ['needs_more', 'given_up']) {
+        const t = setup({ uses: ['people'], reach: () => ({ ok: false, reason, text: 'A long answer. Nothing sent.' }) });
+        t.cast.arm();
+        t.tapOn(t.ruth);
+        await flush();
+        assert.deepEqual(t.s.options, [{ whole: true }], reason);
     }
 });
 
