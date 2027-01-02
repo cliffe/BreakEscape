@@ -6395,6 +6395,16 @@
     "test_desk"
    ]
   },
+  "test_call_away": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "call_desk",
+    "careful_colin",
+    "careless_carol",
+    "held_hana"
+   ]
+  },
   "test_call_over_popup": {
    "fightDifficulty": "story",
    "hostile": {},
